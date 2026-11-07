@@ -18,15 +18,23 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   onSelectPly,
 }) => {
   const { t } = useI18n();
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const activeRowRef = useRef<HTMLDivElement | null>(null);
 
-  // Auto-scroll to keep active move visible
+  // Auto-scroll strictly inside the container to keep active move visible,
+  // without calling scrollIntoView which causes the browser window/IHM to scroll.
   useEffect(() => {
-    if (activeRowRef.current) {
-      activeRowRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      });
+    const container = containerRef.current;
+    const activeRow = activeRowRef.current;
+    if (!container || !activeRow || typeof container.getBoundingClientRect !== 'function') return;
+
+    const containerRect = container.getBoundingClientRect();
+    const rowRect = activeRow.getBoundingClientRect();
+
+    if (rowRect.top < containerRect.top) {
+      container.scrollTop -= Math.ceil(containerRect.top - rowRect.top);
+    } else if (rowRect.bottom > containerRect.bottom) {
+      container.scrollTop += Math.ceil(rowRect.bottom - containerRect.bottom);
     }
   }, [currentPly]);
 
@@ -54,9 +62,13 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   }, [mainLine]);
 
   return (
-    <div className="flex-1 overflow-y-auto max-h-[380px] bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm shadow-inner transition-colors">
+    <div
+      ref={containerRef}
+      className="flex-1 overflow-y-auto max-h-[380px] bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm shadow-inner transition-colors"
+    >
       {/* Starting Position Row */}
       <div
+        ref={currentPly === 0 ? activeRowRef : null}
         onClick={() => onSelectPly(0)}
         className={`px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors ${
           currentPly === 0
