@@ -15,6 +15,7 @@ import {
   PIECE_THEMES,
   CHINESE_PRESETS,
   WESTERN_PRESETS,
+  FANTASY_PRESETS,
   ThemeCategory,
   getBoardTheme,
   getPieceTheme,
@@ -223,6 +224,26 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   </span>
                 </button>
 
+                {/* Fantasy Tab */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('fantasy');
+                    setCategory('fantasy');
+                  }}
+                  className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
+                    activeTab === 'fantasy'
+                      ? 'border-rose-600 text-rose-600 dark:text-rose-400 font-bold'
+                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <span className="text-sm">🎨</span>
+                  <span>{t('themeModal.fantasyCategory', 'Fantasy')}</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    {FANTASY_PRESETS.length}
+                  </span>
+                </button>
+
                 {/* Personalized Tab */}
                 <button
                   type="button"
@@ -402,6 +423,85 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 </div>
               )}
 
+              {/* TAB 3: Fantasy Themes Presets */}
+              {activeTab === 'fantasy' && (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t(
+                      'themeModal.fantasyHelp',
+                      'Thèmes créatifs et univers fantastiques : découvrez une interprétation artistique inédite et ludique du Xiangqi.'
+                    )}
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {FANTASY_PRESETS.map((preset) => {
+                      const isSelected =
+                        themeState.category === 'fantasy' &&
+                        themeState.presetId === preset.id;
+                      const bTheme = getBoardTheme(preset.boardThemeId);
+                      const pTheme = getPieceTheme(preset.pieceThemeId);
+
+                      return (
+                        <div
+                          key={preset.id}
+                          onClick={() => setPreset(preset.id)}
+                          className={`relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
+                            isSelected
+                              ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-500 dark:border-rose-600 ring-2 ring-rose-500/30 shadow-md shadow-rose-900/10'
+                              : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {/* Visual Preview Swatch */}
+                          <ThemePreviewMini
+                            boardTheme={bTheme}
+                            pieceTheme={pTheme}
+                            size={64}
+                            className="group-hover:scale-105 transition-transform"
+                          />
+
+                          {/* Info */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                {preset.name}
+                              </h3>
+                              {preset.badge && (
+                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
+                                  {preset.badge}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
+                              {preset.description}
+                            </p>
+
+                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                {bTheme.name}
+                              </span>
+                              <span className="text-slate-300 dark:text-slate-600">
+                                +
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                {pTheme.name}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Selected Checkmark */}
+                          {isSelected && (
+                            <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xs">
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* TAB 3: Personalized Theme Option */}
               {activeTab === 'personalized' && (
                 <div className="space-y-5">
@@ -455,7 +555,11 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                     {board.name}
                                   </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                                    {board.category === 'chinese' ? 'Style Chinois' : 'Style Occidental'}
+                                    {board.category === 'chinese'
+                                      ? 'Style Chinois'
+                                      : board.category === 'western'
+                                      ? 'Style Occidental'
+                                      : 'Style Fantasy'}
                                   </div>
                                 </div>
                               </div>
@@ -513,6 +617,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                       ? 'Caractères Chinois'
                                       : piece.styleMode === 'western'
                                       ? 'Notation WXF'
+                                      : piece.iconSet === 'child-drawing'
+                                      ? "Dessin d'Enfant"
                                       : 'Icônes Échecs'}
                                   </div>
                                 </div>

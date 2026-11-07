@@ -20,6 +20,29 @@ interface PieceViewProps {
   onClick?: (() => void) | undefined;
 }
 
+/**
+ * Deterministically generates points for a hand-cut cardboard circle polygon
+ * simulating real scissor-cut kraft paper token contours from child drawings.
+ */
+function getScissorCutPoints(r: number, seedStr: string): string {
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash << 5) - hash + seedStr.charCodeAt(i);
+    hash |= 0;
+  }
+  const points: string[] = [];
+  const count = 20;
+  for (let i = 0; i < count; i++) {
+    const angle = (i * 2 * Math.PI) / count;
+    const pseudo = Math.sin(hash + i * 4.7) * 0.9 + Math.cos(hash * 0.5 + i * 2.3) * 0.5;
+    const curR = r + pseudo;
+    const px = Math.cos(angle) * curR;
+    const py = Math.sin(angle) * curR;
+    points.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+  }
+  return points.join(' ');
+}
+
 export const PieceView: React.FC<PieceViewProps> = ({
   piece,
   x,
@@ -119,28 +142,57 @@ export const PieceView: React.FC<PieceViewProps> = ({
       </defs>
 
       {/* Drop Shadow & Disc Base */}
-      <circle
-        cx={0}
-        cy={0}
-        r={radius}
-        fill={`url(#${gradientId})`}
-        stroke={rimColor}
-        strokeWidth={radius * 0.08}
-        filter={`url(#shadow_${piece.id})`}
-        className="transition-all duration-150 group-hover:brightness-105"
-      />
+      {pieceTheme?.iconSet === 'child-drawing' ? (
+        <g filter={`url(#shadow_${piece.id})`}>
+          {/* Packaging craft cardboard edge with hand-cut scissor facets */}
+          <polygon
+            points={getScissorCutPoints(radius, piece.id)}
+            fill="#c89d72"
+            stroke="#9b7348"
+            strokeWidth="1.4"
+          />
+          {/* Glued white drawing paper top face */}
+          <polygon
+            points={getScissorCutPoints(radius * 0.92, piece.id + '_paper')}
+            fill="#fffdfa"
+          />
+          {/* Hand-drawn felt-pen border ring (Red or Blue marker) */}
+          <circle
+            cx={0}
+            cy={0}
+            r={radius * 0.81}
+            fill="none"
+            stroke={isRed ? '#dc2626' : '#2563eb'}
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeDasharray="36 1.8 24 1.2"
+          />
+        </g>
+      ) : (
+        <>
+          <circle
+            cx={0}
+            cy={0}
+            r={radius}
+            fill={`url(#${gradientId})`}
+            stroke={rimColor}
+            strokeWidth={radius * 0.08}
+            filter={`url(#shadow_${piece.id})`}
+            className="transition-all duration-150 group-hover:brightness-105"
+          />
 
-      {/* Inner Concentric Ring */}
-      <circle
-        cx={0}
-        cy={0}
-        r={radius * 0.82}
-        fill="none"
-        stroke={rimColor}
-        strokeWidth={radius * 0.04}
-        strokeDasharray="none"
-        opacity={0.8}
-      />
+          {/* Inner Concentric Ring */}
+          <circle
+            cx={0}
+            cy={0}
+            r={radius * 0.82}
+            fill="none"
+            stroke={rimColor}
+            strokeWidth={radius * 0.04}
+            opacity={0.8}
+          />
+        </>
+      )}
 
       {/* Selection Glow */}
       {isSelected && (
@@ -158,12 +210,26 @@ export const PieceView: React.FC<PieceViewProps> = ({
 
       {/* Piece Graphics */}
       {effectiveStyleMode === 'icons' ? (
-        <g
-          transform={`translate(${-12 * ((radius * 1.25) / 24)}, ${-12 * ((radius * 1.25) / 24)}) scale(${(radius * 1.25) / 24})`}
-          style={{ filter: `drop-shadow(0px 1px 1px ${textShadow})` }}
-        >
-          <PieceIcon type={piece.type} color={textColor} highlightColor={highlightColor} />
-        </g>
+        (() => {
+          const iconScale =
+            pieceTheme?.iconSet === 'child-drawing'
+              ? (radius * 1.55) / 24
+              : (radius * 1.25) / 24;
+          return (
+            <g
+              transform={`translate(${-12 * iconScale}, ${-12 * iconScale}) scale(${iconScale})`}
+              style={{ filter: `drop-shadow(0px 1px 1px ${textShadow})` }}
+            >
+              <PieceIcon
+                type={piece.type}
+                color={textColor}
+                highlightColor={highlightColor}
+                iconSet={pieceTheme?.iconSet}
+                pieceColor={piece.color}
+              />
+            </g>
+          );
+        })()
       ) : (
         <>
           {/* Piece Character */}

@@ -7,7 +7,8 @@ let messageQueue = [];
 
 function initStockfish() {
   try {
-    importScripts('/engine/stockfish.js');
+    var scriptUrl = new URL('stockfish.js', self.location.href).href;
+    importScripts(scriptUrl);
 
     if (typeof Stockfish !== 'function') {
       self.postMessage({ type: 'error', error: 'Stockfish factory not found in stockfish.js' });
@@ -16,8 +17,9 @@ function initStockfish() {
 
     Stockfish({
       locateFile: function (path) {
-        return '/engine/' + path;
+        return new URL(path, scriptUrl).href;
       },
+      mainScriptUrlOrBlob: scriptUrl,
     }).then(function (instance) {
       sf = instance;
       initialized = true;

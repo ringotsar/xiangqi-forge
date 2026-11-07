@@ -4,6 +4,7 @@ import {
   PIECE_THEMES,
   CHINESE_PRESETS,
   WESTERN_PRESETS,
+  FANTASY_PRESETS,
   ALL_PRESETS,
   DEFAULT_THEME_STATE,
   BOARD_PIECE_THEME_STORAGE_KEY,
@@ -42,6 +43,35 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
         expect(BOARD_THEMES[preset.boardThemeId]).toBeDefined();
         expect(PIECE_THEMES[preset.pieceThemeId]).toBeDefined();
       }
+    });
+
+    it('should have presets in Fantasy category including child drawing theme', () => {
+      expect(FANTASY_PRESETS.length).toBeGreaterThanOrEqual(1);
+      for (const preset of FANTASY_PRESETS) {
+        expect(preset.category).toBe('fantasy');
+        expect(preset.name).toBeTruthy();
+        expect(preset.description).toBeTruthy();
+        expect(BOARD_THEMES[preset.boardThemeId]).toBeDefined();
+        expect(PIECE_THEMES[preset.pieceThemeId]).toBeDefined();
+      }
+
+      const childDrawing = FANTASY_PRESETS.find((p) => p.id === 'child-drawing');
+      expect(childDrawing).toBeDefined();
+      expect(childDrawing?.name).toBe("Dessin d'Enfant");
+      expect(childDrawing?.boardThemeId).toBe('child-drawing-board');
+      expect(childDrawing?.pieceThemeId).toBe('child-drawing-pieces');
+
+      const board = BOARD_THEMES['child-drawing-board'];
+      expect(board).toBeDefined();
+      expect(board.category).toBe('fantasy');
+      expect(board.isChildDrawing).toBe(true);
+      expect(board.riverLabel?.left).toBe('RIVIÈRE');
+
+      const pieces = PIECE_THEMES['child-drawing-pieces'];
+      expect(pieces).toBeDefined();
+      expect(pieces.category).toBe('fantasy');
+      expect(pieces.styleMode).toBe('icons');
+      expect(pieces.iconSet).toBe('child-drawing');
     });
 
     it('should guarantee every preset updates BOTH board theme AND pieces theme', () => {
@@ -156,6 +186,17 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
         presetId: 'western-tournament',
         boardThemeId: 'walnut',
         pieceThemeId: 'western-wood',
+      };
+      saveStoredBoardPieceTheme(state);
+      expect(loadStoredBoardPieceTheme()).toEqual(state);
+    });
+
+    it('should save and reload a Fantasy preset', () => {
+      const state: BoardPieceThemeState = {
+        category: 'fantasy',
+        presetId: 'child-drawing',
+        boardThemeId: 'child-drawing-board',
+        pieceThemeId: 'child-drawing-pieces',
       };
       saveStoredBoardPieceTheme(state);
       expect(loadStoredBoardPieceTheme()).toEqual(state);

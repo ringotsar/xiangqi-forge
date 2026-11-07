@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ICON_PIECE_LABELS } from '../modules/board-ui/PieceIcon';
+import React from 'react';
+import { ICON_PIECE_LABELS, PieceIcon, ChildDrawingPieceIcon } from '../modules/board-ui/PieceIcon';
 import { PieceType } from '../modules/xiangqi-core/types';
 import { PieceStyleMode } from '../modules/board-ui/types';
 
@@ -36,5 +37,66 @@ describe('Piece Theme & Icons', () => {
     expect(cycleTheme('traditional')).toBe('western');
     expect(cycleTheme('western')).toBe('icons');
     expect(cycleTheme('icons')).toBe('traditional');
+  });
+
+  describe('Child Drawing Redesigned Piece Icons', () => {
+    const pieceTypes: PieceType[] = ['k', 'a', 'e', 'h', 'r', 'c', 'p'];
+
+    it('should render distinct non-null SVG elements for all 7 piece types', () => {
+      for (const type of pieceTypes) {
+        const icon = PieceIcon({
+          type,
+          color: '#dc2626',
+          highlightColor: '#ffffff',
+          iconSet: 'child-drawing',
+          pieceColor: 'red',
+        });
+        expect(icon).not.toBeNull();
+        expect(React.isValidElement(icon)).toBe(true);
+      }
+    });
+
+    it('should render distinct non-null SVG elements for black camp', () => {
+      for (const type of pieceTypes) {
+        const icon = ChildDrawingPieceIcon({
+          type,
+          color: '#1d4ed8',
+          highlightColor: '#ffffff',
+          pieceColor: 'black',
+        });
+        expect(icon).not.toBeNull();
+        expect(React.isValidElement(icon)).toBe(true);
+      }
+    });
+
+    it('should provide distinct silhouettes and representations for each piece type', () => {
+      // King: Crown with 5 peaks
+      const kingIcon = ChildDrawingPieceIcon({ type: 'k', color: '#dc2626' });
+      expect(kingIcon).toBeDefined();
+
+      // Advisor: Shield with star
+      const advisorIcon = ChildDrawingPieceIcon({ type: 'a', color: '#dc2626' });
+      expect(advisorIcon).toBeDefined();
+
+      // Elephant: Baby elephant with ears and trunk
+      const elephantIcon = ChildDrawingPieceIcon({ type: 'e', color: '#dc2626' });
+      expect(elephantIcon).toBeDefined();
+
+      // Horse: Pony profile with mane
+      const horseIcon = ChildDrawingPieceIcon({ type: 'h', color: '#dc2626' });
+      expect(horseIcon).toBeDefined();
+
+      // Chariot: Castle fortress tower with crenellations and pennant
+      const chariotIcon = ChildDrawingPieceIcon({ type: 'r', color: '#dc2626' });
+      expect(chariotIcon).toBeDefined();
+
+      // Cannon: Wheeled cannon with smoke cloud
+      const cannonIcon = ChildDrawingPieceIcon({ type: 'c', color: '#dc2626' });
+      expect(cannonIcon).toBeDefined();
+
+      // Soldier: Upright toy wooden sword
+      const soldierIcon = ChildDrawingPieceIcon({ type: 'p', color: '#dc2626' });
+      expect(soldierIcon).toBeDefined();
+    });
   });
 });

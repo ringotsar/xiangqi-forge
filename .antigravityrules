@@ -46,6 +46,12 @@ Tu dois employer EXCLUSIVEMENT les technologies suivantes, sans introduire de d�
 * Tous les formulaires doivent être couplés à un résolveur Zod (ex: `react-hook-form` + `@hookform/resolvers/zod`).
 * Conserve les balises HTML sémantiques (`<main>`, `<article>`, `<nav>`, `<button>`) et respecte les critères d'accessibilité WCAG (attributs ARIA gérés via Radix/shadcn).
 
+### Vérification TypeScript et Diagnostics
+
+* Avant de conclure toute modification sur des fichiers `.ts` ou `.tsx`, exécute systématiquement la commande `npx tsc --noEmit` (ou le script de vérification de type du projet).
+* Vérifie qu'aucun identifiant en double (ts2300), aucune redéclaration de variable (ts2451) ou aucun avertissement de variable inutilisée (ts6133) ne persiste.
+* Corrige toute erreur de compilation signalée avant de finaliser la réponse.
+
 ---
 
 ## 3. STRATÉGIE DE TEST ET DE QUALITÉ

@@ -1,11 +1,11 @@
 import { PieceStyleMode } from './types';
 
-export type ThemeCategory = 'chinese' | 'western' | 'personalized';
+export type ThemeCategory = 'chinese' | 'western' | 'fantasy' | 'personalized';
 
 export interface BoardTheme {
   id: string;
   name: string;
-  category: 'chinese' | 'western';
+  category: 'chinese' | 'western' | 'fantasy';
   description?: string;
   boardBg: string;
   bgGradient: [string, string, string, string];
@@ -19,14 +19,16 @@ export interface BoardTheme {
   markerColor?: string;
   lastMoveHighlight: string;
   checkAura: string;
+  isChildDrawing?: boolean;
 }
 
 export interface PieceTheme {
   id: string;
   name: string;
-  category: 'chinese' | 'western';
+  category: 'chinese' | 'western' | 'fantasy';
   description?: string;
   styleMode: PieceStyleMode;
+  iconSet?: 'chess' | 'child-drawing';
   fontFamily?: string;
   // Red piece styling
   redDiscGradient: [string, string, string, string];
@@ -44,7 +46,7 @@ export interface PieceTheme {
 export interface ThemePreset {
   id: string;
   name: string;
-  category: 'chinese' | 'western';
+  category: 'chinese' | 'western' | 'fantasy';
   description: string;
   boardThemeId: string;
   pieceThemeId: string;
@@ -228,6 +230,27 @@ export const BOARD_THEMES: Record<string, BoardTheme> = {
     lastMoveHighlight: 'rgba(245, 158, 11, 0.5)',
     checkAura: 'rgba(239, 68, 68, 0.75)',
   },
+
+  // Fantasy Boards
+  'child-drawing-board': {
+    id: 'child-drawing-board',
+    name: "Dessin d'Enfant",
+    category: 'fantasy',
+    description: 'Feuille de dessin canson aux tracés feutre et crayon, rivière animée de poissons et décorations naïves.',
+    boardBg: '#faf7ee',
+    bgGradient: ['#fffef9', '#fbf8f0', '#f6f1e3', '#ebe4ce'],
+    boardBorder: '#e11d48',
+    borderTrim: '#2563eb',
+    gridLine: '#2563eb',
+    riverText: '#0284c7',
+    riverLabel: { left: 'RIVIÈRE', right: 'RIVIÈRE' },
+    palaceLine: '#f59e0b',
+    coordColor: '#e11d48',
+    markerColor: '#10b981',
+    lastMoveHighlight: 'rgba(251, 191, 36, 0.55)',
+    checkAura: 'rgba(239, 68, 68, 0.85)',
+    isChildDrawing: true,
+  },
 };
 
 export const CLASSIC_WOOD_BOARD = BOARD_THEMES['classic-wood']!;
@@ -376,6 +399,26 @@ export const PIECE_THEMES: Record<string, PieceTheme> = {
     blackTextShadow: 'rgba(0, 0, 0, 0.6)',
     highlightColor: '#fda4af',
   },
+
+  // Fantasy Pieces
+  'child-drawing-pieces': {
+    id: 'child-drawing-pieces',
+    name: "Dessin d'Enfant (Crayons)",
+    category: 'fantasy',
+    description: 'Disques de papier découpé aux bordures feutre, ornés de pictogrammes naïfs colorés et parfaitement distincts.',
+    styleMode: 'icons',
+    iconSet: 'child-drawing',
+    fontFamily: '"Comic Sans MS", "Chalkboard SE", "Inter", sans-serif',
+    redDiscGradient: ['#ffffff', '#fffbf2', '#fef5e4', '#f7ebd0'],
+    redRimColor: '#e11d48',
+    redTextColor: '#dc2626',
+    redTextShadow: 'rgba(225, 29, 72, 0.25)',
+    blackDiscGradient: ['#ffffff', '#f8fafc', '#eff6ff', '#dbeafe'],
+    blackRimColor: '#2563eb',
+    blackTextColor: '#1d4ed8',
+    blackTextShadow: 'rgba(37, 99, 235, 0.25)',
+    highlightColor: '#facc15',
+  },
 };
 
 export const DEFAULT_PIECE_THEME = PIECE_THEMES['traditional-wood']!;
@@ -477,9 +520,22 @@ export const WESTERN_PRESETS: ThemePreset[] = [
   },
 ];
 
+export const FANTASY_PRESETS: ThemePreset[] = [
+  {
+    id: 'child-drawing',
+    name: "Dessin d'Enfant",
+    category: 'fantasy',
+    description: 'Univers naïf et joyeux aux feutres et crayons de couleur, disques de papier découpé et rivière illustrée.',
+    boardThemeId: 'child-drawing-board',
+    pieceThemeId: 'child-drawing-pieces',
+    badge: 'Nouveau',
+  },
+];
+
 export const ALL_PRESETS: ThemePreset[] = [
   ...CHINESE_PRESETS,
   ...WESTERN_PRESETS,
+  ...FANTASY_PRESETS,
 ];
 
 /* ==========================================================================
@@ -547,6 +603,7 @@ export function loadStoredBoardPieceTheme(): BoardPieceThemeState {
       parsed &&
       (parsed.category === 'chinese' ||
         parsed.category === 'western' ||
+        parsed.category === 'fantasy' ||
         parsed.category === 'personalized') &&
       typeof parsed.boardThemeId === 'string' &&
       BOARD_THEMES[parsed.boardThemeId] &&

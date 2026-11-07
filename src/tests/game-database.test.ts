@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
 import { gameDatabase } from '../modules/game-database';
 import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
 import { parsePgn } from '../modules/pgn-parser/parser';
+import { PgnImportModal } from '../modules/board-ui/PgnImportModal';
 
 describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
   it('should contain all 10 memorable games plus reference samples', () => {
@@ -129,5 +132,36 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
     // [2] must be Tsume puzzle
     expect(SAMPLE_GAMES[2]!.title).toBe('Mat canonique (Tsume)');
     expect(SAMPLE_GAMES[2]!.pgn).toContain('C5+7#');
+  });
+
+  describe('PgnImportModal (Library & Import Popin)', () => {
+    it('should render dialog backdrop with role, aria-modal and outside-click container when open', () => {
+      const html = renderToString(
+        React.createElement(PgnImportModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          onLoadPgn: vi.fn(() => ({ success: true, errors: [] })),
+          initialTab: 'database',
+        })
+      );
+
+      expect(html).toContain('role="dialog"');
+      expect(html).toContain('aria-modal="true"');
+      expect(html).toContain('fixed inset-0');
+      expect(html).toContain('Bibliothèque');
+    });
+
+    it('should return null when isOpen is false', () => {
+      const html = renderToString(
+        React.createElement(PgnImportModal, {
+          isOpen: false,
+          onClose: vi.fn(),
+          onLoadPgn: vi.fn(() => ({ success: true, errors: [] })),
+          initialTab: 'database',
+        })
+      );
+
+      expect(html).toBe('');
+    });
   });
 });

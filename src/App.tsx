@@ -25,6 +25,7 @@ import {
   BoardPieceThemeProvider,
   useBoardPieceTheme,
 } from './modules/board-ui/board-theme-context';
+import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
 
 const XiangqiForgeAppContent: React.FC = () => {
   const { t } = useI18n();
@@ -424,13 +425,15 @@ const XiangqiForgeAppContent: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <BoardPieceThemeProvider>
-          <XiangqiForgeAppContent />
-        </BoardPieceThemeProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <LanguageProvider>
+          <BoardPieceThemeProvider>
+            <XiangqiForgeAppContent />
+          </BoardPieceThemeProvider>
+        </LanguageProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 };
 

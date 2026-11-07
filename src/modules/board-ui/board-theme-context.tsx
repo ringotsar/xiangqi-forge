@@ -104,7 +104,7 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
           presetId: null,
         };
       }
-      // If switching to Chinese or Western, select the first preset of that category if not already in it
+      // If switching to Chinese, Western or Fantasy, select the first preset of that category if not already in it
       const categoryPresets = ALL_PRESETS.filter((p) => p.category === category);
       const matchingPreset = categoryPresets.find((p) => p.id === prev.presetId);
       if (matchingPreset) {

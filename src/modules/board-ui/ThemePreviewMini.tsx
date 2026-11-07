@@ -99,7 +99,7 @@ export const ThemePreviewMini: React.FC<ThemePreviewMiniProps> = ({
         fontFamily="sans-serif"
         fontWeight="bold"
       >
-        · · ·
+        {boardTheme.isChildDrawing ? '~ 🐟 ~' : '· · ·'}
       </text>
 
       {/* Piece(s) Preview */}
@@ -123,11 +123,18 @@ export const ThemePreviewMini: React.FC<ThemePreviewMiniProps> = ({
               fill="none"
               stroke={pieceTheme.blackRimColor}
               strokeWidth="0.6"
+              strokeDasharray={pieceTheme.iconSet === 'child-drawing' ? '2.5 1.5' : 'none'}
               opacity="0.7"
             />
             {pieceTheme.styleMode === 'icons' ? (
               <g transform="translate(-7, -7) scale(0.65)">
-                <PieceIcon type="k" color={pieceTheme.blackTextColor} />
+                <PieceIcon
+                  type="k"
+                  color={pieceTheme.blackTextColor}
+                  highlightColor={pieceTheme.highlightColor}
+                  iconSet={pieceTheme.iconSet}
+                  pieceColor="black"
+                />
               </g>
             ) : (
               <text
@@ -162,11 +169,18 @@ export const ThemePreviewMini: React.FC<ThemePreviewMiniProps> = ({
               fill="none"
               stroke={pieceTheme.redRimColor}
               strokeWidth="0.6"
+              strokeDasharray={pieceTheme.iconSet === 'child-drawing' ? '2.5 1.5' : 'none'}
               opacity="0.7"
             />
             {pieceTheme.styleMode === 'icons' ? (
               <g transform="translate(-7, -7) scale(0.65)">
-                <PieceIcon type="k" color={pieceTheme.redTextColor} />
+                <PieceIcon
+                  type="k"
+                  color={pieceTheme.redTextColor}
+                  highlightColor={pieceTheme.highlightColor}
+                  iconSet={pieceTheme.iconSet}
+                  pieceColor="red"
+                />
               </g>
             ) : (
               <text
@@ -202,11 +216,18 @@ export const ThemePreviewMini: React.FC<ThemePreviewMiniProps> = ({
             fill="none"
             stroke={pieceTheme.redRimColor}
             strokeWidth="0.8"
+            strokeDasharray={pieceTheme.iconSet === 'child-drawing' ? '3 1.5' : 'none'}
             opacity="0.8"
           />
           {pieceTheme.styleMode === 'icons' ? (
             <g transform="translate(-8, -8) scale(0.75)">
-              <PieceIcon type="k" color={pieceTheme.redTextColor} />
+              <PieceIcon
+                type="k"
+                color={pieceTheme.redTextColor}
+                highlightColor={pieceTheme.highlightColor}
+                iconSet={pieceTheme.iconSet}
+                pieceColor="red"
+              />
             </g>
           ) : (
             <text

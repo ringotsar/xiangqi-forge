@@ -191,6 +191,7 @@ export class EngineService {
       };
 
       this.worker.onerror = (err) => {
+        err.preventDefault?.();
         console.warn('[Xiangqi Forge Engine] Worker failed to load, switching to fallback:', err);
         this.useFallback = true;
         this.setStatus('ready');

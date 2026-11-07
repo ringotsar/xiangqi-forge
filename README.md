@@ -7,7 +7,7 @@
 [![Vitest](https://img.shields.io/badge/Vitest-3.0-yellow?logo=vitest)](https://vitest.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.0+-fbf0df?logo=bun)](https://bun.sh/)
 
-**Xiangqi Forge** is an open-source, high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—all running entirely on the client side with zero server dependency.
+**Xiangqi Forge** is a high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—all running entirely on the client side with zero server dependency.
 
 ---
 
@@ -28,7 +28,6 @@
 - [Historical Games Database](#-historical-games-database)
 - [Internationalization (i18n)](#-internationalization-i18n)
 - [Contributing](#-contributing)
-- [License](#-license)
 
 ---
 
@@ -302,11 +301,3 @@ Contributions, bug reports, and suggestions are welcome!
 5. Commit your changes (`git commit -m 'feat: add amazing feature'`)
 6. Push to the branch (`git push origin feature/amazing-feature`)
 7. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)** - see the [LICENSE](LICENSE) file for details.
-
-- The Fairy-Stockfish engine and its WASM binaries are licensed under the **GNU General Public License v3 (GPL-3.0)**.
