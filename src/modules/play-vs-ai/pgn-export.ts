@@ -1,0 +1,118 @@
+import { Move } from '../xiangqi-core/types';
+
+export interface ExportPgnOptions {
+  event?: string | undefined;
+  site?: string | undefined;
+  date?: string | undefined;
+  round?: string | undefined;
+  redPlayer: string;
+  blackPlayer: string;
+  redElo?: string | number | undefined;
+  blackElo?: string | number | undefined;
+  result: '1-0' | '0-1' | '1/2-1/2' | '*';
+  termination?: string | undefined;
+  initialFen?: string | undefined;
+  moves: Move[];
+  notationType?: 'wxf' | 'chinese' | 'uci' | undefined;
+}
+
+/**
+ * Formats a Xiangqi game into standard PGN text format.
+ */
+export function exportXiangqiPgn(options: ExportPgnOptions): string {
+  const today = options.date || new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+  const headers: [string, string][] = [
+    ['Event', options.event || 'Partie vs Fairy-Stockfish'],
+    ['Site', options.site || 'Xiangqi Forge'],
+    ['Date', today],
+    ['Round', options.round || '1'],
+    ['Red', options.redPlayer],
+    ['Black', options.blackPlayer],
+    ['Result', options.result],
+  ];
+
+  if (options.redElo !== undefined) {
+    headers.push(['RedElo', String(options.redElo)]);
+  }
+  if (options.blackElo !== undefined) {
+    headers.push(['BlackElo', String(options.blackElo)]);
+  }
+  if (options.termination !== undefined) {
+    headers.push(['Termination', options.termination]);
+  }
+  if (options.initialFen !== undefined) {
+    headers.push(['FEN', options.initialFen]);
+  }
+
+  // Tag pairs section
+  const tagLines = headers.map(([tag, val]) => `[${tag} "${val}"]`).join('\n');
+
+  // Moves text section
+  const notationType = options.notationType || 'wxf';
+  const moveTokens: string[] = [];
+
+  for (let i = 0; i < options.moves.length; i++) {
+    const m = options.moves[i]!;
+    const isRed = i % 2 === 0;
+    const moveNum = Math.floor(i / 2) + 1;
+
+    let moveStr = m.wxf;
+    if (notationType === 'chinese' && m.chinese) {
+      moveStr = m.chinese;
+    } else if (notationType === 'uci' && m.uci) {
+      moveStr = m.uci;
+    }
+
+    if (isRed) {
+      moveTokens.push(`${moveNum}. ${moveStr}`);
+    } else {
+      moveTokens.push(`${moveStr}`);
+    }
+  }
+
+  // Append game result
+  moveTokens.push(options.result);
+
+  // Format move text into lines with max length of ~80 characters
+  let formattedMoves = '';
+  let currentLine = '';
+
+  for (const token of moveTokens) {
+    if (currentLine.length + token.length + 1 > 80) {
+      formattedMoves += (formattedMoves ? '\n' : '') + currentLine.trim();
+      currentLine = token + ' ';
+    } else {
+      currentLine += token + ' ';
+    }
+  }
+  if (currentLine.trim()) {
+    formattedMoves += (formattedMoves ? '\n' : '') + currentLine.trim();
+  }
+
+  return `${tagLines}\n\n${formattedMoves}\n`;
+}
+
+/**
+ * Triggers a client-side file download of PGN content.
+ */
+export function downloadPgnFile(filename: string, content: string): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+
+  try {
+    const blob = new Blob([content], { type: 'application/x-chess-pgn;charset=utf-8' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename.endsWith('.pgn') ? filename : `${filename}.pgn`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+    return true;
+  } catch (err) {
+    console.error('Failed to trigger PGN file download:', err);
+    return false;
+  }
+}

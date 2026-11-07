@@ -25,6 +25,7 @@ interface XiangqiBoardProps {
   isInCheck?: boolean | undefined;
   activeTurn?: 'red' | 'black' | undefined;
   selectedPos?: Position | null | undefined;
+  legalDestinations?: Position[] | undefined;
   animated?: boolean | undefined;
   onSquareClick?: ((pos: Position) => void) | undefined;
 }
@@ -321,6 +322,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   isInCheck = false,
   activeTurn = 'red',
   selectedPos = null,
+  legalDestinations = [],
   animated = true,
   onSquareClick,
 }) => {
@@ -1156,6 +1158,45 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             </g>
           );
         })()}
+
+        {/* Legal Moves Destination Targets (Mockup Style) */}
+        {legalDestinations &&
+          legalDestinations.map((dest, idx) => {
+            const { x, y } = posToCoords(dest.col, dest.row);
+            const targetPiece = board[dest.row]?.[dest.col];
+            const isCapture = Boolean(targetPiece);
+
+            return (
+              <g
+                key={`dest_${dest.col}_${dest.row}_${idx}`}
+                className="pointer-events-none"
+                style={{ transform: `translate(${x}px, ${y}px)` }}
+              >
+                {isCapture ? (
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={pieceRadius + 2}
+                    fill="rgba(239, 68, 68, 0.2)"
+                    stroke="#ef4444"
+                    strokeWidth="2.5"
+                    strokeDasharray="4 3"
+                    className="animate-pulse"
+                  />
+                ) : (
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={13}
+                    fill="rgba(56, 189, 248, 0.25)"
+                    stroke="#0284c7"
+                    strokeWidth="2"
+                    strokeDasharray="3 3"
+                  />
+                )}
+              </g>
+            );
+          })}
 
         {/* Tactical Best Move PV Arrow Overlay */}
         {pvArrowData && (

@@ -11,6 +11,15 @@ interface MoveHistoryTableProps {
   onSelectNode?: (node: PgnMoveNode) => void;
 }
 
+function getNagColorClass(nagStr: string): string {
+  if (nagStr.includes('??')) return 'text-red-600 dark:text-red-400 font-extrabold';
+  if (nagStr.includes('?')) return 'text-orange-500 dark:text-orange-400 font-bold';
+  if (nagStr.includes('?!')) return 'text-amber-500 dark:text-amber-400 font-bold';
+  if (nagStr.includes('!!')) return 'text-cyan-500 dark:text-cyan-400 font-extrabold';
+  if (nagStr.includes('★') || nagStr.includes('!')) return 'text-emerald-500 dark:text-emerald-400 font-bold';
+  return 'text-amber-500 dark:text-amber-400 font-bold';
+}
+
 export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   mainLine,
   currentPly,
@@ -121,7 +130,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                   {redText}
                 </span>
                 {pair.red?.nags.length ? (
-                  <span className="text-amber-500 dark:text-amber-400 text-xs font-bold ml-1">
+                  <span className={`text-xs ml-1 ${getNagColorClass(pair.red.nags.join(''))}`}>
                     {pair.red.nags.join('')}
                   </span>
                 ) : null}
@@ -140,7 +149,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                   {blackText}
                 </span>
                 {pair.black?.nags.length ? (
-                  <span className="text-amber-500 dark:text-amber-400 text-xs font-bold ml-1">
+                  <span className={`text-xs ml-1 ${getNagColorClass(pair.black.nags.join(''))}`}>
                     {pair.black.nags.join('')}
                   </span>
                 ) : null}
