@@ -2,7 +2,7 @@ import { XiangqiGame } from '../xiangqi-core/game';
 import { PieceType, Position } from '../xiangqi-core/types';
 import { formatUciMove } from '../xiangqi-core/coordinates';
 
-const PIECE_VALUES: Record<PieceType, number> = {
+export const PIECE_VALUES: Record<PieceType, number> = {
   k: 10000,
   r: 900,
   c: 450,

@@ -3,6 +3,8 @@ import {
   classifyMove,
   calculateMoveAccuracy,
   generateGameReview,
+  ANNOTATION_GLYPHS,
+  CLASSIFICATION_TO_GLYPH,
 } from '../modules/game-review';
 import { parsePgn } from '../modules/pgn-parser/parser';
 import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
@@ -37,37 +39,109 @@ describe('Game Review & Analysis System', () => {
     });
   });
 
-  describe('classifyMove', () => {
-    it('should classify minimal loss (<= 5 cp) as best', () => {
+  describe('classifyMove with specific Annotation Glyphs', () => {
+    it('! (Meilleur coup / coup précis) : conservation quasi parfaite avec écart significatif sur le 2e coup', () => {
+      // Quasi-perfect preservation with significant gap to second best move (>= 50 cp)
+      expect(classifyMove(0, 50, 50, true, 80)).toBe('best');
+      expect(classifyMove(5, 50, 45, true, 60)).toBe('best');
+
+      // When gap information is unmeasured, loss <= 10 cp defaults to best move
       expect(classifyMove(0, 50, 50, true)).toBe('best');
       expect(classifyMove(4, 50, 46, true)).toBe('best');
+
+      // If loss is minimal but the 2nd best move is almost identical (gap < 50), it is classified as excellent
+      expect(classifyMove(5, 50, 45, true, 5)).toBe('excellent');
     });
 
     it('should classify small loss (< 30 cp) as excellent', () => {
       expect(classifyMove(20, 50, 30, true)).toBe('excellent');
     });
 
-    it('should classify moderate loss (< 75 cp) as good', () => {
-      expect(classifyMove(50, 50, 0, true)).toBe('good');
+    it('?! (Imprécision / douteux) : perte d\'environ 30 à 90 centipions', () => {
+      expect(classifyMove(30, 50, 20, true)).toBe('inaccuracy');
+      expect(classifyMove(50, 50, 0, true)).toBe('inaccuracy');
+      expect(classifyMove(75, 50, -25, true)).toBe('inaccuracy');
+      expect(classifyMove(90, 50, -40, true)).toBe('inaccuracy');
     });
 
-    it('should classify inaccuracy between 75 and 150 cp loss', () => {
-      expect(classifyMove(100, 50, -50, true)).toBe('inaccuracy');
-    });
-
-    it('should classify mistake between 150 and 300 cp loss', () => {
+    it('? (Erreur) : perte typique d\'environ 90 à 200 centipions', () => {
+      expect(classifyMove(91, 50, -41, true)).toBe('mistake');
+      expect(classifyMove(120, 50, -70, true)).toBe('mistake');
+      expect(classifyMove(150, 50, -100, true)).toBe('mistake');
       expect(classifyMove(200, 100, -100, true)).toBe('mistake');
     });
 
-    it('should classify blunder for loss > 300 cp', () => {
+    it('?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)', () => {
+      expect(classifyMove(201, 100, -101, true)).toBe('blunder');
+      expect(classifyMove(250, 100, -150, true)).toBe('blunder');
       expect(classifyMove(350, 100, -250, true)).toBe('blunder');
     });
 
-    it('should detect brilliant move when turning a lost position into winning/advantageous', () => {
-      // Red was losing (-200 cp) and swings to strongly winning (+250 cp)
-      expect(classifyMove(0, -200, 250, true)).toBe('brilliant');
-      // Black perspective: Red score was +250 (Black was -250) and swings to -150 (Black is +150)
-      expect(classifyMove(0, 250, -150, false)).toBe('brilliant');
+    it('!! (Brillant) : doit répondre aux 4 conditions strictes (optimalité, sacrifice réel, maintien/sauvetage, non-trivialité)', () => {
+      // 1. Coup optimal + sacrifice matériel réel + maintien de l'avantage gagnant (scoreAfter >= 150)
+      expect(classifyMove(0, 100, 250, true, 40, true)).toBe('brilliant');
+      expect(classifyMove(5, 50, 180, true, undefined, true)).toBe('brilliant');
+
+      // Pour les Noirs : scoreAfterCp <= -150
+      expect(classifyMove(0, -50, -200, false, 30, true)).toBe('brilliant');
+
+      // 2. Coup optimal + sacrifice matériel réel + sauvetage d'une partie compromise vers la nulle (scoreBefore <= -150, scoreAfter >= -50)
+      expect(classifyMove(0, -250, 0, true, undefined, true)).toBe('brilliant');
+      expect(classifyMove(8, 200, -20, false, undefined, true)).toBe('brilliant');
+
+      // 3. Échec si ce n'est PAS un sacrifice matériel réel (isSacrifice = false)
+      // Même si l'évaluation bondit ou reste gagnante, un coup sans sacrifice est classé 'best' (!) et non 'brilliant' (!!)
+      expect(classifyMove(0, -200, 250, true, undefined, false)).toBe('best');
+      expect(classifyMove(0, 50, 250, true, 80, false)).toBe('best');
+
+      // 4. Échec si le coup n'est pas optimal (perte > 10 centipions, ex: perte de 25 cp)
+      expect(classifyMove(25, 100, 250, true, undefined, true)).toBe('excellent');
+
+      // 5. Échec si la position reste perdante malgré le sacrifice (ne sauve pas la partie)
+      expect(classifyMove(0, -500, -300, true, undefined, true)).toBe('best');
+    });
+
+    it('should verify isRealPieceSacrifice detects genuine piece sacrifices and rejects trivial trades', async () => {
+      const { XiangqiGame } = await import('../modules/xiangqi-core/game');
+      const { isRealPieceSacrifice } = await import('../modules/game-review');
+
+      // Position standard initiale
+      const game = new XiangqiGame();
+
+      // Un coup de développement standard (H2+3) n'est PAS un sacrifice
+      expect(isRealPieceSacrifice(game, { col: 1, row: 0 }, { col: 2, row: 2 })).toBe(false);
+
+      // Position où Rouge donne volontairement son Canon (valeur 450) en prise directe au Chariot noir
+      // Rangée 9 (Noirs) : Chariot noir en col 0 row 9 ('r8')
+      // Rangée 4 (Rouges) : Canon rouge en col 1 row 4 ('1C7')
+      // Rouge joue son Canon en col 0 row 4 (sur la colonne ouverte du Chariot noir, sans protection)
+      const fen = 'r8/9/9/9/9/1C7/9/9/9/4K3k w - - 0 1';
+      const sacGame = new XiangqiGame(fen);
+      expect(isRealPieceSacrifice(sacGame, { col: 1, row: 4 }, { col: 0, row: 4 })).toBe(true);
+    });
+
+    it('should verify annotation glyphs definitions and mappings', () => {
+      expect(ANNOTATION_GLYPHS['??'].glyph).toBe('??');
+      expect(ANNOTATION_GLYPHS['??'].name).toBe('Gaffe');
+      expect(ANNOTATION_GLYPHS['??'].description).toContain('200 à 300 centipions');
+
+      expect(ANNOTATION_GLYPHS['?'].glyph).toBe('?');
+      expect(ANNOTATION_GLYPHS['?'].name).toBe('Erreur');
+      expect(ANNOTATION_GLYPHS['?'].description).toContain('90 à 200 centipions');
+
+      expect(ANNOTATION_GLYPHS['?!'].glyph).toBe('?!');
+      expect(ANNOTATION_GLYPHS['?!'].name).toBe('Imprécision / douteux');
+      expect(ANNOTATION_GLYPHS['?!'].description).toContain('30 à 90 centipions');
+
+      expect(ANNOTATION_GLYPHS['!'].glyph).toBe('!');
+      expect(ANNOTATION_GLYPHS['!'].name).toBe('Meilleur coup / coup précis');
+      expect(ANNOTATION_GLYPHS['!'].description).toContain('deuxième meilleur coup');
+
+      expect(CLASSIFICATION_TO_GLYPH['blunder']).toBe('??');
+      expect(CLASSIFICATION_TO_GLYPH['mistake']).toBe('?');
+      expect(CLASSIFICATION_TO_GLYPH['inaccuracy']).toBe('?!');
+      expect(CLASSIFICATION_TO_GLYPH['best']).toBe('!');
+      expect(CLASSIFICATION_TO_GLYPH['brilliant']).toBe('!!');
     });
   });
 

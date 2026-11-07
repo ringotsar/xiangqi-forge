@@ -2,22 +2,87 @@ import React, { useEffect, useRef } from 'react';
 import { PgnMoveNode } from '../pgn-parser/types';
 import { PieceStyleMode } from './types';
 import { useI18n } from '../i18n';
+import { X, Tag } from 'lucide-react';
 
-interface MoveHistoryTableProps {
+export interface MoveHistoryTableProps {
   mainLine: PgnMoveNode[];
   currentPly: number; // 0 = start position, 1 = move 1 Red, 2 = move 1 Black...
   styleMode: PieceStyleMode;
   onSelectPly: (ply: number) => void;
   onSelectNode?: (node: PgnMoveNode) => void;
+  onAnnotateMove?: (ply: number, glyph: string | null) => void;
 }
 
-function getNagColorClass(nagStr: string): string {
+export function getNagColorClass(nagStr: string): string {
   if (nagStr.includes('??')) return 'text-red-600 dark:text-red-400 font-extrabold';
-  if (nagStr.includes('?')) return 'text-orange-500 dark:text-orange-400 font-bold';
   if (nagStr.includes('?!')) return 'text-amber-500 dark:text-amber-400 font-bold';
+  if (nagStr.includes('!?')) return 'text-blue-500 dark:text-blue-400 font-bold';
+  if (nagStr.includes('?')) return 'text-orange-500 dark:text-orange-400 font-bold';
   if (nagStr.includes('!!')) return 'text-cyan-500 dark:text-cyan-400 font-extrabold';
   if (nagStr.includes('★') || nagStr.includes('!')) return 'text-emerald-500 dark:text-emerald-400 font-bold';
   return 'text-amber-500 dark:text-amber-400 font-bold';
+}
+
+export function getNagInfo(nagStr: string): {
+  color: string;
+  bg: string;
+  border: string;
+  title: string;
+} {
+  if (nagStr.includes('??')) {
+    return {
+      color: 'text-red-700 dark:text-red-300 font-black',
+      bg: 'bg-red-100 dark:bg-red-950/80',
+      border: 'border-red-300 dark:border-red-700',
+      title: '?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)',
+    };
+  }
+  if (nagStr.includes('?!')) {
+    return {
+      color: 'text-amber-700 dark:text-amber-300 font-bold',
+      bg: 'bg-amber-100 dark:bg-amber-950/80',
+      border: 'border-amber-300 dark:border-amber-700',
+      title: '?! (Imprécision / douteux) : perte d\'environ 30 à 90 centipions',
+    };
+  }
+  if (nagStr.includes('!?')) {
+    return {
+      color: 'text-blue-700 dark:text-blue-300 font-bold',
+      bg: 'bg-blue-100 dark:bg-blue-950/80',
+      border: 'border-blue-300 dark:border-blue-700',
+      title: '!? (Intéressant) : coup créatif avec complications',
+    };
+  }
+  if (nagStr.includes('?')) {
+    return {
+      color: 'text-orange-700 dark:text-orange-300 font-bold',
+      bg: 'bg-orange-100 dark:bg-orange-950/80',
+      border: 'border-orange-300 dark:border-orange-700',
+      title: '? (Erreur) : perte typique d\'environ 90 à 200 centipions',
+    };
+  }
+  if (nagStr.includes('!!')) {
+    return {
+      color: 'text-cyan-700 dark:text-cyan-300 font-black',
+      bg: 'bg-cyan-100 dark:bg-cyan-950/80',
+      border: 'border-cyan-300 dark:border-cyan-700',
+      title: '!! (Brillant) : coup exceptionnel retournant la situation de façon décisive',
+    };
+  }
+  if (nagStr.includes('!') || nagStr.includes('★')) {
+    return {
+      color: 'text-emerald-700 dark:text-emerald-300 font-black',
+      bg: 'bg-emerald-100 dark:bg-emerald-950/80',
+      border: 'border-emerald-300 dark:border-emerald-700',
+      title: '! (Meilleur coup / coup précis) : conservation quasi parfaite de l\'évaluation avec un écart significatif sur le deuxième meilleur coup',
+    };
+  }
+  return {
+    color: 'text-slate-700 dark:text-slate-300 font-bold',
+    bg: 'bg-slate-100 dark:bg-slate-800',
+    border: 'border-slate-300 dark:border-slate-700',
+    title: nagStr,
+  };
 }
 
 export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
@@ -25,6 +90,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   currentPly,
   styleMode,
   onSelectPly,
+  onAnnotateMove,
 }) => {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -71,112 +137,198 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   }, [mainLine]);
 
   return (
-    <div
-      ref={containerRef}
-      data-testid="move-history-table"
-      className="flex-1 overflow-y-auto max-h-[380px] bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm shadow-inner transition-colors"
-    >
-      {/* Starting Position Row */}
+    <div className="flex flex-col flex-1 overflow-hidden bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg shadow-inner transition-colors">
       <div
-        ref={currentPly === 0 ? activeRowRef : null}
-        data-testid="move-history-start-pos"
-        onClick={() => onSelectPly(0)}
-        className={`px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors ${
-          currentPly === 0
-            ? 'bg-blue-100 dark:bg-blue-600/30 text-blue-800 dark:text-blue-300 font-semibold border-l-2 border-blue-600 dark:border-blue-500'
-            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/40 hover:text-slate-800 dark:hover:text-slate-200'
-        }`}
+        ref={containerRef}
+        data-testid="move-history-table"
+        className="flex-1 overflow-y-auto max-h-[380px] p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm"
       >
-        <span>{t('moveHistory.startPos', 'Position de départ')}</span>
-        <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">ply 0</span>
+        {/* Starting Position Row */}
+        <div
+          ref={currentPly === 0 ? activeRowRef : null}
+          data-testid="move-history-start-pos"
+          onClick={() => onSelectPly(0)}
+          className={`px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors ${
+            currentPly === 0
+              ? 'bg-blue-100 dark:bg-blue-600/30 text-blue-800 dark:text-blue-300 font-semibold border-l-2 border-blue-600 dark:border-blue-500'
+              : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/40 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <span>{t('moveHistory.startPos', 'Position de départ')}</span>
+          <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">ply 0</span>
+        </div>
+
+        {movePairs.map((pair) => {
+          const isRedActive = pair.red && pair.red.ply === currentPly;
+          const isBlackActive = pair.black && pair.black.ply === currentPly;
+
+          const redText = pair.red
+            ? styleMode === 'traditional'
+              ? pair.red.move.chinese
+              : pair.red.move.wxf
+            : '';
+
+          const blackText = pair.black
+            ? styleMode === 'traditional'
+              ? pair.black.move.chinese
+              : pair.black.move.wxf
+            : '';
+
+          const redNagInfo = pair.red?.nags.length ? getNagInfo(pair.red.nags.join('')) : null;
+          const blackNagInfo = pair.black?.nags.length ? getNagInfo(pair.black.nags.join('')) : null;
+
+          return (
+            <div
+              key={`move_pair_${pair.moveNumber}`}
+              data-testid={`move-pair-${pair.moveNumber}`}
+              ref={isRedActive || isBlackActive ? activeRowRef : null}
+              className="flex flex-col py-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/25 transition-colors"
+            >
+              <div className="flex items-center px-2 py-1 gap-2">
+                {/* Move Number */}
+                <span className="w-8 font-mono text-xs text-slate-400 dark:text-slate-500 text-right select-none">
+                  {pair.moveNumber}.
+                </span>
+
+                {/* Red Move */}
+                <div
+                  {...(pair.red ? { 'data-testid': `move-red-${pair.moveNumber}` } : {})}
+                  onClick={() => pair.red && onSelectPly(pair.red.ply)}
+                  className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
+                    isRedActive
+                      ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 font-semibold border border-red-300 dark:border-red-700/60 shadow-xs'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
+                    {redText}
+                  </span>
+                  {pair.red?.nags.length && redNagInfo ? (
+                    <span
+                      title={redNagInfo.title}
+                      className={`text-xs ml-1 px-1.5 py-0.2 rounded border font-mono font-black ${redNagInfo.color} ${redNagInfo.bg} ${redNagInfo.border} shadow-2xs`}
+                    >
+                      {pair.red.nags.join('')}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Black Move */}
+                <div
+                  {...(pair.black ? { 'data-testid': `move-black-${pair.moveNumber}` } : {})}
+                  onClick={() => pair.black && onSelectPly(pair.black.ply)}
+                  className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
+                    isBlackActive
+                      ? 'bg-sky-100 dark:bg-slate-800 text-sky-900 dark:text-sky-200 font-semibold border border-sky-300 dark:border-sky-600/60 shadow-xs'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
+                    {blackText}
+                  </span>
+                  {pair.black?.nags.length && blackNagInfo ? (
+                    <span
+                      title={blackNagInfo.title}
+                      className={`text-xs ml-1 px-1.5 py-0.2 rounded border font-mono font-black ${blackNagInfo.color} ${blackNagInfo.bg} ${blackNagInfo.border} shadow-2xs`}
+                    >
+                      {pair.black.nags.join('')}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Red Comment */}
+              {pair.red?.comment && (
+                <div className="mx-10 my-0.5 px-2 py-1 rounded bg-amber-50 dark:bg-slate-950/60 border-l-2 border-amber-500 dark:border-amber-600/80 text-xs text-amber-800 dark:text-amber-200/90 italic">
+                  {pair.red.comment}
+                </div>
+              )}
+
+              {/* Black Comment */}
+              {pair.black?.comment && (
+                <div className="mx-10 my-0.5 px-2 py-1 rounded bg-sky-50 dark:bg-slate-950/60 border-l-2 border-sky-500 dark:border-sky-600/80 text-xs text-sky-800 dark:text-sky-200/90 italic">
+                  {pair.black.comment}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {movePairs.map((pair) => {
-        const isRedActive = pair.red && pair.red.ply === currentPly;
-        const isBlackActive = pair.black && pair.black.ply === currentPly;
-
-        const redText = pair.red
-          ? styleMode === 'traditional'
-            ? pair.red.move.chinese
-            : pair.red.move.wxf
-          : '';
-
-        const blackText = pair.black
-          ? styleMode === 'traditional'
-            ? pair.black.move.chinese
-            : pair.black.move.wxf
-          : '';
-
-        return (
-          <div
-            key={`move_pair_${pair.moveNumber}`}
-            data-testid={`move-pair-${pair.moveNumber}`}
-            ref={isRedActive || isBlackActive ? activeRowRef : null}
-            className="flex flex-col py-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/25 transition-colors"
-          >
-            <div className="flex items-center px-2 py-1 gap-2">
-              {/* Move Number */}
-              <span className="w-8 font-mono text-xs text-slate-400 dark:text-slate-500 text-right select-none">
-                {pair.moveNumber}.
-              </span>
-
-              {/* Red Move */}
-              <div
-                {...(pair.red ? { 'data-testid': `move-red-${pair.moveNumber}` } : {})}
-                onClick={() => pair.red && onSelectPly(pair.red.ply)}
-                className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
-                  isRedActive
-                    ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 font-semibold border border-red-300 dark:border-red-700/60 shadow-xs'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                }`}
-              >
-                <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
-                  {redText}
-                </span>
-                {pair.red?.nags.length ? (
-                  <span className={`text-xs ml-1 ${getNagColorClass(pair.red.nags.join(''))}`}>
-                    {pair.red.nags.join('')}
-                  </span>
-                ) : null}
-              </div>
-
-              {/* Black Move */}
-              <div
-                {...(pair.black ? { 'data-testid': `move-black-${pair.moveNumber}` } : {})}
-                onClick={() => pair.black && onSelectPly(pair.black.ply)}
-                className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
-                  isBlackActive
-                    ? 'bg-sky-100 dark:bg-slate-800 text-sky-900 dark:text-sky-200 font-semibold border border-sky-300 dark:border-sky-600/60 shadow-xs'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                }`}
-              >
-                <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
-                  {blackText}
-                </span>
-                {pair.black?.nags.length ? (
-                  <span className={`text-xs ml-1 ${getNagColorClass(pair.black.nags.join(''))}`}>
-                    {pair.black.nags.join('')}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-
-            {/* Red Comment */}
-            {pair.red?.comment && (
-              <div className="mx-10 my-0.5 px-2 py-1 rounded bg-amber-50 dark:bg-slate-950/60 border-l-2 border-amber-500 dark:border-amber-600/80 text-xs text-amber-800 dark:text-amber-200/90 italic">
-                {pair.red.comment}
-              </div>
-            )}
-
-            {/* Black Comment */}
-            {pair.black?.comment && (
-              <div className="mx-10 my-0.5 px-2 py-1 rounded bg-sky-50 dark:bg-slate-950/60 border-l-2 border-sky-500 dark:border-sky-600/80 text-xs text-sky-800 dark:text-sky-200/90 italic">
-                {pair.black.comment}
-              </div>
-            )}
+      {/* Interactive Move Annotation Bar */}
+      {onAnnotateMove && currentPly > 0 && (
+        <div
+          data-testid="annotation-toolbar"
+          className="p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/80 flex flex-wrap items-center justify-between gap-1.5 text-xs transition-colors"
+        >
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+            <Tag className="w-3.5 h-3.5 text-blue-500" />
+            <span>Glyphes coup {currentPly} :</span>
           </div>
-        );
-      })}
+
+          <div className="flex items-center gap-1">
+            {/* ! : Meilleur coup / coup précis */}
+            <button
+              onClick={() => onAnnotateMove(currentPly, '!')}
+              title="! (Meilleur coup / coup précis) : conservation quasi parfaite de l'évaluation avec un écart significatif sur le deuxième meilleur coup."
+              data-testid="btn-glyph-best"
+              className="px-2 py-0.5 rounded font-mono font-black text-xs bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-950/80 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 transition-transform active:scale-95 shadow-2xs"
+            >
+              !
+            </button>
+
+            {/* ?! : Imprécision / douteux */}
+            <button
+              onClick={() => onAnnotateMove(currentPly, '?!')}
+              title="?! (Imprécision / douteux) : perte d'environ 30 à 90 centipions."
+              data-testid="btn-glyph-inaccuracy"
+              className="px-2 py-0.5 rounded font-mono font-black text-xs bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/80 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 transition-transform active:scale-95 shadow-2xs"
+            >
+              ?!
+            </button>
+
+            {/* ? : Erreur */}
+            <button
+              onClick={() => onAnnotateMove(currentPly, '?')}
+              title="? (Erreur) : perte typique d'environ 90 à 200 centipions."
+              data-testid="btn-glyph-mistake"
+              className="px-2 py-0.5 rounded font-mono font-black text-xs bg-orange-100 hover:bg-orange-200 dark:bg-orange-950/80 dark:hover:bg-orange-900 text-orange-800 dark:text-orange-200 border border-orange-300 dark:border-orange-700 transition-transform active:scale-95 shadow-2xs"
+            >
+              ?
+            </button>
+
+            {/* ?? : Gaffe */}
+            <button
+              onClick={() => onAnnotateMove(currentPly, '??')}
+              title="?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)."
+              data-testid="btn-glyph-blunder"
+              className="px-2 py-0.5 rounded font-mono font-black text-xs bg-red-100 hover:bg-red-200 dark:bg-red-950/80 dark:hover:bg-red-900 text-red-800 dark:text-red-200 border border-red-300 dark:border-red-700 transition-transform active:scale-95 shadow-2xs"
+            >
+              ??
+            </button>
+
+            {/* !! : Brillant */}
+            <button
+              onClick={() => onAnnotateMove(currentPly, '!!')}
+              title="!! (Brillant) : coup exceptionnel retournant la situation de façon décisive."
+              data-testid="btn-glyph-brilliant"
+              className="px-2 py-0.5 rounded font-mono font-black text-xs bg-cyan-100 hover:bg-cyan-200 dark:bg-cyan-950/80 dark:hover:bg-cyan-900 text-cyan-800 dark:text-cyan-200 border border-cyan-300 dark:border-cyan-700 transition-transform active:scale-95 shadow-2xs"
+            >
+              !!
+            </button>
+
+            {/* Clear Glyph */}
+            <button
+              onClick={() => onAnnotateMove(currentPly, null)}
+              title="Effacer le glyphe d'annotation"
+              data-testid="btn-glyph-clear"
+              className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

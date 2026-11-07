@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect, useState } from 'react';
+import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';
 import { Piece, Position } from '../xiangqi-core/types';
 import { PieceView } from './PieceView';
 import { PieceStyleMode, BoardTheme, PieceTheme } from './types';
@@ -6,8 +6,13 @@ import { CLASSIC_WOOD_BOARD } from './themes';
 import { EnginePvMove } from '../engine/types';
 import { findKing } from '../xiangqi-core/board';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
+import { computeMaterialAnalysis } from './captured-pieces';
+import { CapturedPiecesCompartment, PlayerDetails } from './CapturedPiecesCompartment';
 
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
+export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
+export { CapturedPiecesCompartment };
+export type { PlayerDetails };
 
 interface XiangqiBoardProps {
   board: (Piece | null)[][];
@@ -15,6 +20,8 @@ interface XiangqiBoardProps {
   styleMode?: PieceStyleMode | undefined;
   boardTheme?: BoardTheme | undefined;
   pieceTheme?: PieceTheme | undefined;
+  redPlayer?: PlayerDetails | undefined;
+  blackPlayer?: PlayerDetails | undefined;
   lastMove?: {
     from: Position;
     to: Position;
@@ -31,6 +38,8 @@ interface XiangqiBoardProps {
   marginX?: number | undefined;
   marginY?: number | undefined;
   onSquareClick?: ((pos: Position) => void) | undefined;
+  onPieceDrop?: ((from: Position, to: Position) => void) | undefined;
+  showCapturedPieces?: boolean | undefined;
 }
 
 /**
@@ -323,6 +332,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   styleMode: propStyleMode,
   boardTheme = CLASSIC_WOOD_BOARD,
   pieceTheme,
+  redPlayer,
+  blackPlayer,
   lastMove = null,
   pvMove = null,
   isInCheck = false,
@@ -334,6 +345,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   marginX: propMarginX,
   marginY: propMarginY,
   onSquareClick,
+  onPieceDrop,
+  showCapturedPieces = true,
 }) => {
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
   // Perspective flip tracking & animation
@@ -389,6 +402,258 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
       };
     };
   }, [isFlipped, marginX, marginY, cellSize]);
+
+  // Convert SVG (x, y) back to nearest board (col: 0..8, row: 0..9)
+  const coordsToPos = useMemo(() => {
+    return (svgX: number, svgY: number): Position => {
+      const c = Math.round((svgX - marginX) / cellSize);
+      const r = Math.round((svgY - marginY) / cellSize);
+      const col = isFlipped ? 8 - c : c;
+      const row = isFlipped ? r : 9 - r;
+      return { col, row };
+    };
+  }, [isFlipped, marginX, marginY, cellSize]);
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  const getSvgCoordinates = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } => {
+      const svg = svgRef.current;
+      if (!svg) return { x: clientX, y: clientY };
+      const rect = svg.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) {
+        return { x: clientX, y: clientY };
+      }
+      return {
+        x: ((clientX - rect.left) / rect.width) * width,
+        y: ((clientY - rect.top) / rect.height) * height,
+      };
+    },
+    [width, height]
+  );
+
+  // Drag & drop state for fluid mouse and touch interactions with magnetic snapping
+  interface DragState {
+    piece: Piece;
+    from: Position;
+    currentX: number;
+    currentY: number;
+    magneticTarget: Position | null;
+    pointerType: string;
+  }
+
+  const [dragState, setDragState] = useState<DragState | null>(null);
+
+  // Active interaction tracking for click-to-move (souris & tactile) and drag-and-drop
+  const interactionRef = useRef<{
+    pointerId: number;
+    pointerType: string;
+    from: Position;
+    piece: Piece | null;
+    startClientX: number;
+    startClientY: number;
+    startSvgX: number;
+    startSvgY: number;
+    currentSvgX: number;
+    currentSvgY: number;
+    isDragging: boolean;
+  } | null>(null);
+
+  // Guard to prevent synthetic or delayed native click events from firing a duplicate action
+  const suppressClickRef = useRef<boolean>(false);
+
+  const triggerSquareClick = (col: number, row: number) => {
+    suppressClickRef.current = true;
+    setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 150);
+    onSquareClick?.({ col, row });
+  };
+
+  const handleSquareClick = (col: number, row: number) => {
+    if (suppressClickRef.current) return;
+    onSquareClick?.({ col, row });
+  };
+
+  const handlePointerDownSquare = (
+    col: number,
+    row: number,
+    piece: Piece | null,
+    e: React.PointerEvent
+  ) => {
+    // Only primary pointer button (left mouse click: 0) or touch/pen
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    const pt = getSvgCoordinates(e.clientX, e.clientY);
+    const isDraggablePiece =
+      piece !== null && (!activeTurn || piece.color === activeTurn);
+
+    interactionRef.current = {
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      from: { col, row },
+      piece: isDraggablePiece ? piece : null,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startSvgX: pt.x,
+      startSvgY: pt.y,
+      currentSvgX: pt.x,
+      currentSvgY: pt.y,
+      isDragging: false,
+    };
+  };
+
+  const handleBoardPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const interaction = interactionRef.current;
+    if (!interaction || interaction.pointerId !== e.pointerId) return;
+
+    const pt = getSvgCoordinates(e.clientX, e.clientY);
+    interaction.currentSvgX = pt.x;
+    interaction.currentSvgY = pt.y;
+
+    const dist = Math.hypot(
+      e.clientX - interaction.startClientX,
+      e.clientY - interaction.startClientY
+    );
+
+    // Generous threshold to protect finger taps from tremor: 10px on touch, 5px on mouse
+    const dragThreshold = interaction.pointerType === 'touch' ? 10 : 5;
+
+    // Only engage drag mode if there is an active piece and threshold is crossed
+    if (!interaction.isDragging && dist >= dragThreshold && interaction.piece) {
+      interaction.isDragging = true;
+
+      // Capture pointer on SVG container only once actual dragging begins
+      const svg = svgRef.current;
+      if (svg && typeof svg.setPointerCapture === 'function') {
+        try {
+          svg.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+
+      // Pre-select the piece as drag initiates so candidate destinations light up
+      onSquareClick?.(interaction.from);
+    }
+
+    if (interaction.isDragging && interaction.piece) {
+      const touchOffsetY = interaction.pointerType === 'touch' ? 28 : 0;
+      const effectiveY = pt.y - touchOffsetY;
+
+      const nearest = coordsToPos(pt.x, effectiveY);
+      let magneticTarget: Position | null = null;
+
+      if (
+        nearest.col >= 0 &&
+        nearest.col <= 8 &&
+        nearest.row >= 0 &&
+        nearest.row <= 9
+      ) {
+        const center = posToCoords(nearest.col, nearest.row);
+        const d = Math.hypot(pt.x - center.x, effectiveY - center.y);
+        if (d <= cellSize * 0.88) {
+          magneticTarget = nearest;
+        }
+      }
+
+      setDragState({
+        piece: interaction.piece,
+        from: interaction.from,
+        currentX: pt.x,
+        currentY: effectiveY,
+        magneticTarget,
+        pointerType: interaction.pointerType,
+      });
+    }
+  };
+
+  const handleBoardPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    const interaction = interactionRef.current;
+    if (!interaction || interaction.pointerId !== e.pointerId) return;
+
+    const svg = svgRef.current;
+    if (svg && typeof svg.releasePointerCapture === 'function') {
+      try {
+        svg.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+
+    const wasDragging = interaction.isDragging;
+    const fromPos = interaction.from;
+    const pointerType = interaction.pointerType;
+
+    interactionRef.current = null;
+    setDragState(null);
+
+    if (wasDragging) {
+      // Suppress any delayed native click after dragging
+      suppressClickRef.current = true;
+      setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 150);
+
+      const touchOffsetY = pointerType === 'touch' ? 28 : 0;
+      const effectiveY = interaction.currentSvgY - touchOffsetY;
+      const nearest = coordsToPos(interaction.currentSvgX, effectiveY);
+
+      let targetPos: Position | null = null;
+      if (
+        nearest.col >= 0 &&
+        nearest.col <= 8 &&
+        nearest.row >= 0 &&
+        nearest.row <= 9
+      ) {
+        const center = posToCoords(nearest.col, nearest.row);
+        const d = Math.hypot(interaction.currentSvgX - center.x, effectiveY - center.y);
+        if (d <= cellSize * 0.88) {
+          targetPos = nearest;
+        }
+      }
+
+      if (targetPos) {
+        if (targetPos.col === fromPos.col && targetPos.row === fromPos.row) {
+          // Dropped on origin square: keep selected without moving
+        } else {
+          const isLegal =
+            !legalDestinations ||
+            legalDestinations.length === 0 ||
+            legalDestinations.some(
+              (d) => d.col === targetPos!.col && d.row === targetPos!.row
+            );
+
+          if (isLegal) {
+            if (onPieceDrop) {
+              onPieceDrop(fromPos, targetPos);
+            } else {
+              onSquareClick?.(targetPos);
+            }
+          }
+        }
+      }
+    } else {
+      // THIS WAS A CLEAN CLICK OR TAP!
+      // Instantly trigger click for the clicked square (works 100% on mouse & touch)
+      triggerSquareClick(fromPos.col, fromPos.row);
+    }
+  };
+
+  const handleBoardPointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (interactionRef.current && interactionRef.current.pointerId === e.pointerId) {
+      const svg = svgRef.current;
+      if (svg && typeof svg.releasePointerCapture === 'function') {
+        try {
+          svg.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+      interactionRef.current = null;
+      setDragState(null);
+    }
+  };
 
   // King position for check aura
   const checkedKingPos = useMemo(() => {
@@ -567,15 +832,104 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     );
   }, [board]);
 
+  // Material & captured pieces analysis
+  const materialAnalysis = useMemo(() => {
+    return computeMaterialAnalysis(board);
+  }, [board]);
+
+  // Display mode for compartments: 'captured' (prises) or 'eliminated' (pertes)
+  const [displayMode, setDisplayMode] = useState<'captured' | 'eliminated'>(() => {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const stored = window.localStorage.getItem('xiangqi_captured_display_mode');
+        if (stored === 'captured' || stored === 'eliminated') return stored;
+      }
+    } catch {
+      // ignore localStorage errors in restricted environments
+    }
+    return 'captured';
+  });
+
+  const toggleDisplayMode = useCallback(() => {
+    setDisplayMode((prev) => {
+      const next = prev === 'captured' ? 'eliminated' : 'captured';
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem('xiangqi_captured_display_mode', next);
+        }
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const topCamp: 'red' | 'black' = isFlipped ? 'red' : 'black';
+  const bottomCamp: 'red' | 'black' = isFlipped ? 'black' : 'red';
+
+  const topPieces =
+    displayMode === 'captured'
+      ? topCamp === 'red'
+        ? materialAnalysis.redCaptured
+        : materialAnalysis.blackCaptured
+      : topCamp === 'red'
+      ? materialAnalysis.redEliminated
+      : materialAnalysis.blackEliminated;
+
+  const bottomPieces =
+    displayMode === 'captured'
+      ? bottomCamp === 'red'
+        ? materialAnalysis.redCaptured
+        : materialAnalysis.blackCaptured
+      : bottomCamp === 'red'
+      ? materialAnalysis.redEliminated
+      : materialAnalysis.blackEliminated;
+
+  const topHasAdvantage = materialAnalysis.advantageCamp === topCamp;
+  const bottomHasAdvantage = materialAnalysis.advantageCamp === bottomCamp;
+
+  const topPlayer = topCamp === 'red' ? redPlayer : blackPlayer;
+  const bottomPlayer = bottomCamp === 'red' ? redPlayer : blackPlayer;
+
   return (
     <div
-      className="relative w-full max-w-[584px] mx-auto select-none"
-      style={{ aspectRatio: `${width} / ${height}` }}
+      data-testid="xiangqi-board-container"
+      className="flex flex-col gap-2 w-full max-w-[584px] mx-auto select-none"
     >
+      {/* Top Peripheral Compartment (Haut) */}
+      {showCapturedPieces && (
+        <CapturedPiecesCompartment
+          position="top"
+          camp={topCamp}
+          player={topPlayer}
+          pieces={topPieces}
+          hasAdvantage={topHasAdvantage}
+          advantageValue={materialAnalysis.advantageValue}
+          formattedAdvantage={materialAnalysis.formattedAdvantage}
+          materialTotal={
+            topCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
+          }
+          displayMode={displayMode}
+          onToggleDisplayMode={toggleDisplayMode}
+          pieceTheme={pieceTheme}
+          styleMode={effectiveStyleMode}
+          isActiveTurn={activeTurn === topCamp}
+        />
+      )}
+
+      {/* Xiangqi Board SVG with Aspect-Ratio */}
+      <div
+        className="relative w-full select-none"
+        style={{ aspectRatio: `${width} / ${height}` }}
+      >
       <svg
+        ref={svgRef}
         data-testid="xiangqi-board-svg"
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-full rounded-xl shadow-2xl drop-shadow-md overflow-hidden"
+        className="w-full h-full rounded-xl shadow-2xl drop-shadow-md overflow-hidden touch-none select-none"
+        onPointerMove={handleBoardPointerMove}
+        onPointerUp={handleBoardPointerUp}
+        onPointerCancel={handleBoardPointerCancel}
         style={
           {
             '--flip-duration': `${PERSPECTIVE_FLIP_DURATION_MS}ms`,
@@ -1302,7 +1656,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           </g>
         )}
 
-        {/* Clickable Intersections Layer */}
+        {/* Clickable Intersections Layer (Large 52px hit area for effortless mouse & touch clicking) */}
         {Array.from({ length: 10 }).map((_, r) =>
           Array.from({ length: 9 }).map((__, c) => {
             const { x, y } = posToCoords(c, r);
@@ -1312,10 +1666,12 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                 data-testid={`intersection-${c}-${r}`}
                 cx={x}
                 cy={y}
-                r={pieceRadius}
+                r={26}
                 fill="transparent"
+                pointerEvents="all"
                 className="cursor-pointer"
-                onClick={() => onSquareClick?.({ col: c, row: r })}
+                onPointerDown={(e) => handlePointerDownSquare(c, r, null, e)}
+                onClick={() => handleSquareClick(c, r)}
               />
             );
           })
@@ -1330,6 +1686,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             (Boolean(lastMove) &&
               lastMove?.to.col === col &&
               lastMove?.to.row === row);
+          const isBeingDragged = dragState?.piece.id === piece.id;
 
           return (
             <PieceView
@@ -1345,7 +1702,9 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               isFlipping={isFlippingActive}
               isMoving={isMovingPiece}
               isCaptured={!isAlive}
-              onClick={() => onSquareClick?.({ col, row })}
+              opacity={isBeingDragged ? 0.32 : 1}
+              onClick={() => handleSquareClick(col, row)}
+              onPointerDown={(e) => handlePointerDownSquare(col, row, piece, e)}
             />
           );
         })}
@@ -1432,7 +1791,203 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             })}
           </g>
         )}
+
+        {/* Drag Origin Square Indicator */}
+        {dragState && (() => {
+          const fromCoords = posToCoords(dragState.from.col, dragState.from.row);
+          return (
+            <g data-testid="drag-origin-indicator" className="pointer-events-none select-none">
+              <circle
+                cx={fromCoords.x}
+                cy={fromCoords.y}
+                r={pieceRadius + 3}
+                fill="rgba(56, 189, 248, 0.14)"
+                stroke="#38bdf8"
+                strokeWidth="2"
+                strokeDasharray="4 2"
+              />
+            </g>
+          );
+        })()}
+
+        {/* Magnetic Snapping & Destination Preview Layer */}
+        {dragState && dragState.magneticTarget && (() => {
+          const target = dragState.magneticTarget;
+          const targetCoords = posToCoords(target.col, target.row);
+          const isOrigin = target.col === dragState.from.col && target.row === dragState.from.row;
+          const isLegal =
+            isOrigin ||
+            !legalDestinations ||
+            legalDestinations.length === 0 ||
+            legalDestinations.some((d) => d.col === target.col && d.row === target.row);
+          const targetPiece = board[target.row]?.[target.col];
+          const isCapture = Boolean(targetPiece && targetPiece.color !== dragState.piece.color);
+          const distToCenter = Math.hypot(dragState.currentX - targetCoords.x, dragState.currentY - targetCoords.y);
+          const tetherOpacity = Math.max(0.3, Math.min(0.85, 1 - distToCenter / (cellSize * 1.2)));
+
+          return (
+            <g data-testid="magnetic-preview" className="pointer-events-none select-none">
+              {/* 1. Dynamic Magnetic Attraction Tether Line */}
+              <line
+                data-testid="magnetic-tether-line"
+                x1={targetCoords.x}
+                y1={targetCoords.y}
+                x2={dragState.currentX}
+                y2={dragState.currentY}
+                stroke={!isLegal ? '#ef4444' : isCapture ? '#f43f5e' : '#10b981'}
+                strokeWidth="2.4"
+                strokeDasharray="4 3"
+                opacity={tetherOpacity}
+                strokeLinecap="round"
+              />
+
+              {/* 2. Magnetic Landing Reticle & Snap Halo */}
+              {isOrigin ? (
+                <circle
+                  data-testid="magnetic-target-home"
+                  cx={targetCoords.x}
+                  cy={targetCoords.y}
+                  r={pieceRadius + 3}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2.5"
+                  strokeDasharray="4 2"
+                />
+              ) : isLegal ? (
+                isCapture ? (
+                  <g data-testid="magnetic-target-capture" transform={`translate(${targetCoords.x}, ${targetCoords.y})`}>
+                    <circle
+                      r={pieceRadius + 6}
+                      fill="rgba(239, 68, 68, 0.24)"
+                      stroke="#ef4444"
+                      strokeWidth="3"
+                      strokeDasharray="5 3"
+                      className="animate-pulse"
+                    />
+                    <circle
+                      r={pieceRadius + 2}
+                      fill="none"
+                      stroke="#f43f5e"
+                      strokeWidth="1.8"
+                    />
+                  </g>
+                ) : (
+                  <g data-testid="magnetic-target-legal" transform={`translate(${targetCoords.x}, ${targetCoords.y})`}>
+                    <circle
+                      r={pieceRadius + 5}
+                      fill="rgba(16, 185, 129, 0.22)"
+                      stroke="#10b981"
+                      strokeWidth="2.8"
+                      className="animate-pulse"
+                    />
+                    <path
+                      d="M -30 -16 L -30 -30 L -16 -30 M 16 -30 L 30 -30 L 30 -16 M 30 16 L 30 30 L 16 30 M -16 30 L -30 30 L -30 16"
+                      stroke="#10b981"
+                      strokeWidth="2"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                )
+              ) : (
+                <g data-testid="magnetic-target-illegal" transform={`translate(${targetCoords.x}, ${targetCoords.y})`}>
+                  <circle
+                    r={pieceRadius + 3}
+                    fill="rgba(239, 68, 68, 0.18)"
+                    stroke="#ef4444"
+                    strokeWidth="2.2"
+                    strokeDasharray="4 3"
+                  />
+                  <line x1="-8" y1="-8" x2="8" y2="8" stroke="#ef4444" strokeWidth="2.2" strokeLinecap="round" />
+                  <line x1="8" y1="-8" x2="-8" y2="8" stroke="#ef4444" strokeWidth="2.2" strokeLinecap="round" />
+                </g>
+              )}
+
+              {/* 3. Magnetic Ghost Previsualisation (snapped onto the intersection) */}
+              {isLegal && !isOrigin && (
+                <g
+                  data-testid="magnetic-ghost-piece"
+                  className="pointer-events-none select-none"
+                  style={{
+                    opacity: isCapture ? 0.65 : 0.5,
+                  }}
+                >
+                  <PieceView
+                    piece={dragState.piece}
+                    x={targetCoords.x}
+                    y={targetCoords.y}
+                    radius={pieceRadius}
+                    styleMode={effectiveStyleMode}
+                    pieceTheme={pieceTheme}
+                    isAnimated={false}
+                  />
+                </g>
+              )}
+            </g>
+          );
+        })()}
+
+        {/* Floating Piece in Suspension Layer */}
+        {dragState && (
+          <g
+            data-testid="suspended-drag-piece"
+            className="pointer-events-none select-none"
+            style={{
+              transform: `translate(${dragState.currentX}px, ${dragState.currentY}px)`,
+              transition: 'none',
+              willChange: 'transform',
+            }}
+          >
+            {/* Ambient levitation halo around floating piece */}
+            <circle
+              cx={0}
+              cy={0}
+              r={pieceRadius + 6}
+              fill="none"
+              stroke={
+                dragState.piece.color === 'red'
+                  ? 'rgba(239, 68, 68, 0.45)'
+                  : 'rgba(37, 99, 235, 0.45)'
+              }
+              strokeWidth="2.5"
+              className="animate-pulse"
+            />
+            <PieceView
+              piece={dragState.piece}
+              x={0}
+              y={0}
+              radius={pieceRadius}
+              styleMode={effectiveStyleMode}
+              pieceTheme={pieceTheme}
+              isAnimated={false}
+              isMoving={true}
+              isSuspended={true}
+            />
+          </g>
+        )}
       </svg>
+    </div>
+
+      {/* Bottom Peripheral Compartment (Bas) */}
+      {showCapturedPieces && (
+        <CapturedPiecesCompartment
+          position="bottom"
+          camp={bottomCamp}
+          player={bottomPlayer}
+          pieces={bottomPieces}
+          hasAdvantage={bottomHasAdvantage}
+          advantageValue={materialAnalysis.advantageValue}
+          formattedAdvantage={materialAnalysis.formattedAdvantage}
+          materialTotal={
+            bottomCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
+          }
+          displayMode={displayMode}
+          onToggleDisplayMode={toggleDisplayMode}
+          pieceTheme={pieceTheme}
+          styleMode={effectiveStyleMode}
+          isActiveTurn={activeTurn === bottomCamp}
+        />
+      )}
     </div>
   );
 };

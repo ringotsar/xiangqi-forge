@@ -143,11 +143,42 @@ export function tokenizePgn(pgnText: string): Token[] {
       continue;
     }
 
+    // Check trailing numeric NAG like $1, $2, etc.
+    const numNagMatch = word.match(/(\$[0-9]+)$/);
+    if (numNagMatch && numNagMatch[1] && word.length > numNagMatch[1].length) {
+      const moveStr = word.slice(0, -numNagMatch[1].length);
+      tokens.push({ type: 'move', value: moveStr });
+      tokens.push({ type: 'nag', value: numNagMatch[1] });
+      continue;
+    }
+
     // It is a move token
     tokens.push({ type: 'move', value: word });
   }
 
   return tokens;
+}
+
+/**
+ * Normalize PGN Numeric Annotation Glyphs ($1-$6) into standard glyph symbols
+ */
+export function normalizeNagSymbol(nag: string): string {
+  switch (nag) {
+    case '$1':
+      return '!';
+    case '$2':
+      return '?';
+    case '$3':
+      return '!!';
+    case '$4':
+      return '??';
+    case '$5':
+      return '!?';
+    case '$6':
+      return '?!';
+    default:
+      return nag;
+  }
 }
 
 export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): ParsedPgn {
@@ -256,10 +287,11 @@ export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): Parsed
 
     if (token.type === 'nag') {
       const top = stack[stack.length - 1]!;
+      const normalizedNag = normalizeNagSymbol(token.value);
       if (top.currentNode) {
-        top.currentNode.nags.push(token.value);
+        top.currentNode.nags.push(normalizedNag);
       } else {
-        pendingNags.push(token.value);
+        pendingNags.push(normalizedNag);
       }
       continue;
     }

@@ -17,7 +17,10 @@ interface PieceViewProps {
   isFlipping?: boolean | undefined;
   isMoving?: boolean | undefined;
   isCaptured?: boolean | undefined;
+  isSuspended?: boolean | undefined;
+  opacity?: number | undefined;
   onClick?: (() => void) | undefined;
+  onPointerDown?: ((e: React.PointerEvent<SVGGElement>) => void) | undefined;
 }
 
 /**
@@ -55,7 +58,10 @@ export const PieceView: React.FC<PieceViewProps> = ({
   isFlipping = false,
   isMoving = false,
   isCaptured = false,
+  isSuspended = false,
+  opacity,
   onClick,
+  onPointerDown,
 }) => {
   const isRed = piece.color === 'red';
   const effectiveStyleMode: PieceStyleMode =
@@ -108,6 +114,8 @@ export const PieceView: React.FC<PieceViewProps> = ({
 
   const highlightColor = pieceTheme?.highlightColor ?? '#fffdfa';
 
+  const shadowFilterId = `shadow_${piece.id}${isSuspended ? '_suspended' : ''}`;
+
   return (
     <g
       data-testid={`piece-${piece.color}-${piece.type}`}
@@ -115,16 +123,18 @@ export const PieceView: React.FC<PieceViewProps> = ({
       data-piece-type={piece.type}
       data-piece-id={piece.id}
       onClick={isCaptured ? undefined : onClick}
+      onPointerDown={isCaptured ? undefined : onPointerDown}
       className={`select-none group xiangqi-piece ${
         !isAnimated && !isFlipping ? 'xiangqi-piece-no-anim' : ''
       } ${isFlipping ? 'xiangqi-piece-flipping' : ''} ${
         isMoving || isFlipping ? 'xiangqi-piece-moving' : ''
       } ${
-        isCaptured ? 'pointer-events-none' : 'cursor-pointer'
+        isCaptured || isSuspended ? 'pointer-events-none' : 'cursor-pointer'
       }`}
       style={{
-        transform: `translate(${x}px, ${y}px)`,
-        opacity: isCaptured ? 0 : 1,
+        transform: `translate(${x}px, ${y}px) ${isSuspended ? 'scale(1.14)' : ''}`,
+        opacity: isCaptured ? 0 : opacity !== undefined ? opacity : 1,
+        transition: isSuspended ? 'none' : undefined,
       }}
     >
       <defs>
@@ -134,12 +144,12 @@ export const PieceView: React.FC<PieceViewProps> = ({
           <stop offset="85%" stopColor={discGradientStops[2]} />
           <stop offset="100%" stopColor={discGradientStops[3]} />
         </radialGradient>
-        <filter id={`shadow_${piece.id}`} x="-30%" y="-30%" width="160%" height="160%">
+        <filter id={shadowFilterId} x="-40%" y="-40%" width="180%" height="180%">
           <feDropShadow
-            dx={isMoving ? 2 : 1}
-            dy={isMoving ? 4 : 2}
-            stdDeviation={isMoving ? 3.5 : 2}
-            floodOpacity={isMoving ? 0.6 : 0.45}
+            dx={isSuspended ? 0 : isMoving ? 2 : 1}
+            dy={isSuspended ? 10 : isMoving ? 4 : 2}
+            stdDeviation={isSuspended ? 6 : isMoving ? 3.5 : 2}
+            floodOpacity={isSuspended ? 0.65 : isMoving ? 0.6 : 0.45}
             floodColor="#000"
           />
         </filter>
@@ -147,7 +157,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
 
       {/* Drop Shadow & Disc Base */}
       {pieceTheme?.iconSet === 'child-drawing' ? (
-        <g filter={`url(#shadow_${piece.id})`}>
+        <g filter={`url(#${shadowFilterId})`}>
           {/* Packaging craft cardboard edge with hand-cut scissor facets */}
           <polygon
             points={getScissorCutPoints(radius, piece.id)}
@@ -181,7 +191,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
             fill={`url(#${gradientId})`}
             stroke={rimColor}
             strokeWidth={radius * 0.08}
-            filter={`url(#shadow_${piece.id})`}
+            filter={`url(#${shadowFilterId})`}
             className="transition-all duration-150 group-hover:brightness-105"
           />
 

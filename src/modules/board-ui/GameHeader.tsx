@@ -13,6 +13,8 @@ interface GameHeaderProps {
   currentTurn: 'red' | 'black';
   settings?: EngineSettings;
   onOpenSettings?: () => void;
+  showContext?: boolean;
+  showPlayers?: boolean;
   // Game Mode extensions
   gameMode?: GameMode;
   isVsAiMode?: boolean;
@@ -32,6 +34,8 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   currentTurn,
   settings,
   onOpenSettings,
+  showContext = true,
+  showPlayers = true,
   gameMode,
   isVsAiMode = false,
   aiColor = 'black',
@@ -101,111 +105,115 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   return (
     <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-md dark:shadow-lg flex flex-col gap-2.5 transition-colors">
       {/* Top Event & Site details */}
-      <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 pb-2">
-        <div className="flex items-center gap-2">
-          <Award className="w-4 h-4 text-amber-500" />
-          <span className="font-semibold text-slate-800 dark:text-slate-200">{metadata.event}</span>
-          {metadata.site && <span>• {metadata.site}</span>}
-          {metadata.round && metadata.round !== '?' && (
-            <span>({t('gameHeader.round', 'Ronde')} {metadata.round})</span>
-          )}
+      {showContext && (
+        <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 text-amber-500" />
+            <span className="font-semibold text-slate-800 dark:text-slate-200">{metadata.event}</span>
+            {metadata.site && <span>• {metadata.site}</span>}
+            {metadata.round && metadata.round !== '?' && (
+              <span>({t('gameHeader.round', 'Ronde')} {metadata.round})</span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 font-mono text-[11px]">
+            <span>{metadata.date}</span>
+            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700">
+              {metadata.result}
+            </span>
+          </div>
         </div>
-        <div className="flex items-center gap-3 font-mono text-[11px]">
-          <span>{metadata.date}</span>
-          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700">
-            {metadata.result}
-          </span>
-        </div>
-      </div>
+      )}
 
       {/* Players Row */}
-      <div className="grid grid-cols-2 gap-3 items-center">
-        {/* Red Player */}
-        <div
-          className={`flex items-center justify-between p-2 rounded-lg transition-all border ${
-            isRedTurn
-              ? 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-700/60 shadow-sm shadow-red-200 dark:shadow-red-950'
-              : 'bg-slate-50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800'
-          }`}
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            {isRedAi ? (
-              <div className="p-1 rounded-md bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 flex-shrink-0">
-                <Bot className="w-4 h-4" />
-              </div>
-            ) : isRedHuman ? (
-              <div className="p-1 rounded-md bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 flex-shrink-0">
-                <User className="w-4 h-4" />
-              </div>
-            ) : (
-              <div className="w-3.5 h-3.5 rounded-full bg-red-600 border border-red-400 flex-shrink-0" />
-            )}
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-red-700 dark:text-red-200 truncate">
-                {redDisplayName}
-              </div>
-              <div className="text-[11px] text-red-600/80 dark:text-red-400/80 font-mono">
-                {redSubtitle}
+      {showPlayers && (
+        <div className="grid grid-cols-2 gap-3 items-center">
+          {/* Red Player */}
+          <div
+            className={`flex items-center justify-between p-2 rounded-lg transition-all border ${
+              isRedTurn
+                ? 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-700/60 shadow-sm shadow-red-200 dark:shadow-red-950'
+                : 'bg-slate-50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {isRedAi ? (
+                <div className="p-1 rounded-md bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 flex-shrink-0">
+                  <Bot className="w-4 h-4" />
+                </div>
+              ) : isRedHuman ? (
+                <div className="p-1 rounded-md bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 flex-shrink-0">
+                  <User className="w-4 h-4" />
+                </div>
+              ) : (
+                <div className="w-3.5 h-3.5 rounded-full bg-red-600 border border-red-400 flex-shrink-0" />
+              )}
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-red-700 dark:text-red-200 truncate">
+                  {redDisplayName}
+                </div>
+                <div className="text-[11px] text-red-600/80 dark:text-red-400/80 font-mono">
+                  {redSubtitle}
+                </div>
               </div>
             </div>
+            {isRedTurn && (
+              isRedAi && isAiThinking ? (
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
+                  <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
+                  <span>RÉFLEXION...</span>
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950 px-1.5 py-0.5 rounded border border-red-300 dark:border-red-800 animate-pulse">
+                  {t('gameHeader.toMove', 'Au trait')}
+                </span>
+              )
+            )}
           </div>
-          {isRedTurn && (
-            isRedAi && isAiThinking ? (
-              <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
-                <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
-                <span>RÉFLEXION...</span>
-              </span>
-            ) : (
-              <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950 px-1.5 py-0.5 rounded border border-red-300 dark:border-red-800 animate-pulse">
-                {t('gameHeader.toMove', 'Au trait')}
-              </span>
-            )
-          )}
-        </div>
 
-        {/* Black Player */}
-        <div
-          className={`flex items-center justify-between p-2 rounded-lg transition-all border ${
-            !isRedTurn
-              ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-300 dark:border-sky-600/60 shadow-sm shadow-sky-100 dark:shadow-sky-950'
-              : 'bg-slate-50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800'
-          }`}
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            {isBlackAi ? (
-              <div className="p-1 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-shrink-0">
-                <Bot className="w-4 h-4" />
-              </div>
-            ) : isBlackHuman ? (
-              <div className="p-1 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-shrink-0">
-                <User className="w-4 h-4" />
-              </div>
-            ) : (
-              <div className="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-500 flex-shrink-0" />
-            )}
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
-                {blackDisplayName}
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                {blackSubtitle}
+          {/* Black Player */}
+          <div
+            className={`flex items-center justify-between p-2 rounded-lg transition-all border ${
+              !isRedTurn
+                ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-300 dark:border-sky-600/60 shadow-sm shadow-sky-100 dark:shadow-sky-950'
+                : 'bg-slate-50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {isBlackAi ? (
+                <div className="p-1 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-shrink-0">
+                  <Bot className="w-4 h-4" />
+                </div>
+              ) : isBlackHuman ? (
+                <div className="p-1 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-shrink-0">
+                  <User className="w-4 h-4" />
+                </div>
+              ) : (
+                <div className="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-500 flex-shrink-0" />
+              )}
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
+                  {blackDisplayName}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                  {blackSubtitle}
+                </div>
               </div>
             </div>
+            {!isRedTurn && (
+              isBlackAi && isAiThinking ? (
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
+                  <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
+                  <span>RÉFLEXION...</span>
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-1.5 py-0.5 rounded border border-sky-300 dark:border-sky-800 animate-pulse">
+                  {t('gameHeader.toMove', 'Au trait')}
+                </span>
+              )
+            )}
           </div>
-          {!isRedTurn && (
-            isBlackAi && isAiThinking ? (
-              <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
-                <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
-                <span>RÉFLEXION...</span>
-              </span>
-            ) : (
-              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-1.5 py-0.5 rounded border border-sky-300 dark:border-sky-800 animate-pulse">
-                {t('gameHeader.toMove', 'Au trait')}
-              </span>
-            )
-          )}
         </div>
-      </div>
+      )}
 
       {/* Engine Live Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs transition-colors">

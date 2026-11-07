@@ -1,0 +1,364 @@
+import { describe, it, expect } from 'vitest';
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
+import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import {
+  computeMaterialAnalysis,
+  PIECE_MATERIAL_VALUES,
+  STARTING_PIECE_COUNTS,
+  formatDiffValue,
+} from '../modules/board-ui/captured-pieces';
+
+describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
+  describe('Nominal Material Values & Starting Quantities', () => {
+    it('should match standard Xiangqi piece values', () => {
+      expect(PIECE_MATERIAL_VALUES.r).toBe(9); // Chariot = 9
+      expect(PIECE_MATERIAL_VALUES.c).toBe(4.5); // Canon = 4.5
+      expect(PIECE_MATERIAL_VALUES.h).toBe(4); // Cavalier = 4
+      expect(PIECE_MATERIAL_VALUES.e).toBe(2); // Éléphant = 2
+      expect(PIECE_MATERIAL_VALUES.a).toBe(2); // Conseiller = 2
+      expect(PIECE_MATERIAL_VALUES.p).toBe(1); // Soldat = 1
+      expect(PIECE_MATERIAL_VALUES.k).toBe(0); // Roi non comptabilisé
+    });
+
+    it('should have standard 16 pieces per camp at start', () => {
+      const redTotalStartingPieces =
+        STARTING_PIECE_COUNTS.k +
+        STARTING_PIECE_COUNTS.r +
+        STARTING_PIECE_COUNTS.c +
+        STARTING_PIECE_COUNTS.h +
+        STARTING_PIECE_COUNTS.e +
+        STARTING_PIECE_COUNTS.a +
+        STARTING_PIECE_COUNTS.p;
+      expect(redTotalStartingPieces).toBe(16);
+    });
+
+    it('should format positive and half-point differentials correctly', () => {
+      expect(formatDiffValue(3)).toBe('+3');
+      expect(formatDiffValue(5)).toBe('+5');
+      expect(formatDiffValue(1.5)).toBe('+1.5');
+      expect(formatDiffValue(0.5)).toBe('+0.5');
+      expect(formatDiffValue(0)).toBe('0');
+      expect(formatDiffValue(-2)).toBe('0');
+    });
+  });
+
+  describe('computeMaterialAnalysis', () => {
+    it('should calculate initial position with 0 differential and no eliminated pieces', () => {
+      const game = new XiangqiGame();
+      const analysis = computeMaterialAnalysis(game.getBoard());
+
+      expect(analysis.redMaterial).toBe(48); // 2*9 + 2*4.5 + 2*4 + 2*2 + 2*2 + 5*1 = 48
+      expect(analysis.blackMaterial).toBe(48);
+      expect(analysis.netDiff).toBe(0);
+      expect(analysis.advantageCamp).toBe('equal');
+      expect(analysis.advantageValue).toBe(0);
+      expect(analysis.formattedAdvantage).toBe('');
+
+      expect(analysis.redEliminated).toHaveLength(0);
+      expect(analysis.blackEliminated).toHaveLength(0);
+      expect(analysis.redCaptured).toHaveLength(0);
+      expect(analysis.blackCaptured).toHaveLength(0);
+    });
+
+    it('should compute +3 pour Rouge when Red captures a Horse (4) and Black captures a Pawn (1)', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Remove Black Horse at col 1 row 9 (b0 / H)
+      board[9]![1] = null;
+      // Remove Red Soldier at col 0 row 3 (a3 / P)
+      board[3]![0] = null;
+
+      const analysis = computeMaterialAnalysis(board);
+
+      // Red material: 48 - 1 = 47. Black material: 48 - 4 = 44.
+      expect(analysis.redMaterial).toBe(47);
+      expect(analysis.blackMaterial).toBe(44);
+      expect(analysis.netDiff).toBe(3);
+      expect(analysis.advantageCamp).toBe('red');
+      expect(analysis.advantageValue).toBe(3);
+      expect(analysis.formattedAdvantage).toBe('+3 pour Rouge');
+
+      // Red captured Black Horse
+      expect(analysis.redCaptured).toHaveLength(1);
+      expect(analysis.redCaptured[0]?.type).toBe('h');
+      expect(analysis.redCaptured[0]?.color).toBe('black');
+      expect(analysis.redCaptured[0]?.count).toBe(1);
+
+      // Black captured Red Soldier
+      expect(analysis.blackCaptured).toHaveLength(1);
+      expect(analysis.blackCaptured[0]?.type).toBe('p');
+      expect(analysis.blackCaptured[0]?.color).toBe('red');
+      expect(analysis.blackCaptured[0]?.count).toBe(1);
+    });
+
+    it('should compute +5 pour Noir when Black captures a Chariot (9) and Red captures a Horse (4)', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Remove Red Chariot at col 0 row 0
+      board[0]![0] = null;
+      // Remove Black Horse at col 1 row 9
+      board[9]![1] = null;
+
+      const analysis = computeMaterialAnalysis(board);
+
+      // Red material: 48 - 9 = 39. Black material: 48 - 4 = 44.
+      expect(analysis.redMaterial).toBe(39);
+      expect(analysis.blackMaterial).toBe(44);
+      expect(analysis.netDiff).toBe(-5);
+      expect(analysis.advantageCamp).toBe('black');
+      expect(analysis.advantageValue).toBe(5);
+      expect(analysis.formattedAdvantage).toBe('+5 pour Noir');
+
+      // Red captured Black Horse
+      expect(analysis.redCaptured).toHaveLength(1);
+      expect(analysis.redCaptured[0]?.type).toBe('h');
+
+      // Black captured Red Chariot
+      expect(analysis.blackCaptured).toHaveLength(1);
+      expect(analysis.blackCaptured[0]?.type).toBe('r');
+    });
+
+    it('should handle fractional differentials with Cannons (4.5) cleanly', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Remove Black Cannon (4.5)
+      board[7]![1] = null;
+      // Remove Red Horse (4.0)
+      board[0]![1] = null;
+
+      const analysis = computeMaterialAnalysis(board);
+
+      // Red material: 48 - 4 = 44. Black material: 48 - 4.5 = 43.5.
+      expect(analysis.redMaterial).toBe(44);
+      expect(analysis.blackMaterial).toBe(43.5);
+      expect(analysis.netDiff).toBe(0.5);
+      expect(analysis.advantageCamp).toBe('red');
+      expect(analysis.advantageValue).toBe(0.5);
+      expect(analysis.formattedAdvantage).toBe('+0.5 pour Rouge');
+    });
+
+    it('should group multiple captured pieces of identical type with accurate counts', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Remove two Black Soldiers
+      board[6]![0] = null;
+      board[6]![2] = null;
+
+      const analysis = computeMaterialAnalysis(board);
+      const soldierGroup = analysis.redCaptured.find(g => g.type === 'p');
+      expect(soldierGroup).toBeDefined();
+      expect(soldierGroup?.count).toBe(2);
+      expect(soldierGroup?.totalValue).toBe(2);
+    });
+  });
+
+  describe('XiangqiBoard Peripheral Visual Compartments Rendering', () => {
+    it('should render both top and bottom peripheral compartments by default', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+        })
+      );
+
+      expect(html).toContain('data-testid="captured-pieces-top"');
+      expect(html).toContain('data-testid="captured-pieces-bottom"');
+      expect(html).toContain('data-testid="xiangqi-board-container"');
+    });
+
+    it('should position Noir at top and Rouge at bottom in normal perspective (isFlipped = false)', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          isFlipped: false,
+        })
+      );
+
+      // Top is Black
+      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="black"/);
+      // Bottom is Red
+      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="red"/);
+    });
+
+    it('should position Rouge at top and Noir at bottom when flipped (isFlipped = true)', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          isFlipped: true,
+        })
+      );
+
+      // Top is Red
+      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="red"/);
+      // Bottom is Black
+      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="black"/);
+    });
+
+    it('should render the material advantage badge (+3) for Rouge when Red is ahead', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Black lost a Horse (4), Red lost a Soldier (1) -> Red +3
+      board[9]![1] = null;
+      board[3]![0] = null;
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board,
+          isFlipped: false,
+        })
+      );
+
+      expect(html).toContain('data-testid="material-diff-red"');
+      expect(html).toContain('>+3<');
+      expect(html).not.toContain('data-testid="material-diff-black"');
+    });
+
+    it('should render the material advantage badge (+5) for Noir when Black is ahead', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Red lost a Chariot (9), Black lost a Horse (4) -> Black +5
+      board[0]![0] = null;
+      board[9]![1] = null;
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board,
+          isFlipped: false,
+        })
+      );
+
+      expect(html).toContain('data-testid="material-diff-black"');
+      expect(html).toContain('>+5<');
+      expect(html).not.toContain('data-testid="material-diff-red"');
+    });
+
+    it('should render miniature piece tokens with correct color and character symbols', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Black lost a Horse (傌)
+      board[9]![1] = null;
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board,
+        })
+      );
+
+      // Token for Black Horse exists in captured pieces
+      expect(html).toContain('data-testid="captured-piece-token-black-h"');
+      // Chinese character for Black Horse (馬) is rendered inside token
+      expect(html).toContain('>馬<');
+    });
+
+    it('should render multiplier badge when multiple pieces of the same type are captured', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard().map(row => row ? [...row] : []);
+
+      // Black lost two Soldiers
+      board[6]![0] = null;
+      board[6]![2] = null;
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board,
+        })
+      );
+
+      expect(html).toContain('data-testid="captured-count-black-p"');
+      expect(html).toContain('>2<');
+    });
+
+    it('should hide captured pieces compartments when showCapturedPieces={false}', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          showCapturedPieces: false,
+        })
+      );
+
+      expect(html).not.toContain('data-testid="captured-pieces-top"');
+      expect(html).not.toContain('data-testid="captured-pieces-bottom"');
+      // Board SVG still rendered
+      expect(html).toContain('data-testid="xiangqi-board-svg"');
+    });
+
+    it('should display player names and Elo in place of Camp Rouge and Camp Noir', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          redPlayer: { name: 'Li Laiqun', elo: '2610' },
+          blackPlayer: { name: 'Hu Ronghua', elo: '2680' },
+          isFlipped: false,
+        })
+      );
+
+      // Top compartment (Black) displays Hu Ronghua and Elo (2680)
+      expect(html).toContain('data-testid="player-name-black"');
+      expect(html).toContain('Hu Ronghua');
+      expect(html).toContain('(2680)');
+
+      // Bottom compartment (Red) displays Li Laiqun and Elo (2610)
+      expect(html).toContain('data-testid="player-name-red"');
+      expect(html).toContain('Li Laiqun');
+      expect(html).toContain('(2610)');
+    });
+
+    it('should invert player names position correctly when isFlipped is true', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          redPlayer: { name: 'Li Laiqun', elo: '2610' },
+          blackPlayer: { name: 'Hu Ronghua', elo: '2680' },
+          isFlipped: true,
+        })
+      );
+
+      // Top is now Red (Li Laiqun)
+      expect(html).toMatch(/data-testid="captured-pieces-top"[^>]*data-camp="red"/);
+      // Bottom is now Black (Hu Ronghua)
+      expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="black"/);
+    });
+
+    it('should render GameContextBar with event, site, round, date, and result tag', async () => {
+      const { GameContextBar } = await import('../modules/board-ui/GameContextBar');
+      const metadata = {
+        event: 'Championnat National de Xiangqi',
+        site: 'Guangzhou',
+        round: '3',
+        date: '2023.05.12',
+        result: '1-0',
+        variant: 'Xiangqi',
+        red: 'Li Laiqun',
+        black: 'Hu Ronghua',
+      };
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(GameContextBar, {
+          metadata,
+        })
+      );
+
+      expect(html).toContain('data-testid="game-context-bar"');
+      expect(html).toContain('Championnat National de Xiangqi');
+      expect(html).toContain('Guangzhou');
+      expect(html).toContain('3');
+      expect(html).toContain('2023.05.12');
+      expect(html).toContain('data-testid="game-context-result"');
+      expect(html).toContain('1-0');
+    });
+  });
+});

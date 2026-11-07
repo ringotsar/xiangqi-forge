@@ -1,32 +1,194 @@
 import { PgnMoveNode } from '../pgn-parser/types';
 import { EngineEvaluation } from '../engine/types';
 import { XiangqiGame } from '../xiangqi-core/game';
-import { evaluateXiangqiStatic } from '../engine/fallback-evaluator';
+import { evaluateXiangqiStatic, PIECE_VALUES } from '../engine/fallback-evaluator';
 import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
-import { MoveClassification, ReviewedMove, GameReviewData } from './types';
+import { Position } from '../xiangqi-core/types';
+import {
+  MoveClassification,
+  ReviewedMove,
+  GameReviewData,
+  CLASSIFICATION_TO_GLYPH,
+} from './types';
 
 /**
- * Classify a move based on centipawn loss and score swing
+ * Detect whether a move constitutes a genuine material sacrifice in Xiangqi.
+ *
+ * Conditions requises pour le sacrifice :
+ * 1. Le joueur donne volontairement une pièce de valeur (>= 200 cp : Conseiller, Éléphant, Cavalier, Canon, Chariot)
+ *    ou subit une perte nette apparente de matériel sans reprise immédiate évidente.
+ * 2. Non-trivialité : Ce n'est pas un simple échange égal (prendre une pièce de même valeur protégée) ni une reprise forcée.
+ */
+export function isRealPieceSacrifice(
+  gameBeforeMove: XiangqiGame,
+  from: Position,
+  to: Position
+): boolean {
+  const board = gameBeforeMove.getBoard();
+  const movingPiece = board[from.row]?.[from.col];
+  if (!movingPiece) return false;
+
+  const playerColor = movingPiece.color;
+  const movingVal = PIECE_VALUES[movingPiece.type] ?? 0;
+  const capturedPiece = board[to.row]?.[to.col];
+  const capturedVal = capturedPiece ? (PIECE_VALUES[capturedPiece.type] ?? 0) : 0;
+
+  // Non-trivialité : simple échange égal (ex: Cavalier prend Cavalier protégé, Chariot prend Chariot)
+  if (capturedVal === movingVal && capturedVal >= 400) {
+    return false;
+  }
+
+  // Non-trivialité : reprise forcée immédiate d'une pièce de même valeur capturée au coup précédent
+  const history = gameBeforeMove.getHistory();
+  const lastMove = history[history.length - 1];
+  if (
+    lastMove &&
+    lastMove.to.row === to.row &&
+    lastMove.to.col === to.col &&
+    lastMove.captured &&
+    movingVal === (PIECE_VALUES[lastMove.piece.type] ?? 0) &&
+    capturedVal === (PIECE_VALUES[lastMove.captured.type] ?? 0)
+  ) {
+    return false;
+  }
+
+  // Simulation du coup pour examiner la réponse adverse
+  const sim = gameBeforeMove.clone();
+  const executed = sim.makeMove(from, to);
+  if (!executed) return false;
+
+  const opponentMoves = sim.getLegalMoves();
+
+  // 1. Sacrifice direct : la pièce déplacée sur `to` peut être capturée par l'adversaire
+  const attacksOnMovedPiece = opponentMoves.filter(
+    (m) => m.to.row === to.row && m.to.col === to.col
+  );
+
+  if (attacksOnMovedPiece.length > 0) {
+    // Attaquant adverse de moindre valeur
+    let minAttackerVal = Infinity;
+    let cheapestAttack = attacksOnMovedPiece[0]!;
+
+    for (const att of attacksOnMovedPiece) {
+      const attPiece = sim.getBoard()[att.from.row]?.[att.from.col];
+      const attVal = attPiece ? (PIECE_VALUES[attPiece.type] ?? 0) : 0;
+      if (attVal < minAttackerVal) {
+        minAttackerVal = attVal;
+        cheapestAttack = att;
+      }
+    }
+
+    // Tester si la case `to` est protégée par une reprise du joueur
+    const simAfterOpponent = sim.clone();
+    simAfterOpponent.makeMove(cheapestAttack.from, cheapestAttack.to);
+    const playerRecaptures = simAfterOpponent
+      .getLegalMoves()
+      .filter((m) => m.to.row === to.row && m.to.col === to.col);
+    const isDefended = playerRecaptures.length > 0;
+
+    if (!isDefended) {
+      // Pièce non protégée : perte nette >= 200 cp (au moins A, E, H, C, R)
+      const netLoss = movingVal - capturedVal;
+      if (netLoss >= 200) {
+        return true;
+      }
+    } else {
+      // Pièce protégée mais sacrifiée contre une pièce de valeur inférieure (ex: Chariot pour Cavalier ou Pion)
+      const netLoss = movingVal - minAttackerVal - capturedVal;
+      if (netLoss >= 200) {
+        return true;
+      }
+    }
+  }
+
+  // 2. Sacrifice indirect : le coup joué laisse volontairement une autre pièce de valeur (>= 200 cp)
+  // en prise et non défendue, avec perte nette >= 200 cp
+  for (const opMove of opponentMoves) {
+    const targetPiece = sim.getBoard()[opMove.to.row]?.[opMove.to.col];
+    if (!targetPiece || targetPiece.color !== playerColor) continue;
+
+    const targetVal = PIECE_VALUES[targetPiece.type] ?? 0;
+    if (targetVal < 200) continue;
+
+    const netHangingLoss = targetVal - capturedVal;
+    if (netHangingLoss < 200) continue;
+
+    const simAfterHang = sim.clone();
+    simAfterHang.makeMove(opMove.from, opMove.to);
+    const playerRecaptures = simAfterHang
+      .getLegalMoves()
+      .filter((m) => m.to.row === opMove.to.row && m.to.col === opMove.to.col);
+
+    if (playerRecaptures.length === 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Classify a move based on centipawn loss, score swing, and gap to second best move.
+ *
+ * Conditions pour les coups brillants (!!) :
+ * 1. Optimalité : Le coup doit être le meilleur coup du moteur (ou à moins de ~10 centipions du meilleur).
+ * 2. Sacrifice matériel réel : Le joueur donne volontairement une pièce de valeur supérieure ou égale
+ *    à ce qu'il peut perdre immédiatement, sans reprise matérielle évidente au coup suivant.
+ * 3. Maintien ou augmentation de l'avantage : Malgré la perte nette apparente de matériel, l'évaluation
+ *    reste gagnante ou sauve une partie nulle compromise.
+ * 4. Non-trivialité : Ce n'est pas un simple échange égal ni une reprise forcée.
  */
 export function classifyMove(
   lossCp: number,
   scoreBeforeCp: number,
   scoreAfterCp: number,
-  isRed: boolean
+  isRed: boolean,
+  gapToSecondBestCp?: number,
+  isSacrifice?: boolean
 ): MoveClassification {
-  // Brilliant move check: turned losing into winning
-  const previousDisadvantage = isRed ? scoreBeforeCp <= -150 : scoreBeforeCp >= 150;
-  const currentAdvantage = isRed ? scoreAfterCp >= 150 : scoreAfterCp <= -150;
-  if (previousDisadvantage && currentAdvantage && lossCp <= 15) {
+  // 1. Brilliant move check (!!) :
+  // Condition 1 : Optimalité - coup optimal (lossCp <= 10)
+  // Condition 2 : Sacrifice matériel réel (isSacrifice === true)
+  // Condition 3 : Maintien du gain (scoreAfter >= 150) ou sauvetage de nulle (scoreBefore <= -150 et scoreAfter >= -50)
+  // Condition 4 : Non-trivialité (assurée par isRealPieceSacrifice)
+  const isOptimal = lossCp <= 10;
+  const isWinning = isRed ? scoreAfterCp >= 150 : scoreAfterCp <= -150;
+  const isSavingDraw = isRed
+    ? scoreBeforeCp <= -150 && scoreAfterCp >= -50
+    : scoreBeforeCp >= 150 && scoreAfterCp <= 50;
+
+  if (isOptimal && isSacrifice === true && (isWinning || isSavingDraw)) {
     return 'brilliant';
   }
 
-  if (lossCp <= 10) return 'best';
-  if (lossCp <= 35) return 'excellent';
-  if (lossCp <= 80) return 'good';
-  if (lossCp <= 150) return 'inaccuracy';
-  if (lossCp <= 300) return 'mistake';
-  return 'blunder';
+  // 2. ?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)
+  if (lossCp > 200) {
+    return 'blunder';
+  }
+
+  // 3. ? (Erreur) : perte typique d'environ 90 à 200 centipions
+  if (lossCp > 90) {
+    return 'mistake';
+  }
+
+  // 4. ?! (Imprécision / douteux) : perte d'environ 30 à 90 centipions
+  if (lossCp >= 30) {
+    return 'inaccuracy';
+  }
+
+  // 5. ! (Meilleur coup / coup précis) : conservation quasi parfaite de l'évaluation
+  // avec un écart significatif sur le deuxième meilleur coup
+  if (lossCp <= 10) {
+    if (gapToSecondBestCp !== undefined) {
+      if (gapToSecondBestCp >= 50) {
+        return 'best'; // Represents '!'
+      }
+      return 'excellent';
+    }
+    return 'best'; // Default to best '!' when gap is unmeasured
+  }
+
+  return 'excellent';
 }
 
 /**
@@ -90,6 +252,9 @@ export function generateGameReview(
       scoreBeforeCp = evaluateXiangqiStatic(tempGame);
     }
 
+    // Check for real piece sacrifice BEFORE making the move on tempGame
+    const isSacrifice = isRealPieceSacrifice(tempGame, node.move.from, node.move.to);
+
     // Execute move on simulation board
     tempGame.makeMove(node.move.from, node.move.to);
 
@@ -106,7 +271,30 @@ export function generateGameReview(
     let lossCp = isRed ? scoreBeforeCp - scoreAfterCp : scoreAfterCp - scoreBeforeCp;
     lossCp = Math.max(0, lossCp);
 
-    const classification = classifyMove(lossCp, scoreBeforeCp, scoreAfterCp, isRed);
+    // Gap to second best move if multiPV info is available in cachedBefore
+    let gapToSecondBestCp: number | undefined = undefined;
+    if (cachedBefore?.lines && cachedBefore.lines.length >= 2) {
+      const line1 = cachedBefore.lines[0];
+      const line2 = cachedBefore.lines[1];
+      if (line1 && line2 && line1.score && line2.score) {
+        const score1 = isRed
+          ? Math.round(line1.score.scoreRed * 100)
+          : -Math.round(line1.score.scoreRed * 100);
+        const score2 = isRed
+          ? Math.round(line2.score.scoreRed * 100)
+          : -Math.round(line2.score.scoreRed * 100);
+        gapToSecondBestCp = Math.max(0, score1 - score2);
+      }
+    }
+
+    const classification = classifyMove(
+      lossCp,
+      scoreBeforeCp,
+      scoreAfterCp,
+      isRed,
+      gapToSecondBestCp,
+      isSacrifice
+    );
     const moveAccuracy = calculateMoveAccuracy(lossCp);
 
     if (isRed) {
@@ -117,18 +305,31 @@ export function generateGameReview(
       blackAccuracies.push(moveAccuracy);
     }
 
-    // Generate informative explanation
+    const glyph = CLASSIFICATION_TO_GLYPH[classification] ?? undefined;
+
+    // Generate informative explanation with annotation glyphs
     let explanation: string | undefined = undefined;
     if (classification === 'blunder') {
-      explanation = `Gaffe majeure : perte de ${(lossCp / 100).toFixed(2)} pions d'avantage.`;
+      explanation = `Gaffe (??) : perte supérieure à ${(lossCp / 100).toFixed(2)} pions d'avantage (${lossCp} centipions).`;
     } else if (classification === 'mistake') {
-      explanation = `Erreur tactique : perte de ${(lossCp / 100).toFixed(2)} pions.`;
+      explanation = `Erreur (?) : perte typique de ${(lossCp / 100).toFixed(2)} pions (${lossCp} centipions).`;
     } else if (classification === 'inaccuracy') {
-      explanation = `Légère imprécision : un meilleur coup était possible.`;
+      explanation = `Imprécision / douteux (?!) : perte d'environ ${(lossCp / 100).toFixed(2)} pions (${lossCp} centipions).`;
     } else if (classification === 'brilliant') {
-      explanation = `Coup brillant qui retourne la situation en votre faveur !`;
+      const isSaving = isRed
+        ? scoreBeforeCp <= -150 && scoreAfterCp >= -50
+        : scoreBeforeCp >= 150 && scoreAfterCp <= 50;
+      explanation = isSaving
+        ? `Coup brillant (!!) : sacrifice matériel réel et optimal sauvant une position compromise !`
+        : `Coup brillant (!!) : sacrifice matériel réel et optimal scellant un avantage décisif !`;
     } else if (classification === 'best') {
-      explanation = `Le meilleur coup calculé par le moteur.`;
+      explanation = `Meilleur coup / coup précis (!) : conservation quasi parfaite de l'évaluation${
+        gapToSecondBestCp !== undefined ? ` avec un écart de ${gapToSecondBestCp} centipions sur le 2e coup.` : '.'
+      }`;
+    } else if (classification === 'excellent') {
+      explanation = `Excellent coup : très faible perte d'évaluation (${lossCp} centipions).`;
+    } else {
+      explanation = `Bon coup : maintien d'une position solide.`;
     }
 
     const reviewedMove: ReviewedMove = {
@@ -139,9 +340,12 @@ export function generateGameReview(
       wxf: node.move.wxf,
       chinese: node.move.chinese,
       classification,
+      glyph,
       centipawnLoss: lossCp,
       scoreBeforeCp,
       scoreAfterCp,
+      gapToSecondBestCp,
+      isSacrifice,
       bestMoveWxf: cachedBefore?.pvMoves?.[0]?.wxf,
       explanation,
     };

@@ -85,4 +85,25 @@ describe('PGN Parser Xiangqi', () => {
     expect(result.metadata.fen).toBeDefined();
     expect(result.mainLine.length).toBeGreaterThan(0);
   });
+
+  it('should parse and normalize annotation glyphs and numeric NAGs ($1, $2, $4, $6, !, ?, ?!, ??)', () => {
+    const pgnWithNags = `[Event "NAG Test"]
+1. C2.5! H8+7? 2. H2+3?! R9+1?? 3. R1.2$1 H2+3$6 4. P3+1$2 P3+1$4 *`;
+
+    const result = parsePgn(pgnWithNags);
+    expect(result.errors).toHaveLength(0);
+    expect(result.mainLine.length).toBe(8);
+
+    // Direct glyphs
+    expect(result.mainLine[0]?.nags).toContain('!');
+    expect(result.mainLine[1]?.nags).toContain('?');
+    expect(result.mainLine[2]?.nags).toContain('?!');
+    expect(result.mainLine[3]?.nags).toContain('??');
+
+    // Normalized numeric NAGs
+    expect(result.mainLine[4]?.nags).toContain('!');  // $1 -> !
+    expect(result.mainLine[5]?.nags).toContain('?!'); // $6 -> ?!
+    expect(result.mainLine[6]?.nags).toContain('?');  // $2 -> ?
+    expect(result.mainLine[7]?.nags).toContain('??'); // $4 -> ??
+  });
 });

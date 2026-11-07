@@ -13,6 +13,7 @@ export interface ExportPgnOptions {
   termination?: string | undefined;
   initialFen?: string | undefined;
   moves: Move[];
+  annotatedNodes?: { nags?: string[] | undefined; comment?: string | undefined }[] | undefined;
   notationType?: 'wxf' | 'chinese' | 'uci' | undefined;
 }
 
@@ -67,10 +68,18 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
       moveStr = moveStr.replace(/\./g, '=');
     }
 
+    const node = options.annotatedNodes?.[i];
+    const nagSuffix = node?.nags?.length ? node.nags.join('') : '';
+    const fullMoveStr = `${moveStr}${nagSuffix}`;
+
     if (isRed) {
-      moveTokens.push(`${moveNum}. ${moveStr}`);
+      moveTokens.push(`${moveNum}. ${fullMoveStr}`);
     } else {
-      moveTokens.push(`${moveStr}`);
+      moveTokens.push(`${fullMoveStr}`);
+    }
+
+    if (node?.comment) {
+      moveTokens.push(`{${node.comment}}`);
     }
   }
 

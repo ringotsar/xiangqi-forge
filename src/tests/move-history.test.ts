@@ -2,7 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { parsePgn } from '../modules/pgn-parser/parser';
 import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
-import { MoveHistoryTable } from '../modules/board-ui/MoveHistoryTable';
+import {
+  MoveHistoryTable,
+  getNagInfo,
+  getNagColorClass,
+} from '../modules/board-ui/MoveHistoryTable';
 import { LanguageProvider } from '../modules/i18n';
 
 describe('MoveHistoryTable Non-Disruptive Navigation & Scroll Containment', () => {
@@ -23,6 +27,71 @@ describe('MoveHistoryTable Non-Disruptive Navigation & Scroll Containment', () =
 
     expect(React.isValidElement(element)).toBe(true);
     expect(parsedGame.mainLine.length).toBeGreaterThan(0);
+  });
+
+  it('should format and distinguish annotation glyphs correctly without prefix collision', () => {
+    // 1. ?? (Gaffe)
+    const blunderInfo = getNagInfo('??');
+    expect(blunderInfo.title).toContain('Gaffe');
+    expect(blunderInfo.title).toContain('200 à 300 centipions');
+    expect(getNagColorClass('??')).toContain('text-red-600');
+
+    // 2. ? (Erreur)
+    const mistakeInfo = getNagInfo('?');
+    expect(mistakeInfo.title).toContain('Erreur');
+    expect(mistakeInfo.title).toContain('90 à 200 centipions');
+    expect(getNagColorClass('?')).toContain('text-orange-500');
+
+    // 3. ?! (Imprécision / douteux) - must not be misidentified as '?'
+    const inaccuracyInfo = getNagInfo('?!');
+    expect(inaccuracyInfo.title).toContain('Imprécision');
+    expect(inaccuracyInfo.title).toContain('30 à 90 centipions');
+    expect(getNagColorClass('?!')).toContain('text-amber-500');
+    expect(getNagColorClass('?!')).not.toBe(getNagColorClass('?'));
+
+    // 4. ! (Meilleur coup / coup précis)
+    const bestInfo = getNagInfo('!');
+    expect(bestInfo.title).toContain('Meilleur coup');
+    expect(bestInfo.title).toContain('deuxième meilleur coup');
+    expect(getNagColorClass('!')).toContain('text-emerald-500');
+
+    // 5. !! (Brillant)
+    const brilliantInfo = getNagInfo('!!');
+    expect(brilliantInfo.title).toContain('Brillant');
+    expect(getNagColorClass('!!')).toContain('text-cyan-500');
+
+    // 6. !? (Intéressant)
+    const interestingInfo = getNagInfo('!?');
+    expect(interestingInfo.title).toContain('Intéressant');
+    expect(getNagColorClass('!?')).toContain('text-blue-500');
+  });
+
+  it('should render table with annotated moves and annotation toolbar handler', () => {
+    const onSelectPly = vi.fn();
+    const onAnnotateMove = vi.fn();
+
+    // Mock annotated line
+    const annotatedLine = parsedGame.mainLine.map((m, idx) => {
+      if (idx === 0) return { ...m, nags: ['!'] };
+      if (idx === 1) return { ...m, nags: ['?!'] };
+      if (idx === 2) return { ...m, nags: ['?'] };
+      if (idx === 3) return { ...m, nags: ['??'] };
+      return m;
+    });
+
+    const element = React.createElement(
+      LanguageProvider,
+      null,
+      React.createElement(MoveHistoryTable, {
+        mainLine: annotatedLine,
+        currentPly: 2,
+        styleMode: 'western',
+        onSelectPly,
+        onAnnotateMove,
+      })
+    );
+
+    expect(React.isValidElement(element)).toBe(true);
   });
 
   it('should never call scrollIntoView on active row changes (prevents IHM / window scroll)', () => {

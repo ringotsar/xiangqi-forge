@@ -12,13 +12,14 @@ import { EvaluationGraph } from './modules/board-ui/EvaluationGraph';
 import { MoveHistoryTable } from './modules/board-ui/MoveHistoryTable';
 import { GameControls } from './modules/board-ui/GameControls';
 import { GameHeader } from './modules/board-ui/GameHeader';
+import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
 import { EngineSettingsModal } from './modules/board-ui/EngineSettingsModal';
 import { EngineSettings } from './modules/engine/settings';
 import { SAMPLE_GAMES } from './modules/board-ui/sample-games';
-import { Position, PieceColor } from './modules/xiangqi-core/types';
+import { Position, PieceColor, Move } from './modules/xiangqi-core/types';
 import { INITIAL_XIANGQI_FEN } from './modules/xiangqi-core/constants';
-import { Upload, Swords, Sliders, BookOpen, Gamepad2 } from 'lucide-react';
+import { Upload, Swords, Sliders, BookOpen, Gamepad2, Sparkles } from 'lucide-react';
 import { LanguageProvider, useI18n } from './modules/i18n';
 import { LanguageSelector } from './modules/board-ui/LanguageSelector';
 import { ThemeProvider } from './modules/theme';
@@ -226,6 +227,34 @@ const XiangqiForgeAppContent: React.FC = () => {
     setSelectedSquare(null);
     setCurrentPly(Math.max(0, Math.min(totalPlies, ply)));
   }, [totalPlies]);
+
+  const handleAnnotateMove = useCallback((ply: number, glyph: string | null) => {
+    setParsedPgn((prev) => {
+      const newMainLine = prev.mainLine.map((node) => {
+        if (node.ply !== ply) return node;
+        const currentNags = [...(node.nags || [])];
+        let updatedNags: string[];
+        if (glyph === null) {
+          updatedNags = currentNags.filter((n) => !['!', '?!', '?', '??', '!!', '!?'].includes(n));
+        } else {
+          const otherNags = currentNags.filter((n) => !['!', '?!', '?', '??', '!!', '!?'].includes(n));
+          if (currentNags.includes(glyph)) {
+            updatedNags = otherNags;
+          } else {
+            updatedNags = [...otherNags, glyph];
+          }
+        }
+        return {
+          ...node,
+          nags: updatedNags,
+        };
+      });
+      return {
+        ...prev,
+        mainLine: newMainLine,
+      };
+    });
+  }, []);
 
   const handleFirst = useCallback(() => handleSelectPly(0), [handleSelectPly]);
   const handlePrev = useCallback(() => handleSelectPly(currentPly - 1), [handleSelectPly, currentPly]);
@@ -629,110 +658,154 @@ const XiangqiForgeAppContent: React.FC = () => {
     }
   }, [gameMode, handleStartAiGame, playerSideChoice, aiDifficulty, handleSelectMode]);
 
+  // Core move execution logic shared by click-to-move and drag-and-drop
+  const executeMove = useCallback(
+    (from: Position, to: Position, moveRes: Move) => {
+      const uciMove = moveRes.uci;
+      const nextGame = currentGame.clone();
+      nextGame.makeMove(from, to);
+
+      const plyAfter = currentPly + 1;
+      const newNode: PgnMoveNode = {
+        id: `custom_${Date.now()}_${plyAfter}`,
+        ply: plyAfter,
+        moveNumber: Math.floor(currentPly / 2) + 1,
+        turn: currentTurn,
+        rawMove: uciMove,
+        move: moveRes,
+        nags: [],
+        parentId: currentPly > 0 ? (parsedPgn.mainLine[currentPly - 1]?.id ?? null) : null,
+        children: [],
+      };
+
+      const newMainLine = [...parsedPgn.mainLine.slice(0, currentPly), newNode];
+      setParsedPgn({
+        ...parsedPgn,
+        mainLine: newMainLine,
+      });
+      setCurrentPly(plyAfter);
+      setSelectedSquare(null);
+
+      // Check for checkmate or stalemate
+      if (nextGame.isCheckmate()) {
+        if (isLiveGame(gameMode)) {
+          let resultScore: '1-0' | '0-1';
+          let winnerDesc: string;
+          if (gameMode === 'pve') {
+            resultScore = actualHumanColor === 'red' ? '1-0' : '0-1';
+            winnerDesc = 'Échec et mat infligé par le Joueur Humain';
+          } else {
+            resultScore = currentTurn === 'red' ? '1-0' : '0-1';
+            winnerDesc = `Échec et mat ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
+          }
+          const gameOverRes: AiGameResult = {
+            winner: gameMode === 'pve' ? 'human' : 'draw',
+            reason: 'checkmate',
+            resultScore,
+            details: winnerDesc,
+            totalPlies: plyAfter,
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          };
+          handleGameOver(gameOverRes);
+        }
+        return;
+      } else if (nextGame.isStalemate()) {
+        if (isLiveGame(gameMode)) {
+          const gameOverRes: AiGameResult = {
+            winner: 'draw',
+            reason: 'stalemate',
+            resultScore: '1/2-1/2',
+            details: 'Pat (stalemate)',
+            totalPlies: plyAfter,
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          };
+          handleGameOver(gameOverRes);
+        }
+        return;
+      }
+
+      // If in Play vs AI mode, trigger the computer's response!
+      if (gameMode === 'pve') {
+        triggerAiMove(nextGame, newMainLine);
+      }
+    },
+    [currentGame, currentPly, currentTurn, parsedPgn, gameMode, actualHumanColor, handleGameOver, triggerAiMove]
+  );
+
   // Board click handling: interactive moves or square inspection
-  const handleSquareClick = (pos: Position) => {
-    // In Live modes (PvE, PvP, AI vs AI), control move permissions
-    if (isLiveGame(gameMode)) {
-      if (isAiThinking || aiGameResult !== null) {
+  const handleSquareClick = useCallback(
+    (pos: Position) => {
+      // In Live modes (PvE, PvP, AI vs AI), control move permissions
+      if (isLiveGame(gameMode)) {
+        if (isAiThinking || aiGameResult !== null) {
+          return;
+        }
+        if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
+          return;
+        }
+      }
+
+      const piece = currentGame.getBoard()[pos.row]?.[pos.col];
+
+      if (!selectedSquare) {
+        if (piece && piece.color === currentTurn) {
+          setSelectedSquare(pos);
+        }
         return;
       }
-      if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
-        return;
+
+      // Try making a move from selectedSquare to pos
+      const moveRes = currentGame.clone().makeMove(selectedSquare, pos);
+      if (moveRes) {
+        const fromPiece = currentGame.getBoard()[selectedSquare.row]?.[selectedSquare.col];
+        if (fromPiece) {
+          executeMove(selectedSquare, pos, moveRes);
+          return;
+        }
       }
-    }
 
-    const piece = currentGame.getBoard()[pos.row]?.[pos.col];
-
-    if (!selectedSquare) {
+      // If clicked on another piece of own color, switch selection
       if (piece && piece.color === currentTurn) {
         setSelectedSquare(pos);
-      }
-      return;
-    }
-
-    // Try making a move from selectedSquare to pos
-    const moveRes = currentGame.clone().makeMove(selectedSquare, pos);
-    if (moveRes) {
-      const fromPiece = currentGame.getBoard()[selectedSquare.row]?.[selectedSquare.col];
-      if (fromPiece) {
-        const uciMove = moveRes.uci;
-        const nextGame = currentGame.clone();
-        nextGame.makeMove(selectedSquare, pos);
-
-        const plyAfter = currentPly + 1;
-        const newNode: PgnMoveNode = {
-          id: `custom_${Date.now()}_${plyAfter}`,
-          ply: plyAfter,
-          moveNumber: Math.floor(currentPly / 2) + 1,
-          turn: currentTurn,
-          rawMove: uciMove,
-          move: moveRes,
-          nags: [],
-          parentId: currentPly > 0 ? (parsedPgn.mainLine[currentPly - 1]?.id ?? null) : null,
-          children: [],
-        };
-
-        const newMainLine = [...parsedPgn.mainLine.slice(0, currentPly), newNode];
-        setParsedPgn({
-          ...parsedPgn,
-          mainLine: newMainLine,
-        });
-        setCurrentPly(plyAfter);
+      } else {
         setSelectedSquare(null);
+      }
+    },
+    [gameMode, isAiThinking, aiGameResult, currentTurn, actualHumanColor, currentGame, selectedSquare, executeMove]
+  );
 
-        // Check for checkmate or stalemate
-        if (nextGame.isCheckmate()) {
-          if (isLiveGame(gameMode)) {
-            let resultScore: '1-0' | '0-1';
-            let winnerDesc: string;
-            if (gameMode === 'pve') {
-              resultScore = actualHumanColor === 'red' ? '1-0' : '0-1';
-              winnerDesc = 'Échec et mat infligé par le Joueur Humain';
-            } else {
-              resultScore = currentTurn === 'red' ? '1-0' : '0-1';
-              winnerDesc = `Échec et mat ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
-            }
-            const gameOverRes: AiGameResult = {
-              winner: gameMode === 'pve' ? 'human' : 'draw',
-              reason: 'checkmate',
-              resultScore,
-              details: winnerDesc,
-              totalPlies: plyAfter,
-              date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-            };
-            handleGameOver(gameOverRes);
-          }
-          return;
-        } else if (nextGame.isStalemate()) {
-          if (isLiveGame(gameMode)) {
-            const gameOverRes: AiGameResult = {
-              winner: 'draw',
-              reason: 'stalemate',
-              resultScore: '1/2-1/2',
-              details: 'Pat (stalemate)',
-              totalPlies: plyAfter,
-              date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-            };
-            handleGameOver(gameOverRes);
-          }
-          return;
-        }
-
-        // If in Play vs AI mode, trigger the computer's response!
-        if (gameMode === 'pve') {
-          triggerAiMove(nextGame, newMainLine);
-        }
+  // Board drag-and-drop piece drop handling with magnetic snapping support
+  const handlePieceDrop = useCallback(
+    (from: Position, to: Position) => {
+      // If dropped on same square, it's a click on that square
+      if (from.col === to.col && from.row === to.row) {
+        handleSquareClick(from);
         return;
       }
-    }
 
-    // If clicked on another piece of own color, switch selection
-    if (piece && piece.color === currentTurn) {
-      setSelectedSquare(pos);
-    } else {
-      setSelectedSquare(null);
-    }
-  };
+      if (isLiveGame(gameMode)) {
+        if (isAiThinking || aiGameResult !== null) {
+          return;
+        }
+        if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
+          return;
+        }
+      }
+
+      const piece = currentGame.getBoard()[from.row]?.[from.col];
+      if (!piece || piece.color !== currentTurn) {
+        return;
+      }
+
+      const moveRes = currentGame.clone().makeMove(from, to);
+      if (moveRes) {
+        executeMove(from, to, moveRes);
+      } else {
+        setSelectedSquare(from);
+      }
+    },
+    [gameMode, isAiThinking, aiGameResult, currentTurn, actualHumanColor, currentGame, executeMove, handleSquareClick]
+  );
 
   /**
    * Undo Move ("Reprendre un coup")
@@ -911,6 +984,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       termination,
       initialFen: parsedPgn.initialFen,
       moves: pgnMoves,
+      annotatedNodes: parsedPgn.mainLine.slice(0, currentPly),
       notationType: 'wxf',
     });
 
@@ -948,6 +1022,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       termination,
       initialFen: parsedPgn.initialFen,
       moves: pgnMoves,
+      annotatedNodes: parsedPgn.mainLine.slice(0, currentPly),
       notationType: 'wxf',
     });
   }, [parsedPgn, currentPly, gameMode, aiGameResult]);
@@ -974,8 +1049,8 @@ const XiangqiForgeAppContent: React.FC = () => {
     // 2. Map classifications to standard Xiangqi/Chess NAG symbols for move table
     const nagMap: Record<MoveClassification, string | null> = {
       brilliant: '!!',
-      best: '★',
-      excellent: '!',
+      best: '!',
+      excellent: null,
       good: null,
       inaccuracy: '?!',
       mistake: '?',
@@ -1050,6 +1125,47 @@ const XiangqiForgeAppContent: React.FC = () => {
     }
     return history;
   }, [totalPlies, evalCache]);
+
+  // Player details for the board peripheral compartments
+  const isPve = gameMode === 'pve';
+  const isPvp = gameMode === 'pvp';
+  const isAiVsAi = gameMode === 'ai_vs_ai';
+  const aiColor = actualHumanColor === 'red' ? 'black' : 'red';
+  const aiName = 'Fairy-Stockfish 14 (Robot)';
+  const aiElo = currentDiffConfig.elo;
+
+  const isRedAi = (isPve && aiColor === 'red') || isAiVsAi;
+  const isBlackAi = (isPve && aiColor === 'black') || isAiVsAi;
+
+  const redDisplayName = isPve
+    ? (aiColor === 'red' ? aiName : 'Joueur Humain')
+    : isPvp
+    ? (parsedPgn.metadata.red && parsedPgn.metadata.red !== '?' ? parsedPgn.metadata.red : 'Joueur 1 (Rouge)')
+    : isAiVsAi
+    ? `${aiName} (Rouge)`
+    : parsedPgn.metadata.red || 'Camp Rouge';
+
+  const blackDisplayName = isPve
+    ? (aiColor === 'black' ? aiName : 'Joueur Humain')
+    : isPvp
+    ? (parsedPgn.metadata.black && parsedPgn.metadata.black !== '?' ? parsedPgn.metadata.black : 'Joueur 2 (Noir)')
+    : isAiVsAi
+    ? `${aiName} (Noir)`
+    : parsedPgn.metadata.black || 'Camp Noir';
+
+  const redPlayer = useMemo(() => ({
+    name: redDisplayName,
+    elo: isPve && aiColor === 'red' ? aiElo : parsedPgn.metadata.redElo,
+    isAi: isRedAi,
+    isThinking: isRedAi && isAiThinking,
+  }), [redDisplayName, isPve, aiColor, aiElo, parsedPgn.metadata.redElo, isRedAi, isAiThinking]);
+
+  const blackPlayer = useMemo(() => ({
+    name: blackDisplayName,
+    elo: isPve && aiColor === 'black' ? aiElo : parsedPgn.metadata.blackElo,
+    isAi: isBlackAi,
+    isThinking: isBlackAi && isAiThinking,
+  }), [blackDisplayName, isPve, aiColor, aiElo, parsedPgn.metadata.blackElo, isBlackAi, isAiThinking]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
@@ -1139,8 +1255,11 @@ const XiangqiForgeAppContent: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column: Board & Evaluation Gauge (Cols 1..7) */}
+        {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
         <section className="lg:col-span-7 flex flex-col gap-3">
+          {/* Game Context Header (Event, Site, Round, Date, Result) moved to top */}
+          <GameContextBar metadata={parsedPgn.metadata} />
+
           {/* Game Review Banner when active in Analysis mode */}
           {gameMode === 'analysis' && isGameReviewBannerVisible && gameReviewData && (
             <GameReviewBanner
@@ -1169,6 +1288,8 @@ const XiangqiForgeAppContent: React.FC = () => {
               <XiangqiBoard
                 board={currentGame.getBoard()}
                 isFlipped={isFlipped}
+                redPlayer={redPlayer}
+                blackPlayer={blackPlayer}
                 styleMode={styleMode}
                 boardTheme={currentBoardTheme}
                 pieceTheme={currentPieceTheme}
@@ -1181,6 +1302,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 legalDestinations={legalDestinations}
                 animated={!isJump}
                 onSquareClick={handleSquareClick}
+                onPieceDrop={handlePieceDrop}
               />
             </div>
           </div>
@@ -1209,7 +1331,7 @@ const XiangqiForgeAppContent: React.FC = () => {
 
         {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) */}
         <section className="lg:col-span-5 flex flex-col gap-3">
-          {/* Game Metadata & Live Engine Indicator Header */}
+          {/* Game Metadata & Live Engine Indicator Header (Engine stats & PV) */}
           <GameHeader
             metadata={parsedPgn.metadata}
             evaluation={currentEvaluation}
@@ -1217,6 +1339,8 @@ const XiangqiForgeAppContent: React.FC = () => {
             currentTurn={currentTurn}
             settings={engineSettings}
             onOpenSettings={() => setIsSettingsModalOpen(true)}
+            showContext={false}
+            showPlayers={false}
             gameMode={gameMode}
             isVsAiMode={isPlayVsAiMode}
             aiColor={actualHumanColor === 'red' ? 'black' : 'red'}
@@ -1265,7 +1389,20 @@ const XiangqiForgeAppContent: React.FC = () => {
           {/* Interactive Move List Table */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between px-1 text-xs text-slate-600 dark:text-slate-400 font-semibold">
-              <span>{t('moveHistory.title', 'Tableau des coups')}</span>
+              <div className="flex items-center gap-2">
+                <span>{t('moveHistory.title', 'Tableau des coups')}</span>
+                {totalPlies > 0 && (
+                  <button
+                    onClick={handleStartGameReview}
+                    data-testid="btn-start-game-review-table"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-[11px] font-bold text-blue-600 dark:text-blue-400 shadow-2xs transition-all active:scale-95"
+                    title="Lancer l'analyse automatique de tous les coups et calculer les glyphes (!!, !, ?!, ?, ??)"
+                  >
+                    <Sparkles className="w-3 h-3 text-blue-500" />
+                    <span>Revue de partie</span>
+                  </button>
+                )}
+              </div>
               <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
                 {totalPlies} {t('moveHistory.halfMoves', 'demi-coups')}
               </span>
@@ -1275,6 +1412,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               currentPly={currentPly}
               styleMode={styleMode}
               onSelectPly={handleSelectPly}
+              onAnnotateMove={handleAnnotateMove}
             />
           </div>
         </section>

@@ -57,7 +57,7 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
         return (
           <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 font-bold text-[11px] flex items-center gap-1 shadow-xs">
             <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-            <span>★ Meilleur coup</span>
+            <span>! Meilleur coup / précis</span>
           </span>
         );
       case 'excellent':
@@ -77,7 +77,7 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
         return (
           <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-bold text-[11px] flex items-center gap-1 shadow-xs">
             <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-            <span>?! Imprécision</span>
+            <span>?! Imprécision / douteux</span>
           </span>
         );
       case 'mistake':

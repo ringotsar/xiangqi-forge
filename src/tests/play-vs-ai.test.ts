@@ -172,6 +172,35 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(parsed.metadata.black).toBe('Fairy-Stockfish 14 (Robot)');
     });
 
+    it('should export moves with annotation glyphs (!, ?!, ?, ??) and preserve them', () => {
+      const game = new XiangqiGame();
+      const m1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!; // C8=5
+      const m2 = game.makeMove({ col: 1, row: 9 }, { col: 2, row: 7 })!; // H2+3
+      const m3 = game.makeMove({ col: 0, row: 0 }, { col: 0, row: 1 })!; // R9+1
+      const m4 = game.makeMove({ col: 8, row: 9 }, { col: 8, row: 8 })!; // R1+1
+
+      const pgn = exportXiangqiPgn({
+        redPlayer: 'Rouge',
+        blackPlayer: 'Noir',
+        result: '*',
+        moves: [m1, m2, m3, m4],
+        annotatedNodes: [
+          { nags: ['!'], comment: 'Meilleur coup' },
+          { nags: ['?!'] },
+          { nags: ['?'] },
+          { nags: ['??'] },
+        ],
+      });
+
+      expect(pgn).toContain('1. C8=5! {Meilleur coup} H2+3?! 2. R9+1? R9+1??');
+      const parsed = parsePgn(pgn);
+      expect(parsed.errors).toHaveLength(0);
+      expect(parsed.mainLine[0]?.nags).toContain('!');
+      expect(parsed.mainLine[1]?.nags).toContain('?!');
+      expect(parsed.mainLine[2]?.nags).toContain('?');
+      expect(parsed.mainLine[3]?.nags).toContain('??');
+    });
+
     it('should safely handle download trigger in non-browser or test environments', () => {
       // In NodeJS/Bun test runner without DOM, returns false cleanly without throwing
       const success = downloadPgnFile('test.pgn', '1. C2.5 1-0');
