@@ -1,0 +1,145 @@
+import React from 'react';
+import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
+import { AiGameResult } from './types';
+import { downloadPgnFile } from './pgn-export';
+
+interface GameOverModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  result: AiGameResult;
+  pgnText: string;
+  onRestart: () => void;
+  onAnalyze: () => void;
+  onStartGameReview?: () => void;
+}
+
+export const GameOverModal: React.FC<GameOverModalProps> = ({
+  isOpen,
+  onClose,
+  result,
+  pgnText,
+  onRestart,
+  onAnalyze,
+  onStartGameReview,
+}) => {
+  if (!isOpen) return null;
+
+  const isHumanWinner = result.winner === 'human';
+  const isDraw = result.winner === 'draw';
+
+  const handleDownload = () => {
+    const filename = `partie_xiangqi_vs_stockfish_${result.date || 'match'}.pgn`;
+    downloadPgnFile(filename, pgnText);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative overflow-hidden">
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          title="Fermer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {/* Big Icon Banner */}
+        <div className="flex flex-col items-center justify-center pt-2">
+          {isHumanWinner ? (
+            <div className="w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shadow-lg shadow-amber-500/20 animate-bounce">
+              <Trophy className="w-9 h-9" />
+            </div>
+          ) : isDraw ? (
+            <div className="w-16 h-16 rounded-2xl bg-sky-100 dark:bg-sky-950/60 border border-sky-300 dark:border-sky-700/60 flex items-center justify-center text-sky-600 dark:text-sky-400 shadow-lg shadow-sky-500/20">
+              <Handshake className="w-9 h-9" />
+            </div>
+          ) : (
+            <div className="w-16 h-16 rounded-2xl bg-red-100 dark:bg-red-950/60 border border-red-300 dark:border-red-700/60 flex items-center justify-center text-red-600 dark:text-red-400 shadow-lg shadow-red-500/20">
+              <Frown className="w-9 h-9" />
+            </div>
+          )}
+
+          <h2 className="text-2xl font-black mt-3 tracking-tight text-slate-900 dark:text-white">
+            {isHumanWinner
+              ? 'Victoire du Joueur Humain !'
+              : isDraw
+              ? 'Partie Nulle !'
+              : 'Victoire de Fairy-Stockfish'}
+          </h2>
+
+          <div className="inline-flex items-center gap-2 mt-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            <span>Score : {result.resultScore}</span>
+            <span>•</span>
+            <span>{result.details}</span>
+          </div>
+        </div>
+
+        {/* Match Statistics Card */}
+        <div className="grid grid-cols-2 gap-2 text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs">
+          <div>
+            <span className="text-slate-400 block text-[11px]">Raison de fin</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-200 capitalize">
+              {result.reason === 'checkmate'
+                ? 'Échec et mat'
+                : result.reason === 'resignation'
+                ? 'Abandon'
+                : result.reason === 'draw_agreement'
+                ? 'Accord mutuel'
+                : 'Pat'}
+            </span>
+          </div>
+          <div>
+            <span className="text-slate-400 block text-[11px]">Coups joués</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono">
+              {Math.ceil(result.totalPlies / 2)} coups ({result.totalPlies} demi-coups)
+            </span>
+          </div>
+        </div>
+
+        {/* Primary Action: Game Review & Mode Analyse */}
+        <div className="flex flex-col gap-2">
+          <button
+            onClick={() => {
+              onClose();
+              if (onStartGameReview) {
+                onStartGameReview();
+              } else {
+                onAnalyze();
+              }
+            }}
+            className="w-full py-3 px-4 rounded-xl font-extrabold text-sm bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white shadow-lg shadow-blue-950/30 flex items-center justify-center gap-2 transition-transform active:scale-95"
+            title="Lancer la Game Review complète et passer en mode analyse avec évaluation du moteur"
+          >
+            <Sparkles className="w-5 h-5 text-amber-300" />
+            <span>Game Review & Mode Analyse</span>
+          </button>
+
+          {/* Secondary Actions: Télécharger PGN & Rejouer */}
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              onClick={handleDownload}
+              className="py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors"
+              title="Télécharger la partie complète au format standard PGN Xiangqi"
+            >
+              <Download className="w-4 h-4" />
+              <span>Télécharger PGN</span>
+            </button>
+
+            <button
+              onClick={() => {
+                onClose();
+                onRestart();
+              }}
+              className="py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors"
+              title="Recommencer une nouvelle partie contre l'ordinateur"
+            >
+              <RotateCcw className="w-4 h-4 text-amber-500" />
+              <span>Rejouer</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

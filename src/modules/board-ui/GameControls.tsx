@@ -8,11 +8,14 @@ import {
   Pause,
   RotateCcw,
   Palette,
+  Undo2,
+  RefreshCw,
 } from 'lucide-react';
 import { PieceStyleMode } from './types';
 import { useBoardPieceTheme } from './board-theme-context';
 import { getPreset } from './themes';
 import { useI18n } from '../i18n';
+import { GameMode } from '../game-mode';
 
 interface GameControlsProps {
   currentPly: number;
@@ -30,6 +33,11 @@ interface GameControlsProps {
   onToggleStyle?: () => void;
   onOpenThemeSelector?: () => void;
   onSpeedChange?: (ms: number) => void;
+  onUndo?: (() => void) | undefined;
+  onRestart?: (() => void) | undefined;
+  canUndo?: boolean | undefined;
+  isVsAiMode?: boolean | undefined;
+  gameMode?: GameMode | undefined;
 }
 
 export const GameControls: React.FC<GameControlsProps> = ({
@@ -47,10 +55,16 @@ export const GameControls: React.FC<GameControlsProps> = ({
   onToggleTheme,
   onToggleStyle,
   onOpenThemeSelector,
+  onUndo,
+  onRestart,
+  canUndo = true,
+  isVsAiMode,
+  gameMode,
 }) => {
   const { t } = useI18n();
   const { openPopover, themeState } = useBoardPieceTheme();
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1200);
+  const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isVsAiMode);
 
   const handleOpenTheme = () => {
     if (onOpenThemeSelector) {
@@ -180,6 +194,30 @@ export const GameControls: React.FC<GameControlsProps> = ({
           <option value="2000">{t('gameControls.speedSlow', '2.0s (Lent)')}</option>
           <option value="3000">{t('gameControls.speedAnalysis', '3.0s (Analyse)')}</option>
         </select>
+
+        {/* Live play helpers: Reprendre un coup (Undo) & Recommencer (Restart) */}
+        {onUndo && isLive && (
+          <button
+            onClick={onUndo}
+            disabled={!canUndo || currentPly <= 0}
+            title="Annuler le dernier coup et revenir en arrière (Reprendre un coup)"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
+          >
+            <Undo2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span>Reprendre un coup</span>
+          </button>
+        )}
+
+        {onRestart && isLive && (
+          <button
+            onClick={onRestart}
+            title="Recommencer une nouvelle partie rapidement"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span>Recommencer</span>
+          </button>
+        )}
 
         {/* Flip Board */}
         <button

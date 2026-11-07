@@ -129,12 +129,24 @@ export class XiangqiGame {
   }
 
   /**
-   * Make a move given a UCI string (e.g. 'b1c3', 'b2e2', 'a10a9')
+   * Make a move given a UCI string (e.g. 'b1c3', 'b2e2', 'a10a9', 'b0c2')
    */
   public makeUciMove(uci: string): Move | null {
-    const parsed = parseUciMove(uci);
-    if (!parsed) return null;
-    return this.makeMove(parsed.from, parsed.to);
+    // 1. Try auto-detect / 1-based first
+    const parsed1 = parseUciMove(uci, true);
+    if (parsed1) {
+      const move = this.makeMove(parsed1.from, parsed1.to);
+      if (move) return move;
+    }
+
+    // 2. Try 0-based (cyclone format)
+    const parsed0 = parseUciMove(uci, false);
+    if (parsed0) {
+      const move = this.makeMove(parsed0.from, parsed0.to);
+      if (move) return move;
+    }
+
+    return null;
   }
 
   /**

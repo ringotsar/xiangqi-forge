@@ -2,8 +2,9 @@ import React from 'react';
 import { PgnMetadata } from '../xiangqi-core/types';
 import { EngineEvaluation, EngineStatus } from '../engine/types';
 import { EngineSettings, ENGINE_MODELS_INFO } from '../engine/settings';
-import { Cpu, Activity, Zap, Award, Settings, Cloud, Laptop } from 'lucide-react';
+import { Cpu, Activity, Zap, Award, Settings, Cloud, Laptop, Bot, User } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { GameMode } from '../game-mode/types';
 
 interface GameHeaderProps {
   metadata: PgnMetadata;
@@ -12,6 +13,16 @@ interface GameHeaderProps {
   currentTurn: 'red' | 'black';
   settings?: EngineSettings;
   onOpenSettings?: () => void;
+  // Game Mode extensions
+  gameMode?: GameMode;
+  isVsAiMode?: boolean;
+  aiColor?: 'red' | 'black';
+  aiName?: string;
+  aiElo?: number;
+  isAiThinking?: boolean;
+  aiDifficultyName?: string;
+  aiSkillLevel?: number;
+  aiMovetimeSeconds?: number;
 }
 
 export const GameHeader: React.FC<GameHeaderProps> = ({
@@ -21,12 +32,71 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   currentTurn,
   settings,
   onOpenSettings,
+  gameMode,
+  isVsAiMode = false,
+  aiColor = 'black',
+  aiName = 'Fairy-Stockfish 14 (Robot)',
+  aiElo = 1500,
+  isAiThinking = false,
+  aiDifficultyName = 'Moyen',
+  aiSkillLevel = 10,
+  aiMovetimeSeconds = 2,
 }) => {
   const { t, translations } = useI18n();
   const isRedTurn = currentTurn === 'red';
   const modelInfo = settings ? ENGINE_MODELS_INFO[settings.model] : null;
   const localizedModel = settings ? translations.engineModal.model.models[settings.model] : null;
   const modelDisplayName = localizedModel?.name ?? (modelInfo ? modelInfo.name : 'Stockfish WASM');
+
+  // Resolved active game mode
+  const activeMode: GameMode = gameMode ?? (isVsAiMode ? 'pve' : 'analysis');
+  const isPve = activeMode === 'pve';
+  const isPvp = activeMode === 'pvp';
+  const isAiVsAi = activeMode === 'ai_vs_ai';
+
+  // Red Player details
+  const isRedAi = (isPve && aiColor === 'red') || isAiVsAi;
+  const isRedHuman = (isPve && aiColor === 'black') || isPvp;
+
+  let redDisplayName = metadata.red;
+  if (isPve) {
+    redDisplayName = aiColor === 'red' ? aiName : 'Joueur Humain';
+  } else if (isPvp) {
+    redDisplayName = metadata.red && metadata.red !== '?' ? metadata.red : 'Joueur 1 (Rouge)';
+  } else if (isAiVsAi) {
+    redDisplayName = `${aiName} (Rouge)`;
+  }
+
+  let redSubtitle = metadata.redElo ? `Elo ${metadata.redElo}` : t('gameHeader.redCamp', 'Camp Rouge');
+  if (isPve) {
+    redSubtitle = aiColor === 'red' ? `Elo ${aiElo}` : 'Elo ?';
+  } else if (isPvp) {
+    redSubtitle = t('gameHeader.redCamp', 'Camp Rouge');
+  } else if (isAiVsAi) {
+    redSubtitle = `Elo ${aiElo}`;
+  }
+
+  // Black Player details
+  const isBlackAi = (isPve && aiColor === 'black') || isAiVsAi;
+  const isBlackHuman = (isPve && aiColor === 'red') || isPvp;
+
+  let blackDisplayName = metadata.black;
+  if (isPve) {
+    blackDisplayName = aiColor === 'black' ? aiName : 'Joueur Humain';
+  } else if (isPvp) {
+    blackDisplayName = metadata.black && metadata.black !== '?' ? metadata.black : 'Joueur 2 (Noir)';
+  } else if (isAiVsAi) {
+    blackDisplayName = `${aiName} (Noir)`;
+  }
+
+  let blackSubtitle = metadata.blackElo ? `Elo ${metadata.blackElo}` : t('gameHeader.blackCamp', 'Camp Noir');
+  if (isPve) {
+    blackSubtitle = aiColor === 'black' ? `Elo ${aiElo}` : 'Elo ?';
+  } else if (isPvp) {
+    blackSubtitle = t('gameHeader.blackCamp', 'Camp Noir');
+  } else if (isAiVsAi) {
+    blackSubtitle = `Elo ${aiElo}`;
+  }
 
   return (
     <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-md dark:shadow-lg flex flex-col gap-2.5 transition-colors">
@@ -59,20 +129,37 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-3.5 h-3.5 rounded-full bg-red-600 border border-red-400 flex-shrink-0" />
+            {isRedAi ? (
+              <div className="p-1 rounded-md bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 flex-shrink-0">
+                <Bot className="w-4 h-4" />
+              </div>
+            ) : isRedHuman ? (
+              <div className="p-1 rounded-md bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 flex-shrink-0">
+                <User className="w-4 h-4" />
+              </div>
+            ) : (
+              <div className="w-3.5 h-3.5 rounded-full bg-red-600 border border-red-400 flex-shrink-0" />
+            )}
             <div className="min-w-0">
               <div className="text-sm font-bold text-red-700 dark:text-red-200 truncate">
-                {metadata.red}
+                {redDisplayName}
               </div>
               <div className="text-[11px] text-red-600/80 dark:text-red-400/80 font-mono">
-                {metadata.redElo ? `Elo ${metadata.redElo}` : t('gameHeader.redCamp', 'Camp Rouge')}
+                {redSubtitle}
               </div>
             </div>
           </div>
           {isRedTurn && (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950 px-1.5 py-0.5 rounded border border-red-300 dark:border-red-800 animate-pulse">
-              {t('gameHeader.toMove', 'Au trait')}
-            </span>
+            isRedAi && isAiThinking ? (
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
+                <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
+                <span>RÉFLEXION...</span>
+              </span>
+            ) : (
+              <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950 px-1.5 py-0.5 rounded border border-red-300 dark:border-red-800 animate-pulse">
+                {t('gameHeader.toMove', 'Au trait')}
+              </span>
+            )
           )}
         </div>
 
@@ -85,20 +172,37 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-500 flex-shrink-0" />
+            {isBlackAi ? (
+              <div className="p-1 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-shrink-0">
+                <Bot className="w-4 h-4" />
+              </div>
+            ) : isBlackHuman ? (
+              <div className="p-1 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-shrink-0">
+                <User className="w-4 h-4" />
+              </div>
+            ) : (
+              <div className="w-3.5 h-3.5 rounded-full bg-slate-800 border border-slate-500 flex-shrink-0" />
+            )}
             <div className="min-w-0">
               <div className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
-                {metadata.black}
+                {blackDisplayName}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                {metadata.blackElo ? `Elo ${metadata.blackElo}` : t('gameHeader.blackCamp', 'Camp Noir')}
+                {blackSubtitle}
               </div>
             </div>
           </div>
           {!isRedTurn && (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-1.5 py-0.5 rounded border border-sky-300 dark:border-sky-800 animate-pulse">
-              {t('gameHeader.toMove', 'Au trait')}
-            </span>
+            isBlackAi && isAiThinking ? (
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
+                <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
+                <span>RÉFLEXION...</span>
+              </span>
+            ) : (
+              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-1.5 py-0.5 rounded border border-sky-300 dark:border-sky-800 animate-pulse">
+                {t('gameHeader.toMove', 'Au trait')}
+              </span>
+            )
           )}
         </div>
       </div>
@@ -125,6 +229,20 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                 </>
               )}
             </span>
+          )}
+
+          {(isPve || isAiVsAi) && (
+            <>
+              <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold text-[10px] border border-amber-200 dark:border-amber-800/60">
+                Niveau IA : {aiDifficultyName} (Niveau {aiSkillLevel})
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono font-bold text-[10px] border border-amber-200 dark:border-amber-800/60">
+                Force : {aiElo} Elo
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">
+                Temps : {aiMovetimeSeconds}s
+              </span>
+            </>
           )}
 
           <span className="text-slate-400 dark:text-slate-500">•</span>

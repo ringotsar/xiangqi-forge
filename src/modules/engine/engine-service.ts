@@ -13,6 +13,7 @@ import {
 type EvaluationListener = (evalResult: EngineEvaluation) => void;
 type StatusListener = (status: EngineStatus, error?: string) => void;
 type SettingsListener = (settings: EngineSettings) => void;
+type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
 export class EngineService {
   private worker: Worker | null = null;
@@ -23,7 +24,9 @@ export class EngineService {
   private evalListeners: Set<EvaluationListener> = new Set();
   private statusListeners: Set<StatusListener> = new Set();
   private settingsListeners: Set<SettingsListener> = new Set();
+  private bestMoveListeners: Set<BestMoveListener> = new Set();
   private isCalculating = false;
+  private isAiMoveActive = false;
   private useFallback = false;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private remoteAbortController: AbortController | null = null;
@@ -57,6 +60,14 @@ export class EngineService {
     return this.currentEvaluation;
   }
 
+  public isAiSearching(): boolean {
+    return this.isAiMoveActive;
+  }
+
+  public cancelAiMove() {
+    this.stop(true);
+  }
+
   public onEvaluation(listener: EvaluationListener): () => void {
     this.evalListeners.add(listener);
     if (this.currentEvaluation) {
@@ -75,6 +86,11 @@ export class EngineService {
     this.settingsListeners.add(listener);
     listener(this.getSettings());
     return () => this.settingsListeners.delete(listener);
+  }
+
+  public onBestMove(listener: BestMoveListener): () => void {
+    this.bestMoveListeners.add(listener);
+    return () => this.bestMoveListeners.delete(listener);
   }
 
   private setStatus(status: EngineStatus, error?: string) {
@@ -119,6 +135,9 @@ export class EngineService {
     } else {
       this.sendCommand('setoption name Use NNUE value true');
     }
+
+    // Reset Skill Level to full strength for standard analysis
+    this.sendCommand('setoption name Skill Level value 20');
   }
 
   /**
@@ -268,22 +287,41 @@ export class EngineService {
     } else if (line.startsWith('bestmove ')) {
       this.isCalculating = false;
       const best = parseBestmoveLine(line);
-      if (best && this.currentEvaluation) {
-        const updated: EngineEvaluation = {
-          ...this.currentEvaluation,
-          bestMove: best.bestMove,
-          ponderMove: best.ponderMove,
-          isSearching: false,
-        };
-        this.notifyEval(updated);
+      if (best) {
+        for (const listener of this.bestMoveListeners) {
+          try {
+            listener(best.bestMove, best.ponderMove);
+          } catch (err) {
+            console.error('Error in bestMove listener:', err);
+          }
+        }
+
+        if (this.currentEvaluation) {
+          const updated: EngineEvaluation = {
+            ...this.currentEvaluation,
+            bestMove: best.bestMove,
+            ponderMove: best.ponderMove,
+            isSearching: false,
+          };
+          this.notifyEval(updated);
+        }
       }
     }
   }
 
   /**
    * Stop any current evaluation calculation
+   * @param force - If true, cancels even an active AI move calculation
    */
-  public stop() {
+  public stop(force = false) {
+    if (!force && this.isAiMoveActive) {
+      return;
+    }
+
+    if (force) {
+      this.isAiMoveActive = false;
+    }
+
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
@@ -301,9 +339,125 @@ export class EngineService {
   }
 
   /**
+   * Calculate and play an AI move against the user given difficulty parameters
+   */
+  public requestAiMove(
+    fen: string,
+    options: {
+      skillLevel: number;
+      depth: number;
+      movetimeMs: number;
+    }
+  ): Promise<{ uci: string; ponderMove?: string | undefined }> {
+    this.stop(true);
+    this.isAiMoveActive = true;
+    this.currentFen = fen;
+    this.isCalculating = true;
+
+    try {
+      const parsedFen = parseFen(fen);
+      this.currentTurn = parsedFen.turn;
+    } catch {
+      this.currentTurn = 'red';
+    }
+
+    // Set Skill Level in engine if worker active
+    if (!this.useFallback && this.worker) {
+      const clampedLevel = Math.max(0, Math.min(20, Math.round(options.skillLevel)));
+      this.sendCommand(`setoption name Skill Level value ${clampedLevel}`);
+    }
+
+    // If in fallback mode or worker not ready, use heuristic engine
+    if (this.useFallback || !this.worker) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          runFallbackSearch(
+            fen,
+            (infoLine) => this.handleUciOutput(infoLine),
+            (bestLine) => {
+              this.handleUciOutput(bestLine);
+              const parsed = parseBestmoveLine(bestLine);
+              this.isAiMoveActive = false;
+              this.isCalculating = false;
+              resolve({ uci: parsed?.bestMove ?? '' });
+            }
+          );
+        }, 30);
+      });
+    }
+
+    return new Promise((resolve) => {
+      let resolved = false;
+      let cleanup: (() => void) | null = null;
+
+      // Safety timeout in case engine takes too long or freezes
+      const timeoutMs = Math.max(2500, options.movetimeMs + 4000);
+      const timer = setTimeout(() => {
+        if (resolved) return;
+        resolved = true;
+        cleanup?.();
+        this.isAiMoveActive = false;
+        this.isCalculating = false;
+        // Fallback search on timeout
+        runFallbackSearch(
+          fen,
+          () => {},
+          (bestLine) => {
+            const parsed = parseBestmoveLine(bestLine);
+            resolve({ uci: parsed?.bestMove ?? '' });
+          }
+        );
+      }, timeoutMs);
+
+      cleanup = this.onBestMove((bestMove, ponderMove) => {
+        if (resolved) return;
+
+        // If bestMove is '(none)' or empty, do not abort: run fallback immediately
+        if (!bestMove || bestMove === '(none)') {
+          runFallbackSearch(
+            fen,
+            () => {},
+            (bestLine) => {
+              if (resolved) return;
+              resolved = true;
+              clearTimeout(timer);
+              cleanup?.();
+              this.isAiMoveActive = false;
+              this.isCalculating = false;
+              const parsed = parseBestmoveLine(bestLine);
+              resolve({ uci: parsed?.bestMove ?? '', ponderMove: undefined });
+            }
+          );
+          return;
+        }
+
+        resolved = true;
+        clearTimeout(timer);
+        cleanup?.();
+        this.isAiMoveActive = false;
+        this.isCalculating = false;
+        resolve({ uci: bestMove, ponderMove });
+      });
+
+      this.sendCommand(`position fen ${fen}`);
+      if (options.depth > 0 && options.movetimeMs > 0) {
+        this.sendCommand(`go depth ${options.depth} movetime ${options.movetimeMs}`);
+      } else if (options.depth > 0) {
+        this.sendCommand(`go depth ${options.depth}`);
+      } else {
+        this.sendCommand(`go movetime ${Math.max(500, options.movetimeMs)}`);
+      }
+    });
+  }
+
+  /**
    * Evaluate a position given its FEN with debouncing
    */
   public evaluate(fen: string, customDepth?: number) {
+    if (this.isAiMoveActive) {
+      return;
+    }
+
     this.stop();
     this.currentFen = fen;
     this.multiPvLines.clear();
@@ -317,6 +471,7 @@ export class EngineService {
 
     // Debounce to allow smooth arrow-key scrubbing
     this.debounceTimer = setTimeout(() => {
+      if (this.isAiMoveActive) return;
       this.startEvaluation(fen, customDepth);
     }, 120);
   }
@@ -413,7 +568,7 @@ export class EngineService {
   }
 
   public terminate() {
-    this.stop();
+    this.stop(true);
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;

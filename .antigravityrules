@@ -57,6 +57,7 @@ Tu dois employer EXCLUSIVEMENT les technologies suivantes, sans introduire de d�
 ## 3. STRATÉGIE DE TEST ET DE QUALITÉ
 
 * Pour chaque nouvelle fonctionnalité ou mutation de données métier, génère systématiquement le test unitaire ou d'intégration correspondant avec **Vitest** / `bun test`.
+* Pour chaque nouvelle fonctionnalité ou modification de l'interface graphique, génère systématiquement le test de bout-en-bout correspondant avec **Playwright** en mode headless sur les principaux navigateurs (Chrome, Safari, Edge).
 * Isole la logique métier pure dans des fonctions sans effets de bord pour faciliter leur testabilité.
 * Rédige les tests de bout en bout critiques sous **Playwright** en ciblant les identifiants d'accessibilité (`getByRole`, `getByLabel`), jamais des sélecteurs CSS fragiles.
 

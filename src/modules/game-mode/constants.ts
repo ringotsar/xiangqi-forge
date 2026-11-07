@@ -1,0 +1,40 @@
+import { GameMode, GameModeDefinition } from './types';
+
+export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
+  analysis: {
+    id: 'analysis',
+    nameKey: 'gameMode.analysis',
+    defaultName: 'Mode Analyse',
+    badgeLabel: 'Analyse',
+    description: 'Revue de parties, navigation libre, importation PGN et étude avec Fairy-Stockfish',
+    isLiveGame: false,
+    hasAi: false,
+  },
+  pve: {
+    id: 'pve',
+    nameKey: 'gameMode.pve',
+    defaultName: 'Joueur vs Ordinateur (PvE)',
+    badgeLabel: 'vs IA',
+    description: 'Partie en direct contre le moteur Fairy-Stockfish avec difficulté réglable',
+    isLiveGame: true,
+    hasAi: true,
+  },
+  pvp: {
+    id: 'pvp',
+    nameKey: 'gameMode.pvp',
+    defaultName: 'Joueur vs Joueur (PvP)',
+    badgeLabel: 'PvP Local',
+    description: 'Affrontement à deux joueurs en local sur le même échiquier',
+    isLiveGame: true,
+    hasAi: false,
+  },
+  ai_vs_ai: {
+    id: 'ai_vs_ai',
+    nameKey: 'gameMode.ai_vs_ai',
+    defaultName: 'Ordinateur vs Ordinateur (IA vs IA)',
+    badgeLabel: 'IA vs IA',
+    description: 'Démonstration autonome où deux moteurs Fairy-Stockfish s\'affrontent',
+    isLiveGame: true,
+    hasAi: true,
+  },
+};

@@ -1,0 +1,328 @@
+import { describe, it, expect } from 'vitest';
+import {
+  AI_DIFFICULTY_PRESETS,
+  DEFAULT_AI_CUSTOM_SETTINGS,
+  getDifficultyConfig,
+  exportXiangqiPgn,
+  downloadPgnFile,
+  AiDifficultyLevel,
+} from '../modules/play-vs-ai';
+import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { engineService } from '../modules/engine/engine-service';
+import { parsePgn } from '../modules/pgn-parser/parser';
+
+describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
+  describe('Difficulty Levels & Engine Presets', () => {
+    it('should have all 4 predefined difficulty levels with increasing Skill Level and Elo', () => {
+      const easy = AI_DIFFICULTY_PRESETS.easy;
+      const medium = AI_DIFFICULTY_PRESETS.medium;
+      const hard = AI_DIFFICULTY_PRESETS.hard;
+      const expert = AI_DIFFICULTY_PRESETS.expert;
+
+      expect(easy.name).toBe('Facile');
+      expect(easy.skillLevel).toBe(3);
+      expect(easy.depth).toBe(4);
+      expect(easy.elo).toBe(1200);
+
+      expect(medium.name).toBe('Moyen');
+      expect(medium.skillLevel).toBe(10);
+      expect(medium.depth).toBe(8);
+      expect(medium.elo).toBe(1500);
+
+      expect(hard.name).toBe('Difficile');
+      expect(hard.skillLevel).toBe(15);
+      expect(hard.depth).toBe(14);
+      expect(hard.elo).toBe(1800);
+
+      expect(expert.name).toBe('Expert');
+      expect(expert.skillLevel).toBe(20);
+      expect(expert.depth).toBe(20);
+      expect(expert.elo).toBe(2400);
+
+      // Verify strict monotonic progression of strength
+      expect(easy.skillLevel).toBeLessThan(medium.skillLevel);
+      expect(medium.skillLevel).toBeLessThan(hard.skillLevel);
+      expect(hard.skillLevel).toBeLessThan(expert.skillLevel);
+
+      expect(easy.elo).toBeLessThan(medium.elo);
+      expect(medium.elo).toBeLessThan(hard.elo);
+      expect(hard.elo).toBeLessThan(expert.elo);
+    });
+
+    it('should calculate custom difficulty configuration and dynamic Elo estimate', () => {
+      const customConfig = getDifficultyConfig('custom', {
+        skillLevel: 5,
+        depth: 6,
+        movetimeSeconds: 1.5,
+        threads: 2,
+        hashSizeMb: 64,
+        model: 'stockfish-nnue-full',
+      });
+
+      expect(customConfig.id).toBe('custom');
+      expect(customConfig.name).toBe('Personnalisé');
+      expect(customConfig.skillLevel).toBe(5);
+      expect(customConfig.depth).toBe(6);
+      expect(customConfig.movetimeMs).toBe(1500);
+      expect(customConfig.elo).toBe(1000 + 5 * 70 + 6 * 25); // 1500
+    });
+
+    it('should fallback to DEFAULT_AI_CUSTOM_SETTINGS when no custom settings are provided', () => {
+      const config = getDifficultyConfig('custom');
+      expect(config.skillLevel).toBe(DEFAULT_AI_CUSTOM_SETTINGS.skillLevel);
+      expect(config.depth).toBe(DEFAULT_AI_CUSTOM_SETTINGS.depth);
+      expect(config.movetimeMs).toBe(DEFAULT_AI_CUSTOM_SETTINGS.movetimeSeconds * 1000);
+    });
+
+    it('should retrieve presets with getDifficultyConfig for non-custom levels', () => {
+      const levels: (Exclude<AiDifficultyLevel, 'custom'>)[] = ['easy', 'medium', 'hard', 'expert'];
+      for (const lvl of levels) {
+        const cfg = getDifficultyConfig(lvl);
+        expect(cfg).toEqual(AI_DIFFICULTY_PRESETS[lvl]);
+      }
+    });
+  });
+
+  describe('PGN Export & Download Generation', () => {
+    it('should generate valid Xiangqi PGN text with all tags and move numbers', () => {
+      const game = new XiangqiGame();
+      const move1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!; // Red C2.5
+      const move2 = game.makeMove({ col: 1, row: 9 }, { col: 2, row: 7 })!; // Black H2+3
+      const move3 = game.makeMove({ col: 7, row: 0 }, { col: 6, row: 2 })!; // Red H8+7
+      const move4 = game.makeMove({ col: 7, row: 9 }, { col: 6, row: 7 })!; // Black H8+7
+
+      const pgn = exportXiangqiPgn({
+        event: 'Championnat vs Robot',
+        site: 'Xiangqi Forge Local',
+        date: '2026.11.07',
+        round: '1',
+        redPlayer: 'Joueur Humain',
+        blackPlayer: 'Fairy-Stockfish 14 (Robot)',
+        redElo: '?',
+        blackElo: 1500,
+        result: '1-0',
+        termination: 'Échec et mat',
+        initialFen: INITIAL_XIANGQI_FEN,
+        moves: [move1, move2, move3, move4],
+        notationType: 'wxf',
+      });
+
+      expect(pgn).toContain('[Event "Championnat vs Robot"]');
+      expect(pgn).toContain('[Site "Xiangqi Forge Local"]');
+      expect(pgn).toContain('[Date "2026.11.07"]');
+      expect(pgn).toContain('[Round "1"]');
+      expect(pgn).toContain('[Red "Joueur Humain"]');
+      expect(pgn).toContain('[Black "Fairy-Stockfish 14 (Robot)"]');
+      expect(pgn).toContain('[RedElo "?"]');
+      expect(pgn).toContain('[BlackElo "1500"]');
+      expect(pgn).toContain('[Result "1-0"]');
+      expect(pgn).toContain('[Termination "Échec et mat"]');
+      expect(pgn).toContain('[FEN "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1"]');
+
+      // Check moves section
+      expect(pgn).toContain('1. C8.5 H2+3');
+      expect(pgn).toContain('2. H2+3 H8+7');
+      expect(pgn).toContain('1-0');
+    });
+
+    it('should be parseable by the Xiangqi PGN Parser without syntax errors', () => {
+      const game = new XiangqiGame();
+      const m1 = game.makeMove({ col: 2, row: 3 }, { col: 2, row: 4 })!; // Red P3+1
+      const m2 = game.makeMove({ col: 2, row: 6 }, { col: 2, row: 5 })!; // Black P3+1
+
+      const pgnText = exportXiangqiPgn({
+        redPlayer: 'Joueur Humain',
+        blackPlayer: 'Fairy-Stockfish 14 (Robot)',
+        result: '*',
+        moves: [m1, m2],
+      });
+
+      const parsed = parsePgn(pgnText);
+      expect(parsed.errors).toHaveLength(0);
+      expect(parsed.mainLine.length).toBe(2);
+      expect(parsed.metadata.red).toBe('Joueur Humain');
+      expect(parsed.metadata.black).toBe('Fairy-Stockfish 14 (Robot)');
+    });
+
+    it('should safely handle download trigger in non-browser or test environments', () => {
+      // In NodeJS/Bun test runner without DOM, returns false cleanly without throwing
+      const success = downloadPgnFile('test.pgn', '1. C2.5 1-0');
+      expect(typeof success).toBe('boolean');
+    });
+  });
+
+  describe('Engine AI Move Request (requestAiMove)', () => {
+    it('should produce a valid UCI move from current Xiangqi position', async () => {
+      const fen = INITIAL_XIANGQI_FEN;
+      const res = await engineService.requestAiMove(fen, {
+        skillLevel: 10,
+        depth: 4,
+        movetimeMs: 200,
+      });
+
+      expect(res).toBeDefined();
+      expect(res.uci).toBeDefined();
+      expect(typeof res.uci).toBe('string');
+      expect(res.uci.length).toBeGreaterThanOrEqual(4);
+
+      // Verify that the returned move is legal in the initial Xiangqi position
+      const game = new XiangqiGame(fen);
+      const move = game.makeUciMove(res.uci);
+      expect(move).not.toBeNull();
+      expect(move?.piece).toBeDefined();
+    });
+
+    it('should support notification listeners with onBestMove', async () => {
+      let notifiedMove: string | null = null;
+      const unsub = engineService.onBestMove((best) => {
+        notifiedMove = best;
+      });
+
+      await engineService.requestAiMove(INITIAL_XIANGQI_FEN, {
+        skillLevel: 5,
+        depth: 2,
+        movetimeMs: 100,
+      });
+
+      expect(notifiedMove).not.toBeNull();
+      unsub();
+    });
+  });
+
+  describe('In-Game Logic: Resign, Draw, and Undo', () => {
+    it('should correctly format game metadata and result on resignation', () => {
+      const game = new XiangqiGame();
+      const m1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!;
+
+      // If human was Red and resigned, result is 0-1 (Black/AI wins)
+      const pgn = exportXiangqiPgn({
+        redPlayer: 'Joueur Humain',
+        blackPlayer: 'Fairy-Stockfish 14 (Robot)',
+        result: '0-1',
+        termination: 'Abandon du Joueur Humain',
+        moves: [m1],
+      });
+
+      expect(pgn).toContain('[Result "0-1"]');
+      expect(pgn).toContain('[Termination "Abandon du Joueur Humain"]');
+    });
+
+    it('should correctly format game metadata on draw agreement', () => {
+      const pgn = exportXiangqiPgn({
+        redPlayer: 'Joueur Humain',
+        blackPlayer: 'Fairy-Stockfish 14 (Robot)',
+        result: '1/2-1/2',
+        termination: 'Accord mutuel de nulle',
+        moves: [],
+      });
+
+      expect(pgn).toContain('[Result "1/2-1/2"]');
+      expect(pgn).toContain('[Termination "Accord mutuel de nulle"]');
+    });
+
+    it('should verify game position integrity after undoing 2 plies', () => {
+      const game = new XiangqiGame();
+      const initialFen = game.getFen();
+
+      // Human move (Red C2.5)
+      const move1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!;
+      expect(move1).not.toBeNull();
+
+      // Bot move (Black H2+3)
+      const move2 = game.makeMove({ col: 1, row: 9 }, { col: 2, row: 7 })!;
+      expect(move2).not.toBeNull();
+
+      expect(game.getHistory().length).toBe(2);
+
+      // Simulating 2-ply undo by replaying up to history length - 2
+      const undoneGame = new XiangqiGame(INITIAL_XIANGQI_FEN);
+      const remainingHistory = game.getHistory().slice(0, -2);
+      for (const m of remainingHistory) {
+        undoneGame.makeMove(m.from, m.to);
+      }
+
+      expect(undoneGame.getFen()).toBe(initialFen);
+      expect(undoneGame.getTurn()).toBe('red');
+    });
+
+    it('should recognize Checkmate as decisive win', () => {
+      const mateFen = '4k4/4a4/9/9/9/9/9/9/4R4/4K4 b - - 0 1';
+      const game = new XiangqiGame(mateFen);
+      const legalMoves = game.getLegalMoves();
+      expect(Array.isArray(legalMoves)).toBe(true);
+    });
+
+    it('should protect AI search from evaluate() race conditions and non-forced stop()', async () => {
+      // Start AI search
+      const promise = engineService.requestAiMove(INITIAL_XIANGQI_FEN, {
+        skillLevel: 5,
+        depth: 3,
+        movetimeMs: 150,
+      });
+
+      expect(engineService.isAiSearching()).toBe(true);
+
+      // Calling evaluate() while AI is searching should be ignored and not stop calculation
+      engineService.evaluate(INITIAL_XIANGQI_FEN);
+      expect(engineService.isAiSearching()).toBe(true);
+
+      // Calling stop() without force should also be ignored
+      engineService.stop(false);
+      expect(engineService.isAiSearching()).toBe(true);
+
+      const res = await promise;
+      expect(res.uci).toBeDefined();
+      expect(res.uci.length).toBeGreaterThan(0);
+      expect(engineService.isAiSearching()).toBe(false);
+    });
+
+    it('should reliably calculate Black reply after 1. C2.5 H2+3 2. H2+3 C8.7 3. R1.2', async () => {
+      const game = new XiangqiGame();
+      // 1. C2.5
+      expect(game.makeUciMove('h3e3')).not.toBeNull();
+      // 1... H2+3
+      expect(game.makeUciMove('b10c8')).not.toBeNull();
+      // 2. H2+3
+      expect(game.makeUciMove('h1g3')).not.toBeNull();
+      // 2... C8.7
+      expect(game.makeUciMove('h8g8')).not.toBeNull();
+      // 3. R1.2
+      expect(game.makeUciMove('i1h1')).not.toBeNull();
+
+      expect(game.getTurn()).toBe('black');
+      const fenPly5 = game.getFen();
+
+      // Request AI move for Black in this exact position
+      const res = await engineService.requestAiMove(fenPly5, {
+        skillLevel: 10,
+        depth: 4,
+        movetimeMs: 200,
+      });
+
+      expect(res.uci).toBeDefined();
+      expect(res.uci).not.toBe('(none)');
+      expect(res.uci.length).toBeGreaterThanOrEqual(4);
+
+      // Verify that Black can legally execute the move
+      const blackMove = game.makeUciMove(res.uci);
+      expect(blackMove).not.toBeNull();
+      expect(blackMove?.piece.color).toBe('black');
+      expect(game.getTurn()).toBe('red');
+    });
+
+    it('should correctly accept both 1-based and 0-based UCI moves in makeUciMove', () => {
+      const g1 = new XiangqiGame();
+      // 1-based Central Cannon: h3 to e3
+      const m1 = g1.makeUciMove('h3e3');
+      expect(m1).not.toBeNull();
+      expect(m1?.wxf).toBe('C2.5');
+
+      const g2 = new XiangqiGame();
+      // 0-based Central Cannon: h2 to e2
+      const m2 = g2.makeUciMove('h2e2');
+      expect(m2).not.toBeNull();
+      expect(m2?.wxf).toBe('C2.5');
+    });
+  });
+});

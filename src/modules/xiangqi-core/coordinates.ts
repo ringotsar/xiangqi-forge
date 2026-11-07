@@ -21,7 +21,7 @@ export function posToUciSquare(pos: Position, oneBased = true): string {
 /**
  * Convert UCI square (e.g. 'b1', 'a10', 'b0', 'e2') to Position
  */
-export function uciSquareToPos(square: string): Position | null {
+export function uciSquareToPos(square: string, explicitOneBased?: boolean): Position | null {
   if (!square || square.length < 2) return null;
   const colChar = square[0]?.toLowerCase();
   const col = COL_NAMES.indexOf(colChar ?? '');
@@ -31,14 +31,33 @@ export function uciSquareToPos(square: string): Position | null {
   const rowNum = parseInt(rowStr, 10);
   if (isNaN(rowNum)) return null;
 
-  // Handle both 1-based (1..10) and 0-based (0..9)
-  let row = rowNum;
-  if (rowNum >= 1 && rowNum <= 10) {
-    row = rowNum - 1; // 1-based to 0-based
-  } else if (rowNum >= 0 && rowNum <= 9) {
-    row = rowNum; // already 0-based
+  let row: number;
+  if (explicitOneBased === true) {
+    if (rowNum >= 1 && rowNum <= 10) {
+      row = rowNum - 1;
+    } else {
+      return null;
+    }
+  } else if (explicitOneBased === false) {
+    if (rowNum >= 0 && rowNum <= 9) {
+      row = rowNum;
+    } else {
+      return null;
+    }
   } else {
-    return null;
+    // Auto-detect based on rowNum:
+    // 10 -> definitely 1-based row 9
+    // 0  -> definitely 0-based row 0
+    // 1..9 -> standard UCI is 1-based (1..10)
+    if (rowNum === 10) {
+      row = 9;
+    } else if (rowNum === 0) {
+      row = 0;
+    } else if (rowNum >= 1 && rowNum <= 9) {
+      row = rowNum - 1;
+    } else {
+      return null;
+    }
   }
 
   if (row < 0 || row >= BOARD_ROWS) return null;
@@ -48,17 +67,31 @@ export function uciSquareToPos(square: string): Position | null {
 /**
  * Parse a UCI move string (e.g. 'b1c3', 'b2e2', 'a10a9')
  */
-export function parseUciMove(uci: string): { from: Position; to: Position } | null {
-  const cleaned = uci.trim().toLowerCase().replace(/[-x:]/g, '');
-  // Match either 4 or 5 chars (e.g. b1c3 or a10a9)
+export function parseUciMove(
+  uci: string,
+  explicitOneBased?: boolean
+): { from: Position; to: Position } | null {
+  const cleaned = uci.trim().toLowerCase().replace(/[-x:+#]/g, '');
+  // Match either 4, 5 or 6 chars (e.g. b1c3, a10a9, a10i10)
   const match = cleaned.match(/^([a-i])(10|[0-9])([a-i])(10|[0-9])$/);
   if (!match) return null;
 
   const fromSquare = `${match[1]}${match[2]}`;
   const toSquare = `${match[3]}${match[4]}`;
 
-  const from = uciSquareToPos(fromSquare);
-  const to = uciSquareToPos(toSquare);
+  let oneBased = explicitOneBased;
+  if (oneBased === undefined) {
+    if (match[2] === '0' || match[4] === '0') {
+      oneBased = false;
+    } else if (match[2] === '10' || match[4] === '10') {
+      oneBased = true;
+    } else {
+      oneBased = true;
+    }
+  }
+
+  const from = uciSquareToPos(fromSquare, oneBased);
+  const to = uciSquareToPos(toSquare, oneBased);
 
   if (!from || !to) return null;
   return { from, to };
