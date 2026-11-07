@@ -52,7 +52,8 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
   const moveTokens: string[] = [];
 
   for (let i = 0; i < options.moves.length; i++) {
-    const m = options.moves[i]!;
+    const m = options.moves[i];
+    if (!m) continue;
     const isRed = i % 2 === 0;
     const moveNum = Math.floor(i / 2) + 1;
 
@@ -61,6 +62,9 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
       moveStr = m.chinese;
     } else if (notationType === 'uci' && m.uci) {
       moveStr = m.uci;
+    } else if (moveStr) {
+      // In standard Xiangqi WXF PGN export, horizontal translations use '=' instead of '.' (e.g. C2=5 instead of C2.5)
+      moveStr = moveStr.replace(/\./g, '=');
     }
 
     if (isRed) {

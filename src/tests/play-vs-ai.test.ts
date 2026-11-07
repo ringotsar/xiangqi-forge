@@ -120,10 +120,36 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(pgn).toContain('[Termination "Échec et mat"]');
       expect(pgn).toContain('[FEN "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1"]');
 
-      // Check moves section
-      expect(pgn).toContain('1. C8.5 H2+3');
+      // Check moves section: horizontal moves use '=' instead of '.' (C8=5)
+      expect(pgn).toContain('1. C8=5 H2+3');
+      expect(pgn).not.toContain('C8.5');
       expect(pgn).toContain('2. H2+3 H8+7');
       expect(pgn).toContain('1-0');
+    });
+
+    it('should format horizontal translation moves with = instead of . in PGN export and parse them without error', () => {
+      const game = new XiangqiGame();
+      const m1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!; // Red Central Cannon: C8=5
+      const m2 = game.makeMove({ col: 1, row: 9 }, { col: 2, row: 7 })!; // Black Horse: H2+3
+      const m3 = game.makeMove({ col: 0, row: 0 }, { col: 0, row: 1 })!; // Red Rook: R9+1
+      const m4 = game.makeMove({ col: 8, row: 9 }, { col: 8, row: 8 })!; // Black Rook: R1+1
+      const m5 = game.makeMove({ col: 0, row: 1 }, { col: 3, row: 1 })!; // Red Rook traverse: R9=6
+
+      const pgn = exportXiangqiPgn({
+        redPlayer: 'Rouge',
+        blackPlayer: 'Noir',
+        result: '*',
+        moves: [m1, m2, m3, m4, m5],
+      });
+
+      expect(pgn).toContain('1. C8=5 H2+3');
+      expect(pgn).toContain('3. R9=6 *');
+      expect(pgn).not.toContain('C8.5');
+      expect(pgn).not.toContain('R9.6');
+
+      const parsed = parsePgn(pgn);
+      expect(parsed.errors).toHaveLength(0);
+      expect(parsed.mainLine).toHaveLength(5);
     });
 
     it('should be parseable by the Xiangqi PGN Parser without syntax errors', () => {
