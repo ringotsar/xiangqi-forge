@@ -36,13 +36,14 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
     themeState,
     currentBoardTheme,
     currentPieceTheme,
+    showCoordinates,
+    toggleCoordinates,
     isPopoverOpen,
     closePopover,
     togglePopover,
     setPreset,
     setBoardTheme,
     setPieceTheme,
-    setCategory,
   } = useBoardPieceTheme();
 
   const { t } = useI18n();
@@ -52,12 +53,14 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const prevIsOpenRef = useRef(false);
 
   // Sync tab with themeState when popover opens
   useEffect(() => {
-    if (isPopoverOpen) {
+    if (isPopoverOpen && !prevIsOpenRef.current) {
       setActiveTab(themeState.category);
     }
+    prevIsOpenRef.current = isPopoverOpen;
   }, [isPopoverOpen, themeState.category]);
 
   // Click outside to close popover
@@ -187,10 +190,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Chinese Tab */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('chinese');
-                    setCategory('chinese');
-                  }}
+                  onClick={() => setActiveTab('chinese')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'chinese'
                       ? 'border-red-600 text-red-600 dark:text-red-400 font-bold'
@@ -207,10 +207,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Western Tab */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('western');
-                    setCategory('western');
-                  }}
+                  onClick={() => setActiveTab('western')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'western'
                       ? 'border-red-600 text-red-600 dark:text-red-400 font-bold'
@@ -227,10 +224,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Fantasy Tab */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('fantasy');
-                    setCategory('fantasy');
-                  }}
+                  onClick={() => setActiveTab('fantasy')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'fantasy'
                       ? 'border-rose-600 text-rose-600 dark:text-rose-400 font-bold'
@@ -247,10 +241,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Personalized Tab */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('personalized');
-                    setCategory('personalized');
-                  }}
+                  onClick={() => setActiveTab('personalized')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'personalized'
                       ? 'border-red-600 text-red-600 dark:text-red-400 font-bold'
@@ -664,6 +655,37 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     </span>
                   </div>
                 </div>
+              </div>
+
+              {/* Coordinates Toggle Switch in Appearance Popover */}
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs">
+                <button
+                  type="button"
+                  data-testid="theme-toggle-coordinates"
+                  role="switch"
+                  aria-checked={showCoordinates}
+                  onClick={toggleCoordinates}
+                  className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    showCoordinates ? 'bg-red-600' : 'bg-slate-300 dark:bg-slate-600'
+                  }`}
+                  title={
+                    showCoordinates
+                      ? t('gameControls.hideCoordinates', 'Masquer les coordonnées')
+                      : t('gameControls.showCoordinates', 'Afficher les coordonnées')
+                  }
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      showCoordinates ? 'translate-x-3' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+                <span
+                  className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 select-none cursor-pointer"
+                  onClick={toggleCoordinates}
+                >
+                  {t('themeModal.showCoordinates', 'Numéros ligne/colonne')}
+                </span>
               </div>
 
               <button

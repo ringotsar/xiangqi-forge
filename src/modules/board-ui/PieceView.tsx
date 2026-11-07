@@ -110,6 +110,10 @@ export const PieceView: React.FC<PieceViewProps> = ({
 
   return (
     <g
+      data-testid={`piece-${piece.color}-${piece.type}`}
+      data-piece-color={piece.color}
+      data-piece-type={piece.type}
+      data-piece-id={piece.id}
       onClick={isCaptured ? undefined : onClick}
       className={`select-none group xiangqi-piece ${
         !isAnimated && !isFlipping ? 'xiangqi-piece-no-anim' : ''

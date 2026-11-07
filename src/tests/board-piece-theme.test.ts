@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
 import {
   BOARD_THEMES,
   PIECE_THEMES,
@@ -16,6 +18,11 @@ import {
   getThemeStorage,
   BoardPieceThemeState,
 } from '../modules/board-ui/themes';
+import { ThemeSelector } from '../modules/board-ui/ThemeSelector';
+import {
+  BoardPieceThemeContext,
+  BoardPieceThemeContextValue,
+} from '../modules/board-ui/board-theme-context';
 
 describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => {
   beforeEach(() => {
@@ -251,6 +258,58 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
         expect(piece.blackTextShadow).toBeTruthy();
         expect(['traditional', 'western', 'icons']).toContain(piece.styleMode);
       }
+    });
+  });
+
+  describe('Theme Selector Tab Navigation (No Auto-Selection on Tab Change)', () => {
+    it('should render ThemeSelector with all tabs and not auto-select or mutate themes on navigation', () => {
+      let presetSelected = false;
+      let categorySelected = false;
+
+      const mockContextValue: BoardPieceThemeContextValue = {
+        themeState: {
+          category: 'chinese',
+          presetId: 'chinese-classic',
+          boardThemeId: 'classic-wood',
+          pieceThemeId: 'traditional-wood',
+        },
+        currentBoardTheme: getBoardTheme('classic-wood'),
+        currentPieceTheme: getPieceTheme('traditional-wood'),
+        styleMode: 'traditional',
+        showCoordinates: true,
+        setShowCoordinates: () => {},
+        toggleCoordinates: () => {},
+        isPopoverOpen: true,
+        openPopover: () => {},
+        closePopover: () => {},
+        togglePopover: () => {},
+        setPreset: () => {
+          presetSelected = true;
+        },
+        setBoardTheme: () => {},
+        setPieceTheme: () => {},
+        setCategory: () => {
+          categorySelected = true;
+        },
+      };
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(
+          BoardPieceThemeContext.Provider,
+          { value: mockContextValue },
+          React.createElement(ThemeSelector, null)
+        )
+      );
+
+      // Verify that the dialog is open and displays all tabs
+      expect(html).toContain('Chinois');
+      expect(html).toContain('Occidental');
+      expect(html).toContain('Fantasy');
+      expect(html).toContain('Personnalisé');
+
+      // Verify that rendering tabs did not trigger any preset or category selection
+      expect(presetSelected).toBe(false);
+      expect(categorySelected).toBe(false);
     });
   });
 });

@@ -12,6 +12,8 @@ import {
   getPieceTheme,
   loadStoredBoardPieceTheme,
   saveStoredBoardPieceTheme,
+  loadStoredShowCoordinates,
+  saveStoredShowCoordinates,
 } from './themes';
 import { PieceStyleMode } from './types';
 
@@ -20,6 +22,9 @@ export interface BoardPieceThemeContextValue {
   currentBoardTheme: BoardTheme;
   currentPieceTheme: PieceTheme;
   styleMode: PieceStyleMode;
+  showCoordinates: boolean;
+  setShowCoordinates: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleCoordinates: () => void;
   isPopoverOpen: boolean;
   openPopover: () => void;
   closePopover: () => void;
@@ -30,7 +35,7 @@ export interface BoardPieceThemeContextValue {
   setCategory: (category: ThemeCategory) => void;
 }
 
-const BoardPieceThemeContext = createContext<BoardPieceThemeContextValue | null>(null);
+export const BoardPieceThemeContext = createContext<BoardPieceThemeContextValue | null>(null);
 
 export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -38,12 +43,19 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
   const [themeState, setThemeState] = useState<BoardPieceThemeState>(() =>
     loadStoredBoardPieceTheme()
   );
+  const [showCoordinates, setShowCoordinates] = useState<boolean>(() =>
+    loadStoredShowCoordinates()
+  );
   const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
 
   // Sync to localStorage whenever state changes
   useEffect(() => {
     saveStoredBoardPieceTheme(themeState);
   }, [themeState]);
+
+  useEffect(() => {
+    saveStoredShowCoordinates(showCoordinates);
+  }, [showCoordinates]);
 
   const currentBoardTheme = useMemo(
     () => getBoardTheme(themeState.boardThemeId),
@@ -61,6 +73,11 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
   const closePopover = useCallback(() => setIsPopoverOpen(false), []);
   const togglePopover = useCallback(
     () => setIsPopoverOpen((prev) => !prev),
+    []
+  );
+
+  const toggleCoordinates = useCallback(
+    () => setShowCoordinates((prev) => !prev),
     []
   );
 
@@ -132,6 +149,9 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
       currentBoardTheme,
       currentPieceTheme,
       styleMode,
+      showCoordinates,
+      setShowCoordinates,
+      toggleCoordinates,
       isPopoverOpen,
       openPopover,
       closePopover,
@@ -146,6 +166,8 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
       currentBoardTheme,
       currentPieceTheme,
       styleMode,
+      showCoordinates,
+      toggleCoordinates,
       isPopoverOpen,
       openPopover,
       closePopover,
@@ -173,6 +195,9 @@ export const useBoardPieceTheme = (): BoardPieceThemeContextValue => {
       currentBoardTheme: getBoardTheme(DEFAULT_THEME_STATE.boardThemeId),
       currentPieceTheme: getPieceTheme(DEFAULT_THEME_STATE.pieceThemeId),
       styleMode: 'traditional',
+      showCoordinates: true,
+      setShowCoordinates: () => {},
+      toggleCoordinates: () => {},
       isPopoverOpen: false,
       openPopover: () => {},
       closePopover: () => {},

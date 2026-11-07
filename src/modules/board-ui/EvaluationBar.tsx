@@ -35,7 +35,7 @@ export const EvaluationBar: React.FC<EvaluationBarProps> = ({
   const isRedFavored = (evaluation?.score?.scoreRed ?? 0) >= 0;
 
   return (
-    <div className="flex flex-col items-center h-full max-h-[596px] py-2">
+    <div className="flex flex-col items-center h-full max-h-[640px] py-2">
       {/* Dynamic Vertical Bar Container */}
       <div className="relative w-8 flex-1 bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-lg overflow-hidden shadow-inner flex flex-col justify-between transition-colors">
         {/* Black side fill (top by default) */}

@@ -79,6 +79,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       styleWestern: 'Occidentalisé',
       styleIcons: 'Pictogrammes',
       shortcuts: 'Raccourcis clavier',
+      coordinatesLabel: 'Coordonnées',
+      showCoordinates: 'Afficher les coordonnées (lignes/colonnes)',
+      hideCoordinates: 'Masquer les coordonnées (lignes/colonnes)',
     },
     moveHistory: {
       title: 'Tableau des coups',
@@ -285,6 +288,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       styleWestern: 'Westernized',
       styleIcons: 'Icons',
       shortcuts: 'Keyboard shortcuts',
+      coordinatesLabel: 'Coordinates',
+      showCoordinates: 'Show coordinates (rows/columns)',
+      hideCoordinates: 'Hide coordinates (rows/columns)',
     },
     moveHistory: {
       title: 'Move History',
@@ -492,6 +498,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       styleWestern: 'Verwestlicht',
       styleIcons: 'Piktogramme',
       shortcuts: 'Tastenkombinationen',
+      coordinatesLabel: 'Koordinaten',
+      showCoordinates: 'Koordinaten anzeigen (Zeilen/Spalten)',
+      hideCoordinates: 'Koordinaten ausblenden (Zeilen/Spalten)',
     },
     moveHistory: {
       title: 'Zugliste',

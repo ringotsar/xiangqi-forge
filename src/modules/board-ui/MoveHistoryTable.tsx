@@ -73,11 +73,13 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   return (
     <div
       ref={containerRef}
+      data-testid="move-history-table"
       className="flex-1 overflow-y-auto max-h-[380px] bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm shadow-inner transition-colors"
     >
       {/* Starting Position Row */}
       <div
         ref={currentPly === 0 ? activeRowRef : null}
+        data-testid="move-history-start-pos"
         onClick={() => onSelectPly(0)}
         className={`px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors ${
           currentPly === 0
@@ -108,6 +110,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
         return (
           <div
             key={`move_pair_${pair.moveNumber}`}
+            data-testid={`move-pair-${pair.moveNumber}`}
             ref={isRedActive || isBlackActive ? activeRowRef : null}
             className="flex flex-col py-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/25 transition-colors"
           >
@@ -119,6 +122,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
 
               {/* Red Move */}
               <div
+                {...(pair.red ? { 'data-testid': `move-red-${pair.moveNumber}` } : {})}
                 onClick={() => pair.red && onSelectPly(pair.red.ply)}
                 className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
                   isRedActive
@@ -138,6 +142,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
 
               {/* Black Move */}
               <div
+                {...(pair.black ? { 'data-testid': `move-black-${pair.moveNumber}` } : {})}
                 onClick={() => pair.black && onSelectPly(pair.black.ply)}
                 className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
                   isBlackActive

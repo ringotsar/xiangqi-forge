@@ -164,6 +164,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
   return (
     <div
       role="dialog"
+      data-testid="pgn-modal"
       aria-modal="true"
       aria-label={t('pgnModal.title', 'Parties de Xiangqi')}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm animate-fade-in"
@@ -196,6 +197,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
             <div className="flex items-center bg-slate-200/80 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold">
               <button
                 type="button"
+                data-testid="tab-database"
                 onClick={() => setActiveTab('database')}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
                   activeTab === 'database'
@@ -212,6 +214,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
 
               <button
                 type="button"
+                data-testid="tab-import"
                 onClick={() => setActiveTab('import')}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
                   activeTab === 'import'
@@ -225,6 +228,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
             </div>
 
             <button
+              data-testid="pgn-modal-close"
               onClick={onClose}
               className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors ml-2"
               title="Fermer"
@@ -236,7 +240,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
 
         {/* Error message banner */}
         {errorMessages.length > 0 && (
-          <div className="mx-6 mt-4 p-3 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-3 text-red-800 dark:text-red-200 text-xs">
+          <div data-testid="pgn-error-banner" className="mx-6 mt-4 p-3 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-3 text-red-800 dark:text-red-200 text-xs">
             <AlertTriangle className="w-5 h-5 text-red-500 dark:text-red-400 flex-shrink-0 mt-0.5" />
             <div className="flex flex-col gap-1">
               <strong className="font-semibold text-red-900 dark:text-red-300">
@@ -261,6 +265,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
+                    data-testid="search-game-input"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -365,6 +370,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                       <button
                         key={game.id}
                         type="button"
+                        data-testid={`game-item-${game.id}`}
                         onClick={() => setSelectedGameId(game.id)}
                         className={`w-full text-left p-2.5 rounded-xl border transition-all flex flex-col gap-1.5 ${
                           isSelected
@@ -558,6 +564,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                   </div>
                   <button
                     type="button"
+                    data-testid="btn-load-database-game"
                     onClick={() => handleLoadGame(selectedGame)}
                     className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-red-900/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
                   >
@@ -661,6 +668,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                 {t('pgnModal.orPaste', 'Ou collez directement la notation PGN / WXF / UCI :')}
               </label>
               <textarea
+                data-testid="pgn-textarea"
                 value={pgnText}
                 onChange={(e) => setPgnText(e.target.value)}
                 placeholder={`[Event "Partie personnalisée"]\n[Red "Joueur Rouge"]\n[Black "Joueur Noir"]\n\n1. C2.5 H8+7 2. H2+3 R9+1 ...`}
@@ -680,6 +688,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
               </button>
               <button
                 type="button"
+                data-testid="btn-submit-pgn"
                 onClick={handleTextSubmit}
                 disabled={!pgnText.trim()}
                 className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-lg shadow-red-900/50"

@@ -10,6 +10,7 @@ import {
   Palette,
   Undo2,
   RefreshCw,
+  Hash,
 } from 'lucide-react';
 import { PieceStyleMode } from './types';
 import { useBoardPieceTheme } from './board-theme-context';
@@ -62,7 +63,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
   gameMode,
 }) => {
   const { t } = useI18n();
-  const { openPopover, themeState } = useBoardPieceTheme();
+  const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1200);
   const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isVsAiMode);
 
@@ -125,6 +126,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
       {/* Navigation Buttons Group */}
       <div className="flex items-center gap-1">
         <button
+          data-testid="btn-first-move"
           onClick={onFirst}
           disabled={currentPly <= 0}
           title={t('gameControls.firstMove', 'Premier coup (Flèche Haut)')}
@@ -134,6 +136,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         </button>
 
         <button
+          data-testid="btn-prev-move"
           onClick={onPrev}
           disabled={currentPly <= 0}
           title={t('gameControls.prevMove', 'Coup précédent (Flèche Gauche)')}
@@ -143,6 +146,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         </button>
 
         <button
+          data-testid="btn-play-pause"
           onClick={onTogglePlay}
           title={
             isPlaying
@@ -159,6 +163,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         </button>
 
         <button
+          data-testid="btn-next-move"
           onClick={onNext}
           disabled={currentPly >= totalPlies}
           title={t('gameControls.nextMove', 'Coup suivant (Flèche Droite)')}
@@ -168,6 +173,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         </button>
 
         <button
+          data-testid="btn-last-move"
           onClick={onLast}
           disabled={currentPly >= totalPlies}
           title={t('gameControls.lastMove', 'Dernier coup (Flèche Bas)')}
@@ -198,6 +204,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         {/* Live play helpers: Reprendre un coup (Undo) & Recommencer (Restart) */}
         {onUndo && isLive && (
           <button
+            data-testid="btn-undo-move"
             onClick={onUndo}
             disabled={!canUndo || currentPly <= 0}
             title="Annuler le dernier coup et revenir en arrière (Reprendre un coup)"
@@ -210,6 +217,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
 
         {onRestart && isLive && (
           <button
+            data-testid="btn-restart-game"
             onClick={onRestart}
             title="Recommencer une nouvelle partie rapidement"
             className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
@@ -221,6 +229,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
 
         {/* Flip Board */}
         <button
+          data-testid="btn-flip-board"
           onClick={onFlip}
           title={t('gameControls.flipTooltip', 'Inverser le plateau (Raccourci: F)')}
           className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
@@ -235,6 +244,25 @@ export const GameControls: React.FC<GameControlsProps> = ({
               ? t('gameControls.flipViewBlack', 'Vue Noir')
               : t('gameControls.flipViewRed', 'Vue Rouge')}
           </span>
+        </button>
+
+        {/* Toggle Board Coordinates (Rows 1-10 & Columns 1-9) */}
+        <button
+          data-testid="btn-toggle-coordinates"
+          onClick={toggleCoordinates}
+          title={
+            showCoordinates
+              ? t('gameControls.hideCoordinates', 'Masquer les coordonnées (lignes/colonnes)')
+              : t('gameControls.showCoordinates', 'Afficher les coordonnées (lignes/colonnes)')
+          }
+          className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+            showCoordinates
+              ? 'bg-red-50 dark:bg-red-950/60 border-red-300 dark:border-red-700/70 text-red-800 dark:text-red-300 font-semibold'
+              : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+          }`}
+        >
+          <Hash className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+          <span>{t('gameControls.coordinatesLabel', 'Coordonnées')}</span>
         </button>
 
         {/* Theme mode button: opens board & piece theme popover screen */}

@@ -27,6 +27,9 @@ interface XiangqiBoardProps {
   selectedPos?: Position | null | undefined;
   legalDestinations?: Position[] | undefined;
   animated?: boolean | undefined;
+  showCoordinates?: boolean | undefined;
+  marginX?: number | undefined;
+  marginY?: number | undefined;
   onSquareClick?: ((pos: Position) => void) | undefined;
 }
 
@@ -167,7 +170,8 @@ const ChildDrawingRiver: React.FC<{
 /**
  * Hand-drawn margin decorations: happy suns, fluffy clouds, stars, and hearts.
  */
-const ChildDrawingDoodles: React.FC = () => {
+const ChildDrawingDoodles: React.FC<{ width: number; marginX: number }> = ({ width }) => {
+  const rightOffset = width - 540;
   return (
     <g className="select-none pointer-events-none" filter="url(#handDrawnFilter)">
       {/* Top-Left Happy Sun */}
@@ -194,7 +198,7 @@ const ChildDrawingDoodles: React.FC = () => {
       </g>
 
       {/* Top-Right Happy Sun */}
-      <g transform="translate(508, 22)">
+      <g transform={`translate(${width - 32}, 22)`}>
         {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => {
           const rad = (angle * Math.PI) / 180;
           return (
@@ -217,7 +221,7 @@ const ChildDrawingDoodles: React.FC = () => {
       </g>
 
       {/* Top Margin Clouds */}
-      <g transform="translate(180, 16)">
+      <g transform={`translate(${Math.round(width * 0.33)}, 16)`}>
         <path
           d="M -9 2 C -11 -2 -8 -5 -5 -4 C -3 -7 3 -7 5 -4 C 9 -5 11 -2 9 2 C 12 5 9 7 6 6 L -6 6 C -10 7 -12 5 -9 2 Z"
           fill="#e0f2fe"
@@ -226,7 +230,7 @@ const ChildDrawingDoodles: React.FC = () => {
           strokeLinejoin="round"
         />
       </g>
-      <g transform="translate(360, 16)">
+      <g transform={`translate(${Math.round(width * 0.67)}, 16)`}>
         <path
           d="M -9 2 C -11 -2 -8 -5 -5 -4 C -3 -7 3 -7 5 -4 C 9 -5 11 -2 9 2 C 12 5 9 7 6 6 L -6 6 C -10 7 -12 5 -9 2 Z"
           fill="#e0f2fe"
@@ -236,7 +240,7 @@ const ChildDrawingDoodles: React.FC = () => {
         />
       </g>
 
-      {/* Colorful Five-Pointed Margin Stars */}
+      {/* Colorful Five-Pointed Left Margin Stars */}
       <path
         d="M 24 95 L 25.5 98.5 L 29.5 99 L 26.5 101.8 L 27.5 105.8 L 24 103.5 L 20.5 105.8 L 21.5 101.8 L 18.5 99 L 22.5 98.5 Z"
         fill="#10b981"
@@ -262,7 +266,7 @@ const ChildDrawingDoodles: React.FC = () => {
         strokeWidth="1"
       />
 
-      {/* Little Hearts in Margins */}
+      {/* Little Hearts in Left Margin */}
       <path
         d="M 24 245 C 24 242 20 240 18 243 C 16 240 12 242 12 245 C 12 250 18 254 18 254 C 18 254 24 250 24 245 Z"
         fill="#fb7185"
@@ -275,38 +279,40 @@ const ChildDrawingDoodles: React.FC = () => {
         stroke="#059669"
         strokeWidth="1.1"
       />
-      <path
-        d="M 520 220 C 520 217 516 215 514 218 C 512 215 508 217 508 220 C 508 225 514 229 514 229 C 514 229 520 225 520 220 Z"
-        fill="#e11d48"
-        stroke="#be123c"
-        strokeWidth="1.1"
-      />
-      <path
-        d="M 522 255 C 522 252 518 250 516 253 C 514 250 510 252 510 255 C 510 260 516 264 516 264 C 516 264 522 260 522 255 Z"
-        fill="#f97316"
-        stroke="#ea580c"
-        strokeWidth="1.1"
-      />
 
-      {/* Right Margin Additional Stars & Hearts (replacing text/signature) */}
-      <path
-        d="M 522 415 L 523.5 418.5 L 527.5 419 L 524.5 421.8 L 525.5 425.8 L 522 423.5 L 518.5 425.8 L 519.5 421.8 L 516.5 419 L 520.5 418.5 Z"
-        fill="#fbbf24"
-        stroke="#f59e0b"
-        strokeWidth="1"
-      />
-      <path
-        d="M 522 465 C 522 462 518 460 516 463 C 514 460 510 462 510 465 C 510 470 516 474 516 474 C 516 474 522 470 522 465 Z"
-        fill="#60a5fa"
-        stroke="#2563eb"
-        strokeWidth="1.1"
-      />
-      <path
-        d="M 522 520 L 523.5 523.5 L 527.5 524 L 524.5 526.8 L 525.5 530.8 L 522 528.5 L 518.5 530.8 L 519.5 526.8 L 516.5 524 L 520.5 523.5 Z"
-        fill="#10b981"
-        stroke="#047857"
-        strokeWidth="1"
-      />
+      {/* Right Margin Stars & Hearts - dynamically translated with rightOffset */}
+      <g transform={`translate(${rightOffset}, 0)`}>
+        <path
+          d="M 520 220 C 520 217 516 215 514 218 C 512 215 508 217 508 220 C 508 225 514 229 514 229 C 514 229 520 225 520 220 Z"
+          fill="#e11d48"
+          stroke="#be123c"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M 522 255 C 522 252 518 250 516 253 C 514 250 510 252 510 255 C 510 260 516 264 516 264 C 516 264 522 260 522 255 Z"
+          fill="#f97316"
+          stroke="#ea580c"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M 522 415 L 523.5 418.5 L 527.5 419 L 524.5 421.8 L 525.5 425.8 L 522 423.5 L 518.5 425.8 L 519.5 421.8 L 516.5 419 L 520.5 418.5 Z"
+          fill="#fbbf24"
+          stroke="#f59e0b"
+          strokeWidth="1"
+        />
+        <path
+          d="M 522 465 C 522 462 518 460 516 463 C 514 460 510 462 510 465 C 510 470 516 474 516 474 C 516 474 522 470 522 465 Z"
+          fill="#60a5fa"
+          stroke="#2563eb"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M 522 520 L 523.5 523.5 L 527.5 524 L 524.5 526.8 L 525.5 530.8 L 522 528.5 L 518.5 530.8 L 519.5 526.8 L 516.5 524 L 520.5 523.5 Z"
+          fill="#10b981"
+          stroke="#047857"
+          strokeWidth="1"
+        />
+      </g>
     </g>
   );
 };
@@ -324,6 +330,9 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   selectedPos = null,
   legalDestinations = [],
   animated = true,
+  showCoordinates = true,
+  marginX: propMarginX,
+  marginY: propMarginY,
   onSquareClick,
 }) => {
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
@@ -361,12 +370,12 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
   // Animation is active on single-move plies or when flipping perspective ("Vue Rouge" / "Vue Noir")
   const canAnimate = (hasMountedRef.current && animated) || isFlippingActive;
-  // Dimensions
-  const marginX = 46;
-  const marginY = 46;
+  // Dimensions - Generous lateral side margins (marginX = 68) and vertical margins (marginY = 68) for piece breathing room & coordinate labels
+  const marginX = propMarginX ?? 68;
+  const marginY = propMarginY ?? 68;
   const cellSize = 56;
-  const width = marginX * 2 + 8 * cellSize; // 92 + 448 = 540
-  const height = marginY * 2 + 9 * cellSize; // 92 + 504 = 596
+  const width = marginX * 2 + 8 * cellSize; // 136 + 448 = 584
+  const height = marginY * 2 + 9 * cellSize; // 136 + 504 = 640
   const pieceRadius = 24;
 
   // Convert (col: 0..8, row: 0..9) to SVG (x, y)
@@ -559,8 +568,12 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   }, [board]);
 
   return (
-    <div className="relative w-full max-w-[560px] mx-auto select-none aspect-[540/596]">
+    <div
+      className="relative w-full max-w-[584px] mx-auto select-none"
+      style={{ aspectRatio: `${width} / ${height}` }}
+    >
       <svg
+        data-testid="xiangqi-board-svg"
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-full rounded-xl shadow-2xl drop-shadow-md overflow-hidden"
         style={
@@ -613,87 +626,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           rx="12"
         />
 
-        {/* Outer Border with double trim */}
-        {boardTheme.isChildDrawing ? (
-          <g filter="url(#handDrawnFilter)" className="pointer-events-none">
-            {/* Top Border (Blue marker) */}
-            <path
-              d={getHandDrawnLinePath(20, 32, width - 20, 32, 101)}
-              stroke="#2563eb"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Right Border (Blue top, Red bottom) */}
-            <path
-              d={getHandDrawnLinePath(width - 20, 32, width - 20, height / 2, 102)}
-              stroke="#2563eb"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d={getHandDrawnLinePath(width - 20, height / 2, width - 20, height - 32, 103)}
-              stroke="#dc2626"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Bottom Border (Red marker) */}
-            <path
-              d={getHandDrawnLinePath(width - 20, height - 32, 20, height - 32, 104)}
-              stroke="#dc2626"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Left Border (Red bottom, Blue top) */}
-            <path
-              d={getHandDrawnLinePath(20, height - 32, 20, height / 2, 105)}
-              stroke="#dc2626"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d={getHandDrawnLinePath(20, height / 2, 20, 32, 106)}
-              stroke="#2563eb"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              fill="none"
-            />
-
-            {/* Inner Border Trim */}
-            <path
-              d={getHandDrawnLinePath(25, 37, width - 25, 37, 107)}
-              stroke="#3b82f6"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d={getHandDrawnLinePath(width - 25, 37, width - 25, height - 37, 108)}
-              stroke="#60a5fa"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d={getHandDrawnLinePath(width - 25, height - 37, 25, height - 37, 109)}
-              stroke="#ef4444"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d={getHandDrawnLinePath(25, height - 37, 25, 37, 110)}
-              stroke="#f87171"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </g>
-        ) : (
+        {/* Outer Frame (Traditional wood boards only) */}
+        {!boardTheme.isChildDrawing && (
           <>
             <rect
               x="12"
@@ -720,7 +654,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
         {/* Child Drawing Board Margin Doodles */}
         {boardTheme.isChildDrawing && (
-          <ChildDrawingDoodles />
+          <ChildDrawingDoodles width={width} marginX={marginX} />
         )}
 
         {/* Horizontal Traverse Lines (10 lines) */}
@@ -729,6 +663,11 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           const right = posToCoords(8, r);
 
           if (boardTheme.isChildDrawing) {
+            // Rows 0 and 9 are the outer borders on which pieces sit,
+            // handled with the thick double border (blue doubled by red)!
+            if (r === 0 || r === 9) {
+              return null;
+            }
             const markerColor = r <= 4 ? '#dc2626' : '#2563eb';
             return (
               <path
@@ -760,41 +699,14 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         {Array.from({ length: 9 }).map((_, c) => {
           // Border columns (0 and 8) cross the river
           if (c === 0 || c === 8) {
-            const top = posToCoords(c, 9);
-            const riverNorth = posToCoords(c, 5);
-            const riverSouth = posToCoords(c, 4);
-            const bottom = posToCoords(c, 0);
-
             if (boardTheme.isChildDrawing) {
-              return (
-                <g key={`col_${c}`} filter="url(#handDrawnFilter)">
-                  {/* South half (Red marker) */}
-                  <path
-                    d={getHandDrawnLinePath(bottom.x, bottom.y, riverSouth.x, riverSouth.y, c * 23 + 1)}
-                    stroke="#dc2626"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                  {/* North half (Blue marker) */}
-                  <path
-                    d={getHandDrawnLinePath(riverNorth.x, riverNorth.y, top.x, top.y, c * 23 + 2)}
-                    stroke="#2563eb"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                  {/* Crossing segment across river */}
-                  <path
-                    d={getHandDrawnLinePath(riverSouth.x, riverSouth.y, riverNorth.x, riverNorth.y, c * 23 + 3)}
-                    stroke="#2563eb"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </g>
-              );
+              // Cols 0 and 8 are the outer borders on which pieces sit,
+              // handled with the thick double border (blue doubled by red)!
+              return null;
             }
+
+            const top = posToCoords(c, 9);
+            const bottom = posToCoords(c, 0);
 
             return (
               <line
@@ -858,6 +770,93 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           );
         })}
 
+        {/* Child Drawing: Bordures externes de la grille sur lesquelles reposent les pièces au début */}
+        {boardTheme.isChildDrawing && (() => {
+          const pTL = posToCoords(0, 9);
+          const pTR = posToCoords(8, 9);
+          const pBR = posToCoords(8, 0);
+          const pBL = posToCoords(0, 0);
+
+          const xLeft = Math.min(pTL.x, pTR.x, pBR.x, pBL.x);
+          const xRight = Math.max(pTL.x, pTR.x, pBR.x, pBL.x);
+          const yTop = Math.min(pTL.y, pTR.y, pBR.y, pBL.y);
+          const yBottom = Math.max(pTL.y, pTR.y, pBR.y, pBL.y);
+
+          const dOut = 4.0; // Ligne rouge extérieure décalée de 4px vers l'extérieur
+
+          return (
+            <g filter="url(#handDrawnFilter)" className="pointer-events-none" key="child_grid_outer_borders">
+              {/* === LIGNE EXTÉRIEURE ROUGE (doublant le bleu vers l'extérieur, strokeWidth 3.8) === */}
+              {/* Bordure supérieure rouge (Row 9) */}
+              <path
+                d={getHandDrawnLinePath(xLeft - dOut, yTop - dOut, xRight + dOut, yTop - dOut, 101)}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure droite rouge (Col 8) */}
+              <path
+                d={getHandDrawnLinePath(xRight + dOut, yTop - dOut, xRight + dOut, yBottom + dOut, 102)}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure inférieure rouge (Row 0) */}
+              <path
+                d={getHandDrawnLinePath(xRight + dOut, yBottom + dOut, xLeft - dOut, yBottom + dOut, 103)}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure gauche rouge (Col 0) */}
+              <path
+                d={getHandDrawnLinePath(xLeft - dOut, yBottom + dOut, xLeft - dOut, yTop - dOut, 104)}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+
+              {/* === LIGNE PRINCIPALE BLEUE (axe de la grille sur lequel reposent les pièces, strokeWidth 3.8) === */}
+              {/* Bordure supérieure bleue (Row 9, sous les pièces du haut) */}
+              <path
+                d={getHandDrawnLinePath(xLeft, yTop, xRight, yTop, 105)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure droite bleue (Col 8, sous les pièces de droite) */}
+              <path
+                d={getHandDrawnLinePath(xRight, yTop, xRight, yBottom, 106)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure inférieure bleue (Row 0, sous les pièces du bas) */}
+              <path
+                d={getHandDrawnLinePath(xRight, yBottom, xLeft, yBottom, 107)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure gauche bleue (Col 0, sous les pièces de gauche) */}
+              <path
+                d={getHandDrawnLinePath(xLeft, yBottom, xLeft, yTop, 108)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </g>
+          );
+        })()}
+
         {/* River (楚河 漢界 or custom) */}
         {(() => {
           const row4Y = posToCoords(0, 4).y;
@@ -911,72 +910,162 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           );
         })()}
 
-        {/* Nine Palaces Diagonals */}
+        {/* Nine Palaces Diagonals & Multi-Colored Castle ("Le château") */}
         {boardTheme.isChildDrawing ? (
           <g filter="url(#handDrawnFilter)" className="pointer-events-none">
-            {/* Red Palace Multi-Crayon Layered Crosses */}
-            {redPalaceLines.map((line, idx) => (
-              <g key={`red_palace_child_${idx}`}>
-                {/* Red Felt Pen */}
-                <path
-                  d={getHandDrawnLinePath(line.x1, line.y1, line.x2, line.y2, 301 + idx)}
-                  stroke="#dc2626"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                {/* Layered Green Wax Crayon */}
-                <path
-                  d={getHandDrawnLinePath(line.x1 + 1.2, line.y1 - 1, line.x2 + 1.2, line.y2 - 1, 311 + idx)}
-                  stroke="#059669"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity="0.85"
-                />
-                {/* Layered Golden Yellow Wax Crayon */}
-                <path
-                  d={getHandDrawnLinePath(line.x1 - 1.2, line.y1 + 1, line.x2 - 1.2, line.y2 + 1, 321 + idx)}
-                  stroke="#facc15"
-                  strokeWidth="2.0"
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity="0.9"
-                />
-              </g>
-            ))}
+            {/* Helper to render the multi-colored palace for Child Drawing theme */}
+            {[
+              { c1: { col: 3, row: 0 }, c2: { col: 5, row: 2 }, seedBase: 300, key: 'south_chateau' },
+              { c1: { col: 3, row: 7 }, c2: { col: 5, row: 9 }, seedBase: 400, key: 'north_chateau' },
+            ].map(({ c1, c2, seedBase, key }) => {
+              const pTL = posToCoords(c1.col, c1.row);
+              const pBR = posToCoords(c2.col, c2.row);
+              const xMin = Math.min(pTL.x, pBR.x);
+              const xMax = Math.max(pTL.x, pBR.x);
+              const yMin = Math.min(pTL.y, pBR.y);
+              const yMax = Math.max(pTL.y, pBR.y);
 
-            {/* Black/Blue Palace Multi-Crayon Layered Crosses */}
-            {blackPalaceLines.map((line, idx) => (
-              <g key={`black_palace_child_${idx}`}>
-                {/* Blue Felt Pen */}
-                <path
-                  d={getHandDrawnLinePath(line.x1, line.y1, line.x2, line.y2, 401 + idx)}
-                  stroke="#2563eb"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                {/* Layered Green Wax Crayon */}
-                <path
-                  d={getHandDrawnLinePath(line.x1 + 1.2, line.y1 - 1, line.x2 + 1.2, line.y2 - 1, 411 + idx)}
-                  stroke="#059669"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity="0.85"
-                />
-                {/* Layered Golden Yellow Wax Crayon */}
-                <path
-                  d={getHandDrawnLinePath(line.x1 - 1.2, line.y1 + 1, line.x2 - 1.2, line.y2 + 1, 421 + idx)}
-                  stroke="#facc15"
-                  strokeWidth="2.0"
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity="0.9"
-                />
-              </g>
-            ))}
+              // 5 saturated, distinct colored stripes for the diagonals as on the drawing:
+              // Forest Green, Golden Yellow, Bright Orange, Fiery Red, Royal Blue
+              const diagStripes = [
+                { stroke: '#15803d', width: '2.8', offset: -4.0 },
+                { stroke: '#facc15', width: '3.2', offset: -2.0 },
+                { stroke: '#f97316', width: '3.0', offset:  0.0 },
+                { stroke: '#dc2626', width: '3.0', offset:  2.0 },
+                { stroke: '#2563eb', width: '2.6', offset:  4.0 },
+              ];
+
+              return (
+                <g key={key}>
+                  {/* 1. Thick colorful walls framing the palace castle box (Green, Red, Yellow) */}
+                  {/* Foundation Thick Green Wall */}
+                  <path
+                    d={getHandDrawnLinePath(xMin, yMin, xMax, yMin, seedBase + 1)}
+                    stroke="#16a34a"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMax, yMin, xMax, yMax, seedBase + 2)}
+                    stroke="#16a34a"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMax, yMax, xMin, yMax, seedBase + 3)}
+                    stroke="#16a34a"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMin, yMax, xMin, yMin, seedBase + 4)}
+                    stroke="#16a34a"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+
+                  {/* Inner Red Wall Lining */}
+                  <path
+                    d={getHandDrawnLinePath(xMin + 2, yMin + 2.5, xMax - 2, yMin + 2.5, seedBase + 5)}
+                    stroke="#dc2626"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMax - 2.5, yMin + 2, xMax - 2.5, yMax - 2, seedBase + 6)}
+                    stroke="#dc2626"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMax - 2, yMax - 2.5, xMin + 2, yMax - 2.5, seedBase + 7)}
+                    stroke="#dc2626"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMin + 2.5, yMax - 2, xMin + 2.5, yMin + 2, seedBase + 8)}
+                    stroke="#dc2626"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+
+                  {/* Outer Yellow Accent Lining */}
+                  <path
+                    d={getHandDrawnLinePath(xMin - 2, yMin - 2, xMax + 2, yMin - 2, seedBase + 9)}
+                    stroke="#facc15"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMax + 2, yMin - 2, xMax + 2, yMax + 2, seedBase + 10)}
+                    stroke="#facc15"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMax + 2, yMax + 2, xMin - 2, yMax + 2, seedBase + 11)}
+                    stroke="#facc15"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  <path
+                    d={getHandDrawnLinePath(xMin - 2, yMax + 2, xMin - 2, yMin - 2, seedBase + 12)}
+                    stroke="#facc15"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+
+                  {/* 2. Diagonal 1 ('\'): Multiple rich colorful stripes */}
+                  {diagStripes.map((stripe, idx) => {
+                    const x1 = xMin - 0.707 * stripe.offset;
+                    const y1 = yMin + 0.707 * stripe.offset;
+                    const x2 = xMax - 0.707 * stripe.offset;
+                    const y2 = yMax + 0.707 * stripe.offset;
+                    return (
+                      <path
+                        key={`diag1_stripe_${seedBase}_${idx}`}
+                        d={getHandDrawnLinePath(x1, y1, x2, y2, seedBase + 20 + idx)}
+                        stroke={stripe.stroke}
+                        strokeWidth={stripe.width}
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                    );
+                  })}
+
+                  {/* 3. Diagonal 2 ('/'): Multiple rich colorful stripes */}
+                  {diagStripes.map((stripe, idx) => {
+                    const x1 = xMin + 0.707 * stripe.offset;
+                    const y1 = yMax + 0.707 * stripe.offset;
+                    const x2 = xMax + 0.707 * stripe.offset;
+                    const y2 = yMin + 0.707 * stripe.offset;
+                    return (
+                      <path
+                        key={`diag2_stripe_${seedBase}_${idx}`}
+                        d={getHandDrawnLinePath(x1, y1, x2, y2, seedBase + 30 + idx)}
+                        stroke={stripe.stroke}
+                        strokeWidth={stripe.width}
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                    );
+                  })}
+                </g>
+              );
+            })}
           </g>
         ) : (
           <>
@@ -1007,38 +1096,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
         {/* Star / Cross Markers */}
         {starPoints.map(pt => renderCrossMarker(pt.col, pt.row, pt.corners))}
-
-        {/* Coordinates indices outside grid */}
-        {Array.from({ length: 9 }).map((_, c) => {
-          const coordsBottom = posToCoords(c, 0);
-          const coordsTop = posToCoords(c, 9);
-          const labelBottom = isFlipped ? 9 - c : c + 1;
-          const labelTop = isFlipped ? c + 1 : 9 - c;
-          return (
-            <g key={`coord_col_${c}`} className="text-xs font-semibold select-none" fill={boardTheme.coordColor} opacity="0.85">
-              <text
-                x={coordsBottom.x}
-                y={coordsBottom.y + 26}
-                textAnchor="middle"
-                fontSize={boardTheme.isChildDrawing ? '13' : '12'}
-                fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
-                fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
-              >
-                {labelBottom}
-              </text>
-              <text
-                x={coordsTop.x}
-                y={coordsTop.y - 18}
-                textAnchor="middle"
-                fontSize={boardTheme.isChildDrawing ? '13' : '12'}
-                fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
-                fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
-              >
-                {labelTop}
-              </text>
-            </g>
-          );
-        })}
 
         {/* Last Move Highlighting */}
         {lastMove && (
@@ -1101,6 +1158,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         {/* King In-Check Warning Aura */}
         {checkedKingPos && (
           <g
+            data-testid="king-in-check-warning"
             className={`pointer-events-none ${
               isFlippingActive
                 ? 'xiangqi-piece-flipping'
@@ -1137,6 +1195,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           const { x, y } = posToCoords(selectedPos.col, selectedPos.row);
           return (
             <g
+              data-testid="selected-square-highlight"
               className={`pointer-events-none ${
                 isFlippingActive
                   ? 'xiangqi-piece-flipping'
@@ -1169,6 +1228,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             return (
               <g
                 key={`dest_${dest.col}_${dest.row}_${idx}`}
+                data-testid={`legal-target-${dest.col}-${dest.row}`}
                 className="pointer-events-none"
                 style={{ transform: `translate(${x}px, ${y}px)` }}
               >
@@ -1249,6 +1309,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             return (
               <circle
                 key={`click_${c}_${r}`}
+                data-testid={`intersection-${c}-${r}`}
                 cx={x}
                 cy={y}
                 r={pieceRadius}
@@ -1288,6 +1349,89 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
             />
           );
         })}
+
+        {/* Coordinates Layer (Rendered on top of pieces layer so pieces NEVER cover numbers) */}
+        {showCoordinates && (
+          <g data-testid="board-coordinates" className="pointer-events-none select-none">
+            {/* Column Coordinates (1 to 9) Top and Bottom Margins */}
+            {Array.from({ length: 9 }).map((_, c) => {
+              const x = marginX + c * cellSize;
+              const topY = 35;
+              const bottomY = height - 29;
+              const labelBottom = isFlipped ? 9 - c : c + 1;
+              const labelTop = isFlipped ? c + 1 : 9 - c;
+              return (
+                <g
+                  key={`coord_col_${c}`}
+                  data-testid={`coord-col-${c}`}
+                  className="text-xs font-semibold select-none"
+                  fill={boardTheme.coordColor}
+                  opacity="0.9"
+                >
+                  <text
+                    x={x}
+                    y={bottomY}
+                    textAnchor="middle"
+                    fontSize={boardTheme.isChildDrawing ? '13' : '12'}
+                    fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+                    fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
+                  >
+                    {labelBottom}
+                  </text>
+                  <text
+                    x={x}
+                    y={topY}
+                    textAnchor="middle"
+                    fontSize={boardTheme.isChildDrawing ? '13' : '12'}
+                    fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+                    fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
+                  >
+                    {labelTop}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Row Coordinates (1 to 10) Left and Right Margins */}
+            {Array.from({ length: 10 }).map((_, r) => {
+              const coords = posToCoords(0, r);
+              // In Xiangqi / UCI: row 0 (Red's baseline) is rank 1, row 9 (Black's baseline) is rank 10
+              const label = r + 1;
+              const leftX = 31;
+              const rightX = width - 31;
+              return (
+                <g
+                  key={`coord_row_${r}`}
+                  data-testid={`coord-row-${r}`}
+                  className="text-xs font-semibold select-none"
+                  fill={boardTheme.coordColor}
+                  opacity="0.9"
+                >
+                  <text
+                    x={leftX}
+                    y={coords.y + 4}
+                    textAnchor="middle"
+                    fontSize={boardTheme.isChildDrawing ? '13' : '12'}
+                    fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+                    fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
+                  >
+                    {label}
+                  </text>
+                  <text
+                    x={rightX}
+                    y={coords.y + 4}
+                    textAnchor="middle"
+                    fontSize={boardTheme.isChildDrawing ? '13' : '12'}
+                    fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+                    fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
+                  >
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        )}
       </svg>
     </div>
   );

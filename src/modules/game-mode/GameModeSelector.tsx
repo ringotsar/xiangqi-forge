@@ -48,6 +48,7 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   return (
     <div className="relative inline-block" ref={containerRef}>
       <button
+        data-testid="game-mode-toggle"
         onClick={() => setIsOpen((prev) => !prev)}
         className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition-all border ${
           currentMode === 'pve'
@@ -78,6 +79,7 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
             return (
               <button
                 key={mode}
+                data-testid={`game-mode-option-${mode}`}
                 onClick={() => {
                   onSelectMode(mode);
                   setIsOpen(false);

@@ -48,7 +48,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-md dark:shadow-xl flex flex-col gap-3.5 text-slate-800 dark:text-slate-100 transition-colors">
+    <div data-testid="pve-panel" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-md dark:shadow-xl flex flex-col gap-3.5 text-slate-800 dark:text-slate-100 transition-colors">
       {/* Card Header */}
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
         <div className="flex items-center gap-2">
@@ -58,6 +58,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           </h2>
         </div>
         <button
+          data-testid="pve-download-pgn-btn"
           onClick={onDownloadPgn}
           disabled={!gameInProgress && !hasEndedGame}
           className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none transition-colors"
@@ -75,6 +76,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         </div>
         <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80">
           <button
+            data-testid="pve-side-red"
             type="button"
             onClick={() => onSideChange('red')}
             className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
@@ -88,6 +90,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           </button>
 
           <button
+            data-testid="pve-side-black"
             type="button"
             onClick={() => onSideChange('black')}
             className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
@@ -101,6 +104,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           </button>
 
           <button
+            data-testid="pve-side-random"
             type="button"
             onClick={() => onSideChange('random')}
             className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
@@ -137,6 +141,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               <button
                 key={level}
                 type="button"
+                data-testid={`pve-diff-${level}`}
                 onClick={() => handleDifficultyClick(level)}
                 className={`py-1.5 px-1 rounded-lg font-bold text-center transition-all truncate ${
                   isSelected
@@ -230,6 +235,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         <div className="grid grid-cols-2 gap-2">
           {/* Abandonner (Red) */}
           <button
+            data-testid="pve-resign-btn"
             type="button"
             onClick={onResign}
             disabled={!gameInProgress || isAiThinking}
@@ -242,6 +248,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
 
           {/* Proposer Nulle (Blue) */}
           <button
+            data-testid="pve-draw-btn"
             type="button"
             onClick={onOfferDraw}
             disabled={!gameInProgress || isAiThinking}
@@ -255,6 +262,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
 
         {/* Start / Restart Game Button */}
         <button
+          data-testid="pve-start-btn"
           type="button"
           onClick={onStartNewGame}
           className="w-full py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors shadow-xs"

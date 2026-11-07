@@ -1,0 +1,95 @@
+import { test, expect } from '@playwright/test';
+import { XiangqiPage } from './pages/XiangqiPage';
+
+test.describe('Xiangqi Board & Gameplay E2E', () => {
+  let xiangqi: XiangqiPage;
+
+  test.beforeEach(async ({ page }) => {
+    xiangqi = new XiangqiPage(page);
+    await xiangqi.goto();
+  });
+
+  test('should render the Xiangqi board with 32 pieces and board grid', async ({ page }) => {
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    // Check that red king / general piece is rendered on board
+    const redKing = page.locator('[data-testid="piece-red-k"]');
+    await expect(redKing).toBeVisible();
+
+    // Check that black king / general piece is rendered on board
+    const blackKing = page.locator('[data-testid="piece-black-k"]');
+    await expect(blackKing).toBeVisible();
+
+    // Check all clickable intersection targets are present (9 cols x 10 rows = 90 intersections)
+    const intersections = page.locator('circle[data-testid^="intersection-"]');
+    await expect(intersections).toHaveCount(90);
+  });
+
+  test('should navigate move history in Analysis mode', async ({ page }) => {
+    // Check initial move history table
+    await expect(xiangqi.moveHistoryTable).toBeVisible();
+
+    // Click Next Move button
+    await expect(xiangqi.btnNextMove).toBeEnabled();
+    await xiangqi.btnNextMove.click();
+
+    // Verify first move pair row exists and red move is active
+    const firstMoveRed = page.getByTestId('move-red-1');
+    await expect(firstMoveRed).toBeVisible();
+
+    // Jump to last move
+    await xiangqi.btnLastMove.click();
+    await expect(xiangqi.btnNextMove).toBeDisabled();
+    await expect(xiangqi.btnPrevMove).toBeEnabled();
+
+    // Jump back to starting position
+    await xiangqi.btnFirstMove.click();
+    await expect(xiangqi.btnPrevMove).toBeDisabled();
+    await expect(xiangqi.btnNextMove).toBeEnabled();
+  });
+
+  test('should flip board perspective when clicking flip button', async ({ page }) => {
+    const flipBtn = xiangqi.btnFlipBoard;
+    await expect(flipBtn).toBeVisible();
+
+    // Get initial button text
+    await expect(flipBtn).toContainText(/Vue Rouge/i);
+
+    // Click flip button
+    await flipBtn.click();
+    await expect(flipBtn).toContainText(/Vue Noir/i);
+
+    // Flip back
+    await flipBtn.click();
+    await expect(flipBtn).toContainText(/Vue Rouge/i);
+  });
+
+  test('should play interactive moves in Local 2-Player (PvP) mode', async ({ page }) => {
+    // Switch to PvP mode
+    await xiangqi.selectGameMode('pvp');
+
+    // In fresh PvP game, Red starts.
+    // Red Central Cannon move: from (col 1, row 2) to (col 4, row 2)
+    await xiangqi.playMove(1, 2, 4, 2);
+
+    // Verify move appears in the move history
+    const moveRed1 = page.getByTestId('move-red-1');
+    await expect(moveRed1).toBeVisible();
+
+    // Now Black's turn: Horse from (col 1, row 9) to (col 2, row 7)
+    await xiangqi.playMove(1, 9, 2, 7);
+
+    // Verify Black move appears
+    const moveBlack1 = page.getByTestId('move-black-1');
+    await expect(moveBlack1).toBeVisible();
+
+    // Test Undo button: undo last move (Black's move)
+    const undoBtn = page.getByTestId('btn-undo-move');
+    await expect(undoBtn).toBeEnabled();
+    await undoBtn.click();
+
+    // Black's move should be undone
+    await expect(page.getByTestId('move-black-1')).not.toBeVisible();
+    await expect(moveRed1).toBeVisible();
+  });
+});

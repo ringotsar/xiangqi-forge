@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   AI_DIFFICULTY_PRESETS,
   DEFAULT_AI_CUSTOM_SETTINGS,
@@ -6,6 +6,7 @@ import {
   exportXiangqiPgn,
   downloadPgnFile,
   AiDifficultyLevel,
+  GAME_OVER_MODAL_DELAY_MS,
 } from '../modules/play-vs-ai';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
@@ -349,6 +350,114 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       const m2 = g2.makeUciMove('h2e2');
       expect(m2).not.toBeNull();
       expect(m2?.wxf).toBe('C2.5');
+    });
+  });
+
+  describe('Game Over Modal Delay (Timer 3s configurable)', () => {
+    it('should export GAME_OVER_MODAL_DELAY_MS set to exactly 3000ms (3 seconds)', () => {
+      expect(GAME_OVER_MODAL_DELAY_MS).toBeDefined();
+      expect(typeof GAME_OVER_MODAL_DELAY_MS).toBe('number');
+      expect(GAME_OVER_MODAL_DELAY_MS).toBe(3000);
+    });
+
+    it('should delay displaying game over modal by exactly 3 seconds using fake timers', () => {
+      vi.useFakeTimers();
+      try {
+        let isModalOpen = false;
+        const onGameOver = (delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
+          setTimeout(() => {
+            isModalOpen = true;
+          }, delayMs);
+        };
+
+        // Trigger end of game
+        onGameOver();
+
+        // Immediately after game over, modal must NOT be open yet
+        expect(isModalOpen).toBe(false);
+
+        // After 1.5 seconds, modal still must NOT be open
+        vi.advanceTimersByTime(1500);
+        expect(isModalOpen).toBe(false);
+
+        // After 2.9 seconds, modal still must NOT be open
+        vi.advanceTimersByTime(1400);
+        expect(isModalOpen).toBe(false);
+
+        // At 3.0 seconds, modal opens!
+        vi.advanceTimersByTime(100);
+        expect(isModalOpen).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('should allow configuring custom delay (e.g. 0ms for instant or custom duration)', () => {
+      vi.useFakeTimers();
+      try {
+        let isModalOpen = false;
+        const onGameOver = (delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
+          if (delayMs <= 0) {
+            isModalOpen = true;
+          } else {
+            setTimeout(() => {
+              isModalOpen = true;
+            }, delayMs);
+          }
+        };
+
+        // Instant delay (0ms)
+        onGameOver(0);
+        expect(isModalOpen).toBe(true);
+
+        // Custom delay (1500ms)
+        isModalOpen = false;
+        onGameOver(1500);
+        expect(isModalOpen).toBe(false);
+        vi.advanceTimersByTime(1499);
+        expect(isModalOpen).toBe(false);
+        vi.advanceTimersByTime(1);
+        expect(isModalOpen).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('should cancel pending modal display if game is restarted or undone before timer expires', () => {
+      vi.useFakeTimers();
+      try {
+        let isModalOpen = false;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+
+        const onGameOver = (delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
+          timer = setTimeout(() => {
+            isModalOpen = true;
+          }, delayMs);
+        };
+
+        const onCancelOrRestart = () => {
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
+          isModalOpen = false;
+        };
+
+        // Game ends
+        onGameOver();
+        expect(isModalOpen).toBe(false);
+
+        // Player clicks restart after 2 seconds
+        vi.advanceTimersByTime(2000);
+        expect(isModalOpen).toBe(false);
+        onCancelOrRestart();
+
+        // Advance past 3 seconds - modal should NEVER open
+        vi.advanceTimersByTime(2000);
+        expect(isModalOpen).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

@@ -39,6 +39,14 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
   },
 };
 
+/**
+ * Délai d'attente configurable (en millisecondes) avant d'afficher la popin de fin de partie (victoire/défaite/nulle).
+ * Fixé à 3 secondes (3000 ms) par défaut.
+ * Permet au joueur d'observer le dernier coup, les animations de déplacement et la position finale
+ * de l'échiquier (mat, pat, abandon) avant que la fenêtre modale ne masque la vue.
+ */
+export const GAME_OVER_MODAL_DELAY_MS = 3000;
+
 export const DEFAULT_AI_CUSTOM_SETTINGS: AiCustomSettings = {
   skillLevel: 12,
   depth: 10,

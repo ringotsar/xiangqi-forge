@@ -67,6 +67,9 @@ export interface TranslationDictionary {
     styleWestern: string;
     styleIcons: string;
     shortcuts: string;
+    coordinatesLabel: string;
+    showCoordinates: string;
+    hideCoordinates: string;
   };
   moveHistory: {
     title: string;

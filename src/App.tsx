@@ -41,6 +41,7 @@ import {
   AiGameResult,
   exportXiangqiPgn,
   downloadPgnFile,
+  GAME_OVER_MODAL_DELAY_MS,
 } from './modules/play-vs-ai';
 import {
   GameMode,
@@ -62,6 +63,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     currentBoardTheme,
     currentPieceTheme,
     styleMode,
+    showCoordinates,
     openPopover,
   } = useBoardPieceTheme();
 
@@ -232,6 +234,50 @@ const XiangqiForgeAppContent: React.FC = () => {
   const handleTogglePlay = useCallback(() => setIsPlaying((p) => !p), []);
   const handleFlip = useCallback(() => setIsFlipped((f) => !f), []);
 
+  // Timer de délai avant affichage de la popin de fin de partie (victoire/défaite)
+  const gameOverModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearGameOverModalTimer = useCallback(() => {
+    if (gameOverModalTimerRef.current) {
+      clearTimeout(gameOverModalTimerRef.current);
+      gameOverModalTimerRef.current = null;
+    }
+  }, []);
+
+  // Nettoyage du timer à la destruction du composant
+  useEffect(() => {
+    return () => {
+      clearGameOverModalTimer();
+    };
+  }, [clearGameOverModalTimer]);
+
+  /**
+   * Finalise la fin de match (résultat, métadonnées PGN) et planifie l'affichage
+   * de la popin de victoire/défaite après un délai configurable (par défaut 3 secondes = GAME_OVER_MODAL_DELAY_MS).
+   */
+  const handleGameOver = useCallback(
+    (result: AiGameResult, delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
+      clearGameOverModalTimer();
+      setAiGameResult(result);
+      setParsedPgn((prev) => ({
+        ...prev,
+        metadata: {
+          ...prev.metadata,
+          result: result.resultScore,
+        },
+      }));
+
+      if (delayMs <= 0) {
+        setIsGameOverModalOpen(true);
+      } else {
+        gameOverModalTimerRef.current = setTimeout(() => {
+          setIsGameOverModalOpen(true);
+        }, delayMs);
+      }
+    },
+    [clearGameOverModalTimer]
+  );
+
   /**
    * Triggers Fairy-Stockfish to search and play a move
    */
@@ -335,15 +381,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
           };
-          setAiGameResult(gameOverRes);
-          setIsGameOverModalOpen(true);
-          setParsedPgn((prev) => ({
-            ...prev,
-            metadata: {
-              ...prev.metadata,
-              result: resultScore,
-            },
-          }));
+          handleGameOver(gameOverRes);
         } else if (nextGame.isStalemate()) {
           const gameOverRes: AiGameResult = {
             winner: 'draw',
@@ -353,15 +391,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
           };
-          setAiGameResult(gameOverRes);
-          setIsGameOverModalOpen(true);
-          setParsedPgn((prev) => ({
-            ...prev,
-            metadata: {
-              ...prev.metadata,
-              result: '1/2-1/2',
-            },
-          }));
+          handleGameOver(gameOverRes);
         }
       } catch (err) {
         console.error('Error during AI move request:', err);
@@ -369,7 +399,7 @@ const XiangqiForgeAppContent: React.FC = () => {
         setIsAiThinking(false);
       }
     },
-    [aiDifficulty, customAiSettings, actualHumanColor]
+    [aiDifficulty, customAiSettings, actualHumanColor, handleGameOver]
   );
 
   /**
@@ -378,6 +408,8 @@ const XiangqiForgeAppContent: React.FC = () => {
   const handleStartAiGame = useCallback(
     (side: PlayerSideChoice, diff: AiDifficultyLevel) => {
       engineService.cancelAiMove();
+      clearGameOverModalTimer();
+      setIsGameOverModalOpen(false);
       setIsAiThinking(false);
       setSelectedSquare(null);
       setAiGameResult(null);
@@ -446,7 +478,7 @@ const XiangqiForgeAppContent: React.FC = () => {
         triggerAiMove(freshGame, []);
       }
     },
-    [customAiSettings, triggerAiMove]
+    [customAiSettings, triggerAiMove, clearGameOverModalTimer]
   );
 
   /**
@@ -454,6 +486,8 @@ const XiangqiForgeAppContent: React.FC = () => {
    */
   const handleStartPvpGame = useCallback(() => {
     engineService.cancelAiMove();
+    clearGameOverModalTimer();
+    setIsGameOverModalOpen(false);
     setIsAiThinking(false);
     setSelectedSquare(null);
     setAiGameResult(null);
@@ -496,13 +530,15 @@ const XiangqiForgeAppContent: React.FC = () => {
     setParsedPgn(newParsedPgn);
     setCurrentPly(0);
     setEvalCache({});
-  }, []);
+  }, [clearGameOverModalTimer]);
 
   /**
    * Start an autonomous AI vs AI simulation match
    */
   const handleStartAiVsAiGame = useCallback(() => {
     engineService.cancelAiMove();
+    clearGameOverModalTimer();
+    setIsGameOverModalOpen(false);
     setIsAiThinking(false);
     setSelectedSquare(null);
     setAiGameResult(null);
@@ -552,7 +588,7 @@ const XiangqiForgeAppContent: React.FC = () => {
 
     // Start autonomous play from Red AI
     triggerAiMove(freshGame, []);
-  }, [aiDifficulty, customAiSettings, triggerAiMove]);
+  }, [aiDifficulty, customAiSettings, triggerAiMove, clearGameOverModalTimer]);
 
   /**
    * Handle game mode selection (future-proof mode switcher)
@@ -560,6 +596,8 @@ const XiangqiForgeAppContent: React.FC = () => {
   const handleSelectMode = useCallback(
     (newMode: GameMode) => {
       if (newMode === gameMode) return;
+      clearGameOverModalTimer();
+      setIsGameOverModalOpen(false);
       if (newMode === 'pve') {
         handleStartAiGame(playerSideChoice, aiDifficulty);
       } else if (newMode === 'pvp') {
@@ -569,13 +607,15 @@ const XiangqiForgeAppContent: React.FC = () => {
       } else {
         // Mode analyse: cleanly stop background tasks and reset match state
         engineService.cancelAiMove();
+        clearGameOverModalTimer();
         setIsAiThinking(false);
         setGameMode('analysis');
         setAiGameResult(null);
+        setIsGameOverModalOpen(false);
         setDrawOfferNotification(null);
       }
     },
-    [gameMode, playerSideChoice, aiDifficulty, handleStartAiGame, handleStartPvpGame, handleStartAiVsAiGame]
+    [gameMode, playerSideChoice, aiDifficulty, handleStartAiGame, handleStartPvpGame, handleStartAiVsAiGame, clearGameOverModalTimer]
   );
 
   /**
@@ -660,12 +700,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               totalPlies: plyAfter,
               date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
             };
-            setAiGameResult(gameOverRes);
-            setIsGameOverModalOpen(true);
-            setParsedPgn((prev) => ({
-              ...prev,
-              metadata: { ...prev.metadata, result: resultScore },
-            }));
+            handleGameOver(gameOverRes);
           }
           return;
         } else if (nextGame.isStalemate()) {
@@ -678,12 +713,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               totalPlies: plyAfter,
               date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
             };
-            setAiGameResult(gameOverRes);
-            setIsGameOverModalOpen(true);
-            setParsedPgn((prev) => ({
-              ...prev,
-              metadata: { ...prev.metadata, result: '1/2-1/2' },
-            }));
+            handleGameOver(gameOverRes);
           }
           return;
         }
@@ -728,6 +758,7 @@ const XiangqiForgeAppContent: React.FC = () => {
         setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
         setCurrentPly(currentPly - 2);
         setSelectedSquare(null);
+        clearGameOverModalTimer();
         setAiGameResult(null);
         setIsGameOverModalOpen(false);
       } else if (currentPly === 1) {
@@ -735,6 +766,7 @@ const XiangqiForgeAppContent: React.FC = () => {
         setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
         setCurrentPly(0);
         setSelectedSquare(null);
+        clearGameOverModalTimer();
         setAiGameResult(null);
         setIsGameOverModalOpen(false);
       }
@@ -745,18 +777,21 @@ const XiangqiForgeAppContent: React.FC = () => {
         setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
         setCurrentPly(currentPly - 1);
         setSelectedSquare(null);
+        clearGameOverModalTimer();
         setAiGameResult(null);
         setIsGameOverModalOpen(false);
       }
     } else {
       handleSelectPly(currentPly - 1);
     }
-  }, [gameMode, isAiThinking, currentPly, parsedPgn.mainLine, handleSelectPly]);
+  }, [gameMode, isAiThinking, currentPly, parsedPgn.mainLine, handleSelectPly, clearGameOverModalTimer]);
 
   /**
    * Restart Match ("Recommencer")
    */
   const handleRestart = useCallback(() => {
+    clearGameOverModalTimer();
+    setIsGameOverModalOpen(false);
     if (gameMode === 'pve') {
       handleStartAiGame(playerSideChoice, aiDifficulty);
     } else if (gameMode === 'pvp') {
@@ -766,7 +801,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     } else {
       handleSelectPly(0);
     }
-  }, [gameMode, handleStartAiGame, handleStartPvpGame, handleStartAiVsAiGame, playerSideChoice, aiDifficulty, handleSelectPly]);
+  }, [gameMode, handleStartAiGame, handleStartPvpGame, handleStartAiVsAiGame, playerSideChoice, aiDifficulty, handleSelectPly, clearGameOverModalTimer]);
 
   /**
    * Resign Match ("Abandonner")
@@ -790,16 +825,8 @@ const XiangqiForgeAppContent: React.FC = () => {
       totalPlies: currentPly,
       date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
     };
-    setAiGameResult(res);
-    setIsGameOverModalOpen(true);
-    setParsedPgn((prev) => ({
-      ...prev,
-      metadata: {
-        ...prev.metadata,
-        result: resultScore,
-      },
-    }));
-  }, [gameMode, isAiThinking, actualHumanColor, currentTurn, currentPly]);
+    handleGameOver(res);
+  }, [gameMode, isAiThinking, actualHumanColor, currentTurn, currentPly, handleGameOver]);
 
   /**
    * Offer Draw ("Proposer Nulle")
@@ -825,15 +852,7 @@ const XiangqiForgeAppContent: React.FC = () => {
         totalPlies: currentPly,
         date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       };
-      setAiGameResult(res);
-      setIsGameOverModalOpen(true);
-      setParsedPgn((prev) => ({
-        ...prev,
-        metadata: {
-          ...prev.metadata,
-          result: '1/2-1/2',
-        },
-      }));
+      handleGameOver(res);
       return;
     }
 
@@ -850,15 +869,7 @@ const XiangqiForgeAppContent: React.FC = () => {
         totalPlies: currentPly,
         date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       };
-      setAiGameResult(res);
-      setIsGameOverModalOpen(true);
-      setParsedPgn((prev) => ({
-        ...prev,
-        metadata: {
-          ...prev.metadata,
-          result: '1/2-1/2',
-        },
-      }));
+      handleGameOver(res);
     } else {
       const advantageText = (scoreRed / 100).toFixed(2);
       setDrawOfferNotification(
@@ -945,6 +956,7 @@ const XiangqiForgeAppContent: React.FC = () => {
    * Launch Game Review & transition seamlessly to Analysis mode
    */
   const handleStartGameReview = useCallback(() => {
+    clearGameOverModalTimer();
     setIsGameOverModalOpen(false);
 
     if (parsedPgn.mainLine.length === 0) {
@@ -997,7 +1009,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     setCurrentPly(0);
     setIsGameReviewModalOpen(true);
     setIsGameReviewBannerVisible(true);
-  }, [parsedPgn, evalCache]);
+  }, [parsedPgn, evalCache, clearGameOverModalTimer]);
 
   // PGN loader
   const handleLoadPgn = (pgnString: string) => {
@@ -1006,6 +1018,8 @@ const XiangqiForgeAppContent: React.FC = () => {
       if (parsed.errors.length > 0 && parsed.mainLine.length === 0) {
         return { success: false, errors: parsed.errors };
       }
+      clearGameOverModalTimer();
+      setIsGameOverModalOpen(false);
       setParsedPgn(parsed);
       setCurrentPly(0);
       setEvalCache({});
@@ -1070,6 +1084,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             </button>
 
             <button
+              data-testid="btn-open-database"
               onClick={() => {
                 setModalInitialTab('database');
                 setIsImportModalOpen(true);
@@ -1082,6 +1097,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             </button>
 
             <button
+              data-testid="btn-open-import"
               onClick={() => {
                 setModalInitialTab('import');
                 setIsImportModalOpen(true);
@@ -1152,13 +1168,14 @@ const XiangqiForgeAppContent: React.FC = () => {
             </div>
 
             {/* Responsive Vector Xiangqi Board */}
-            <div className="flex-1 max-w-[540px]">
+            <div className="flex-1 max-w-[584px]">
               <XiangqiBoard
                 board={currentGame.getBoard()}
                 isFlipped={isFlipped}
                 styleMode={styleMode}
                 boardTheme={currentBoardTheme}
                 pieceTheme={currentPieceTheme}
+                showCoordinates={showCoordinates}
                 lastMove={lastMove}
                 pvMove={currentEvaluation?.pvMoves?.[0] ?? null}
                 isInCheck={isInCheck}
@@ -1270,10 +1287,14 @@ const XiangqiForgeAppContent: React.FC = () => {
       {aiGameResult && (
         <GameOverModal
           isOpen={isGameOverModalOpen}
-          onClose={() => setIsGameOverModalOpen(false)}
+          onClose={() => {
+            clearGameOverModalTimer();
+            setIsGameOverModalOpen(false);
+          }}
           result={aiGameResult}
           pgnText={currentPgnText}
           onRestart={() => {
+            clearGameOverModalTimer();
             setIsGameOverModalOpen(false);
             if (gameMode === 'pve') {
               handleStartAiGame(playerSideChoice, aiDifficulty);
@@ -1284,6 +1305,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             }
           }}
           onAnalyze={() => {
+            clearGameOverModalTimer();
             setIsGameOverModalOpen(false);
             setGameMode('analysis');
           }}

@@ -550,6 +550,7 @@ export const DEFAULT_THEME_STATE: BoardPieceThemeState = {
 };
 
 export const BOARD_PIECE_THEME_STORAGE_KEY = 'xiangqi-forge_theme_configuration';
+export const BOARD_SHOW_COORDINATES_STORAGE_KEY = 'xiangqi-forge_show_coordinates';
 
 export function getBoardTheme(id: string): BoardTheme {
   return BOARD_THEMES[id] ?? BOARD_THEMES['classic-wood']!;
@@ -628,6 +629,27 @@ export function saveStoredBoardPieceTheme(state: BoardPieceThemeState): void {
     getThemeStorage().setItem(
       BOARD_PIECE_THEME_STORAGE_KEY,
       JSON.stringify(state)
+    );
+  } catch {
+    // Ignore storage quota or disabled storage errors
+  }
+}
+
+export function loadStoredShowCoordinates(): boolean {
+  try {
+    const raw = getThemeStorage().getItem(BOARD_SHOW_COORDINATES_STORAGE_KEY);
+    if (raw === null || raw === undefined) return true;
+    return raw === 'true' || raw === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function saveStoredShowCoordinates(show: boolean): void {
+  try {
+    getThemeStorage().setItem(
+      BOARD_SHOW_COORDINATES_STORAGE_KEY,
+      show ? 'true' : 'false'
     );
   } catch {
     // Ignore storage quota or disabled storage errors
