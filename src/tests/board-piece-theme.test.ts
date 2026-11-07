@@ -1,0 +1,215 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+  BOARD_THEMES,
+  PIECE_THEMES,
+  CHINESE_PRESETS,
+  WESTERN_PRESETS,
+  ALL_PRESETS,
+  DEFAULT_THEME_STATE,
+  BOARD_PIECE_THEME_STORAGE_KEY,
+  getBoardTheme,
+  getPieceTheme,
+  getPreset,
+  loadStoredBoardPieceTheme,
+  saveStoredBoardPieceTheme,
+  getThemeStorage,
+  BoardPieceThemeState,
+} from '../modules/board-ui/themes';
+
+describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => {
+  beforeEach(() => {
+    getThemeStorage().clear?.();
+  });
+
+  describe('Theme Categorization & Presets', () => {
+    it('should have multiple presets in Chinese category', () => {
+      expect(CHINESE_PRESETS.length).toBeGreaterThanOrEqual(3);
+      for (const preset of CHINESE_PRESETS) {
+        expect(preset.category).toBe('chinese');
+        expect(preset.name).toBeTruthy();
+        expect(preset.description).toBeTruthy();
+        expect(BOARD_THEMES[preset.boardThemeId]).toBeDefined();
+        expect(PIECE_THEMES[preset.pieceThemeId]).toBeDefined();
+      }
+    });
+
+    it('should have multiple presets in Western category', () => {
+      expect(WESTERN_PRESETS.length).toBeGreaterThanOrEqual(3);
+      for (const preset of WESTERN_PRESETS) {
+        expect(preset.category).toBe('western');
+        expect(preset.name).toBeTruthy();
+        expect(preset.description).toBeTruthy();
+        expect(BOARD_THEMES[preset.boardThemeId]).toBeDefined();
+        expect(PIECE_THEMES[preset.pieceThemeId]).toBeDefined();
+      }
+    });
+
+    it('should guarantee every preset updates BOTH board theme AND pieces theme', () => {
+      for (const preset of ALL_PRESETS) {
+        const board = getBoardTheme(preset.boardThemeId);
+        const pieces = getPieceTheme(preset.pieceThemeId);
+
+        expect(board).toBeDefined();
+        expect(board.bgGradient).toHaveLength(4);
+        expect(board.boardBorder).toBeTruthy();
+        expect(board.gridLine).toBeTruthy();
+
+        expect(pieces).toBeDefined();
+        expect(pieces.redDiscGradient).toHaveLength(4);
+        expect(pieces.blackDiscGradient).toHaveLength(4);
+        expect(pieces.redTextColor).toBeTruthy();
+        expect(pieces.blackTextColor).toBeTruthy();
+        expect(['traditional', 'western', 'icons']).toContain(pieces.styleMode);
+      }
+    });
+
+    it('should retrieve presets with getPreset helper', () => {
+      const p = getPreset('chinese-classic');
+      expect(p).toBeDefined();
+      expect(p?.name).toBe('Classique Dynastique');
+      expect(getPreset('nonexistent_id')).toBeUndefined();
+    });
+  });
+
+  describe('Personalized Mode (Independent Board and Piece selection)', () => {
+    it('should allow pairing any board theme with a different piece theme', () => {
+      const customState: BoardPieceThemeState = {
+        category: 'personalized',
+        presetId: null,
+        boardThemeId: 'slate-dark',
+        pieceThemeId: 'traditional-wood',
+      };
+
+      const board = getBoardTheme(customState.boardThemeId);
+      const piece = getPieceTheme(customState.pieceThemeId);
+
+      expect(board.id).toBe('slate-dark');
+      expect(piece.id).toBe('traditional-wood');
+      expect(customState.category).toBe('personalized');
+    });
+
+    it('should allow pairing a Chinese board with Western icons pieces', () => {
+      const customState: BoardPieceThemeState = {
+        category: 'personalized',
+        presetId: null,
+        boardThemeId: 'imperial-jade',
+        pieceThemeId: 'chess-icons',
+      };
+
+      const board = getBoardTheme(customState.boardThemeId);
+      const piece = getPieceTheme(customState.pieceThemeId);
+
+      expect(board.id).toBe('imperial-jade');
+      expect(piece.id).toBe('chess-icons');
+      expect(piece.styleMode).toBe('icons');
+    });
+
+    it('should offer complete palette of boards and pieces for personalization', () => {
+      const boardKeys = Object.keys(BOARD_THEMES);
+      const pieceKeys = Object.keys(PIECE_THEMES);
+
+      expect(boardKeys.length).toBeGreaterThanOrEqual(8);
+      expect(pieceKeys.length).toBeGreaterThanOrEqual(6);
+
+      // Verify key boards exist
+      expect(BOARD_THEMES['classic-wood']).toBeDefined();
+      expect(BOARD_THEMES['bamboo']).toBeDefined();
+      expect(BOARD_THEMES['ink-parchment']).toBeDefined();
+      expect(BOARD_THEMES['imperial-jade']).toBeDefined();
+      expect(BOARD_THEMES['walnut']).toBeDefined();
+      expect(BOARD_THEMES['marble-white']).toBeDefined();
+      expect(BOARD_THEMES['slate-dark']).toBeDefined();
+
+      // Verify key piece styles exist
+      expect(PIECE_THEMES['traditional-wood']).toBeDefined();
+      expect(PIECE_THEMES['ink-calligraphy']).toBeDefined();
+      expect(PIECE_THEMES['carved-jade']).toBeDefined();
+      expect(PIECE_THEMES['western-wood']).toBeDefined();
+      expect(PIECE_THEMES['chess-icons']).toBeDefined();
+      expect(PIECE_THEMES['modern-flat']).toBeDefined();
+    });
+  });
+
+  describe('Persistence & Fallback', () => {
+    it('should return DEFAULT_THEME_STATE when storage is empty', () => {
+      const state = loadStoredBoardPieceTheme();
+      expect(state).toEqual(DEFAULT_THEME_STATE);
+      expect(state.category).toBe('chinese');
+      expect(state.boardThemeId).toBe('classic-wood');
+      expect(state.pieceThemeId).toBe('traditional-wood');
+    });
+
+    it('should save and reload a Chinese preset', () => {
+      const state: BoardPieceThemeState = {
+        category: 'chinese',
+        presetId: 'chinese-jade',
+        boardThemeId: 'imperial-jade',
+        pieceThemeId: 'carved-jade',
+      };
+      saveStoredBoardPieceTheme(state);
+      expect(loadStoredBoardPieceTheme()).toEqual(state);
+    });
+
+    it('should save and reload a Western preset', () => {
+      const state: BoardPieceThemeState = {
+        category: 'western',
+        presetId: 'western-tournament',
+        boardThemeId: 'walnut',
+        pieceThemeId: 'western-wood',
+      };
+      saveStoredBoardPieceTheme(state);
+      expect(loadStoredBoardPieceTheme()).toEqual(state);
+    });
+
+    it('should save and reload a personalized custom configuration', () => {
+      const state: BoardPieceThemeState = {
+        category: 'personalized',
+        presetId: null,
+        boardThemeId: 'red-lacquer',
+        pieceThemeId: 'royal-marble',
+      };
+      saveStoredBoardPieceTheme(state);
+      expect(loadStoredBoardPieceTheme()).toEqual(state);
+    });
+
+    it('should safely recover from corrupted storage data', () => {
+      getThemeStorage().setItem(BOARD_PIECE_THEME_STORAGE_KEY, 'invalid_corrupted_json{{{');
+      expect(loadStoredBoardPieceTheme()).toEqual(DEFAULT_THEME_STATE);
+
+      getThemeStorage().setItem(
+        BOARD_PIECE_THEME_STORAGE_KEY,
+        JSON.stringify({ category: 'unknown_cat', boardThemeId: 'nonexistent' })
+      );
+      expect(loadStoredBoardPieceTheme()).toEqual(DEFAULT_THEME_STATE);
+    });
+  });
+
+  describe('Theme Visual Attributes Integrity', () => {
+    it('should verify all board themes have high contrast colors and valid structure', () => {
+      for (const board of Object.values(BOARD_THEMES)) {
+        expect(board.bgGradient).toHaveLength(4);
+        expect(board.boardBorder).toMatch(/^#|rgb/);
+        expect(board.gridLine).toMatch(/^#|rgb/);
+        expect(board.riverText).toMatch(/^#|rgb/);
+        expect(board.palaceLine).toMatch(/^#|rgb/);
+        expect(board.coordColor).toMatch(/^#|rgb/);
+        expect(board.lastMoveHighlight).toBeTruthy();
+        expect(board.checkAura).toBeTruthy();
+      }
+    });
+
+    it('should verify all piece themes have valid colors, shadow, and style modes', () => {
+      for (const piece of Object.values(PIECE_THEMES)) {
+        expect(piece.redDiscGradient).toHaveLength(4);
+        expect(piece.blackDiscGradient).toHaveLength(4);
+        expect(piece.redRimColor).toMatch(/^#|rgb/);
+        expect(piece.blackRimColor).toMatch(/^#|rgb/);
+        expect(piece.redTextColor).toMatch(/^#|rgb/);
+        expect(piece.blackTextColor).toMatch(/^#|rgb/);
+        expect(piece.redTextShadow).toBeTruthy();
+        expect(piece.blackTextShadow).toBeTruthy();
+        expect(['traditional', 'western', 'icons']).toContain(piece.styleMode);
+      }
+    });
+  });
+});

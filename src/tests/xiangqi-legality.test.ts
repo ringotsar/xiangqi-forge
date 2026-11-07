@@ -1,0 +1,116 @@
+import { describe, it, expect } from 'vitest';
+import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { isFlyingGeneral, isKingInCheck } from '../modules/xiangqi-core/rules';
+import { parseFen } from '../modules/xiangqi-core/board';
+
+describe('Xiangqi Legality & Rules Engine', () => {
+  it('should detect Flying General (face-à-face des Généraux) violation', () => {
+    // FEN where only two kings exist on column 4 (col e) with NO piece between them
+    const flyingGeneralFen = '4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1';
+    const parsed = parseFen(flyingGeneralFen);
+
+    expect(isFlyingGeneral(parsed.board)).toBe(true);
+    expect(isKingInCheck(parsed.board, 'red')).toBe(true);
+    expect(isKingInCheck(parsed.board, 'black')).toBe(true);
+
+    // If a piece is placed between them, flying general is prevented
+    const blockedFen = '4k4/9/9/9/4R4/9/9/9/9/4K4 w - - 0 1';
+    const parsedBlocked = parseFen(blockedFen);
+    expect(isFlyingGeneral(parsedBlocked.board)).toBe(false);
+
+    // If Red moves the blocking Rook away laterally, that move MUST be illegal
+    const game = new XiangqiGame(blockedFen);
+    // Rook from (4, 5) to (3, 5) exposes King to King
+    const illegalMove = game.makeMove({ col: 4, row: 5 }, { col: 3, row: 5 });
+    expect(illegalMove).toBeNull(); // Move forbidden by Flying General rule!
+  });
+
+  it('should prevent the Elephant from crossing the River', () => {
+    // Red elephant at (2, 4), Red king at (3, 0), Black king at (5, 9)
+    const elephantFen = '5k3/9/9/9/9/2B6/9/9/9/3K5 w - - 0 1';
+    const game = new XiangqiGame(elephantFen);
+
+    // Elephant at col 2, row 4 (South bank) attempting to jump across river to row 6 (North bank)
+    const crossMove = game.makeMove({ col: 2, row: 4 }, { col: 4, row: 6 });
+    expect(crossMove).toBeNull(); // Elephant cannot cross river!
+
+    // Moving backward to row 2 within Red camp is legal
+    const legalMove = game.makeMove({ col: 2, row: 4 }, { col: 4, row: 2 });
+    expect(legalMove).not.toBeNull();
+  });
+
+  it('should block the Elephant when its eye is obstructed', () => {
+    // Red elephant at (2, 0), target (4, 2), eye is at (3, 1). Kings on safe columns.
+    const freeEyeFen = '5k3/9/9/9/9/9/9/9/9/2B1K4 w - - 0 1';
+    const freeGame = new XiangqiGame(freeEyeFen);
+    // Jump from (2, 0) to (4, 2) when eye (3, 1) is free
+    const legalJump = freeGame.makeMove({ col: 2, row: 0 }, { col: 4, row: 2 });
+    expect(legalJump).not.toBeNull();
+
+    // Now place an obstacle on eye (3, 1)
+    const blockedEyeFen = '5k3/9/9/9/9/9/9/9/3P5/2B1K4 w - - 0 1';
+    const blockedGame = new XiangqiGame(blockedEyeFen);
+    const blockedJump = blockedGame.makeMove({ col: 2, row: 0 }, { col: 4, row: 2 });
+    expect(blockedJump).toBeNull(); // Blocked by elephant eye!
+  });
+
+  it('should hobble the Horse when its leg is obstructed', () => {
+    // Standard opening move H2+3 (b1c3) from initial board
+    const initialGame = new XiangqiGame();
+    const openingHorseMove = initialGame.makeMove({ col: 1, row: 0 }, { col: 2, row: 2 });
+    expect(openingHorseMove).not.toBeNull();
+
+    // Now place a piece blocking the horse leg at col 1, row 1
+    const hobbledFen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/1P7/RNBAKABNR w - - 0 1';
+    const hobbledGame = new XiangqiGame(hobbledFen);
+    const hobbledMove = hobbledGame.makeMove({ col: 1, row: 0 }, { col: 2, row: 2 });
+    expect(hobbledMove).toBeNull(); // Horse is hobbled!
+  });
+
+  it('should enforce Soldier movement restrictions before and after crossing river', () => {
+    // Red king at (3, 0), Black king at (5, 9).
+    // Red soldier at (4, 3) (before river)
+    const soldierFen = '5k3/9/9/9/9/9/4P4/9/9/3K5 w - - 0 1';
+    const game = new XiangqiGame(soldierFen);
+
+    // Sideways before river -> illegal
+    expect(game.makeMove({ col: 4, row: 3 }, { col: 3, row: 3 })).toBeNull();
+    // Backward -> illegal
+    expect(game.makeMove({ col: 4, row: 3 }, { col: 4, row: 2 })).toBeNull();
+    // Forward -> legal
+    const forwardMove = game.makeMove({ col: 4, row: 3 }, { col: 4, row: 4 });
+    expect(forwardMove).not.toBeNull();
+
+    // Soldier across river at (4, 6)
+    const riverCrossedFen = '5k3/9/9/4P4/9/9/9/9/9/3K5 w - - 0 1';
+    const riverGame = new XiangqiGame(riverCrossedFen);
+    // Sideways to left -> legal
+    const sideMove = riverGame.makeMove({ col: 4, row: 6 }, { col: 3, row: 6 });
+    expect(sideMove).not.toBeNull();
+  });
+
+  it('should enforce Cannon capture with screen and forbid jumping without screen', () => {
+    // Cannon at (1, 2), screen piece at (1, 5), enemy rook at (1, 9).
+    // Red king at (3, 0), Black king at (5, 9).
+    const cannonFen = '1r3k3/9/9/9/1P7/9/9/1C7/9/3K5 w - - 0 1';
+    const game = new XiangqiGame(cannonFen);
+
+    // Moving over screen to empty square (1, 7) -> illegal
+    expect(game.makeMove({ col: 1, row: 2 }, { col: 1, row: 7 })).toBeNull();
+    // Capturing enemy rook at (1, 9) through screen (1, 5) -> legal!
+    const captureMove = game.makeMove({ col: 1, row: 2 }, { col: 1, row: 9 });
+    expect(captureMove).not.toBeNull();
+    expect(captureMove?.captured?.type).toBe('r');
+  });
+
+  it('should confine King and Advisor strictly within the Nine Palaces', () => {
+    // Red King at edge of palace (5, 0), Black king at (3, 9).
+    const palaceFen = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 0 1';
+    const game = new XiangqiGame(palaceFen);
+
+    // Moving to col 6 (outside palace) -> illegal
+    expect(game.makeMove({ col: 5, row: 0 }, { col: 6, row: 0 })).toBeNull();
+    // Moving inside palace to (4, 0) -> legal
+    expect(game.makeMove({ col: 5, row: 0 }, { col: 4, row: 0 })).not.toBeNull();
+  });
+});

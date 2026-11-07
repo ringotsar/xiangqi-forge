@@ -1,0 +1,536 @@
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  RotateCcw,
+  Sliders,
+  Cpu,
+  Layers,
+  Clock,
+  Gauge,
+  HardDrive,
+  Brain,
+  Cloud,
+  Laptop,
+  Check,
+  CheckCircle2,
+  Server,
+} from 'lucide-react';
+import {
+  EngineSettings,
+  DEFAULT_ENGINE_SETTINGS,
+  ENGINE_MODELS_INFO,
+  EngineModelId,
+  HASH_SIZE_PRESETS,
+} from '../engine/settings';
+import { useI18n } from '../i18n';
+
+interface EngineSettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentSettings: EngineSettings;
+  onSave: (settings: EngineSettings) => void;
+  onReset: () => void;
+}
+
+export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
+  isOpen,
+  onClose,
+  currentSettings,
+  onSave,
+  onReset,
+}) => {
+  const { translations } = useI18n();
+  const m = translations.engineModal;
+
+  const [draft, setDraft] = useState<EngineSettings>(currentSettings);
+  const [resetSuccessMessage, setResetSuccessMessage] = useState<string | null>(null);
+
+  // Sync draft when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setDraft(currentSettings);
+      setResetSuccessMessage(null);
+    }
+  }, [isOpen, currentSettings]);
+
+  // Handle escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const hardwareCores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
+
+  const handleResetToDefaults = () => {
+    setDraft({ ...DEFAULT_ENGINE_SETTINGS });
+    onReset();
+    setResetSuccessMessage(m.resetSuccess);
+    setTimeout(() => {
+      setResetSuccessMessage(null);
+    }, 3500);
+  };
+
+  const handleApply = () => {
+    onSave(draft);
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="engine-settings-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 dark:bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 transition-colors">
+        {/* Modal Header */}
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-600/20 border border-red-200 dark:border-red-500/30 flex items-center justify-center text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5">
+              <Sliders className="w-5 h-5" />
+            </div>
+            <div>
+              <h2
+                id="engine-settings-title"
+                className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2"
+              >
+                {m.headerTitle}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                {m.headerSubtitle}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label={m.closeAriaLabel}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Reset Feedback Notification */}
+        {resetSuccessMessage && (
+          <div className="bg-emerald-50 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-800 px-5 py-2 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+            <span>{resetSuccessMessage}</span>
+          </div>
+        )}
+
+        {/* Scrollable Form Content */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-6 text-slate-800 dark:text-slate-200 text-sm">
+          {/* 1. MultiPV */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-red-600 dark:text-red-400" />
+                <span className="font-semibold text-slate-900 dark:text-slate-200">
+                  {m.multiPv.title}
+                </span>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-800/80 text-xs font-mono font-bold text-red-700 dark:text-red-300">
+                {draft.multiPv} {draft.multiPv > 1 ? m.multiPv.badgeMultiple : m.multiPv.badgeOne}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.multiPv.description}
+            </p>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={1}
+                max={5}
+                step={1}
+                value={draft.multiPv}
+                onChange={(e) => setDraft({ ...draft, multiPv: parseInt(e.target.value, 10) })}
+                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-red-600 dark:accent-red-500"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {[1, 2, 3, 4, 5].map((val) => (
+                <button
+                  key={`multipv_${val}`}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, multiPv: val })}
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    draft.multiPv === val
+                      ? 'bg-red-600 text-white shadow-sm shadow-red-900/30 font-semibold'
+                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                  }`}
+                >
+                  {val} {val === 1 ? m.multiPv.recommended : m.multiPv.linesUnit}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 2. Profondeur de calcul (Search Depth) */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Gauge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span className="font-semibold text-slate-900 dark:text-slate-200">
+                  {m.depth.title}
+                </span>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">
+                {draft.depth === 0 ? m.depth.unlimited : `${draft.depth} ${m.depth.unit}`}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.depth.description}
+            </p>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={0}
+                max={36}
+                step={2}
+                value={draft.depth}
+                onChange={(e) => setDraft({ ...draft, depth: parseInt(e.target.value, 10) })}
+                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-500"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {[
+                { label: m.depth.unlimited.replace(' (∞)', ''), value: 0 },
+                { label: `14 ${m.depth.unit}`, value: 14 },
+                { label: m.depth.defaultLabel, value: 18 },
+                { label: `22 ${m.depth.unit}`, value: 22 },
+                { label: `26 ${m.depth.unit}`, value: 26 },
+                { label: `30 ${m.depth.unit}`, value: 30 },
+              ].map((opt) => (
+                <button
+                  key={`depth_${opt.value}`}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, depth: opt.value })}
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    draft.depth === opt.value
+                      ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
+                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. Temps de réflexion par coup (Search Time) */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span className="font-semibold text-slate-900 dark:text-slate-200">
+                  {m.searchTime.title}
+                </span>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
+                {draft.searchTimeSeconds === 0
+                  ? m.searchTime.infinite
+                  : `${draft.searchTimeSeconds} ${
+                      draft.searchTimeSeconds > 1
+                        ? m.searchTime.unitMultiple
+                        : m.searchTime.unitOne
+                    }`}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.searchTime.description}
+            </p>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={0}
+                max={30}
+                step={1}
+                value={draft.searchTimeSeconds}
+                onChange={(e) => setDraft({ ...draft, searchTimeSeconds: parseInt(e.target.value, 10) })}
+                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-600 dark:accent-amber-500"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {[
+                { label: `${m.searchTime.infinite.replace(' (∞)', '')} (0s)`, value: 0 },
+                { label: m.searchTime.fastLabel, value: 2 },
+                { label: m.searchTime.defaultLabel, value: 4 },
+                { label: '8s', value: 8 },
+                { label: m.searchTime.deepLabel, value: 12 },
+                { label: '20s', value: 20 },
+              ].map((opt) => (
+                <button
+                  key={`time_${opt.value}`}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, searchTimeSeconds: opt.value })}
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    draft.searchTimeSeconds === opt.value
+                      ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
+                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 4. Nombre de cœurs / processeurs (Threads) */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <span className="font-semibold text-slate-900 dark:text-slate-200">
+                  {m.threads.title}
+                </span>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-sky-100 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/80 text-xs font-mono font-bold text-sky-800 dark:text-sky-300">
+                {draft.threads} {draft.threads > 1 ? m.threads.badgeMultiple : m.threads.badgeOne}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.threads.description}
+            </p>
+            <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+              <span>
+                {m.threads.detectedHost} <strong className="text-slate-800 dark:text-slate-200">{hardwareCores} {m.threads.logicalCores}</strong>
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={1}
+                max={16}
+                step={1}
+                value={draft.threads}
+                onChange={(e) => setDraft({ ...draft, threads: parseInt(e.target.value, 10) })}
+                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-600 dark:accent-sky-500"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {[1, 2, 4, 8, 12, 16].map((num) => (
+                <button
+                  key={`thread_${num}`}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, threads: num })}
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    draft.threads === num
+                      ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
+                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                  }`}
+                >
+                  {num} {num === 1 ? m.threads.unitOne : m.threads.unitMultiple}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 5. Mémoire allouée / table de hachage (Hash Size) */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <span className="font-semibold text-slate-900 dark:text-slate-200">
+                  {m.hash.title}
+                </span>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/80 text-xs font-mono font-bold text-purple-800 dark:text-purple-300">
+                {draft.hashSizeMb} {m.hash.unit}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.hash.description}
+            </p>
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 pt-1">
+              {HASH_SIZE_PRESETS.map((mb) => (
+                <button
+                  key={`hash_${mb}`}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, hashSizeMb: mb })}
+                  className={`py-1.5 px-1 text-center rounded text-xs font-mono font-semibold transition-colors ${
+                    draft.hashSizeMb === mb
+                      ? 'bg-purple-600 text-white shadow-sm shadow-purple-900/30'
+                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                  }`}
+                >
+                  {mb} {m.hash.unit}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* 6. Choix du moteur / réseau neuronal */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Brain className="w-4 h-4 text-pink-600 dark:text-pink-400" />
+              <span className="font-semibold text-slate-900 dark:text-slate-200">
+                {m.model.title}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.model.description}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {(Object.keys(ENGINE_MODELS_INFO) as EngineModelId[]).map((modelKey) => {
+                const localizedModel = m.model.models[modelKey];
+                const fallbackInfo = ENGINE_MODELS_INFO[modelKey];
+                const name = localizedModel?.name ?? fallbackInfo.name;
+                const badge = localizedModel?.badge ?? fallbackInfo.badge;
+                const size = localizedModel?.size ?? fallbackInfo.size;
+                const description = localizedModel?.description ?? fallbackInfo.description;
+                const isSelected = draft.model === modelKey;
+
+                return (
+                  <button
+                    key={modelKey}
+                    type="button"
+                    onClick={() => setDraft({ ...draft, model: modelKey })}
+                    className={`text-left p-3 rounded-xl border transition-all flex flex-col justify-between gap-1.5 ${
+                      isSelected
+                        ? 'bg-pink-50 dark:bg-pink-950/40 border-pink-500 shadow-sm shadow-pink-200 dark:shadow-pink-950/30'
+                        : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                        {isSelected && <Check className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />}
+                        {name}
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-pink-100/70 dark:bg-slate-800 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-slate-700">
+                        {size} • {badge}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                      {description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 7. Calcul local vs distant */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Server className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="font-semibold text-slate-900 dark:text-slate-200">
+                {m.compute.title}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.compute.description}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {/* Option Local */}
+              <button
+                type="button"
+                onClick={() => setDraft({ ...draft, computeMode: 'local' })}
+                className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
+                  draft.computeMode === 'local'
+                    ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 shadow-sm shadow-indigo-200 dark:shadow-indigo-950/30'
+                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-700/50 text-indigo-700 dark:text-indigo-300 flex-shrink-0">
+                  <Laptop className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                    {draft.computeMode === 'local' && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
+                    {m.compute.localTitle}
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                    {m.compute.localDesc}
+                  </div>
+                </div>
+              </button>
+
+              {/* Option Distant */}
+              <button
+                type="button"
+                onClick={() => setDraft({ ...draft, computeMode: 'remote' })}
+                className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
+                  draft.computeMode === 'remote'
+                    ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 shadow-sm shadow-indigo-200 dark:shadow-indigo-950/30'
+                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-700/50 text-indigo-700 dark:text-indigo-300 flex-shrink-0">
+                  <Cloud className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                    {draft.computeMode === 'remote' && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
+                    {m.compute.remoteTitle}
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                    {m.compute.remoteDesc}
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {draft.computeMode === 'remote' && (
+              <div className="pt-2">
+                <label className="text-[11px] text-slate-700 dark:text-slate-400 block mb-1 font-medium">
+                  {m.compute.endpointLabel}
+                </label>
+                <input
+                  type="text"
+                  value={draft.remoteEndpointUrl ?? ''}
+                  onChange={(e) => setDraft({ ...draft, remoteEndpointUrl: e.target.value })}
+                  placeholder="https://api.xiangqi-forge.app/engine/v1"
+                  className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/90 flex flex-wrap items-center justify-between gap-3">
+          {/* Reset to defaults button */}
+          <button
+            type="button"
+            onClick={handleResetToDefaults}
+            title={m.resetButtonTooltip}
+            className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-300 dark:border-slate-700 transition-colors"
+          >
+            <RotateCcw className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+            <span>{m.resetButton}</span>
+          </button>
+
+          {/* Action buttons */}
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors border border-slate-200 dark:border-slate-700"
+            >
+              {m.cancelButton}
+            </button>
+            <button
+              type="button"
+              onClick={handleApply}
+              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-red-950 transition-colors"
+            >
+              <Check className="w-4 h-4" />
+              <span>{m.applyButton}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

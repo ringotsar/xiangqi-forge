@@ -1,0 +1,576 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Palette,
+  Check,
+  X,
+  Sparkles,
+  ChevronDown,
+  Layers,
+  CircleDot,
+  Compass,
+} from 'lucide-react';
+import { useBoardPieceTheme } from './board-theme-context';
+import {
+  BOARD_THEMES,
+  PIECE_THEMES,
+  CHINESE_PRESETS,
+  WESTERN_PRESETS,
+  ThemeCategory,
+  getBoardTheme,
+  getPieceTheme,
+  getPreset,
+} from './themes';
+import { ThemePreviewMini } from './ThemePreviewMini';
+import { useI18n } from '../i18n';
+
+interface ThemeSelectorProps {
+  className?: string;
+  variant?: 'header' | 'button' | 'compact';
+}
+
+export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
+  className = '',
+}) => {
+  const {
+    themeState,
+    currentBoardTheme,
+    currentPieceTheme,
+    isPopoverOpen,
+    closePopover,
+    togglePopover,
+    setPreset,
+    setBoardTheme,
+    setPieceTheme,
+    setCategory,
+  } = useBoardPieceTheme();
+
+  const { t } = useI18n();
+
+  // Local active tab within popover
+  const [activeTab, setActiveTab] = useState<ThemeCategory>(themeState.category);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  // Sync tab with themeState when popover opens
+  useEffect(() => {
+    if (isPopoverOpen) {
+      setActiveTab(themeState.category);
+    }
+  }, [isPopoverOpen, themeState.category]);
+
+  // Click outside to close popover
+  useEffect(() => {
+    if (!isPopoverOpen) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(target) &&
+        triggerRef.current &&
+        !triggerRef.current.contains(target)
+      ) {
+        closePopover();
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closePopover();
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isPopoverOpen, closePopover]);
+
+  const currentPreset = themeState.presetId ? getPreset(themeState.presetId) : null;
+  const currentLabel =
+    themeState.category === 'personalized'
+      ? t('themeModal.personalized', 'Personnalisé')
+      : currentPreset
+      ? currentPreset.name
+      : t('themeModal.chinese', 'Chinois');
+
+  const boardThemesList = Object.values(BOARD_THEMES);
+  const pieceThemesList = Object.values(PIECE_THEMES);
+
+  return (
+    <div ref={containerRef} className={`relative inline-block ${className}`}>
+      {/* Trigger Button */}
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={togglePopover}
+        aria-haspopup="dialog"
+        aria-expanded={isPopoverOpen}
+        aria-label={t('themeModal.selectTheme', 'Choisir le thème du plateau et des pièces')}
+        title={`${t('gameControls.themeLabel', 'Thème')} : ${currentLabel}`}
+        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+          isPopoverOpen
+            ? 'bg-red-50 dark:bg-red-950/70 border-red-500 text-red-700 dark:text-red-200 ring-2 ring-red-500/30'
+            : 'bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
+        }`}
+      >
+        <Palette className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+        <span className="font-medium tracking-tight truncate max-w-[130px] sm:max-w-[160px]">
+          {currentLabel}
+        </span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+            isPopoverOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
+          }`}
+        />
+      </button>
+
+      {/* Popover Screen Overlay & Dialog */}
+      {isPopoverOpen && (
+        <>
+          {/* Backdrop Overlay */}
+          <div
+            className="fixed inset-0 bg-slate-900/40 dark:bg-black/60 backdrop-blur-xs z-40 transition-opacity animate-in fade-in duration-150"
+            onClick={closePopover}
+            aria-hidden="true"
+          />
+
+          {/* Popover Card */}
+          <div
+            ref={popoverRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('themeModal.title', 'Thème du plateau et des pièces')}
+            className="fixed inset-x-3 top-16 md:inset-auto md:right-8 md:top-16 md:w-[680px] lg:w-[740px] max-h-[85vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl dark:shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 backdrop-blur">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center text-white shadow-md shadow-red-900/30">
+                  <Palette className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>{t('themeModal.title', 'Thèmes & Apparence')}</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
+                      Xiangqi
+                    </span>
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {t(
+                      'themeModal.subtitle',
+                      'Modifiez l’apparence du plateau et le style des pièces de jeu'
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closePopover}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                aria-label="Fermer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Category Navigation Tabs */}
+            <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div className="flex gap-2">
+                {/* Chinese Tab */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('chinese');
+                    setCategory('chinese');
+                  }}
+                  className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
+                    activeTab === 'chinese'
+                      ? 'border-red-600 text-red-600 dark:text-red-400 font-bold'
+                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <span className="text-sm">🇨🇳</span>
+                  <span>{t('themeModal.chineseCategory', 'Chinois')}</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    {CHINESE_PRESETS.length}
+                  </span>
+                </button>
+
+                {/* Western Tab */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('western');
+                    setCategory('western');
+                  }}
+                  className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
+                    activeTab === 'western'
+                      ? 'border-red-600 text-red-600 dark:text-red-400 font-bold'
+                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <span className="text-sm">🌐</span>
+                  <span>{t('themeModal.westernCategory', 'Occidental')}</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    {WESTERN_PRESETS.length}
+                  </span>
+                </button>
+
+                {/* Personalized Tab */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('personalized');
+                    setCategory('personalized');
+                  }}
+                  className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
+                    activeTab === 'personalized'
+                      ? 'border-red-600 text-red-600 dark:text-red-400 font-bold'
+                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>{t('themeModal.personalizedCategory', 'Personnalisé')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Content Area */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+              {/* TAB 1: Chinese Themes Presets */}
+              {activeTab === 'chinese' && (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t(
+                      'themeModal.chineseHelp',
+                      'Ensembles harmonieux inspirés de l’esthétique classique et des cours impériales chinoises.'
+                    )}
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {CHINESE_PRESETS.map((preset) => {
+                      const isSelected =
+                        themeState.category === 'chinese' &&
+                        themeState.presetId === preset.id;
+                      const bTheme = getBoardTheme(preset.boardThemeId);
+                      const pTheme = getPieceTheme(preset.pieceThemeId);
+
+                      return (
+                        <div
+                          key={preset.id}
+                          onClick={() => setPreset(preset.id)}
+                          className={`relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
+                            isSelected
+                              ? 'bg-red-50/90 dark:bg-red-950/40 border-red-500 dark:border-red-600 ring-2 ring-red-500/30 shadow-md shadow-red-900/10'
+                              : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {/* Visual Preview Swatch */}
+                          <ThemePreviewMini
+                            boardTheme={bTheme}
+                            pieceTheme={pTheme}
+                            size={64}
+                            className="group-hover:scale-105 transition-transform"
+                          />
+
+                          {/* Info */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                {preset.name}
+                              </h3>
+                              {preset.badge && (
+                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                                  {preset.badge}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
+                              {preset.description}
+                            </p>
+
+                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                {bTheme.name}
+                              </span>
+                              <span className="text-slate-300 dark:text-slate-600">
+                                +
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                {pTheme.name}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Selected Checkmark */}
+                          {isSelected && (
+                            <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xs">
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: Western Themes Presets */}
+              {activeTab === 'western' && (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t(
+                      'themeModal.westernHelp',
+                      'Thèmes occidentaux adaptés à la notation internationale WXF, aux icônes illustrées et aux échiquiers de club.'
+                    )}
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {WESTERN_PRESETS.map((preset) => {
+                      const isSelected =
+                        themeState.category === 'western' &&
+                        themeState.presetId === preset.id;
+                      const bTheme = getBoardTheme(preset.boardThemeId);
+                      const pTheme = getPieceTheme(preset.pieceThemeId);
+
+                      return (
+                        <div
+                          key={preset.id}
+                          onClick={() => setPreset(preset.id)}
+                          className={`relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
+                            isSelected
+                              ? 'bg-red-50/90 dark:bg-red-950/40 border-red-500 dark:border-red-600 ring-2 ring-red-500/30 shadow-md shadow-red-900/10'
+                              : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {/* Visual Preview Swatch */}
+                          <ThemePreviewMini
+                            boardTheme={bTheme}
+                            pieceTheme={pTheme}
+                            size={64}
+                            className="group-hover:scale-105 transition-transform"
+                          />
+
+                          {/* Info */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                {preset.name}
+                              </h3>
+                              {preset.badge && (
+                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
+                                  {preset.badge}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
+                              {preset.description}
+                            </p>
+
+                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                {bTheme.name}
+                              </span>
+                              <span className="text-slate-300 dark:text-slate-600">
+                                +
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                {pTheme.name}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Selected Checkmark */}
+                          {isSelected && (
+                            <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xs">
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: Personalized Theme Option */}
+              {activeTab === 'personalized' && (
+                <div className="space-y-5">
+                  <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-2.5">
+                    <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                    <p className="text-xs text-amber-900 dark:text-amber-200 leading-snug">
+                      {t(
+                        'themeModal.personalizedHelp',
+                        'Composez librement votre ensemble : choisissez un thème pour le plateau et un thème distinct pour les pièces.'
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {/* Column 1: Board Theme Picker */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
+                        <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <Layers className="w-3.5 h-3.5 text-amber-500" />
+                          <span>{t('themeModal.boardTheme', '1. Thème du plateau')}</span>
+                        </h4>
+                        <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                          {currentBoardTheme.name}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {boardThemesList.map((board) => {
+                          const isCurrent = themeState.boardThemeId === board.id;
+                          return (
+                            <div
+                              key={board.id}
+                              onClick={() => setBoardTheme(board.id)}
+                              className={`p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
+                                isCurrent
+                                  ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-500 dark:border-amber-600 text-slate-900 dark:text-white font-medium shadow-xs'
+                                  : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                {/* Color Swatch Pill */}
+                                <div
+                                  className="w-7 h-7 rounded-md border flex-shrink-0 shadow-xs"
+                                  style={{
+                                    background: `linear-gradient(135deg, ${board.bgGradient[0]} 0%, ${board.bgGradient[2]} 100%)`,
+                                    borderColor: board.boardBorder,
+                                  }}
+                                />
+                                <div>
+                                  <div className="text-xs font-semibold">
+                                    {board.name}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                                    {board.category === 'chinese' ? 'Style Chinois' : 'Style Occidental'}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {isCurrent ? (
+                                <Check className="w-4 h-4 text-amber-600 dark:text-amber-400 stroke-[2.5]" />
+                              ) : (
+                                <CircleDot className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Column 2: Piece Theme Picker */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
+                        <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <Compass className="w-3.5 h-3.5 text-red-500" />
+                          <span>{t('themeModal.pieceTheme', '2. Thème des pièces')}</span>
+                        </h4>
+                        <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                          {currentPieceTheme.name}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {pieceThemesList.map((piece) => {
+                          const isCurrent = themeState.pieceThemeId === piece.id;
+                          return (
+                            <div
+                              key={piece.id}
+                              onClick={() => setPieceTheme(piece.id)}
+                              className={`p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
+                                isCurrent
+                                  ? 'bg-red-50/80 dark:bg-red-950/40 border-red-500 dark:border-red-600 text-slate-900 dark:text-white font-medium shadow-xs'
+                                  : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                {/* Dual piece token preview */}
+                                <ThemePreviewMini
+                                  boardTheme={currentBoardTheme}
+                                  pieceTheme={piece}
+                                  size={36}
+                                  showDualPiece={true}
+                                />
+                                <div>
+                                  <div className="text-xs font-semibold">
+                                    {piece.name}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                                    {piece.styleMode === 'traditional'
+                                      ? 'Caractères Chinois'
+                                      : piece.styleMode === 'western'
+                                      ? 'Notation WXF'
+                                      : 'Icônes Échecs'}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {isCurrent ? (
+                                <Check className="w-4 h-4 text-red-600 dark:text-red-400 stroke-[2.5]" />
+                              ) : (
+                                <CircleDot className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer Status & Done Button */}
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <ThemePreviewMini
+                  boardTheme={currentBoardTheme}
+                  pieceTheme={currentPieceTheme}
+                  size={36}
+                />
+                <div className="text-xs">
+                  <div className="font-semibold text-slate-800 dark:text-slate-200">
+                    {themeState.category === 'personalized'
+                      ? t('themeModal.personalizedActive', 'Configuration personnalisée active')
+                      : currentPreset?.name}
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    {t('themeModal.board', 'Plateau')} :{' '}
+                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                      {currentBoardTheme.name}
+                    </span>{' '}
+                    • {t('themeModal.pieces', 'Pièces')} :{' '}
+                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                      {currentPieceTheme.name}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closePopover}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-all shadow-md shadow-red-900/30"
+              >
+                {t('themeModal.done', 'Appliquer & Fermer')}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};

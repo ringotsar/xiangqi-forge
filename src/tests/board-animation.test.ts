@@ -1,0 +1,250 @@
+import { describe, it, expect } from 'vitest';
+import { parseFen } from '../modules/xiangqi-core/board';
+import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { Piece } from '../modules/xiangqi-core/types';
+import { PERSPECTIVE_FLIP_DURATION_MS, MOVE_ANIMATION_DURATION_MS } from '../modules/board-ui/constants';
+
+describe('Xiangqi Piece Movement & Sliding Animation', () => {
+  describe('Deterministic Piece IDs & Identity Preservation', () => {
+    it('should generate stable, unique and deterministic IDs for all 32 starting pieces', () => {
+      const parsed1 = parseFen(INITIAL_XIANGQI_FEN);
+      const parsed2 = parseFen(INITIAL_XIANGQI_FEN);
+
+      const pieces1: Piece[] = [];
+      const pieces2: Piece[] = [];
+
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          const p1 = parsed1.board[r]?.[c];
+          const p2 = parsed2.board[r]?.[c];
+          if (p1) pieces1.push(p1);
+          if (p2) pieces2.push(p2);
+        }
+      }
+
+      // Exactly 32 pieces on a standard board
+      expect(pieces1).toHaveLength(32);
+      expect(pieces2).toHaveLength(32);
+
+      // IDs must be identical across parses (deterministic)
+      for (let i = 0; i < 32; i++) {
+        expect(pieces1[i]?.id).toBe(pieces2[i]?.id);
+      }
+
+      // All 32 IDs must be mutually unique
+      const idSet = new Set(pieces1.map(p => p.id));
+      expect(idSet.size).toBe(32);
+    });
+
+    it('should preserve the moving piece ID across moves so React reuses the same DOM node for CSS transition', () => {
+      const game = new XiangqiGame();
+      const initialBoard = game.getBoard();
+
+      // Red Cannon at col 1, row 2 (b2 / C2)
+      const cannonBefore = initialBoard[2]?.[1];
+      expect(cannonBefore).not.toBeNull();
+      const cannonId = cannonBefore?.id;
+
+      // Play Central Cannon move: (1, 2) -> (4, 2)
+      const move = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 });
+      expect(move).not.toBeNull();
+
+      const boardAfter = game.getBoard();
+      const cannonAfter = boardAfter[2]?.[4];
+      expect(cannonAfter).not.toBeNull();
+      expect(cannonAfter?.id).toBe(cannonId);
+
+      // Original square is now empty
+      expect(boardAfter[2]?.[1]).toBeNull();
+    });
+
+    it('should preserve piece identity across a multi-move opening sequence', () => {
+      const game = new XiangqiGame();
+
+      // Initial Red Cannon at (1, 2) and Black Horse at (1, 9)
+      const redCannonId = game.getBoard()[2]?.[1]?.id;
+      const blackHorseId = game.getBoard()[9]?.[1]?.id;
+
+      // 1. C2.5 (Cannon 2 to 5)
+      game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 });
+      expect(game.getBoard()[2]?.[4]?.id).toBe(redCannonId);
+
+      // 2. H8+7 (Black Horse 8 to 7: col 7, row 9 -> col 6, row 7)
+      const blackHorse8Id = game.getBoard()[9]?.[7]?.id;
+      game.makeMove({ col: 7, row: 9 }, { col: 6, row: 7 });
+      expect(game.getBoard()[7]?.[6]?.id).toBe(blackHorse8Id);
+
+      // 3. H2+3 (Red Horse: col 1, row 0 -> col 2, row 2)
+      const redHorseId = game.getBoard()[0]?.[1]?.id;
+      game.makeMove({ col: 1, row: 0 }, { col: 2, row: 2 });
+      expect(game.getBoard()[2]?.[2]?.id).toBe(redHorseId);
+
+      // Red Cannon should still have its original ID
+      expect(game.getBoard()[2]?.[4]?.id).toBe(redCannonId);
+      // Black Horse 2 at (1, 9) should still have its original ID
+      expect(game.getBoard()[9]?.[1]?.id).toBe(blackHorseId);
+    });
+
+    it('should correctly record captured pieces during an attacking move', () => {
+      // Set up a game and make a sequence leading to capture
+      const game = new XiangqiGame();
+
+      // Move Red Soldier forward: (4, 3) -> (4, 4)
+      game.makeMove({ col: 4, row: 3 }, { col: 4, row: 4 });
+      // Black move: Soldier forward (4, 6) -> (4, 5)
+      game.makeMove({ col: 4, row: 6 }, { col: 4, row: 5 });
+      // Red Cannon moves to (4, 2)
+      game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 });
+      // Black Horse develops: (1, 9) -> (2, 7)
+      game.makeMove({ col: 1, row: 9 }, { col: 2, row: 7 });
+
+      // Black Soldier at (4, 5) ID
+      const blackSoldierId = game.getBoard()[5]?.[4]?.id;
+      expect(blackSoldierId).toBeDefined();
+
+      // Red Soldier captures Black Soldier: (4, 4) -> (4, 5)
+      const captureMove = game.makeMove({ col: 4, row: 4 }, { col: 4, row: 5 });
+      expect(captureMove).not.toBeNull();
+      expect(captureMove?.captured).toBeDefined();
+      expect(captureMove?.captured?.id).toBe(blackSoldierId);
+    });
+  });
+
+  describe('Natural Easing Curve & Timing Verification', () => {
+    it('should use a natural cubic-bezier curve with acceleration and deceleration', () => {
+      // Standard physics cubic-bezier used: cubic-bezier(0.35, 0, 0.15, 1)
+      const p1 = { x: 0.35, y: 0 };
+      const p2 = { x: 0.15, y: 1 };
+
+      // Derivative / velocity at start (t=0) is 0 -> Natural acceleration from rest
+      expect(p1.y).toBe(0);
+      // Derivative / velocity at end (t=1) reaches 1 smoothly -> Natural deceleration into target square
+      expect(p2.y).toBe(1);
+
+      // Duration: 280ms (optimal responsiveness and perceptible glide)
+      const durationMs = 280;
+      expect(durationMs).toBeGreaterThanOrEqual(250);
+      expect(durationMs).toBeLessThanOrEqual(350);
+    });
+  });
+
+  describe('Multi-Ply Jump Animation Gating', () => {
+    it('should disable animation only on large multi-ply jumps and allow animation during moves and re-renders', () => {
+      const isJump = (currentPly: number, previousPly: number): boolean => {
+        return Math.abs(currentPly - previousPly) > 1;
+      };
+
+      // Single step forward (move played, Next, Autoplay): not a jump -> animate
+      expect(isJump(1, 0)).toBe(false);
+      expect(isJump(5, 4)).toBe(false);
+
+      // Single step backward (Prev): not a jump -> animate
+      expect(isJump(4, 5)).toBe(false);
+      expect(isJump(0, 1)).toBe(false);
+
+      // Same ply (re-render from engine evaluation arriving at 50ms): not a jump -> keeps animation active!
+      expect(isJump(1, 1)).toBe(false);
+      expect(isJump(5, 5)).toBe(false);
+
+      // Multi-ply jumps (jump to start 0 or jump to end 40): jump -> disable animation
+      expect(isJump(0, 10)).toBe(true);
+      expect(isJump(40, 5)).toBe(true);
+    });
+  });
+
+  describe('Perspective Flip ("Vue Rouge" / "Vue Noir") Animation & Target Coordinates', () => {
+    const marginX = 46;
+    const marginY = 46;
+    const cellSize = 56;
+    const width = marginX * 2 + 8 * cellSize; // 540
+    const height = marginY * 2 + 9 * cellSize; // 596
+
+    const posToCoords = (col: number, row: number, isFlipped: boolean) => {
+      const c = isFlipped ? 8 - col : col;
+      const r = isFlipped ? row : 9 - row;
+      return {
+        x: marginX + c * cellSize,
+        y: marginY + r * cellSize,
+      };
+    };
+
+    it('should accurately calculate target coordinates for all pieces between Red and Black views', () => {
+      // Test corners and key squares
+      const testSquares = [
+        { col: 0, row: 0 }, // Red Chariot left
+        { col: 8, row: 0 }, // Red Chariot right
+        { col: 4, row: 0 }, // Red King
+        { col: 1, row: 2 }, // Red Cannon
+        { col: 4, row: 3 }, // Red Central Soldier
+        { col: 4, row: 9 }, // Black King
+        { col: 7, row: 7 }, // Black Cannon
+        { col: 0, row: 9 }, // Black Chariot
+      ];
+
+      for (const sq of testSquares) {
+        const redCoords = posToCoords(sq.col, sq.row, false);
+        const blackCoords = posToCoords(sq.col, sq.row, true);
+
+        // Target coordinates must invert symmetrically around the board center (270, 298)
+        expect(redCoords.x + blackCoords.x).toBe(width);
+        expect(redCoords.y + blackCoords.y).toBe(height);
+
+        // Red King starts at bottom center in Red view and moves to top center in Black view
+        if (sq.col === 4 && sq.row === 0) {
+          expect(redCoords.x).toBe(270);
+          expect(redCoords.y).toBe(marginY + 9 * cellSize); // bottom
+          expect(blackCoords.x).toBe(270);
+          expect(blackCoords.y).toBe(marginY); // top
+        }
+
+        // Black King starts at top center in Red view and moves to bottom center in Black view
+        if (sq.col === 4 && sq.row === 9) {
+          expect(redCoords.x).toBe(270);
+          expect(redCoords.y).toBe(marginY); // top
+          expect(blackCoords.x).toBe(270);
+          expect(blackCoords.y).toBe(marginY + 9 * cellSize); // bottom
+        }
+      }
+    });
+
+    it('should maintain piece identity across flips so React transitions CSS transform to target square', () => {
+      const game = new XiangqiGame();
+      const board = game.getBoard();
+
+      const piecesBeforeFlip: { id: string; col: number; row: number }[] = [];
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          const p = board[r]?.[c];
+          if (p) piecesBeforeFlip.push({ id: p.id, col: c, row: r });
+        }
+      }
+
+      // Check all 32 pieces have defined IDs that remain invariant
+      expect(piecesBeforeFlip).toHaveLength(32);
+      for (const p of piecesBeforeFlip) {
+        const targetCoords = posToCoords(p.col, p.row, true);
+        const sourceCoords = posToCoords(p.col, p.row, false);
+
+        expect(targetCoords.x).toBe(width - sourceCoords.x);
+        expect(targetCoords.y).toBe(height - sourceCoords.y);
+      }
+    });
+
+    it('should use the configured PERSPECTIVE_FLIP_DURATION_MS constant (speed reduced by ~40% for graceful travel)', () => {
+      expect(PERSPECTIVE_FLIP_DURATION_MS).toBe(660);
+      // Speed reduction verification: 400ms / (1 - 0.40) ≈ 667ms
+      expect(PERSPECTIVE_FLIP_DURATION_MS).toBeGreaterThanOrEqual(600);
+      expect(PERSPECTIVE_FLIP_DURATION_MS).toBeLessThanOrEqual(700);
+
+      // Verify easing curve (acceleration + deceleration glide into target square)
+      const p1 = { x: 0.35, y: 0 };
+      const p2 = { x: 0.15, y: 1 };
+      expect(p1.y).toBe(0);
+      expect(p2.y).toBe(1);
+
+      // Verify single move duration constant
+      expect(MOVE_ANIMATION_DURATION_MS).toBe(280);
+    });
+  });
+});

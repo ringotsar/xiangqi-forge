@@ -1,0 +1,312 @@
+# Xiangqi Forge (象棋分析器)
+
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?logo=typescript)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18.3-61dafb?logo=react)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6.1-646cff?logo=vite)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
+[![Vitest](https://img.shields.io/badge/Vitest-3.0-yellow?logo=vitest)](https://vitest.dev/)
+[![Bun](https://img.shields.io/badge/Bun-1.0+-fbf0df?logo=bun)](https://bun.sh/)
+
+**Xiangqi Forge** is an open-source, high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—all running entirely on the client side with zero server dependency.
+
+---
+
+## 📌 Table of Contents
+
+- [Overview](#-overview)
+- [Key Features](#-key-features)
+- [Architecture & Tech Stack](#-architecture--tech-stack)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Development Server](#development-server)
+  - [Production Build](#production-build)
+  - [Running Tests](#running-tests)
+- [Xiangqi Rules & Engine Integration](#-xiangqi-rules--engine-integration)
+- [Configuration & Settings](#-configuration--settings)
+- [Historical Games Database](#-historical-games-database)
+- [Internationalization (i18n)](#-internationalization-i18n)
+- [Contributing](#-contributing)
+- [License](#-license)
+
+---
+
+## 🌟 Overview
+
+Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games in the world, with over a millennium of history. It is played on a 9×10 grid intersected by a central **River** (*Chū Hé / Hàn Jiè*) and restricted **Palaces** for the General and Advisors.
+
+**Xiangqi Forge** bridges traditional gameplay with modern computational chess analysis. Whether you are a master reviewing your match PGNs or an international enthusiast learning the game through westernized piece styles, Xiangqi Forge delivers real-time engine evals, multi-variation calculation, move animations, and deep historical context right in your browser.
+
+---
+
+## ✨ Key Features
+
+### ⚡ Client-Side Fairy-Stockfish NNUE Engine
+- **WebAssembly & Web Worker**: Runs the state-of-the-art `fairy-stockfish-nnue.wasm` in an isolated Web Worker thread, keeping the user interface smooth and responsive.
+- **Deep Evaluation**: Real-time evaluation score in centipawns ($cp$) or mate countdown ($M$), current depth, search nodes, and speed (kNodes/s).
+- **MultiPV Support**: Calculate and display up to 5 concurrent principal variations.
+- **Principal Variation (PV) Arrows**: Visual vector overlay on the board showing the engine's suggested best moves.
+- **Adjustable Parameters**: Customize calculation depth, search time, CPU threads, and transposition hash size (up to 2048 MB).
+- **Fallback Evaluator**: Built-in heuristic static evaluator for immediate analysis or low-spec fallback.
+
+### ♟️ Complete Xiangqi Rules Engine
+- **Full 9×10 Board Representation**: Accurate coordinate systems, FEN serialization, and UCI move generation.
+- **Strict Legality Validation**:
+  - Palace boundaries for Generals (帅/将) and Advisors (仕/士).
+  - River crossing limitations for Elephants (相/象).
+  - Obstacle detection: **Horse leg** blockades (*Mǎ Tuǐ*) and **Elephant eye** blockades (*Xiàng Yǎn*).
+  - Cannon jumping mechanics (requires exactly one screen/intervening piece to capture).
+  - **Flying Generals Rule**: Prohibits Generals from directly facing each other along an unobstructed open column.
+  - Check (*Jiāng*) and checkmate detection.
+
+### 🎨 Flexible Board & Piece Theming
+- **Board Themes**:
+  - 🪵 *Classic Wood* — Traditional warm grained wood with dark burned lines.
+  - 🎋 *Natural Bamboo* — Golden bamboo texture with spring-like hues.
+  - 📜 *Ink & Parchment* — Antique sepia rice paper with pure calligraphic ink.
+  - 🏛️ *Modern Marble* & *Slate Minimalist* — Clean contemporary aesthetic.
+- **Piece Representation Modes**:
+  - **Traditional Calligraphy** (繁體): Distinct traditional characters for Red (帥, 仕, 相, 俥, 傌, 炮, 兵) and Black (將, 士, 象, 車, 馬, 砲, 卒).
+  - **Simplified Carved** (简体): Clear modern simplified characters.
+  - **Western Chess Icons**: Specially designed for western chess players, mapping Xiangqi pieces to King, Advisor, Bishop, Knight, Rook, Cannon, and Pawn symbols.
+- **Dark & Light Mode**: Instant switching with system preference detection and `localStorage` persistence.
+
+### 📊 Game Analysis & Navigation
+- **Dynamic Evaluation Bar**: Vertical real-time gauge displaying the positional advantage of Red vs. Black.
+- **Chronological Evaluation Graph**: Interactive sparkline of the entire match; click any turn to instantly jump to that position.
+- **Interactive Move History Table**: Detailed ply-by-ply move record with turn indicators and auto-scrolling.
+- **Smooth Piece Animations**: Fluid transitions with jump detection (animations automatically bypass on multi-ply jumps).
+- **Replay Controls**: First, Previous, Auto Play/Pause (1.2s cadence), Next, Last, and Flip Board (Red or Black perspective).
+- **Interactive Play**: Click and make hypothetical moves on the board to explore variations.
+
+### 📜 PGN & FEN Support
+- **Full PGN Parser**: Imports standard Xiangqi PGN notations with metadata (`[Event]`, `[Site]`, `[Red]`, `[Black]`, `[Result]`, `[FEN]`).
+- **NAG & Annotations**: Handles comments, Numeric Annotation Glyphs (NAGs), and custom starting FEN positions.
+
+### 📚 Curated Historical Games Library
+- Includes classical endgame enigmas such as the 1808 Qing Dynasty masterpiece **《七星聚会》 (The Gathering of Seven Stars)** from the *Baihuan Qipu*, legendary master clashes (e.g., Wang Tianyi vs. Zheng Weitong), and instructional studies with complete historical context and annotations.
+
+### 🌐 Multi-Language (i18n)
+- Built-in multi-language support: **English**, **Français** (French), and **Deutsch** (German) with extensible translation dictionaries.
+
+---
+
+## 🏗️ Architecture & Tech Stack
+
+```
+xiangqi-forge/
+├── src/
+│   ├── modules/
+│   │   ├── xiangqi-core/      # Pure TypeScript Xiangqi rules, board logic & FEN
+│   │   ├── engine/            # Fairy-Stockfish UCI service, Web Worker & Zod schemas
+│   │   ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
+│   │   ├── board-ui/          # React board rendering, SVG pieces, eval bar, controls
+│   │   ├── game-database/     # Historical game library & curated master games
+│   │   ├── i18n/              # Multi-language provider & translation dictionaries
+│   │   └── theme/             # Dark/Light mode & custom palette contexts
+│   └── tests/                 # Vitest test suites (88+ unit & integration tests)
+└── public/
+    └── engine/                # fairy-stockfish-nnue.wasm & Web Worker scripts
+```
+
+- **Frontend Core**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) (Strict mode: `strict: true`, `noImplicitAny: true`)
+- **Build Tool**: [Vite 6](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
+- **CSS & UI**: [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) icons
+- **Schema Validation**: [Zod](https://zod.dev/) for validating engine parameters and application configs
+- **Testing**: [Vitest](https://vitest.dev/)
+- **Chess Engine**: [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) compiled to WebAssembly with NNUE neural network support
+
+---
+
+## 📁 Project Structure
+
+```bash
+xiangqi-forge/
+├── index.html                     # Application HTML entry point & theme pre-loader
+├── package.json                   # Dependencies and npm/bun scripts
+├── tsconfig.json                  # Strict TypeScript configuration
+├── vite.config.ts                 # Vite bundler configuration
+├── tailwind.config.js             # Tailwind design tokens & font settings
+├── public/
+│   ├── favicon.png                # App icon
+│   └── engine/
+│       ├── engine-worker.js       # Web Worker UCI communication bridge
+│       ├── stockfish.js           # Emscripten glue script
+│       ├── stockfish.wasm         # Compiled Fairy-Stockfish WebAssembly binary
+│       └── stockfish.worker.js    # Stockfish pthread worker
+└── src/
+    ├── App.tsx                    # Main application layout and state coordinator
+    ├── main.tsx                   # React root entry point
+    ├── index.css                  # Global styles and Tailwind directives
+    ├── modules/
+    │   ├── board-ui/              # SVG Board, PieceView, EvaluationBar, Modals, Themes
+    │   ├── engine/                # UCI EngineService, settings schema, fallback evaluator
+    │   ├── game-database/         # Memorable games data, categories, metadata
+    │   ├── i18n/                  # LanguageContext, flags, translations
+    │   ├── pgn-parser/            # PGN parser, AST, move tree, error handling
+    │   ├── theme/                 # DarkModeToggle, ThemeContext
+    │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
+    └── tests/                     # 10 test suites covering all modules
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+You can use either [Bun](https://bun.sh/) (recommended) or [Node.js](https://nodejs.org/) (v18+).
+
+- **Bun**: `curl -fsSL https://bun.sh/install | bash` (or `powershell -c "irm bun.sh/install.ps1 | iex"` on Windows)
+- **Node.js**: `v18.0.0` or higher with `npm`, `pnpm`, or `yarn`.
+
+### Installation
+
+Clone the repository and install the dependencies:
+
+```bash
+git clone https://github.com/your-username/xiangqi-forge.git
+cd xiangqi-forge
+
+# With Bun (recommended)
+bun install
+
+# Or with npm
+npm install
+```
+
+### Development Server
+
+Start the local Vite development server:
+
+```bash
+# With Bun
+bun run dev
+
+# Or with npm
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+### Production Build
+
+Compile TypeScript and build the optimized production assets:
+
+```bash
+# With Bun
+bun run build
+
+# Or with npm
+npm run build
+```
+
+To preview the built app locally:
+
+```bash
+# With Bun
+bun run preview
+
+# Or with npm
+npm run preview
+```
+
+### Running Tests
+
+Run the test suite using Vitest:
+
+```bash
+# Run all tests once
+bun test
+# or
+npm test
+
+# Run tests in watch mode
+bun run test:watch
+# or
+npm run test:watch
+```
+
+All 88+ unit and integration tests verify:
+- Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
+- PGN parsing accuracy
+- Board theme and piece styling permutations
+- Engine UCI messaging, Zod settings validation, and fallback evaluation
+- Multi-language translation integrity
+- Historical game database structure and metadata
+
+---
+
+## 🎛️ Configuration & Settings
+
+Access the **Paramètres moteur** (Engine Settings) modal directly from the navbar to tune the analysis engine:
+
+| Setting | Range / Options | Default | Description |
+|---|---|---|---|
+| **MultiPV** | 1 to 5 lines | `1` | Number of concurrent alternative moves analyzed |
+| **Search Depth** | 6 to 64 plies (`0` = unlimited) | `18` | Maximum calculation search depth |
+| **Search Time** | 1 to 120s (`0` = infinite) | `4s` | Maximum calculation time per move |
+| **Threads** | 1 to 16 cores | `2` | Number of Web Worker CPU threads |
+| **Hash Size** | 16 MB to 2048 MB | `64 MB` | Memory allocated to the transposition table |
+| **Engine Model** | Stockfish NNUE, Light, Classic HCE | `Stockfish NNUE` | Neural network or classic evaluation model |
+| **Compute Mode** | `local` (WASM) / `remote` | `local` | Run locally in browser or connect to remote endpoint |
+
+---
+
+## 📖 Xiangqi Rules & Piece Guide
+
+For players unfamiliar with Chinese Chess, here is a quick reference:
+
+| Piece | Red (Hanzi) | Black (Hanzi) | Western Icon | Movement Rules |
+|---|:---:|:---:|:---:|---|
+| **General / King** | 帥 (*Shuài*) | 將 (*Jiàng*) | **K** | Moves 1 step orthogonally within the 3×3 **Palace**. Must not face opponent's King directly on an open file. |
+| **Advisor / Guard** | 仕 (*Shì*) | 士 (*Shì*) | **A** | Moves 1 step diagonally within the 3×3 **Palace**. |
+| **Elephant / Minister** | 相 (*Xiàng*) | 象 (*Xiàng*) | **E** | Moves 2 steps diagonally. Cannot cross the **River**. Blocked if the intermediate diagonal intersection (*Elephant Eye*) is occupied. |
+| **Horse / Knight** | 傌 / 马 (*Mǎ*) | 馬 / 马 (*Mǎ*) | **H** | Moves 1 step orthogonally then 1 step diagonally. Blocked if adjacent orthogonal intersection (*Horse Leg*) is occupied. |
+| **Chariot / Rook** | 俥 / 车 (*Jū*) | 車 / 车 (*Jū*) | **R** | Moves any number of unoccupied squares orthogonally (identical to western Rook). |
+| **Cannon** | 炮 (*Pào*) | 砲 (*Pào*) | **C** | Moves like a Rook when not capturing. To capture, it must jump over exactly one piece (*Screen*) of either color. |
+| **Soldier / Pawn** | 兵 (*Bīng*) | 卒 (*Zú*) | **P** | Moves 1 step forward before crossing the River. After crossing, can move 1 step forward or 1 step horizontally. Never moves backward. |
+
+---
+
+## 📚 Historical Games Database
+
+Xiangqi Forge features a built-in encyclopedia of iconic games:
+
+1. **《七星聚会》 (Qi Xing Ju Hui / Gathering of Seven Stars - 1808)** — The crown jewel of Xiangqi endgame studies from the Qing Dynasty *Baihuan Qipu*.
+2. **Master Clashes** — High-stakes tournament matches between modern grandmasters (such as Wang Tianyi, Zheng Weitong, Hu Ronghua, and Lu Qin).
+3. **Tactical & Tactical Studies** — Classic checkmate patterns (*Tsume Xiangqi*), opening traps, and endgame demonstrations.
+
+---
+
+## 🌐 Internationalization (i18n)
+
+The interface is completely internationalized:
+- **Français** (French — default)
+- **English** (English)
+- **Deutsch** (German)
+
+Translations are strictly typed using TypeScript interfaces in `src/modules/i18n/types.ts`. You can add additional languages by contributing to `src/modules/i18n/translations.ts`.
+
+---
+
+## 🤝 Contributing
+
+Contributions, bug reports, and suggestions are welcome!
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Ensure all tests pass (`bun test` or `npm test`)
+4. Verify build succeeds (`bun run build` or `npm run build`)
+5. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+6. Push to the branch (`git push origin feature/amazing-feature`)
+7. Open a Pull Request
+
+---
+
+## 📄 License
+
+This project is licensed under the **GNU General Public License v3.0 (GPLv3)** - see the [LICENSE](LICENSE) file for details.
+
+- The Fairy-Stockfish engine and its WASM binaries are licensed under the **GNU General Public License v3 (GPL-3.0)**.

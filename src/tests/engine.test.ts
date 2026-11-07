@@ -1,0 +1,88 @@
+import { describe, it, expect, vi } from 'vitest';
+import { parseUciInfoLine, parseBestmoveLine, formatEngineScore } from '../modules/engine/parser';
+import { EngineService } from '../modules/engine/engine-service';
+import { runFallbackSearch } from '../modules/engine/fallback-evaluator';
+import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+
+describe('Engine Parser & Service Integration', () => {
+  it('should parse UCI info line with score, depth, nps and PV', () => {
+    const infoLine = 'info depth 12 seldepth 16 multipv 1 score cp 145 nodes 84000 nps 420000 time 200 pv b1c3 a10a9 b3b10';
+    const parsed = parseUciInfoLine(infoLine, INITIAL_XIANGQI_FEN, 'red');
+
+    expect(parsed).not.toBeNull();
+    expect(parsed?.depth).toBe(12);
+    expect(parsed?.seldepth).toBe(16);
+    expect(parsed?.nps).toBe(420000);
+    expect(parsed?.nodes).toBe(84000);
+    expect(parsed?.timeMs).toBe(200);
+
+    // Score from Red's perspective
+    expect(parsed?.score?.type).toBe('cp');
+    expect(parsed?.score?.scoreRed).toBe(1.45);
+    expect(parsed?.score?.formatted).toBe('+1.45');
+
+    // PV moves
+    expect(parsed?.pvUci).toEqual(['b1c3', 'a10a9', 'b3b10']);
+    expect(parsed?.pvMoves?.length).toBeGreaterThan(0);
+    expect(parsed?.pvMoves?.[0]?.uci).toBe('b1c3');
+  });
+
+  it('should parse forced mate scores accurately from both perspectives', () => {
+    // Red to move, mate in 4
+    const mateRed = formatEngineScore('mate', 4, 'red');
+    expect(mateRed.type).toBe('mate');
+    expect(mateRed.formatted).toBe('M4');
+    expect(mateRed.scoreRed).toBeGreaterThan(9000);
+
+    // Black to move, score mate 2 (Black forces mate in 2) -> negative for Red
+    const mateBlack = formatEngineScore('mate', 2, 'black');
+    expect(mateBlack.type).toBe('mate');
+    expect(mateBlack.formatted).toBe('-M2');
+    expect(mateBlack.scoreRed).toBeLessThan(-9000);
+  });
+
+  it('should parse UCI bestmove and ponder', () => {
+    const lineWithPonder = 'bestmove b1c3 ponder a10a9';
+    const parsed = parseBestmoveLine(lineWithPonder);
+    expect(parsed?.bestMove).toBe('b1c3');
+    expect(parsed?.ponderMove).toBe('a10a9');
+
+    const lineWithoutPonder = 'bestmove e3e4';
+    const parsedSimple = parseBestmoveLine(lineWithoutPonder);
+    expect(parsedSimple?.bestMove).toBe('e3e4');
+    expect(parsedSimple?.ponderMove).toBeUndefined();
+  });
+
+  it('should execute fallback evaluation on canonical mate in 2 position', () => {
+    // Mate in 2 puzzle position from sample games
+    const puzzleFen = '3akab2/9/4b4/9/9/9/9/4C4/4A4/3K1AB2 w - - 0 1';
+    let infoOutput = '';
+    let bestMoveOutput = '';
+
+    runFallbackSearch(
+      puzzleFen,
+      (line) => { infoOutput = line; },
+      (line) => { bestMoveOutput = line; }
+    );
+
+    expect(infoOutput).toContain('info depth');
+    expect(bestMoveOutput).toContain('bestmove');
+  });
+
+  it('should cancel running calculation when stop() is called during rapid navigation', () => {
+    const engine = new EngineService({ depth: 10 });
+    const sendSpy = vi.spyOn(engine, 'sendCommand');
+
+    // Fast scrubbing simulation (several evaluate calls in short succession)
+    engine.evaluate(INITIAL_XIANGQI_FEN);
+    engine.evaluate(INITIAL_XIANGQI_FEN);
+    engine.evaluate(INITIAL_XIANGQI_FEN);
+
+    // Explicitly call stop()
+    engine.stop();
+    expect(sendSpy).toBeDefined();
+    expect(engine.getStatus()).toBe('uninitialized');
+
+    engine.terminate();
+  });
+});

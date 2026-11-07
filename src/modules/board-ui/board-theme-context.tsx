@@ -1,0 +1,187 @@
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  BoardTheme,
+  PieceTheme,
+  BoardPieceThemeState,
+  ThemeCategory,
+  DEFAULT_THEME_STATE,
+  BOARD_THEMES,
+  PIECE_THEMES,
+  ALL_PRESETS,
+  getBoardTheme,
+  getPieceTheme,
+  loadStoredBoardPieceTheme,
+  saveStoredBoardPieceTheme,
+} from './themes';
+import { PieceStyleMode } from './types';
+
+export interface BoardPieceThemeContextValue {
+  themeState: BoardPieceThemeState;
+  currentBoardTheme: BoardTheme;
+  currentPieceTheme: PieceTheme;
+  styleMode: PieceStyleMode;
+  isPopoverOpen: boolean;
+  openPopover: () => void;
+  closePopover: () => void;
+  togglePopover: () => void;
+  setPreset: (presetId: string) => void;
+  setBoardTheme: (boardThemeId: string) => void;
+  setPieceTheme: (pieceThemeId: string) => void;
+  setCategory: (category: ThemeCategory) => void;
+}
+
+const BoardPieceThemeContext = createContext<BoardPieceThemeContextValue | null>(null);
+
+export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [themeState, setThemeState] = useState<BoardPieceThemeState>(() =>
+    loadStoredBoardPieceTheme()
+  );
+  const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
+
+  // Sync to localStorage whenever state changes
+  useEffect(() => {
+    saveStoredBoardPieceTheme(themeState);
+  }, [themeState]);
+
+  const currentBoardTheme = useMemo(
+    () => getBoardTheme(themeState.boardThemeId),
+    [themeState.boardThemeId]
+  );
+
+  const currentPieceTheme = useMemo(
+    () => getPieceTheme(themeState.pieceThemeId),
+    [themeState.pieceThemeId]
+  );
+
+  const styleMode: PieceStyleMode = currentPieceTheme.styleMode;
+
+  const openPopover = useCallback(() => setIsPopoverOpen(true), []);
+  const closePopover = useCallback(() => setIsPopoverOpen(false), []);
+  const togglePopover = useCallback(
+    () => setIsPopoverOpen((prev) => !prev),
+    []
+  );
+
+  const setPreset = useCallback((presetId: string) => {
+    const preset = ALL_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setThemeState({
+      category: preset.category,
+      presetId: preset.id,
+      boardThemeId: preset.boardThemeId,
+      pieceThemeId: preset.pieceThemeId,
+    });
+  }, []);
+
+  const setBoardTheme = useCallback((boardThemeId: string) => {
+    if (!BOARD_THEMES[boardThemeId]) return;
+    setThemeState((prev) => ({
+      category: 'personalized',
+      presetId: null,
+      boardThemeId,
+      pieceThemeId: prev.pieceThemeId,
+    }));
+  }, []);
+
+  const setPieceTheme = useCallback((pieceThemeId: string) => {
+    if (!PIECE_THEMES[pieceThemeId]) return;
+    setThemeState((prev) => ({
+      category: 'personalized',
+      presetId: null,
+      boardThemeId: prev.boardThemeId,
+      pieceThemeId,
+    }));
+  }, []);
+
+  const setCategory = useCallback((category: ThemeCategory) => {
+    setThemeState((prev) => {
+      if (category === 'personalized') {
+        return {
+          ...prev,
+          category: 'personalized',
+          presetId: null,
+        };
+      }
+      // If switching to Chinese or Western, select the first preset of that category if not already in it
+      const categoryPresets = ALL_PRESETS.filter((p) => p.category === category);
+      const matchingPreset = categoryPresets.find((p) => p.id === prev.presetId);
+      if (matchingPreset) {
+        return {
+          ...prev,
+          category,
+        };
+      }
+      const firstPreset = categoryPresets[0];
+      if (firstPreset) {
+        return {
+          category,
+          presetId: firstPreset.id,
+          boardThemeId: firstPreset.boardThemeId,
+          pieceThemeId: firstPreset.pieceThemeId,
+        };
+      }
+      return prev;
+    });
+  }, []);
+
+  const value: BoardPieceThemeContextValue = useMemo(
+    () => ({
+      themeState,
+      currentBoardTheme,
+      currentPieceTheme,
+      styleMode,
+      isPopoverOpen,
+      openPopover,
+      closePopover,
+      togglePopover,
+      setPreset,
+      setBoardTheme,
+      setPieceTheme,
+      setCategory,
+    }),
+    [
+      themeState,
+      currentBoardTheme,
+      currentPieceTheme,
+      styleMode,
+      isPopoverOpen,
+      openPopover,
+      closePopover,
+      togglePopover,
+      setPreset,
+      setBoardTheme,
+      setPieceTheme,
+      setCategory,
+    ]
+  );
+
+  return (
+    <BoardPieceThemeContext.Provider value={value}>
+      {children}
+    </BoardPieceThemeContext.Provider>
+  );
+};
+
+export const useBoardPieceTheme = (): BoardPieceThemeContextValue => {
+  const context = useContext(BoardPieceThemeContext);
+  if (!context) {
+    // Provide a safe fallback for tests or components rendered outside provider
+    return {
+      themeState: { ...DEFAULT_THEME_STATE },
+      currentBoardTheme: getBoardTheme(DEFAULT_THEME_STATE.boardThemeId),
+      currentPieceTheme: getPieceTheme(DEFAULT_THEME_STATE.pieceThemeId),
+      styleMode: 'traditional',
+      isPopoverOpen: false,
+      openPopover: () => {},
+      closePopover: () => {},
+      togglePopover: () => {},
+      setPreset: () => {},
+      setBoardTheme: () => {},
+      setPieceTheme: () => {},
+      setCategory: () => {},
+    };
+  }
+  return context;
+};

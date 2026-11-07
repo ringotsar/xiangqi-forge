@@ -1,0 +1,88 @@
+import { describe, it, expect } from 'vitest';
+import { parsePgn, tokenizePgn } from '../modules/pgn-parser/parser';
+import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
+
+describe('PGN Parser Xiangqi', () => {
+  it('should tokenize PGN tags, moves, comments and variations accurately', () => {
+    const rawPgn = `[Event "Test"]
+[Red "Joueur A"]
+1. C2.5 {Premier coup important} ( 1. H2+3 ) H8+7 1-0`;
+
+    const tokens = tokenizePgn(rawPgn);
+    expect(tokens.length).toBeGreaterThan(0);
+
+    const tags = tokens.filter(t => t.type === 'tag');
+    expect(tags).toHaveLength(2);
+    expect(tags[0]?.tagName).toBe('Event');
+    expect(tags[0]?.tagValue).toBe('Test');
+
+    const comments = tokens.filter(t => t.type === 'comment');
+    expect(comments.some(c => c.value.includes('Premier coup'))).toBe(true);
+
+    const varOpens = tokens.filter(t => t.type === 'varOpen');
+    const varCloses = tokens.filter(t => t.type === 'varClose');
+    expect(varOpens).toHaveLength(1);
+    expect(varCloses).toHaveLength(1);
+  });
+
+  it('should parse Dan Ti Pao vs Zhong Pao complete game with metadata', () => {
+    const danTiPaoPgn = SAMPLE_GAMES[0]!.pgn;
+    const result = parsePgn(danTiPaoPgn);
+
+    expect(result.errors).toHaveLength(0);
+    expect(result.metadata.event).toBe('Championnat National de Xiangqi');
+    expect(result.metadata.red).toBe('Li Laiqun');
+    expect(result.metadata.black).toBe('Hu Ronghua');
+    expect(result.metadata.redElo).toBe('2610');
+    expect(result.metadata.blackElo).toBe('2680');
+    expect(result.metadata.result).toBe('1-0');
+
+    // Main line moves count
+    expect(result.mainLine.length).toBeGreaterThanOrEqual(16);
+
+    // Verify first move is Central Cannon (C2.5 / 炮二平五)
+    const firstMove = result.mainLine[0]!;
+    expect(firstMove.rawMove).toBe('C2.5');
+    expect(firstMove.move.wxf).toBe('C2.5');
+    expect(firstMove.move.chinese).toBe('炮二平五');
+    expect(firstMove.comment).toContain('Zhong Pao');
+  });
+
+  it('should capture nested alternative variations', () => {
+    const pgnWithVariations = `[Event "Var Test"]
+[Red "A"]
+[Black "B"]
+
+1. C2.5 H8+7 2. H2+3 R9+1 ( 2... H2+3 3. R1+1 ) 3. R1.2 *`;
+
+    const result = parsePgn(pgnWithVariations);
+    expect(result.errors).toHaveLength(0);
+
+    // Move 2 Red (H2+3) is at index 2 of mainLine
+    const move2Red = result.mainLine[2]!;
+    expect(move2Red.rawMove).toBe('H2+3');
+    // It has the mainline continuation (R9+1) and the variation continuation (H2+3)
+    expect(move2Red.children.length).toBeGreaterThanOrEqual(2);
+
+    expect(move2Red.children[0]?.rawMove).toBe('R9+1');
+    expect(move2Red.children[1]?.rawMove).toBe('H2+3');
+  });
+
+  it('should report explicit errors on illegal moves or corrupted PGN', () => {
+    const illegalPgn = `[Event "Illegal Test"]
+1. C2.5 Z9+9 2. H2+3 *`;
+
+    const result = parsePgn(illegalPgn, { strictLegality: true });
+    expect(result.errors.length).toBeGreaterThan(0);
+    expect(result.errors[0]).toContain('Coup illégal ou non reconnu');
+  });
+
+  it('should parse custom FEN position correctly', () => {
+    const puzzlePgn = SAMPLE_GAMES[2]!.pgn;
+    const result = parsePgn(puzzlePgn);
+
+    expect(result.errors).toHaveLength(0);
+    expect(result.metadata.fen).toBeDefined();
+    expect(result.mainLine.length).toBeGreaterThan(0);
+  });
+});

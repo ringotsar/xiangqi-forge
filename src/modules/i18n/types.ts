@@ -1,0 +1,203 @@
+import { z } from 'zod';
+
+export const SupportedLanguageSchema = z.enum(['fr', 'en', 'de']);
+export type SupportedLanguage = z.infer<typeof SupportedLanguageSchema>;
+
+export interface LanguageInfo {
+  code: SupportedLanguage;
+  label: string; // Native label (e.g. "Français", "English", "Deutsch")
+  englishLabel: string;
+  flagAlt: string;
+}
+
+export interface TranslationDictionary {
+  languageName: string;
+  header: {
+    title: string;
+    chineseSubtitle: string;
+    description: string;
+    engineSettings: string;
+    loadPgn: string;
+    language: string;
+    selectLanguage: string;
+    theme: string;
+    themeLight: string;
+    themeDark: string;
+    themeSystem: string;
+    selectTheme: string;
+  };
+  gameHeader: {
+    round: string;
+    redCamp: string;
+    blackCamp: string;
+    toMove: string;
+    local: string;
+    remote: string;
+    calculating: string;
+    idle: string;
+    depth: string;
+    nps: string;
+    altLines: string;
+    bestLine: string;
+    configureEngine: string;
+  };
+  gameControls: {
+    firstMove: string;
+    prevMove: string;
+    play: string;
+    pause: string;
+    nextMove: string;
+    lastMove: string;
+    flipBoard: string;
+    flipTooltip: string;
+    flipViewRed: string;
+    flipViewBlack: string;
+    speedTooltip: string;
+    speedFast: string;
+    speedNormal: string;
+    speedSlow: string;
+    speedAnalysis: string;
+    changeStyle: string;
+    themeLabel: string;
+    themeTooltip: string;
+    themeChinese: string;
+    themeWxf: string;
+    themeIcons: string;
+    styleTraditional: string;
+    styleWestern: string;
+    styleIcons: string;
+    shortcuts: string;
+  };
+  moveHistory: {
+    title: string;
+    halfMoves: string;
+    startPos: string;
+    red: string;
+    black: string;
+    noMoves: string;
+  };
+  evaluation: {
+    title: string;
+    equal: string;
+    redAdvantage: string;
+    blackAdvantage: string;
+    mate: string;
+    graphTitle: string;
+    advantageTooltip: string;
+    moveLabel: string;
+  };
+  pgnModal: {
+    title: string;
+    description: string;
+    dropzone: string;
+    dropzoneActive: string;
+    browse: string;
+    acceptedFormats: string;
+    orPaste: string;
+    placeholder: string;
+    sampleGames: string;
+    selectSample: string;
+    loadButton: string;
+    loadAndAnalyze: string;
+    cancelButton: string;
+    errorTitle: string;
+    samples: {
+      danTiPaoTitle: string;
+      danTiPaoDesc: string;
+      wangVsZhengTitle: string;
+      wangVsZhengDesc: string;
+      tsumeTitle: string;
+      tsumeDesc: string;
+    };
+  };
+  engineModal: {
+    headerTitle: string;
+    headerSubtitle: string;
+    closeAriaLabel: string;
+    resetSuccess: string;
+    resetButtonTooltip: string;
+    resetButton: string;
+    cancelButton: string;
+    applyButton: string;
+    multiPv: {
+      title: string;
+      badgeOne: string;
+      badgeMultiple: string;
+      description: string;
+      recommended: string;
+      lineUnit: string;
+      linesUnit: string;
+    };
+    depth: {
+      title: string;
+      unlimited: string;
+      unit: string;
+      description: string;
+      defaultLabel: string;
+    };
+    searchTime: {
+      title: string;
+      infinite: string;
+      unitOne: string;
+      unitMultiple: string;
+      description: string;
+      fastLabel: string;
+      defaultLabel: string;
+      deepLabel: string;
+    };
+    threads: {
+      title: string;
+      badgeOne: string;
+      badgeMultiple: string;
+      description: string;
+      detectedHost: string;
+      logicalCores: string;
+      unitOne: string;
+      unitMultiple: string;
+    };
+    hash: {
+      title: string;
+      unit: string;
+      description: string;
+    };
+    model: {
+      title: string;
+      description: string;
+      models: {
+        'stockfish-nnue-full': {
+          name: string;
+          badge: string;
+          size: string;
+          description: string;
+        };
+        'stockfish-nnue-light': {
+          name: string;
+          badge: string;
+          size: string;
+          description: string;
+        };
+        'stockfish-classic-hce': {
+          name: string;
+          badge: string;
+          size: string;
+          description: string;
+        };
+        'komodo-xiangqi': {
+          name: string;
+          badge: string;
+          size: string;
+          description: string;
+        };
+      };
+    };
+    compute: {
+      title: string;
+      description: string;
+      localTitle: string;
+      localDesc: string;
+      remoteTitle: string;
+      remoteDesc: string;
+      endpointLabel: string;
+    };
+  };
+}
