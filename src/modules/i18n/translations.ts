@@ -71,7 +71,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       speedAnalysis: '3.0s (Analyse)',
       changeStyle: 'Changer le style des pièces',
       themeLabel: 'Thème',
-      themeTooltip: 'Changer le thème des pièces (Chinois traditionnel / Western WXF / Icônes illustrées)',
+      themeTooltip: 'Changer le thème du plateau et des pièces (Chinois, Occidental, Fantaisie, Personnalisé)',
       themeChinese: 'Chinois',
       themeWxf: 'WXF',
       themeIcons: 'Icônes',
@@ -229,6 +229,123 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         endpointLabel: 'Point de terminaison API distant (Endpoint) :',
       },
     },
+    themeModal: {
+      title: 'Thèmes & Apparence',
+      subtitle: 'Modifiez l’apparence du plateau et le style des pièces de jeu',
+      selectTheme: 'Choisir le thème du plateau et des pièces',
+      dialogAria: 'Thème du plateau et des pièces',
+      close: 'Fermer',
+      chinese: 'Chinois',
+      personalized: 'Personnalisé',
+      chineseCategory: 'Chinois',
+      westernCategory: 'Occidental',
+      fantasyCategory: 'Fantaisie',
+      personalizedCategory: 'Personnalisé',
+      chineseHelp:
+        'Ensembles harmonieux inspirés de l’esthétique classique et des cours impériales chinoises.',
+      westernHelp:
+        'Thèmes occidentaux adaptés à la notation internationale WXF, aux icônes illustrées et aux échiquiers de club.',
+      fantasyHelp:
+        'Thèmes créatifs et univers fantastiques : découvrez une interprétation artistique inédite et ludique du Xiangqi.',
+      personalizedHelp:
+        'Composez librement votre ensemble : choisissez un thème pour le plateau et un thème distinct pour les pièces.',
+      boardTheme: '1. Thème du plateau',
+      pieceTheme: '2. Thème des pièces',
+      boardLabel: 'Plateau',
+      piecesLabel: 'Pièces',
+      personalizedActive: 'Configuration personnalisée active',
+      showCoordinates: 'Numéros ligne/colonne',
+      done: 'Appliquer & Fermer',
+      styleChinese: 'Style Chinois',
+      styleWestern: 'Style Occidental',
+      styleFantasy: 'Style Fantaisie',
+      traditionalChars: 'Caractères Chinois',
+      wxfNotation: 'Notation WXF',
+      childDrawing: "Dessin d'Enfant",
+      chessIcons: 'Icônes Échecs',
+      presets: {
+        'classic-wood': {
+          name: 'Bois Traditionnel',
+          description:
+            'Échiquier bois chaleureux avec pièces gravées calligraphiques traditionnelles.',
+          badge: 'Classique',
+        },
+        'ink-parchment': {
+          name: 'Encre & Parchemin',
+          description:
+            'Atmosphère lettrée chinoise épurée, papier ancien et calligraphie noire profonde.',
+          badge: 'Populaire',
+        },
+        'imperial-jade': {
+          name: 'Palais Céladon',
+          description:
+            'Écrin de jade impérial vert tendre et pièces d’ivoire laqué aux reflets dorés.',
+          badge: 'Noble',
+        },
+        'bamboo-garden': {
+          name: 'Jardin de Bambou',
+          description:
+            'Tablette de bambou doré et pièces claires pour une clarté de lecture optimale.',
+          badge: '',
+        },
+        'red-lacquer': {
+          name: 'Cité Interdite',
+          description:
+            'Somptueuse laque rouge cinnabre et or avec pièces impériales contrastées.',
+          badge: 'Prestige',
+        },
+        'western-club': {
+          name: 'Club International WXF',
+          description:
+            'Notation officielle WXF sur échiquier de tournoi moderne, idéal pour l’apprentissage occidental.',
+          badge: 'Officiel WXF',
+        },
+        'slate-minimal': {
+          name: 'Ardoise & Époxy',
+          description:
+            'Design contemporain minimaliste aux tons pierre volcanique et contrastes doux.',
+          badge: 'Moderne',
+        },
+        'chess-icons': {
+          name: 'Xiangqi Hybride',
+          description:
+            'Pièces représentées par les icônes internationales de jeu d’échecs occidentaux.',
+          badge: 'Accessible',
+        },
+        'walnut-deluxe': {
+          name: 'Noyer de Tournoi',
+          description:
+            'Plateau noyer verni sombre avec pièces WXF haut de gamme de compétition.',
+          badge: 'Luxe',
+        },
+        'child-drawing': {
+          name: "Dessin d'Enfant",
+          description:
+            'Univers naïf et joyeux aux feutres et crayons de couleur, disques de papier découpé et rivière illustrée.',
+          badge: 'Ludique',
+        },
+      },
+      boards: {
+        'classic-wood': { name: 'Bois Classique' },
+        bamboo: { name: 'Bambou Naturel' },
+        'ink-parchment': { name: 'Parchemin & Encre' },
+        'imperial-jade': { name: 'Jade Céladon' },
+        'red-lacquer': { name: 'Laque Impériale & Or' },
+        'tournament-green': { name: 'Vert Club de Tournoi' },
+        'slate-stone': { name: 'Ardoise Minérale' },
+        'walnut-dark': { name: 'Noyer Sombre & Buis' },
+        'child-drawing-board': { name: "Dessin d'Enfant" },
+      },
+      pieces: {
+        'traditional-wood': { name: 'Caractères Bois Gravé' },
+        'traditional-ink': { name: 'Encre de Chine Calligraphique' },
+        'traditional-jade': { name: 'Ivoire & Jade' },
+        'western-tokens': { name: 'Jetons WXF Modernes' },
+        'western-chess-icons': { name: 'Symboles Échecs Hybrides' },
+        'western-wood-wxf': { name: 'Buis de Tournoi WXF' },
+        'child-drawing-pieces': { name: "Dessin d'Enfant (Crayons)" },
+      },
+    },
   },
 
   en: {
@@ -280,7 +397,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       speedAnalysis: '3.0s (Analysis)',
       changeStyle: 'Change piece style',
       themeLabel: 'Theme',
-      themeTooltip: 'Change piece theme (Traditional Chinese / Western WXF / Illustrated Icons)',
+      themeTooltip: 'Change board and piece theme (Chinese, Western, Fantasy, Custom)',
       themeChinese: 'Chinese',
       themeWxf: 'WXF',
       themeIcons: 'Icons',
@@ -438,6 +555,123 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         endpointLabel: 'Remote API Endpoint URL:',
       },
     },
+    themeModal: {
+      title: 'Themes & Appearance',
+      subtitle: 'Customize the appearance of the board and piece styles',
+      selectTheme: 'Choose board and piece theme',
+      dialogAria: 'Board and piece theme',
+      close: 'Close',
+      chinese: 'Chinese',
+      personalized: 'Custom',
+      chineseCategory: 'Chinese',
+      westernCategory: 'Western',
+      fantasyCategory: 'Fantasy',
+      personalizedCategory: 'Custom',
+      chineseHelp:
+        'Harmonious sets inspired by classical aesthetics and Chinese imperial courts.',
+      westernHelp:
+        'Western themes adapted to international WXF notation, illustrated icons, and club boards.',
+      fantasyHelp:
+        'Creative themes and fantasy worlds: discover an original and playful artistic interpretation of Xiangqi.',
+      personalizedHelp:
+        'Freely compose your set: choose a theme for the board and a distinct theme for the pieces.',
+      boardTheme: '1. Board Theme',
+      pieceTheme: '2. Piece Theme',
+      boardLabel: 'Board',
+      piecesLabel: 'Pieces',
+      personalizedActive: 'Active custom configuration',
+      showCoordinates: 'Rank/file numbers',
+      done: 'Apply & Close',
+      styleChinese: 'Chinese Style',
+      styleWestern: 'Western Style',
+      styleFantasy: 'Fantasy Style',
+      traditionalChars: 'Chinese Characters',
+      wxfNotation: 'WXF Notation',
+      childDrawing: "Child's Drawing",
+      chessIcons: 'Chess Icons',
+      presets: {
+        'classic-wood': {
+          name: 'Traditional Wood',
+          description:
+            'Warm wooden chessboard with traditionally engraved calligraphic pieces.',
+          badge: 'Classic',
+        },
+        'ink-parchment': {
+          name: 'Ink & Parchment',
+          description:
+            'Refined Chinese scholar atmosphere, antique paper and deep black calligraphy.',
+          badge: 'Popular',
+        },
+        'imperial-jade': {
+          name: 'Celadon Palace',
+          description:
+            'Imperial tender green jade setting with lacquered ivory pieces and golden highlights.',
+          badge: 'Noble',
+        },
+        'bamboo-garden': {
+          name: 'Bamboo Garden',
+          description:
+            'Golden bamboo board and light pieces for optimal visual clarity.',
+          badge: '',
+        },
+        'red-lacquer': {
+          name: 'Forbidden City',
+          description:
+            'Sumptuous cinnabar red and gold lacquer with contrasting imperial pieces.',
+          badge: 'Prestige',
+        },
+        'western-club': {
+          name: 'International WXF Club',
+          description:
+            'Official WXF notation on a modern tournament board, ideal for Western learners.',
+          badge: 'Official WXF',
+        },
+        'slate-minimal': {
+          name: 'Slate & Epoxy',
+          description:
+            'Contemporary minimalist design with volcanic stone tones and soft contrasts.',
+          badge: 'Modern',
+        },
+        'chess-icons': {
+          name: 'Hybrid Xiangqi',
+          description:
+            'Pieces represented by international Western chess icons for quick recognition.',
+          badge: 'Accessible',
+        },
+        'walnut-deluxe': {
+          name: 'Tournament Walnut',
+          description:
+            'Dark varnished walnut board with premium competition WXF pieces.',
+          badge: 'Deluxe',
+        },
+        'child-drawing': {
+          name: "Child's Drawing",
+          description:
+            'Joyful and naive world with colored pencils and markers, cut paper discs, and an illustrated river.',
+          badge: 'Playful',
+        },
+      },
+      boards: {
+        'classic-wood': { name: 'Classic Wood' },
+        bamboo: { name: 'Natural Bamboo' },
+        'ink-parchment': { name: 'Parchment & Ink' },
+        'imperial-jade': { name: 'Celadon Jade' },
+        'red-lacquer': { name: 'Imperial Lacquer & Gold' },
+        'tournament-green': { name: 'Tournament Club Green' },
+        'slate-stone': { name: 'Mineral Slate' },
+        'walnut-dark': { name: 'Dark Walnut & Boxwood' },
+        'child-drawing-board': { name: "Child's Drawing" },
+      },
+      pieces: {
+        'traditional-wood': { name: 'Engraved Wood Characters' },
+        'traditional-ink': { name: 'Calligraphic Chinese Ink' },
+        'traditional-jade': { name: 'Ivory & Jade' },
+        'western-tokens': { name: 'Modern WXF Tokens' },
+        'western-chess-icons': { name: 'Hybrid Chess Symbols' },
+        'western-wood-wxf': { name: 'Tournament Boxwood WXF' },
+        'child-drawing-pieces': { name: "Child's Drawing (Crayons)" },
+      },
+    },
   },
 
   de: {
@@ -490,7 +724,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       changeStyle: 'Figurenstil ändern',
       themeLabel: 'Design',
       themeTooltip:
-        'Figuren-Design ändern (Traditionell Chinesisch / Westlich WXF / Illustrierte Piktogramme)',
+        'Brett- und Figuren-Design ändern (Chinesisch, Westlich, Fantasie, Benutzerdefiniert)',
       themeChinese: 'Chinesisch',
       themeWxf: 'WXF',
       themeIcons: 'Piktogramme',
@@ -646,6 +880,123 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         remoteDesc:
           'Lagert rechenintensive Analysen auf hochfrequente Multi-Core-Cloud-Server der Plattform aus.',
         endpointLabel: 'Remote-API-Endpunkt (URL):',
+      },
+    },
+    themeModal: {
+      title: 'Designs & Erscheinungsbild',
+      subtitle: 'Passen Sie das Erscheinungsbild des Bretts und den Stil der Spielfiguren an',
+      selectTheme: 'Brett- und Figuren-Design auswählen',
+      dialogAria: 'Brett- und Figuren-Design',
+      close: 'Schließen',
+      chinese: 'Chinesisch',
+      personalized: 'Benutzerdefiniert',
+      chineseCategory: 'Chinesisch',
+      westernCategory: 'Westlich',
+      fantasyCategory: 'Fantasie',
+      personalizedCategory: 'Benutzerdefiniert',
+      chineseHelp:
+        'Harmonische Ensembles, inspiriert von klassischer Ästhetik und chinesischen Kaiserhöfen.',
+      westernHelp:
+        'Westliche Designs, abgestimmt auf internationale WXF-Notation, Bildsymbole und Vereinsbretter.',
+      fantasyHelp:
+        'Kreative Designs und Fantasiewelten: Entdecken Sie eine originelle und spielerische künstlerische Interpretation des Xiangqi.',
+      personalizedHelp:
+        'Stellen Sie Ihr Set frei zusammen: Wählen Sie ein Design für das Brett und ein separates Design für die Figuren.',
+      boardTheme: '1. Brett-Design',
+      pieceTheme: '2. Figuren-Design',
+      boardLabel: 'Brett',
+      piecesLabel: 'Figuren',
+      personalizedActive: 'Benutzerdefinierte Konfiguration aktiv',
+      showCoordinates: 'Zeilen-/Spaltennummern',
+      done: 'Anwenden & Schließen',
+      styleChinese: 'Chinesischer Stil',
+      styleWestern: 'Westlicher Stil',
+      styleFantasy: 'Fantasie-Stil',
+      traditionalChars: 'Chinesische Schriftzeichen',
+      wxfNotation: 'WXF-Notation',
+      childDrawing: 'Kinderzeichnung',
+      chessIcons: 'Schach-Symbole',
+      presets: {
+        'classic-wood': {
+          name: 'Traditionelles Holz',
+          description:
+            'Warmes Holz-Schachbrett mit traditionell gravierten Kalligraphie-Figuren.',
+          badge: 'Klassisch',
+        },
+        'ink-parchment': {
+          name: 'Tusche & Pergament',
+          description:
+            'Gelehrten-Atmosphäre auf antikem Reispapier mit tiefschwarzer Tuschekalligraphie.',
+          badge: 'Beliebt',
+        },
+        'imperial-jade': {
+          name: 'Seladon-Palast',
+          description:
+            'Kaiserliches Jadegrün mit elfenbeinfarben lackierten Figuren und goldenen Akzenten.',
+          badge: 'Edel',
+        },
+        'bamboo-garden': {
+          name: 'Bambusgarten',
+          description:
+            'Goldenes Bambusbrett mit hellen Figuren für optimale Lesbarkeit der Züge.',
+          badge: '',
+        },
+        'red-lacquer': {
+          name: 'Verbotene Stadt',
+          description:
+            'Prachtvoller zinnoberroter Lack mit Goldverzierungen und kontrastreichen kaiserlichen Figuren.',
+          badge: 'Prestige',
+        },
+        'western-club': {
+          name: 'Internationaler WXF-Club',
+          description:
+            'Offizielle WXF-Notation auf modernem Turnierbrett, ideal für westliche Spieler.',
+          badge: 'Offiziell WXF',
+        },
+        'slate-minimal': {
+          name: 'Schiefer & Epoxid',
+          description:
+            'Zeitgenössisches minimalistisches Design in Vulkansteintönen und sanften Kontrasten.',
+          badge: 'Modern',
+        },
+        'chess-icons': {
+          name: 'Hybrid-Xiangqi',
+          description:
+            'Figuren mit vertrauten westlichen Schachsymbolen für schnelles Erkennen.',
+          badge: 'Zugänglich',
+        },
+        'walnut-deluxe': {
+          name: 'Turnier-Walnuss',
+          description:
+            'Dunkel lackiertes Walnussbrett mit erstklassigen WXF-Wettkampffiguren.',
+          badge: 'Luxus',
+        },
+        'child-drawing': {
+          name: 'Kinderzeichnung',
+          description:
+            'Fröhliche, naive Buntstift- und Filzstift-Welt mit Scherenschnitt-Papierscheiben und illustriertem Fluss.',
+          badge: 'Spielerisch',
+        },
+      },
+      boards: {
+        'classic-wood': { name: 'Klassisches Holz' },
+        bamboo: { name: 'Natürlicher Bambus' },
+        'ink-parchment': { name: 'Pergament & Tusche' },
+        'imperial-jade': { name: 'Seladon-Jade' },
+        'red-lacquer': { name: 'Kaiserlack & Gold' },
+        'tournament-green': { name: 'Turnier-Grün' },
+        'slate-stone': { name: 'Mineralschiefer' },
+        'walnut-dark': { name: 'Dunkelwalnuss & Buchsbaum' },
+        'child-drawing-board': { name: 'Kinderzeichnung' },
+      },
+      pieces: {
+        'traditional-wood': { name: 'Gravierte Holz-Schriftzeichen' },
+        'traditional-ink': { name: 'Chinesische Tusch-Kalligraphie' },
+        'traditional-jade': { name: 'Elfenbein & Jade' },
+        'western-tokens': { name: 'Moderne WXF-Spielsteine' },
+        'western-chess-icons': { name: 'Hybride Schachsymbole' },
+        'western-wood-wxf': { name: 'WXF-Turnier-Buchsbaum' },
+        'child-drawing-pieces': { name: 'Kinderzeichnung (Buntstifte)' },
       },
     },
   },

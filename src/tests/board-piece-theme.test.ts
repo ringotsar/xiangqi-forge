@@ -23,10 +23,12 @@ import {
   BoardPieceThemeContext,
   BoardPieceThemeContextValue,
 } from '../modules/board-ui/board-theme-context';
+import { LanguageProvider, saveStoredLanguage, getLanguageStorage } from '../modules/i18n';
 
 describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => {
   beforeEach(() => {
     getThemeStorage().clear?.();
+    getLanguageStorage().clear?.();
   });
 
   describe('Theme Categorization & Presets', () => {
@@ -304,12 +306,60 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
       // Verify that the dialog is open and displays all tabs
       expect(html).toContain('Chinois');
       expect(html).toContain('Occidental');
-      expect(html).toContain('Fantasy');
+      expect(html).toContain('Fantaisie');
       expect(html).toContain('Personnalisé');
 
       // Verify that rendering tabs did not trigger any preset or category selection
       expect(presetSelected).toBe(false);
       expect(categorySelected).toBe(false);
+    });
+
+    it('should render ThemeSelector in German with "Fantasie" tab and German strings', () => {
+      saveStoredLanguage('de');
+      const mockContextValue: BoardPieceThemeContextValue = {
+        themeState: {
+          category: 'fantasy',
+          presetId: 'child-drawing',
+          boardThemeId: 'child-drawing-board',
+          pieceThemeId: 'child-drawing-pieces',
+        },
+        currentBoardTheme: getBoardTheme('child-drawing-board'),
+        currentPieceTheme: getPieceTheme('child-drawing-pieces'),
+        styleMode: 'icons',
+        showCoordinates: true,
+        setShowCoordinates: () => {},
+        toggleCoordinates: () => {},
+        isPopoverOpen: true,
+        openPopover: () => {},
+        closePopover: () => {},
+        togglePopover: () => {},
+        setPreset: () => {},
+        setBoardTheme: () => {},
+        setPieceTheme: () => {},
+        setCategory: () => {},
+      };
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(
+          LanguageProvider,
+          null,
+          React.createElement(
+            BoardPieceThemeContext.Provider,
+            { value: mockContextValue },
+            React.createElement(ThemeSelector, null)
+          )
+        )
+      );
+
+      // Verify German dialog header, tabs (including Fantasie), preset names, and footer
+      expect(html).toContain('Designs &amp; Erscheinungsbild');
+      expect(html).toContain('Chinesisch');
+      expect(html).toContain('Westlich');
+      expect(html).toContain('Fantasie');
+      expect(html).toContain('Benutzerdefiniert');
+      expect(html).toContain('Kinderzeichnung');
+      expect(html).toContain('Fantasiewelten');
+      expect(html).toContain('Anwenden &amp; Schließen');
     });
   });
 });

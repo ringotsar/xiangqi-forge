@@ -27,10 +27,12 @@ import { useI18n } from '../i18n';
 interface ThemeSelectorProps {
   className?: string;
   variant?: 'header' | 'button' | 'compact';
+  showTrigger?: boolean;
 }
 
 export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   className = '',
+  showTrigger = true,
 }) => {
   const {
     themeState,
@@ -95,44 +97,74 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
     };
   }, [isPopoverOpen, closePopover]);
 
+  const getPresetName = (preset: { id: string; name: string }) =>
+    t(`themeModal.presets.${preset.id}.name`, preset.name);
+
+  const getPresetDesc = (preset: { id: string; description: string }) =>
+    t(`themeModal.presets.${preset.id}.description`, preset.description);
+
+  const getPresetBadge = (preset: { id: string; badge?: string }) =>
+    preset.badge ? t(`themeModal.presets.${preset.id}.badge`, preset.badge) : undefined;
+
+  const getBoardName = (board: { id: string; name: string }) =>
+    t(`themeModal.boards.${board.id}.name`, board.name);
+
+  const getPieceName = (piece: { id: string; name: string }) =>
+    t(`themeModal.pieces.${piece.id}.name`, piece.name);
+
   const currentPreset = themeState.presetId ? getPreset(themeState.presetId) : null;
   const currentLabel =
     themeState.category === 'personalized'
       ? t('themeModal.personalized', 'Personnalisé')
       : currentPreset
-      ? currentPreset.name
+      ? getPresetName(currentPreset)
       : t('themeModal.chinese', 'Chinois');
 
   const boardThemesList = Object.values(BOARD_THEMES);
   const pieceThemesList = Object.values(PIECE_THEMES);
 
+  if (!showTrigger && !isPopoverOpen) {
+    return null;
+  }
+
   return (
-    <div ref={containerRef} className={`relative inline-block ${className}`}>
+    <div
+      ref={containerRef}
+      className={
+        showTrigger
+          ? `relative inline-block ${className}`
+          : isPopoverOpen
+          ? 'relative z-50'
+          : 'hidden'
+      }
+    >
       {/* Trigger Button */}
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={togglePopover}
-        aria-haspopup="dialog"
-        aria-expanded={isPopoverOpen}
-        aria-label={t('themeModal.selectTheme', 'Choisir le thème du plateau et des pièces')}
-        title={`${t('gameControls.themeLabel', 'Thème')} : ${currentLabel}`}
-        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
-          isPopoverOpen
-            ? 'bg-red-50 dark:bg-red-950/70 border-red-500 text-red-700 dark:text-red-200 ring-2 ring-red-500/30'
-            : 'bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
-        }`}
-      >
-        <Palette className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-        <span className="font-medium tracking-tight truncate max-w-[130px] sm:max-w-[160px]">
-          {currentLabel}
-        </span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-            isPopoverOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
+      {showTrigger && (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={togglePopover}
+          aria-haspopup="dialog"
+          aria-expanded={isPopoverOpen}
+          aria-label={t('themeModal.selectTheme', 'Choisir le thème du plateau et des pièces')}
+          title={`${t('gameControls.themeLabel', 'Thème')} : ${currentLabel}`}
+          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+            isPopoverOpen
+              ? 'bg-red-50 dark:bg-red-950/70 border-red-500 text-red-700 dark:text-red-200 ring-2 ring-red-500/30'
+              : 'bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
           }`}
-        />
-      </button>
+        >
+          <Palette className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+          <span className="font-medium tracking-tight truncate max-w-[130px] sm:max-w-[160px]">
+            {currentLabel}
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+              isPopoverOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
+            }`}
+          />
+        </button>
+      )}
 
       {/* Popover Screen Overlay & Dialog */}
       {isPopoverOpen && (
@@ -149,7 +181,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             ref={popoverRef}
             role="dialog"
             aria-modal="true"
-            aria-label={t('themeModal.title', 'Thème du plateau et des pièces')}
+            aria-label={t('themeModal.dialogAria', 'Thème du plateau et des pièces')}
             className="fixed inset-x-3 top-16 md:inset-auto md:right-8 md:top-16 md:w-[680px] lg:w-[740px] max-h-[85vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl dark:shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
           >
             {/* Header */}
@@ -178,7 +210,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 type="button"
                 onClick={closePopover}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-                aria-label="Fermer"
+                aria-label={t('themeModal.close', 'Fermer')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -232,7 +264,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   }`}
                 >
                   <span className="text-sm">🎨</span>
-                  <span>{t('themeModal.fantasyCategory', 'Fantasy')}</span>
+                  <span>{t('themeModal.fantasyCategory', 'Fantaisie')}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                     {FANTASY_PRESETS.length}
                   </span>
@@ -296,28 +328,28 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1 mb-1">
                               <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {preset.name}
+                                {getPresetName(preset)}
                               </h3>
                               {preset.badge && (
                                 <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                                  {preset.badge}
+                                  {getPresetBadge(preset)}
                                 </span>
                               )}
                             </div>
 
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
-                              {preset.description}
+                              {getPresetDesc(preset)}
                             </p>
 
                             <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {bTheme.name}
+                                {getBoardName(bTheme)}
                               </span>
                               <span className="text-slate-300 dark:text-slate-600">
                                 +
                               </span>
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {pTheme.name}
+                                {getPieceName(pTheme)}
                               </span>
                             </div>
                           </div>
@@ -375,28 +407,28 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1 mb-1">
                               <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {preset.name}
+                                {getPresetName(preset)}
                               </h3>
                               {preset.badge && (
                                 <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
-                                  {preset.badge}
+                                  {getPresetBadge(preset)}
                                 </span>
                               )}
                             </div>
 
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
-                              {preset.description}
+                              {getPresetDesc(preset)}
                             </p>
 
                             <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {bTheme.name}
+                                {getBoardName(bTheme)}
                               </span>
                               <span className="text-slate-300 dark:text-slate-600">
                                 +
                               </span>
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {pTheme.name}
+                                {getPieceName(pTheme)}
                               </span>
                             </div>
                           </div>
@@ -454,28 +486,28 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1 mb-1">
                               <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {preset.name}
+                                {getPresetName(preset)}
                               </h3>
                               {preset.badge && (
                                 <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
-                                  {preset.badge}
+                                  {getPresetBadge(preset)}
                                 </span>
                               )}
                             </div>
 
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2 mb-2">
-                              {preset.description}
+                              {getPresetDesc(preset)}
                             </p>
 
                             <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {bTheme.name}
+                                {getBoardName(bTheme)}
                               </span>
                               <span className="text-slate-300 dark:text-slate-600">
                                 +
                               </span>
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {pTheme.name}
+                                {getPieceName(pTheme)}
                               </span>
                             </div>
                           </div>
@@ -515,7 +547,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                           <span>{t('themeModal.boardTheme', '1. Thème du plateau')}</span>
                         </h4>
                         <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
-                          {currentBoardTheme.name}
+                          {getBoardName(currentBoardTheme)}
                         </span>
                       </div>
 
@@ -543,14 +575,14 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                 />
                                 <div>
                                   <div className="text-xs font-semibold">
-                                    {board.name}
+                                    {getBoardName(board)}
                                   </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {board.category === 'chinese'
-                                      ? 'Style Chinois'
+                                      ? t('themeModal.styleChinese', 'Style Chinois')
                                       : board.category === 'western'
-                                      ? 'Style Occidental'
-                                      : 'Style Fantasy'}
+                                      ? t('themeModal.styleWestern', 'Style Occidental')
+                                      : t('themeModal.styleFantasy', 'Style Fantaisie')}
                                   </div>
                                 </div>
                               </div>
@@ -574,7 +606,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                           <span>{t('themeModal.pieceTheme', '2. Thème des pièces')}</span>
                         </h4>
                         <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
-                          {currentPieceTheme.name}
+                          {getPieceName(currentPieceTheme)}
                         </span>
                       </div>
 
@@ -601,16 +633,16 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                 />
                                 <div>
                                   <div className="text-xs font-semibold">
-                                    {piece.name}
+                                    {getPieceName(piece)}
                                   </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {piece.styleMode === 'traditional'
-                                      ? 'Caractères Chinois'
+                                      ? t('themeModal.traditionalChars', 'Caractères Chinois')
                                       : piece.styleMode === 'western'
-                                      ? 'Notation WXF'
+                                      ? t('themeModal.wxfNotation', 'Notation WXF')
                                       : piece.iconSet === 'child-drawing'
-                                      ? "Dessin d'Enfant"
-                                      : 'Icônes Échecs'}
+                                      ? t('themeModal.childDrawing', "Dessin d'Enfant")
+                                      : t('themeModal.chessIcons', 'Icônes Échecs')}
                                   </div>
                                 </div>
                               </div>
@@ -642,16 +674,18 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   <div className="font-semibold text-slate-800 dark:text-slate-200">
                     {themeState.category === 'personalized'
                       ? t('themeModal.personalizedActive', 'Configuration personnalisée active')
-                      : currentPreset?.name}
+                      : currentPreset
+                      ? getPresetName(currentPreset)
+                      : ''}
                   </div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {t('themeModal.board', 'Plateau')} :{' '}
+                    {t('themeModal.boardLabel', 'Plateau')} :{' '}
                     <span className="font-medium text-slate-700 dark:text-slate-300">
-                      {currentBoardTheme.name}
+                      {getBoardName(currentBoardTheme)}
                     </span>{' '}
-                    • {t('themeModal.pieces', 'Pièces')} :{' '}
+                    • {t('themeModal.piecesLabel', 'Pièces')} :{' '}
                     <span className="font-medium text-slate-700 dark:text-slate-300">
-                      {currentPieceTheme.name}
+                      {getPieceName(currentPieceTheme)}
                     </span>
                   </div>
                 </div>

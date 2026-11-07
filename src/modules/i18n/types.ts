@@ -203,4 +203,38 @@ export interface TranslationDictionary {
       endpointLabel: string;
     };
   };
+  themeModal: {
+    title: string;
+    subtitle: string;
+    selectTheme: string;
+    dialogAria: string;
+    close: string;
+    chinese: string;
+    personalized: string;
+    chineseCategory: string;
+    westernCategory: string;
+    fantasyCategory: string;
+    personalizedCategory: string;
+    chineseHelp: string;
+    westernHelp: string;
+    fantasyHelp: string;
+    personalizedHelp: string;
+    boardTheme: string;
+    pieceTheme: string;
+    boardLabel: string;
+    piecesLabel: string;
+    personalizedActive: string;
+    showCoordinates: string;
+    done: string;
+    styleChinese: string;
+    styleWestern: string;
+    styleFantasy: string;
+    traditionalChars: string;
+    wxfNotation: string;
+    childDrawing: string;
+    chessIcons: string;
+    presets: Record<string, { name: string; description?: string; badge?: string }>;
+    boards: Record<string, { name: string; description?: string }>;
+    pieces: Record<string, { name: string; description?: string }>;
+  };
 }

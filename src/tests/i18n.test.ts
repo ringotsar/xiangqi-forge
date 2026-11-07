@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
 import {
   DEFAULT_LANGUAGE,
   SupportedLanguageSchema,
@@ -9,7 +11,12 @@ import {
   getLanguageStorage,
   loadStoredLanguage,
   saveStoredLanguage,
+  LanguageProvider,
 } from '../modules/i18n';
+import { LanguageSelector } from '../modules/board-ui/LanguageSelector';
+import { ThemeSelector } from '../modules/board-ui/ThemeSelector';
+import { BoardPieceThemeContext, BoardPieceThemeContextValue } from '../modules/board-ui/board-theme-context';
+import { DEFAULT_THEME_STATE, BOARD_THEMES, PIECE_THEMES } from '../modules/board-ui/themes';
 
 describe('Internationalization (i18n) & Language Selection', () => {
   beforeEach(() => {
@@ -188,7 +195,58 @@ describe('Internationalization (i18n) & Language Selection', () => {
         expect(eng.compute.description).toBeTruthy();
         expect(eng.compute.localTitle).toBeTruthy();
         expect(eng.compute.remoteTitle).toBeTruthy();
+
+        // Theme Modal translations
+        const tm = TRANSLATIONS[lang].themeModal;
+        expect(tm).toBeDefined();
+        expect(tm.title).toBeTruthy();
+        expect(tm.subtitle).toBeTruthy();
+        expect(tm.chineseCategory).toBeTruthy();
+        expect(tm.westernCategory).toBeTruthy();
+        expect(tm.fantasyCategory).toBeTruthy();
+        expect(tm.personalizedCategory).toBeTruthy();
+        expect(tm.chineseHelp).toBeTruthy();
+        expect(tm.westernHelp).toBeTruthy();
+        expect(tm.fantasyHelp).toBeTruthy();
+        expect(tm.personalizedHelp).toBeTruthy();
+        expect(tm.boardTheme).toBeTruthy();
+        expect(tm.pieceTheme).toBeTruthy();
+        expect(tm.done).toBeTruthy();
+        expect(tm.presets['child-drawing'].name).toBeTruthy();
+        expect(tm.boards['child-drawing-board'].name).toBeTruthy();
+        expect(tm.pieces['child-drawing-pieces'].name).toBeTruthy();
       }
+    });
+
+    it('should translate "Fantasy" into "Fantaisie" in French and "Fantasie" in German', () => {
+      expect(TRANSLATIONS.fr.themeModal.fantasyCategory).toBe('Fantaisie');
+      expect(TRANSLATIONS.de.themeModal.fantasyCategory).toBe('Fantasie');
+      expect(TRANSLATIONS.en.themeModal.fantasyCategory).toBe('Fantasy');
+
+      expect(TRANSLATIONS.fr.themeModal.styleFantasy).toBe('Style Fantaisie');
+      expect(TRANSLATIONS.de.themeModal.styleFantasy).toBe('Fantasie-Stil');
+      expect(TRANSLATIONS.en.themeModal.styleFantasy).toBe('Fantasy Style');
+    });
+
+    it('should provide full German translations for theme presets, boards and pieces', () => {
+      const deTheme = TRANSLATIONS.de.themeModal;
+      expect(deTheme.title).toBe('Designs & Erscheinungsbild');
+      expect(deTheme.chineseCategory).toBe('Chinesisch');
+      expect(deTheme.westernCategory).toBe('Westlich');
+      expect(deTheme.fantasyCategory).toBe('Fantasie');
+      expect(deTheme.personalizedCategory).toBe('Benutzerdefiniert');
+      expect(deTheme.done).toBe('Anwenden & Schließen');
+      expect(deTheme.showCoordinates).toBe('Zeilen-/Spaltennummern');
+
+      expect(deTheme.presets['classic-wood'].name).toBe('Traditionelles Holz');
+      expect(deTheme.presets['child-drawing'].name).toBe('Kinderzeichnung');
+      expect(deTheme.presets['chess-icons'].name).toBe('Hybrid-Xiangqi');
+
+      expect(deTheme.boards['classic-wood'].name).toBe('Klassisches Holz');
+      expect(deTheme.boards['child-drawing-board'].name).toBe('Kinderzeichnung');
+
+      expect(deTheme.pieces['traditional-wood'].name).toBe('Gravierte Holz-Schriftzeichen');
+      expect(deTheme.pieces['child-drawing-pieces'].name).toBe('Kinderzeichnung (Buntstifte)');
     });
   });
 
@@ -214,6 +272,97 @@ describe('Internationalization (i18n) & Language Selection', () => {
     it('should fallback to default language (fr) when storage contains invalid data', () => {
       getLanguageStorage().setItem(STORAGE_KEY, 'invalid_lang');
       expect(loadStoredLanguage()).toBe('fr');
+    });
+  });
+
+  describe('UI Layout Stability & Matching Selector Widths', () => {
+    it('should render LanguageSelector with fixed width container and trigger button', () => {
+      const html = ReactDOMServer.renderToString(
+        React.createElement(
+          LanguageProvider,
+          null,
+          React.createElement(LanguageSelector, null)
+        )
+      );
+
+      // Verify fixed width w-32 and w-full button
+      expect(html).toContain('w-32');
+      expect(html).toContain('w-full');
+      expect(html).toContain('shrink-0');
+      expect(html).toContain('Français');
+    });
+
+    it('should render ThemeSelector without trigger when showTrigger is false and isPopoverOpen is false', () => {
+      const mockThemeValue: BoardPieceThemeContextValue = {
+        themeState: DEFAULT_THEME_STATE,
+        currentBoardTheme: BOARD_THEMES['classic-wood']!,
+        currentPieceTheme: PIECE_THEMES['traditional-wood']!,
+        styleMode: 'traditional',
+        showCoordinates: false,
+        setShowCoordinates: () => {},
+        toggleCoordinates: () => {},
+        isPopoverOpen: false,
+        openPopover: () => {},
+        closePopover: () => {},
+        togglePopover: () => {},
+        setPreset: () => {},
+        setBoardTheme: () => {},
+        setPieceTheme: () => {},
+        setCategory: () => {},
+      };
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(
+          LanguageProvider,
+          null,
+          React.createElement(
+            BoardPieceThemeContext.Provider,
+            { value: mockThemeValue },
+            React.createElement(ThemeSelector, { showTrigger: false })
+          )
+        )
+      );
+
+      // Trigger button should NOT be rendered in DOM
+      expect(html).toBe('');
+    });
+
+    it('should render ThemeSelector modal when showTrigger is false but isPopoverOpen is true', () => {
+      const mockThemeValue: BoardPieceThemeContextValue = {
+        themeState: DEFAULT_THEME_STATE,
+        currentBoardTheme: BOARD_THEMES['classic-wood']!,
+        currentPieceTheme: PIECE_THEMES['traditional-wood']!,
+        styleMode: 'traditional',
+        showCoordinates: false,
+        setShowCoordinates: () => {},
+        toggleCoordinates: () => {},
+        isPopoverOpen: true,
+        openPopover: () => {},
+        closePopover: () => {},
+        togglePopover: () => {},
+        setPreset: () => {},
+        setBoardTheme: () => {},
+        setPieceTheme: () => {},
+        setCategory: () => {},
+      };
+
+      const html = ReactDOMServer.renderToString(
+        React.createElement(
+          LanguageProvider,
+          null,
+          React.createElement(
+            BoardPieceThemeContext.Provider,
+            { value: mockThemeValue },
+            React.createElement(ThemeSelector, { showTrigger: false })
+          )
+        )
+      );
+
+      // Modal dialog should be rendered with role="dialog"
+      expect(html).toContain('role="dialog"');
+      expect(html).toContain('Thèmes &amp; Apparence');
+      // No trigger button with palette and chevron should be rendered
+      expect(html).not.toContain('aria-haspopup="dialog"');
     });
   });
 });

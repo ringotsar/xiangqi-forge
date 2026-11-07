@@ -1076,11 +1076,11 @@ const XiangqiForgeAppContent: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsSettingsModalOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm"
+              className="w-[160px] h-8 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm shrink-0"
               title="Paramètres de calcul et de performance du moteur Stockfish"
             >
-              <Sliders className="w-3.5 h-3.5 text-red-500 dark:text-red-400" />
-              <span>{t('header.engineSettings', 'Paramètres moteur')}</span>
+              <Sliders className="w-3.5 h-3.5 text-red-500 dark:text-red-400 shrink-0" />
+              <span className="truncate">{t('header.engineSettings', 'Paramètres moteur')}</span>
             </button>
 
             <button
@@ -1089,11 +1089,11 @@ const XiangqiForgeAppContent: React.FC = () => {
                 setModalInitialTab('database');
                 setIsImportModalOpen(true);
               }}
-              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-amber-950 transition-colors"
+              className="w-[120px] h-8 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-amber-950 transition-colors shrink-0"
               title="Explorer la bibliothèque de parties historiques et mémorables"
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>{t('header.gamesDatabase', 'Bibliothèque')}</span>
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t('header.gamesDatabase', 'Bibliothèque')}</span>
             </button>
 
             <button
@@ -1102,24 +1102,24 @@ const XiangqiForgeAppContent: React.FC = () => {
                 setModalInitialTab('import');
                 setIsImportModalOpen(true);
               }}
-              className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-red-950 transition-colors"
+              className="w-[115px] h-8 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-red-950 transition-colors shrink-0"
             >
-              <Upload className="w-3.5 h-3.5" />
-              <span>{t('header.loadPgn', 'Charger PGN')}</span>
+              <Upload className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t('header.loadPgn', 'Charger PGN')}</span>
             </button>
 
             {/* Launch Button: Jouer vs Ordinateur (Yellow-Orange High Contrast) */}
             <button
               onClick={handleTogglePlayVsAi}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition-all ${
+              className={`h-8 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition-all shrink-0 ${
                 isPlayVsAiMode
                   ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 ring-2 ring-amber-300 dark:ring-amber-400 shadow-amber-950/40'
                   : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-950/20'
               }`}
               title="Jouer une partie contre l'ordinateur Fairy-Stockfish"
             >
-              <Gamepad2 className="w-4 h-4 text-slate-950" />
-              <span>Jouer vs Ordinateur</span>
+              <Gamepad2 className="w-4 h-4 text-slate-950 shrink-0" />
+              <span className="truncate">Jouer vs Ordinateur</span>
             </button>
 
             {/* Future-proof Game Mode Switcher: Analyse, PvE, PvP, IA vs IA */}
@@ -1130,9 +1130,6 @@ const XiangqiForgeAppContent: React.FC = () => {
 
             {/* Language Selector */}
             <LanguageSelector />
-
-            {/* Board & Piece Theme Selector (Chinese, Western, Personalized) */}
-            <ThemeSelector />
 
             {/* UI Dark/Light Theme Toggle */}
             <DarkModeToggle />
@@ -1367,6 +1364,9 @@ const XiangqiForgeAppContent: React.FC = () => {
           engineService.resetToDefaults();
         }}
       />
+
+      {/* Board & Piece Theme Selector Modal (opened from board controls) */}
+      <ThemeSelector showTrigger={false} />
     </div>
   );
 };

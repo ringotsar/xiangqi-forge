@@ -46,11 +46,11 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   const currentDef = GAME_MODES[currentMode];
 
   return (
-    <div className="relative inline-block" ref={containerRef}>
+    <div className="relative inline-block shrink-0" ref={containerRef}>
       <button
         data-testid="game-mode-toggle"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition-all border ${
+        className={`min-w-[105px] h-8 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center justify-between gap-1.5 shadow-md transition-all border shrink-0 ${
           currentMode === 'pve'
             ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-600 ring-2 ring-amber-300 dark:ring-amber-400'
             : currentMode === 'pvp'

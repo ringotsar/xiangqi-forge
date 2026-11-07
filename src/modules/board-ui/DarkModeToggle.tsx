@@ -31,7 +31,7 @@ export const DarkModeToggle: React.FC<{ className?: string }> = ({ className = '
       onClick={cycleTheme}
       title={`${t('header.theme', 'Mode d’affichage')} : ${getLabel(theme)}`}
       aria-label={`${t('header.theme', 'Mode d’affichage')} : ${getLabel(theme)}`}
-      className={`p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm flex items-center justify-center ${className}`}
+      className={`w-8 h-8 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm flex items-center justify-center shrink-0 ${className}`}
     >
       {theme === 'light' && <Sun className="w-4 h-4 text-amber-500" />}
       {theme === 'dark' && <Moon className="w-4 h-4 text-indigo-400" />}
