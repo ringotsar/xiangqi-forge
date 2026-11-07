@@ -126,7 +126,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       },
     },
     engineModal: {
-      headerTitle: '1. Paramètres de calcul et de performance du moteur ⚙️',
+      headerTitle: 'Paramètres de calcul et de performance du moteur ⚙️',
       headerSubtitle:
         "Ces réglages contrôlent directement la puissance brute allouée au moteur et la façon dont il explore l'arbre des coups possibles.",
       closeAriaLabel: 'Fermer la boîte de dialogue',
