@@ -5,10 +5,14 @@ import { FlagIcon } from '../i18n/flags';
 
 interface LanguageSelectorProps {
   className?: string | undefined;
+  compact?: boolean;
+  dropDirection?: 'up' | 'down';
 }
 
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   className = '',
+  compact = false,
+  dropDirection = 'down',
 }) => {
   const { language, setLanguage, availableLanguages, currentLanguageInfo, t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
@@ -91,7 +95,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     triggerRef.current?.focus();
   };
 
-  const defaultWidth = className.includes('w-') ? '' : 'w-32';
+  const defaultWidth = compact ? 'w-8' : className.includes('w-') ? '' : 'w-32';
+  const dropdownPositionClass = dropDirection === 'up'
+    ? 'bottom-full mb-1.5'
+    : 'mt-1.5';
+  const dropdownWidthClass = compact ? 'left-0 w-48' : 'left-0 right-0 w-full';
 
   return (
     <div
@@ -107,27 +115,33 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={t('header.selectLanguage', 'Sélectionner la langue')}
-        title={t('header.language', 'Langue')}
-        className={`w-full h-8 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-between border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+        title={`${t('header.language', 'Langue')} : ${currentLanguageInfo.label}`}
+        className={`h-8 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+          compact ? 'w-8 justify-center p-1.5' : 'w-full px-2.5 py-1.5 justify-between'
+        } ${
           isOpen ? 'ring-2 ring-red-500/50 border-red-500/50 bg-slate-200 dark:bg-slate-700/90' : ''
         }`}
       >
         <span className="flex items-center gap-1.5 pointer-events-none truncate min-w-0">
           <FlagIcon language={currentLanguageInfo.code} className="w-4 h-3 shrink-0" />
-          <span className="font-medium tracking-tight truncate">
-            {currentLanguageInfo.label}
-          </span>
+          {!compact && (
+            <span className="font-medium tracking-tight truncate">
+              {currentLanguageInfo.label}
+            </span>
+          )}
         </span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
-          }`}
-        />
+        {!compact && (
+          <ChevronDown
+            className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
+            }`}
+          />
+        )}
       </button>
 
-      {/* Dropdown Menu - perfectly matching the trigger button width */}
+      {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute left-0 right-0 w-full mt-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden">
+        <div className={`absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}>
           <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 truncate">
             {t('header.language', 'Langue')}
           </div>

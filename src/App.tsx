@@ -10,7 +10,7 @@ import { XiangqiBoard } from './modules/board-ui/XiangqiBoard';
 import { EvaluationBar } from './modules/board-ui/EvaluationBar';
 import { EvaluationGraph } from './modules/board-ui/EvaluationGraph';
 import { MoveHistoryTable } from './modules/board-ui/MoveHistoryTable';
-import { GameControls } from './modules/board-ui/GameControls';
+import { PlaybackControls, BoardToolbar } from './modules/board-ui/GameControls';
 import { GameHeader } from './modules/board-ui/GameHeader';
 import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
@@ -19,9 +19,9 @@ import { EngineSettings } from './modules/engine/settings';
 import { SAMPLE_GAMES } from './modules/board-ui/sample-games';
 import { Position, PieceColor, Move } from './modules/xiangqi-core/types';
 import { INITIAL_XIANGQI_FEN } from './modules/xiangqi-core/constants';
-import { Upload, Swords, Sliders, BookOpen, Gamepad2, Sparkles } from 'lucide-react';
+import { Swords, Sparkles, Menu } from 'lucide-react';
+import { Sidebar } from './modules/board-ui/Sidebar';
 import { LanguageProvider, useI18n } from './modules/i18n';
-import { LanguageSelector } from './modules/board-ui/LanguageSelector';
 import { ThemeProvider } from './modules/theme';
 import { ThemeSelector } from './modules/board-ui/ThemeSelector';
 import { DarkModeToggle } from './modules/board-ui/DarkModeToggle';
@@ -48,7 +48,7 @@ import {
   GameMode,
   isLiveGame,
   isHumanTurnInMode,
-  GameModeSelector,
+  GAME_MODES,
 } from './modules/game-mode';
 import {
   GameReviewData,
@@ -75,6 +75,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const [currentPly, setCurrentPly] = useState<number>(0);
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1200);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [modalInitialTab, setModalInitialTab] = useState<'database' | 'import'>('database');
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
@@ -97,6 +98,27 @@ const XiangqiForgeAppContent: React.FC = () => {
   const [aiGameResult, setAiGameResult] = useState<AiGameResult | null>(null);
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
   const [drawOfferNotification, setDrawOfferNotification] = useState<string | null>(null);
+
+  // Sidebar Layout State (collapsible and mobile-responsive)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('xiangqi_sidebar_collapsed');
+      return saved !== null ? saved === 'true' : false;
+    } catch {
+      return false;
+    }
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+
+  const toggleSidebar = useCallback(() => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('xiangqi_sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   // Game Review & Analysis State
   const [gameReviewData, setGameReviewData] = useState<GameReviewData | null>(null);
@@ -211,10 +233,10 @@ const XiangqiForgeAppContent: React.FC = () => {
         }
         return prev + 1;
       });
-    }, 1200);
+    }, playbackSpeed);
 
     return () => clearInterval(interval);
-  }, [isPlaying, totalPlies]);
+  }, [isPlaying, totalPlies, playbackSpeed]);
 
   // Current AI difficulty configuration
   const currentDiffConfig = useMemo(() => {
@@ -646,17 +668,6 @@ const XiangqiForgeAppContent: React.FC = () => {
     },
     [gameMode, playerSideChoice, aiDifficulty, handleStartAiGame, handleStartPvpGame, handleStartAiVsAiGame, clearGameOverModalTimer]
   );
-
-  /**
-   * Toggle or open Play vs Computer mode
-   */
-  const handleTogglePlayVsAi = useCallback(() => {
-    if (gameMode !== 'pve') {
-      handleStartAiGame(playerSideChoice, aiDifficulty);
-    } else {
-      handleSelectMode('analysis');
-    }
-  }, [gameMode, handleStartAiGame, playerSideChoice, aiDifficulty, handleSelectMode]);
 
   // Core move execution logic shared by click-to-move and drag-and-drop
   const executeMove = useCallback(
@@ -1168,93 +1179,59 @@ const XiangqiForgeAppContent: React.FC = () => {
   }), [blackDisplayName, isPve, aiColor, aiElo, parsedPgn.metadata.blackElo, isBlackAi, isAiThinking]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
-      {/* Top Navbar */}
-      <header className="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-30 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center font-bold text-white shadow-md shadow-red-900/40">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
+      {/* Mobile Top Navbar (visible on screens < lg) */}
+      <header className="lg:hidden h-14 bg-white/95 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3.5 flex items-center justify-between sticky top-0 z-30">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
+            title="Ouvrir le menu"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-red-600 flex items-center justify-center font-bold text-white shadow-sm">
               <Swords className="w-4 h-4" />
             </div>
-            <div>
-              <h1 className="text-base font-extrabold tracking-tight flex items-center gap-2 text-slate-900 dark:text-white">
-                <span>{t('header.title', 'Xiangqi Forge')}</span>
-                <span className="text-xs font-chinese font-semibold text-red-600 dark:text-red-500 px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/70 border border-red-200 dark:border-red-800/60">
-                  {t('header.chineseSubtitle', '象棋分析器')}
-                </span>
-              </h1>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">
-                {t('header.description', 'Analyseur de parties de Xiangqi & Moteur Fairy-Stockfish WASM')}
-              </p>
+            <div className="flex flex-col">
+              <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">Xiangqi Forge</span>
+              <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">象棋分析器</span>
             </div>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsSettingsModalOpen(true)}
-              className="w-[160px] h-8 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm shrink-0"
-              title="Paramètres de calcul et de performance du moteur Stockfish"
-            >
-              <Sliders className="w-3.5 h-3.5 text-red-500 dark:text-red-400 shrink-0" />
-              <span className="truncate">{t('header.engineSettings', 'Paramètres moteur')}</span>
-            </button>
-
-            <button
-              data-testid="btn-open-database"
-              onClick={() => {
-                setModalInitialTab('database');
-                setIsImportModalOpen(true);
-              }}
-              className="w-[120px] h-8 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-amber-950 transition-colors shrink-0"
-              title="Explorer la bibliothèque de parties historiques et mémorables"
-            >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{t('header.gamesDatabase', 'Bibliothèque')}</span>
-            </button>
-
-            <button
-              data-testid="btn-open-import"
-              onClick={() => {
-                setModalInitialTab('import');
-                setIsImportModalOpen(true);
-              }}
-              className="w-[115px] h-8 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-red-950 transition-colors shrink-0"
-            >
-              <Upload className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{t('header.loadPgn', 'Charger PGN')}</span>
-            </button>
-
-            {/* Launch Button: Jouer vs Ordinateur (Yellow-Orange High Contrast) */}
-            <button
-              onClick={handleTogglePlayVsAi}
-              className={`h-8 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition-all shrink-0 ${
-                isPlayVsAiMode
-                  ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 ring-2 ring-amber-300 dark:ring-amber-400 shadow-amber-950/40'
-                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-950/20'
-              }`}
-              title="Jouer une partie contre l'ordinateur Fairy-Stockfish"
-            >
-              <Gamepad2 className="w-4 h-4 text-slate-950 shrink-0" />
-              <span className="truncate">Jouer vs Ordinateur</span>
-            </button>
-
-            {/* Future-proof Game Mode Switcher: Analyse, PvE, PvP, IA vs IA */}
-            <GameModeSelector
-              currentMode={gameMode}
-              onSelectMode={handleSelectMode}
-            />
-
-            {/* Language Selector */}
-            <LanguageSelector />
-
-            {/* UI Dark/Light Theme Toggle */}
-            <DarkModeToggle />
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            {GAME_MODES[gameMode].badgeLabel}
+          </span>
+          <DarkModeToggle />
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* Main Left Sidebar */}
+      <Sidebar
+        currentMode={gameMode}
+        onSelectMode={handleSelectMode}
+        onOpenDatabase={() => {
+          setModalInitialTab('database');
+          setIsImportModalOpen(true);
+        }}
+        onOpenImport={() => {
+          setModalInitialTab('import');
+          setIsImportModalOpen(true);
+        }}
+        onOpenEngineSettings={() => setIsSettingsModalOpen(true)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={toggleSidebar}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
+
+      {/* Main Content Workspace */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
         <section className="lg:col-span-7 flex flex-col gap-3">
           {/* Game Context Header (Event, Site, Round, Date, Result) moved to top */}
@@ -1306,31 +1283,25 @@ const XiangqiForgeAppContent: React.FC = () => {
               />
             </div>
           </div>
+        </section>
 
-          {/* Navigation Controls Bar with Live Play Undo & Restart */}
-          <GameControls
-            currentPly={currentPly}
-            totalPlies={totalPlies}
-            isPlaying={isPlaying}
+        {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) */}
+        <section className="lg:col-span-5 flex flex-col gap-3">
+          {/* Board Tools Toolbar (Speed, Flip Board, Coordinates, Theme, Live Undo/Restart - Top Right) */}
+          <BoardToolbar
             isFlipped={isFlipped}
-            styleMode={styleMode}
-            onFirst={handleFirst}
-            onPrev={handlePrev}
-            onTogglePlay={handleTogglePlay}
-            onNext={handleNext}
-            onLast={handleLast}
             onFlip={handleFlip}
+            playbackSpeed={playbackSpeed}
+            onSpeedChange={setPlaybackSpeed}
             onOpenThemeSelector={openPopover}
+            styleMode={styleMode}
             onUndo={handleUndo}
             onRestart={handleRestart}
             canUndo={currentPly > 0 && !isAiThinking}
             gameMode={gameMode}
             isVsAiMode={isPlayVsAiMode}
           />
-        </section>
 
-        {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) */}
-        <section className="lg:col-span-5 flex flex-col gap-3">
           {/* Game Metadata & Live Engine Indicator Header (Engine stats & PV) */}
           <GameHeader
             metadata={parsedPgn.metadata}
@@ -1407,6 +1378,19 @@ const XiangqiForgeAppContent: React.FC = () => {
                 {totalPlies} {t('moveHistory.halfMoves', 'demi-coups')}
               </span>
             </div>
+
+            {/* Move Playback Navigation Controls (First, Prev, Play/Pause, Next, Last) */}
+            <PlaybackControls
+              currentPly={currentPly}
+              totalPlies={totalPlies}
+              isPlaying={isPlaying}
+              onFirst={handleFirst}
+              onPrev={handlePrev}
+              onTogglePlay={handleTogglePlay}
+              onNext={handleNext}
+              onLast={handleLast}
+            />
+
             <MoveHistoryTable
               mainLine={parsedPgn.mainLine}
               currentPly={currentPly}
@@ -1417,6 +1401,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           </div>
         </section>
       </main>
+    </div>
 
       {/* Game Over Modal with direct PGN download */}
       {aiGameResult && (

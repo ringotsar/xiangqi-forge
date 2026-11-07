@@ -18,7 +18,346 @@ import { getPreset } from './themes';
 import { useI18n } from '../i18n';
 import { GameMode } from '../game-mode';
 
-interface GameControlsProps {
+// ---------------------------------------------------------------------------
+// 1. PlaybackControls (Navigation Buttons: |<  <  ▶  >  >|)
+// ---------------------------------------------------------------------------
+
+export interface PlaybackControlsProps {
+  currentPly: number;
+  totalPlies: number;
+  isPlaying: boolean;
+  onFirst: () => void;
+  onPrev: () => void;
+  onTogglePlay: () => void;
+  onNext: () => void;
+  onLast: () => void;
+  className?: string;
+}
+
+export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
+  currentPly,
+  totalPlies,
+  isPlaying,
+  onFirst,
+  onPrev,
+  onTogglePlay,
+  onNext,
+  onLast,
+  className = '',
+}) => {
+  const { t } = useI18n();
+
+  // Keyboard navigation shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      switch (e.key) {
+        case 'ArrowRight':
+          e.preventDefault();
+          onNext();
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          onPrev();
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          onFirst();
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          onLast();
+          break;
+        case ' ':
+          e.preventDefault();
+          onTogglePlay();
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onNext, onPrev, onFirst, onLast, onTogglePlay]);
+
+  return (
+    <div
+      className={`flex items-center justify-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs transition-colors ${className}`}
+    >
+      <button
+        type="button"
+        data-testid="btn-first-move"
+        onClick={onFirst}
+        disabled={currentPly <= 0}
+        title={t('gameControls.firstMove', 'Premier coup (Flèche Haut)')}
+        className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
+      >
+        <ChevronFirst className="w-4 h-4" />
+      </button>
+
+      <button
+        type="button"
+        data-testid="btn-prev-move"
+        onClick={onPrev}
+        disabled={currentPly <= 0}
+        title={t('gameControls.prevMove', 'Coup précédent (Flèche Gauche)')}
+        className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+
+      <button
+        type="button"
+        data-testid="btn-play-pause"
+        onClick={onTogglePlay}
+        title={
+          isPlaying
+            ? t('gameControls.pause', 'Pause (Espace)')
+            : t('gameControls.play', 'Lecture automatique (Espace)')
+        }
+        className={`flex-1 max-w-[64px] h-8 rounded-lg transition-colors font-semibold flex items-center justify-center gap-1.5 ${
+          isPlaying
+            ? 'bg-amber-600 hover:bg-amber-500 text-white shadow-xs shadow-amber-900/40'
+            : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs shadow-emerald-900/40'
+        }`}
+      >
+        {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+      </button>
+
+      <button
+        type="button"
+        data-testid="btn-next-move"
+        onClick={onNext}
+        disabled={currentPly >= totalPlies}
+        title={t('gameControls.nextMove', 'Coup suivant (Flèche Droite)')}
+        className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+
+      <button
+        type="button"
+        data-testid="btn-last-move"
+        onClick={onLast}
+        disabled={currentPly >= totalPlies}
+        title={t('gameControls.lastMove', 'Dernier coup (Flèche Bas)')}
+        className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
+      >
+        <ChevronLast className="w-4 h-4" />
+      </button>
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// 2. BoardToolbar (Speed, Flip Board, Coordinates, Theme, Live Undo/Restart)
+// ---------------------------------------------------------------------------
+
+export interface BoardToolbarProps {
+  isFlipped: boolean;
+  onFlip: () => void;
+  playbackSpeed?: number | undefined;
+  onSpeedChange?: ((ms: number) => void) | undefined;
+  onOpenThemeSelector?: (() => void) | undefined;
+  styleMode?: PieceStyleMode | undefined;
+  onUndo?: (() => void) | undefined;
+  onRestart?: (() => void) | undefined;
+  canUndo?: boolean | undefined;
+  isVsAiMode?: boolean | undefined;
+  gameMode?: GameMode | undefined;
+  className?: string | undefined;
+}
+
+export const BoardToolbar: React.FC<BoardToolbarProps> = ({
+  isFlipped,
+  onFlip,
+  playbackSpeed = 1200,
+  onSpeedChange,
+  onOpenThemeSelector,
+  styleMode,
+  onUndo,
+  onRestart,
+  canUndo = true,
+  isVsAiMode,
+  gameMode,
+  className = '',
+}) => {
+  const { t } = useI18n();
+  const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
+  const [localSpeed, setLocalSpeed] = useState<number>(playbackSpeed);
+  const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isVsAiMode);
+
+  useEffect(() => {
+    setLocalSpeed(playbackSpeed);
+  }, [playbackSpeed]);
+
+  const handleOpenTheme = () => {
+    if (onOpenThemeSelector) {
+      onOpenThemeSelector();
+    } else if (openPopover) {
+      openPopover();
+    }
+  };
+
+  // Keyboard shortcut: 'f' or 'F' to flip board
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        onFlip();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onFlip]);
+
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-1.5 p-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs transition-colors ${className}`}
+    >
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Playback speed selector */}
+        <select
+          value={localSpeed}
+          onChange={(e) => {
+            const val = parseInt(e.target.value, 10);
+            setLocalSpeed(val);
+            if (onSpeedChange) onSpeedChange(val);
+          }}
+          className="h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 focus:outline-none focus:ring-1 focus:ring-red-500 font-medium shrink-0"
+          title={t('gameControls.speedTooltip', 'Vitesse du défilement automatique')}
+        >
+          <option value="600">{t('gameControls.speedFast', '0.6s (Rapide)')}</option>
+          <option value="1200">{t('gameControls.speedNormal', '1.2s (Normal)')}</option>
+          <option value="2000">{t('gameControls.speedSlow', '2.0s (Lent)')}</option>
+          <option value="3000">{t('gameControls.speedAnalysis', '3.0s (Analyse)')}</option>
+        </select>
+
+        {/* Flip Board View */}
+        <button
+          type="button"
+          data-testid="btn-flip-board"
+          onClick={onFlip}
+          title={t('gameControls.flipTooltip', 'Inverser le plateau (Raccourci: F)')}
+          className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
+            isFlipped
+              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-600/70 text-amber-800 dark:text-amber-300'
+              : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+          }`}
+        >
+          <RotateCcw
+            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ${
+              isFlipped ? '-rotate-180' : 'rotate-0'
+            }`}
+          />
+          <span className="truncate">
+            {isFlipped
+              ? t('gameControls.flipViewBlack', 'Vue Noir')
+              : t('gameControls.flipViewRed', 'Vue Rouge')}
+          </span>
+        </button>
+
+        {/* Toggle Board Coordinates */}
+        <button
+          type="button"
+          data-testid="btn-toggle-coordinates"
+          onClick={toggleCoordinates}
+          title={
+            showCoordinates
+              ? t('gameControls.hideCoordinates', 'Masquer les coordonnées (lignes/colonnes)')
+              : t('gameControls.showCoordinates', 'Afficher les coordonnées (lignes/colonnes)')
+          }
+          className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
+            showCoordinates
+              ? 'bg-red-50 dark:bg-red-950/60 border-red-300 dark:border-red-700/70 text-red-800 dark:text-red-300'
+              : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+          }`}
+        >
+          <Hash className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
+          <span className="truncate">{t('gameControls.coordinatesLabel', 'Coordonnées')}</span>
+        </button>
+
+        {/* Theme modal trigger */}
+        <button
+          type="button"
+          onClick={handleOpenTheme}
+          title={t(
+            'gameControls.themeTooltip',
+            'Changer le thème du plateau et des pièces (Chinois, Occidental, Fantaisie, Personnalisé)'
+          )}
+          className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors group shrink-0"
+        >
+          <Palette className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400 group-hover:scale-110 transition-transform" />
+          <span className="truncate max-w-[150px]">
+            {t('gameControls.themeLabel', 'Thème')} :{' '}
+            {themeState?.category === 'personalized'
+              ? t('themeModal.personalized', 'Personnalisé')
+              : themeState?.presetId
+              ? t(
+                  `themeModal.presets.${themeState.presetId}.name`,
+                  getPreset(themeState.presetId)?.name ?? t('gameControls.themeChinese', 'Chinois')
+                )
+              : styleMode === 'traditional'
+              ? t('gameControls.themeChinese', 'Chinois')
+              : styleMode === 'western'
+              ? t('gameControls.themeWxf', 'WXF')
+              : t('gameControls.themeIcons', 'Icônes')}
+          </span>
+        </button>
+      </div>
+
+      {/* Live play helpers: Undo & Restart */}
+      {isLive && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onUndo && (
+            <button
+              type="button"
+              data-testid="btn-undo-move"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="Annuler le dernier coup et revenir en arrière (Reprendre un coup)"
+              className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+            >
+              <Undo2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Reprendre</span>
+            </button>
+          )}
+
+          {onRestart && (
+            <button
+              type="button"
+              data-testid="btn-restart-game"
+              onClick={onRestart}
+              title="Recommencer une nouvelle partie rapidement"
+              className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Recommencer</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// 3. Composite GameControls (for full backward-compatibility with tests)
+// ---------------------------------------------------------------------------
+
+export interface GameControlsProps {
   currentPly: number;
   totalPlies: number;
   isPlaying: boolean;
@@ -53,242 +392,38 @@ export const GameControls: React.FC<GameControlsProps> = ({
   onNext,
   onLast,
   onFlip,
-  onToggleTheme,
-  onToggleStyle,
   onOpenThemeSelector,
+  onSpeedChange,
   onUndo,
   onRestart,
   canUndo = true,
   isVsAiMode,
   gameMode,
 }) => {
-  const { t } = useI18n();
-  const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
-  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1200);
-  const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isVsAiMode);
-
-  const handleOpenTheme = () => {
-    if (onOpenThemeSelector) {
-      onOpenThemeSelector();
-    } else if (openPopover) {
-      openPopover();
-    } else if (onToggleTheme || onToggleStyle) {
-      (onToggleTheme || onToggleStyle)!();
-    }
-  };
-
-  // Keyboard navigation shortcuts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept if typing in an input or textarea
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        return;
-      }
-
-      switch (e.key) {
-        case 'ArrowRight':
-          e.preventDefault();
-          onNext();
-          break;
-        case 'ArrowLeft':
-          e.preventDefault();
-          onPrev();
-          break;
-        case 'ArrowUp':
-          e.preventDefault();
-          onFirst();
-          break;
-        case 'ArrowDown':
-          e.preventDefault();
-          onLast();
-          break;
-        case ' ':
-          e.preventDefault();
-          onTogglePlay();
-          break;
-        case 'f':
-        case 'F':
-          e.preventDefault();
-          onFlip();
-          break;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onNext, onPrev, onFirst, onLast, onTogglePlay, onFlip]);
-
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-md dark:shadow-lg transition-colors">
-      {/* Navigation Buttons Group */}
-      <div className="flex items-center gap-1">
-        <button
-          data-testid="btn-first-move"
-          onClick={onFirst}
-          disabled={currentPly <= 0}
-          title={t('gameControls.firstMove', 'Premier coup (Flèche Haut)')}
-          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
-        >
-          <ChevronFirst className="w-5 h-5" />
-        </button>
-
-        <button
-          data-testid="btn-prev-move"
-          onClick={onPrev}
-          disabled={currentPly <= 0}
-          title={t('gameControls.prevMove', 'Coup précédent (Flèche Gauche)')}
-          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-
-        <button
-          data-testid="btn-play-pause"
-          onClick={onTogglePlay}
-          title={
-            isPlaying
-              ? t('gameControls.pause', 'Pause (Espace)')
-              : t('gameControls.play', 'Lecture automatique (Espace)')
-          }
-          className={`p-2 rounded-lg transition-colors font-semibold flex items-center gap-1.5 ${
-            isPlaying
-              ? 'bg-amber-600 hover:bg-amber-500 text-white shadow-md shadow-amber-900/40'
-              : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-900/40'
-          }`}
-        >
-          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-        </button>
-
-        <button
-          data-testid="btn-next-move"
-          onClick={onNext}
-          disabled={currentPly >= totalPlies}
-          title={t('gameControls.nextMove', 'Coup suivant (Flèche Droite)')}
-          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
-
-        <button
-          data-testid="btn-last-move"
-          onClick={onLast}
-          disabled={currentPly >= totalPlies}
-          title={t('gameControls.lastMove', 'Dernier coup (Flèche Bas)')}
-          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
-        >
-          <ChevronLast className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Speed & Toggles */}
-      <div className="flex items-center gap-2">
-        {/* Playback speed selector */}
-        <select
-          value={playbackSpeed}
-          onChange={(e) => {
-            const val = parseInt(e.target.value, 10);
-            setPlaybackSpeed(val);
-          }}
-          className="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-500"
-          title={t('gameControls.speedTooltip', 'Vitesse du défilement automatique')}
-        >
-          <option value="600">{t('gameControls.speedFast', '0.6s (Rapide)')}</option>
-          <option value="1200">{t('gameControls.speedNormal', '1.2s (Normal)')}</option>
-          <option value="2000">{t('gameControls.speedSlow', '2.0s (Lent)')}</option>
-          <option value="3000">{t('gameControls.speedAnalysis', '3.0s (Analyse)')}</option>
-        </select>
-
-        {/* Live play helpers: Reprendre un coup (Undo) & Recommencer (Restart) */}
-        {onUndo && isLive && (
-          <button
-            data-testid="btn-undo-move"
-            onClick={onUndo}
-            disabled={!canUndo || currentPly <= 0}
-            title="Annuler le dernier coup et revenir en arrière (Reprendre un coup)"
-            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
-          >
-            <Undo2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>Reprendre un coup</span>
-          </button>
-        )}
-
-        {onRestart && isLive && (
-          <button
-            data-testid="btn-restart-game"
-            onClick={onRestart}
-            title="Recommencer une nouvelle partie rapidement"
-            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>Recommencer</span>
-          </button>
-        )}
-
-        {/* Flip Board */}
-        <button
-          data-testid="btn-flip-board"
-          onClick={onFlip}
-          title={t('gameControls.flipTooltip', 'Inverser le plateau (Raccourci: F)')}
-          className={`w-28 h-8 px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
-            isFlipped
-              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-600/70 text-amber-800 dark:text-amber-300'
-              : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          <RotateCcw className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ${isFlipped ? '-rotate-180' : 'rotate-0'}`} />
-          <span className="truncate">
-            {isFlipped
-              ? t('gameControls.flipViewBlack', 'Vue Noir')
-              : t('gameControls.flipViewRed', 'Vue Rouge')}
-          </span>
-        </button>
-
-        {/* Toggle Board Coordinates (Rows 1-10 & Columns 1-9) */}
-        <button
-          data-testid="btn-toggle-coordinates"
-          onClick={toggleCoordinates}
-          title={
-            showCoordinates
-              ? t('gameControls.hideCoordinates', 'Masquer les coordonnées (lignes/colonnes)')
-              : t('gameControls.showCoordinates', 'Afficher les coordonnées (lignes/colonnes)')
-          }
-          className={`w-[116px] h-8 px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
-            showCoordinates
-              ? 'bg-red-50 dark:bg-red-950/60 border-red-300 dark:border-red-700/70 text-red-800 dark:text-red-300 font-semibold'
-              : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          <Hash className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
-          <span className="truncate">{t('gameControls.coordinatesLabel', 'Coordonnées')}</span>
-        </button>
-
-        {/* Theme mode button: opens board & piece theme popover screen */}
-        <button
-          onClick={handleOpenTheme}
-          title={t('gameControls.themeTooltip', 'Changer le thème du plateau et des pièces (Chinois, Occidental, Fantaisie, Personnalisé)')}
-          className="min-w-[160px] h-8 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors group shrink-0"
-        >
-          <Palette className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400 group-hover:scale-110 transition-transform" />
-          <span className="truncate">
-            {t('gameControls.themeLabel', 'Thème')} :{' '}
-            {themeState?.category === 'personalized'
-              ? t('themeModal.personalized', 'Personnalisé')
-              : themeState?.presetId
-              ? t(
-                  `themeModal.presets.${themeState.presetId}.name`,
-                  getPreset(themeState.presetId)?.name ?? t('gameControls.themeChinese', 'Chinois')
-                )
-              : styleMode === 'traditional'
-              ? t('gameControls.themeChinese', 'Chinois')
-              : styleMode === 'western'
-              ? t('gameControls.themeWxf', 'WXF')
-              : t('gameControls.themeIcons', 'Icônes')}
-          </span>
-        </button>
-      </div>
+    <div className="flex flex-col gap-2">
+      <PlaybackControls
+        currentPly={currentPly}
+        totalPlies={totalPlies}
+        isPlaying={isPlaying}
+        onFirst={onFirst}
+        onPrev={onPrev}
+        onTogglePlay={onTogglePlay}
+        onNext={onNext}
+        onLast={onLast}
+      />
+      <BoardToolbar
+        isFlipped={isFlipped}
+        onFlip={onFlip}
+        onOpenThemeSelector={onOpenThemeSelector}
+        onSpeedChange={onSpeedChange}
+        styleMode={styleMode}
+        onUndo={onUndo}
+        onRestart={onRestart}
+        canUndo={canUndo}
+        isVsAiMode={isVsAiMode}
+        gameMode={gameMode}
+      />
     </div>
   );
 };

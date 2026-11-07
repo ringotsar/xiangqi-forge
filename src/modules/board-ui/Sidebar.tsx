@@ -1,0 +1,509 @@
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Swords,
+  Bot,
+  BookOpen,
+  Users,
+  Upload,
+  Sliders,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  X,
+  Layers,
+} from 'lucide-react';
+import { GameMode } from '../game-mode/types';
+import { useI18n } from '../i18n';
+import { LanguageSelector } from './LanguageSelector';
+import { DarkModeToggle } from './DarkModeToggle';
+
+export interface SidebarProps {
+  currentMode: GameMode;
+  onSelectMode: (mode: GameMode) => void;
+  onOpenDatabase: () => void;
+  onOpenImport: () => void;
+  onOpenEngineSettings: () => void;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  currentMode,
+  onSelectMode,
+  onOpenDatabase,
+  onOpenImport,
+  onOpenEngineSettings,
+  isCollapsed,
+  onToggleCollapse,
+  mobileOpen = false,
+  onCloseMobile,
+}) => {
+  const { t } = useI18n();
+  const [collapsedPopoverMode, setCollapsedPopoverMode] = useState<boolean>(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Close popover on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+        setCollapsedPopoverMode(false);
+      }
+    }
+    if (collapsedPopoverMode) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [collapsedPopoverMode]);
+
+  const modeDefinitions = [
+    {
+      id: 'pve' as GameMode,
+      title: 'Jouer vs Ordinateur',
+      shortTitle: 'vs Ordinateur',
+      subtitle: 'Fairy-Stockfish 14',
+      icon: Bot,
+      activeColor: 'bg-amber-500 text-slate-950 ring-2 ring-amber-300 dark:ring-amber-400',
+      activeText: 'text-amber-600 dark:text-amber-400',
+      activeBg: 'bg-amber-500/10 border-amber-500/30',
+      badge: 'Robot',
+      badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300',
+    },
+    {
+      id: 'analysis' as GameMode,
+      title: 'Analyse & Revue',
+      shortTitle: 'Analyse',
+      subtitle: 'Exploration libre & moteur',
+      icon: Sparkles,
+      activeColor: 'bg-blue-600 text-white ring-2 ring-blue-300 dark:ring-blue-400',
+      activeText: 'text-blue-600 dark:text-blue-400',
+      activeBg: 'bg-blue-500/10 border-blue-500/30',
+      badge: 'Moteur',
+      badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300',
+    },
+    {
+      id: 'pvp' as GameMode,
+      title: 'Deux Joueurs (PvP)',
+      shortTitle: 'Deux Joueurs',
+      subtitle: 'Partie 1 contre 1 locale',
+      icon: Users,
+      activeColor: 'bg-emerald-600 text-white ring-2 ring-emerald-300 dark:ring-emerald-400',
+      activeText: 'text-emerald-600 dark:text-emerald-400',
+      activeBg: 'bg-emerald-500/10 border-emerald-500/30',
+      badge: 'Local',
+      badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300',
+    },
+    {
+      id: 'ai_vs_ai' as GameMode,
+      title: 'Duel d’ordinateurs',
+      shortTitle: 'IA vs IA',
+      subtitle: 'Simulation autonome',
+      icon: Swords,
+      activeColor: 'bg-purple-600 text-white ring-2 ring-purple-300 dark:ring-purple-400',
+      activeText: 'text-purple-600 dark:text-purple-400',
+      activeBg: 'bg-purple-500/10 border-purple-500/30',
+      badge: 'Auto',
+      badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300',
+    },
+  ];
+
+  const handleSelectModeInternal = (mode: GameMode) => {
+    onSelectMode(mode);
+    setCollapsedPopoverMode(false);
+    if (onCloseMobile) onCloseMobile();
+  };
+
+  return (
+    <>
+      {/* Mobile Backdrop Overlay */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Main Sidebar Aside Container */}
+      <aside
+        className={`fixed top-0 bottom-0 left-0 z-50 lg:static flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 select-none ${
+          isCollapsed ? 'w-[68px]' : 'w-64'
+        } ${
+          mobileOpen
+            ? 'translate-x-0 shadow-2xl'
+            : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        {/* Sidebar Header: Brand & Collapse Toggle */}
+        <div className="h-16 px-3.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* App Icon */}
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center font-bold text-white shadow-md shadow-red-950/30 shrink-0">
+              <Swords className="w-5 h-5 text-white" />
+            </div>
+
+            {/* Brand Title (visible only when expanded) */}
+            {!isCollapsed && (
+              <div className="flex flex-col min-w-0 leading-tight">
+                <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white truncate">
+                  Xiangqi Forge
+                </span>
+                <span className="text-[11px] font-chinese font-semibold text-red-600 dark:text-red-400">
+                  象棋分析器
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Collapse / Expand Button */}
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={isCollapsed ? t('sidebar.expand', 'Agrandir le menu latéral') : t('sidebar.collapse', 'Réduire le menu latéral')}
+            className="hidden lg:flex w-7 h-7 rounded-lg items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            {isCollapsed ? (
+              <ChevronRight className="w-4 h-4" />
+            ) : (
+              <ChevronLeft className="w-4 h-4" />
+            )}
+          </button>
+
+          {/* Mobile Close Button */}
+          {mobileOpen && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Scrollable Nav Content */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 flex flex-col gap-5">
+          {/* Section 1: Modes de jeu */}
+          <div className="flex flex-col gap-1" ref={popoverRef}>
+            {!isCollapsed ? (
+              <div className="relative px-2 py-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span>{t('sidebar.gameModes', 'Modes de jeu')}</span>
+                {/* Backwards compatibility toggle anchor for e2e tests */}
+                <button
+                  type="button"
+                  data-testid="game-mode-toggle"
+                  onClick={() => setCollapsedPopoverMode((prev) => !prev)}
+                  className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                  title="Basculer le sélecteur de mode"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="relative flex justify-center py-1">
+                {/* Collapsed Mode Popover Trigger button (has data-testid="game-mode-toggle") */}
+                <button
+                  type="button"
+                  data-testid="game-mode-toggle"
+                  onClick={() => setCollapsedPopoverMode((prev) => !prev)}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                    collapsedPopoverMode
+                      ? 'bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                  title="Modes de jeu"
+                >
+                  <Layers className="w-5 h-5" />
+                </button>
+              </div>
+            )}
+
+            {/* Quick dropdown when data-testid="game-mode-toggle" is clicked */}
+            {collapsedPopoverMode && (
+              <div
+                className={
+                  isCollapsed
+                    ? 'absolute left-full top-2 ml-3 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150'
+                    : 'w-full rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 shadow-md p-1.5 my-1 z-30 animate-in fade-in duration-100'
+                }
+              >
+                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/80 mb-1">
+                  Sélectionner le mode
+                </div>
+                <div className="flex flex-col gap-1">
+                  {modeDefinitions.map((mode) => {
+                    const Icon = mode.icon;
+                    const isSelected = mode.id === currentMode;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        data-testid={`game-mode-option-${mode.id}`}
+                        onClick={() => handleSelectModeInternal(mode.id)}
+                        className={`w-full p-2 rounded-xl text-left flex items-center gap-2.5 transition-colors ${
+                          isSelected
+                            ? 'bg-amber-500/10 text-amber-900 dark:text-amber-200 font-bold'
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <div
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                            isSelected ? mode.activeColor : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs truncate font-semibold">{mode.title}</div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            {mode.subtitle}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Mode items */}
+            {modeDefinitions.map((mode) => {
+              const Icon = mode.icon;
+              const isSelected = mode.id === currentMode;
+
+              if (isCollapsed) {
+                return (
+                  <div key={mode.id} className="relative group flex justify-center py-0.5">
+                    <button
+                      type="button"
+                      data-testid={`sidebar-mode-${mode.id}`}
+                      onClick={() => handleSelectModeInternal(mode.id)}
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                        isSelected
+                          ? `${mode.activeColor} shadow-md`
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                      title={mode.title}
+                    >
+                      <Icon className="w-5 h-5 shrink-0" />
+                    </button>
+
+                    {/* Floating Tooltip */}
+                    <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none items-center gap-1.5">
+                      <span>{mode.title}</span>
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${mode.badgeColor}`}>
+                        {mode.badge}
+                      </span>
+                    </div>
+                  </div>
+                );
+              }
+
+              // Expanded mode button
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  data-testid={`sidebar-mode-${mode.id}`}
+                  onClick={() => handleSelectModeInternal(mode.id)}
+                  className={`w-full p-2 rounded-xl text-left flex items-center gap-2.5 transition-all border ${
+                    isSelected
+                      ? `${mode.activeBg} ${mode.activeText} shadow-2xs font-semibold`
+                      : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform ${
+                      isSelected ? mode.activeColor : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs truncate flex items-center justify-between">
+                      <span className="font-bold">{mode.title}</span>
+                      <span className={`text-[9px] px-1.5 py-0.2 rounded font-medium ${mode.badgeColor}`}>
+                        {mode.badge}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                      {mode.subtitle}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Section 2: Données & Outils */}
+          <div className="flex flex-col gap-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
+            {!isCollapsed && (
+              <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {t('sidebar.tools', 'Données & Outils')}
+              </div>
+            )}
+
+            {/* Bibliothèque */}
+            {isCollapsed ? (
+              <div className="relative group flex justify-center py-0.5">
+                <button
+                  type="button"
+                  data-testid="btn-open-database"
+                  onClick={() => {
+                    onOpenDatabase();
+                    if (onCloseMobile) onCloseMobile();
+                  }}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+                  title="Bibliothèque de parties mémorables"
+                >
+                  <BookOpen className="w-5 h-5 shrink-0" />
+                </button>
+                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
+                  Bibliothèque de parties
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                data-testid="btn-open-database"
+                onClick={() => {
+                  onOpenDatabase();
+                  if (onCloseMobile) onCloseMobile();
+                }}
+                className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-300 transition-colors group"
+              >
+                <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-bold truncate">Bibliothèque</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    10 parties mémorables
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {/* Charger PGN */}
+            {isCollapsed ? (
+              <div className="relative group flex justify-center py-0.5">
+                <button
+                  type="button"
+                  data-testid="btn-open-import"
+                  onClick={() => {
+                    onOpenImport();
+                    if (onCloseMobile) onCloseMobile();
+                  }}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                  title="Charger PGN ou coller FEN"
+                >
+                  <Upload className="w-5 h-5 shrink-0" />
+                </button>
+                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
+                  Charger PGN / FEN
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                data-testid="btn-open-import"
+                onClick={() => {
+                  onOpenImport();
+                  if (onCloseMobile) onCloseMobile();
+                }}
+                className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-700 dark:hover:text-red-300 transition-colors group"
+              >
+                <div className="w-7 h-7 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 group-hover:bg-red-600 group-hover:text-white transition-colors">
+                  <Upload className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-bold truncate">Charger PGN</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    Importer ou coller texte
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {/* Paramètres Moteur */}
+            {isCollapsed ? (
+              <div className="relative group flex justify-center py-0.5">
+                <button
+                  type="button"
+                  data-testid="btn-open-engine-settings"
+                  onClick={() => {
+                    onOpenEngineSettings();
+                    if (onCloseMobile) onCloseMobile();
+                  }}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  title="Paramètres Fairy-Stockfish"
+                >
+                  <Sliders className="w-5 h-5 shrink-0" />
+                </button>
+                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
+                  Paramètres Moteur
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                data-testid="btn-open-engine-settings"
+                onClick={() => {
+                  onOpenEngineSettings();
+                  if (onCloseMobile) onCloseMobile();
+                }}
+                className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-colors group"
+              >
+                <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-slate-700 transition-colors">
+                  <Sliders className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-bold truncate">Paramètres Moteur</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    Threads, Hash, Variantes
+                  </div>
+                </div>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar Footer: Preferences (Language & Theme) */}
+        <div className="p-2.5 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col gap-2 shrink-0">
+          {isCollapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <div className="relative group">
+                <LanguageSelector compact dropDirection="up" />
+                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs shadow-lg whitespace-nowrap z-50 pointer-events-none">
+                  Langue
+                </div>
+              </div>
+              <div className="relative group">
+                <DarkModeToggle />
+                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs shadow-lg whitespace-nowrap z-50 pointer-events-none">
+                  Thème
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <LanguageSelector dropDirection="up" className="w-full" />
+                </div>
+                <DarkModeToggle />
+              </div>
+              <div className="px-1 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                <span>Xiangqi Forge v1.0</span>
+                <span className="font-mono text-[9px] text-slate-500 dark:text-slate-400">WASM NNUE</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </aside>
+    </>
+  );
+};

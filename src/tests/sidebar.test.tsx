@@ -1,0 +1,94 @@
+import { describe, it, expect, vi } from 'vitest';
+import ReactDOMServer from 'react-dom/server';
+import { Sidebar } from '../modules/board-ui/Sidebar';
+import { LanguageProvider } from '../modules/i18n';
+import { ThemeProvider } from '../modules/theme';
+
+describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)', () => {
+  const defaultProps = {
+    currentMode: 'analysis' as const,
+    onSelectMode: vi.fn(),
+    onOpenDatabase: vi.fn(),
+    onOpenImport: vi.fn(),
+    onOpenEngineSettings: vi.fn(),
+    isCollapsed: false,
+    onToggleCollapse: vi.fn(),
+    mobileOpen: false,
+    onCloseMobile: vi.fn(),
+  };
+
+  const renderSidebar = (props = {}) => {
+    return ReactDOMServer.renderToString(
+      <ThemeProvider>
+        <LanguageProvider>
+          <Sidebar {...defaultProps} {...props} />
+        </LanguageProvider>
+      </ThemeProvider>
+    );
+  };
+
+  describe('Expanded Mode Rendering', () => {
+    it('should render brand logo, title, and Chinese subtitle when expanded', () => {
+      const html = renderSidebar({ isCollapsed: false });
+      expect(html).toContain('Xiangqi Forge');
+      expect(html).toContain('象棋分析器');
+      expect(html).toContain('w-64');
+    });
+
+    it('should render all 4 game mode buttons with their identifiers', () => {
+      const html = renderSidebar({ isCollapsed: false });
+      expect(html).toContain('data-testid="sidebar-mode-pve"');
+      expect(html).toContain('data-testid="sidebar-mode-analysis"');
+      expect(html).toContain('data-testid="sidebar-mode-pvp"');
+      expect(html).toContain('data-testid="sidebar-mode-ai_vs_ai"');
+      expect(html).toContain('Jouer vs Ordinateur');
+      expect(html).toContain('Analyse &amp; Revue');
+    });
+
+    it('should render action buttons for database, import and engine settings', () => {
+      const html = renderSidebar({ isCollapsed: false });
+      expect(html).toContain('data-testid="btn-open-database"');
+      expect(html).toContain('data-testid="btn-open-import"');
+      expect(html).toContain('data-testid="btn-open-engine-settings"');
+      expect(html).toContain('Bibliothèque');
+      expect(html).toContain('Charger PGN');
+    });
+
+    it('should provide backward-compatible data-testid="game-mode-toggle" for E2E tests', () => {
+      const html = renderSidebar({ isCollapsed: false });
+      expect(html).toContain('data-testid="game-mode-toggle"');
+    });
+  });
+
+  describe('Collapsed Mode Rendering', () => {
+    it('should apply compact width (w-[68px]) when collapsed', () => {
+      const html = renderSidebar({ isCollapsed: true });
+      expect(html).toContain('w-[68px]');
+      // Brand title should be hidden in compact mode
+      expect(html).not.toContain('font-extrabold text-sm tracking-tight text-slate-900 dark:text-white truncate');
+    });
+
+    it('should render compact mode buttons and action buttons', () => {
+      const html = renderSidebar({ isCollapsed: true });
+      expect(html).toContain('data-testid="sidebar-mode-pve"');
+      expect(html).toContain('data-testid="sidebar-mode-analysis"');
+      expect(html).toContain('data-testid="btn-open-database"');
+      expect(html).toContain('data-testid="btn-open-import"');
+      expect(html).toContain('data-testid="btn-open-engine-settings"');
+    });
+  });
+
+  describe('Mobile Overlay Behavior', () => {
+    it('should render backdrop overlay when mobileOpen is true', () => {
+      const html = renderSidebar({ mobileOpen: true });
+      expect(html).toContain('fixed inset-0 bg-slate-950/60');
+      expect(html).toContain('translate-x-0 shadow-2xl');
+    });
+
+    it('should hide mobile drawer off-screen when mobileOpen is false', () => {
+      const html = renderSidebar({ mobileOpen: false });
+      expect(html).not.toContain('fixed inset-0 bg-slate-950/60');
+      expect(html).toContain('-translate-x-full lg:translate-x-0');
+    });
+  });
+});

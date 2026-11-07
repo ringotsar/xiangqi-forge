@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
             <h2 className="text-lg font-bold text-white">Une erreur inattendue est survenue</h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              L'application a rencontré une interruption. Aucune trace technique n'est divulguée pour des raisons de sécurité.
+              L'application a rencontré une interruption.
             </p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
               <button
