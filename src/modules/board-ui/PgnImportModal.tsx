@@ -111,7 +111,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
     }
   };
 
-  const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
+  const handleFileDrop = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     setIsDragging(false);
 
@@ -630,26 +630,26 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
             </div>
 
             {/* Drag and Drop Zone */}
-            <div
+            <label
+              htmlFor="pgnFileInput"
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleFileDrop}
-              className={`border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer ${
+              className={`border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 ${
                 isDragging
                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30'
                   : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 dark:hover:bg-slate-950/80'
               }`}
-              onClick={() => document.getElementById('pgnFileInput')?.click()}
             >
               <input
                 id="pgnFileInput"
                 type="file"
                 accept=".pgn,.txt"
                 onChange={handleFileInput}
-                className="hidden"
+                className="sr-only"
               />
               <FileText className="w-8 h-8 text-slate-400 mb-1.5" />
               <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -660,7 +660,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('pgnModal.acceptedFormats', 'Formats acceptés : .pgn, .txt')}
               </div>
-            </div>
+            </label>
 
             {/* Raw Text Area */}
             <div className="flex flex-col gap-1.5">

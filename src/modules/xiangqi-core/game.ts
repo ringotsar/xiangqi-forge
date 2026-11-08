@@ -156,8 +156,12 @@ export class XiangqiGame {
     const rawClean = notation.trim();
     if (!rawClean) return null;
 
-    // Strip trailing check/checkmate signs (+, #)
-    const clean = rawClean.replace(/[+#]+$/, '');
+    // Strip trailing check/checkmate signs (+, #) without regex backtracking
+    let endIdx = rawClean.length;
+    while (endIdx > 0 && (rawClean[endIdx - 1] === '+' || rawClean[endIdx - 1] === '#')) {
+      endIdx--;
+    }
+    const clean = endIdx === rawClean.length ? rawClean : rawClean.slice(0, endIdx);
 
     // 1. Try UCI first (4 or 5 chars e.g. b1c3, b2e2, a10a9)
     if (/^[a-i](10|[0-9])[a-i](10|[0-9])$/i.test(clean)) {

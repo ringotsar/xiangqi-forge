@@ -250,6 +250,34 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     expect(service.getActiveWorkerEngine()).toBeNull();
   });
 
+  it('should cap worker pool and avoid creating workers indefinitely when switching engines back and forth', () => {
+    const service = new EngineService();
+    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
+    (service as any).useFallback = false;
+
+    // Toggle 10 times between HCE and NNUE
+    for (let i = 0; i < 5; i++) {
+      service.updateSettings({ engineMode: 'fairy-hce' });
+      expect(service.getActiveWorkerEngine()).toBe('hce');
+      service.updateSettings({ engineMode: 'fairy-nnue' });
+      expect(service.getActiveWorkerEngine()).toBe('nnue');
+    }
+
+    // Pool size must be capped to at most 2 and never grow endlessly
+    expect(service.getWorkerPoolSize()).toBeLessThanOrEqual(2);
+
+    // Switch to cloud mode: activeWorkerEngine should be null without spawning workers
+    service.updateSettings({ engineMode: 'chessdb' });
+    expect(service.getActiveWorkerEngine()).toBeNull();
+
+    service.updateSettings({ engineMode: 'custom-api' });
+    expect(service.getActiveWorkerEngine()).toBeNull();
+
+    // Terminating should clean up pool
+    service.terminate();
+    expect(service.getWorkerPoolSize()).toBe(0);
+  });
+
   it('should reset to defaults in EngineService and reapply options', () => {
     const service = new EngineService();
     const sentCommands: string[] = [];

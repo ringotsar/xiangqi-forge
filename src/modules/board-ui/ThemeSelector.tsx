@@ -307,10 +307,11 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       const pTheme = getPieceTheme(preset.pieceThemeId);
 
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={preset.id}
                           onClick={() => setPreset(preset.id)}
-                          className={`relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
+                          className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
                             isSelected
                               ? 'bg-red-50/90 dark:bg-red-950/40 border-red-500 dark:border-red-600 ring-2 ring-red-500/30 shadow-md shadow-red-900/10'
                               : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -360,7 +361,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               <Check className="w-3 h-3 stroke-[3]" />
                             </div>
                           )}
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -386,10 +387,11 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       const pTheme = getPieceTheme(preset.pieceThemeId);
 
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={preset.id}
                           onClick={() => setPreset(preset.id)}
-                          className={`relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
+                          className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
                             isSelected
                               ? 'bg-red-50/90 dark:bg-red-950/40 border-red-500 dark:border-red-600 ring-2 ring-red-500/30 shadow-md shadow-red-900/10'
                               : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -439,7 +441,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               <Check className="w-3 h-3 stroke-[3]" />
                             </div>
                           )}
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -465,10 +467,11 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       const pTheme = getPieceTheme(preset.pieceThemeId);
 
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={preset.id}
                           onClick={() => setPreset(preset.id)}
-                          className={`relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
+                          className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
                             isSelected
                               ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-500 dark:border-rose-600 ring-2 ring-rose-500/30 shadow-md shadow-rose-900/10'
                               : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -518,7 +521,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               <Check className="w-3 h-3 stroke-[3]" />
                             </div>
                           )}
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -555,10 +558,11 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                         {boardThemesList.map((board) => {
                           const isCurrent = themeState.boardThemeId === board.id;
                           return (
-                            <div
+                            <button
+                              type="button"
                               key={board.id}
                               onClick={() => setBoardTheme(board.id)}
-                              className={`p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
+                              className={`w-full text-left p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
                                 isCurrent
                                   ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-500 dark:border-amber-600 text-slate-900 dark:text-white font-medium shadow-xs'
                                   : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -592,7 +596,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               ) : (
                                 <CircleDot className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
                               )}
-                            </div>
+                            </button>
                           );
                         })}
                       </div>
@@ -614,10 +618,11 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                         {pieceThemesList.map((piece) => {
                           const isCurrent = themeState.pieceThemeId === piece.id;
                           return (
-                            <div
+                            <button
+                              type="button"
                               key={piece.id}
                               onClick={() => setPieceTheme(piece.id)}
-                              className={`p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
+                              className={`w-full text-left p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
                                 isCurrent
                                   ? 'bg-red-50/80 dark:bg-red-950/40 border-red-500 dark:border-red-600 text-slate-900 dark:text-white font-medium shadow-xs'
                                   : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -652,7 +657,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               ) : (
                                 <CircleDot className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
                               )}
-                            </div>
+                            </button>
                           );
                         })}
                       </div>
@@ -714,12 +719,12 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     }`}
                   />
                 </button>
-                <span
+                <label
+                  htmlFor="theme-coordinates-toggle"
                   className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 select-none cursor-pointer"
-                  onClick={toggleCoordinates}
                 >
                   {t('themeModal.showCoordinates', 'Numéros ligne/colonne')}
-                </span>
+                </label>
               </div>
 
               <button

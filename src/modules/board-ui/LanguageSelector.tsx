@@ -105,13 +105,13 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     <div
       ref={containerRef}
       className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className}`.trim()}
-      onKeyDown={handleKeyDown}
     >
       {/* Trigger Button */}
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
+        onKeyDown={handleKeyDown}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={t('header.selectLanguage', 'Sélectionner la langue')}
@@ -151,6 +151,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             aria-label={t('header.language', 'Langue')}
             className="py-1 focus:outline-none"
             tabIndex={-1}
+            onKeyDown={handleKeyDown}
           >
             {availableLanguages.map((lang, idx) => {
               const isSelected = lang.code === language;

@@ -67,6 +67,22 @@ self.onmessage = function (event) {
 
   var command = data.command;
   if (command) {
+    if (command === 'quit') {
+      if (initialized && sf) {
+        try {
+          sf.postMessage('quit');
+        } catch {
+          // ignore
+        }
+      }
+      try {
+        self.close();
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
     if (initialized && sf) {
       sf.postMessage(command);
     } else {

@@ -94,7 +94,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
 }) => {
   const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const activeRowRef = useRef<HTMLDivElement | null>(null);
+  const activeRowRef = useRef<HTMLElement | null>(null);
 
   // Auto-scroll strictly inside the container to keep active move visible,
   // without calling scrollIntoView which causes the browser window/IHM to scroll.
@@ -144,11 +144,12 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
         className="flex-1 overflow-y-auto max-h-[380px] p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm"
       >
         {/* Starting Position Row */}
-        <div
-          ref={currentPly === 0 ? activeRowRef : null}
+        <button
+          type="button"
+          ref={currentPly === 0 ? (node) => { activeRowRef.current = node; } : null}
           data-testid="move-history-start-pos"
           onClick={() => onSelectPly(0)}
-          className={`px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors ${
+          className={`w-full px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors text-left ${
             currentPly === 0
               ? 'bg-blue-100 dark:bg-blue-600/30 text-blue-800 dark:text-blue-300 font-semibold border-l-2 border-blue-600 dark:border-blue-500'
               : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/40 hover:text-slate-800 dark:hover:text-slate-200'
@@ -156,85 +157,96 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
         >
           <span>{t('moveHistory.startPos', 'Position de départ')}</span>
           <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">ply 0</span>
-        </div>
+        </button>
 
         {movePairs.map((pair) => {
-          const isRedActive = pair.red && pair.red.ply === currentPly;
-          const isBlackActive = pair.black && pair.black.ply === currentPly;
+          const { red, black, moveNumber } = pair;
+          const isRedActive = red ? red.ply === currentPly : false;
+          const isBlackActive = black ? black.ply === currentPly : false;
 
-          const redText = pair.red
+          const redText = red
             ? styleMode === 'traditional'
-              ? pair.red.move.chinese
-              : pair.red.move.wxf
+              ? red.move.chinese
+              : red.move.wxf
             : '';
 
-          const blackText = pair.black
+          const blackText = black
             ? styleMode === 'traditional'
-              ? pair.black.move.chinese
-              : pair.black.move.wxf
+              ? black.move.chinese
+              : black.move.wxf
             : '';
 
-          const redNagInfo = pair.red?.nags.length ? getNagInfo(pair.red.nags.join('')) : null;
-          const blackNagInfo = pair.black?.nags.length ? getNagInfo(pair.black.nags.join('')) : null;
+          const redNagInfo = red && red.nags.length ? getNagInfo(red.nags.join('')) : null;
+          const blackNagInfo = black && black.nags.length ? getNagInfo(black.nags.join('')) : null;
 
           return (
             <div
-              key={`move_pair_${pair.moveNumber}`}
-              data-testid={`move-pair-${pair.moveNumber}`}
-              ref={isRedActive || isBlackActive ? activeRowRef : null}
+              key={`move_pair_${moveNumber}`}
+              data-testid={`move-pair-${moveNumber}`}
+              ref={isRedActive || isBlackActive ? (node) => { activeRowRef.current = node; } : null}
               className="flex flex-col py-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/25 transition-colors"
             >
               <div className="flex items-center px-2 py-1 gap-2">
                 {/* Move Number */}
                 <span className="w-8 font-mono text-xs text-slate-400 dark:text-slate-500 text-right select-none">
-                  {pair.moveNumber}.
+                  {moveNumber}.
                 </span>
 
                 {/* Red Move */}
-                <div
-                  {...(pair.red ? { 'data-testid': `move-red-${pair.moveNumber}` } : {})}
-                  onClick={() => pair.red && onSelectPly(pair.red.ply)}
-                  className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
-                    isRedActive
-                      ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 font-semibold border border-red-300 dark:border-red-700/60 shadow-xs'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                  }`}
-                >
-                  <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
-                    {redText}
-                  </span>
-                  {pair.red?.nags.length && redNagInfo ? (
-                    <span
-                      title={redNagInfo.title}
-                      className={`text-xs ml-1 px-1.5 py-0.2 rounded border font-mono font-black ${redNagInfo.color} ${redNagInfo.bg} ${redNagInfo.border} shadow-2xs`}
-                    >
-                      {pair.red.nags.join('')}
+                {red ? (
+                  <button
+                    type="button"
+                    data-testid={`move-red-${moveNumber}`}
+                    onClick={() => onSelectPly(red.ply)}
+                    className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between text-left ${
+                      isRedActive
+                        ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 font-semibold border border-red-300 dark:border-red-700/60 shadow-xs'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
+                      {redText}
                     </span>
-                  ) : null}
-                </div>
+                    {red.nags.length && redNagInfo ? (
+                      <span
+                        title={redNagInfo.title}
+                        className={`text-xs ml-1 px-1.5 py-0.2 rounded border font-mono font-black ${redNagInfo.color} ${redNagInfo.bg} ${redNagInfo.border} shadow-2xs`}
+                      >
+                        {red.nags.join('')}
+                      </span>
+                    ) : null}
+                  </button>
+                ) : (
+                  <div className="flex-1 px-2 py-1" />
+                )}
 
                 {/* Black Move */}
-                <div
-                  {...(pair.black ? { 'data-testid': `move-black-${pair.moveNumber}` } : {})}
-                  onClick={() => pair.black && onSelectPly(pair.black.ply)}
-                  className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between ${
-                    isBlackActive
-                      ? 'bg-sky-100 dark:bg-slate-800 text-sky-900 dark:text-sky-200 font-semibold border border-sky-300 dark:border-sky-600/60 shadow-xs'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                  }`}
-                >
-                  <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
-                    {blackText}
-                  </span>
-                  {pair.black?.nags.length && blackNagInfo ? (
-                    <span
-                      title={blackNagInfo.title}
-                      className={`text-xs ml-1 px-1.5 py-0.2 rounded border font-mono font-black ${blackNagInfo.color} ${blackNagInfo.bg} ${blackNagInfo.border} shadow-2xs`}
-                    >
-                      {pair.black.nags.join('')}
+                {black ? (
+                  <button
+                    type="button"
+                    data-testid={`move-black-${moveNumber}`}
+                    onClick={() => onSelectPly(black.ply)}
+                    className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between text-left ${
+                      isBlackActive
+                        ? 'bg-sky-100 dark:bg-slate-800 text-sky-900 dark:text-sky-200 font-semibold border border-sky-300 dark:border-sky-600/60 shadow-xs'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
+                      {blackText}
                     </span>
-                  ) : null}
-                </div>
+                    {black.nags.length && blackNagInfo ? (
+                      <span
+                        title={blackNagInfo.title}
+                        className={`text-xs ml-1 px-1.5 py-0.2 rounded border font-mono font-black ${blackNagInfo.color} ${blackNagInfo.bg} ${blackNagInfo.border} shadow-2xs`}
+                      >
+                        {black.nags.join('')}
+                      </span>
+                    ) : null}
+                  </button>
+                ) : (
+                  <div className="flex-1 px-2 py-1" />
+                )}
               </div>
 
               {/* Red Comment */}

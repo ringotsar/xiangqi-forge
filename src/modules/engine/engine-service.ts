@@ -16,9 +16,39 @@ type StatusListener = (status: EngineStatus, error?: string) => void;
 type SettingsListener = (settings: EngineSettings) => void;
 type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
+export type LocalEngineType = 'hce' | 'nnue';
+
+/**
+ * Resolves whether the current engine configuration targets a local WASM engine
+ * ('hce' or 'nnue') or a cloud engine (returns null for ChessDB and Custom REST API).
+ */
+export function resolveLocalEngineTarget(
+  engineMode?: string,
+  model?: string
+): LocalEngineType | null {
+  if (engineMode === 'chessdb' || engineMode === 'custom-api') {
+    return null;
+  }
+  if (engineMode === 'fairy-nnue') {
+    return 'nnue';
+  }
+  if (engineMode === 'fairy-hce') {
+    return 'hce';
+  }
+  if (model === 'stockfish-classic-hce') {
+    return 'hce';
+  }
+  if (model === 'stockfish-nnue-full') {
+    return 'nnue';
+  }
+  return 'hce';
+}
+
 export class EngineService {
-  private worker: Worker | null = null;
-  private activeWorkerEngine: 'hce' | 'nnue' | null = null;
+  // Pool of long-lived Web Workers (at most 1 instance per local engine type)
+  private workers: Map<LocalEngineType, Worker> = new Map();
+  private workerReady: Map<LocalEngineType, boolean> = new Map();
+  private activeWorkerEngine: LocalEngineType | null = null;
   private status: EngineStatus = 'uninitialized';
   private currentFen: string | null = null;
   private currentTurn: PieceColor = 'red';
@@ -54,8 +84,42 @@ export class EngineService {
     return this.status;
   }
 
-  public getActiveWorkerEngine(): 'hce' | 'nnue' | null {
+  public getActiveWorkerEngine(): LocalEngineType | null {
     return this.activeWorkerEngine;
+  }
+
+  /**
+   * Reference to the currently active Worker instance (or mocked worker in unit tests).
+   */
+  public get worker(): Worker | null {
+    if (this.activeWorkerEngine) {
+      return this.workers.get(this.activeWorkerEngine) ?? null;
+    }
+    return this.workers.get('hce') ?? this.workers.get('nnue') ?? null;
+  }
+
+  public set worker(w: Worker | null) {
+    if (w) {
+      const target = this.activeWorkerEngine ?? 'hce';
+      this.workers.set(target, w);
+      this.workerReady.set(target, true);
+    } else {
+      if (this.activeWorkerEngine) {
+        this.workers.delete(this.activeWorkerEngine);
+        this.workerReady.delete(this.activeWorkerEngine);
+      } else {
+        this.workers.clear();
+        this.workerReady.clear();
+      }
+    }
+  }
+
+  /**
+   * Total number of cached Worker instances currently in the pool.
+   * Capped to at most 2 ('hce' and 'nnue').
+   */
+  public getWorkerPoolSize(): number {
+    return this.workers.size;
   }
 
   public getSettings(): EngineSettings {
@@ -154,7 +218,6 @@ export class EngineService {
    * Update engine settings, save to LocalStorage, and re-apply options
    */
   public updateSettings(partial: Partial<EngineSettings>): EngineSettings {
-    const prevEngineMode = this.settings.engineMode;
     const nextEngineMode =
       partial.engineMode ??
       (partial.model
@@ -170,13 +233,16 @@ export class EngineService {
     });
     saveEngineSettings(this.settings);
 
-    // If local engine target changes between lightweight HCE and advanced NNUE, restart the worker
-    const prevTarget: 'hce' | 'nnue' = prevEngineMode === 'fairy-nnue' ? 'nnue' : 'hce';
-    const nextTarget: 'hce' | 'nnue' = this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
+    const nextTarget = resolveLocalEngineTarget(this.settings.engineMode, this.settings.model);
 
-    if (this.worker && prevTarget !== nextTarget) {
+    if (nextTarget === null) {
+      // Switching to Cloud provider (ChessDB or Custom API): pause any local engine calculation
       this.stop(false);
-      this.spawnWorker(nextTarget);
+      this.activeWorkerEngine = null;
+      this.setStatus('ready');
+    } else if (this.activeWorkerEngine !== nextTarget || !this.workers.has(nextTarget)) {
+      this.stop(false);
+      this.switchOrSpawnWorker(nextTarget);
     } else {
       this.applyUciOptions();
     }
@@ -195,13 +261,19 @@ export class EngineService {
    * Reset all settings to default values
    */
   public resetToDefaults(): EngineSettings {
-    const prevTarget: 'hce' | 'nnue' = this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
     this.settings = resetEngineSettings();
-    const nextTarget: 'hce' | 'nnue' = this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
+    saveEngineSettings(this.settings);
+    const nextEngineMode = this.settings.engineMode;
 
-    if (this.worker && prevTarget !== nextTarget) {
+    const nextTarget = resolveLocalEngineTarget(nextEngineMode, this.settings.model);
+
+    if (nextTarget === null) {
       this.stop(false);
-      this.spawnWorker(nextTarget);
+      this.activeWorkerEngine = null;
+      this.setStatus('ready');
+    } else if (this.activeWorkerEngine !== nextTarget || !this.workers.has(nextTarget)) {
+      this.stop(false);
+      this.switchOrSpawnWorker(nextTarget);
     } else {
       this.applyUciOptions();
     }
@@ -216,15 +288,18 @@ export class EngineService {
   }
 
   /**
-   * Spawn engine worker for target engine ('hce' for 1.6MB lightweight or 'nnue' for 12.8MB advanced)
+   * Select a worker from the pool or spawn it once if not already instantiated.
+   * Ensures at most 1 worker instance exists per engine type ('hce' and 'nnue').
    */
-  private spawnWorker(engineType: 'hce' | 'nnue') {
+  private switchOrSpawnWorker(engineType: LocalEngineType) {
     this.activeWorkerEngine = engineType;
 
-    // Check if running in browser with Worker support
+    // Check if running in browser or unit test environment
     if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-      if (this.worker) {
-        // Running in unit test with mocked worker
+      const anyMock = this.workers.get('hce') ?? this.workers.get('nnue');
+      if (anyMock) {
+        this.workers.set(engineType, anyMock);
+        this.workerReady.set(engineType, true);
         this.applyUciOptions();
       } else {
         this.useFallback = true;
@@ -233,57 +308,76 @@ export class EngineService {
       return;
     }
 
-    if (this.worker) {
-      try {
-        this.worker.terminate();
-      } catch {
-        // ignore
-      }
-      this.worker = null;
+    // Reuse existing pooled worker if already spawned and ready
+    const existingWorker = this.workers.get(engineType);
+    if (existingWorker && this.workerReady.get(engineType)) {
+      this.setStatus('ready');
+      this.applyUciOptions();
+      return;
+    }
+
+    // If worker exists but still loading WASM, maintain loading state
+    if (existingWorker && !this.workerReady.get(engineType)) {
+      this.setStatus('loading');
+      return;
     }
 
     this.setStatus('loading');
 
     try {
-      this.worker = new Worker(`/engine/engine-worker.js?engine=${engineType}`);
+      const worker = new Worker(`/engine/engine-worker.js?engine=${engineType}`);
+      this.workers.set(engineType, worker);
+      this.workerReady.set(engineType, false);
 
-      this.worker.onmessage = (event) => {
+      worker.onmessage = (event) => {
         const data = event.data;
         if (!data) return;
 
         if (data.type === 'ready') {
-          // Send UCI initialization sequence
-          this.sendCommand('uci');
-          this.sendCommand('setoption name UCI_Variant value xiangqi');
-          this.applyUciOptions();
-          this.sendCommand('isready');
-          this.setStatus('ready');
+          this.workerReady.set(engineType, true);
+          if (this.activeWorkerEngine === engineType) {
+            // Send UCI initialization sequence
+            this.sendCommand('uci');
+            this.sendCommand('setoption name UCI_Variant value xiangqi');
+            this.applyUciOptions();
+            this.sendCommand('isready');
+            this.setStatus('ready');
+            if (this.currentFen) {
+              this.evaluate(this.currentFen);
+            }
+          }
         } else if (data.type === 'error') {
-          console.warn('[Xiangqi Forge Engine] Worker error, switching to heuristic fallback:', data.error);
+          console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) error, switching to heuristic fallback:`, data.error);
           this.useFallback = true;
           this.setStatus('ready');
         } else if (data.type === 'uci') {
-          this.handleUciOutput(data.line);
+          if (this.activeWorkerEngine === engineType) {
+            this.handleUciOutput(data.line);
+          }
         }
       };
 
-      this.worker.onerror = (err) => {
+      worker.onerror = (err) => {
         err.preventDefault?.();
-        console.warn('[Xiangqi Forge Engine] Worker failed to load, switching to fallback:', err);
+        console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) failed to load, switching to fallback:`, err);
         this.useFallback = true;
         this.setStatus('ready');
       };
 
       // Fallback timeout if worker takes more than 10s
       setTimeout(() => {
-        if (this.status === 'loading') {
-          console.warn('[Xiangqi Forge Engine] Worker load timeout, switching to fallback');
+        if (
+          this.status === 'loading' &&
+          this.activeWorkerEngine === engineType &&
+          !this.workerReady.get(engineType)
+        ) {
+          console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) load timeout, switching to fallback`);
           this.useFallback = true;
           this.setStatus('ready');
         }
       }, 10000);
     } catch (err) {
-      console.warn('[Xiangqi Forge Engine] Exception creating worker, fallback mode:', err);
+      console.warn(`[Xiangqi Forge Engine] Exception creating worker (${engineType}), fallback mode:`, err);
       this.useFallback = true;
       this.setStatus('ready');
     }
@@ -296,16 +390,23 @@ export class EngineService {
     if (this.status === 'ready' || this.status === 'loading') return;
     this.setStatus('loading');
 
-    // Check if running in browser with Worker support
+    const targetEngine = resolveLocalEngineTarget(
+      this.settings.engineMode,
+      this.settings.model
+    );
+
+    if (!targetEngine) {
+      this.setStatus('ready');
+      return;
+    }
+
     if (typeof window === 'undefined' || typeof Worker === 'undefined') {
       this.useFallback = true;
       this.setStatus('ready');
       return;
     }
 
-    const targetEngine: 'hce' | 'nnue' =
-      this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
-    this.spawnWorker(targetEngine);
+    this.switchOrSpawnWorker(targetEngine);
   }
 
   public sendCommand(cmd: string) {
@@ -696,15 +797,36 @@ export class EngineService {
     }
   }
 
-  public terminate() {
-    this.stop(true);
-    if (this.worker) {
+  /**
+   * Terminate a specific pooled worker with graceful UCI quit and cleanup
+   */
+  private terminateWorker(target: LocalEngineType) {
+    const worker = this.workers.get(target);
+    if (worker) {
       try {
-        this.worker.terminate();
+        worker.postMessage({ command: 'quit' });
       } catch {
         // ignore
       }
-      this.worker = null;
+      try {
+        worker.onmessage = null;
+        worker.onerror = null;
+        worker.terminate();
+      } catch {
+        // ignore
+      }
+      this.workers.delete(target);
+      this.workerReady.delete(target);
+    }
+  }
+
+  /**
+   * Cleanly tear down all pooled workers, listeners, and search states
+   */
+  public terminate() {
+    this.stop(true);
+    for (const target of Array.from(this.workers.keys())) {
+      this.terminateWorker(target);
     }
     this.activeWorkerEngine = null;
     this.setStatus('uninitialized');

@@ -134,22 +134,31 @@ export function tokenizePgn(pgnText: string): Token[] {
       continue;
     }
 
-    // Check trailing punctuation like !, ?, !?, ?!
-    const nagMatch = word.match(/([!?]+)$/);
-    if (nagMatch && nagMatch[1] && word.length > nagMatch[1].length) {
-      const moveStr = word.slice(0, -nagMatch[1].length);
-      tokens.push({ type: 'move', value: moveStr });
-      tokens.push({ type: 'nag', value: nagMatch[1] });
-      continue;
+    // Check trailing punctuation like !, ?, !?, ?! (zero-regex backwards scan to avoid ReDoS/backtracking)
+    if (word.endsWith('!') || word.endsWith('?')) {
+      let nagStart = word.length - 1;
+      while (nagStart >= 0 && (word[nagStart] === '!' || word[nagStart] === '?')) {
+        nagStart--;
+      }
+      nagStart++;
+      if (nagStart > 0) {
+        const moveStr = word.slice(0, nagStart);
+        const nagStr = word.slice(nagStart);
+        tokens.push({ type: 'move', value: moveStr });
+        tokens.push({ type: 'nag', value: nagStr });
+        continue;
+      }
     }
 
-    // Check trailing numeric NAG like $1, $2, etc.
-    const numNagMatch = word.match(/(\$[0-9]+)$/);
-    if (numNagMatch && numNagMatch[1] && word.length > numNagMatch[1].length) {
-      const moveStr = word.slice(0, -numNagMatch[1].length);
-      tokens.push({ type: 'move', value: moveStr });
-      tokens.push({ type: 'nag', value: numNagMatch[1] });
-      continue;
+    // Check trailing numeric NAG like $1, $2, etc. (anchored check without greedy backtrack)
+    const dollarIdx = word.lastIndexOf('$');
+    if (dollarIdx > 0) {
+      const nagCandidate = word.slice(dollarIdx);
+      if (/^\$[0-9]+$/.test(nagCandidate)) {
+        tokens.push({ type: 'move', value: word.slice(0, dollarIdx) });
+        tokens.push({ type: 'nag', value: nagCandidate });
+        continue;
+      }
     }
 
     // It is a move token

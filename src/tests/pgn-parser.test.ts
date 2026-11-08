@@ -106,4 +106,13 @@ describe('PGN Parser Xiangqi', () => {
     expect(result.mainLine[6]?.nags).toContain('?');  // $2 -> ?
     expect(result.mainLine[7]?.nags).toContain('??'); // $4 -> ??
   });
+
+  it('should correctly tokenize edge-case trailing punctuation without regex backtracking', () => {
+    const tokens = tokenizePgn('1. C2.5! 2. H8+7!? 3. R9+1?! 4. P3+1!! 5. A4+5?? 6. E7+5');
+    const moves = tokens.filter((t) => t.type === 'move');
+    const nags = tokens.filter((t) => t.type === 'nag');
+
+    expect(moves.map((m) => m.value)).toEqual(['C2.5', 'H8+7', 'R9+1', 'P3+1', 'A4+5', 'E7+5']);
+    expect(nags.map((n) => n.value)).toEqual(['!', '!?', '?!', '!!', '??']);
+  });
 });

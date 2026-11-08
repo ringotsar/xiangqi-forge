@@ -113,4 +113,19 @@ describe('Xiangqi Legality & Rules Engine', () => {
     // Moving inside palace to (4, 0) -> legal
     expect(game.makeMove({ col: 5, row: 0 }, { col: 4, row: 0 })).not.toBeNull();
   });
+
+  it('should parse moves by notation with trailing check and checkmate signs (+, #)', () => {
+    const game = new XiangqiGame();
+    // Cannon 2 centralize: C2.5 or C2.5+ or b2e2 or b0e0
+    const moveWithCheck = game.makeMoveByNotation('C2.5+');
+    expect(moveWithCheck).not.toBeNull();
+
+    // Black knight move with checkmate sign e.g. H8+7#
+    const blackMove = game.makeMoveByNotation('H8+7#');
+    expect(blackMove).not.toBeNull();
+
+    // UCI with check sign
+    const uciMove = game.makeMoveByNotation('h0g2+');
+    expect(uciMove).not.toBeNull();
+  });
 });
