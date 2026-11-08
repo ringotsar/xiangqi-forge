@@ -582,10 +582,10 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
           <div className="p-6 flex flex-col gap-4 overflow-y-auto max-h-[500px]">
             {/* Sample games preset selector */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                 {t('pgnModal.sampleGames', "Parties types d'ouverture et problèmes tactiques :")}
-              </label>
+              </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {SAMPLE_GAMES.slice(0, 3).map((sample, idx) => {
                   const meta =
@@ -664,10 +664,14 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
 
             {/* Raw Text Area */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="pgn-textarea"
+                className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
                 {t('pgnModal.orPaste', 'Ou collez directement la notation PGN / WXF / UCI :')}
               </label>
               <textarea
+                id="pgn-textarea"
                 data-testid="pgn-textarea"
                 value={pgnText}
                 onChange={(e) => setPgnText(e.target.value)}

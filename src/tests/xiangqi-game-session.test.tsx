@@ -79,4 +79,35 @@ describe('useXiangqiGameSession Hook', () => {
     expect(res.success).toBe(false);
     expect(res.errors.length).toBeGreaterThan(0);
   });
+
+  it('should accurately resolve cached intermediate positions for various plies', () => {
+    const sessionInitial = renderSessionHook({ initialPly: 0 });
+    expect(sessionInitial.currentPly).toBe(0);
+    expect(sessionInitial.lastMove).toBeNull();
+    expect(sessionInitial.currentGame.getTurn()).toBe('red');
+
+    // Test intermediate ply 1
+    const sessionPly1 = renderSessionHook({ initialPly: 1 });
+    expect(sessionPly1.currentPly).toBe(1);
+    expect(sessionPly1.currentGame.getTurn()).toBe('black');
+    const expectedMove1 = sessionPly1.parsedPgn.mainLine[0]?.move;
+    expect(expectedMove1).toBeDefined();
+    expect(sessionPly1.lastMove?.from).toEqual(expectedMove1?.from);
+    expect(sessionPly1.lastMove?.to).toEqual(expectedMove1?.to);
+    expect(sessionPly1.currentGame.getFen()).toBe(expectedMove1?.fenAfter);
+
+    // Test intermediate ply 4
+    const sessionPly4 = renderSessionHook({ initialPly: 4 });
+    expect(sessionPly4.currentPly).toBe(4);
+    const expectedMove4 = sessionPly4.parsedPgn.mainLine[3]?.move;
+    expect(expectedMove4).toBeDefined();
+    expect(sessionPly4.currentGame.getFen()).toBe(expectedMove4?.fenAfter);
+    expect(sessionPly4.currentGame.getTurn()).toBe('red');
+
+    // Test clamping beyond total plies
+    const total = sessionInitial.totalPlies;
+    const sessionClamped = renderSessionHook({ initialPly: total + 10 });
+    const lastNode = sessionClamped.parsedPgn.mainLine[total - 1]?.move;
+    expect(sessionClamped.currentGame.getFen()).toBe(lastNode?.fenAfter);
+  });
 });

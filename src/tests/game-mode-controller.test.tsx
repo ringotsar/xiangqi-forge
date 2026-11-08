@@ -240,7 +240,7 @@ describe('useGameModeController Hook', () => {
     });
 
     it('should switch immediately without confirmation when live game has already ended', () => {
-      const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+      const { controller } = renderGameModeControllerHarness({
         initialGameMode: 'pve',
       });
 

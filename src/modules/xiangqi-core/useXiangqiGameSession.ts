@@ -8,6 +8,7 @@ import { SAMPLE_GAMES } from '../board-ui/sample-games';
 export interface UseXiangqiGameSessionOptions {
   readonly initialPgnString?: string | undefined;
   readonly defaultPlaybackSpeed?: number | undefined;
+  readonly initialPly?: number | undefined;
 }
 
 export interface XiangqiGameSession {
@@ -42,30 +43,98 @@ export interface XiangqiGameSession {
   ) => { success: boolean; errors: string[] };
 }
 
+interface CachedGameSnapshots {
+  initialFen: string;
+  games: XiangqiGame[];
+  moveSignatures: string[];
+}
+
+function getMoveSignature(from: Position, to: Position): string {
+  return `${from.row},${from.col}->${to.row},${to.col}`;
+}
+
 /**
  * Custom hook encapsulating Xiangqi PGN data, playback, navigation, and core game state.
  */
 export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): XiangqiGameSession {
   const defaultPgnString = options?.initialPgnString ?? SAMPLE_GAMES[0]?.pgn ?? '';
   const initialPlaybackSpeed = options?.defaultPlaybackSpeed ?? 1200;
+  const initialPly = options?.initialPly ?? 0;
 
   const [parsedPgn, setParsedPgn] = useState<ParsedPgn>(() => parsePgn(defaultPgnString));
-  const [currentPly, setCurrentPly] = useState<number>(0);
+  const [currentPly, setCurrentPly] = useState<number>(initialPly);
   const [selectedSquare, setSelectedSquare] = useState<Position | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(initialPlaybackSpeed);
 
-  // Compute the current XiangqiGame instance by replaying moves up to currentPly
-  const currentGame = useMemo<XiangqiGame>(() => {
-    const game = new XiangqiGame(parsedPgn.initialFen);
-    for (let i = 0; i < currentPly && i < parsedPgn.mainLine.length; i++) {
-      const node = parsedPgn.mainLine[i];
-      if (node) {
-        game.makeMove(node.move.from, node.move.to);
+  // Snapshot cache ref to enable incremental updates when moves are appended or undone
+  const cacheRef = useRef<CachedGameSnapshots>({
+    initialFen: '',
+    games: [],
+    moveSignatures: [],
+  });
+
+  // Precompute and memoize XiangqiGame snapshots for every ply (0..N) in O(1) lookup during navigation
+  const gamesByPly = useMemo<XiangqiGame[]>(() => {
+    const cached = cacheRef.current;
+    const initialFen = parsedPgn.initialFen;
+    const mainLine = parsedPgn.mainLine;
+
+    const isSameInitialFen = cached.initialFen === initialFen;
+    const incomingSignatures: string[] = mainLine.map((node) =>
+      getMoveSignature(node.move.from, node.move.to)
+    );
+
+    let validPrefix = 0;
+    if (isSameInitialFen) {
+      const maxCheck = Math.min(cached.moveSignatures.length, incomingSignatures.length);
+      while (
+        validPrefix < maxCheck &&
+        cached.moveSignatures[validPrefix] === incomingSignatures[validPrefix]
+      ) {
+        validPrefix++;
       }
     }
-    return game;
-  }, [parsedPgn, currentPly]);
+
+    // Reuse valid snapshots prefix up to validPrefix
+    const games: XiangqiGame[] =
+      isSameInitialFen && cached.games.length > validPrefix
+        ? cached.games.slice(0, validPrefix + 1)
+        : [new XiangqiGame(initialFen)];
+
+    // Incrementally play any remaining moves beyond validPrefix
+    for (let i = validPrefix; i < mainLine.length; i++) {
+      const node = mainLine[i];
+      const previousGame = games[i];
+      if (!node || !previousGame) break;
+
+      const nextGame = previousGame.clone();
+      nextGame.makeMove(node.move.from, node.move.to);
+      games.push(nextGame);
+    }
+
+    cacheRef.current = {
+      initialFen,
+      games,
+      moveSignatures: incomingSignatures,
+    };
+
+    return games;
+  }, [parsedPgn.initialFen, parsedPgn.mainLine]);
+
+  // Compute the current XiangqiGame instance in O(1) from the snapshot cache
+  const currentGame = useMemo<XiangqiGame>(() => {
+    const safePly = Math.max(0, Math.min(gamesByPly.length - 1, currentPly));
+    const cachedGame = gamesByPly[safePly];
+    if (cachedGame) {
+      return cachedGame;
+    }
+    const fallback = gamesByPly[0];
+    if (fallback) {
+      return fallback;
+    }
+    return new XiangqiGame(parsedPgn.initialFen);
+  }, [gamesByPly, currentPly, parsedPgn.initialFen]);
 
   const totalPlies = parsedPgn.mainLine.length;
   const currentTurn = currentGame.getTurn();

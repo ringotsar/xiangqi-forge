@@ -18,7 +18,7 @@ echo "EvalFileDefaultName is now:"
 grep EvalFileDefaultName evaluate.h
 
 # 4. Ensure embedded_nnue.cpp is present and up to date
-if [ ! -f "emscripten/embedded_nnue.cpp" ] || [ $(stat -c%s "emscripten/embedded_nnue.cpp") -lt 1000000 ]; then
+if [[ ! -f "emscripten/embedded_nnue.cpp" || $(stat -c%s "emscripten/embedded_nnue.cpp") -lt 1000000 ]]; then
     echo "Generating emscripten/embedded_nnue.cpp from /opt/nnue/xiangqi-c07e94a5c7cb.nnue..."
     node emscripten/misc/embedded_nnue.js < /opt/nnue/xiangqi-c07e94a5c7cb.nnue > emscripten/embedded_nnue.cpp
 fi

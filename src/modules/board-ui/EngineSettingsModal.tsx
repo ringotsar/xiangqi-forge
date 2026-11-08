@@ -320,10 +320,14 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             {/* Détails contextuels selon le mode sélectionné */}
             {draft.engineMode === 'custom-api' && (
               <div className="pt-2 bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-lg p-3">
-                <label className="text-[11px] text-slate-700 dark:text-slate-300 block mb-1 font-medium">
+                <label
+                  htmlFor="custom-api-endpoint"
+                  className="text-[11px] text-slate-700 dark:text-slate-300 block mb-1 font-medium"
+                >
                   {m.modes.endpointLabel}
                 </label>
                 <input
+                  id="custom-api-endpoint"
                   type="text"
                   value={draft.remoteEndpointUrl ?? ''}
                   onChange={(e) => setDraft({ ...draft, remoteEndpointUrl: e.target.value })}

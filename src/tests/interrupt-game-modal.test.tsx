@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { InterruptGameModal } from '../modules/game-mode/InterruptGameModal';
 import { LanguageProvider } from '../modules/i18n';

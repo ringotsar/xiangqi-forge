@@ -31,7 +31,7 @@ function getScissorCutPoints(r: number, seedStr: string): string {
   let hash = 0;
   for (let i = 0; i < seedStr.length; i++) {
     hash = (hash << 5) - hash + seedStr.charCodeAt(i);
-    hash |= 0;
+    hash = Math.trunc(hash);
   }
   const points: string[] = [];
   const count = 20;

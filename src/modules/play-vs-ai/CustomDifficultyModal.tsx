@@ -153,8 +153,14 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
 
           {/* Engine Model */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold">Réseau neuronal / Moteur</label>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <span id="engine-model-label" className="text-xs font-semibold block">
+              Réseau neuronal / Moteur
+            </span>
+            <div
+              role="group"
+              aria-labelledby="engine-model-label"
+              className="grid grid-cols-2 gap-2 text-xs"
+            >
               {(['stockfish-nnue-full', 'stockfish-nnue-light', 'stockfish-classic-hce'] as EngineModelId[]).map(
                 (modelId) => {
                   const info = ENGINE_MODELS_INFO[modelId];
