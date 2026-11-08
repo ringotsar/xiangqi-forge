@@ -232,7 +232,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
         <select
           value={localSpeed}
           onChange={(e) => {
-            const val = parseInt(e.target.value, 10);
+            const val = Number.parseInt(e.target.value, 10);
             setLocalSpeed(val);
             if (onSpeedChange) onSpeedChange(val);
           }}

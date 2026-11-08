@@ -28,8 +28,8 @@ export function uciSquareToPos(square: string, explicitOneBased?: boolean): Posi
   if (col < 0 || col >= BOARD_COLS) return null;
 
   const rowStr = square.slice(1);
-  const rowNum = parseInt(rowStr, 10);
-  if (isNaN(rowNum)) return null;
+  const rowNum = Number.parseInt(rowStr, 10);
+  if (Number.isNaN(rowNum)) return null;
 
   let row: number;
   if (explicitOneBased === true) {

@@ -91,7 +91,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               max="20"
               step="1"
               value={form.skillLevel}
-              onChange={(e) => setForm({ ...form, skillLevel: parseInt(e.target.value, 10) })}
+              onChange={(e) => setForm({ ...form, skillLevel: Number.parseInt(e.target.value, 10) })}
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
@@ -116,7 +116,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               max="24"
               step="1"
               value={form.depth}
-              onChange={(e) => setForm({ ...form, depth: parseInt(e.target.value, 10) })}
+              onChange={(e) => setForm({ ...form, depth: Number.parseInt(e.target.value, 10) })}
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
@@ -141,7 +141,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               max="10"
               step="0.5"
               value={form.movetimeSeconds}
-              onChange={(e) => setForm({ ...form, movetimeSeconds: parseFloat(e.target.value) })}
+              onChange={(e) => setForm({ ...form, movetimeSeconds: Number.parseFloat(e.target.value) })}
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">

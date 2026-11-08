@@ -62,47 +62,47 @@ export function parseUciInfoLine(
   // MultiPV index
   const multipvMatch = line.match(/\bmultipv\s+(\d+)/);
   if (multipvMatch && multipvMatch[1]) {
-    result.multipv = parseInt(multipvMatch[1], 10);
+    result.multipv = Number.parseInt(multipvMatch[1], 10);
   }
 
   // Depth
   const depthMatch = line.match(/\bdepth\s+(\d+)/);
   if (depthMatch && depthMatch[1]) {
-    result.depth = parseInt(depthMatch[1], 10);
+    result.depth = Number.parseInt(depthMatch[1], 10);
   }
 
   // Seldepth
   const seldepthMatch = line.match(/\bseldepth\s+(\d+)/);
   if (seldepthMatch && seldepthMatch[1]) {
-    result.seldepth = parseInt(seldepthMatch[1], 10);
+    result.seldepth = Number.parseInt(seldepthMatch[1], 10);
   }
 
   // Nodes
   const nodesMatch = line.match(/\bnodes\s+(\d+)/);
   if (nodesMatch && nodesMatch[1]) {
-    result.nodes = parseInt(nodesMatch[1], 10);
+    result.nodes = Number.parseInt(nodesMatch[1], 10);
   }
 
   // NPS
   const npsMatch = line.match(/\bnps\s+(\d+)/);
   if (npsMatch && npsMatch[1]) {
-    result.nps = parseInt(npsMatch[1], 10);
+    result.nps = Number.parseInt(npsMatch[1], 10);
   }
 
   // Time ms
   const timeMatch = line.match(/\btime\s+(\d+)/);
   if (timeMatch && timeMatch[1]) {
-    result.timeMs = parseInt(timeMatch[1], 10);
+    result.timeMs = Number.parseInt(timeMatch[1], 10);
   }
 
   // Score
   const scoreCpMatch = line.match(/\bscore\s+cp\s+(-?\d+)/);
   const scoreMateMatch = line.match(/\bscore\s+mate\s+(-?\d+)/);
   if (scoreCpMatch && scoreCpMatch[1]) {
-    const cp = parseInt(scoreCpMatch[1], 10);
+    const cp = Number.parseInt(scoreCpMatch[1], 10);
     result.score = formatEngineScore('cp', cp, currentTurn);
   } else if (scoreMateMatch && scoreMateMatch[1]) {
-    const mate = parseInt(scoreMateMatch[1], 10);
+    const mate = Number.parseInt(scoreMateMatch[1], 10);
     result.score = formatEngineScore('mate', mate, currentTurn);
   }
 
@@ -200,11 +200,11 @@ export function parseChessDbResponse(text: string): ParsedChessDbResult {
       if (key === 'move') {
         uci = val;
       } else if (key === 'score') {
-        scoreCp = parseInt(val, 10) || 0;
+        scoreCp = Number.parseInt(val, 10) || 0;
       } else if (key === 'rank') {
-        rank = parseInt(val, 10) || 0;
+        rank = Number.parseInt(val, 10) || 0;
       } else if (key === 'depth') {
-        depth = parseInt(val, 10) || 25;
+        depth = Number.parseInt(val, 10) || 25;
       }
     }
 

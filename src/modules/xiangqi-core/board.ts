@@ -98,8 +98,8 @@ export function parseFen(fenStr: string = INITIAL_XIANGQI_FEN): {
   const parts = trimmed.split(/\s+/);
   const boardStr = parts[0] ?? '';
   const turnStr = (parts[1] ?? 'w').toLowerCase();
-  const halfMoveClock = parseInt(parts[4] ?? '0', 10) || 0;
-  const fullMoveNumber = parseInt(parts[5] ?? '1', 10) || 1;
+  const halfMoveClock = Number.parseInt(parts[4] ?? '0', 10) || 0;
+  const fullMoveNumber = Number.parseInt(parts[5] ?? '1', 10) || 1;
 
   const board = createEmptyBoard();
   const rowStrings = boardStr.split('/');
@@ -117,7 +117,7 @@ export function parseFen(fenStr: string = INITIAL_XIANGQI_FEN): {
     for (let i = 0; i < rowStr.length; i++) {
       const char = rowStr[i] ?? '';
       if (/[1-9]/.test(char)) {
-        c += parseInt(char, 10);
+        c += Number.parseInt(char, 10);
       } else {
         if (c >= BOARD_COLS) {
           throw new Error(`Invalid FEN: row ${r} exceeds ${BOARD_COLS} columns`);

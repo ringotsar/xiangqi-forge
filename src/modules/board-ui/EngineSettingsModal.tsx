@@ -366,7 +366,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 max={5}
                 step={1}
                 value={draft.multiPv}
-                onChange={(e) => setDraft({ ...draft, multiPv: parseInt(e.target.value, 10) })}
+                onChange={(e) => setDraft({ ...draft, multiPv: Number.parseInt(e.target.value, 10) })}
                 className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-red-600 dark:accent-red-500"
               />
             </div>
@@ -426,7 +426,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 max={36}
                 step={2}
                 value={draft.depth}
-                onChange={(e) => setDraft({ ...draft, depth: parseInt(e.target.value, 10) })}
+                onChange={(e) => setDraft({ ...draft, depth: Number.parseInt(e.target.value, 10) })}
                 className={`flex-1 h-2 rounded-lg appearance-none ${
                   isDepthDisabled
                     ? 'bg-slate-200/60 dark:bg-slate-800/60 cursor-not-allowed'
@@ -507,7 +507,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 step={1}
                 value={draft.searchTimeSeconds}
                 onChange={(e) =>
-                  setDraft({ ...draft, searchTimeSeconds: parseInt(e.target.value, 10) })
+                  setDraft({ ...draft, searchTimeSeconds: Number.parseInt(e.target.value, 10) })
                 }
                 className={`flex-1 h-2 rounded-lg appearance-none ${
                   isSearchTimeDisabled
@@ -595,7 +595,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 onChange={(e) =>
                   setDraft({
                     ...draft,
-                    threads: Math.min(parseInt(e.target.value, 10), maxThreads),
+                    threads: Math.min(Number.parseInt(e.target.value, 10), maxThreads),
                   })
                 }
                 className={`flex-1 h-2 rounded-lg appearance-none ${
