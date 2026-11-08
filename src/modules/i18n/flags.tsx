@@ -205,6 +205,26 @@ export const FlagSpain: React.FC<FlagProps> = ({
   </svg>
 );
 
+export const FlagRussia: React.FC<FlagProps> = ({
+  className = 'w-5 h-3.5',
+  title = 'Российский флаг',
+}) => (
+  <svg
+    viewBox="0 0 30 20"
+    className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
+    role="img"
+    aria-label={title}
+  >
+    <title>{title}</title>
+    {/* White stripe */}
+    <rect width="30" height="6.67" fill="#FFFFFF" />
+    {/* Blue stripe */}
+    <rect y="6.67" width="30" height="6.67" fill="#0039A6" />
+    {/* Red stripe */}
+    <rect y="13.34" width="30" height="6.66" fill="#D52B1E" />
+  </svg>
+);
+
 export const FlagIcon: React.FC<{
   language: SupportedLanguage;
   className?: string | undefined;
@@ -216,14 +236,16 @@ export const FlagIcon: React.FC<{
       return <FlagUK className={className} />;
     case 'de':
       return <FlagGermany className={className} />;
-    case 'zh-TW':
-      return <FlagTaiwan className={className} />;
-    case 'zh-CN':
-      return <FlagChina className={className} />;
-    case 'vi':
-      return <FlagVietnam className={className} />;
     case 'es':
       return <FlagSpain className={className} />;
+    case 'ru':
+      return <FlagRussia className={className} />;
+    case 'zh-CN':
+      return <FlagChina className={className} />;
+    case 'zh-TW':
+      return <FlagTaiwan className={className} />;
+    case 'vi':
+      return <FlagVietnam className={className} />;
     default: {
       const _exhaustiveCheck: never = language;
       throw new Error(`Unhandled language in FlagIcon: ${_exhaustiveCheck}`);

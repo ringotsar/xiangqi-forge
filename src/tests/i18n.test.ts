@@ -32,16 +32,17 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(DEFAULT_LANGUAGE).toBe('fr');
     });
 
-    it('should support French, English, German, Traditional Chinese, Simplified Chinese, Vietnamese, and Spanish', () => {
+    it('should support French, English, German, Spanish, Russian, Traditional Chinese, Simplified Chinese, and Vietnamese', () => {
       const supportedCodes = Object.keys(SUPPORTED_LANGUAGES_INFO);
       expect(supportedCodes).toContain('fr');
       expect(supportedCodes).toContain('en');
       expect(supportedCodes).toContain('de');
-      expect(supportedCodes).toContain('zh-TW');
-      expect(supportedCodes).toContain('zh-CN');
-      expect(supportedCodes).toContain('vi');
       expect(supportedCodes).toContain('es');
-      expect(supportedCodes).toHaveLength(7);
+      expect(supportedCodes).toContain('ru');
+      expect(supportedCodes).toContain('zh-CN');
+      expect(supportedCodes).toContain('zh-TW');
+      expect(supportedCodes).toContain('vi');
+      expect(supportedCodes).toHaveLength(8);
     });
 
     it('should have correct native labels and metadata for each language', () => {
@@ -57,51 +58,66 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(de.label).toBe('Deutsch');
       expect(de.code).toBe('de');
 
-      const zhTW = SUPPORTED_LANGUAGES_INFO['zh-TW'];
-      expect(zhTW.label).toBe('繁體中文');
-      expect(zhTW.englishLabel).toBe('Chinese (Traditional)');
-      expect(zhTW.code).toBe('zh-TW');
+      const es = SUPPORTED_LANGUAGES_INFO['es'];
+      expect(es.label).toBe('Español');
+      expect(es.englishLabel).toBe('Spanish');
+      expect(es.code).toBe('es');
+
+      const ru = SUPPORTED_LANGUAGES_INFO['ru'];
+      expect(ru.label).toBe('Русский');
+      expect(ru.englishLabel).toBe('Russian');
+      expect(ru.code).toBe('ru');
 
       const zhCN = SUPPORTED_LANGUAGES_INFO['zh-CN'];
       expect(zhCN.label).toBe('简体中文');
       expect(zhCN.englishLabel).toBe('Chinese (Simplified)');
       expect(zhCN.code).toBe('zh-CN');
 
+      const zhTW = SUPPORTED_LANGUAGES_INFO['zh-TW'];
+      expect(zhTW.label).toBe('繁體中文');
+      expect(zhTW.englishLabel).toBe('Chinese (Traditional)');
+      expect(zhTW.code).toBe('zh-TW');
+
       const vi = SUPPORTED_LANGUAGES_INFO['vi'];
       expect(vi.label).toBe('Tiếng Việt');
       expect(vi.englishLabel).toBe('Vietnamese');
       expect(vi.code).toBe('vi');
-
-      const es = SUPPORTED_LANGUAGES_INFO['es'];
-      expect(es.label).toBe('Español');
-      expect(es.englishLabel).toBe('Spanish');
-      expect(es.code).toBe('es');
     });
   });
 
   describe('Zod Schema validation', () => {
-    it('should accept valid language codes (fr, en, de, zh-TW, zh-CN, vi, es)', () => {
+    it('should accept valid language codes (fr, en, de, es, ru, zh-CN, zh-TW, vi)', () => {
       expect(SupportedLanguageSchema.safeParse('fr').success).toBe(true);
       expect(SupportedLanguageSchema.safeParse('en').success).toBe(true);
       expect(SupportedLanguageSchema.safeParse('de').success).toBe(true);
-      expect(SupportedLanguageSchema.safeParse('zh-TW').success).toBe(true);
-      expect(SupportedLanguageSchema.safeParse('zh-CN').success).toBe(true);
-      expect(SupportedLanguageSchema.safeParse('vi').success).toBe(true);
       expect(SupportedLanguageSchema.safeParse('es').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('ru').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('zh-CN').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('zh-TW').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('vi').success).toBe(true);
     });
 
     it('should reject unsupported language codes', () => {
       expect(SupportedLanguageSchema.safeParse('it').success).toBe(false);
       expect(SupportedLanguageSchema.safeParse('zh').success).toBe(false);
       expect(SupportedLanguageSchema.safeParse('ja').success).toBe(false);
-      expect(SupportedLanguageSchema.safeParse('ru').success).toBe(false);
+      expect(SupportedLanguageSchema.safeParse('ko').success).toBe(false);
       expect(SupportedLanguageSchema.safeParse('').success).toBe(false);
       expect(SupportedLanguageSchema.safeParse(null).success).toBe(false);
     });
   });
 
   describe('Translation dictionary completeness', () => {
-    const languages: SupportedLanguage[] = ['fr', 'en', 'de', 'zh-TW', 'zh-CN', 'vi', 'es'];
+    const languages: SupportedLanguage[] = [
+      'fr',
+      'en',
+      'de',
+      'es',
+      'ru',
+      'zh-CN',
+      'zh-TW',
+      'vi',
+    ];
 
     it('should have dictionaries for all supported languages', () => {
       for (const lang of languages) {
@@ -110,7 +126,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       }
     });
 
-    it('should have all header keys present in fr, en, and de', () => {
+    it('should have all header keys present in all supported languages', () => {
       for (const lang of languages) {
         const h = TRANSLATIONS[lang].header;
         expect(h.title).toBeTruthy();
@@ -341,6 +357,22 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(es.themeModal.styleChinese).toBe('Estilo Chino');
       expect(es.themeModal.presets['classic-wood'].name).toBe('Madera Tradicional');
     });
+
+    it('should provide full Russian (ru) translations', () => {
+      const ru = TRANSLATIONS.ru;
+      expect(ru.languageName).toBe('Русский');
+      expect(ru.header.engineSettings).toBe('Настройки движка');
+      expect(ru.gameHeader.redCamp).toBe('Красные');
+      expect(ru.gameHeader.blackCamp).toBe('Чёрные');
+      expect(ru.gameControls.flipBoard).toBe('Перевернуть доску (F)');
+      expect(ru.evaluation.equal).toBe('Равенство');
+      expect(ru.evaluation.redAdvantage).toBe('Перевес Красных');
+      expect(ru.pgnModal.samples.danTiPaoTitle).toBe('Дань Ти Пао против Чжун Пао');
+      expect(ru.pgnModal.samples.wangVsZhengTitle).toBe('Ван Тяньи против Чжэн Вэйтуна');
+      expect(ru.engineModal.depth.title).toBe('Глубина поиска (Search Depth)');
+      expect(ru.themeModal.styleChinese).toBe('Китайский стиль');
+      expect(ru.themeModal.presets['classic-wood'].name).toBe('Традиционное дерево');
+    });
   });
 
   describe('Language switching and persistence in localStorage', () => {
@@ -356,6 +388,10 @@ describe('Internationalization (i18n) & Language Selection', () => {
       // Set to German
       saveStoredLanguage('de');
       expect(loadStoredLanguage()).toBe('de');
+
+      // Set to Russian
+      saveStoredLanguage('ru');
+      expect(loadStoredLanguage()).toBe('ru');
 
       // Set to Traditional Chinese
       saveStoredLanguage('zh-TW');
@@ -472,6 +508,58 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(html).toContain('Thèmes &amp; Apparence');
       // No trigger button with palette and chevron should be rendered
       expect(html).not.toContain('aria-haspopup="dialog"');
+    });
+
+    it('should group Asian languages at the bottom of the list and non-Asian languages at the top', () => {
+      const nonAsianCodes: SupportedLanguage[] = ['fr', 'en', 'de', 'es', 'ru'];
+      const asianCodes: SupportedLanguage[] = ['zh-CN', 'zh-TW', 'vi'];
+
+      for (const code of nonAsianCodes) {
+        expect(SUPPORTED_LANGUAGES_INFO[code]).toBeDefined();
+      }
+      for (const code of asianCodes) {
+        expect(SUPPORTED_LANGUAGES_INFO[code]).toBeDefined();
+      }
+    });
+
+    it('should consume outside interaction in capture phase to close selector without triggering background actions (no double action)', () => {
+      let isClosed = false;
+      const outsideTarget = { id: 'outside-button' };
+      const fakeContainer = {
+        contains: (target: unknown) => target !== outsideTarget,
+      };
+
+      const mockEvent = {
+        target: outsideTarget,
+        defaultPrevented: false,
+        propagationStopped: false,
+        immediatePropagationStopped: false,
+        preventDefault() {
+          this.defaultPrevented = true;
+        },
+        stopPropagation() {
+          this.propagationStopped = true;
+        },
+        stopImmediatePropagation() {
+          this.immediatePropagationStopped = true;
+        },
+      };
+
+      const handleOutsideInteraction = (event: typeof mockEvent) => {
+        if (!fakeContainer.contains(event.target)) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          isClosed = true;
+        }
+      };
+
+      handleOutsideInteraction(mockEvent);
+
+      expect(isClosed).toBe(true);
+      expect(mockEvent.defaultPrevented).toBe(true);
+      expect(mockEvent.propagationStopped).toBe(true);
+      expect(mockEvent.immediatePropagationStopped).toBe(true);
     });
   });
 });

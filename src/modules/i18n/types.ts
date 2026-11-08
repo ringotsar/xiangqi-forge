@@ -4,10 +4,11 @@ export const SupportedLanguageSchema = z.enum([
   'fr',
   'en',
   'de',
-  'zh-TW',
-  'zh-CN',
-  'vi',
   'es',
+  'ru',
+  'zh-CN',
+  'zh-TW',
+  'vi',
 ]);
 export type SupportedLanguage = z.infer<typeof SupportedLanguageSchema>;
 

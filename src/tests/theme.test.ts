@@ -117,10 +117,11 @@ describe('Theme Management & Selector (clair, sombre, système, par défaut syst
       'fr',
       'en',
       'de',
+      'es',
+      'ru',
       'zh-TW',
       'zh-CN',
       'vi',
-      'es',
     ] as const;
 
     it('should provide theme translations in all supported languages', () => {

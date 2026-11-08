@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
-import { useI18n, SupportedLanguage } from '../i18n';
+import { useI18n, SupportedLanguage, LanguageInfo } from '../i18n';
 import { FlagIcon } from '../i18n/flags';
 
 interface LanguageSelectorProps {
@@ -8,6 +8,12 @@ interface LanguageSelectorProps {
   compact?: boolean;
   dropDirection?: 'up' | 'down';
 }
+
+const ASIAN_LANGUAGE_CODES: ReadonlySet<SupportedLanguage> = new Set<SupportedLanguage>([
+  'zh-CN',
+  'zh-TW',
+  'vi',
+]);
 
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   className = '',
@@ -21,22 +27,40 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const listboxRef = useRef<HTMLUListElement | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
 
-  // Close dropdown when clicking outside
+  // Group Asian languages at the bottom of the selector
+  const flatLanguages = useMemo(() => {
+    const western = availableLanguages.filter((l) => !ASIAN_LANGUAGE_CODES.has(l.code));
+    const asian = availableLanguages.filter((l) => ASIAN_LANGUAGE_CODES.has(l.code));
+    return [...western, ...asian];
+  }, [availableLanguages]);
+
+  // Close dropdown when clicking outside without triggering any background action (no double action)
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    if (!isOpen) return;
+
+    const handleOutsideInteraction = (event: MouseEvent | PointerEvent) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
+        event.preventDefault();
+        event.stopPropagation();
+        if ('stopImmediatePropagation' in event) {
+          event.stopImmediatePropagation();
+        }
         setIsOpen(false);
       }
     };
 
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
+    // Capture phase on pointerdown, mousedown and click ensures outside clicks are swallowed immediately
+    document.addEventListener('pointerdown', handleOutsideInteraction, true);
+    document.addEventListener('mousedown', handleOutsideInteraction, true);
+    document.addEventListener('click', handleOutsideInteraction, true);
+
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleOutsideInteraction, true);
+      document.removeEventListener('mousedown', handleOutsideInteraction, true);
+      document.removeEventListener('click', handleOutsideInteraction, true);
     };
   }, [isOpen]);
 
@@ -47,7 +71,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           setIsOpen(true);
-          const currentIdx = availableLanguages.findIndex((l) => l.code === language);
+          const currentIdx = flatLanguages.findIndex((l) => l.code === language);
           setFocusedIndex(currentIdx >= 0 ? currentIdx : 0);
         }
         return;
@@ -61,19 +85,19 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           break;
         case 'ArrowDown':
           e.preventDefault();
-          setFocusedIndex((prev) => (prev + 1) % availableLanguages.length);
+          setFocusedIndex((prev) => (prev + 1) % flatLanguages.length);
           break;
         case 'ArrowUp':
           e.preventDefault();
           setFocusedIndex((prev) =>
-            prev <= 0 ? availableLanguages.length - 1 : prev - 1
+            prev <= 0 ? flatLanguages.length - 1 : prev - 1
           );
           break;
         case 'Enter':
         case ' ':
           e.preventDefault();
-          if (focusedIndex >= 0 && focusedIndex < availableLanguages.length) {
-            const selected = availableLanguages[focusedIndex];
+          if (focusedIndex >= 0 && focusedIndex < flatLanguages.length) {
+            const selected = flatLanguages[focusedIndex];
             if (selected) {
               setLanguage(selected.code);
             }
@@ -86,7 +110,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           break;
       }
     },
-    [isOpen, availableLanguages, focusedIndex, language, setLanguage]
+    [isOpen, flatLanguages, focusedIndex, language, setLanguage]
   );
 
   const handleSelectLanguage = (langCode: SupportedLanguage) => {
@@ -100,6 +124,42 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     ? 'bottom-full mb-1.5'
     : 'mt-1.5';
   const dropdownWidthClass = compact ? 'left-0 w-48' : 'left-0 min-w-[170px] w-full';
+
+  const renderOption = (lang: LanguageInfo, flatIdx: number) => {
+    const isSelected = lang.code === language;
+    const isFocused = flatIdx === focusedIndex;
+
+    return (
+      <li
+        key={lang.code}
+        role="option"
+        aria-selected={isSelected}
+        onClick={() => handleSelectLanguage(lang.code)}
+        onMouseEnter={() => setFocusedIndex(flatIdx)}
+        className={`px-2.5 py-1.5 text-xs flex items-center justify-between cursor-pointer transition-colors ${
+          isSelected
+            ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200 font-semibold'
+            : isFocused
+            ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100'
+            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <FlagIcon language={lang.code} className="w-4 h-3 shrink-0" />
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs font-medium leading-tight truncate">{lang.label}</span>
+            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono leading-tight truncate">
+              {lang.englishLabel}
+            </span>
+          </div>
+        </div>
+
+        {isSelected && (
+          <Check className="w-3.5 h-3.5 text-red-600 dark:text-red-400 stroke-[2.5] shrink-0" />
+        )}
+      </li>
+    );
+  };
 
   return (
     <div
@@ -153,41 +213,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             tabIndex={-1}
             onKeyDown={handleKeyDown}
           >
-            {availableLanguages.map((lang, idx) => {
-              const isSelected = lang.code === language;
-              const isFocused = idx === focusedIndex;
-
-              return (
-                <li
-                  key={lang.code}
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => handleSelectLanguage(lang.code)}
-                  onMouseEnter={() => setFocusedIndex(idx)}
-                  className={`px-2.5 py-1.5 text-xs flex items-center justify-between cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200 font-semibold'
-                      : isFocused
-                      ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FlagIcon language={lang.code} className="w-4 h-3 shrink-0" />
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-medium leading-tight truncate">{lang.label}</span>
-                      <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono leading-tight truncate">
-                        {lang.englishLabel}
-                      </span>
-                    </div>
-                  </div>
-
-                  {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-red-600 dark:text-red-400 stroke-[2.5] shrink-0" />
-                  )}
-                </li>
-              );
-            })}
+            {flatLanguages.map((lang, idx) => renderOption(lang, idx))}
           </ul>
         </div>
       )}
