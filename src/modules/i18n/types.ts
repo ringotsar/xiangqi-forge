@@ -183,6 +183,8 @@ export interface TranslationDictionary {
       chessDbNote: string;
       localPerformanceHint: string;
       cloudPerformanceHint: string;
+      notApplicableCloud: string;
+      serverManaged: string;
     };
     model: {
       title: string;

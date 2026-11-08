@@ -2,7 +2,7 @@
 var Stockfish = (function() {
   var _scriptDir = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : undefined;
   if (typeof __filename !== 'undefined') _scriptDir = _scriptDir || __filename;
-  if (!_scriptDir && typeof location !== 'undefined') _scriptDir = new URL('stockfish.js', location.href).href;
+  if (!_scriptDir && typeof location !== 'undefined') _scriptDir = new URL('stockfish-hce.js', location.href).href;
   return (
 function(Stockfish) {
   Stockfish = Stockfish || {};

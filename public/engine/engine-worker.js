@@ -1,22 +1,40 @@
 // Fairy-Stockfish Web Worker for Xiangqi
+// Dynamically routes to lightweight HCE (1.6 MB) or advanced NNUE (12.8 MB)
 /* eslint-disable no-undef */
 
 let sf = null;
 let initialized = false;
 let messageQueue = [];
 
+// Determine engine from query parameter (e.g. ?engine=nnue vs ?engine=hce)
+var params = typeof self !== 'undefined' && self.location && self.location.search
+  ? new URLSearchParams(self.location.search)
+  : null;
+var engineType = (params && params.get('engine')) === 'nnue' ? 'nnue' : 'hce';
+
 function initStockfish() {
   try {
-    var scriptUrl = new URL('stockfish.js', self.location.href).href;
+    var isNnue = engineType === 'nnue';
+    var jsName = isNnue ? 'stockfish-nnue.js' : 'stockfish-hce.js';
+    var wasmName = isNnue ? 'stockfish-nnue.wasm' : 'stockfish-hce.wasm';
+    var workerName = isNnue ? null : 'stockfish-hce.worker.js';
+
+    var scriptUrl = new URL(jsName, self.location.href).href;
     importScripts(scriptUrl);
 
     if (typeof Stockfish !== 'function') {
-      self.postMessage({ type: 'error', error: 'Stockfish factory not found in stockfish.js' });
+      self.postMessage({ type: 'error', error: 'Stockfish factory not found in ' + jsName });
       return;
     }
 
     Stockfish({
       locateFile: function (path) {
+        if (path.endsWith('.wasm')) {
+          return new URL(wasmName, scriptUrl).href;
+        }
+        if (workerName && path.endsWith('.worker.js')) {
+          return new URL(workerName, scriptUrl).href;
+        }
         return new URL(path, scriptUrl).href;
       },
       mainScriptUrlOrBlob: scriptUrl,
@@ -28,7 +46,7 @@ function initStockfish() {
         self.postMessage({ type: 'uci', line: line });
       });
 
-      self.postMessage({ type: 'ready' });
+      self.postMessage({ type: 'ready', engineType: engineType });
 
       // Process any queued commands
       while (messageQueue.length > 0) {
@@ -36,10 +54,10 @@ function initStockfish() {
         sf.postMessage(cmd);
       }
     }).catch(function (err) {
-      self.postMessage({ type: 'error', error: err ? err.toString() : 'WASM init failure' });
+      self.postMessage({ type: 'error', error: err ? err.toString() : 'WASM init failure (' + engineType + ')' });
     });
   } catch (err) {
-    self.postMessage({ type: 'error', error: err ? err.toString() : 'Worker importScripts failure' });
+    self.postMessage({ type: 'error', error: err ? err.toString() : 'Worker importScripts failure (' + engineType + ')' });
   }
 }
 

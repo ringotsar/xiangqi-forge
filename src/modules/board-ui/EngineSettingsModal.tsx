@@ -38,16 +38,34 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
   const { translations } = useI18n();
   const m = translations.engineModal;
 
-  const [draft, setDraft] = useState<EngineSettings>(currentSettings);
+  // Detect host machine logical cores
+  const hardwareCores =
+    typeof navigator !== 'undefined' && navigator.hardwareConcurrency
+      ? Math.max(1, navigator.hardwareConcurrency)
+      : 4;
+
+  const maxThreads = hardwareCores;
+  const candidateThreadPresets = [1, 2, 4, 8, 12, 16];
+  const threadPresets = Array.from(
+    new Set([...candidateThreadPresets.filter((n) => n <= maxThreads), maxThreads])
+  ).sort((a, b) => a - b);
+
+  const [draft, setDraft] = useState<EngineSettings>(() => ({
+    ...currentSettings,
+    threads: Math.min(currentSettings.threads, maxThreads),
+  }));
   const [resetSuccessMessage, setResetSuccessMessage] = useState<string | null>(null);
 
-  // Sync draft when modal opens
+  // Sync draft when modal opens and ensure threads <= hardwareCores
   useEffect(() => {
     if (isOpen) {
-      setDraft(currentSettings);
+      setDraft({
+        ...currentSettings,
+        threads: Math.min(currentSettings.threads, hardwareCores),
+      });
       setResetSuccessMessage(null);
     }
-  }, [isOpen, currentSettings]);
+  }, [isOpen, currentSettings, hardwareCores]);
 
   // Handle escape key
   useEffect(() => {
@@ -62,10 +80,25 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const hardwareCores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
+  // Cloud & non-pertinent states determination
+  const isChessDb = draft.engineMode === 'chessdb';
+  const isCustomApi = draft.engineMode === 'custom-api';
+  const isCloudMode = isChessDb || isCustomApi;
+
+  // In ChessDB (instant pre-computed database lookup), depth and search time are non-configurable
+  const isDepthDisabled = isChessDb;
+  const isSearchTimeDisabled = isChessDb;
+
+  // In both Cloud modes (ChessDB & Custom API), calculation is performed remotely: host CPU and local WASM RAM are irrelevant
+  const isThreadsDisabled = isCloudMode;
+  const isHashDisabled = isCloudMode;
 
   const handleResetToDefaults = () => {
-    setDraft({ ...DEFAULT_ENGINE_SETTINGS });
+    const defaults = {
+      ...DEFAULT_ENGINE_SETTINGS,
+      threads: Math.min(DEFAULT_ENGINE_SETTINGS.threads, hardwareCores),
+    };
+    setDraft(defaults);
     onReset();
     setResetSuccessMessage(m.resetSuccess);
     setTimeout(() => {
@@ -74,7 +107,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
   };
 
   const handleApply = () => {
-    onSave(draft);
+    onSave({
+      ...draft,
+      threads: Math.min(draft.threads, maxThreads),
+    });
     onClose();
   };
 
@@ -126,7 +162,188 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
 
         {/* Scrollable Form Content */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6 text-slate-800 dark:text-slate-200 text-sm">
-          {/* 1. MultiPV */}
+          {/* ============================================================ */}
+          {/* 1. CHOIX DU MOTEUR D'ANALYSE (Placé en tout premier)          */}
+          {/* ============================================================ */}
+          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Brain className="w-4 h-4 text-pink-600 dark:text-pink-400" />
+                <span className="font-semibold text-slate-900 dark:text-slate-200">
+                  {m.modes.title}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-pink-100 dark:bg-pink-950/60 border border-pink-200 dark:border-pink-800/80 text-pink-700 dark:text-pink-300">
+                {isCloudMode ? m.modes.cloudPerformanceHint : m.modes.localPerformanceHint}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {m.modes.description}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {/* Mode 1: Fairy-Stockfish HCE */}
+              <button
+                type="button"
+                data-testid="engine-mode-fairy-hce"
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    engineMode: 'fairy-hce',
+                    model: 'stockfish-classic-hce',
+                    computeMode: 'local',
+                  })
+                }
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
+                  draft.engineMode === 'fairy-hce'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-sm shadow-emerald-200 dark:shadow-emerald-950/30 ring-1 ring-emerald-500/50'
+                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                    {draft.engineMode === 'fairy-hce' && (
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    )}
+                    {m.modes.fairyHceTitle}
+                  </span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100/70 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-slate-700">
+                    {m.modes.fairyHceBadge}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                  {m.modes.fairyHceDesc}
+                </p>
+              </button>
+
+              {/* Mode 2: Fairy-Stockfish NNUE */}
+              <button
+                type="button"
+                data-testid="engine-mode-fairy-nnue"
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    engineMode: 'fairy-nnue',
+                    model: 'stockfish-nnue-full',
+                    computeMode: 'local',
+                  })
+                }
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
+                  draft.engineMode === 'fairy-nnue'
+                    ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-sm shadow-purple-200 dark:shadow-purple-950/30 ring-1 ring-purple-500/50'
+                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                    {draft.engineMode === 'fairy-nnue' && (
+                      <Check className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                    )}
+                    {m.modes.fairyNnueTitle}
+                  </span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-100/70 dark:bg-slate-800 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-slate-700">
+                    {m.modes.fairyNnueBadge}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                  {m.modes.fairyNnueDesc}
+                </p>
+              </button>
+
+              {/* Mode 3: ChessDB Cloud */}
+              <button
+                type="button"
+                data-testid="engine-mode-chessdb"
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    engineMode: 'chessdb',
+                    computeMode: 'remote',
+                  })
+                }
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
+                  draft.engineMode === 'chessdb'
+                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-500 shadow-sm shadow-sky-200 dark:shadow-sky-950/30 ring-1 ring-sky-500/50'
+                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                    {draft.engineMode === 'chessdb' && (
+                      <Check className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                    )}
+                    {m.modes.chessDbTitle}
+                  </span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-100/70 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700">
+                    {m.modes.chessDbBadge}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                  {m.modes.chessDbDesc}
+                </p>
+              </button>
+
+              {/* Mode 4: API Personnalisée */}
+              <button
+                type="button"
+                data-testid="engine-mode-custom-api"
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    engineMode: 'custom-api',
+                    computeMode: 'remote',
+                  })
+                }
+                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
+                  draft.engineMode === 'custom-api'
+                    ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 shadow-sm shadow-indigo-200 dark:shadow-indigo-950/30 ring-1 ring-indigo-500/50'
+                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                    {draft.engineMode === 'custom-api' && (
+                      <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    )}
+                    {m.modes.customApiTitle}
+                  </span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-100/70 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-slate-700">
+                    {m.modes.customApiBadge}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                  {m.modes.customApiDesc}
+                </p>
+              </button>
+            </div>
+
+            {/* Détails contextuels selon le mode sélectionné */}
+            {draft.engineMode === 'custom-api' && (
+              <div className="pt-2 bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-lg p-3">
+                <label className="text-[11px] text-slate-700 dark:text-slate-300 block mb-1 font-medium">
+                  {m.modes.endpointLabel}
+                </label>
+                <input
+                  type="text"
+                  value={draft.remoteEndpointUrl ?? ''}
+                  onChange={(e) => setDraft({ ...draft, remoteEndpointUrl: e.target.value })}
+                  placeholder={m.modes.endpointPlaceholder}
+                  className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            )}
+
+            {draft.engineMode === 'chessdb' && (
+              <div className="pt-2 bg-sky-50/50 dark:bg-sky-950/20 border border-sky-100 dark:border-sky-900/40 rounded-lg p-3 text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400 flex-shrink-0" />
+                <span>{m.modes.chessDbNote}</span>
+              </div>
+            )}
+          </section>
+
+          {/* ============================================================ */}
+          {/* 2. MultiPV (Nombre de lignes d'analyse)                       */}
+          {/* ============================================================ */}
           <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -171,8 +388,16 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             </div>
           </section>
 
-          {/* 2. Profondeur de calcul (Search Depth) */}
-          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+          {/* ============================================================ */}
+          {/* 3. Profondeur de calcul (Search Depth)                        */}
+          {/* ============================================================ */}
+          <section
+            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+              isDepthDisabled
+                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Gauge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -180,9 +405,15 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                   {m.depth.title}
                 </span>
               </div>
-              <span className="px-2.5 py-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">
-                {draft.depth === 0 ? m.depth.unlimited : `${draft.depth} ${m.depth.unit}`}
-              </span>
+              {isDepthDisabled ? (
+                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                  {m.modes.notApplicableCloud}
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">
+                  {draft.depth === 0 ? m.depth.unlimited : `${draft.depth} ${m.depth.unit}`}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {m.depth.description}
@@ -190,12 +421,17 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             <div className="flex items-center gap-3">
               <input
                 type="range"
+                disabled={isDepthDisabled}
                 min={0}
                 max={36}
                 step={2}
                 value={draft.depth}
                 onChange={(e) => setDraft({ ...draft, depth: parseInt(e.target.value, 10) })}
-                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-500"
+                className={`flex-1 h-2 rounded-lg appearance-none ${
+                  isDepthDisabled
+                    ? 'bg-slate-200/60 dark:bg-slate-800/60 cursor-not-allowed'
+                    : 'bg-slate-200 dark:bg-slate-800 cursor-pointer accent-emerald-600 dark:accent-emerald-500'
+                }`}
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -210,9 +446,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 <button
                   key={`depth_${opt.value}`}
                   type="button"
+                  disabled={isDepthDisabled}
                   onClick={() => setDraft({ ...draft, depth: opt.value })}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                    draft.depth === opt.value
+                    isDepthDisabled
+                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                      : draft.depth === opt.value
                       ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
                       : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                   }`}
@@ -223,8 +462,16 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             </div>
           </section>
 
-          {/* 3. Temps de réflexion par coup (Search Time) */}
-          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+          {/* ============================================================ */}
+          {/* 4. Temps de réflexion par coup (Search Time)                 */}
+          {/* ============================================================ */}
+          <section
+            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+              isSearchTimeDisabled
+                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -232,15 +479,21 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                   {m.searchTime.title}
                 </span>
               </div>
-              <span className="px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
-                {draft.searchTimeSeconds === 0
-                  ? m.searchTime.infinite
-                  : `${draft.searchTimeSeconds} ${
-                      draft.searchTimeSeconds > 1
-                        ? m.searchTime.unitMultiple
-                        : m.searchTime.unitOne
-                    }`}
-              </span>
+              {isSearchTimeDisabled ? (
+                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                  {m.modes.notApplicableCloud}
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
+                  {draft.searchTimeSeconds === 0
+                    ? m.searchTime.infinite
+                    : `${draft.searchTimeSeconds} ${
+                        draft.searchTimeSeconds > 1
+                          ? m.searchTime.unitMultiple
+                          : m.searchTime.unitOne
+                      }`}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {m.searchTime.description}
@@ -248,12 +501,19 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             <div className="flex items-center gap-3">
               <input
                 type="range"
+                disabled={isSearchTimeDisabled}
                 min={0}
                 max={30}
                 step={1}
                 value={draft.searchTimeSeconds}
-                onChange={(e) => setDraft({ ...draft, searchTimeSeconds: parseInt(e.target.value, 10) })}
-                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-600 dark:accent-amber-500"
+                onChange={(e) =>
+                  setDraft({ ...draft, searchTimeSeconds: parseInt(e.target.value, 10) })
+                }
+                className={`flex-1 h-2 rounded-lg appearance-none ${
+                  isSearchTimeDisabled
+                    ? 'bg-slate-200/60 dark:bg-slate-800/60 cursor-not-allowed'
+                    : 'bg-slate-200 dark:bg-slate-800 cursor-pointer accent-amber-600 dark:accent-amber-500'
+                }`}
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -268,9 +528,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 <button
                   key={`time_${opt.value}`}
                   type="button"
+                  disabled={isSearchTimeDisabled}
                   onClick={() => setDraft({ ...draft, searchTimeSeconds: opt.value })}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                    draft.searchTimeSeconds === opt.value
+                    isSearchTimeDisabled
+                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                      : draft.searchTimeSeconds === opt.value
                       ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
                       : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                   }`}
@@ -281,8 +544,16 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             </div>
           </section>
 
-          {/* 4. Nombre de cœurs / processeurs (Threads) */}
-          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+          {/* ============================================================ */}
+          {/* 5. Cœurs CPU (Threads) - Max borné par le matériel hôte      */}
+          {/* ============================================================ */}
+          <section
+            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+              isThreadsDisabled
+                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-sky-600 dark:text-sky-400" />
@@ -290,9 +561,16 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                   {m.threads.title}
                 </span>
               </div>
-              <span className="px-2.5 py-1 rounded-md bg-sky-100 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/80 text-xs font-mono font-bold text-sky-800 dark:text-sky-300">
-                {draft.threads} {draft.threads > 1 ? m.threads.badgeMultiple : m.threads.badgeOne}
-              </span>
+              {isThreadsDisabled ? (
+                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                  {m.modes.notApplicableCloud}
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-md bg-sky-100 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/80 text-xs font-mono font-bold text-sky-800 dark:text-sky-300">
+                  {Math.min(draft.threads, maxThreads)}{' '}
+                  {draft.threads > 1 ? m.threads.badgeMultiple : m.threads.badgeOne}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {m.threads.description}
@@ -300,28 +578,44 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
               <span>
-                {m.threads.detectedHost} <strong className="text-slate-800 dark:text-slate-200">{hardwareCores} {m.threads.logicalCores}</strong>
+                {m.threads.detectedHost}{' '}
+                <strong className="text-slate-800 dark:text-slate-200">
+                  {hardwareCores} {m.threads.logicalCores} (max)
+                </strong>
               </span>
             </div>
             <div className="flex items-center gap-3">
               <input
                 type="range"
+                disabled={isThreadsDisabled}
                 min={1}
-                max={16}
+                max={maxThreads}
                 step={1}
-                value={draft.threads}
-                onChange={(e) => setDraft({ ...draft, threads: parseInt(e.target.value, 10) })}
-                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-600 dark:accent-sky-500"
+                value={Math.min(draft.threads, maxThreads)}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    threads: Math.min(parseInt(e.target.value, 10), maxThreads),
+                  })
+                }
+                className={`flex-1 h-2 rounded-lg appearance-none ${
+                  isThreadsDisabled
+                    ? 'bg-slate-200/60 dark:bg-slate-800/60 cursor-not-allowed'
+                    : 'bg-slate-200 dark:bg-slate-800 cursor-pointer accent-sky-600 dark:accent-sky-500'
+                }`}
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {[1, 2, 4, 8, 12, 16].map((num) => (
+              {threadPresets.map((num) => (
                 <button
                   key={`thread_${num}`}
                   type="button"
+                  disabled={isThreadsDisabled}
                   onClick={() => setDraft({ ...draft, threads: num })}
                   className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                    draft.threads === num
+                    isThreadsDisabled
+                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                      : Math.min(draft.threads, maxThreads) === num
                       ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
                       : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                   }`}
@@ -332,8 +626,16 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             </div>
           </section>
 
-          {/* 5. Mémoire allouée / table de hachage (Hash Size) */}
-          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+          {/* ============================================================ */}
+          {/* 6. Mémoire allouée / table de hachage (Hash Size)             */}
+          {/* ============================================================ */}
+          <section
+            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+              isHashDisabled
+                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <HardDrive className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -341,9 +643,15 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                   {m.hash.title}
                 </span>
               </div>
-              <span className="px-2.5 py-1 rounded-md bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/80 text-xs font-mono font-bold text-purple-800 dark:text-purple-300">
-                {draft.hashSizeMb} {m.hash.unit}
-              </span>
+              {isHashDisabled ? (
+                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                  {m.modes.notApplicableCloud}
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-md bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/80 text-xs font-mono font-bold text-purple-800 dark:text-purple-300">
+                  {draft.hashSizeMb} {m.hash.unit}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {m.hash.description}
@@ -353,9 +661,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 <button
                   key={`hash_${mb}`}
                   type="button"
+                  disabled={isHashDisabled}
                   onClick={() => setDraft({ ...draft, hashSizeMb: mb })}
                   className={`py-1.5 px-1 text-center rounded text-xs font-mono font-semibold transition-colors ${
-                    draft.hashSizeMb === mb
+                    isHashDisabled
+                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                      : draft.hashSizeMb === mb
                       ? 'bg-purple-600 text-white shadow-sm shadow-purple-900/30'
                       : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                   }`}
@@ -365,174 +676,6 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               ))}
             </div>
           </section>
-
-          {/* 6. Mode d'analyse du moteur (4 modes unifiés) */}
-          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <Brain className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-              <span className="font-semibold text-slate-900 dark:text-slate-200">
-                {m.modes.title}
-              </span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {m.modes.description}
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              {/* Mode 1: Fairy-Stockfish HCE */}
-              <button
-                type="button"
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    engineMode: 'fairy-hce',
-                    model: 'stockfish-classic-hce',
-                    computeMode: 'local',
-                  })
-                }
-                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
-                  draft.engineMode === 'fairy-hce'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-sm shadow-emerald-200 dark:shadow-emerald-950/30'
-                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-hce' && (
-                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    )}
-                    {m.modes.fairyHceTitle}
-                  </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100/70 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-slate-700">
-                    {m.modes.fairyHceBadge}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
-                  {m.modes.fairyHceDesc}
-                </p>
-              </button>
-
-              {/* Mode 2: Fairy-Stockfish NNUE */}
-              <button
-                type="button"
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    engineMode: 'fairy-nnue',
-                    model: 'stockfish-nnue-full',
-                    computeMode: 'local',
-                  })
-                }
-                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
-                  draft.engineMode === 'fairy-nnue'
-                    ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-sm shadow-purple-200 dark:shadow-purple-950/30'
-                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-nnue' && (
-                      <Check className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                    )}
-                    {m.modes.fairyNnueTitle}
-                  </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-100/70 dark:bg-slate-800 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-slate-700">
-                    {m.modes.fairyNnueBadge}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
-                  {m.modes.fairyNnueDesc}
-                </p>
-              </button>
-
-              {/* Mode 3: ChessDB Cloud */}
-              <button
-                type="button"
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    engineMode: 'chessdb',
-                    computeMode: 'remote',
-                  })
-                }
-                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
-                  draft.engineMode === 'chessdb'
-                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-500 shadow-sm shadow-sky-200 dark:shadow-sky-950/30'
-                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'chessdb' && (
-                      <Check className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                    )}
-                    {m.modes.chessDbTitle}
-                  </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-100/70 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700">
-                    {m.modes.chessDbBadge}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
-                  {m.modes.chessDbDesc}
-                </p>
-              </button>
-
-              {/* Mode 4: API Personnalisée */}
-              <button
-                type="button"
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    engineMode: 'custom-api',
-                    computeMode: 'remote',
-                  })
-                }
-                className={`p-3 rounded-xl border text-left flex flex-col justify-between gap-1.5 transition-all ${
-                  draft.engineMode === 'custom-api'
-                    ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 shadow-sm shadow-indigo-200 dark:shadow-indigo-950/30'
-                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'custom-api' && (
-                      <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    )}
-                    {m.modes.customApiTitle}
-                  </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-100/70 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-slate-700">
-                    {m.modes.customApiBadge}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
-                  {m.modes.customApiDesc}
-                </p>
-              </button>
-            </div>
-
-            {/* Détails contextuels selon le mode */}
-            {draft.engineMode === 'custom-api' && (
-              <div className="pt-2 bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-lg p-3">
-                <label className="text-[11px] text-slate-700 dark:text-slate-300 block mb-1 font-medium">
-                  {m.modes.endpointLabel}
-                </label>
-                <input
-                  type="text"
-                  value={draft.remoteEndpointUrl ?? ''}
-                  onChange={(e) => setDraft({ ...draft, remoteEndpointUrl: e.target.value })}
-                  placeholder={m.modes.endpointPlaceholder}
-                  className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-            )}
-
-            {draft.engineMode === 'chessdb' && (
-              <div className="pt-2 bg-sky-50/50 dark:bg-sky-950/20 border border-sky-100 dark:border-sky-900/40 rounded-lg p-3 text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400 flex-shrink-0" />
-                <span>{m.modes.chessDbNote}</span>
-              </div>
-            )}
-          </section>
         </div>
 
         {/* Modal Footer */}
@@ -540,6 +683,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
           {/* Reset to defaults button */}
           <button
             type="button"
+            data-testid="engine-settings-reset"
             onClick={handleResetToDefaults}
             title={m.resetButtonTooltip}
             className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-300 dark:border-slate-700 transition-colors"
@@ -552,6 +696,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
           <div className="flex items-center gap-2 ml-auto">
             <button
               type="button"
+              data-testid="engine-settings-cancel"
               onClick={onClose}
               className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors border border-slate-200 dark:border-slate-700"
             >
@@ -559,6 +704,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             </button>
             <button
               type="button"
+              data-testid="engine-settings-apply"
               onClick={handleApply}
               className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-red-950 transition-colors"
             >

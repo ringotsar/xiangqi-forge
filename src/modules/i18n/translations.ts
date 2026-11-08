@@ -209,6 +209,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
           'Les réglages ci-dessous (Cœurs, Hash) optimisent les performances du moteur local.',
         cloudPerformanceHint:
           'En mode Cloud, l’analyse est traitée à distance par les serveurs dédiés.',
+        notApplicableCloud: 'Non applicable en mode Cloud',
+        serverManaged: 'Géré par le serveur distant',
       },
       model: {
         title: 'Choix du moteur / réseau neuronal',
@@ -564,6 +566,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
           'The settings below (CPU Threads, Hash RAM) fine-tune your local engine performance.',
         cloudPerformanceHint:
           'In cloud mode, calculations are executed remotely by dedicated servers.',
+        notApplicableCloud: 'Not applicable in Cloud mode',
+        serverManaged: 'Managed by remote server',
       },
       model: {
         title: 'Engine Model & Neural Network',
@@ -920,6 +924,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
           'Die folgenden Einstellungen (Kerne, Hash-Speicher) optimieren die lokale Engine-Leistung.',
         cloudPerformanceHint:
           'Im Cloud-Modus wird die Berechnung remote von dedizierten Servern ausgeführt.',
+        notApplicableCloud: 'Im Cloud-Modus nicht zutreffend',
+        serverManaged: 'Vom Remote-Server verwaltet',
       },
       model: {
         title: 'Engine-Modell & Neuronales Netzwerk',

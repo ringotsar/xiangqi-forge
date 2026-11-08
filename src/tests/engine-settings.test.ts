@@ -229,6 +229,27 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     service.terminate();
   });
 
+  it('should switch active worker engine between hce and nnue when engineMode changes', () => {
+    const service = new EngineService();
+    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
+    (service as any).useFallback = false;
+
+    // Start with default HCE
+    service.updateSettings({ engineMode: 'fairy-hce' });
+    expect(service.getActiveWorkerEngine()).toBe('hce');
+
+    // Switch to NNUE
+    service.updateSettings({ engineMode: 'fairy-nnue' });
+    expect(service.getActiveWorkerEngine()).toBe('nnue');
+
+    // Switch back to HCE
+    service.updateSettings({ engineMode: 'fairy-hce' });
+    expect(service.getActiveWorkerEngine()).toBe('hce');
+
+    service.terminate();
+    expect(service.getActiveWorkerEngine()).toBeNull();
+  });
+
   it('should reset to defaults in EngineService and reapply options', () => {
     const service = new EngineService();
     const sentCommands: string[] = [];

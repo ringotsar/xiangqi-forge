@@ -18,6 +18,7 @@ type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
 export class EngineService {
   private worker: Worker | null = null;
+  private activeWorkerEngine: 'hce' | 'nnue' | null = null;
   private status: EngineStatus = 'uninitialized';
   private currentFen: string | null = null;
   private currentTurn: PieceColor = 'red';
@@ -51,6 +52,10 @@ export class EngineService {
 
   public getStatus(): EngineStatus {
     return this.status;
+  }
+
+  public getActiveWorkerEngine(): 'hce' | 'nnue' | null {
+    return this.activeWorkerEngine;
   }
 
   public getSettings(): EngineSettings {
@@ -149,6 +154,7 @@ export class EngineService {
    * Update engine settings, save to LocalStorage, and re-apply options
    */
   public updateSettings(partial: Partial<EngineSettings>): EngineSettings {
+    const prevEngineMode = this.settings.engineMode;
     const nextEngineMode =
       partial.engineMode ??
       (partial.model
@@ -163,7 +169,18 @@ export class EngineService {
       engineMode: nextEngineMode,
     });
     saveEngineSettings(this.settings);
-    this.applyUciOptions();
+
+    // If local engine target changes between lightweight HCE and advanced NNUE, restart the worker
+    const prevTarget: 'hce' | 'nnue' = prevEngineMode === 'fairy-nnue' ? 'nnue' : 'hce';
+    const nextTarget: 'hce' | 'nnue' = this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
+
+    if (this.worker && prevTarget !== nextTarget) {
+      this.stop(false);
+      this.spawnWorker(nextTarget);
+    } else {
+      this.applyUciOptions();
+    }
+
     this.notifySettings();
 
     // Re-evaluate current position if engine is active
@@ -178,8 +195,17 @@ export class EngineService {
    * Reset all settings to default values
    */
   public resetToDefaults(): EngineSettings {
+    const prevTarget: 'hce' | 'nnue' = this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
     this.settings = resetEngineSettings();
-    this.applyUciOptions();
+    const nextTarget: 'hce' | 'nnue' = this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
+
+    if (this.worker && prevTarget !== nextTarget) {
+      this.stop(false);
+      this.spawnWorker(nextTarget);
+    } else {
+      this.applyUciOptions();
+    }
+
     this.notifySettings();
 
     if (this.currentFen) {
@@ -190,21 +216,36 @@ export class EngineService {
   }
 
   /**
-   * Initialize the engine worker and send UCI setup commands
+   * Spawn engine worker for target engine ('hce' for 1.6MB lightweight or 'nnue' for 12.8MB advanced)
    */
-  public async init(): Promise<void> {
-    if (this.status === 'ready' || this.status === 'loading') return;
-    this.setStatus('loading');
+  private spawnWorker(engineType: 'hce' | 'nnue') {
+    this.activeWorkerEngine = engineType;
 
     // Check if running in browser with Worker support
     if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-      this.useFallback = true;
-      this.setStatus('ready');
+      if (this.worker) {
+        // Running in unit test with mocked worker
+        this.applyUciOptions();
+      } else {
+        this.useFallback = true;
+        this.setStatus('ready');
+      }
       return;
     }
 
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch {
+        // ignore
+      }
+      this.worker = null;
+    }
+
+    this.setStatus('loading');
+
     try {
-      this.worker = new Worker('/engine/engine-worker.js');
+      this.worker = new Worker(`/engine/engine-worker.js?engine=${engineType}`);
 
       this.worker.onmessage = (event) => {
         const data = event.data;
@@ -233,19 +274,38 @@ export class EngineService {
         this.setStatus('ready');
       };
 
-      // Fallback timeout if worker takes more than 5s
+      // Fallback timeout if worker takes more than 10s
       setTimeout(() => {
         if (this.status === 'loading') {
           console.warn('[Xiangqi Forge Engine] Worker load timeout, switching to fallback');
           this.useFallback = true;
           this.setStatus('ready');
         }
-      }, 5000);
+      }, 10000);
     } catch (err) {
       console.warn('[Xiangqi Forge Engine] Exception creating worker, fallback mode:', err);
       this.useFallback = true;
       this.setStatus('ready');
     }
+  }
+
+  /**
+   * Initialize the engine worker and send UCI setup commands
+   */
+  public async init(): Promise<void> {
+    if (this.status === 'ready' || this.status === 'loading') return;
+    this.setStatus('loading');
+
+    // Check if running in browser with Worker support
+    if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+      this.useFallback = true;
+      this.setStatus('ready');
+      return;
+    }
+
+    const targetEngine: 'hce' | 'nnue' =
+      this.settings.engineMode === 'fairy-nnue' ? 'nnue' : 'hce';
+    this.spawnWorker(targetEngine);
   }
 
   public sendCommand(cmd: string) {
@@ -639,9 +699,14 @@ export class EngineService {
   public terminate() {
     this.stop(true);
     if (this.worker) {
-      this.worker.terminate();
+      try {
+        this.worker.terminate();
+      } catch {
+        // ignore
+      }
       this.worker = null;
     }
+    this.activeWorkerEngine = null;
     this.setStatus('uninitialized');
     this.evalListeners.clear();
     this.statusListeners.clear();

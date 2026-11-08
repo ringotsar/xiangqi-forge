@@ -62,7 +62,7 @@ You must EXCLUSIVELY use the following technologies, without introducing superfl
 * For every new feature or business data mutation, systematically generate the corresponding unit or integration test using **Vitest** / `bun test`.
 * For every new feature or graphical user interface modification, systematically generate the corresponding end-to-end test with **Playwright** in headless mode across major browsers (Chrome, Safari, Edge).
 * Isolate pure business logic in side-effect-free functions to facilitate testability.
-* Write critical end-to-end tests in **Playwright** using accessibility selectors (`getByRole`, `getByLabel`), never fragile CSS selectors.
+* Write critical end-to-end tests in **Playwright** using accessibility selectors (`getByRole`, `getByLabel`), never fragile CSS selectors. Don't test the presence of localized text in E2E tests except if these tests are explicitly meant to test i18n.
 
 ---
 
