@@ -52,16 +52,19 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
     const flipBtn = xiangqi.btnFlipBoard;
     await expect(flipBtn).toBeVisible();
 
-    // Get initial button text
-    await expect(flipBtn).toContainText(/Vue Rouge/i);
+    // Initial perspective: Red view
+    await expect(flipBtn).toHaveAttribute('data-view', 'red');
+    await expect(flipBtn).toHaveAttribute('data-flipped', 'false');
 
-    // Click flip button
+    // Click flip button: switches to Black view
     await flipBtn.click();
-    await expect(flipBtn).toContainText(/Vue Noir/i);
+    await expect(flipBtn).toHaveAttribute('data-view', 'black');
+    await expect(flipBtn).toHaveAttribute('data-flipped', 'true');
 
-    // Flip back
+    // Flip back: returns to Red view
     await flipBtn.click();
-    await expect(flipBtn).toContainText(/Vue Rouge/i);
+    await expect(flipBtn).toHaveAttribute('data-view', 'red');
+    await expect(flipBtn).toHaveAttribute('data-flipped', 'false');
   });
 
   test('should play interactive moves in Local 2-Player (PvP) mode', async ({ page }) => {

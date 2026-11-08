@@ -181,6 +181,35 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         description:
           "Quantité de mémoire vive (RAM) réservée au stockage des positions déjà évaluées afin d'éviter les recalculs redondants (généralement de 16 Mo à 1024 Mo, voire 2048 Mo).",
       },
+      modes: {
+        title: "Mode d'analyse du moteur",
+        description:
+          "Choisissez la source de calcul : moteur local ultra-rapide, réseau neuronal grand maître, bibliothèque cloud mondiale ChessDB ou serveur API personnalisé.",
+        fairyHceTitle: 'Fairy-Stockfish HCE',
+        fairyHceBadge: 'Local (1,6 Mo)',
+        fairyHceDesc:
+          'Évaluation algorithmique traditionnelle (Handcrafted Evaluation) embarquée. Zéro réseau, instantané et économe en batterie.',
+        fairyNnueTitle: 'Fairy-Stockfish NNUE',
+        fairyNnueBadge: 'Local (~12 Mo)',
+        fairyNnueDesc:
+          'Réseau neuronal profond Xiangqi. Précision tactique et positionnelle maximale, 100% autonome et confidentiel.',
+        chessDbTitle: 'ChessDB Cloud',
+        chessDbBadge: 'Cloud Public',
+        chessDbDesc:
+          'Bibliothèque cloud mondiale (chessdb.cn). Évaluations et coups instantanés issus de supercalculateurs et tables de finales.',
+        customApiTitle: 'API Personnalisée',
+        customApiBadge: 'Cloud Privé',
+        customApiDesc:
+          'Déléguez l’analyse à votre propre serveur ou cluster de calcul via un point de terminaison REST (POST /evaluate).',
+        endpointLabel: 'Point de terminaison API (URL) :',
+        endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
+        chessDbNote:
+          'Interroge l’API publique gratuite chessdb.cn. Des millions d’ouvertures et finales pré-calculées sans consommer de CPU.',
+        localPerformanceHint:
+          'Les réglages ci-dessous (Cœurs, Hash) optimisent les performances du moteur local.',
+        cloudPerformanceHint:
+          'En mode Cloud, l’analyse est traitée à distance par les serveurs dédiés.',
+      },
       model: {
         title: 'Choix du moteur / réseau neuronal',
         description:
@@ -506,6 +535,35 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         unit: 'MB',
         description:
           'Amount of RAM reserved for storing previously evaluated positions to prevent redundant calculations (typically 16 MB to 1024 MB, up to 2048 MB).',
+      },
+      modes: {
+        title: 'Engine Analysis Mode',
+        description:
+          'Select your analysis source: ultra-fast local engine, grandmaster neural network, world public ChessDB cloud, or custom remote API server.',
+        fairyHceTitle: 'Fairy-Stockfish HCE',
+        fairyHceBadge: 'Local (1.6 MB)',
+        fairyHceDesc:
+          'Built-in traditional algorithmic engine (Handcrafted Evaluation). Zero network, instant response, battery friendly.',
+        fairyNnueTitle: 'Fairy-Stockfish NNUE',
+        fairyNnueBadge: 'Local (~12 MB)',
+        fairyNnueDesc:
+          'Deep neural network trained specifically for Xiangqi. Maximum positional accuracy, 100% private in browser.',
+        chessDbTitle: 'ChessDB Cloud',
+        chessDbBadge: 'Public Cloud',
+        chessDbDesc:
+          'Global Xiangqi cloud database (chessdb.cn). Instant opening and endgame evaluations computed by supercomputers.',
+        customApiTitle: 'Custom API',
+        customApiBadge: 'Private Cloud',
+        customApiDesc:
+          'Offload evaluation to your own dedicated server or compute cluster via a configurable REST endpoint (POST /evaluate).',
+        endpointLabel: 'Custom API Endpoint URL:',
+        endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
+        chessDbNote:
+          'Directly queries the free public chessdb.cn API. Millions of pre-calculated positions with zero device CPU load.',
+        localPerformanceHint:
+          'The settings below (CPU Threads, Hash RAM) fine-tune your local engine performance.',
+        cloudPerformanceHint:
+          'In cloud mode, calculations are executed remotely by dedicated servers.',
       },
       model: {
         title: 'Engine Model & Neural Network',
@@ -833,6 +891,35 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         unit: 'MB',
         description:
           'Größe des Arbeitsspeichers (RAM) zum Speichern bereits bewerteter Stellungen, um redundante Berechnungen zu vermeiden (üblicherweise 16 MB bis 1024 MB, bis zu 2048 MB).',
+      },
+      modes: {
+        title: 'Engine-Analysemodus',
+        description:
+          'Wählen Sie die Rechenquelle: blitzschnelle lokale Engine, neuronales Großmeisternetzwerk, weltweite öffentliche ChessDB-Cloud oder benutzerdefinierte API.',
+        fairyHceTitle: 'Fairy-Stockfish HCE',
+        fairyHceBadge: 'Lokal (1,6 MB)',
+        fairyHceDesc:
+          'Eingebettete traditionelle algorithmische Bewertung (Handcrafted Evaluation). Kein Netzwerk nötig, akkuschonend und blitzschnell.',
+        fairyNnueTitle: 'Fairy-Stockfish NNUE',
+        fairyNnueBadge: 'Lokal (~12 MB)',
+        fairyNnueDesc:
+          'Tiefes neuronales Netzwerk für Xiangqi. Höchste taktische und positionelle Präzision, 100% autonom und vertraulich.',
+        chessDbTitle: 'ChessDB Cloud',
+        chessDbBadge: 'Öffentliche Cloud',
+        chessDbDesc:
+          'Weltweite Xiangqi-Cloud-Datenbank (chessdb.cn). Sofortige Eröffnungs- und Endspielbewertungen von Supercomputern.',
+        customApiTitle: 'Benutzerdefinierte API',
+        customApiBadge: 'Private Cloud',
+        customApiDesc:
+          'Lagern Sie die Analyse auf Ihren eigenen Server aus über einen konfigurierbaren REST-Endpunkt (POST /evaluate).',
+        endpointLabel: 'Benutzerdefinierter API-Endpunkt (URL):',
+        endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
+        chessDbNote:
+          'Fragt direkt die kostenlose öffentliche chessdb.cn-API ab. Millionen vorberechneter Stellungen ohne lokale CPU-Last.',
+        localPerformanceHint:
+          'Die folgenden Einstellungen (Kerne, Hash-Speicher) optimieren die lokale Engine-Leistung.',
+        cloudPerformanceHint:
+          'Im Cloud-Modus wird die Berechnung remote von dedizierten Servern ausgeführt.',
       },
       model: {
         title: 'Engine-Modell & Neuronales Netzwerk',

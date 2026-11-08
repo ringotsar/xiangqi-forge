@@ -6,12 +6,13 @@ import {
   saveEngineSettings,
   resetEngineSettings,
   ENGINE_SETTINGS_STORAGE_KEY,
+  ENGINE_MODES_INFO,
   ENGINE_MODELS_INFO,
   EngineSettings,
   getStorage,
 } from '../modules/engine/settings';
 import { EngineService } from '../modules/engine/engine-service';
-import { parseUciInfoLine } from '../modules/engine/parser';
+import { parseUciInfoLine, parseChessDbResponse } from '../modules/engine/parser';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 
 describe('Engine Settings Zod Schema & Defaults', () => {
@@ -19,39 +20,66 @@ describe('Engine Settings Zod Schema & Defaults', () => {
     const parseResult = EngineSettingsSchema.safeParse(DEFAULT_ENGINE_SETTINGS);
     expect(parseResult.success).toBe(true);
     if (parseResult.success) {
+      expect(parseResult.data.engineMode).toBe('fairy-hce');
       expect(parseResult.data.multiPv).toBe(1);
       expect(parseResult.data.depth).toBe(18);
       expect(parseResult.data.searchTimeSeconds).toBe(4);
       expect(parseResult.data.threads).toBe(2);
       expect(parseResult.data.hashSizeMb).toBe(64);
-      expect(parseResult.data.model).toBe('stockfish-nnue-full');
-      expect(parseResult.data.computeMode).toBe('local');
     }
   });
 
-  it('should validate all supported engine models in metadata', () => {
+  it('should validate all 4 supported engine modes in metadata', () => {
+    expect(ENGINE_MODES_INFO['fairy-hce']).toBeDefined();
+    expect(ENGINE_MODES_INFO['fairy-nnue']).toBeDefined();
+    expect(ENGINE_MODES_INFO['chessdb']).toBeDefined();
+    expect(ENGINE_MODES_INFO['custom-api']).toBeDefined();
+
+    expect(ENGINE_MODES_INFO['fairy-hce'].type).toBe('local');
+    expect(ENGINE_MODES_INFO['fairy-nnue'].type).toBe('local');
+    expect(ENGINE_MODES_INFO['chessdb'].type).toBe('cloud');
+    expect(ENGINE_MODES_INFO['custom-api'].type).toBe('cloud');
+  });
+
+  it('should validate legacy engine models in metadata', () => {
     expect(ENGINE_MODELS_INFO['stockfish-nnue-full']).toBeDefined();
     expect(ENGINE_MODELS_INFO['stockfish-nnue-light']).toBeDefined();
     expect(ENGINE_MODELS_INFO['stockfish-classic-hce']).toBeDefined();
     expect(ENGINE_MODELS_INFO['komodo-xiangqi']).toBeDefined();
-
-    expect(ENGINE_MODELS_INFO['stockfish-nnue-full'].size).toBe('40 Mo');
-    expect(ENGINE_MODELS_INFO['stockfish-nnue-light'].size).toBe('7 Mo');
   });
 
-  it('should accept custom valid settings across all 7 parameters', () => {
-    const custom: EngineSettings = {
+  it('should accept custom valid settings across all 4 modes', () => {
+    const customHce: EngineSettings = {
+      engineMode: 'fairy-hce',
+      multiPv: 2,
+      depth: 20,
+      searchTimeSeconds: 5,
+      threads: 4,
+      hashSizeMb: 128,
+    };
+    expect(EngineSettingsSchema.safeParse(customHce).success).toBe(true);
+
+    const customChessDb: EngineSettings = {
+      engineMode: 'chessdb',
+      multiPv: 3,
+      depth: 25,
+      searchTimeSeconds: 4,
+      threads: 2,
+      hashSizeMb: 64,
+      chessDbEndpointUrl: 'https://www.chessdb.cn/chessdb.php',
+    };
+    expect(EngineSettingsSchema.safeParse(customChessDb).success).toBe(true);
+
+    const customApi: EngineSettings = {
+      engineMode: 'custom-api',
       multiPv: 4,
       depth: 30,
       searchTimeSeconds: 12,
       threads: 8,
       hashSizeMb: 512,
-      model: 'stockfish-nnue-light',
-      computeMode: 'remote',
       remoteEndpointUrl: 'https://cloud-engine.xiangqi-forge.app/api',
     };
-    const result = EngineSettingsSchema.safeParse(custom);
-    expect(result.success).toBe(true);
+    expect(EngineSettingsSchema.safeParse(customApi).success).toBe(true);
   });
 
   it('should reject out-of-range values strictly', () => {
@@ -256,5 +284,38 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     expect(evaluation?.lines?.[1]?.score.formatted).toBe('+0.20');
 
     service.terminate();
+  });
+});
+
+describe('ChessDB Cloud Response Parser', () => {
+  it('should parse multi-move response from queryall action', () => {
+    const raw = 'move:b2e2,score:18,rank:0,depth:35,note:test|move:b0c2,score:12,rank:1,depth:28';
+    const parsed = parseChessDbResponse(raw);
+
+    expect(parsed.status).toBe('ok');
+    expect(parsed.bestMove).toBe('b2e2');
+    expect(parsed.moves.length).toBe(2);
+    expect(parsed.moves[0].uci).toBe('b2e2');
+    expect(parsed.moves[0].scoreCp).toBe(18);
+    expect(parsed.moves[0].depth).toBe(35);
+    expect(parsed.moves[1].uci).toBe('b0c2');
+    expect(parsed.moves[1].scoreCp).toBe(12);
+  });
+
+  it('should parse single move response from querybest action', () => {
+    const raw = 'move:h2e2,score:25';
+    const parsed = parseChessDbResponse(raw);
+
+    expect(parsed.status).toBe('ok');
+    expect(parsed.bestMove).toBe('h2e2');
+    expect(parsed.moves.length).toBe(1);
+    expect(parsed.moves[0].uci).toBe('h2e2');
+    expect(parsed.moves[0].scoreCp).toBe(25);
+  });
+
+  it('should handle unknown or nobestmove response gracefully', () => {
+    expect(parseChessDbResponse('unknown').status).toBe('unknown');
+    expect(parseChessDbResponse('nobestmove').status).toBe('unknown');
+    expect(parseChessDbResponse('').status).toBe('unknown');
   });
 });

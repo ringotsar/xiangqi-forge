@@ -9,6 +9,7 @@ export class XiangqiPage {
   readonly pveDrawBtn: Locator;
   readonly pveStartBtn: Locator;
   readonly gameOverModal: Locator;
+  readonly gameOverTitle: Locator;
   readonly btnFlipBoard: Locator;
   readonly btnFirstMove: Locator;
   readonly btnPrevMove: Locator;
@@ -39,6 +40,7 @@ export class XiangqiPage {
     this.pveDrawBtn = page.getByTestId('pve-draw-btn');
     this.pveStartBtn = page.getByTestId('pve-start-btn');
     this.gameOverModal = page.getByTestId('game-over-modal');
+    this.gameOverTitle = page.getByTestId('game-over-title');
     this.btnFlipBoard = page.getByTestId('btn-flip-board');
     this.btnFirstMove = page.getByTestId('btn-first-move');
     this.btnPrevMove = page.getByTestId('btn-prev-move');

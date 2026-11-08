@@ -163,6 +163,27 @@ export interface TranslationDictionary {
       unit: string;
       description: string;
     };
+    modes: {
+      title: string;
+      description: string;
+      fairyHceTitle: string;
+      fairyHceBadge: string;
+      fairyHceDesc: string;
+      fairyNnueTitle: string;
+      fairyNnueBadge: string;
+      fairyNnueDesc: string;
+      chessDbTitle: string;
+      chessDbBadge: string;
+      chessDbDesc: string;
+      customApiTitle: string;
+      customApiBadge: string;
+      customApiDesc: string;
+      endpointLabel: string;
+      endpointPlaceholder: string;
+      chessDbNote: string;
+      localPerformanceHint: string;
+      cloudPerformanceHint: string;
+    };
     model: {
       title: string;
       description: string;

@@ -1,7 +1,22 @@
 import { z } from 'zod';
 
 /**
- * Moteurs et réseaux neuronaux supportés
+ * 4 Modes d'évaluation du moteur Xiangqi Forge :
+ * 1. fairy-hce   : Fairy-Stockfish HCE (Local WASM - 1.6 Mo, léger, autonome et sans réseau)
+ * 2. fairy-nnue  : Fairy-Stockfish NNUE (Local WASM - ~12 Mo, grand maître positionnel)
+ * 3. chessdb     : ChessDB Cloud (API publique gratuite chessdb.cn - base mondiale)
+ * 4. custom-api  : API Personnalisée (Cloud privé - endpoint REST configurable)
+ */
+export const EngineModeSchema = z.enum([
+  'fairy-hce',
+  'fairy-nnue',
+  'chessdb',
+  'custom-api',
+]);
+export type EngineMode = z.infer<typeof EngineModeSchema>;
+
+/**
+ * Anciens identifiants de modèles (conservés pour rétrocompatibilité)
  */
 export const EngineModelIdSchema = z.enum([
   'stockfish-nnue-full',
@@ -12,7 +27,7 @@ export const EngineModelIdSchema = z.enum([
 export type EngineModelId = z.infer<typeof EngineModelIdSchema>;
 
 /**
- * Mode d'exécution du calcul
+ * Mode d'exécution du calcul (rétrocompatibilité)
  */
 export const EngineComputeModeSchema = z.enum(['local', 'remote']);
 export type EngineComputeMode = z.infer<typeof EngineComputeModeSchema>;
@@ -21,6 +36,9 @@ export type EngineComputeMode = z.infer<typeof EngineComputeModeSchema>;
  * Schéma Zod complet de validation des paramètres du moteur
  */
 export const EngineSettingsSchema = z.object({
+  // Mode unifié du moteur (4 modes clairs)
+  engineMode: EngineModeSchema.default('fairy-hce'),
+
   // 1. Nombre de lignes d'analyse (MultiPV) : 1 à 5 lignes
   multiPv: z.number().int().min(1).max(5),
 
@@ -36,34 +54,75 @@ export const EngineSettingsSchema = z.object({
   // 5. Mémoire allouée / table de hachage (Hash Size en Mo) : 16 Mo à 2048 Mo
   hashSizeMb: z.number().int().min(16).max(2048),
 
-  // 6. Choix du moteur / réseau neuronal
-  model: EngineModelIdSchema,
+  // 6. Choix du modèle (rétrocompatibilité)
+  model: EngineModelIdSchema.optional(),
 
-  // 7. Calcul local vs distant
-  computeMode: EngineComputeModeSchema,
+  // 7. Calcul local vs distant (rétrocompatibilité)
+  computeMode: EngineComputeModeSchema.optional(),
 
-  // URL optionnelle du serveur distant (si computeMode === 'remote')
+  // URL du serveur distant pour le mode 'custom-api'
   remoteEndpointUrl: z.string().url().or(z.literal('')).optional(),
+
+  // URL de l'API ChessDB pour le mode 'chessdb'
+  chessDbEndpointUrl: z.string().url().or(z.literal('')).optional(),
 });
 
 export type EngineSettings = z.infer<typeof EngineSettingsSchema>;
 
 /**
- * Valeurs par défaut recommandées
+ * Métadonnées descriptives pour chacun des 4 modes d'analyse
  */
-export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
-  multiPv: 1,
-  depth: 18,
-  searchTimeSeconds: 4,
-  threads: 2,
-  hashSizeMb: 64,
-  model: 'stockfish-nnue-full',
-  computeMode: 'local',
-  remoteEndpointUrl: 'https://api.xiangqi-forge.app/engine/v1',
+export interface EngineModeMeta {
+  id: EngineMode;
+  name: string;
+  shortName: string;
+  badge: string;
+  tag: string;
+  type: 'local' | 'cloud';
+  description: string;
+}
+
+export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
+  'fairy-hce': {
+    id: 'fairy-hce',
+    name: 'Fairy-Stockfish HCE',
+    shortName: 'Fairy HCE',
+    badge: 'Local (1,6 Mo)',
+    tag: 'Léger & Autonome',
+    type: 'local',
+    description: 'Évaluation algorithmique traditionnelle (Handcrafted Evaluation) intégrée dans le navigateur. Rapide, sans réseau et économe en batterie.',
+  },
+  'fairy-nnue': {
+    id: 'fairy-nnue',
+    name: 'Fairy-Stockfish NNUE',
+    shortName: 'Fairy NNUE',
+    badge: 'Local (~12 Mo)',
+    tag: 'Grand Maître',
+    type: 'local',
+    description: 'Réseau neuronal profond spécifique au Xiangqi. Précision tactique et positionnelle maximale, 100% autonome et confidentiel.',
+  },
+  'chessdb': {
+    id: 'chessdb',
+    name: 'ChessDB Cloud',
+    shortName: 'ChessDB',
+    badge: 'Cloud Public',
+    tag: 'Base Mondiale',
+    type: 'cloud',
+    description: 'Bibliothèque cloud mondiale spécialisée Xiangqi (chessdb.cn). Évaluations et coups instantanés issus de supercalculateurs et tables de finales.',
+  },
+  'custom-api': {
+    id: 'custom-api',
+    name: 'API Personnalisée',
+    shortName: 'API Custom',
+    badge: 'Cloud Privé',
+    tag: 'Serveur Dédié',
+    type: 'cloud',
+    description: 'Déléguez l’analyse à votre propre serveur ou cluster de calcul via un point de terminaison REST configurable (POST /evaluate).',
+  },
 };
 
 /**
- * Métadonnées descriptives pour chaque modèle de moteur
+ * Métadonnées descriptives historiques (conservées pour rétrocompatibilité)
  */
 export interface EngineModelMeta {
   id: EngineModelId;
@@ -102,6 +161,22 @@ export const ENGINE_MODELS_INFO: Record<EngineModelId, EngineModelMeta> = {
     size: '15 Mo',
     description: "Moteur axé sur la structure de pions, le jeu positionnel et la coordination à long terme.",
   },
+};
+
+/**
+ * Valeurs par défaut recommandées
+ */
+export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
+  engineMode: 'fairy-hce',
+  multiPv: 1,
+  depth: 18,
+  searchTimeSeconds: 4,
+  threads: 2,
+  hashSizeMb: 64,
+  model: 'stockfish-classic-hce',
+  computeMode: 'local',
+  remoteEndpointUrl: 'https://api.xiangqi-forge.app/engine/v1',
+  chessDbEndpointUrl: 'https://www.chessdb.cn/chessdb.php',
 };
 
 /**
@@ -155,7 +230,55 @@ export function getStorage(): {
 }
 
 /**
- * Charger les paramètres depuis le stockage avec validation Zod
+ * Harmonise les paramètres pour assurer la cohérence entre engineMode, model et computeMode
+ */
+export function normalizeEngineSettings(settings: Partial<EngineSettings>): EngineSettings {
+  const merged: EngineSettings = { ...DEFAULT_ENGINE_SETTINGS, ...settings };
+
+  // 1. Si engineMode a été explicitement fourni dans settings
+  if (settings.engineMode) {
+    switch (settings.engineMode) {
+      case 'fairy-hce':
+        merged.computeMode = 'local';
+        merged.model = 'stockfish-classic-hce';
+        break;
+      case 'fairy-nnue':
+        merged.computeMode = 'local';
+        merged.model = 'stockfish-nnue-full';
+        break;
+      case 'chessdb':
+        merged.computeMode = 'remote';
+        merged.model = settings.model ?? 'stockfish-nnue-full';
+        break;
+      case 'custom-api':
+        merged.computeMode = 'remote';
+        merged.model = settings.model ?? 'stockfish-nnue-full';
+        break;
+    }
+  } else if (settings.model) {
+    // Si model a été fourni sans engineMode (rétrocompatibilité)
+    if (settings.model === 'stockfish-classic-hce') {
+      merged.engineMode = 'fairy-hce';
+      merged.computeMode = 'local';
+    } else {
+      merged.engineMode = 'fairy-nnue';
+      merged.computeMode = 'local';
+    }
+  } else if (settings.computeMode === 'remote') {
+    merged.engineMode = 'custom-api';
+  } else if (merged.engineMode === 'fairy-nnue') {
+    merged.computeMode = 'local';
+    merged.model = 'stockfish-nnue-full';
+  } else {
+    merged.computeMode = 'local';
+    merged.model = 'stockfish-classic-hce';
+  }
+
+  return merged;
+}
+
+/**
+ * Charger les paramètres depuis le stockage avec validation Zod et normalisation
  */
 export function loadEngineSettings(): EngineSettings {
   try {
@@ -167,7 +290,7 @@ export function loadEngineSettings(): EngineSettings {
     const result = EngineSettingsSchema.safeParse(parsedJson);
 
     if (result.success) {
-      return result.data;
+      return normalizeEngineSettings(result.data);
     }
 
     console.warn('[Xiangqi Forge Engine] Invalid settings in localStorage, resetting to defaults:', result.error);
@@ -182,7 +305,8 @@ export function loadEngineSettings(): EngineSettings {
  * Enregistrer les paramètres dans le stockage avec validation Zod
  */
 export function saveEngineSettings(settings: EngineSettings): boolean {
-  const parseResult = EngineSettingsSchema.safeParse(settings);
+  const normalized = normalizeEngineSettings(settings);
+  const parseResult = EngineSettingsSchema.safeParse(normalized);
   if (!parseResult.success) {
     console.error('[Xiangqi Forge Engine] Attempted to save invalid settings:', parseResult.error);
     return false;

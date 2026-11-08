@@ -1,8 +1,8 @@
 import React from 'react';
 import { PgnMetadata } from '../xiangqi-core/types';
 import { EngineEvaluation, EngineStatus } from '../engine/types';
-import { EngineSettings, ENGINE_MODELS_INFO } from '../engine/settings';
-import { Cpu, Activity, Zap, Award, Settings, Cloud, Laptop, Bot, User } from 'lucide-react';
+import { EngineSettings, ENGINE_MODELS_INFO, ENGINE_MODES_INFO } from '../engine/settings';
+import { Cpu, Activity, Zap, Award, Settings, Cloud, Laptop, Bot, User, Globe, Brain } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { GameMode } from '../game-mode/types';
 
@@ -48,9 +48,10 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
 }) => {
   const { t, translations } = useI18n();
   const isRedTurn = currentTurn === 'red';
-  const modelInfo = settings ? ENGINE_MODELS_INFO[settings.model] : null;
-  const localizedModel = settings ? translations.engineModal.model.models[settings.model] : null;
-  const modelDisplayName = localizedModel?.name ?? (modelInfo ? modelInfo.name : 'Stockfish WASM');
+  const modeInfo = settings?.engineMode ? ENGINE_MODES_INFO[settings.engineMode] : null;
+  const modelInfo = settings?.model ? ENGINE_MODELS_INFO[settings.model] : null;
+  const localizedModel = settings?.model ? translations.engineModal.model.models[settings.model] : null;
+  const modelDisplayName = modeInfo?.name ?? localizedModel?.name ?? (modelInfo ? modelInfo.name : 'Fairy-Stockfish HCE');
 
   // Resolved active game mode
   const activeMode: GameMode = gameMode ?? (isVsAiMode ? 'pve' : 'analysis');
@@ -225,15 +226,25 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
 
           {settings && (
             <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-              {settings.computeMode === 'remote' ? (
+              {settings.engineMode === 'chessdb' ? (
+                <>
+                  <Globe className="w-3 h-3 text-sky-500 dark:text-sky-400" />
+                  <span>ChessDB Cloud</span>
+                </>
+              ) : settings.engineMode === 'custom-api' || settings.computeMode === 'remote' ? (
                 <>
                   <Cloud className="w-3 h-3 text-indigo-500 dark:text-indigo-400" />
                   <span>{t('gameHeader.remote', 'Distant Cloud')}</span>
                 </>
+              ) : settings.engineMode === 'fairy-nnue' ? (
+                <>
+                  <Brain className="w-3 h-3 text-purple-600 dark:text-purple-400" />
+                  <span>Fairy NNUE</span>
+                </>
               ) : (
                 <>
                   <Laptop className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                  <span>{t('gameHeader.local', 'Local')}</span>
+                  <span>Fairy HCE</span>
                 </>
               )}
             </span>

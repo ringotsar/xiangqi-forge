@@ -33,7 +33,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   };
 
   return (
-    <div data-testid="game-over-modal" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      data-testid="game-over-modal"
+      data-winner={result.winner}
+      data-reason={result.reason}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200"
+    >
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative overflow-hidden">
         {/* Close Button */}
         <button
@@ -61,7 +66,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </div>
           )}
 
-          <h2 className="text-2xl font-black mt-3 tracking-tight text-slate-900 dark:text-white">
+          <h2
+            data-testid="game-over-title"
+            className="text-2xl font-black mt-3 tracking-tight text-slate-900 dark:text-white"
+          >
             {isHumanWinner
               ? 'Victoire du Joueur Humain !'
               : isDraw

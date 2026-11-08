@@ -44,9 +44,11 @@ test.describe('Play vs AI (PvE) E2E', () => {
     // Resign match
     await xiangqi.pveResignBtn.click();
 
-    // Game Over modal should be displayed
+    // Game Over modal should be displayed with AI declared winner on resignation
     await expect(xiangqi.gameOverModal).toBeVisible();
-    await expect(xiangqi.gameOverModal).toContainText(/Victoire de Fairy-Stockfish/i);
+    await expect(xiangqi.gameOverModal).toHaveAttribute('data-winner', 'ai');
+    await expect(xiangqi.gameOverModal).toHaveAttribute('data-reason', 'resignation');
+    await expect(xiangqi.gameOverTitle).toBeVisible();
 
     // Close Game Over modal
     const closeBtn = page.getByTestId('game-over-close-btn');

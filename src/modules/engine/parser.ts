@@ -156,3 +156,67 @@ export function parseBestmoveLine(line: string): { bestMove: string; ponderMove?
 
   return { bestMove, ponderMove };
 }
+
+export interface ChessDbMoveEntry {
+  uci: string;
+  scoreCp: number;
+  rank: number;
+  depth: number;
+}
+
+export interface ParsedChessDbResult {
+  moves: ChessDbMoveEntry[];
+  bestMove?: string;
+  status: 'ok' | 'unknown' | 'error';
+}
+
+/**
+ * Analyse la réponse texte de l'API ChessDB (action=queryall ou querybest)
+ * Format type : "move:b2e2,score:18,rank:0,depth:35|move:b0c2,score:12,rank:1..."
+ */
+export function parseChessDbResponse(text: string): ParsedChessDbResult {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.startsWith('unknown') || trimmed.startsWith('nobestmove') || trimmed.startsWith('invalid')) {
+    return { moves: [], status: 'unknown' };
+  }
+
+  const entries = trimmed.split('|');
+  const moves: ChessDbMoveEntry[] = [];
+
+  for (const entry of entries) {
+    if (!entry.trim()) continue;
+    const parts = entry.split(',');
+    let uci = '';
+    let scoreCp = 0;
+    let rank = moves.length;
+    let depth = 25;
+
+    for (const part of parts) {
+      const idx = part.indexOf(':');
+      if (idx === -1) continue;
+      const key = part.slice(0, idx).trim();
+      const val = part.slice(idx + 1).trim();
+
+      if (key === 'move') {
+        uci = val;
+      } else if (key === 'score') {
+        scoreCp = parseInt(val, 10) || 0;
+      } else if (key === 'rank') {
+        rank = parseInt(val, 10) || 0;
+      } else if (key === 'depth') {
+        depth = parseInt(val, 10) || 25;
+      }
+    }
+
+    if (uci && /^[a-i][0-9][a-i][0-9]$/.test(uci)) {
+      moves.push({ uci, scoreCp, rank, depth });
+    }
+  }
+
+  const bestMove = moves[0]?.uci;
+  return {
+    moves,
+    bestMove,
+    status: moves.length > 0 ? 'ok' : 'unknown',
+  };
+}

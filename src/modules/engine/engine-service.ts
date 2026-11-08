@@ -1,5 +1,5 @@
 import { EngineEvaluation, EngineOptions, EnginePvInfo, EngineStatus } from './types';
-import { parseBestmoveLine, parseUciInfoLine } from './parser';
+import { parseBestmoveLine, parseUciInfoLine, parseChessDbResponse } from './parser';
 import { runFallbackSearch } from './fallback-evaluator';
 import { PieceColor } from '../xiangqi-core/types';
 import { parseFen } from '../xiangqi-core/board';
@@ -8,6 +8,7 @@ import {
   loadEngineSettings,
   saveEngineSettings,
   resetEngineSettings,
+  normalizeEngineSettings,
 } from './settings';
 
 type EvaluationListener = (evalResult: EngineEvaluation) => void;
@@ -129,11 +130,15 @@ export class EngineService {
     // 5. Hash Size
     this.sendCommand(`setoption name Hash value ${this.settings.hashSizeMb}`);
 
-    // 6. Model / NNUE
-    if (this.settings.model === 'stockfish-classic-hce') {
-      this.sendCommand('setoption name Use NNUE value false');
-    } else {
+    // 6. Mode / NNUE
+    const isNnue =
+      this.settings.engineMode === 'fairy-nnue' ||
+      (this.settings.engineMode !== 'fairy-hce' && this.settings.model !== 'stockfish-classic-hce');
+
+    if (isNnue) {
       this.sendCommand('setoption name Use NNUE value true');
+    } else {
+      this.sendCommand('setoption name Use NNUE value false');
     }
 
     // Reset Skill Level to full strength for standard analysis
@@ -144,7 +149,19 @@ export class EngineService {
    * Update engine settings, save to LocalStorage, and re-apply options
    */
   public updateSettings(partial: Partial<EngineSettings>): EngineSettings {
-    this.settings = { ...this.settings, ...partial };
+    const nextEngineMode =
+      partial.engineMode ??
+      (partial.model
+        ? partial.model === 'stockfish-classic-hce'
+          ? 'fairy-hce'
+          : 'fairy-nnue'
+        : this.settings.engineMode);
+
+    this.settings = normalizeEngineSettings({
+      ...this.settings,
+      ...partial,
+      engineMode: nextEngineMode,
+    });
     saveEngineSettings(this.settings);
     this.applyUciOptions();
     this.notifySettings();
@@ -481,13 +498,19 @@ export class EngineService {
     const timeLimitMs = this.settings.searchTimeSeconds * 1000;
     this.isCalculating = true;
 
-    // 7. Calcul distant (Serveur cloud dédié)
-    if (this.settings.computeMode === 'remote') {
+    // 1. Mode ChessDB Cloud Public
+    if (this.settings.engineMode === 'chessdb') {
+      this.startChessDbEvaluation(fen);
+      return;
+    }
+
+    // 2. Mode API Personnalisée (Cloud Privé)
+    if (this.settings.engineMode === 'custom-api' || (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')) {
       this.startRemoteEvaluation(fen, targetDepth, timeLimitMs);
       return;
     }
 
-    // 7. Calcul local (Navigateur / WASM / Fallback)
+    // 3 & 4. Calcul local (Fairy HCE ou Fairy NNUE via WebAssembly / Fallback)
     if (this.useFallback || !this.worker) {
       runFallbackSearch(
         fen,
@@ -508,6 +531,63 @@ export class EngineService {
       this.sendCommand(`go movetime ${timeLimitMs}`);
     } else {
       this.sendCommand('go infinite');
+    }
+  }
+
+  /**
+   * Évaluation via l'API publique ChessDB (chessdb.cn)
+   */
+  private async startChessDbEvaluation(fen: string) {
+    const endpoint = this.settings.chessDbEndpointUrl || 'https://www.chessdb.cn/chessdb.php';
+    this.remoteAbortController = new AbortController();
+
+    try {
+      const url = `${endpoint}?action=queryall&board=${encodeURIComponent(fen)}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        signal: this.remoteAbortController.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`ChessDB HTTP ${res.status}`);
+      }
+
+      const text = await res.text();
+      const parsed = parseChessDbResponse(text);
+
+      if (parsed.status === 'ok' && parsed.moves.length > 0) {
+        const maxLines = Math.min(this.settings.multiPv, parsed.moves.length);
+        for (let i = 0; i < maxLines; i++) {
+          const m = parsed.moves[i];
+          const infoLine = `info depth ${m.depth} multipv ${i + 1} score cp ${m.scoreCp} pv ${m.uci}`;
+          this.handleUciOutput(infoLine);
+        }
+
+        if (parsed.bestMove) {
+          this.handleUciOutput(`bestmove ${parsed.bestMove}`);
+        }
+      } else {
+        // Position inconnue dans ChessDB : repli gracieux sur le calcul local
+        this.fallbackToLocalEvaluation(fen, this.settings.depth);
+      }
+    } catch {
+      // Échec réseau ou timeout : repli gracieux sur le calcul local
+      this.fallbackToLocalEvaluation(fen, this.settings.depth);
+    }
+  }
+
+  private fallbackToLocalEvaluation(fen: string, depth: number) {
+    if (this.isCalculating && this.currentFen === fen) {
+      if (this.worker && !this.useFallback) {
+        this.sendCommand(`position fen ${fen}`);
+        this.sendCommand(`go depth ${depth > 0 ? depth : 18}`);
+      } else {
+        runFallbackSearch(
+          fen,
+          (infoLine) => this.handleUciOutput(infoLine),
+          (bestLine) => this.handleUciOutput(bestLine)
+        );
+      }
     }
   }
 
@@ -552,18 +632,7 @@ export class EngineService {
       }
     } catch {
       // Remote server unavailable or aborted: smoothly fallback to local search
-      if (this.isCalculating && this.currentFen === fen) {
-        if (this.worker && !this.useFallback) {
-          this.sendCommand(`position fen ${fen}`);
-          this.sendCommand(`go depth ${depth > 0 ? depth : 18}`);
-        } else {
-          runFallbackSearch(
-            fen,
-            (infoLine) => this.handleUciOutput(infoLine),
-            (bestLine) => this.handleUciOutput(bestLine)
-          );
-        }
-      }
+      this.fallbackToLocalEvaluation(fen, depth);
     }
   }
 

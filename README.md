@@ -239,17 +239,58 @@ All 88+ unit and integration tests verify:
 
 ## 🎛️ Configuration & Settings
 
-Access the **Paramètres moteur** (Engine Settings) modal directly from the navbar to tune the analysis engine:
+Access the **Engine Settings** modal directly from the navbar to tune the analysis engine:
 
 | Setting | Range / Options | Default | Description |
 |---|---|---|---|
+| **Engine Mode** | `fairy-hce`, `fairy-nnue`, `chessdb`, `custom-api` | `fairy-hce` | Unified 4-mode analysis source (see details below) |
 | **MultiPV** | 1 to 5 lines | `1` | Number of concurrent alternative moves analyzed |
 | **Search Depth** | 6 to 64 plies (`0` = unlimited) | `18` | Maximum calculation search depth |
 | **Search Time** | 1 to 120s (`0` = infinite) | `4s` | Maximum calculation time per move |
-| **Threads** | 1 to 16 cores | `2` | Number of Web Worker CPU threads |
-| **Hash Size** | 16 MB to 2048 MB | `64 MB` | Memory allocated to the transposition table |
-| **Engine Model** | Stockfish NNUE, Light, Classic HCE | `Stockfish NNUE` | Neural network or classic evaluation model |
-| **Compute Mode** | `local` (WASM) / `remote` | `local` | Run locally in browser or connect to remote endpoint |
+| **Threads** | 1 to 16 cores | `2` | Number of Web Worker CPU threads (local modes) |
+| **Hash Size** | 16 MB to 2048 MB | `64 MB` | Transposition table RAM allocation (local modes) |
+| **Remote Endpoint** | Valid HTTP/HTTPS URL | `https://api...` | REST endpoint for custom external server mode |
+
+---
+
+### 🔌 The 4 Unified Analysis Modes
+
+Xiangqi Forge offers 4 analysis modes catering to all needs for autonomy, computing power, and cloud access:
+
+| # | Mode | Type | Size / Network | Description & Use Cases |
+|---|---|---|:---:|---|
+| **1** | **Fairy-Stockfish HCE**<br>`fairy-hce` | Local (WASM) | **1.6 MB** *(bundled)* | **Ultra-lightweight & Instant**: Built-in traditional algorithmic engine (Handcrafted Evaluation). Zero connection required, 100% offline and private, battery efficient. |
+| **2** | **Fairy-Stockfish NNUE**<br>`fairy-nnue` | Local (WASM + Network) | **~12 MB** *(on-demand)* | **Positional Grandmaster**: Powered by deep neural networks for Xiangqi. Maximum tactical and strategic accuracy, running 100% inside the user's browser. |
+| **3** | **ChessDB Cloud**<br>`chessdb` | Public Cloud | **0 MB** *(external API)* | **Massive Global Library**: Directly queries the free public [ChessDB](https://www.chessdb.cn) API (`action=queryall`). Instant evaluations and moves computed by supercomputers and endgame tablebases without local CPU overhead. |
+| **4** | **Custom API**<br>`custom-api` | Private Cloud | **Configurable** | **Dedicated Server / Cluster**: Connect your own analysis server or cluster using the standard JSON REST contract (`POST /evaluate`). |
+
+---
+
+### 📡 Remote Engine API Specification (Remote Engine Contract)
+
+For the **Custom API** mode, the remote server must adhere to the following interface contract:
+
+- **Protocol & CORS**: HTTP/HTTPS with support for preflight `OPTIONS` requests and CORS headers (`Access-Control-Allow-Origin: *`).
+- **Endpoint**: `POST /evaluate`
+- **Request Payload** :
+  ```json
+  {
+    "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+    "depth": 26,
+    "movetime": 4000,
+    "multiPv": 1,
+    "threads": 4
+  }
+  ```
+- **Response Payload** :
+  ```json
+  {
+    "infoLines": [
+      "info depth 20 seldepth 28 score cp 15 nodes 182930 nps 450000 time 406 pv b2e2 b9c7"
+    ],
+    "bestmove": "b2e2"
+  }
+  ```
 
 ---
 

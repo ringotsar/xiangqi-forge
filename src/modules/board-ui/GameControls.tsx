@@ -249,6 +249,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
         <button
           type="button"
           data-testid="btn-flip-board"
+          data-view={isFlipped ? 'black' : 'red'}
+          data-flipped={isFlipped ? 'true' : 'false'}
           onClick={onFlip}
           title={t('gameControls.flipTooltip', 'Inverser le plateau (Raccourci: F)')}
           className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
