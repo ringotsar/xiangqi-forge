@@ -44,6 +44,10 @@ export function getLanguageStorage(): {
   };
 }
 
+function isRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null;
+}
+
 export function loadStoredLanguage(): SupportedLanguage {
   try {
     const stored = getLanguageStorage().getItem(STORAGE_KEY);
@@ -102,9 +106,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const availableLanguages = useMemo(() => {
-    return (Object.keys(SUPPORTED_LANGUAGES_INFO) as SupportedLanguage[]).map(
-      (code) => SUPPORTED_LANGUAGES_INFO[code]
-    );
+    return Object.values(SUPPORTED_LANGUAGES_INFO);
   }, []);
 
   const translations = useMemo(() => {
@@ -117,8 +119,8 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       let current: unknown = translations;
 
       for (const k of keys) {
-        if (current && typeof current === 'object' && k in current) {
-          current = (current as Record<string, unknown>)[k];
+        if (isRecord(current) && k in current) {
+          current = current[k];
         } else {
           return fallback ?? path;
         }
@@ -157,16 +159,14 @@ export const useI18n = (): I18nContextValue => {
       language: DEFAULT_LANGUAGE,
       setLanguage: () => {},
       currentLanguageInfo: SUPPORTED_LANGUAGES_INFO[DEFAULT_LANGUAGE],
-      availableLanguages: (Object.keys(SUPPORTED_LANGUAGES_INFO) as SupportedLanguage[]).map(
-        (code) => SUPPORTED_LANGUAGES_INFO[code]
-      ),
+      availableLanguages: Object.values(SUPPORTED_LANGUAGES_INFO),
       translations: fallbackTranslations,
       t: (path: string, fallback?: string): string => {
         const keys = path.split('.');
         let current: unknown = fallbackTranslations;
         for (const k of keys) {
-          if (current && typeof current === 'object' && k in current) {
-            current = (current as Record<string, unknown>)[k];
+          if (isRecord(current) && k in current) {
+            current = current[k];
           } else {
             return fallback ?? path;
           }

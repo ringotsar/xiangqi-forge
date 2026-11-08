@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-export const SupportedLanguageSchema = z.enum(['fr', 'en', 'de']);
+export const SupportedLanguageSchema = z.enum([
+  'fr',
+  'en',
+  'de',
+  'zh-TW',
+  'zh-CN',
+  'vi',
+  'es',
+]);
 export type SupportedLanguage = z.infer<typeof SupportedLanguageSchema>;
 
 export interface LanguageInfo {

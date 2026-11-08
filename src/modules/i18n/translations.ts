@@ -19,6 +19,30 @@ export const SUPPORTED_LANGUAGES_INFO: Record<SupportedLanguage, LanguageInfo> =
     englishLabel: 'German',
     flagAlt: 'Deutsche Flagge',
   },
+  'zh-TW': {
+    code: 'zh-TW',
+    label: '繁體中文',
+    englishLabel: 'Chinese (Traditional)',
+    flagAlt: 'Traditional Chinese flag',
+  },
+  'zh-CN': {
+    code: 'zh-CN',
+    label: '简体中文',
+    englishLabel: 'Chinese (Simplified)',
+    flagAlt: 'Simplified Chinese flag',
+  },
+  vi: {
+    code: 'vi',
+    label: 'Tiếng Việt',
+    englishLabel: 'Vietnamese',
+    flagAlt: 'Cờ Việt Nam',
+  },
+  es: {
+    code: 'es',
+    label: 'Español',
+    englishLabel: 'Spanish',
+    flagAlt: 'Bandera de España',
+  },
 };
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
@@ -1115,6 +1139,1470 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
       confirmButton: 'Abbrechen & Wechseln',
       cancelButton: 'Weiterspielen',
       warningNote: 'Das Brett wird für den neuen Modus zurückgesetzt.',
+    },
+  },
+
+  'zh-TW': {
+    languageName: '繁體中文',
+    header: {
+      title: 'Xiangqi Forge',
+      chineseSubtitle: '象棋分析器',
+      description: '象棋對局分析器與 Fairy-Stockfish WASM 引擎',
+      engineSettings: '引擎設定',
+      loadPgn: '載入棋譜 (PGN)',
+      language: '語言',
+      selectLanguage: '選擇語言',
+      theme: '主題',
+      themeLight: '淺色',
+      themeDark: '深色',
+      themeSystem: '跟隨系統',
+      selectTheme: '選擇主題',
+    },
+    gameHeader: {
+      round: '回合',
+      redCamp: '紅方',
+      blackCamp: '黑方',
+      toMove: '輪走',
+      local: '本地',
+      remote: '雲端',
+      calculating: '計算中...',
+      idle: '待機',
+      depth: '深度:',
+      nps: 'Nps:',
+      altLines: '備選分析線',
+      bestLine: '最佳路徑 (PV):',
+      configureEngine: '設定 Stockfish 引擎參數',
+    },
+    gameControls: {
+      firstMove: '第一步 (上箭頭)',
+      prevMove: '上一步 (左箭頭)',
+      play: '自動播放 (空白鍵)',
+      pause: '暫停 (空白鍵)',
+      nextMove: '下一步 (右箭頭)',
+      lastMove: '最後一步 (下箭頭)',
+      flipBoard: '旋轉棋盤 (F)',
+      flipTooltip: '旋轉棋盤 (快捷鍵: F)',
+      flipViewRed: '紅方視角',
+      flipViewBlack: '黑方視角',
+      speedTooltip: '自動播放速度',
+      speedFast: '0.6秒 (快)',
+      speedNormal: '1.2秒 (正常)',
+      speedSlow: '2.0秒 (慢)',
+      speedAnalysis: '3.0秒 (深入分析)',
+      changeStyle: '更換棋子樣式',
+      themeLabel: '主題',
+      themeTooltip: '更改棋盤與棋子主題 (傳統中國風、西方國際、幻想風、自定義)',
+      themeChinese: '中國風',
+      themeWxf: 'WXF',
+      themeIcons: '圖標',
+      styleTraditional: '傳統風格',
+      styleWestern: '西方國際風格',
+      styleIcons: '圖標符號',
+      shortcuts: '鍵盤快捷鍵',
+      coordinatesLabel: '座標',
+      showCoordinates: '顯示座標 (行/列)',
+      hideCoordinates: '隱藏座標 (行/列)',
+    },
+    moveHistory: {
+      title: '著法列表',
+      halfMoves: '半回合 (步)',
+      startPos: '初始局面',
+      red: '紅方',
+      black: '黑方',
+      noMoves: '尚無記錄著法',
+    },
+    evaluation: {
+      title: '局面評估',
+      equal: '均勢',
+      redAdvantage: '紅優',
+      blackAdvantage: '黑優',
+      mate: '絕殺',
+      graphTitle: '評估曲線走勢',
+      advantageTooltip: 'Fairy-Stockfish 引擎計算之優勢分',
+      moveLabel: '步數',
+    },
+    pgnModal: {
+      title: '載入象棋棋譜',
+      description: '在下方貼上 Xiangqi PGN 文字或拖放 .pgn 檔案。',
+      dropzone: '拖放 PGN 檔案至此，或點擊瀏覽選取',
+      dropzoneActive: '放開檔案以載入...',
+      browse: '瀏覽檔案',
+      acceptedFormats: '支援格式: .pgn, .txt',
+      orPaste: '或直接貼上 PGN / WXF / UCI 著法記錄:',
+      placeholder: '在此貼上您的 PGN (例如: [Event ...] 標籤、WXF 或 UCI 著法)...',
+      sampleGames: '經典開局與排局名局:',
+      selectSample: '選取示範對局...',
+      loadButton: '載入棋譜',
+      loadAndAnalyze: '載入並分析',
+      cancelButton: '取消',
+      errorTitle: '解析 PGN 時發生錯誤:',
+      samples: {
+        danTiPaoTitle: '單提炮 對 中炮',
+        danTiPaoDesc: '中炮進攻對單提炮防守之經典佈局演練',
+        wangVsZhengTitle: '王天一 對 鄭惟桐',
+        wangVsZhengDesc: '頂尖特級大師巔峰對決',
+        tsumeTitle: '經典排局殺法 (殘局妙著)',
+        tsumeDesc: '包含不可阻擋殺法序列之戰術殘局 FEN',
+      },
+    },
+    engineModal: {
+      headerTitle: '1. 引擎運算與效能設定 ⚙️',
+      headerSubtitle:
+        '這些設定直接控制分配給引擎的運算效能，以及其探索著法樹的深度與廣度。',
+      closeAriaLabel: '關閉對話框',
+      resetSuccess: '已成功重設為預設參數！',
+      resetButtonTooltip: '還原為推薦的預設設定',
+      resetButton: '重設為預設值',
+      cancelButton: '取消',
+      applyButton: '套用設定',
+      multiPv: {
+        title: '多路分析線數 (MultiPV)',
+        badgeOne: '條路徑',
+        badgeMultiple: '條路徑',
+        description:
+          '設定同時計算並顯示的最佳著法變例數量 (通常為 1 至 5 條線)。',
+        recommended: '條線 (推薦)',
+        lineUnit: '條線',
+        linesUnit: '條線',
+      },
+      depth: {
+        title: '搜尋深度 (Search Depth)',
+        unlimited: '無限制 (∞)',
+        unit: '層 (半步)',
+        description:
+          '設定引擎前瞻計算的最大半步深度 (例如 18、22、26、30 層或無限制)。',
+        defaultLabel: '18 (預設)',
+      },
+      searchTime: {
+        title: '每步思考時間 (Search Time)',
+        infinite: '無限 (∞)',
+        unitOne: '秒',
+        unitMultiple: '秒',
+        description:
+          '限制引擎在當前局面上的最大思考秒數 (例如 4、8、12 秒或無限)。',
+        fastLabel: '2秒 (快速)',
+        defaultLabel: '4秒 (預設)',
+        deepLabel: '12秒 (深度)',
+      },
+      threads: {
+        title: '運算核心數 (Threads)',
+        badgeOne: '個專屬核心',
+        badgeMultiple: '個專屬核心',
+        description:
+          '分配給引擎進行並行計算的 CPU 邏輯或實體核心數量 (通常為 1 至 16 核心)。',
+        detectedHost: '偵測到主機硬體:',
+        logicalCores: '個邏輯核心',
+        unitOne: '核心',
+        unitMultiple: '核心',
+      },
+      hash: {
+        title: '置換表記憶體 (Hash Size)',
+        unit: 'MB',
+        description:
+          '分配用於暫存已評估局面以避免重複計算的記憶體 (RAM) 容量 (通常為 16 MB 至 1024 MB，最高 2048 MB)。',
+      },
+      modes: {
+        title: '引擎分析模式',
+        description:
+          '選取您的分析運算來源：超快速本地 WASM 引擎、特級大師級神經網路、ChessDB 全球雲端棋庫或自定義遠端 API 伺服器。',
+        fairyHceTitle: 'Fairy-Stockfish HCE',
+        fairyHceBadge: '本地 (1.6 MB)',
+        fairyHceDesc:
+          '內建傳統啟發式算法引擎 (Handcrafted Evaluation)。無需聯網、瞬間載入、極致省電。',
+        fairyNnueTitle: 'Fairy-Stockfish NNUE',
+        fairyNnueBadge: '本地 (~12 MB)',
+        fairyNnueDesc:
+          '專為象棋訓練的深度神經網路模型。具備極高戰術與大局觀準確度，瀏覽器內 100% 離線隱私保護。',
+        chessDbTitle: 'ChessDB 雲端棋庫',
+        chessDbBadge: '公共雲端',
+        chessDbDesc:
+          '全球頂尖象棋雲庫 (chessdb.cn)。瞬間獲取超級電腦算出的開局庫與殘局殘局庫。',
+        customApiTitle: '自定義 API 伺服器',
+        customApiBadge: '私有雲端',
+        customApiDesc:
+          '透過可配置的 REST 伺服器端點 (POST /evaluate) 將重度計算分載至您自建的高性能伺服器叢集。',
+        endpointLabel: '自定義 API 端點 URL:',
+        endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
+        chessDbNote:
+          '直接查詢免費的 chessdb.cn 公共 API。數億個預先計算的精準局面，對本機 CPU 零負擔。',
+        localPerformanceHint:
+          '以下設定 (CPU 核心數、Hash 記憶體) 僅微調本地運算引擎之效能。',
+        cloudPerformanceHint:
+          '在雲端模式下，所有評估皆由遠端伺服器運算完成。',
+        notApplicableCloud: '在雲端模式下不適用',
+        serverManaged: '由遠端伺服器自動配置',
+      },
+      model: {
+        title: '引擎模型與神經網路',
+        description:
+          '選取引擎版本與神經網路評估模型之大小 (例如完整 40 MB Stockfish NNUE、精簡 7 MB 版本、傳統純算法 HCE 或重視陣型的 Komodo)。',
+        models: {
+          'stockfish-nnue-full': {
+            name: '完整版 Stockfish NNUE',
+            badge: '推薦',
+            size: '40 MB',
+            description:
+              '完整 40 MB 神經網路模型，提供極致戰術與局面掌控度。',
+          },
+          'stockfish-nnue-light': {
+            name: '輕量版 Stockfish NNUE',
+            badge: '極速',
+            size: '7 MB',
+            description:
+              '精簡 7 MB 版本，載入極快且記憶體佔用極低。',
+          },
+          'stockfish-classic-hce': {
+            name: '經典版 Stockfish HCE',
+            badge: '經典',
+            size: '1.6 MB',
+            description:
+              '傳統啟發式算法引擎 (純手工評估，不使用神經網絡)。',
+          },
+          'komodo-xiangqi': {
+            name: 'Komodo 象棋',
+            badge: '重視大局',
+            size: '15 MB',
+            description:
+              '注重兵形結構、全局局面與子力長遠協同之引擎。',
+          },
+        },
+      },
+      compute: {
+        title: '本地運算 vs 雲端運算',
+        description:
+          '在設備瀏覽器本地端運算與分載至雲端伺服器之間切換。',
+        localTitle: '本地端運算 (瀏覽器 / WASM)',
+        localDesc:
+          '完全在您設備的 CPU 核心上執行，無需網路連線。',
+        remoteTitle: '雲端伺服器運算',
+        remoteDesc:
+          '將重度深度運算分載至高效能多核心雲端伺服器。',
+        endpointLabel: '遠端 API 端點 URL:',
+      },
+    },
+    themeModal: {
+      title: '棋盤主題與外觀風格',
+      subtitle: '自定義棋盤材質與棋子雕刻樣式',
+      selectTheme: '選擇棋盤與棋子主題',
+      dialogAria: '棋盤與棋子主題',
+      close: '關閉',
+      chinese: '傳統風格',
+      personalized: '自定義',
+      chineseCategory: '傳統中國風',
+      westernCategory: '西方國際風',
+      fantasyCategory: '幻想創意風',
+      personalizedCategory: '自由搭配',
+      chineseHelp:
+        '受古典美學與宮廷雅韻啟發的和諧雅致套裝。',
+      westernHelp:
+        '融合國際象棋聯合會 (WXF) 符號、國際象棋圖標與現代俱樂部棋盤。',
+      fantasyHelp:
+        '創意世界與趣味童真：探索象棋別具一格的藝術表現。',
+      personalizedHelp:
+        '自由搭配您的專屬棋具：棋盤與棋子材質可獨立自由選擇。',
+      boardTheme: '1. 棋盤材質',
+      pieceTheme: '2. 棋子材質',
+      boardLabel: '棋盤',
+      piecesLabel: '棋子',
+      personalizedActive: '已啟用自定義組合',
+      showCoordinates: '顯示行/列座標',
+      done: '套用並關閉',
+      styleChinese: '傳統中國風',
+      styleWestern: '西方國際風',
+      styleFantasy: '幻想創意風',
+      traditionalChars: '中文字體',
+      wxfNotation: 'WXF 國際符號',
+      childDrawing: '童趣手繪',
+      chessIcons: '國際象棋圖標',
+      presets: {
+        'classic-wood': {
+          name: '經典實木',
+          description:
+            '溫潤實木棋盤搭配傳統精雕刻字棋子。',
+          badge: '經典',
+        },
+        'ink-parchment': {
+          name: '水墨宣紙',
+          description:
+            '文人雅致氣韻，古意宣紙底蘊與蒼勁墨色書法。',
+          badge: '熱門',
+        },
+        'imperial-jade': {
+          name: '青瓷宮廷',
+          description:
+            '御用溫潤青玉棋盤，搭配羊脂白玉棋子與燙金字樣。',
+          badge: '尊貴',
+        },
+        'bamboo-garden': {
+          name: '青竹幽徑',
+          description:
+            '天然楠竹棋盤與清爽棋子，視覺清新自然。',
+          badge: '',
+        },
+        'red-lacquer': {
+          name: '紫禁紅漆',
+          description:
+            '朱砂重漆與泥金邊線，展現皇家御製威嚴。',
+          badge: '典藏',
+        },
+        'western-club': {
+          name: '國際 WXF 俱樂部',
+          description:
+            '現代比賽棋盤標配官方 WXF 符號，適合國際棋友。',
+          badge: '官方 WXF',
+        },
+        'slate-minimal': {
+          name: '極簡岩板',
+          description:
+            '當代極簡火山岩質地，色調柔和現代。',
+          badge: '現代',
+        },
+        'chess-icons': {
+          name: '雙象混合象棋',
+          description:
+            '棋子融入西方國際象棋圖標，辨識直觀迅速。',
+          badge: '普及',
+        },
+        'walnut-deluxe': {
+          name: '大師胡桃木',
+          description:
+            '深色亮光胡桃木大賽棋盤與精選黃楊木棋子。',
+          badge: '奢華',
+        },
+        'child-drawing': {
+          name: '童趣手繪',
+          description:
+            '色彩繽紛的彩鉛蠟筆插畫風格，楚河漢界童趣盎然。',
+          badge: '童趣',
+        },
+      },
+      boards: {
+        'classic-wood': { name: '經典原木棋盤' },
+        bamboo: { name: '天然楠竹棋盤' },
+        'ink-parchment': { name: '水墨宣紙棋盤' },
+        'imperial-jade': { name: '青瓷碧玉棋盤' },
+        'red-lacquer': { name: '宮廷硃砂金漆棋盤' },
+        'tournament-green': { name: '大賽呢絨綠棋盤' },
+        'slate-stone': { name: '礦物岩板棋盤' },
+        'walnut-dark': { name: '深色胡桃木棋盤' },
+        'child-drawing-board': { name: '童趣彩鉛手繪棋盤' },
+      },
+      pieces: {
+        'traditional-wood': { name: '雕花實木漢字棋子' },
+        'traditional-ink': { name: '水墨名家書法棋子' },
+        'traditional-jade': { name: '羊脂白玉棋子' },
+        'western-tokens': { name: '現代 WXF 符號棋子' },
+        'western-chess-icons': { name: '西方國際象棋混合圖標' },
+        'western-wood-wxf': { name: '黃楊木比賽 WXF 棋子' },
+        'child-drawing-pieces': { name: '手繪蠟筆塗鴉棋子' },
+      },
+    },
+    interruptModal: {
+      title: '中斷當前進行中對局？',
+      description:
+        '當前有一盤對局正在進行中。如果切換遊戲模式，當前對局將會中斷，且您的對局進度將無法復原。',
+      targetModeLabel: '選取的新模式：',
+      confirmButton: '中斷並切換',
+      cancelButton: '繼續當前對局',
+      warningNote: '棋盤將會為新模式重新初始化。',
+    },
+  },
+
+  'zh-CN': {
+    languageName: '简体中文',
+    header: {
+      title: 'Xiangqi Forge',
+      chineseSubtitle: '象棋分析器',
+      description: '象棋对局分析器与 Fairy-Stockfish WASM 引擎',
+      engineSettings: '引擎设置',
+      loadPgn: '加载棋谱 (PGN)',
+      language: '语言',
+      selectLanguage: '选择语言',
+      theme: '主题',
+      themeLight: '浅色',
+      themeDark: '深色',
+      themeSystem: '跟随系统',
+      selectTheme: '选择主题',
+    },
+    gameHeader: {
+      round: '回合',
+      redCamp: '红方',
+      blackCamp: '黑方',
+      toMove: '轮走',
+      local: '本地',
+      remote: '云端',
+      calculating: '正在计算...',
+      idle: '待机',
+      depth: '深度:',
+      nps: 'Nps:',
+      altLines: '备选分析线',
+      bestLine: '最佳路径 (PV):',
+      configureEngine: '配置 Stockfish 引擎参数',
+    },
+    gameControls: {
+      firstMove: '第一步 (上箭头)',
+      prevMove: '上一步 (左箭头)',
+      play: '自动播放 (空格键)',
+      pause: '暂停 (空格键)',
+      nextMove: '下一步 (右箭头)',
+      lastMove: '最后一步 (下箭头)',
+      flipBoard: '翻转棋盘 (F)',
+      flipTooltip: '翻转棋盘 (快捷键: F)',
+      flipViewRed: '红方视角',
+      flipViewBlack: '黑方视角',
+      speedTooltip: '自动播放速度',
+      speedFast: '0.6秒 (快)',
+      speedNormal: '1.2秒 (正常)',
+      speedSlow: '2.0秒 (慢)',
+      speedAnalysis: '3.0秒 (深度分析)',
+      changeStyle: '更换棋子样式',
+      themeLabel: '主题',
+      themeTooltip: '更改棋盘与棋子主题 (中国传统、西方国际、奇幻风格、自定义)',
+      themeChinese: '中国风',
+      themeWxf: 'WXF',
+      themeIcons: '图标',
+      styleTraditional: '传统风格',
+      styleWestern: '西方国际化',
+      styleIcons: '图标符号',
+      shortcuts: '键盘快捷键',
+      coordinatesLabel: '坐标',
+      showCoordinates: '显示坐标 (行/列)',
+      hideCoordinates: '隐藏坐标 (行/列)',
+    },
+    moveHistory: {
+      title: '走法列表',
+      halfMoves: '半回合 (步)',
+      startPos: '初始局面',
+      red: '红方',
+      black: '黑方',
+      noMoves: '暂无走法记录',
+    },
+    evaluation: {
+      title: '局面评估',
+      equal: '均势',
+      redAdvantage: '红优',
+      blackAdvantage: '黑优',
+      mate: '绝杀',
+      graphTitle: '评估走势曲线',
+      advantageTooltip: 'Fairy-Stockfish 引擎计算的优势分值',
+      moveLabel: '步数',
+    },
+    pgnModal: {
+      title: '加载象棋棋谱',
+      description: '在下方粘贴 Xiangqi PGN 文本或拖放 .pgn 文件。',
+      dropzone: '拖放 PGN 文件至此，或点击浏览选择',
+      dropzoneActive: '松开文件以加载...',
+      browse: '浏览文件',
+      acceptedFormats: '支持格式: .pgn, .txt',
+      orPaste: '或直接粘贴 PGN / WXF / UCI 走法记录:',
+      placeholder: '在此粘贴您的 PGN (例如: [Event ...] 标签、WXF 或 UCI 走法)...',
+      sampleGames: '经典开局与排局名局:',
+      selectSample: '选择示范对局...',
+      loadButton: '加载棋谱',
+      loadAndAnalyze: '加载并分析',
+      cancelButton: '取消',
+      errorTitle: '解析 PGN 时发生错误:',
+      samples: {
+        danTiPaoTitle: '单提炮 对 中炮',
+        danTiPaoDesc: '中炮进打击单提炮防御之经典布局',
+        wangVsZhengTitle: '王天一 对 郑惟桐',
+        wangVsZhengDesc: '顶尖特级大师巅峰对决',
+        tsumeTitle: '经典排局杀法 (残局妙手)',
+        tsumeDesc: '包含不可阻挡连杀序列的战术残局 FEN',
+      },
+    },
+    engineModal: {
+      headerTitle: '1. 引擎计算与性能设置 ⚙️',
+      headerSubtitle:
+        '这些设置直接控制分配给引擎的计算算力，以及其探索走法树的方式。',
+      closeAriaLabel: '关闭对话框',
+      resetSuccess: '已成功恢复默认参数！',
+      resetButtonTooltip: '恢复推荐的默认设置',
+      resetButton: '重置为默认值',
+      cancelButton: '取消',
+      applyButton: '应用设置',
+      multiPv: {
+        title: '多路分析线数 (MultiPV)',
+        badgeOne: '条路径',
+        badgeMultiple: '条路径',
+        description:
+          '设定同时计算并展示的最佳变化分支数量 (通常为 1 至 5 条线)。',
+        recommended: '条线 (推荐)',
+        lineUnit: '条线',
+        linesUnit: '条线',
+      },
+      depth: {
+        title: '计算深度 (Search Depth)',
+        unlimited: '无限制 (∞)',
+        unit: '层 (半步)',
+        description:
+          '设定引擎向前推演的最大半步深度 (例如 18、22、26、30 层或无限制)。',
+        defaultLabel: '18 (默认)',
+      },
+      searchTime: {
+        title: '每步思考时间 (Search Time)',
+        infinite: '无限 (∞)',
+        unitOne: '秒',
+        unitMultiple: '秒',
+        description:
+          '限定引擎在给定局面上的最大计算时间 (例如 4、8、12 秒或无限)。',
+        fastLabel: '2秒 (快速)',
+        defaultLabel: '4秒 (默认)',
+        deepLabel: '12秒 (深度)',
+      },
+      threads: {
+        title: '处理器核心数 (Threads)',
+        badgeOne: '个专属核心',
+        badgeMultiple: '个专属核心',
+        description:
+          '分配用于多线程并行计算的 CPU 逻辑或物理核心数 (通常为 1 至 16 核心)。',
+        detectedHost: '检测到主机硬件:',
+        logicalCores: '个逻辑核心',
+        unitOne: '核心',
+        unitMultiple: '核心',
+      },
+      hash: {
+        title: '置换表内存 (Hash Size)',
+        unit: 'MB',
+        description:
+          '分配用于缓存已评估局面的内存 (RAM) 容量，避免重复运算 (通常为 16 MB 至 1024 MB，最高 2048 MB)。',
+      },
+      modes: {
+        title: '引擎分析模式',
+        description:
+          '选择您的算力来源：极速本地 WASM 引擎、特级大师级神经网络、ChessDB 全球云端棋库或自定义远程 API 服务器。',
+        fairyHceTitle: 'Fairy-Stockfish HCE',
+        fairyHceBadge: '本地 (1.6 MB)',
+        fairyHceDesc:
+          '内置传统启发式算法引擎 (Handcrafted Evaluation)。无需联网，瞬间载入，低能耗。',
+        fairyNnueTitle: 'Fairy-Stockfish NNUE',
+        fairyNnueBadge: '本地 (~12 MB)',
+        fairyNnueDesc:
+          '专为中国象棋训练的深度神经网络。战术与大局观精准度极高，浏览器内 100% 离线隐私保护。',
+        chessDbTitle: 'ChessDB 云端棋库',
+        chessDbBadge: '公共云端',
+        chessDbDesc:
+          '全球领先象棋云库 (chessdb.cn)。瞬间获取超级计算机计算的开局库与残局库。',
+        customApiTitle: '自定义 API 服务器',
+        customApiBadge: '私有云端',
+        customApiDesc:
+          '通过可配置的 REST 接口 (POST /evaluate) 将复杂计算卸载到您自建的高性能算力集群。',
+        endpointLabel: '自定义 API 接口 URL:',
+        endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
+        chessDbNote:
+          '直接查询免费的 chessdb.cn 公共接口。包含数亿个预先计算的高精度局面，对本地 CPU 零负担。',
+        localPerformanceHint:
+          '以下设置 (CPU 核心数、Hash 内存) 用于微调本地引擎的计算性能。',
+        cloudPerformanceHint:
+          '在云端模式下，所有计算均由远程专用服务器执行。',
+        notApplicableCloud: '在云端模式下不适用',
+        serverManaged: '由远程服务器托管',
+      },
+      model: {
+        title: '引擎模型与神经网络',
+        description:
+          '选择引擎版本及神经网络评估模型的大小 (例如完整 40 MB Stockfish NNUE、轻量 7 MB 版本、传统纯算法 HCE 或重视全局的 Komodo)。',
+        models: {
+          'stockfish-nnue-full': {
+            name: '完整版 Stockfish NNUE',
+            badge: '推荐',
+            size: '40 MB',
+            description:
+              '完整 40 MB 神经网络模型，提供顶尖战术与局面判断力。',
+          },
+          'stockfish-nnue-light': {
+            name: '轻量版 Stockfish NNUE',
+            badge: '极速',
+            size: '7 MB',
+            description:
+              '轻量 7 MB 版本，极速加载，内存占用极小。',
+          },
+          'stockfish-classic-hce': {
+            name: '经典版 Stockfish HCE',
+            badge: '经典',
+            size: '1.6 MB',
+            description:
+              '纯传统算法引擎 (非神经网络，纯手工评估)。',
+          },
+          'komodo-xiangqi': {
+            name: 'Komodo 象棋',
+            badge: '阵型大局',
+            size: '15 MB',
+            description:
+              '侧重兵型结构、全局局面与子力长远协同的引擎。',
+          },
+        },
+      },
+      compute: {
+        title: '本地计算 vs 云端计算',
+        description:
+          '在设备浏览器本地计算与云端算力服务器之间切换。',
+        localTitle: '本地计算 (浏览器 / WASM)',
+        localDesc:
+          '完全在您设备的 CPU 核心上运行，无需互联网连接。',
+        remoteTitle: '云端计算 (远程服务器)',
+        remoteDesc:
+          '将深度重度计算卸载至平台高性能多核服务器。',
+        endpointLabel: '远程 API 接口 URL:',
+      },
+    },
+    themeModal: {
+      title: '主题与外观',
+      subtitle: '自定义棋盘与棋子样式外观',
+      selectTheme: '选择棋盘与棋子主题',
+      dialogAria: '棋盘与棋子主题',
+      close: '关闭',
+      chinese: '中国风',
+      personalized: '自定义',
+      chineseCategory: '中国风',
+      westernCategory: '西方',
+      fantasyCategory: '奇幻',
+      personalizedCategory: '自定义',
+      chineseHelp:
+        '受古典美学与中国宫廷意蕴启发的优雅套装。',
+      westernHelp:
+        '适配国际象棋联合会 (WXF) 记谱法、图标及俱乐部棋盘的西方主题。',
+      fantasyHelp:
+        '创意奇幻世界：探索象棋别具一格的趣味艺术表达。',
+      personalizedHelp:
+        '自由搭配：分别为棋盘和棋子选择不同主题。',
+      boardTheme: '1. 棋盘主题',
+      pieceTheme: '2. 棋子主题',
+      boardLabel: '棋盘',
+      piecesLabel: '棋子',
+      personalizedActive: '当前自定义配置生效中',
+      showCoordinates: '行/列坐标',
+      done: '应用并关闭',
+      styleChinese: '中国传统风格',
+      styleWestern: '西方国际风格',
+      styleFantasy: '奇幻风格',
+      traditionalChars: '中文字符',
+      wxfNotation: 'WXF 国际记谱',
+      childDrawing: '童趣手绘',
+      chessIcons: '国际象棋图标',
+      presets: {
+        'classic-wood': {
+          name: '传统实木',
+          description:
+            '温润质感的木质棋盘搭配传统雕刻书法棋子。',
+          badge: '经典',
+        },
+        'ink-parchment': {
+          name: '水墨宣纸',
+          description:
+            '文人雅士风范，古雅宣纸与浓黑水墨书法。',
+          badge: '热门',
+        },
+        'imperial-jade': {
+          name: '青瓷宫廷',
+          description:
+            '典雅青翠玉石棋盘，配以象牙白棋子与金边点缀。',
+          badge: '尊荣',
+        },
+        'bamboo-garden': {
+          name: '清雅竹林',
+          description:
+            '金黄楠竹棋盘与浅色棋子，提供出色的视觉清晰度。',
+          badge: '',
+        },
+        'red-lacquer': {
+          name: '紫禁红漆',
+          description:
+            '华贵朱红金漆，彰显皇家典范。',
+          badge: '典藏',
+        },
+        'western-club': {
+          name: '国际 WXF 俱乐部',
+          description:
+            '现代比赛棋盘配官方 WXF 记谱，适合西方象棋爱好者。',
+          badge: '官方 WXF',
+        },
+        'slate-minimal': {
+          name: '极简板岩',
+          description:
+            '当代极简主义风格，火山岩质感与柔和对比。',
+          badge: '现代',
+        },
+        'chess-icons': {
+          name: '混合象棋',
+          description:
+            '以国际象棋通用图标表示棋子，直观易认。',
+          badge: '易上手',
+        },
+        'walnut-deluxe': {
+          name: '大师胡桃木',
+          description:
+            '深色胡桃木棋盘搭配高级比赛 WXF 棋子。',
+          badge: '奢华',
+        },
+        'child-drawing': {
+          name: '童趣手绘',
+          description:
+            '彩色铅笔与马克笔手绘风格，活泼可爱。',
+          badge: '趣味',
+        },
+      },
+      boards: {
+        'classic-wood': { name: '经典实木棋盘' },
+        bamboo: { name: '天然楠竹棋盘' },
+        'ink-parchment': { name: '水墨宣纸棋盘' },
+        'imperial-jade': { name: '青瓷玉石棋盘' },
+        'red-lacquer': { name: '宫廷朱红金漆棋盘' },
+        'tournament-green': { name: '比赛俱乐部绿呢棋盘' },
+        'slate-stone': { name: '矿物板岩棋盘' },
+        'walnut-dark': { name: '深色胡桃木棋盘' },
+        'child-drawing-board': { name: '童趣手绘棋盘' },
+      },
+      pieces: {
+        'traditional-wood': { name: '实木雕刻汉字棋子' },
+        'traditional-ink': { name: '水墨名家书法棋子' },
+        'traditional-jade': { name: '羊脂白玉棋子' },
+        'western-tokens': { name: '现代 WXF 符号棋子' },
+        'western-chess-icons': { name: '国际象棋混合图标' },
+        'western-wood-wxf': { name: '比赛黄杨木 WXF 棋子' },
+        'child-drawing-pieces': { name: '彩色蜡笔涂鸦棋子' },
+      },
+    },
+    interruptModal: {
+      title: '中断当前对局？',
+      description:
+        '当前有一盘对局正在进行中。如果切换游戏模式，当前对局将被中断，您的对局进度将会丢失。',
+      targetModeLabel: '选中的新模式：',
+      confirmButton: '中断并切换',
+      cancelButton: '继续对局',
+      warningNote: '棋盘将为新模式重置。',
+    },
+  },
+
+  vi: {
+    languageName: 'Tiếng Việt',
+    header: {
+      title: 'Xiangqi Forge',
+      chineseSubtitle: '象棋分析器',
+      description: 'Trình phân tích ván cờ tướng & Động cơ Fairy-Stockfish WASM',
+      engineSettings: 'Cài đặt động cơ',
+      loadPgn: 'Tải PGN',
+      language: 'Ngôn ngữ',
+      selectLanguage: 'Chọn ngôn ngữ',
+      theme: 'Giao diện',
+      themeLight: 'Sáng',
+      themeDark: 'Tối',
+      themeSystem: 'Hệ thống',
+      selectTheme: 'Chọn giao diện',
+    },
+    gameHeader: {
+      round: 'Vòng',
+      redCamp: 'Bên Đỏ',
+      blackCamp: 'Bên Đen',
+      toMove: 'Lượt đi',
+      local: 'Cục bộ',
+      remote: 'Đám mây',
+      calculating: 'Đang tính toán...',
+      idle: 'Chờ',
+      depth: 'Độ sâu:',
+      nps: 'Nps:',
+      altLines: 'Các biến phân tích phụ',
+      bestLine: 'Biến tối ưu (PV):',
+      configureEngine: 'Cấu hình thông số động cơ Stockfish',
+    },
+    gameControls: {
+      firstMove: 'Nước đầu tiên (Mũi tên lên)',
+      prevMove: 'Nước trước (Mũi tên trái)',
+      play: 'Tự động phát (Phím cách)',
+      pause: 'Tạm dừng (Phím cách)',
+      nextMove: 'Nước tiếp theo (Mũi tên phải)',
+      lastMove: 'Nước cuối cùng (Mũi tên xuống)',
+      flipBoard: 'Xoay bàn cờ (F)',
+      flipTooltip: 'Xoay bàn cờ (Phím tắt: F)',
+      flipViewRed: 'Góc nhìn Đỏ',
+      flipViewBlack: 'Góc nhìn Đen',
+      speedTooltip: 'Tốc độ phát lại tự động',
+      speedFast: '0.6s (Nhanh)',
+      speedNormal: '1.2s (Bình thường)',
+      speedSlow: '2.0s (Chậm)',
+      speedAnalysis: '3.0s (Phân tích)',
+      changeStyle: 'Đổi kiểu quân cờ',
+      themeLabel: 'Chủ đề',
+      themeTooltip: 'Đổi chủ đề bàn cờ và quân cờ (Truyền thống, Phương Tây, Kỳ ảo, Tùy chỉnh)',
+      themeChinese: 'Truyền thống',
+      themeWxf: 'WXF',
+      themeIcons: 'Biểu tượng',
+      styleTraditional: 'Truyền thống',
+      styleWestern: 'Phương Tây',
+      styleIcons: 'Biểu tượng',
+      shortcuts: 'Phím tắt bàn phím',
+      coordinatesLabel: 'Tọa độ',
+      showCoordinates: 'Hiện tọa độ (hàng/cột)',
+      hideCoordinates: 'Ẩn tọa độ (hàng/cột)',
+    },
+    moveHistory: {
+      title: 'Biên bản nước đi',
+      halfMoves: 'nửa nước',
+      startPos: 'Thế cờ ban đầu',
+      red: 'Đỏ',
+      black: 'Đen',
+      noMoves: 'Chưa có nước đi nào',
+    },
+    evaluation: {
+      title: 'Đánh giá thế cờ',
+      equal: 'Cân bằng',
+      redAdvantage: 'Đỏ ưu thế',
+      blackAdvantage: 'Đen ưu thế',
+      mate: 'Chiếu bí',
+      graphTitle: 'Biểu đồ đánh giá',
+      advantageTooltip: 'Điểm ưu thế tính toán bởi Fairy-Stockfish',
+      moveLabel: 'Nước',
+    },
+    pgnModal: {
+      title: 'Tải ván cờ tướng',
+      description: 'Dán văn bản PGN cờ tướng hoặc kéo thả tệp .pgn vào bên dưới.',
+      dropzone: 'Kéo và thả tệp PGN hoặc nhấp để duyệt',
+      dropzoneActive: 'Thả tệp vào đây...',
+      browse: 'Duyệt tệp tin',
+      acceptedFormats: 'Định dạng hỗ trợ: .pgn, .txt',
+      orPaste: 'Hoặc dán trực tiếp ký hiệu PGN / WXF / UCI:',
+      placeholder: 'Dán mã PGN của bạn vào đây (ví dụ: thẻ [Event ...], nước đi WXF hoặc UCI)...',
+      sampleGames: 'Ván cờ khai cuộc tiêu chuẩn & thế cờ thế:',
+      selectSample: 'Chọn một ván cờ mẫu...',
+      loadButton: 'Tải ván cờ',
+      loadAndAnalyze: 'Tải & Phân tích',
+      cancelButton: 'Hủy bỏ',
+      errorTitle: 'Lỗi khi phân tích PGN:',
+      samples: {
+        danTiPaoTitle: 'Đơn Đề Pháo đối Trung Pháo',
+        danTiPaoDesc: 'Khai cuộc kinh điển Pháo đầu công phá Đơn đề mã phòng thủ',
+        wangVsZhengTitle: 'Vương Thiên Nhất vs Trịnh Duy Đồng',
+        wangVsZhengDesc: 'Trận đỉnh cao giữa hai đại cao thủ cờ tướng thế giới',
+        tsumeTitle: 'Sát cục kinh điển (Cờ tàn nghệ thuật)',
+        tsumeDesc: 'Thế cờ FEN chiến thuật với chuỗi nước chiếu bí không thể cản phá',
+      },
+    },
+    engineModal: {
+      headerTitle: '1. Cài đặt hiệu năng & tính toán của động cơ ⚙️',
+      headerSubtitle:
+        'Các thông số này trực tiếp điều khiển sức mạnh phần cứng cấp cho động cơ và cách duyệt cây nước đi.',
+      closeAriaLabel: 'Đóng hộp thoại',
+      resetSuccess: 'Đã khôi phục cài đặt mặc định thành công!',
+      resetButtonTooltip: 'Khôi phục các cài đặt mặc định khuyến nghị',
+      resetButton: 'Đặt lại về giá trị mặc định',
+      cancelButton: 'Hủy bỏ',
+      applyButton: 'Áp dụng cài đặt',
+      multiPv: {
+        title: 'Số biến phân tích đồng thời (MultiPV)',
+        badgeOne: 'biến',
+        badgeMultiple: 'biến',
+        description:
+          'Xác định số lượng biến thể thay thế được tính toán đồng thời (thường từ 1 đến 5 biến).',
+        recommended: 'biến (Khuyến nghị)',
+        lineUnit: 'biến',
+        linesUnit: 'biến',
+      },
+      depth: {
+        title: 'Độ sâu tính toán (Search Depth)',
+        unlimited: 'Không giới hạn (∞)',
+        unit: 'nửa nước',
+        description:
+          'Đặt số nửa nước tối đa được tính toán trước (ví dụ 18, 22, 26, 30 nước hoặc vô hạn).',
+        defaultLabel: '18 (Mặc định)',
+      },
+      searchTime: {
+        title: 'Thời gian suy nghĩ mỗi nước (Search Time)',
+        infinite: 'Vô hạn (∞)',
+        unitOne: 'giây',
+        unitMultiple: 'giây',
+        description:
+          'Giới hạn thời gian cấp cho động cơ trên một thế cờ nhất định (ví dụ 4, 8, 12 giây hoặc vô hạn).',
+        fastLabel: '2s (Nhanh)',
+        defaultLabel: '4s (Mặc định)',
+        deepLabel: '12s (Sâu)',
+      },
+      threads: {
+        title: 'Số luồng / nhân vi xử lý (Threads)',
+        badgeOne: 'nhân riêng biệt',
+        badgeMultiple: 'nhân riêng biệt',
+        description:
+          'Số lượng nhân CPU logic hoặc vật lý dành riêng cho việc tính toán song song (thường từ 1 đến 16 nhân).',
+        detectedHost: 'Phần cứng máy chủ phát hiện:',
+        logicalCores: 'nhân logic',
+        unitOne: 'nhân',
+        unitMultiple: 'nhân',
+      },
+      hash: {
+        title: 'Bộ nhớ bảng băm / RAM (Hash Size)',
+        unit: 'MB',
+        description:
+          'Dung lượng RAM dành riêng để lưu trữ các thế cờ đã đánh giá nhằm tránh tính toán trùng lặp (thường từ 16 MB đến 1024 MB, lên đến 2048 MB).',
+      },
+      modes: {
+        title: 'Chế độ phân tích của động cơ',
+        description:
+          'Chọn nguồn tính toán: động cơ WASM cục bộ siêu nhanh, mạng nơ-ron đại kiện tướng, kho cờ đám mây ChessDB hoặc máy chủ API từ xa tùy chỉnh.',
+        fairyHceTitle: 'Fairy-Stockfish HCE',
+        fairyHceBadge: 'Cục bộ (1.6 MB)',
+        fairyHceDesc:
+          'Thuật toán đánh giá truyền thống tích hợp (Handcrafted Evaluation). Hoàn toàn ngoại tuyến, tức thì và tiết kiệm pin.',
+        fairyNnueTitle: 'Fairy-Stockfish NNUE',
+        fairyNnueBadge: 'Cục bộ (~12 MB)',
+        fairyNnueDesc:
+          'Mạng nơ-ron sâu được huấn luyện riêng cho Cờ tướng. Độ chính xác chiến thuật và vị trí cao nhất, 100% riêng tư trong trình duyệt.',
+        chessDbTitle: 'Đám mây ChessDB',
+        chessDbBadge: 'Đám mây công cộng',
+        chessDbDesc:
+          'Kho cờ đám mây thế giới (chessdb.cn). Đánh giá khai cuộc và tàn cuộc tức thì từ siêu máy tính.',
+        customApiTitle: 'API tùy chỉnh',
+        customApiBadge: 'Đám mây riêng',
+        customApiDesc:
+          'Chuyển tải tính toán nặng sang máy chủ hoặc cụm tính toán chuyên dụng của riêng bạn qua cổng REST (POST /evaluate).',
+        endpointLabel: 'URL cổng API tùy chỉnh:',
+        endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
+        chessDbNote:
+          'Truy vấn trực tiếp API công cộng miễn phí chessdb.cn. Hàng triệu thế cờ đã tính sẵn mà không tốn CPU thiết bị.',
+        localPerformanceHint:
+          'Các cài đặt bên dưới (Số luồng CPU, Bộ nhớ Hash) dùng để tinh chỉnh hiệu suất động cơ cục bộ.',
+        cloudPerformanceHint:
+          'Ở chế độ đám mây, các phép tính được thực hiện từ xa trên các máy chủ chuyên dụng.',
+        notApplicableCloud: 'Không áp dụng ở chế độ Đám mây',
+        serverManaged: 'Do máy chủ từ xa quản lý',
+      },
+      model: {
+        title: 'Mô hình động cơ & Mạng nơ-ron',
+        description:
+          'Lựa chọn phiên bản động cơ và kích thước mạng đánh giá (ví dụ Stockfish NNUE 40 MB đầy đủ, bản 7 MB rút gọn, HCE cổ điển hoặc Komodo).',
+        models: {
+          'stockfish-nnue-full': {
+            name: 'Stockfish NNUE đầy đủ',
+            badge: 'Khuyến nghị',
+            size: '40 MB',
+            description:
+              'Mạng nơ-ron hoàn chỉnh 40 MB cho độ chính xác chiến thuật và chiến lược tối đa.',
+          },
+          'stockfish-nnue-light': {
+            name: 'Stockfish NNUE rút gọn',
+            badge: 'Nhanh',
+            size: '7 MB',
+            description:
+              'Phiên bản nhẹ 7 MB tải cực nhanh với mức tiêu thụ bộ nhớ tối thiểu.',
+          },
+          'stockfish-classic-hce': {
+            name: 'Stockfish Cổ điển HCE',
+            badge: 'Cổ điển',
+            size: '1.6 MB',
+            description:
+              'Động cơ thuật toán truyền thống không dùng mạng nơ-ron (thuần đánh giá thủ công).',
+          },
+          'komodo-xiangqi': {
+            name: 'Komodo Cờ tướng',
+            badge: 'Thế trận',
+            size: '15 MB',
+            description:
+              'Động cơ tập trung vào cấu trúc chốt, thế trận và phối hợp quân dài hạn.',
+          },
+        },
+      },
+      compute: {
+        title: 'Tính toán cục bộ vs Đám mây',
+        description:
+          'Chuyển đổi giữa tính toán cục bộ trên trình duyệt thiết bị hoặc chuyển tải lên máy chủ đám mây.',
+        localTitle: 'Tính toán cục bộ (Trình duyệt / WASM)',
+        localDesc:
+          'Chạy hoàn toàn trên các nhân CPU của thiết bị mà không cần kết nối internet.',
+        remoteTitle: 'Tính toán đám mây (Máy chủ từ xa)',
+        remoteDesc:
+          'Chuyển các phân tích nặng sang máy chủ đám mây đa nhân tần số cao.',
+        endpointLabel: 'URL cổng API từ xa:',
+      },
+    },
+    themeModal: {
+      title: 'Chủ đề & Giao diện',
+      subtitle: 'Tùy chỉnh diện mạo bàn cờ và kiểu dáng quân cờ',
+      selectTheme: 'Chọn chủ đề bàn cờ và quân cờ',
+      dialogAria: 'Chủ đề bàn cờ và quân cờ',
+      close: 'Đóng',
+      chinese: 'Truyền thống',
+      personalized: 'Tùy biến',
+      chineseCategory: 'Truyền thống Á Đông',
+      westernCategory: 'Phương Tây',
+      fantasyCategory: 'Kỳ ảo',
+      personalizedCategory: 'Tùy chỉnh',
+      chineseHelp:
+        'Bộ cờ hài hòa lấy cảm hứng từ mỹ thuật cổ điển và hoàng cung phương Đông.',
+      westernHelp:
+        'Chủ đề phương Tây phù hợp với ký hiệu quốc tế WXF, biểu tượng minh họa và bàn cờ câu lạc bộ.',
+      fantasyHelp:
+        'Các chủ đề sáng tạo và thế giới kỳ ảo: khám phá nét nghệ thuật độc đáo và vui tươi của cờ tướng.',
+      personalizedHelp:
+        'Tự do phối hợp bộ cờ: chọn một chủ đề cho bàn cờ và một chủ đề riêng cho quân cờ.',
+      boardTheme: '1. Chủ đề Bàn cờ',
+      pieceTheme: '2. Chủ đề Quân cờ',
+      boardLabel: 'Bàn cờ',
+      piecesLabel: 'Quân cờ',
+      personalizedActive: 'Cấu hình tùy biến đang hoạt động',
+      showCoordinates: 'Số hàng/cột tọa độ',
+      done: 'Áp dụng & Đóng',
+      styleChinese: 'Phong cách Á Đông',
+      styleWestern: 'Phong cách Phương Tây',
+      styleFantasy: 'Phong cách Kỳ ảo',
+      traditionalChars: 'Chữ Hán truyền thống',
+      wxfNotation: 'Ký hiệu quốc tế WXF',
+      childDrawing: 'Tranh vẽ thiếu nhi',
+      chessIcons: 'Biểu tượng cờ vua',
+      presets: {
+        'classic-wood': {
+          name: 'Gỗ truyền thống',
+          description:
+            'Bàn cờ gỗ ấm áp với quân cờ khắc chữ thư pháp truyền thống.',
+          badge: 'Kinh điển',
+        },
+        'ink-parchment': {
+          name: 'Mực tàu & Giấy điệp',
+          description:
+            'Không gian thư pháp trang nhã, giấy cổ và nét mực đen tuyền.',
+          badge: 'Ưa chuộng',
+        },
+        'imperial-jade': {
+          name: 'Ngọc bích Hoàng cung',
+          description:
+            'Khung ngọc bích thanh tao với quân cờ sơn ngà điểm vàng.',
+          badge: 'Cao quý',
+        },
+        'bamboo-garden': {
+          name: 'Vườn trúc',
+          description:
+            'Bàn cờ tre vàng sáng và quân cờ thanh thoát tạo độ rõ nét tối đa.',
+          badge: '',
+        },
+        'red-lacquer': {
+          name: 'Sơn mài Tử Cấm Thành',
+          description:
+            'Sơn mài đỏ chu sa lộng lẫy và viền vàng vương giả.',
+          badge: 'Đẳng cấp',
+        },
+        'western-club': {
+          name: 'Câu lạc bộ WXF Quốc tế',
+          description:
+            'Ký hiệu WXF chính thức trên bàn cờ thi đấu hiện đại, lý tưởng cho người mới học.',
+          badge: 'Chuẩn WXF',
+        },
+        'slate-minimal': {
+          name: 'Đá phiến tối giản',
+          description:
+            'Thiết kế tối giản hiện đại với tông đá núi lửa và độ tương phản dịu mắt.',
+          badge: 'Hiện đại',
+        },
+        'chess-icons': {
+          name: 'Cờ tướng lai Cờ vua',
+          description:
+            'Quân cờ được biểu thị bằng biểu tượng cờ vua phương Tây giúp nhận biết nhanh chóng.',
+          badge: 'Dễ nhận biết',
+        },
+        'walnut-deluxe': {
+          name: 'Gỗ óc chó thi đấu',
+          description:
+            'Bàn cờ gỗ óc chó đánh vecni sẫm màu với quân cờ WXF cao cấp.',
+          badge: 'Sang trọng',
+        },
+        'child-drawing': {
+          name: 'Nét vẽ trẻ thơ',
+          description:
+            'Thế giới vui tươi ngây thơ với bút chì màu, sáp màu và dòng sông minh họa ngộ nghĩnh.',
+          badge: 'Vui nhộn',
+        },
+      },
+      boards: {
+        'classic-wood': { name: 'Gỗ cổ điển' },
+        bamboo: { name: 'Tre tự nhiên' },
+        'ink-parchment': { name: 'Giấy cổ & Mực nho' },
+        'imperial-jade': { name: 'Ngọc bích Cung đình' },
+        'red-lacquer': { name: 'Sơn mài Chu sa & Vàng' },
+        'tournament-green': { name: 'Xanh nỉ Thi đấu' },
+        'slate-stone': { name: 'Đá phiến khoáng' },
+        'walnut-dark': { name: 'Gỗ óc chó sẫm' },
+        'child-drawing-board': { name: 'Tranh vẽ trẻ thơ' },
+      },
+      pieces: {
+        'traditional-wood': { name: 'Chữ Hán khắc gỗ' },
+        'traditional-ink': { name: 'Thư pháp Mực tàu' },
+        'traditional-jade': { name: 'Ngà voi & Ngọc bích' },
+        'western-tokens': { name: 'Ký hiệu WXF Hiện đại' },
+        'western-chess-icons': { name: 'Biểu tượng Cờ vua lai' },
+        'western-wood-wxf': { name: 'Gỗ hoàng dương WXF Thi đấu' },
+        'child-drawing-pieces': { name: 'Bút sáp màu Trẻ thơ' },
+      },
+    },
+    interruptModal: {
+      title: 'Ngắt ván cờ hiện tại?',
+      description:
+        'Một ván cờ hiện đang diễn ra. Nếu bạn chuyển chế độ chơi, ván cờ hiện tại sẽ bị ngắt và tiến trình của bạn sẽ bị mất.',
+      targetModeLabel: 'Chế độ mới đã chọn:',
+      confirmButton: 'Ngắt và chuyển đổi',
+      cancelButton: 'Tiếp tục ván chơi',
+      warningNote: 'Bàn cờ sẽ được khởi tạo lại cho chế độ mới.',
+    },
+  },
+
+  es: {
+    languageName: 'Español',
+    header: {
+      title: 'Xiangqi Forge',
+      chineseSubtitle: '象棋分析器',
+      description: 'Analizador de partidas de Xiangqi & Motor Fairy-Stockfish WASM',
+      engineSettings: 'Ajustes del motor',
+      loadPgn: 'Cargar PGN',
+      language: 'Idioma',
+      selectLanguage: 'Seleccionar idioma',
+      theme: 'Tema',
+      themeLight: 'Claro',
+      themeDark: 'Oscuro',
+      themeSystem: 'Sistema',
+      selectTheme: 'Seleccionar tema',
+    },
+    gameHeader: {
+      round: 'Ronda',
+      redCamp: 'Bando Rojo',
+      blackCamp: 'Bando Negro',
+      toMove: 'Turno',
+      local: 'Local',
+      remote: 'Nube remota',
+      calculating: 'Calculando...',
+      idle: 'En espera',
+      depth: 'Prof:',
+      nps: 'Nps:',
+      altLines: 'Líneas de análisis alternativas',
+      bestLine: 'Mejor línea (PV):',
+      configureEngine: 'Configurar parámetros del motor Stockfish',
+    },
+    gameControls: {
+      firstMove: 'Primer movimiento (Flecha Arriba)',
+      prevMove: 'Movimiento anterior (Flecha Izquierda)',
+      play: 'Reproducción automática (Espacio)',
+      pause: 'Pausar (Espacio)',
+      nextMove: 'Movimiento siguiente (Flecha Derecha)',
+      lastMove: 'Último movimiento (Flecha Abajo)',
+      flipBoard: 'Girar tablero (F)',
+      flipTooltip: 'Girar el tablero (Atajo: F)',
+      flipViewRed: 'Vista Roja',
+      flipViewBlack: 'Vista Negra',
+      speedTooltip: 'Velocidad de reproducción automática',
+      speedFast: '0.6s (Rápido)',
+      speedNormal: '1.2s (Normal)',
+      speedSlow: '2.0s (Lento)',
+      speedAnalysis: '3.0s (Análisis)',
+      changeStyle: 'Cambiar estilo de piezas',
+      themeLabel: 'Tema',
+      themeTooltip: 'Cambiar tema del tablero y las piezas (Chino, Occidental, Fantasía, Personalizado)',
+      themeChinese: 'Chino',
+      themeWxf: 'WXF',
+      themeIcons: 'Iconos',
+      styleTraditional: 'Tradicional',
+      styleWestern: 'Occidentalizado',
+      styleIcons: 'Iconos',
+      shortcuts: 'Atajos de teclado',
+      coordinatesLabel: 'Coordenadas',
+      showCoordinates: 'Mostrar coordenadas (filas/columnas)',
+      hideCoordinates: 'Ocultar coordenadas (filas/columnas)',
+    },
+    moveHistory: {
+      title: 'Historial de movimientos',
+      halfMoves: 'medios movimientos',
+      startPos: 'Posición inicial',
+      red: 'Rojas',
+      black: 'Negras',
+      noMoves: 'No hay movimientos registrados',
+    },
+    evaluation: {
+      title: 'Evaluación',
+      equal: 'Igualdad',
+      redAdvantage: 'Ventaja Roja',
+      blackAdvantage: 'Ventaja Negra',
+      mate: 'Mate',
+      graphTitle: 'Evolución de la evaluación',
+      advantageTooltip: 'Ventaja calculada por Fairy-Stockfish',
+      moveLabel: 'Movimiento',
+    },
+    pgnModal: {
+      title: 'Cargar partida de Xiangqi',
+      description: 'Pega un texto PGN de Xiangqi o arrastra y suelta un archivo .pgn a continuación.',
+      dropzone: 'Arrastra y suelta un archivo PGN o haz clic para explorar',
+      dropzoneActive: 'Suelta tu archivo aquí...',
+      browse: 'Explorar archivos',
+      acceptedFormats: 'Formatos aceptados: .pgn, .txt',
+      orPaste: 'O pega directamente la notación PGN / WXF / UCI:',
+      placeholder: 'Pega tu PGN aquí (ej: etiquetas [Event ...], movimientos WXF o UCI)...',
+      sampleGames: 'Aperturas estándar y problemas tácticos:',
+      selectSample: 'Seleccionar partida de ejemplo...',
+      loadButton: 'Cargar partida',
+      loadAndAnalyze: 'Cargar y analizar',
+      cancelButton: 'Cancelar',
+      errorTitle: 'Error al analizar el PGN:',
+      samples: {
+        danTiPaoTitle: 'Dan Ti Pao contra Zhong Pao',
+        danTiPaoDesc: 'Apertura clásica de cañón central contra defensa de caballo lateral',
+        wangVsZhengTitle: 'Wang Tianyi contra Zheng Weitong',
+        wangVsZhengDesc: 'Duelo en la cumbre entre grandes maestros mundiales',
+        tsumeTitle: 'Mate canónico (Tsume)',
+        tsumeDesc: 'Posición FEN táctica con secuencia de jaque mate imparable',
+      },
+    },
+    engineModal: {
+      headerTitle: '1. Ajustes de cálculo y rendimiento del motor ⚙️',
+      headerSubtitle:
+        'Estos ajustes controlan directamente la potencia asignada al motor y su forma de explorar el árbol de movimientos.',
+      closeAriaLabel: 'Cerrar cuadro de diálogo',
+      resetSuccess: '¡Ajustes restablecidos a los valores predeterminados!',
+      resetButtonTooltip: 'Restablecer los ajustes recomendados por defecto',
+      resetButton: 'Restablecer a valores predeterminados',
+      cancelButton: 'Cancelar',
+      applyButton: 'Aplicar ajustes',
+      multiPv: {
+        title: 'Número de líneas de análisis (MultiPV)',
+        badgeOne: 'línea',
+        badgeMultiple: 'líneas',
+        description:
+          'Determina el número de variantes alternativas calculadas simultáneamente (normalmente de 1 a 5 líneas).',
+        recommended: 'línea (Recomendado)',
+        lineUnit: 'línea',
+        linesUnit: 'líneas',
+      },
+      depth: {
+        title: 'Profundidad de cálculo (Search Depth)',
+        unlimited: 'Ilimitada (∞)',
+        unit: 'medios movimientos',
+        description:
+          'Fija el número máximo de medios movimientos (o plies) calculados por adelantado (por ejemplo 18, 22, 26, 30 o profundidad ilimitada).',
+        defaultLabel: '18 (Por defecto)',
+      },
+      searchTime: {
+        title: 'Tiempo de reflexión por movimiento (Search Time)',
+        infinite: 'Infinito (∞)',
+        unitOne: 'segundo',
+        unitMultiple: 'segundos',
+        description:
+          'Límite de tiempo concedido al motor en una posición determinada (por ejemplo 4, 8, 12 segundos o infinito).',
+        fastLabel: '2s (Rápido)',
+        defaultLabel: '4s (Por defecto)',
+        deepLabel: '12s (Profundo)',
+      },
+      threads: {
+        title: 'Núcleos de procesador (Threads)',
+        badgeOne: 'núcleo dedicado',
+        badgeMultiple: 'núcleos dedicados',
+        description:
+          'Cantidad de núcleos lógicos o físicos de la CPU dedicados al cálculo simultáneo (normalmente de 1 a 16 núcleos).',
+        detectedHost: 'Hardware anfitrión detectado:',
+        logicalCores: 'núcleos lógicos',
+        unitOne: 'núcleo',
+        unitMultiple: 'núcleos',
+      },
+      hash: {
+        title: 'Memoria asignada / tabla hash (Hash Size)',
+        unit: 'MB',
+        description:
+          'Cantidad de memoria RAM reservada para almacenar posiciones ya evaluadas y evitar cálculos redundantes (normalmente de 16 MB a 1024 MB, hasta 2048 MB).',
+      },
+      modes: {
+        title: 'Modo de análisis del motor',
+        description:
+          'Elige la fuente de cálculo: motor local ultrarrápido, red neuronal de gran maestro, biblioteca en la nube ChessDB o servidor API personalizado.',
+        fairyHceTitle: 'Fairy-Stockfish HCE',
+        fairyHceBadge: 'Local (1,6 MB)',
+        fairyHceDesc:
+          'Evaluación algorítmica tradicional integrada (Handcrafted Evaluation). Sin conexión, instantáneo y de bajo consumo de batería.',
+        fairyNnueTitle: 'Fairy-Stockfish NNUE',
+        fairyNnueBadge: 'Local (~12 MB)',
+        fairyNnueDesc:
+          'Red neuronal profunda entrenada específicamente para Xiangqi. Máxima precisión táctica y posicional, 100% privado en navegador.',
+        chessDbTitle: 'Nube ChessDB',
+        chessDbBadge: 'Nube Pública',
+        chessDbDesc:
+          'Base de datos global en la nube (chessdb.cn). Evaluaciones instantáneas de aperturas y finales calculadas por superordenadores.',
+        customApiTitle: 'API Personalizada',
+        customApiBadge: 'Nube Privada',
+        customApiDesc:
+          'Delega el cálculo pesado a tu propio servidor o clúster mediante un endpoint REST configurable (POST /evaluate).',
+        endpointLabel: 'URL del endpoint de API personalizada:',
+        endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
+        chessDbNote:
+          'Consulta directamente la API pública gratuita de chessdb.cn. Millones de posiciones precálculadas con cero carga de CPU local.',
+        localPerformanceHint:
+          'Los siguientes ajustes (hilos CPU, memoria Hash) afinan el rendimiento del motor local.',
+        cloudPerformanceHint:
+          'En modo nube, los cálculos son ejecutados remotamente por servidores dedicados.',
+        notApplicableCloud: 'No aplicable en modo Nube',
+        serverManaged: 'Gestionado por el servidor remoto',
+      },
+      model: {
+        title: 'Modelo de motor y Red Neuronal',
+        description:
+          'Selección de la versión del motor y tamaño de la red neuronal de evaluación (ej. Stockfish NNUE completo de 40 MB, versión ligera de 7 MB, Stockfish Clásico HCE o Komodo).',
+        models: {
+          'stockfish-nnue-full': {
+            name: 'Stockfish NNUE Completo',
+            badge: 'Recomendado',
+            size: '40 MB',
+            description:
+              'Red neuronal completa de 40 MB para máxima precisión táctica y estratégica.',
+          },
+          'stockfish-nnue-light': {
+            name: 'Stockfish NNUE Ligero',
+            badge: 'Rápido',
+            size: '7 MB',
+            description:
+              'Versión ligera de 7 MB con carga ultrarrápida y consumo mínimo de memoria.',
+          },
+          'stockfish-classic-hce': {
+            name: 'Stockfish Clásico HCE',
+            badge: 'Clásico',
+            size: '1,6 MB',
+            description:
+              'Motor algorítmico tradicional sin red neuronal (evaluación clásica pura).',
+          },
+          'komodo-xiangqi': {
+            name: 'Komodo Xiangqi',
+            badge: 'Posicional',
+            size: '15 MB',
+            description:
+              'Motor centrado en estructura de peones, juego posicional y coordinación a largo plazo.',
+          },
+        },
+      },
+      compute: {
+        title: 'Cómputo Local vs en la Nube',
+        description:
+          'Alterna entre el cálculo ejecutado localmente por el navegador o delegado a servidores en la nube.',
+        localTitle: 'Cómputo Local (Navegador / WASM)',
+        localDesc:
+          'Se ejecuta enteramente en los núcleos de tu procesador sin requerir conexión a internet.',
+        remoteTitle: 'Cómputo en la Nube (Servidor Remoto)',
+        remoteDesc:
+          'Delega análisis pesados a servidores en la nube multinúcleo de alta frecuencia.',
+        endpointLabel: 'URL del endpoint de API remota:',
+      },
+    },
+    themeModal: {
+      title: 'Temas y Apariencia',
+      subtitle: 'Personaliza la apariencia del tablero y el estilo de las piezas',
+      selectTheme: 'Elegir tema del tablero y piezas',
+      dialogAria: 'Tema de tablero y piezas',
+      close: 'Cerrar',
+      chinese: 'Chino',
+      personalized: 'Personalizado',
+      chineseCategory: 'Chino',
+      westernCategory: 'Occidental',
+      fantasyCategory: 'Fantasía',
+      personalizedCategory: 'Personalizado',
+      chineseHelp:
+        'Conjuntos armoniosos inspirados en la estética clásica y las cortes imperiales chinas.',
+      westernHelp:
+        'Temas occidentales adaptados a la notación internacional WXF, iconos ilustrados y tableros de club.',
+      fantasyHelp:
+        'Mundos creativos y de fantasía: descubre una interpretación artística lúdica y original del Xiangqi.',
+      personalizedHelp:
+        'Compón libremente tu conjunto: elige un tema para el tablero y otro distinto para las piezas.',
+      boardTheme: '1. Tema del Tablero',
+      pieceTheme: '2. Tema de las Piezas',
+      boardLabel: 'Tablero',
+      piecesLabel: 'Piezas',
+      personalizedActive: 'Configuración personalizada activa',
+      showCoordinates: 'Números de filas/columnas',
+      done: 'Aplicar y Cerrar',
+      styleChinese: 'Estilo Chino',
+      styleWestern: 'Estilo Occidental',
+      styleFantasy: 'Estilo Fantasía',
+      traditionalChars: 'Caracteres Chinos',
+      wxfNotation: 'Notación WXF',
+      childDrawing: 'Dibujo Infantil',
+      chessIcons: 'Iconos de Ajedrez',
+      presets: {
+        'classic-wood': {
+          name: 'Madera Tradicional',
+          description:
+            'Tablero de madera cálida con piezas caligráficas grabadas tradicionalmente.',
+          badge: 'Clásico',
+        },
+        'ink-parchment': {
+          name: 'Tinta y Pergamino',
+          description:
+            'Atmósfera refinada de letrado chino, papel antiguo y caligrafía negra profunda.',
+          badge: 'Popular',
+        },
+        'imperial-jade': {
+          name: 'Palacio de Celadón',
+          description:
+            'Entorno imperial de jade verde tierno con piezas de marfil lacado y reflejos dorados.',
+          badge: 'Noble',
+        },
+        'bamboo-garden': {
+          name: 'Jardín de Bambú',
+          description:
+            'Tablero de bambú dorado y piezas claras para una claridad visual óptima.',
+          badge: '',
+        },
+        'red-lacquer': {
+          name: 'Ciudad Prohibida',
+          description:
+            'Suntuosa laca roja cinabrio y oro con piezas imperiales en contraste.',
+          badge: 'Prestigio',
+        },
+        'western-club': {
+          name: 'Club WXF Internacional',
+          description:
+            'Notación oficial WXF en un tablero de torneo moderno, ideal para aprendices occidentales.',
+          badge: 'Oficial WXF',
+        },
+        'slate-minimal': {
+          name: 'Pizarra y Epoxi',
+          description:
+            'Diseño minimalista contemporáneo con tonos de piedra volcánica y suaves contrastes.',
+          badge: 'Moderno',
+        },
+        'chess-icons': {
+          name: 'Xiangqi Híbrido',
+          description:
+            'Piezas representadas con iconos de ajedrez occidental internacional para un reconocimiento rápido.',
+          badge: 'Accesible',
+        },
+        'walnut-deluxe': {
+          name: 'Nogal de Torneo',
+          description:
+            'Tablero de nogal oscuro barnizado con piezas WXF de competición premium.',
+          badge: 'Deluxe',
+        },
+        'child-drawing': {
+          name: 'Dibujo Infantil',
+          description:
+            'Mundo alegre e ingenuo con lápices de colores, rotuladores, discos de papel y río ilustrado.',
+          badge: 'Lúdico',
+        },
+      },
+      boards: {
+        'classic-wood': { name: 'Madera Clásica' },
+        bamboo: { name: 'Bambú Natural' },
+        'ink-parchment': { name: 'Pergamino y Tinta' },
+        'imperial-jade': { name: 'Jade Celadón' },
+        'red-lacquer': { name: 'Laca Imperial y Oro' },
+        'tournament-green': { name: 'Verde Club de Torneo' },
+        'slate-stone': { name: 'Pizarra Mineral' },
+        'walnut-dark': { name: 'Nogal Oscuro y Boj' },
+        'child-drawing-board': { name: 'Dibujo Infantil' },
+      },
+      pieces: {
+        'traditional-wood': { name: 'Caracteres Grabados en Madera' },
+        'traditional-ink': { name: 'Caligrafía China en Tinta' },
+        'traditional-jade': { name: 'Marfil y Jade' },
+        'western-tokens': { name: 'Fichas Modernas WXF' },
+        'western-chess-icons': { name: 'Símbolos Híbridos de Ajedrez' },
+        'western-wood-wxf': { name: 'Boj WXF de Torneo' },
+        'child-drawing-pieces': { name: 'Dibujo Infantil (Ceras)' },
+      },
+    },
+    interruptModal: {
+      title: '¿Interrumpir la partida actual?',
+      description:
+        'Hay una partida en curso actualmente. Si cambias de modo de juego, la partida actual se interrumpirá y perderás tu progreso.',
+      targetModeLabel: 'Nuevo modo seleccionado:',
+      confirmButton: 'Interrumpir y cambiar',
+      cancelButton: 'Seguir jugando',
+      warningNote: 'El tablero se restablecerá para el nuevo modo.',
     },
   },
 };

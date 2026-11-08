@@ -99,7 +99,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const dropdownPositionClass = dropDirection === 'up'
     ? 'bottom-full mb-1.5'
     : 'mt-1.5';
-  const dropdownWidthClass = compact ? 'left-0 w-48' : 'left-0 right-0 w-full';
+  const dropdownWidthClass = compact ? 'left-0 w-48' : 'left-0 min-w-[170px] w-full';
 
   return (
     <div
@@ -149,7 +149,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             ref={listboxRef}
             role="listbox"
             aria-label={t('header.language', 'Langue')}
-            className="py-1 focus:outline-none"
+            className="py-1 focus:outline-none max-h-72 overflow-y-auto"
             tabIndex={-1}
             onKeyDown={handleKeyDown}
           >

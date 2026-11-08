@@ -79,6 +79,132 @@ export const FlagGermany: React.FC<FlagProps> = ({
   </svg>
 );
 
+export const FlagTaiwan: React.FC<FlagProps> = ({
+  className = 'w-5 h-3.5',
+  title = 'Traditional Chinese / Taiwan flag',
+}) => (
+  <svg
+    viewBox="0 0 30 20"
+    className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
+    role="img"
+    aria-label={title}
+  >
+    <title>{title}</title>
+    {/* Red field */}
+    <rect width="30" height="20" fill="#FE0000" />
+    {/* Blue canton */}
+    <rect width="15" height="10" fill="#000095" />
+    {/* White 12-ray sun */}
+    <g transform="translate(7.5, 5)">
+      {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((angle) => (
+        <polygon
+          key={angle}
+          points="0,-3.4 -0.65,-1.6 0.65,-1.6"
+          fill="#FFFFFF"
+          transform={`rotate(${angle})`}
+        />
+      ))}
+      {/* Sun disk with blue ring separator */}
+      <circle r="1.8" fill="#000095" />
+      <circle r="1.5" fill="#FFFFFF" />
+    </g>
+  </svg>
+);
+
+export const FlagChina: React.FC<FlagProps> = ({
+  className = 'w-5 h-3.5',
+  title = 'Simplified Chinese / China flag',
+}) => (
+  <svg
+    viewBox="0 0 30 20"
+    className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
+    role="img"
+    aria-label={title}
+  >
+    <title>{title}</title>
+    {/* Red field */}
+    <rect width="30" height="20" fill="#DE2910" />
+    {/* Main large 5-pointed star at (5, 5) */}
+    <polygon
+      points="5,2 5.88,4.71 8.73,4.71 6.42,6.38 7.3,9.09 5,7.42 2.7,9.09 3.58,6.38 1.27,4.71 4.12,4.71"
+      fill="#FFDE00"
+    />
+    {/* 4 smaller stars arranged in arc */}
+    <g transform="translate(10, 2) rotate(-121)">
+      <polygon
+        points="0,-1 0.29,-0.31 0.95,-0.31 0.42,0.1 0.62,0.73 0,0.33 -0.62,0.73 -0.42,0.1 -0.95,-0.31 -0.29,-0.31"
+        fill="#FFDE00"
+      />
+    </g>
+    <g transform="translate(12, 4) rotate(-98)">
+      <polygon
+        points="0,-1 0.29,-0.31 0.95,-0.31 0.42,0.1 0.62,0.73 0,0.33 -0.62,0.73 -0.42,0.1 -0.95,-0.31 -0.29,-0.31"
+        fill="#FFDE00"
+      />
+    </g>
+    <g transform="translate(12, 7) rotate(-74)">
+      <polygon
+        points="0,-1 0.29,-0.31 0.95,-0.31 0.42,0.1 0.62,0.73 0,0.33 -0.62,0.73 -0.42,0.1 -0.95,-0.31 -0.29,-0.31"
+        fill="#FFDE00"
+      />
+    </g>
+    <g transform="translate(10, 9) rotate(-51)">
+      <polygon
+        points="0,-1 0.29,-0.31 0.95,-0.31 0.42,0.1 0.62,0.73 0,0.33 -0.62,0.73 -0.42,0.1 -0.95,-0.31 -0.29,-0.31"
+        fill="#FFDE00"
+      />
+    </g>
+  </svg>
+);
+
+export const FlagVietnam: React.FC<FlagProps> = ({
+  className = 'w-5 h-3.5',
+  title = 'Vietnamese flag',
+}) => (
+  <svg
+    viewBox="0 0 30 20"
+    className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
+    role="img"
+    aria-label={title}
+  >
+    <title>{title}</title>
+    {/* Red field */}
+    <rect width="30" height="20" fill="#DA251D" />
+    {/* Large centered gold star */}
+    <polygon
+      points="15,4 16.35,8.15 20.71,8.15 17.18,10.71 18.53,14.85 15,12.29 11.47,14.85 12.82,10.71 9.29,8.15 13.65,8.15"
+      fill="#FFFF00"
+    />
+  </svg>
+);
+
+export const FlagSpain: React.FC<FlagProps> = ({
+  className = 'w-5 h-3.5',
+  title = 'Spanish flag',
+}) => (
+  <svg
+    viewBox="0 0 30 20"
+    className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
+    role="img"
+    aria-label={title}
+  >
+    <title>{title}</title>
+    {/* Red top band */}
+    <rect width="30" height="5" fill="#AA151B" />
+    {/* Yellow middle band */}
+    <rect y="5" width="30" height="10" fill="#F1BF00" />
+    {/* Red bottom band */}
+    <rect y="15" width="30" height="5" fill="#AA151B" />
+    {/* Spanish coat-of-arms crest badge */}
+    <g transform="translate(6, 10)">
+      <circle cx="0" cy="-3.3" r="0.9" fill="#AA151B" />
+      <path d="M-2.5,-2 v4 M2.5,-2 v4" stroke="#AA151B" strokeWidth="0.7" strokeLinecap="round" />
+      <rect x="-1.8" y="-2" width="3.6" height="4" rx="1.2" fill="#AA151B" />
+      <rect x="-1.2" y="-1.4" width="2.4" height="2.8" rx="0.6" fill="#F1BF00" />
+    </g>
+  </svg>
+);
+
 export const FlagIcon: React.FC<{
   language: SupportedLanguage;
   className?: string | undefined;
@@ -90,5 +216,17 @@ export const FlagIcon: React.FC<{
       return <FlagUK className={className} />;
     case 'de':
       return <FlagGermany className={className} />;
+    case 'zh-TW':
+      return <FlagTaiwan className={className} />;
+    case 'zh-CN':
+      return <FlagChina className={className} />;
+    case 'vi':
+      return <FlagVietnam className={className} />;
+    case 'es':
+      return <FlagSpain className={className} />;
+    default: {
+      const _exhaustiveCheck: never = language;
+      throw new Error(`Unhandled language in FlagIcon: ${_exhaustiveCheck}`);
+    }
   }
 };

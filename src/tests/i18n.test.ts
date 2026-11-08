@@ -32,12 +32,16 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(DEFAULT_LANGUAGE).toBe('fr');
     });
 
-    it('should support French, English, and German', () => {
+    it('should support French, English, German, Traditional Chinese, Simplified Chinese, Vietnamese, and Spanish', () => {
       const supportedCodes = Object.keys(SUPPORTED_LANGUAGES_INFO);
       expect(supportedCodes).toContain('fr');
       expect(supportedCodes).toContain('en');
       expect(supportedCodes).toContain('de');
-      expect(supportedCodes).toHaveLength(3);
+      expect(supportedCodes).toContain('zh-TW');
+      expect(supportedCodes).toContain('zh-CN');
+      expect(supportedCodes).toContain('vi');
+      expect(supportedCodes).toContain('es');
+      expect(supportedCodes).toHaveLength(7);
     });
 
     it('should have correct native labels and metadata for each language', () => {
@@ -52,27 +56,52 @@ describe('Internationalization (i18n) & Language Selection', () => {
       const de = SUPPORTED_LANGUAGES_INFO['de'];
       expect(de.label).toBe('Deutsch');
       expect(de.code).toBe('de');
+
+      const zhTW = SUPPORTED_LANGUAGES_INFO['zh-TW'];
+      expect(zhTW.label).toBe('繁體中文');
+      expect(zhTW.englishLabel).toBe('Chinese (Traditional)');
+      expect(zhTW.code).toBe('zh-TW');
+
+      const zhCN = SUPPORTED_LANGUAGES_INFO['zh-CN'];
+      expect(zhCN.label).toBe('简体中文');
+      expect(zhCN.englishLabel).toBe('Chinese (Simplified)');
+      expect(zhCN.code).toBe('zh-CN');
+
+      const vi = SUPPORTED_LANGUAGES_INFO['vi'];
+      expect(vi.label).toBe('Tiếng Việt');
+      expect(vi.englishLabel).toBe('Vietnamese');
+      expect(vi.code).toBe('vi');
+
+      const es = SUPPORTED_LANGUAGES_INFO['es'];
+      expect(es.label).toBe('Español');
+      expect(es.englishLabel).toBe('Spanish');
+      expect(es.code).toBe('es');
     });
   });
 
   describe('Zod Schema validation', () => {
-    it('should accept valid language codes (fr, en, de)', () => {
+    it('should accept valid language codes (fr, en, de, zh-TW, zh-CN, vi, es)', () => {
       expect(SupportedLanguageSchema.safeParse('fr').success).toBe(true);
       expect(SupportedLanguageSchema.safeParse('en').success).toBe(true);
       expect(SupportedLanguageSchema.safeParse('de').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('zh-TW').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('zh-CN').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('vi').success).toBe(true);
+      expect(SupportedLanguageSchema.safeParse('es').success).toBe(true);
     });
 
     it('should reject unsupported language codes', () => {
-      expect(SupportedLanguageSchema.safeParse('es').success).toBe(false);
-      expect(SupportedLanguageSchema.safeParse('zh').success).toBe(false);
       expect(SupportedLanguageSchema.safeParse('it').success).toBe(false);
+      expect(SupportedLanguageSchema.safeParse('zh').success).toBe(false);
+      expect(SupportedLanguageSchema.safeParse('ja').success).toBe(false);
+      expect(SupportedLanguageSchema.safeParse('ru').success).toBe(false);
       expect(SupportedLanguageSchema.safeParse('').success).toBe(false);
       expect(SupportedLanguageSchema.safeParse(null).success).toBe(false);
     });
   });
 
   describe('Translation dictionary completeness', () => {
-    const languages: SupportedLanguage[] = ['fr', 'en', 'de'];
+    const languages: SupportedLanguage[] = ['fr', 'en', 'de', 'zh-TW', 'zh-CN', 'vi', 'es'];
 
     it('should have dictionaries for all supported languages', () => {
       for (const lang of languages) {
@@ -248,6 +277,70 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(deTheme.pieces['traditional-wood'].name).toBe('Gravierte Holz-Schriftzeichen');
       expect(deTheme.pieces['child-drawing-pieces'].name).toBe('Kinderzeichnung (Buntstifte)');
     });
+
+    it('should provide full Traditional Chinese (zh-TW) translations', () => {
+      const zhTW = TRANSLATIONS['zh-TW'];
+      expect(zhTW.languageName).toBe('繁體中文');
+      expect(zhTW.header.engineSettings).toBe('引擎設定');
+      expect(zhTW.gameHeader.redCamp).toBe('紅方');
+      expect(zhTW.gameHeader.blackCamp).toBe('黑方');
+      expect(zhTW.gameControls.flipBoard).toBe('旋轉棋盤 (F)');
+      expect(zhTW.evaluation.equal).toBe('均勢');
+      expect(zhTW.evaluation.redAdvantage).toBe('紅優');
+      expect(zhTW.pgnModal.samples.danTiPaoTitle).toBe('單提炮 對 中炮');
+      expect(zhTW.pgnModal.samples.wangVsZhengTitle).toBe('王天一 對 鄭惟桐');
+      expect(zhTW.engineModal.depth.title).toBe('搜尋深度 (Search Depth)');
+      expect(zhTW.themeModal.styleChinese).toBe('傳統中國風');
+      expect(zhTW.themeModal.presets['classic-wood'].name).toBe('經典實木');
+    });
+
+    it('should provide full Simplified Chinese (zh-CN) translations', () => {
+      const zhCN = TRANSLATIONS['zh-CN'];
+      expect(zhCN.languageName).toBe('简体中文');
+      expect(zhCN.header.engineSettings).toBe('引擎设置');
+      expect(zhCN.gameHeader.redCamp).toBe('红方');
+      expect(zhCN.gameHeader.blackCamp).toBe('黑方');
+      expect(zhCN.gameControls.flipBoard).toBe('翻转棋盘 (F)');
+      expect(zhCN.evaluation.equal).toBe('均势');
+      expect(zhCN.evaluation.redAdvantage).toBe('红优');
+      expect(zhCN.pgnModal.samples.danTiPaoTitle).toBe('单提炮 对 中炮');
+      expect(zhCN.pgnModal.samples.wangVsZhengTitle).toBe('王天一 对 郑惟桐');
+      expect(zhCN.engineModal.depth.title).toBe('计算深度 (Search Depth)');
+      expect(zhCN.themeModal.styleChinese).toBe('中国传统风格');
+      expect(zhCN.themeModal.presets['classic-wood'].name).toBe('传统实木');
+    });
+
+    it('should provide full Vietnamese (vi) translations', () => {
+      const vi = TRANSLATIONS.vi;
+      expect(vi.languageName).toBe('Tiếng Việt');
+      expect(vi.header.engineSettings).toBe('Cài đặt động cơ');
+      expect(vi.gameHeader.redCamp).toBe('Bên Đỏ');
+      expect(vi.gameHeader.blackCamp).toBe('Bên Đen');
+      expect(vi.gameControls.flipBoard).toBe('Xoay bàn cờ (F)');
+      expect(vi.evaluation.equal).toBe('Cân bằng');
+      expect(vi.evaluation.redAdvantage).toBe('Đỏ ưu thế');
+      expect(vi.pgnModal.samples.danTiPaoTitle).toBe('Đơn Đề Pháo đối Trung Pháo');
+      expect(vi.pgnModal.samples.wangVsZhengTitle).toBe('Vương Thiên Nhất vs Trịnh Duy Đồng');
+      expect(vi.engineModal.depth.title).toBe('Độ sâu tính toán (Search Depth)');
+      expect(vi.themeModal.styleChinese).toBe('Phong cách Á Đông');
+      expect(vi.themeModal.presets['classic-wood'].name).toBe('Gỗ truyền thống');
+    });
+
+    it('should provide full Spanish (es) translations', () => {
+      const es = TRANSLATIONS.es;
+      expect(es.languageName).toBe('Español');
+      expect(es.header.engineSettings).toBe('Ajustes del motor');
+      expect(es.gameHeader.redCamp).toBe('Bando Rojo');
+      expect(es.gameHeader.blackCamp).toBe('Bando Negro');
+      expect(es.gameControls.flipBoard).toBe('Girar tablero (F)');
+      expect(es.evaluation.equal).toBe('Igualdad');
+      expect(es.evaluation.redAdvantage).toBe('Ventaja Roja');
+      expect(es.pgnModal.samples.danTiPaoTitle).toBe('Dan Ti Pao contra Zhong Pao');
+      expect(es.pgnModal.samples.wangVsZhengTitle).toBe('Wang Tianyi contra Zheng Weitong');
+      expect(es.engineModal.depth.title).toBe('Profundidad de cálculo (Search Depth)');
+      expect(es.themeModal.styleChinese).toBe('Estilo Chino');
+      expect(es.themeModal.presets['classic-wood'].name).toBe('Madera Tradicional');
+    });
   });
 
   describe('Language switching and persistence in localStorage', () => {
@@ -263,6 +356,22 @@ describe('Internationalization (i18n) & Language Selection', () => {
       // Set to German
       saveStoredLanguage('de');
       expect(loadStoredLanguage()).toBe('de');
+
+      // Set to Traditional Chinese
+      saveStoredLanguage('zh-TW');
+      expect(loadStoredLanguage()).toBe('zh-TW');
+
+      // Set to Simplified Chinese
+      saveStoredLanguage('zh-CN');
+      expect(loadStoredLanguage()).toBe('zh-CN');
+
+      // Set to Vietnamese
+      saveStoredLanguage('vi');
+      expect(loadStoredLanguage()).toBe('vi');
+
+      // Set to Spanish
+      saveStoredLanguage('es');
+      expect(loadStoredLanguage()).toBe('es');
 
       // Set back to French
       saveStoredLanguage('fr');
