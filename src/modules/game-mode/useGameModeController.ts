@@ -1,0 +1,947 @@
+import { useState, useCallback, useMemo, useRef, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { XiangqiGame } from '../xiangqi-core/game';
+import type { Position, PieceColor, Move } from '../xiangqi-core/types';
+import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
+import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
+import { engineService } from '../engine/engine-service';
+import type { EngineEvaluation } from '../engine/types';
+import { runFallbackSearch, evaluateXiangqiStatic } from '../engine/fallback-evaluator';
+import { parseBestmoveLine } from '../engine/parser';
+import {
+  type GameMode,
+  isLiveGame,
+  isHumanTurnInMode,
+} from './index';
+import {
+  type AiDifficultyLevel,
+  type PlayerSideChoice,
+  type AiCustomSettings,
+  DEFAULT_AI_CUSTOM_SETTINGS,
+  getDifficultyConfig,
+  type AiGameResult,
+  GAME_OVER_MODAL_DELAY_MS,
+} from '../play-vs-ai';
+
+export interface UseGameModeControllerOptions {
+  readonly currentGame: XiangqiGame;
+  readonly currentPly: number;
+  readonly totalPlies: number;
+  readonly currentTurn: PieceColor;
+  readonly parsedPgn: ParsedPgn;
+  readonly setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
+  readonly setCurrentPly: Dispatch<SetStateAction<number>>;
+  readonly selectedSquare: Position | null;
+  readonly setSelectedSquare: (pos: Position | null) => void;
+  readonly setIsPlaying: Dispatch<SetStateAction<boolean>>;
+  readonly currentEvaluation?: EngineEvaluation | null | undefined;
+  readonly getCurrentEvaluation?: (() => EngineEvaluation | null) | undefined;
+  readonly onBoardFlipChange?: ((flipped: boolean) => void) | undefined;
+  readonly onResetAuxiliaryState?: (() => void) | undefined;
+  readonly initialGameMode?: GameMode | undefined;
+}
+
+export interface GameModeController {
+  readonly gameMode: GameMode;
+  readonly setGameMode: Dispatch<SetStateAction<GameMode>>;
+  readonly isPlayVsAiMode: boolean;
+  readonly playerSideChoice: PlayerSideChoice;
+  readonly setPlayerSideChoice: (side: PlayerSideChoice) => void;
+  readonly actualHumanColor: PieceColor;
+  readonly setActualHumanColor: (color: PieceColor) => void;
+  readonly aiDifficulty: AiDifficultyLevel;
+  readonly setAiDifficulty: (diff: AiDifficultyLevel) => void;
+  readonly customAiSettings: AiCustomSettings;
+  readonly setCustomAiSettings: (settings: AiCustomSettings) => void;
+  readonly currentDiffConfig: ReturnType<typeof getDifficultyConfig>;
+  readonly isCustomDifficultyModalOpen: boolean;
+  readonly setIsCustomDifficultyModalOpen: (open: boolean) => void;
+  readonly isGameOverModalOpen: boolean;
+  readonly setIsGameOverModalOpen: (open: boolean) => void;
+  readonly aiGameResult: AiGameResult | null;
+  readonly setAiGameResult: (result: AiGameResult | null) => void;
+  readonly isAiThinking: boolean;
+  readonly drawOfferNotification: string | null;
+  readonly setDrawOfferNotification: (notification: string | null) => void;
+  readonly clearGameOverModalTimer: () => void;
+  readonly handleGameOver: (result: AiGameResult, delayMs?: number) => void;
+  readonly triggerAiMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
+  readonly startAiGame: (side?: PlayerSideChoice, diff?: AiDifficultyLevel) => void;
+  readonly startPvpGame: () => void;
+  readonly startAiVsAiGame: () => void;
+  readonly selectMode: (newMode: GameMode) => void;
+  readonly executeMove: (from: Position, to: Position, moveRes: Move) => void;
+  readonly handleSquareClick: (pos: Position) => void;
+  readonly handlePieceDrop: (from: Position, to: Position) => void;
+  readonly handleUndo: () => void;
+  readonly handleRestart: () => void;
+  readonly handleResign: () => void;
+  readonly handleOfferDraw: () => void;
+  readonly resetModeState: () => void;
+}
+
+/**
+ * Controller hook encapsulating Game Modes ('analysis' | 'pve' | 'pvp' | 'ai_vs_ai'),
+ * Fairy-Stockfish AI turns, move execution, permission enforcement, undo, resign, and draw negotiation.
+ */
+export function useGameModeController(options: UseGameModeControllerOptions): GameModeController {
+  const {
+    currentGame,
+    currentPly,
+    currentTurn,
+    parsedPgn,
+    setParsedPgn,
+    setCurrentPly,
+    selectedSquare,
+    setSelectedSquare,
+    setIsPlaying,
+    currentEvaluation,
+    getCurrentEvaluation,
+    onBoardFlipChange,
+    onResetAuxiliaryState,
+    initialGameMode,
+  } = options;
+
+  const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
+  const isPlayVsAiMode = gameMode === 'pve';
+
+  const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>('red');
+  const [actualHumanColor, setActualHumanColor] = useState<PieceColor>('red');
+  const [aiDifficulty, setAiDifficulty] = useState<AiDifficultyLevel>('medium');
+  const [customAiSettings, setCustomAiSettings] = useState<AiCustomSettings>(
+    () => ({ ...DEFAULT_AI_CUSTOM_SETTINGS })
+  );
+
+  const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
+  const [isGameOverModalOpen, setIsGameOverModalOpen] = useState<boolean>(false);
+  const [aiGameResult, setAiGameResult] = useState<AiGameResult | null>(null);
+  const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
+  const [drawOfferNotification, setDrawOfferNotification] = useState<string | null>(null);
+
+  // Timer ref for configurable delay before displaying Game Over modal (default: 3 seconds)
+  const gameOverModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearGameOverModalTimer = useCallback(() => {
+    if (gameOverModalTimerRef.current) {
+      clearTimeout(gameOverModalTimerRef.current);
+      gameOverModalTimerRef.current = null;
+    }
+  }, []);
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      clearGameOverModalTimer();
+    };
+  }, [clearGameOverModalTimer]);
+
+  const currentDiffConfig = useMemo(() => {
+    return getDifficultyConfig(aiDifficulty, customAiSettings);
+  }, [aiDifficulty, customAiSettings]);
+
+  /**
+   * Finalizes match outcome and schedules Game Over popup after delay.
+   */
+  const handleGameOver = useCallback(
+    (result: AiGameResult, delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
+      clearGameOverModalTimer();
+      setAiGameResult(result);
+      setParsedPgn((prev) => ({
+        ...prev,
+        metadata: {
+          ...prev.metadata,
+          result: result.resultScore,
+        },
+      }));
+
+      if (delayMs <= 0) {
+        setIsGameOverModalOpen(true);
+      } else {
+        gameOverModalTimerRef.current = setTimeout(() => {
+          setIsGameOverModalOpen(true);
+        }, delayMs);
+      }
+    },
+    [clearGameOverModalTimer, setParsedPgn]
+  );
+
+  /**
+   * Triggers Fairy-Stockfish to search and play a move.
+   */
+  const triggerAiMove = useCallback(
+    async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
+      setIsAiThinking(true);
+      try {
+        const diffConfig = getDifficultyConfig(aiDifficulty, customAiSettings);
+        const res = await engineService.requestAiMove(gameInstance.getFen(), {
+          skillLevel: diffConfig.skillLevel,
+          depth: diffConfig.depth,
+          movetimeMs: diffConfig.movetimeMs,
+        });
+
+        let uciToPlay = res.uci;
+        let moveRes = uciToPlay && uciToPlay !== '(none)'
+          ? gameInstance.clone().makeUciMove(uciToPlay)
+          : null;
+
+        // Fallback 1: if engine move is invalid or (none), run fallback search
+        if (!moveRes) {
+          console.warn(`[AI Move] Engine move invalid or empty (${uciToPlay}), running fallback search`);
+          await new Promise<void>((resolveFallback) => {
+            runFallbackSearch(
+              gameInstance.getFen(),
+              () => {},
+              (bestLine) => {
+                const parsed = parseBestmoveLine(bestLine);
+                if (parsed?.bestMove) {
+                  uciToPlay = parsed.bestMove;
+                  moveRes = gameInstance.clone().makeUciMove(uciToPlay);
+                }
+                resolveFallback();
+              }
+            );
+          });
+        }
+
+        // Fallback 2: if fallback search gave no move, pick best legal move statically
+        if (!moveRes) {
+          const legalMoves = gameInstance.getLegalMoves();
+          if (legalMoves.length === 0) {
+            setIsAiThinking(false);
+            return;
+          }
+          let bestVal = -Infinity;
+          let chosen = legalMoves[0];
+          for (const m of legalMoves) {
+            const clone = gameInstance.clone();
+            const executed = clone.makeMove(m.from, m.to);
+            if (executed) {
+              const val = evaluateXiangqiStatic(clone);
+              const score = gameInstance.getTurn() === 'black' ? -val : val;
+              if (score > bestVal) {
+                bestVal = score;
+                chosen = m;
+              }
+            }
+          }
+          if (chosen) {
+            moveRes = gameInstance.clone().makeMove(chosen.from, chosen.to);
+            uciToPlay = moveRes?.uci ?? '';
+          }
+        }
+
+        if (!moveRes) {
+          setIsAiThinking(false);
+          return;
+        }
+
+        const plyAfter = mainLine.length + 1;
+        const lastNode = mainLine[mainLine.length - 1];
+        const newNode: PgnMoveNode = {
+          id: `ai_${Date.now()}_${plyAfter}`,
+          ply: plyAfter,
+          moveNumber: Math.floor((plyAfter - 1) / 2) + 1,
+          turn: gameInstance.getTurn(),
+          rawMove: uciToPlay,
+          move: moveRes,
+          nags: [],
+          parentId: mainLine.length > 0 ? (lastNode?.id ?? null) : null,
+          children: [],
+        };
+
+        const newMainLine = [...mainLine, newNode];
+        setParsedPgn((prev) => ({
+          ...prev,
+          mainLine: newMainLine,
+        }));
+        setCurrentPly(plyAfter);
+
+        // Check for checkmate or stalemate
+        const nextGame = gameInstance.clone();
+        nextGame.makeMove(moveRes.from, moveRes.to);
+        if (nextGame.isCheckmate()) {
+          const resultScore: '1-0' | '0-1' = actualHumanColor === 'red' ? '0-1' : '1-0';
+          const gameOverRes: AiGameResult = {
+            winner: 'ai',
+            reason: 'checkmate',
+            resultScore,
+            details: 'Échec et mat infligé par Fairy-Stockfish',
+            totalPlies: plyAfter,
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          };
+          handleGameOver(gameOverRes);
+        } else if (nextGame.isStalemate()) {
+          const gameOverRes: AiGameResult = {
+            winner: 'draw',
+            reason: 'stalemate',
+            resultScore: '1/2-1/2',
+            details: 'Pat (stalemate)',
+            totalPlies: plyAfter,
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          };
+          handleGameOver(gameOverRes);
+        }
+      } catch (err) {
+        console.error('Error during AI move request:', err);
+      } finally {
+        setIsAiThinking(false);
+      }
+    },
+    [aiDifficulty, customAiSettings, actualHumanColor, handleGameOver, setParsedPgn, setCurrentPly]
+  );
+
+  /**
+   * Start a new match vs Fairy-Stockfish (PvE)
+   */
+  const startAiGame = useCallback(
+    (side: PlayerSideChoice = playerSideChoice, diff: AiDifficultyLevel = aiDifficulty) => {
+      engineService.cancelAiMove();
+      clearGameOverModalTimer();
+      setIsGameOverModalOpen(false);
+      setIsAiThinking(false);
+      setSelectedSquare(null);
+      setAiGameResult(null);
+      setDrawOfferNotification(null);
+      setIsPlaying(false);
+      setGameMode('pve');
+
+      onResetAuxiliaryState?.();
+
+      let chosenColor: PieceColor = 'red';
+      if (side === 'random') {
+        chosenColor = Math.random() < 0.5 ? 'red' : 'black';
+      } else {
+        chosenColor = side;
+      }
+      setActualHumanColor(chosenColor);
+
+      // Perspective flip: if human is Black, flip board so player is at the bottom
+      onBoardFlipChange?.(chosenColor === 'black');
+
+      const freshGame = new XiangqiGame(INITIAL_XIANGQI_FEN);
+      const diffCfg = getDifficultyConfig(diff, customAiSettings);
+
+      const redPlayerName = chosenColor === 'red' ? 'Joueur Humain' : 'Fairy-Stockfish 14 (Robot)';
+      const blackPlayerName = chosenColor === 'black' ? 'Joueur Humain' : 'Fairy-Stockfish 14 (Robot)';
+      const redElo = chosenColor === 'red' ? undefined : String(diffCfg.elo);
+      const blackElo = chosenColor === 'black' ? undefined : String(diffCfg.elo);
+
+      const newParsedPgn: ParsedPgn = {
+        headers: {
+          Event: 'Partie vs Fairy-Stockfish',
+          Site: 'Xiangqi Forge',
+          Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          Round: '1',
+          Red: redPlayerName,
+          Black: blackPlayerName,
+          Result: '*',
+        },
+        metadata: {
+          event: 'Partie vs Fairy-Stockfish',
+          site: 'Xiangqi Forge',
+          date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          round: '1',
+          red: redPlayerName,
+          black: blackPlayerName,
+          result: '*',
+          variant: 'xiangqi',
+          ...(redElo ? { redElo } : {}),
+          ...(blackElo ? { blackElo } : {}),
+        },
+        rootMoves: [],
+        allNodes: new Map(),
+        mainLine: [],
+        initialFen: INITIAL_XIANGQI_FEN,
+        errors: [],
+        warnings: [],
+      };
+
+      setParsedPgn(newParsedPgn);
+      setCurrentPly(0);
+
+      // If human chose Black, Fairy-Stockfish (Red) moves first!
+      if (chosenColor === 'black') {
+        triggerAiMove(freshGame, []);
+      }
+    },
+    [
+      playerSideChoice,
+      aiDifficulty,
+      customAiSettings,
+      triggerAiMove,
+      clearGameOverModalTimer,
+      setSelectedSquare,
+      setIsPlaying,
+      onResetAuxiliaryState,
+      onBoardFlipChange,
+      setParsedPgn,
+      setCurrentPly,
+    ]
+  );
+
+  /**
+   * Start a new Local 2-Player (PvP) match
+   */
+  const startPvpGame = useCallback(() => {
+    engineService.cancelAiMove();
+    clearGameOverModalTimer();
+    setIsGameOverModalOpen(false);
+    setIsAiThinking(false);
+    setSelectedSquare(null);
+    setAiGameResult(null);
+    setDrawOfferNotification(null);
+    setIsPlaying(false);
+    onBoardFlipChange?.(false);
+    setGameMode('pvp');
+
+    onResetAuxiliaryState?.();
+
+    const newParsedPgn: ParsedPgn = {
+      headers: {
+        Event: 'Partie Locale (PvP)',
+        Site: 'Xiangqi Forge',
+        Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        Round: '1',
+        Red: 'Joueur 1 (Rouge)',
+        Black: 'Joueur 2 (Noir)',
+        Result: '*',
+      },
+      metadata: {
+        event: 'Partie Locale (PvP)',
+        site: 'Xiangqi Forge',
+        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        round: '1',
+        red: 'Joueur 1 (Rouge)',
+        black: 'Joueur 2 (Noir)',
+        result: '*',
+        variant: 'xiangqi',
+      },
+      rootMoves: [],
+      allNodes: new Map(),
+      mainLine: [],
+      initialFen: INITIAL_XIANGQI_FEN,
+      errors: [],
+      warnings: [],
+    };
+
+    setParsedPgn(newParsedPgn);
+    setCurrentPly(0);
+  }, [
+    clearGameOverModalTimer,
+    setSelectedSquare,
+    setIsPlaying,
+    onBoardFlipChange,
+    onResetAuxiliaryState,
+    setParsedPgn,
+    setCurrentPly,
+  ]);
+
+  /**
+   * Start an autonomous AI vs AI simulation match
+   */
+  const startAiVsAiGame = useCallback(() => {
+    engineService.cancelAiMove();
+    clearGameOverModalTimer();
+    setIsGameOverModalOpen(false);
+    setIsAiThinking(false);
+    setSelectedSquare(null);
+    setAiGameResult(null);
+    setDrawOfferNotification(null);
+    setIsPlaying(false);
+    onBoardFlipChange?.(false);
+    setGameMode('ai_vs_ai');
+
+    onResetAuxiliaryState?.();
+
+    const diffCfg = getDifficultyConfig(aiDifficulty, customAiSettings);
+    const newParsedPgn: ParsedPgn = {
+      headers: {
+        Event: 'Simulation IA vs IA',
+        Site: 'Xiangqi Forge',
+        Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        Round: '1',
+        Red: 'Fairy-Stockfish 14 (Rouge)',
+        Black: 'Fairy-Stockfish 14 (Noir)',
+        Result: '*',
+      },
+      metadata: {
+        event: 'Simulation IA vs IA',
+        site: 'Xiangqi Forge',
+        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        round: '1',
+        red: 'Fairy-Stockfish 14 (Rouge)',
+        black: 'Fairy-Stockfish 14 (Noir)',
+        result: '*',
+        variant: 'xiangqi',
+        redElo: String(diffCfg.elo),
+        blackElo: String(diffCfg.elo),
+      },
+      rootMoves: [],
+      allNodes: new Map(),
+      mainLine: [],
+      initialFen: INITIAL_XIANGQI_FEN,
+      errors: [],
+      warnings: [],
+    };
+
+    const freshGame = new XiangqiGame(INITIAL_XIANGQI_FEN);
+    setParsedPgn(newParsedPgn);
+    setCurrentPly(0);
+
+    // Start autonomous play from Red AI
+    triggerAiMove(freshGame, []);
+  }, [
+    aiDifficulty,
+    customAiSettings,
+    triggerAiMove,
+    clearGameOverModalTimer,
+    setSelectedSquare,
+    setIsPlaying,
+    onBoardFlipChange,
+    onResetAuxiliaryState,
+    setParsedPgn,
+    setCurrentPly,
+  ]);
+
+  /**
+   * Handle game mode selection (future-proof mode switcher)
+   */
+  const selectMode = useCallback(
+    (newMode: GameMode) => {
+      if (newMode === gameMode) return;
+      clearGameOverModalTimer();
+      setIsGameOverModalOpen(false);
+      if (newMode === 'pve') {
+        startAiGame(playerSideChoice, aiDifficulty);
+      } else if (newMode === 'pvp') {
+        startPvpGame();
+      } else if (newMode === 'ai_vs_ai') {
+        startAiVsAiGame();
+      } else {
+        // Mode analysis: cleanly stop background tasks and reset match state
+        engineService.cancelAiMove();
+        clearGameOverModalTimer();
+        setIsAiThinking(false);
+        setGameMode('analysis');
+        setAiGameResult(null);
+        setIsGameOverModalOpen(false);
+        setDrawOfferNotification(null);
+      }
+    },
+    [
+      gameMode,
+      playerSideChoice,
+      aiDifficulty,
+      startAiGame,
+      startPvpGame,
+      startAiVsAiGame,
+      clearGameOverModalTimer,
+    ]
+  );
+
+  /**
+   * Core move execution logic shared by click-to-move and drag-and-drop
+   */
+  const executeMove = useCallback(
+    (from: Position, to: Position, moveRes: Move) => {
+      const uciMove = moveRes.uci;
+      const nextGame = currentGame.clone();
+      nextGame.makeMove(from, to);
+
+      const plyAfter = currentPly + 1;
+      const lastNode = currentPly > 0 ? parsedPgn.mainLine[currentPly - 1] : undefined;
+      const newNode: PgnMoveNode = {
+        id: `custom_${Date.now()}_${plyAfter}`,
+        ply: plyAfter,
+        moveNumber: Math.floor(currentPly / 2) + 1,
+        turn: currentTurn,
+        rawMove: uciMove,
+        move: moveRes,
+        nags: [],
+        parentId: lastNode ? lastNode.id : null,
+        children: [],
+      };
+
+      const newMainLine = [...parsedPgn.mainLine.slice(0, currentPly), newNode];
+      setParsedPgn({
+        ...parsedPgn,
+        mainLine: newMainLine,
+      });
+      setCurrentPly(plyAfter);
+      setSelectedSquare(null);
+
+      // Check for checkmate or stalemate
+      if (nextGame.isCheckmate()) {
+        if (isLiveGame(gameMode)) {
+          let resultScore: '1-0' | '0-1';
+          let winnerDesc: string;
+          if (gameMode === 'pve') {
+            resultScore = actualHumanColor === 'red' ? '1-0' : '0-1';
+            winnerDesc = 'Échec et mat infligé par le Joueur Humain';
+          } else {
+            resultScore = currentTurn === 'red' ? '1-0' : '0-1';
+            winnerDesc = `Échec et mat ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
+          }
+          const gameOverRes: AiGameResult = {
+            winner: gameMode === 'pve' ? 'human' : 'draw',
+            reason: 'checkmate',
+            resultScore,
+            details: winnerDesc,
+            totalPlies: plyAfter,
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          };
+          handleGameOver(gameOverRes);
+        }
+        return;
+      } else if (nextGame.isStalemate()) {
+        if (isLiveGame(gameMode)) {
+          const gameOverRes: AiGameResult = {
+            winner: 'draw',
+            reason: 'stalemate',
+            resultScore: '1/2-1/2',
+            details: 'Pat (stalemate)',
+            totalPlies: plyAfter,
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+          };
+          handleGameOver(gameOverRes);
+        }
+        return;
+      }
+
+      // If in Play vs AI mode, trigger the computer's response!
+      if (gameMode === 'pve') {
+        triggerAiMove(nextGame, newMainLine);
+      }
+    },
+    [
+      currentGame,
+      currentPly,
+      currentTurn,
+      parsedPgn,
+      gameMode,
+      actualHumanColor,
+      handleGameOver,
+      triggerAiMove,
+      setParsedPgn,
+      setCurrentPly,
+      setSelectedSquare,
+    ]
+  );
+
+  /**
+   * Board click handling: interactive moves or square inspection
+   */
+  const handleSquareClick = useCallback(
+    (pos: Position) => {
+      // In Live modes (PvE, PvP, AI vs AI), control move permissions
+      if (isLiveGame(gameMode)) {
+        if (isAiThinking || aiGameResult !== null) {
+          return;
+        }
+        if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
+          return;
+        }
+      }
+
+      const piece = currentGame.getBoard()[pos.row]?.[pos.col];
+
+      if (!selectedSquare) {
+        if (piece && piece.color === currentTurn) {
+          setSelectedSquare(pos);
+        }
+        return;
+      }
+
+      // Try making a move from selectedSquare to pos
+      const moveRes = currentGame.clone().makeMove(selectedSquare, pos);
+      if (moveRes) {
+        const fromPiece = currentGame.getBoard()[selectedSquare.row]?.[selectedSquare.col];
+        if (fromPiece) {
+          executeMove(selectedSquare, pos, moveRes);
+          return;
+        }
+      }
+
+      // If clicked on another piece of own color, switch selection
+      if (piece && piece.color === currentTurn) {
+        setSelectedSquare(pos);
+      } else {
+        setSelectedSquare(null);
+      }
+    },
+    [
+      gameMode,
+      isAiThinking,
+      aiGameResult,
+      currentTurn,
+      actualHumanColor,
+      currentGame,
+      selectedSquare,
+      executeMove,
+      setSelectedSquare,
+    ]
+  );
+
+  /**
+   * Board drag-and-drop piece drop handling with magnetic snapping support
+   */
+  const handlePieceDrop = useCallback(
+    (from: Position, to: Position) => {
+      // If dropped on same square, delegate to click on that square
+      if (from.col === to.col && from.row === to.row) {
+        handleSquareClick(from);
+        return;
+      }
+
+      if (isLiveGame(gameMode)) {
+        if (isAiThinking || aiGameResult !== null) {
+          return;
+        }
+        if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
+          return;
+        }
+      }
+
+      const piece = currentGame.getBoard()[from.row]?.[from.col];
+      if (!piece || piece.color !== currentTurn) {
+        return;
+      }
+
+      const moveRes = currentGame.clone().makeMove(from, to);
+      if (moveRes) {
+        executeMove(from, to, moveRes);
+      } else {
+        setSelectedSquare(from);
+      }
+    },
+    [
+      gameMode,
+      isAiThinking,
+      aiGameResult,
+      currentTurn,
+      actualHumanColor,
+      currentGame,
+      executeMove,
+      handleSquareClick,
+      setSelectedSquare,
+    ]
+  );
+
+  /**
+   * Undo Move ("Reprendre un coup")
+   */
+  const handleUndo = useCallback(() => {
+    if (gameMode === 'pve') {
+      if (isAiThinking) {
+        engineService.cancelAiMove();
+        setIsAiThinking(false);
+        // Undo the human move that triggered the AI search
+        if (parsedPgn.mainLine.length > 0) {
+          const newMainLine = parsedPgn.mainLine.slice(0, -1);
+          setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
+          setCurrentPly((p) => Math.max(0, p - 1));
+          setSelectedSquare(null);
+        }
+        return;
+      }
+
+      // It is human's turn: undo both AI's last move and human's last move (2 plies)
+      if (currentPly >= 2) {
+        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 2);
+        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
+        setCurrentPly(currentPly - 2);
+        setSelectedSquare(null);
+        clearGameOverModalTimer();
+        setAiGameResult(null);
+        setIsGameOverModalOpen(false);
+      } else if (currentPly === 1) {
+        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
+        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
+        setCurrentPly(0);
+        setSelectedSquare(null);
+        clearGameOverModalTimer();
+        setAiGameResult(null);
+        setIsGameOverModalOpen(false);
+      }
+    } else if (gameMode === 'pvp') {
+      // PvP: undo single move
+      if (currentPly >= 1) {
+        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
+        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
+        setCurrentPly(currentPly - 1);
+        setSelectedSquare(null);
+        clearGameOverModalTimer();
+        setAiGameResult(null);
+        setIsGameOverModalOpen(false);
+      }
+    } else {
+      setCurrentPly((p) => Math.max(0, p - 1));
+      setSelectedSquare(null);
+    }
+  }, [
+    gameMode,
+    isAiThinking,
+    currentPly,
+    parsedPgn.mainLine,
+    clearGameOverModalTimer,
+    setParsedPgn,
+    setCurrentPly,
+    setSelectedSquare,
+  ]);
+
+  /**
+   * Restart Match ("Recommencer")
+   */
+  const handleRestart = useCallback(() => {
+    clearGameOverModalTimer();
+    setIsGameOverModalOpen(false);
+    if (gameMode === 'pve') {
+      startAiGame(playerSideChoice, aiDifficulty);
+    } else if (gameMode === 'pvp') {
+      startPvpGame();
+    } else if (gameMode === 'ai_vs_ai') {
+      startAiVsAiGame();
+    } else {
+      setCurrentPly(0);
+      setSelectedSquare(null);
+    }
+  }, [
+    gameMode,
+    startAiGame,
+    startPvpGame,
+    startAiVsAiGame,
+    playerSideChoice,
+    aiDifficulty,
+    clearGameOverModalTimer,
+    setCurrentPly,
+    setSelectedSquare,
+  ]);
+
+  /**
+   * Resign Match ("Abandonner")
+   */
+  const handleResign = useCallback(() => {
+    if (!isLiveGame(gameMode) || isAiThinking) return;
+    let resultScore: '1-0' | '0-1';
+    let details: string;
+    if (gameMode === 'pve') {
+      resultScore = actualHumanColor === 'red' ? '0-1' : '1-0';
+      details = 'Abandon du Joueur Humain';
+    } else {
+      resultScore = currentTurn === 'red' ? '0-1' : '1-0';
+      details = `Abandon des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
+    }
+    const res: AiGameResult = {
+      winner: gameMode === 'pve' ? 'ai' : 'draw',
+      reason: 'resignation',
+      resultScore,
+      details,
+      totalPlies: currentPly,
+      date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+    };
+    handleGameOver(res);
+  }, [gameMode, isAiThinking, actualHumanColor, currentTurn, currentPly, handleGameOver]);
+
+  /**
+   * Offer Draw ("Proposer Nulle")
+   */
+  const handleOfferDraw = useCallback(() => {
+    if (!isLiveGame(gameMode) || isAiThinking) return;
+
+    if (currentPly < 10) {
+      setDrawOfferNotification(
+        "Il est trop tôt pour convenir d'une nulle (minimum 10 demi-coups)."
+      );
+      setTimeout(() => setDrawOfferNotification(null), 4000);
+      return;
+    }
+
+    if (gameMode === 'pvp') {
+      // In PvP, mutual agreement
+      const res: AiGameResult = {
+        winner: 'draw',
+        reason: 'draw_agreement',
+        resultScore: '1/2-1/2',
+        details: 'Accord mutuel de nulle entre les joueurs',
+        totalPlies: currentPly,
+        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+      };
+      handleGameOver(res);
+      return;
+    }
+
+    const evalObj = getCurrentEvaluation ? getCurrentEvaluation() : (currentEvaluation ?? null);
+    const scoreRed = evalObj?.score?.scoreRed ?? 0;
+    // If position is balanced within +/- 120 cp, accept draw
+    const isBalanced = Math.abs(scoreRed) <= 120;
+
+    if (isBalanced) {
+      const res: AiGameResult = {
+        winner: 'draw',
+        reason: 'draw_agreement',
+        resultScore: '1/2-1/2',
+        details: 'Accord mutuel de nulle',
+        totalPlies: currentPly,
+        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+      };
+      handleGameOver(res);
+    } else {
+      const advantageText = (scoreRed / 100).toFixed(2);
+      setDrawOfferNotification(
+        `Fairy-Stockfish refuse la nulle : le moteur estime avoir l'avantage (${advantageText}) et préfère continuer la partie.`
+      );
+      setTimeout(() => setDrawOfferNotification(null), 4500);
+    }
+  }, [gameMode, isAiThinking, currentPly, currentEvaluation, getCurrentEvaluation, handleGameOver]);
+
+  /**
+   * Resets mode-specific state when switching to analysis or loading external games.
+   */
+  const resetModeState = useCallback(() => {
+    engineService.cancelAiMove();
+    clearGameOverModalTimer();
+    setIsAiThinking(false);
+    setAiGameResult(null);
+    setIsGameOverModalOpen(false);
+    setDrawOfferNotification(null);
+    setGameMode('analysis');
+  }, [clearGameOverModalTimer]);
+
+  return {
+    gameMode,
+    setGameMode,
+    isPlayVsAiMode,
+    playerSideChoice,
+    setPlayerSideChoice,
+    actualHumanColor,
+    setActualHumanColor,
+    aiDifficulty,
+    setAiDifficulty,
+    customAiSettings,
+    setCustomAiSettings,
+    currentDiffConfig,
+    isCustomDifficultyModalOpen,
+    setIsCustomDifficultyModalOpen,
+    isGameOverModalOpen,
+    setIsGameOverModalOpen,
+    aiGameResult,
+    setAiGameResult,
+    isAiThinking,
+    drawOfferNotification,
+    setDrawOfferNotification,
+    clearGameOverModalTimer,
+    handleGameOver,
+    triggerAiMove,
+    startAiGame,
+    startPvpGame,
+    startAiVsAiGame,
+    selectMode,
+    executeMove,
+    handleSquareClick,
+    handlePieceDrop,
+    handleUndo,
+    handleRestart,
+    handleResign,
+    handleOfferDraw,
+    resetModeState,
+  };
+}

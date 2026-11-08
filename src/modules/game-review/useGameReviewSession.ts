@@ -1,0 +1,113 @@
+import { useState, useCallback, type Dispatch, type SetStateAction } from 'react';
+import type { ParsedPgn } from '../pgn-parser/types';
+import type { EngineEvaluation } from '../engine/types';
+import {
+  type GameReviewData,
+  type MoveClassification,
+  generateGameReview,
+} from './index';
+
+export interface UseGameReviewSessionOptions {
+  readonly parsedPgn: ParsedPgn;
+  readonly evalCache: Record<number, EngineEvaluation>;
+  readonly setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
+  readonly setCurrentPly: (ply: number) => void;
+  readonly onReviewStarted?: (() => void) | undefined;
+}
+
+export interface GameReviewSession {
+  readonly gameReviewData: GameReviewData | null;
+  readonly setGameReviewData: Dispatch<SetStateAction<GameReviewData | null>>;
+  readonly isGameReviewModalOpen: boolean;
+  readonly setIsGameReviewModalOpen: (open: boolean) => void;
+  readonly isGameReviewBannerVisible: boolean;
+  readonly setIsGameReviewBannerVisible: (visible: boolean) => void;
+  readonly startGameReview: () => void;
+  readonly resetGameReview: () => void;
+}
+
+const NAG_MAP: Record<MoveClassification, string | null> = {
+  brilliant: '!!',
+  best: '!',
+  excellent: null,
+  good: null,
+  inaccuracy: '?!',
+  mistake: '?',
+  blunder: '??',
+};
+
+/**
+ * Custom hook managing automated game review generation, review modal, and review banner.
+ */
+export function useGameReviewSession(options: UseGameReviewSessionOptions): GameReviewSession {
+  const { parsedPgn, evalCache, setParsedPgn, setCurrentPly, onReviewStarted } = options;
+
+  const [gameReviewData, setGameReviewData] = useState<GameReviewData | null>(null);
+  const [isGameReviewModalOpen, setIsGameReviewModalOpen] = useState<boolean>(false);
+  const [isGameReviewBannerVisible, setIsGameReviewBannerVisible] = useState<boolean>(false);
+
+  const startGameReview = useCallback(() => {
+    if (parsedPgn.mainLine.length === 0) {
+      if (onReviewStarted) {
+        onReviewStarted();
+      }
+      return;
+    }
+
+    // 1. Generate full accuracy and move classification analysis
+    const review = generateGameReview(
+      parsedPgn.mainLine,
+      evalCache,
+      parsedPgn.initialFen
+    );
+
+    // 2. Map classifications to standard Xiangqi/Chess NAG symbols for move table
+    const annotatedMainLine = parsedPgn.mainLine.map((node, idx) => {
+      const reviewed = review.reviewedMoves[idx];
+      if (!reviewed) return node;
+
+      const nags = [...(node.nags || [])];
+      const nag = NAG_MAP[reviewed.classification];
+      if (nag && !nags.includes(nag)) {
+        nags.push(nag);
+      }
+
+      return {
+        ...node,
+        nags,
+        comment: reviewed.explanation ?? node.comment,
+      };
+    });
+
+    setParsedPgn((prev) => ({
+      ...prev,
+      mainLine: annotatedMainLine,
+    }));
+
+    setGameReviewData(review);
+    setCurrentPly(0);
+    setIsGameReviewModalOpen(true);
+    setIsGameReviewBannerVisible(true);
+
+    if (onReviewStarted) {
+      onReviewStarted();
+    }
+  }, [parsedPgn, evalCache, setParsedPgn, setCurrentPly, onReviewStarted]);
+
+  const resetGameReview = useCallback(() => {
+    setGameReviewData(null);
+    setIsGameReviewModalOpen(false);
+    setIsGameReviewBannerVisible(false);
+  }, []);
+
+  return {
+    gameReviewData,
+    setGameReviewData,
+    isGameReviewModalOpen,
+    setIsGameReviewModalOpen,
+    isGameReviewBannerVisible,
+    setIsGameReviewBannerVisible,
+    startGameReview,
+    resetGameReview,
+  };
+}
