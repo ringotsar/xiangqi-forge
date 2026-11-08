@@ -1,11 +1,13 @@
 # Xiangqi Forge (象棋分析器)
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-18.3-61dafb?logo=react)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.1-646cff?logo=vite)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-3.0-yellow?logo=vitest)](https://vitest.dev/)
-[![Bun](https://img.shields.io/badge/Bun-1.0+-fbf0df?logo=bun)](https://bun.sh/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7.3-blue?logo=typescript)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18.3.1-61dafb?logo=react)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6.1.0-646cff?logo=vite)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4.17-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
+[![Vitest](https://img.shields.io/badge/Vitest-3.0.5-yellow?logo=vitest)](https://vitest.dev/)
+[![Playwright](https://img.shields.io/badge/Playwright-1.65.0-45ba4b?logo=playwright)](https://playwright.dev/)
+[![Zod](https://img.shields.io/badge/Zod-3.24.2-3068b7?logo=zod)](https://zod.dev/)
+[![Bun](https://img.shields.io/badge/Bun-1.4.4-fbf0df?logo=bun)](https://bun.sh/)
 
 **Xiangqi Forge** is a high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—all running entirely on the client side with zero server dependency.
 
