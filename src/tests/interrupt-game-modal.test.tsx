@@ -1,0 +1,68 @@
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
+import { InterruptGameModal } from '../modules/game-mode/InterruptGameModal';
+import { LanguageProvider } from '../modules/i18n';
+
+describe('InterruptGameModal Component', () => {
+  const defaultProps = {
+    isOpen: true,
+    currentMode: 'pve' as const,
+    targetMode: 'pvp' as const,
+    onConfirm: vi.fn(),
+    onCancel: vi.fn(),
+  };
+
+  const renderModal = (props = {}) => {
+    return ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <InterruptGameModal {...defaultProps} {...props} />
+      </LanguageProvider>
+    );
+  };
+
+  it('should render null when isOpen is false', () => {
+    const html = renderModal({ isOpen: false });
+    expect(html).toBe('');
+  });
+
+  it('should render the confirmation modal elements when isOpen is true', () => {
+    const html = renderModal({ isOpen: true });
+    expect(html).toContain('data-testid="interrupt-game-modal"');
+    expect(html).toContain('data-testid="interrupt-game-title"');
+    expect(html).toContain('Interrompre la partie en cours ?');
+    expect(html).toContain('data-testid="interrupt-game-confirm-btn"');
+    expect(html).toContain('data-testid="interrupt-game-cancel-btn"');
+    expect(html).toContain('data-testid="interrupt-game-close-btn"');
+  });
+
+  it('should display current mode and target mode transition badge', () => {
+    const html = renderModal({
+      isOpen: true,
+      currentMode: 'pve',
+      targetMode: 'pvp',
+    });
+    expect(html).toContain('data-testid="interrupt-game-target-badge"');
+    expect(html).toContain('Joueur vs Ordinateur (PvE)');
+    expect(html).toContain('Joueur vs Joueur (PvP)');
+  });
+
+  it('should render correct titles for analysis target mode', () => {
+    const html = renderModal({
+      isOpen: true,
+      currentMode: 'pvp',
+      targetMode: 'analysis',
+    });
+    expect(html).toContain('Mode Analyse');
+  });
+
+  it('should render correct titles for ai_vs_ai target mode', () => {
+    const html = renderModal({
+      isOpen: true,
+      currentMode: 'pve',
+      targetMode: 'ai_vs_ai',
+    });
+    expect(html).toContain('Ordinateur vs Ordinateur (IA vs IA)');
+  });
+});
+

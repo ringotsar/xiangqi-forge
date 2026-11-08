@@ -68,7 +68,11 @@ export interface GameModeController {
   readonly startAiGame: (side?: PlayerSideChoice, diff?: AiDifficultyLevel) => void;
   readonly startPvpGame: () => void;
   readonly startAiVsAiGame: () => void;
-  readonly selectMode: (newMode: GameMode) => void;
+  readonly selectMode: (newMode: GameMode, force?: boolean) => void;
+  readonly pendingModeChange: GameMode | null;
+  readonly confirmPendingModeChange: () => void;
+  readonly cancelPendingModeChange: () => void;
+  readonly isGameInProgress: boolean;
   readonly executeMove: (from: Position, to: Position, moveRes: Move) => void;
   readonly handleSquareClick: (pos: Position) => void;
   readonly handlePieceDrop: (from: Position, to: Position) => void;
@@ -113,9 +117,23 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
   const [isGameOverModalOpen, setIsGameOverModalOpen] = useState<boolean>(false);
-  const [aiGameResult, setAiGameResult] = useState<AiGameResult | null>(null);
+  const [aiGameResult, setAiGameResultState] = useState<AiGameResult | null>(null);
+  const aiGameResultRef = useRef<AiGameResult | null>(null);
+
+  const setAiGameResult = useCallback((result: AiGameResult | null) => {
+    aiGameResultRef.current = result;
+    setAiGameResultState(result);
+  }, []);
+
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
   const [drawOfferNotification, setDrawOfferNotification] = useState<string | null>(null);
+  const [pendingModeChange, setPendingModeChangeState] = useState<GameMode | null>(null);
+  const pendingModeChangeRef = useRef<GameMode | null>(null);
+
+  const setPendingModeChange = useCallback((mode: GameMode | null) => {
+    pendingModeChangeRef.current = mode;
+    setPendingModeChangeState(mode);
+  }, []);
 
   // Timer ref for configurable delay before displaying Game Over modal (default: 3 seconds)
   const gameOverModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -503,13 +521,26 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   ]);
 
   /**
-   * Handle game mode selection (future-proof mode switcher)
+   * Evaluates if a live game is currently ongoing (PvE, PvP, AI vs AI)
+   * and not yet terminated by checkmate, stalemate, or agreement/resignation.
    */
-  const selectMode = useCallback(
+  const checkIsGameInProgress = useCallback(() => {
+    return (
+      isLiveGame(gameMode) &&
+      aiGameResultRef.current === null &&
+      !currentGame.isCheckmate() &&
+      !currentGame.isStalemate()
+    );
+  }, [gameMode, currentGame]);
+
+  /**
+   * Low-level executor for game mode transitions.
+   */
+  const applyModeChange = useCallback(
     (newMode: GameMode) => {
-      if (newMode === gameMode) return;
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
+      setPendingModeChange(null);
       if (newMode === 'pve') {
         startAiGame(playerSideChoice, aiDifficulty);
       } else if (newMode === 'pvp') {
@@ -528,15 +559,50 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       }
     },
     [
-      gameMode,
       playerSideChoice,
       aiDifficulty,
       startAiGame,
       startPvpGame,
       startAiVsAiGame,
       clearGameOverModalTimer,
+      setPendingModeChange,
+      setAiGameResult,
     ]
   );
+
+  /**
+   * Handle game mode selection.
+   * If a live game is in progress and force is false, requests user confirmation
+   * by setting pendingModeChange instead of switching immediately.
+   */
+  const selectMode = useCallback(
+    (newMode: GameMode, force: boolean = false) => {
+      if (newMode === gameMode) return;
+      if (!force && checkIsGameInProgress()) {
+        setPendingModeChange(newMode);
+        return;
+      }
+      applyModeChange(newMode);
+    },
+    [gameMode, checkIsGameInProgress, applyModeChange, setPendingModeChange]
+  );
+
+  /**
+   * Confirms the pending game mode change and executes the transition.
+   */
+  const confirmPendingModeChange = useCallback(() => {
+    const target = pendingModeChangeRef.current;
+    if (target) {
+      applyModeChange(target);
+    }
+  }, [applyModeChange]);
+
+  /**
+   * Cancels the pending game mode change, keeping the current match active.
+   */
+  const cancelPendingModeChange = useCallback(() => {
+    setPendingModeChange(null);
+  }, [setPendingModeChange]);
 
   /**
    * Core move execution logic shared by click-to-move and drag-and-drop
@@ -903,8 +969,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setAiGameResult(null);
     setIsGameOverModalOpen(false);
     setDrawOfferNotification(null);
+    setPendingModeChange(null);
     setGameMode('analysis');
-  }, [clearGameOverModalTimer]);
+  }, [clearGameOverModalTimer, setAiGameResult, setPendingModeChange]);
 
   return {
     gameMode,
@@ -923,7 +990,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsCustomDifficultyModalOpen,
     isGameOverModalOpen,
     setIsGameOverModalOpen,
-    aiGameResult,
+    get aiGameResult(): AiGameResult | null {
+      return aiGameResultRef.current;
+    },
     setAiGameResult,
     isAiThinking,
     drawOfferNotification,
@@ -935,6 +1004,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     startPvpGame,
     startAiVsAiGame,
     selectMode,
+    get pendingModeChange(): GameMode | null {
+      return pendingModeChangeRef.current ?? pendingModeChange;
+    },
+    confirmPendingModeChange,
+    cancelPendingModeChange,
+    get isGameInProgress(): boolean {
+      return checkIsGameInProgress();
+    },
     executeMove,
     handleSquareClick,
     handlePieceDrop,

@@ -260,4 +260,12 @@ export interface TranslationDictionary {
     boards: Record<string, { name: string; description?: string }>;
     pieces: Record<string, { name: string; description?: string }>;
   };
+  interruptModal: {
+    title: string;
+    description: string;
+    targetModeLabel: string;
+    confirmButton: string;
+    cancelButton: string;
+    warningNote: string;
+  };
 }

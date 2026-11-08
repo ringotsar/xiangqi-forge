@@ -28,7 +28,7 @@ import {
   CustomDifficultyModal,
   usePgnExport,
 } from './modules/play-vs-ai';
-import { GAME_MODES } from './modules/game-mode';
+import { GAME_MODES, InterruptGameModal } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
 import { Swords, Sparkles, Menu } from 'lucide-react';
 
@@ -526,6 +526,15 @@ const XiangqiForgeAppContent: React.FC = () => {
         onReset={() => {
           engineAnalysis.resetEngineSettings();
         }}
+      />
+
+      {/* Interrupt Game Confirmation Modal when switching mode during live play */}
+      <InterruptGameModal
+        isOpen={gameModeController.pendingModeChange !== null}
+        currentMode={gameModeController.gameMode}
+        targetMode={gameModeController.pendingModeChange}
+        onConfirm={gameModeController.confirmPendingModeChange}
+        onCancel={gameModeController.cancelPendingModeChange}
       />
 
       {/* Board & Piece Theme Selector Modal (opened from board controls) */}

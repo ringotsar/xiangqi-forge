@@ -377,6 +377,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         'child-drawing-pieces': { name: "Dessin d'Enfant (Crayons)" },
       },
     },
+    interruptModal: {
+      title: 'Interrompre la partie en cours ?',
+      description: 'Une partie est actuellement en cours. Si vous changez de mode de jeu, la partie actuelle sera interrompue et votre progression sera perdue.',
+      targetModeLabel: 'Nouveau mode sélectionné :',
+      confirmButton: 'Interrompre et changer',
+      cancelButton: 'Continuer la partie',
+      warningNote: "L'échiquier sera réinitialisé pour le nouveau mode.",
+    },
   },
 
   en: {
@@ -733,6 +741,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         'western-wood-wxf': { name: 'Tournament Boxwood WXF' },
         'child-drawing-pieces': { name: "Child's Drawing (Crayons)" },
       },
+    },
+    interruptModal: {
+      title: 'Interrupt the current game?',
+      description: 'A game is currently in progress. If you switch game modes, the current game will be interrupted and your progress will be lost.',
+      targetModeLabel: 'Selected mode:',
+      confirmButton: 'Interrupt & Switch',
+      cancelButton: 'Keep Playing',
+      warningNote: 'The board will be reset for the new mode.',
     },
   },
 
@@ -1091,6 +1107,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         'western-wood-wxf': { name: 'WXF-Turnier-Buchsbaum' },
         'child-drawing-pieces': { name: 'Kinderzeichnung (Buntstifte)' },
       },
+    },
+    interruptModal: {
+      title: 'Laufende Partie abbrechen?',
+      description: 'Ein Spiel ist derzeit im Gange. Wenn Sie den Spielmodus wechseln, wird die aktuelle Partie abgebrochen und Ihr Fortschritt geht verloren.',
+      targetModeLabel: 'Ausgewählter Modus:',
+      confirmButton: 'Abbrechen & Wechseln',
+      cancelButton: 'Weiterspielen',
+      warningNote: 'Das Brett wird für den neuen Modus zurückgesetzt.',
     },
   },
 };

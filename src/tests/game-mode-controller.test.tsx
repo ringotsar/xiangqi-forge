@@ -171,4 +171,94 @@ describe('useGameModeController Hook', () => {
     expect(controller.isAiThinking).toBe(false);
     expect(controller.isGameOverModalOpen).toBe(false);
   });
+
+  describe('Mode Switch Protection & Confirmation', () => {
+    it('should switch mode immediately without confirmation when current mode is analysis', () => {
+      const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+        initialGameMode: 'analysis',
+      });
+
+      controller.selectMode('pve');
+
+      expect(controller.pendingModeChange).toBeNull();
+      // PGN was initialized for PvE match
+      expect(lastPgnUpdated.current?.metadata.event).toBe('Partie vs Fairy-Stockfish');
+    });
+
+    it('should intercept mode switch and set pendingModeChange when live game is in progress', () => {
+      const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+        initialGameMode: 'pve',
+        currentPly: 2,
+      });
+
+      expect(controller.isGameInProgress).toBe(true);
+
+      // Attempt to switch to PvP
+      controller.selectMode('pvp');
+
+      // Should not have started PvP yet
+      expect(controller.pendingModeChange).toBe('pvp');
+      expect(lastPgnUpdated.current).toBeNull();
+    });
+
+    it('should do nothing when selecting current mode', () => {
+      const { controller } = renderGameModeControllerHarness({
+        initialGameMode: 'pve',
+      });
+
+      controller.selectMode('pve');
+
+      expect(controller.pendingModeChange).toBeNull();
+    });
+
+    it('should apply target mode on confirmPendingModeChange', () => {
+      const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+        initialGameMode: 'pve',
+      });
+
+      controller.selectMode('pvp');
+      expect(controller.pendingModeChange).toBe('pvp');
+
+      controller.confirmPendingModeChange();
+
+      expect(controller.pendingModeChange).toBeNull();
+      expect(lastPgnUpdated.current?.metadata.event).toBe('Partie Locale (PvP)');
+    });
+
+    it('should discard target mode on cancelPendingModeChange', () => {
+      const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+        initialGameMode: 'pve',
+      });
+
+      controller.selectMode('pvp');
+      expect(controller.pendingModeChange).toBe('pvp');
+
+      controller.cancelPendingModeChange();
+
+      expect(controller.pendingModeChange).toBeNull();
+      expect(lastPgnUpdated.current).toBeNull();
+    });
+
+    it('should switch immediately without confirmation when live game has already ended', () => {
+      const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+        initialGameMode: 'pve',
+      });
+
+      controller.setAiGameResult({
+        winner: 'ai',
+        reason: 'checkmate',
+        resultScore: '0-1',
+        details: 'Mat',
+        totalPlies: 10,
+        date: '2026.11.08',
+      });
+
+      expect(controller.isGameInProgress).toBe(false);
+
+      controller.selectMode('analysis');
+
+      expect(controller.pendingModeChange).toBeNull();
+      expect(controller.aiGameResult).toBeNull();
+    });
+  });
 });
