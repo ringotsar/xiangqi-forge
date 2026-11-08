@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
 import {
   AI_DIFFICULTY_PRESETS,
   DEFAULT_AI_CUSTOM_SETTINGS,
   getDifficultyConfig,
   exportXiangqiPgn,
   downloadPgnFile,
+  usePgnExport,
   AiDifficultyLevel,
   GAME_OVER_MODAL_DELAY_MS,
 } from '../modules/play-vs-ai';
@@ -12,6 +15,7 @@ import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 import { engineService } from '../modules/engine/engine-service';
 import { parsePgn } from '../modules/pgn-parser/parser';
+import type { ParsedPgn } from '../modules/pgn-parser/types';
 
 describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
   describe('Difficulty Levels & Engine Presets', () => {
@@ -205,6 +209,67 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       // In NodeJS/Bun test runner without DOM, returns false cleanly without throwing
       const success = downloadPgnFile('test.pgn', '1. C2.5 1-0');
       expect(typeof success).toBe('boolean');
+    });
+
+    it('should export all moves in usePgnExport even when currentPly is 0 (as in Game Review)', () => {
+      const game = new XiangqiGame();
+      const m1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!; // C8=5
+      const m2 = game.makeMove({ col: 1, row: 9 }, { col: 2, row: 7 })!; // H2+3
+      const m3 = game.makeMove({ col: 7, row: 0 }, { col: 6, row: 2 })!; // H2+3
+
+      const parsedPgn: ParsedPgn = {
+        headers: {},
+        metadata: {
+          event: 'Partie vs Fairy-Stockfish',
+          site: 'Xiangqi Forge',
+          date: '2026.11.08',
+          round: '1',
+          red: 'Joueur Humain',
+          black: 'Fairy-Stockfish 14 (Robot)',
+          result: '1-0',
+          variant: 'xiangqi',
+        },
+        initialFen: INITIAL_XIANGQI_FEN,
+        mainLine: [
+          { id: '1', ply: 1, moveNumber: 1, turn: 'red' as const, rawMove: 'b2e2', move: m1, nags: ['!'], comment: 'Meilleur coup', parentId: null, children: [] },
+          { id: '2', ply: 2, moveNumber: 1, turn: 'black' as const, rawMove: 'b9c7', move: m2, nags: ['?!'], parentId: '1', children: [] },
+          { id: '3', ply: 3, moveNumber: 2, turn: 'red' as const, rawMove: 'h0g2', move: m3, nags: ['??'], comment: 'Gaffe', parentId: '2', children: [] },
+        ],
+        rootMoves: [],
+        allNodes: new Map(),
+        errors: [],
+        warnings: [],
+      };
+
+      let exportedPgn = '';
+      const Harness: React.FC = () => {
+        const { currentPgnText } = usePgnExport({
+          parsedPgn,
+          currentPly: 0, // In Game Review, currentPly is explicitly set to 0
+          gameMode: 'analysis',
+          aiGameResult: {
+            winner: 'human',
+            reason: 'checkmate',
+            resultScore: '1-0',
+            details: 'Échec et mat infligé par le Joueur Humain',
+            totalPlies: 3,
+            date: '2026.11.08',
+          },
+        });
+        exportedPgn = currentPgnText;
+        return React.createElement('div', null, currentPgnText);
+      };
+
+      ReactDOMServer.renderToString(React.createElement(Harness));
+
+      expect(exportedPgn).toContain('1. C8=5! {Meilleur coup} H2+3?!');
+      expect(exportedPgn).toContain('2. H2+3?? {Gaffe} 1-0');
+      expect(exportedPgn).toContain('[Event "Partie vs Fairy-Stockfish"]');
+      expect(exportedPgn).toContain('[Termination "Échec et mat infligé par le Joueur Humain"]');
+
+      const reparsed = parsePgn(exportedPgn);
+      expect(reparsed.errors).toHaveLength(0);
+      expect(reparsed.mainLine).toHaveLength(3);
     });
   });
 

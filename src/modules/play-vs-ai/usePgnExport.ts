@@ -6,7 +6,7 @@ import { exportXiangqiPgn, downloadPgnFile } from './pgn-export';
 
 export interface UsePgnExportOptions {
   readonly parsedPgn: ParsedPgn;
-  readonly currentPly: number;
+  readonly currentPly?: number | undefined;
   readonly gameMode: GameMode;
   readonly aiGameResult: AiGameResult | null;
 }
@@ -20,10 +20,15 @@ export interface PgnExportSession {
  * Custom hook providing formatted PGN export text and direct PGN file download functionality.
  */
 export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
-  const { parsedPgn, currentPly, gameMode, aiGameResult } = options;
+  const { parsedPgn, gameMode, aiGameResult } = options;
 
   const currentPgnText = useMemo(() => {
-    const pgnMoves = parsedPgn.mainLine.slice(0, currentPly).map((n) => n.move);
+    // Export full game mainline moves.
+    // Previously, slicing by currentPly caused exported PGN files to be completely empty of moves
+    // whenever currentPly was reset to 0 (such as when starting a Game Review / Bilan de Partie)
+    // or truncated if the user navigated back in the move history.
+    const nodesToExport = parsedPgn.mainLine;
+    const pgnMoves = nodesToExport.map((n) => n.move);
     const resultStr = aiGameResult
       ? aiGameResult.resultScore
       : (parsedPgn.metadata.result as '1-0' | '0-1' | '1/2-1/2' | '*');
@@ -36,25 +41,25 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
         ? 'Partie Locale (PvP)'
         : gameMode === 'ai_vs_ai'
         ? 'Simulation IA vs IA'
-        : parsedPgn.metadata.event;
+        : parsedPgn.metadata.event || 'Partie vs Fairy-Stockfish';
 
     return exportXiangqiPgn({
       event: eventName,
       site: 'Xiangqi Forge',
       date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       round: '1',
-      redPlayer: parsedPgn.metadata.red,
-      blackPlayer: parsedPgn.metadata.black,
+      redPlayer: parsedPgn.metadata.red || 'Joueur Humain',
+      blackPlayer: parsedPgn.metadata.black || 'Fairy-Stockfish 14 (Robot)',
       redElo: parsedPgn.metadata.redElo,
       blackElo: parsedPgn.metadata.blackElo,
       result: resultStr,
       termination,
       initialFen: parsedPgn.initialFen,
       moves: pgnMoves,
-      annotatedNodes: parsedPgn.mainLine.slice(0, currentPly),
+      annotatedNodes: nodesToExport,
       notationType: 'wxf',
     });
-  }, [parsedPgn, currentPly, gameMode, aiGameResult]);
+  }, [parsedPgn, gameMode, aiGameResult]);
 
   const handleDownloadPgn = useCallback(() => {
     const filename = `partie_xiangqi_${gameMode}_${new Date().toISOString().slice(0, 10)}.pgn`;

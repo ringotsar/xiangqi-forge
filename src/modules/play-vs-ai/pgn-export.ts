@@ -66,6 +66,8 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
     } else if (moveStr) {
       // In standard Xiangqi WXF PGN export, horizontal translations use '=' instead of '.' (e.g. C2=5 instead of C2.5)
       moveStr = moveStr.replace(/\./g, '=');
+    } else {
+      moveStr = m.uci || m.chinese || '??';
     }
 
     const node = options.annotatedNodes?.[i];
@@ -79,7 +81,8 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
     }
 
     if (node?.comment) {
-      moveTokens.push(`{${node.comment}}`);
+      const cleanComment = node.comment.replace(/[{}]/g, '');
+      moveTokens.push(`{${cleanComment}}`);
     }
   }
 
