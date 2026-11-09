@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { MatchClock, TIME_CONTROLS, TimeControlSchema, formatClockTime, toPgnTimeControl } from '../modules/time-control/clock';
+
+const bullet = TIME_CONTROLS[0]!;
+
+describe('Fischer time controls', () => {
+  it('defines the five requested cadences in seconds', () => {
+    expect(TIME_CONTROLS.map(({ id, initialSeconds, incrementSeconds }) => [id, initialSeconds, incrementSeconds])).toEqual([
+      ['bullet', 60, 1], ['blitz', 180, 2], ['rapid', 600, 5], ['classical', 1200, 5], ['tournament', 2700, 10],
+    ]);
+  });
+
+  it.each([
+    { initialSeconds: 0, incrementSeconds: 1 },
+    { initialSeconds: -1, incrementSeconds: 1 },
+    { initialSeconds: 1.5, incrementSeconds: 1 },
+    { initialSeconds: 10801, incrementSeconds: 1 },
+    { initialSeconds: 60, incrementSeconds: -1 },
+    { initialSeconds: 60, incrementSeconds: 601 },
+    { initialSeconds: Number.NaN, incrementSeconds: 1 },
+  ])('rejects invalid custom controls: %o', (values) => {
+    expect(TimeControlSchema.safeParse({ id: 'custom', ...values }).success).toBe(false);
+  });
+
+  it('accepts a one-second custom clock without increment', () => {
+    expect(TimeControlSchema.parse({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 }).initialSeconds).toBe(1);
+  });
+
+  it('does not start counting until a match starts', () => {
+    const clock = new MatchClock(bullet);
+    expect(clock.snapshot(500000).remainingMs).toEqual({ red: 60000, black: 60000 });
+    expect(clock.checkTimeout(500000)).toBeNull();
+  });
+
+  it('starts with Red and only charges the active camp', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 1000);
+    expect(clock.snapshot(6000)).toMatchObject({ activeColor: 'red', remainingMs: { red: 55000, black: 60000 } });
+    expect(clock.completeMove('red', 6000)).toBe(true);
+    expect(clock.snapshot(10000)).toMatchObject({ activeColor: 'black', remainingMs: { red: 56000, black: 56000 } });
+    expect(clock.completeMove('black', 10000)).toBe(true);
+    expect(clock.snapshot(10000).remainingMs).toEqual({ red: 56000, black: 57000 });
+  });
+
+  it('credits each increment exactly once and rejects wrong-turn moves', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.completeMove('black', 100)).toBe(false);
+    expect(clock.completeMove('red', 100)).toBe(true);
+    expect(clock.completeMove('red', 100)).toBe(false);
+    expect(clock.snapshot(100).remainingMs.red).toBe(60900);
+  });
+
+  it('flags at the exact deadline and never rescues a late move with increment', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.completeMove('red', 60000)).toBe(false);
+    expect(clock.snapshot(60000)).toMatchObject({ flaggedColor: 'red', activeColor: null, remainingMs: { red: 0, black: 60000 } });
+    expect(clock.completeMove('red', 60001)).toBe(false);
+  });
+
+  it('accepts a move just before the deadline', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.completeMove('red', 59999)).toBe(true);
+    expect(clock.snapshot(59999).remainingMs.red).toBe(1001);
+  });
+
+  it('recomputes expiration after a suspended tab without intermediate ticks', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    clock.completeMove('red', 1000);
+    expect(clock.checkTimeout(500000)).toBe('black');
+    expect(clock.snapshot(500000).remainingMs).toEqual({ red: 60000, black: 0 });
+  });
+
+  it('freezes both times after a result or a switch to analysis', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    clock.stop(2500);
+    expect(clock.snapshot(900000)).toMatchObject({ activeColor: null, remainingMs: { red: 57500, black: 60000 } });
+    expect(clock.checkTimeout(900000)).toBeNull();
+  });
+
+  it('restores snapshots on undo without farming increments', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    clock.completeMove('red', 1000);
+    clock.completeMove('black', 2000);
+    expect(clock.undoToPly(1, 3000)).toBe(true);
+    expect(clock.snapshot(3000)).toMatchObject({ activeColor: 'black', remainingMs: { red: 60000, black: 60000 } });
+    clock.completeMove('black', 4000);
+    expect(clock.snapshot(4000).remainingMs.black).toBe(60000);
+    expect(clock.undoToPly(0, 5000)).toBe(true);
+    expect(clock.snapshot(5000).remainingMs).toEqual({ red: 60000, black: 60000 });
+  });
+
+  it('does not allow undo to revive a flagged player', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.undoToPly(0, 60000)).toBe(false);
+    expect(clock.checkTimeout(60000)).toBe('red');
+  });
+
+  it('resets times, increment, history and flag for a new match', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    clock.checkTimeout(60000);
+    clock.start(TIME_CONTROLS[1]!, 70000);
+    expect(clock.snapshot(70000)).toMatchObject({ activeColor: 'red', flaggedColor: null, remainingMs: { red: 180000, black: 180000 } });
+    expect(clock.completeMove('red', 71000)).toBe(true);
+    expect(clock.snapshot(71000).remainingMs.red).toBe(181000);
+  });
+
+  it.each([[0, '00:00'], [-1, '00:00'], [1, '00:01'], [999, '00:01'], [60000, '01:00'], [2700000, '45:00']])('formats %s ms as %s', (ms, expected) => {
+    expect(formatClockTime(ms as number)).toBe(expected);
+  });
+
+  it('exports PGN TimeControl as seconds plus increment', () => {
+    expect(toPgnTimeControl(bullet)).toBe('60+1');
+  });
+});

@@ -51,6 +51,14 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 - **Adjustable Parameters**: Customize calculation depth, search time, CPU threads, and transposition hash size (up to 2048 MB).
 - **Fallback Evaluator**: Built-in heuristic static evaluator for immediate analysis or low-spec fallback.
 
+### ⏱️ Time Controls & Time Forfeits
+- **Fischer presets**: Bullet **1 min + 1 s**, Blitz **3 min + 2 s**, Rapid **10 min + 5 s**, Classical **20 min + 5 s**, Tournament **45 min + 10 s**.
+- **Custom control**: 1 second to 180 minutes per player, with a 0–600 second increment credited after each legal move.
+- **Live modes**: Separate Red/Black clocks in PvE, local PvP and AI vs AI. Red's clock starts immediately when a new match launches; analysis is untimed.
+- **Deadline-based accounting**: Background tabs and delayed timer callbacks do not pause the game. A move at or after zero is rejected, even if its increment would otherwise add time.
+- **Timeout handling**: Stop both clocks, cancel pending AI moves, declare the opposing camp the winner, and export the result, termination and standard PGN `TimeControl` tag.
+- **Next-game settings**: Changing the selected cadence never changes an ongoing match. Restart to apply it. Undo restores the corresponding clock snapshot; completed games cannot be revived by undo.
+
 ### ♟️ Complete Xiangqi Rules Engine
 - **Full 9×10 Board Representation**: Accurate coordinate systems, FEN serialization, and UCI move generation.
 - **Strict Legality Validation**:

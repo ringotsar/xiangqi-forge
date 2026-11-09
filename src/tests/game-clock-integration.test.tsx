@@ -1,0 +1,304 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
+import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
+import { usePgnExport } from '../modules/play-vs-ai/usePgnExport';
+import { engineService } from '../modules/engine/engine-service';
+import { audioService } from '../modules/audio';
+import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';
+
+// React requires this flag for client-rendered act() tests.
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+let controller: GameModeController;
+let session: XiangqiGameSession;
+let pgnText: string;
+let root: Root;
+let host: HTMLDivElement;
+
+function Harness() {
+  session = useXiangqiGameSession({ initialPgnString: '' });
+  controller = useGameModeController({ ...session });
+  pgnText = usePgnExport({ parsedPgn: session.parsedPgn, gameMode: controller.gameMode, aiGameResult: controller.aiGameResult }).currentPgnText;
+  return <div />;
+}
+
+async function advance(ms: number) {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+}
+function choose(control: TimeControl) { act(() => controller.setTimeControl(control)); }
+function playRed() {
+  act(() => controller.handleSquareClick({ col: 1, row: 2 }));
+  act(() => controller.handleSquareClick({ col: 4, row: 2 }));
+}
+function playBlack() {
+  act(() => controller.handleSquareClick({ col: 1, row: 7 }));
+  act(() => controller.handleSquareClick({ col: 4, row: 7 }));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-11-09T12:00:00Z'));
+  vi.spyOn(engineService, 'requestAiMove').mockImplementation(() => new Promise(() => {}));
+  vi.spyOn(engineService, 'cancelAiMove').mockImplementation(() => {});
+  vi.spyOn(audioService, 'play').mockImplementation(() => {});
+  vi.spyOn(audioService, 'playMoveOutcome').mockImplementation(() => {});
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(<Harness />));
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('Game clock lifecycle', () => {
+  it('keeps analysis untimed, starts Red immediately in PvP, then credits increments', async () => {
+    await advance(900000);
+    expect(controller.aiGameResult).toBeNull();
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startPvpGame());
+    expect(controller.clock.activeColor).toBe('red');
+    await advance(2500);
+    expect(controller.clock.remainingMs).toEqual({ red: 57500, black: 60000 });
+    playRed();
+    expect(controller.clock.remainingMs).toEqual({ red: 58500, black: 60000 });
+    expect(controller.clock.activeColor).toBe('black');
+    await advance(1500);
+    playBlack();
+    expect(controller.clock.remainingMs).toEqual({ red: 58500, black: 59500 });
+    expect(session.totalPlies).toBe(2);
+  });
+
+  it('declares the correct PvP winner, freezes clocks and exports timeout and cadence', async () => {
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    act(() => controller.startPvpGame());
+    await advance(1000);
+    expect(controller.aiGameResult).toMatchObject({ reason: 'timeout', winner: 'black', resultScore: '0-1', totalPlies: 0 });
+    expect(controller.isGameOverModalOpen).toBe(true);
+    expect(controller.clock.activeColor).toBeNull();
+    expect(controller.clock.remainingMs).toEqual({ red: 0, black: 1000 });
+    expect(pgnText).toContain('[TimeControl "1+0"]');
+    expect(pgnText).toContain('[Result "0-1"]');
+    expect(pgnText).toContain('[Termination "Victoire au temps des Noirs"]');
+    playRed();
+    act(() => controller.handleUndo());
+    await advance(3000);
+    expect(session.totalPlies).toBe(0);
+    expect(controller.clock.remainingMs.black).toBe(1000);
+  });
+
+  it('declares Red winner when Black flags after a move', async () => {
+    choose({ id: 'custom', initialSeconds: 2, incrementSeconds: 1 });
+    act(() => controller.startPvpGame());
+    await advance(500);
+    playRed();
+    await advance(2000);
+    expect(controller.aiGameResult).toMatchObject({ winner: 'red', resultScore: '1-0', totalPlies: 1 });
+    expect(controller.clock.remainingMs.red).toBe(2500);
+  });
+
+  it('rejects a move at the deadline even before the periodic timer has run', () => {
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 100 });
+    act(() => controller.startPvpGame());
+    vi.setSystemTime(Date.now() + 1000);
+    playRed();
+    expect(session.totalPlies).toBe(0);
+    expect(controller.aiGameResult?.reason).toBe('timeout');
+    expect(controller.clock.remainingMs.red).toBe(0);
+  });
+
+  it('charges background time on visibility change', () => {
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startPvpGame());
+    vi.setSystemTime(Date.now() + 61000);
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(controller.aiGameResult?.winner).toBe('black');
+  });
+
+  it('does not change an active clock when selecting the next cadence', async () => {
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startPvpGame());
+    await advance(1000);
+    choose(TIME_CONTROLS[4]!);
+    expect(controller.clock.control.id).toBe('bullet');
+    expect(controller.clock.remainingMs.red).toBe(59000);
+    expect(pgnText).toContain('[TimeControl "60+1"]');
+    act(() => controller.handleRestart());
+    expect(controller.clock.control.id).toBe('tournament');
+    expect(controller.clock.remainingMs).toEqual({ red: 2700000, black: 2700000 });
+  });
+
+  it('restores both clocks and the correct turn on undo', async () => {
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startPvpGame());
+    await advance(2000);
+    playRed();
+    await advance(1000);
+    playBlack();
+    act(() => controller.handleUndo());
+    expect(session.totalPlies).toBe(1);
+    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 59000, black: 60000 } });
+  });
+
+  it('stops clocks on analysis/import reset and prevents a later timeout', async () => {
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    act(() => controller.startPvpGame());
+    await advance(300);
+    act(() => controller.resetModeState());
+    expect(controller.gameMode).toBe('analysis');
+    expect(controller.clock.activeColor).toBeNull();
+    await advance(2000);
+    expect(controller.aiGameResult).toBeNull();
+    expect(controller.clock.remainingMs.red).toBe(700);
+  });
+
+  it('stops both clocks on resignation', async () => {
+    act(() => controller.startPvpGame());
+    await advance(300);
+    act(() => controller.handleResign());
+    const stopped = controller.clock.remainingMs;
+    await advance(900000);
+    expect(controller.aiGameResult?.reason).toBe('resignation');
+    expect(controller.clock.remainingMs).toEqual(stopped);
+  });
+
+  it('ends PvE when the human flags without making a move', async () => {
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    act(() => controller.startAiGame('red'));
+    await advance(1000);
+    expect(controller.aiGameResult).toMatchObject({ winner: 'ai', resultScore: '0-1', reason: 'timeout' });
+  });
+
+  it('cancels AI on timeout and discards its late move', async () => {
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(engineService.requestAiMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    act(() => controller.startAiGame('black'));
+    expect(controller.isAiThinking).toBe(true);
+    expect(engineService.requestAiMove).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ movetimeMs: 800 }));
+    await advance(1000);
+    expect(controller.aiGameResult).toMatchObject({ winner: 'human', resultScore: '0-1', reason: 'timeout' });
+    expect(controller.isAiThinking).toBe(false);
+    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    expect(session.totalPlies).toBe(0);
+    expect(controller.aiGameResult?.reason).toBe('timeout');
+  });
+
+  it('discards an old AI result after restarting a match', async () => {
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(engineService.requestAiMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
+    act(() => controller.startAiGame('black'));
+    act(() => controller.startPvpGame());
+    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    expect(controller.gameMode).toBe('pvp');
+    expect(session.totalPlies).toBe(0);
+    expect(controller.clock.activeColor).toBe('red');
+  });
+
+  it('credits the AI increment and hands the clock to the human', async () => {
+    choose(TIME_CONTROLS[0]!);
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(engineService.requestAiMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    act(() => controller.startAiGame('black'));
+    await advance(500);
+    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    expect(session.totalPlies).toBe(1);
+    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 60500, black: 60000 } });
+    await advance(1000);
+    expect(controller.clock.remainingMs.black).toBe(59000);
+  });
+
+  it('uses both clocks in AI vs AI and declares timeout without a stale move', async () => {
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    act(() => controller.startAiVsAiGame());
+    await advance(1000);
+    expect(controller.aiGameResult).toMatchObject({ winner: 'black', reason: 'timeout', resultScore: '0-1' });
+    expect(controller.isAiThinking).toBe(false);
+  });
+
+  it('continues the clock while a mode-change confirmation is open, then stops on confirmation', async () => {
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startPvpGame());
+    act(() => controller.selectMode('analysis'));
+    expect(controller.pendingModeChange).toBe('analysis');
+    await advance(500);
+    expect(controller.clock.remainingMs.red).toBe(59500);
+    act(() => controller.confirmPendingModeChange());
+    expect(controller.gameMode).toBe('analysis');
+    await advance(60000);
+    expect(controller.aiGameResult).toBeNull();
+    expect(controller.clock.remainingMs.red).toBe(59500);
+  });
+
+  it('runs consecutive AI vs AI turns with the matching active camp', async () => {
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(engineService.requestAiMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startAiVsAiGame());
+    await advance(300);
+    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    expect(session.totalPlies).toBe(1);
+    expect(engineService.requestAiMove).toHaveBeenCalledTimes(2);
+    expect(controller.clock.activeColor).toBe('black');
+    expect(controller.clock.remainingMs.red).toBe(60700);
+    await advance(1000);
+    expect(controller.clock.remainingMs.black).toBe(59000);
+  });
+
+  it('restores the human turn and discards an AI reply after undo during search', async () => {
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(engineService.requestAiMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startAiGame('red'));
+    await advance(500);
+    playRed();
+    expect(controller.isAiThinking).toBe(true);
+    act(() => controller.handleUndo());
+    expect(session.totalPlies).toBe(0);
+    expect(controller.clock.remainingMs).toEqual({ red: 60000, black: 60000 });
+    expect(controller.clock.activeColor).toBe('red');
+    await act(async () => { resolveMove({ uci: 'b8e8' }); });
+    expect(session.totalPlies).toBe(0);
+    expect(controller.isAiThinking).toBe(false);
+  });
+
+  it('freezes clocks for every non-timeout result and never overwrites the first result', async () => {
+    act(() => controller.startPvpGame());
+    await advance(500);
+    act(() => controller.handleGameOver({ winner: 'red', reason: 'checkmate', resultScore: '1-0', details: 'Mat', totalPlies: 0, date: '2026.11.09' }, 0));
+    const stopped = controller.clock.remainingMs;
+    await advance(900000);
+    act(() => controller.handleGameOver({ winner: 'black', reason: 'timeout', resultScore: '0-1', details: 'Temps', totalPlies: 0, date: '2026.11.09' }, 0));
+    expect(controller.aiGameResult?.reason).toBe('checkmate');
+    expect(controller.clock.activeColor).toBeNull();
+    expect(controller.clock.remainingMs).toEqual(stopped);
+  });
+
+
+  it('browsing past positions does not switch the clock or permit historical moves', async () => {
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startPvpGame());
+    playRed();
+    act(() => session.goToFirst());
+    expect(session.currentTurn).toBe('red');
+    expect(controller.clock.activeColor).toBe('black');
+    playRed();
+    act(() => controller.handleUndo());
+    expect(session.totalPlies).toBe(1);
+    await advance(1000);
+    expect(controller.clock.remainingMs).toEqual({ red: 61000, black: 59000 });
+    act(() => session.goToLast());
+    playBlack();
+    expect(session.totalPlies).toBe(2);
+    expect(controller.clock.activeColor).toBe('red');
+  });
+
+});

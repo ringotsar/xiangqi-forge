@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PieceColor } from '../xiangqi-core/types';
+import { MatchClock, type TimeControl } from './clock';
+
+export function useGameClock(onTimeout: (color: PieceColor) => void) {
+  const clockRef = useRef(new MatchClock());
+  const onTimeoutRef = useRef(onTimeout);
+  onTimeoutRef.current = onTimeout;
+  const notifiedRef = useRef(false);
+  const [snapshot, setSnapshot] = useState(() => clockRef.current.snapshot(Date.now()));
+
+  const refresh = useCallback(() => {
+    const now = Date.now();
+    const flagged = clockRef.current.checkTimeout(now);
+    setSnapshot(clockRef.current.snapshot(now));
+    if (flagged && !notifiedRef.current) {
+      notifiedRef.current = true;
+      onTimeoutRef.current(flagged);
+    }
+    return !flagged;
+  }, []);
+
+  const start = useCallback((control: TimeControl) => {
+    notifiedRef.current = false;
+    clockRef.current.start(control, Date.now());
+    setSnapshot(clockRef.current.snapshot(Date.now()));
+  }, []);
+
+  const stop = useCallback(() => {
+    clockRef.current.stop(Date.now());
+    setSnapshot(clockRef.current.snapshot(Date.now()));
+  }, []);
+
+  const completeMove = useCallback((color: PieceColor) => {
+    const accepted = clockRef.current.completeMove(color, Date.now());
+    refresh();
+    return accepted;
+  }, [refresh]);
+
+  const undoToPly = useCallback((ply: number) => {
+    const accepted = clockRef.current.undoToPly(ply, Date.now());
+    refresh();
+    return accepted;
+  }, [refresh]);
+
+  const getRemainingMs = useCallback((color: PieceColor) =>
+    clockRef.current.snapshot(Date.now()).remainingMs[color], []);
+
+  useEffect(() => {
+    if (!snapshot.activeColor) return;
+    // Recompute from the deadline after throttled/background intervals, never subtract a fixed tick.
+    const timer = setInterval(refresh, 100);
+    const onVisibilityChange = () => { refresh(); };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', onVisibilityChange);
+    };
+  }, [snapshot.activeColor, refresh]);
+
+  return { snapshot, start, stop, refresh, completeMove, undoToPly, getRemainingMs };
+}

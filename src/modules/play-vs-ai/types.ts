@@ -27,7 +27,7 @@ export interface AiCustomSettings {
 }
 
 export interface AiGameResult {
-  winner: 'human' | 'ai' | 'draw';
+  winner: 'human' | 'ai' | 'red' | 'black' | 'draw';
   reason: GameTerminationReason;
   resultScore: '1-0' | '0-1' | '1/2-1/2';
   details: string;

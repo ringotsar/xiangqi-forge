@@ -32,7 +32,7 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
     const resultStr = aiGameResult
       ? aiGameResult.resultScore
       : (parsedPgn.metadata.result as '1-0' | '0-1' | '1/2-1/2' | '*');
-    const termination = aiGameResult ? aiGameResult.details : undefined;
+    const termination = aiGameResult ? aiGameResult.details : parsedPgn.headers['Termination'];
 
     const eventName =
       gameMode === 'pve'
@@ -55,6 +55,7 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
       result: resultStr,
       termination,
       initialFen: parsedPgn.initialFen,
+      timeControl: parsedPgn.headers['TimeControl'],
       moves: pgnMoves,
       annotatedNodes: nodesToExport,
       notationType: 'wxf',

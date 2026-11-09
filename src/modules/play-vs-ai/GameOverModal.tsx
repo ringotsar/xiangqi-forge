@@ -24,8 +24,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const isHumanWinner = result.winner === 'human';
-  const isDraw = result.winner === 'draw';
+  const isVictory = result.winner === 'human' || result.winner === 'red' || result.winner === 'black';
+  const isDraw = result.resultScore === '1/2-1/2';
 
   const handleDownload = () => {
     const filename = `partie_xiangqi_vs_stockfish_${result.date || 'match'}.pgn`;
@@ -52,7 +52,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         {/* Big Icon Banner */}
         <div className="flex flex-col items-center justify-center pt-2">
-          {isHumanWinner ? (
+          {isVictory ? (
             <div className="w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shadow-lg shadow-amber-500/20 animate-bounce">
               <Trophy className="w-9 h-9" />
             </div>
@@ -70,7 +70,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             data-testid="game-over-title"
             className="text-2xl font-black mt-3 tracking-tight text-slate-900 dark:text-white"
           >
-            {isHumanWinner
+            {result.winner === 'red' || result.winner === 'black'
+              ? `Victoire des ${result.winner === 'red' ? 'Rouges' : 'Noirs'} !`
+              : isVictory
               ? 'Victoire du Joueur Humain !'
               : isDraw
               ? 'Partie Nulle !'

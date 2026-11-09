@@ -12,6 +12,7 @@ export interface ExportPgnOptions {
   result: '1-0' | '0-1' | '1/2-1/2' | '*';
   termination?: string | undefined;
   initialFen?: string | undefined;
+  timeControl?: string | undefined;
   moves: Move[];
   annotatedNodes?: { nags?: string[] | undefined; comment?: string | undefined }[] | undefined;
   notationType?: 'wxf' | 'chinese' | 'uci' | undefined;
@@ -43,6 +44,10 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
   }
   if (options.initialFen !== undefined) {
     headers.push(['FEN', options.initialFen]);
+  }
+
+  if (options.timeControl !== undefined) {
+    headers.push(['TimeControl', options.timeControl]);
   }
 
   // Tag pairs section

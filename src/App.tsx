@@ -30,6 +30,7 @@ import {
 } from './modules/play-vs-ai';
 import { GAME_MODES, InterruptGameModal } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
+import { TimeControlPanel } from './modules/time-control/TimeControlPanel';
 import { Swords, Sparkles, Menu } from 'lucide-react';
 
 const XiangqiForgeAppContent: React.FC = () => {
@@ -114,7 +115,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     onReviewStarted: () => {
       gameModeController.clearGameOverModalTimer();
       gameModeController.setIsGameOverModalOpen(false);
-      gameModeController.setGameMode('analysis');
+      gameModeController.resetModeState();
     },
   });
 
@@ -323,9 +324,18 @@ const XiangqiForgeAppContent: React.FC = () => {
               styleMode={styleMode}
               onUndo={gameModeController.handleUndo}
               onRestart={gameModeController.handleRestart}
-              canUndo={gameSession.currentPly > 0 && !gameModeController.isAiThinking}
+              canUndo={gameSession.currentPly > 0 && gameSession.currentPly === gameSession.totalPlies && !gameModeController.isAiThinking && gameModeController.gameMode !== 'ai_vs_ai' && gameModeController.aiGameResult === null}
               gameMode={gameModeController.gameMode}
               isVsAiMode={gameModeController.isPlayVsAiMode}
+            />
+
+            <TimeControlPanel
+              value={gameModeController.timeControl}
+              onChange={gameModeController.setTimeControl}
+              clock={gameModeController.clock}
+              showClocks={gameModeController.gameMode !== 'analysis'}
+              isFinished={gameModeController.aiGameResult !== null}
+              onStart={gameModeController.handleRestart}
             />
 
             {/* Game Metadata & Live Engine Indicator Header */}
@@ -464,7 +474,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           onAnalyze={() => {
             gameModeController.clearGameOverModalTimer();
             gameModeController.setIsGameOverModalOpen(false);
-            gameModeController.setGameMode('analysis');
+            gameModeController.resetModeState();
           }}
           onStartGameReview={gameReviewSession.startGameReview}
         />

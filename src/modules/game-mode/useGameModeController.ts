@@ -22,6 +22,9 @@ import {
   GAME_OVER_MODAL_DELAY_MS,
 } from '../play-vs-ai';
 import { audioService } from '../audio';
+import { GameTermination } from '../xiangqi-core/termination';
+import { DEFAULT_TIME_CONTROL, TimeControlSchema, toPgnTimeControl, type TimeControl, type ClockSnapshot } from '../time-control/clock';
+import { useGameClock } from '../time-control/useGameClock';
 
 export interface UseGameModeControllerOptions {
   readonly currentGame: XiangqiGame;
@@ -42,6 +45,9 @@ export interface UseGameModeControllerOptions {
 }
 
 export interface GameModeController {
+  readonly timeControl: TimeControl;
+  readonly setTimeControl: (control: TimeControl) => void;
+  readonly clock: ClockSnapshot;
   readonly gameMode: GameMode;
   readonly setGameMode: Dispatch<SetStateAction<GameMode>>;
   readonly isPlayVsAiMode: boolean;
@@ -108,6 +114,43 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
   const isPlayVsAiMode = gameMode === 'pve';
+  const modeRef = useRef(gameMode);
+  modeRef.current = gameMode;
+  const humanColorRef = useRef<PieceColor>('red');
+  const latestPlyRef = useRef(currentPly);
+  latestPlyRef.current = parsedPgn.mainLine.length;
+  const aiRequestIdRef = useRef(0);
+  const aiInFlightRef = useRef<number | null>(null);
+  const [timeControl, setTimeControlState] = useState<TimeControl>({ ...DEFAULT_TIME_CONTROL });
+  const timeControlRef = useRef(timeControl);
+  const setTimeControl = useCallback((control: TimeControl) => {
+    const validated = TimeControlSchema.parse(control);
+    timeControlRef.current = validated;
+    setTimeControlState(validated);
+  }, []);
+  const matchClock = useGameClock((color) => {
+    if (aiGameResultRef.current || !isLiveGame(modeRef.current)) return;
+    const termination = GameTermination.timeout(color);
+    const winner = modeRef.current === 'pve'
+      ? (color === humanColorRef.current ? 'ai' : 'human')
+      : (termination.winner ?? 'draw');
+    handleGameOver({
+      winner,
+      reason: 'timeout',
+      resultScore: termination.score as '1-0' | '0-1',
+      details: termination.description,
+      totalPlies: latestPlyRef.current,
+      date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+    }, 0);
+  });
+  const { start: startClock, stop: stopClock, refresh: checkClock, completeMove: completeClockMove,
+    undoToPly: undoClockToPly, getRemainingMs } = matchClock;
+
+  const cancelPendingAi = useCallback(() => {
+    aiRequestIdRef.current++;
+    aiInFlightRef.current = null;
+    engineService.cancelAiMove();
+  }, []);
 
   const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>('red');
   const [actualHumanColor, setActualHumanColor] = useState<PieceColor>('red');
@@ -162,10 +205,17 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const handleGameOver = useCallback(
     (result: AiGameResult, delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
+      if (aiGameResultRef.current) return;
+      stopClock();
+      cancelPendingAi();
+      setIsAiThinking(false);
+      setSelectedSquare(null);
+      setIsPlaying(false);
       clearGameOverModalTimer();
       setAiGameResult(result);
       setParsedPgn((prev) => ({
         ...prev,
+        headers: { ...prev.headers, Result: result.resultScore, Termination: result.details },
         metadata: {
           ...prev.metadata,
           result: result.resultScore,
@@ -190,7 +240,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         }, delayMs);
       }
     },
-    [clearGameOverModalTimer, setParsedPgn]
+    [clearGameOverModalTimer, setParsedPgn, stopClock, cancelPendingAi, setSelectedSquare, setIsPlaying, setAiGameResult]
   );
 
   /**
@@ -198,14 +248,21 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const triggerAiMove = useCallback(
     async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
+      if (aiGameResultRef.current || aiInFlightRef.current !== null || !checkClock()) return;
+      const requestId = ++aiRequestIdRef.current;
+      aiInFlightRef.current = requestId;
+      const isCurrentRequest = () => requestId === aiRequestIdRef.current && !aiGameResultRef.current;
       setIsAiThinking(true);
       try {
         const diffConfig = getDifficultyConfig(aiDifficulty, customAiSettings);
         const res = await engineService.requestAiMove(gameInstance.getFen(), {
           skillLevel: diffConfig.skillLevel,
           depth: diffConfig.depth,
-          movetimeMs: diffConfig.movetimeMs,
+          // Keep a safety margin for delivering the move before the flag falls.
+          movetimeMs: Math.max(1, Math.min(diffConfig.movetimeMs,
+            Math.floor(getRemainingMs(gameInstance.getTurn()) * 0.8))),
         });
+        if (!isCurrentRequest() || !checkClock()) return;
 
         let uciToPlay = res.uci;
         let moveRes = uciToPlay && uciToPlay !== '(none)'
@@ -230,6 +287,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
             );
           });
         }
+
+        if (!isCurrentRequest() || !checkClock()) return;
 
         // Fallback 2: if fallback search gave no move, pick best legal move statically
         if (!moveRes) {
@@ -263,7 +322,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           return;
         }
 
+        if (!isCurrentRequest() || !completeClockMove(gameInstance.getTurn())) return;
         const plyAfter = mainLine.length + 1;
+        latestPlyRef.current = plyAfter;
         const lastNode = mainLine[mainLine.length - 1];
         const newNode: PgnMoveNode = {
           id: `ai_${Date.now()}_${plyAfter}`,
@@ -288,9 +349,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         const nextGame = gameInstance.clone();
         nextGame.makeMove(moveRes.from, moveRes.to);
         if (nextGame.isCheckmate()) {
-          const resultScore: '1-0' | '0-1' = actualHumanColor === 'red' ? '0-1' : '1-0';
+          const resultScore: '1-0' | '0-1' = gameInstance.getTurn() === 'red' ? '1-0' : '0-1';
           const gameOverRes: AiGameResult = {
-            winner: 'ai',
+            winner: modeRef.current === 'pve' ? 'ai' : gameInstance.getTurn(),
             reason: 'checkmate',
             resultScore,
             details: 'Échec et mat infligé par Fairy-Stockfish',
@@ -299,9 +360,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           };
           handleGameOver(gameOverRes);
         } else if (nextGame.isStalemate()) {
-          const resultScore: '1-0' | '0-1' = actualHumanColor === 'red' ? '0-1' : '1-0';
+          const resultScore: '1-0' | '0-1' = gameInstance.getTurn() === 'red' ? '1-0' : '0-1';
           const gameOverRes: AiGameResult = {
-            winner: 'ai',
+            winner: modeRef.current === 'pve' ? 'ai' : gameInstance.getTurn(),
             reason: 'stalemate',
             resultScore,
             details: 'Pat / Blocage (困毙) infligé par Fairy-Stockfish : défaite du joueur bloqué',
@@ -313,10 +374,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       } catch (err) {
         console.error('Error during AI move request:', err);
       } finally {
-        setIsAiThinking(false);
+        if (requestId === aiRequestIdRef.current) {
+          aiInFlightRef.current = null;
+          setIsAiThinking(false);
+        }
       }
     },
-    [aiDifficulty, customAiSettings, actualHumanColor, handleGameOver, setParsedPgn, setCurrentPly]
+    [aiDifficulty, customAiSettings, handleGameOver, setParsedPgn, setCurrentPly,
+      checkClock, completeClockMove, getRemainingMs]
   );
 
   /**
@@ -324,7 +389,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const startAiGame = useCallback(
     (side: PlayerSideChoice = playerSideChoice, diff: AiDifficultyLevel = aiDifficulty) => {
-      engineService.cancelAiMove();
+      cancelPendingAi();
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
       setIsAiThinking(false);
@@ -333,6 +398,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setDrawOfferNotification(null);
       setIsPlaying(false);
       setGameMode('pve');
+      modeRef.current = 'pve';
+      latestPlyRef.current = 0;
+      startClock(timeControlRef.current);
 
       onResetAuxiliaryState?.();
 
@@ -343,6 +411,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         chosenColor = side;
       }
       setActualHumanColor(chosenColor);
+      humanColorRef.current = chosenColor;
 
       // Perspective flip: if human is Black, flip board so player is at the bottom
       onBoardFlipChange?.(chosenColor === 'black');
@@ -364,6 +433,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           Red: redPlayerName,
           Black: blackPlayerName,
           Result: '*',
+          TimeControl: toPgnTimeControl(timeControlRef.current),
         },
         metadata: {
           event: 'Partie vs Fairy-Stockfish',
@@ -397,6 +467,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       playerSideChoice,
       aiDifficulty,
       customAiSettings,
+      startClock,
+      cancelPendingAi,
       triggerAiMove,
       clearGameOverModalTimer,
       setSelectedSquare,
@@ -412,7 +484,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Start a new Local 2-Player (PvP) match
    */
   const startPvpGame = useCallback(() => {
-    engineService.cancelAiMove();
+    cancelPendingAi();
     clearGameOverModalTimer();
     setIsGameOverModalOpen(false);
     setIsAiThinking(false);
@@ -422,6 +494,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsPlaying(false);
     onBoardFlipChange?.(false);
     setGameMode('pvp');
+    modeRef.current = 'pvp';
+    latestPlyRef.current = 0;
+    startClock(timeControlRef.current);
 
     onResetAuxiliaryState?.();
 
@@ -434,6 +509,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         Red: 'Joueur 1 (Rouge)',
         Black: 'Joueur 2 (Noir)',
         Result: '*',
+        TimeControl: toPgnTimeControl(timeControlRef.current),
       },
       metadata: {
         event: 'Partie Locale (PvP)',
@@ -456,6 +532,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setParsedPgn(newParsedPgn);
     setCurrentPly(0);
   }, [
+    startClock,
+    cancelPendingAi,
     clearGameOverModalTimer,
     setSelectedSquare,
     setIsPlaying,
@@ -469,7 +547,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Start an autonomous AI vs AI simulation match
    */
   const startAiVsAiGame = useCallback(() => {
-    engineService.cancelAiMove();
+    cancelPendingAi();
     clearGameOverModalTimer();
     setIsGameOverModalOpen(false);
     setIsAiThinking(false);
@@ -479,6 +557,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsPlaying(false);
     onBoardFlipChange?.(false);
     setGameMode('ai_vs_ai');
+    modeRef.current = 'ai_vs_ai';
+    latestPlyRef.current = 0;
+    startClock(timeControlRef.current);
 
     onResetAuxiliaryState?.();
 
@@ -492,6 +573,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         Red: 'Fairy-Stockfish 14 (Rouge)',
         Black: 'Fairy-Stockfish 14 (Noir)',
         Result: '*',
+        TimeControl: toPgnTimeControl(timeControlRef.current),
       },
       metadata: {
         event: 'Simulation IA vs IA',
@@ -522,6 +604,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [
     aiDifficulty,
     customAiSettings,
+    startClock,
+    cancelPendingAi,
     triggerAiMove,
     clearGameOverModalTimer,
     setSelectedSquare,
@@ -561,10 +645,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         startAiVsAiGame();
       } else {
         // Mode analysis: cleanly stop background tasks and reset match state
-        engineService.cancelAiMove();
+        cancelPendingAi();
         clearGameOverModalTimer();
         setIsAiThinking(false);
         setGameMode('analysis');
+        modeRef.current = 'analysis';
+        stopClock();
         setAiGameResult(null);
         setIsGameOverModalOpen(false);
         setDrawOfferNotification(null);
@@ -576,6 +662,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       startAiGame,
       startPvpGame,
       startAiVsAiGame,
+      cancelPendingAi,
+      stopClock,
       clearGameOverModalTimer,
       setPendingModeChange,
       setAiGameResult,
@@ -621,11 +709,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const executeMove = useCallback(
     (from: Position, to: Position, moveRes: Move) => {
+      if (isLiveGame(gameMode)) {
+        if (aiGameResultRef.current || currentPly !== parsedPgn.mainLine.length ||
+            !completeClockMove(currentTurn)) return;
+      }
       const uciMove = moveRes.uci;
       const nextGame = currentGame.clone();
       nextGame.makeMove(from, to);
 
       const plyAfter = currentPly + 1;
+      latestPlyRef.current = plyAfter;
       const lastNode = currentPly > 0 ? parsedPgn.mainLine[currentPly - 1] : undefined;
       const newNode: PgnMoveNode = {
         id: `custom_${Date.now()}_${plyAfter}`,
@@ -660,7 +753,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
             winnerDesc = `Échec et mat ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
           }
           const gameOverRes: AiGameResult = {
-            winner: gameMode === 'pve' ? 'human' : 'draw',
+            winner: gameMode === 'pve' ? 'human' : currentTurn,
             reason: 'checkmate',
             resultScore,
             details: winnerDesc,
@@ -682,7 +775,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
             winnerDesc = `Pat / Blocage (困毙) ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
           }
           const gameOverRes: AiGameResult = {
-            winner: gameMode === 'pve' ? 'human' : 'draw',
+            winner: gameMode === 'pve' ? 'human' : currentTurn,
             reason: 'stalemate',
             resultScore,
             details: winnerDesc,
@@ -704,6 +797,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       currentPly,
       currentTurn,
       parsedPgn,
+      completeClockMove,
       gameMode,
       actualHumanColor,
       handleGameOver,
@@ -721,7 +815,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     (pos: Position) => {
       // In Live modes (PvE, PvP, AI vs AI), control move permissions
       if (isLiveGame(gameMode)) {
-        if (isAiThinking || aiGameResult !== null) {
+        if (isAiThinking || aiGameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
           return;
         }
         if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
@@ -759,6 +853,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       gameMode,
       isAiThinking,
       aiGameResult,
+      currentPly,
+      parsedPgn.mainLine.length,
+      checkClock,
       currentTurn,
       actualHumanColor,
       currentGame,
@@ -780,7 +877,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       }
 
       if (isLiveGame(gameMode)) {
-        if (isAiThinking || aiGameResult !== null) {
+        if (isAiThinking || aiGameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
           return;
         }
         if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
@@ -804,6 +901,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       gameMode,
       isAiThinking,
       aiGameResult,
+      currentPly,
+      parsedPgn.mainLine.length,
+      checkClock,
       currentTurn,
       actualHumanColor,
       currentGame,
@@ -817,9 +917,17 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Undo Move ("Reprendre un coup")
    */
   const handleUndo = useCallback(() => {
+    if (gameMode === 'ai_vs_ai') return;
+    if (isLiveGame(gameMode)) {
+      if (aiGameResultRef.current || !checkClock() || currentPly === 0 || currentPly !== parsedPgn.mainLine.length) return;
+      const targetPly = gameMode === 'pve' && !isAiThinking
+        ? Math.max(0, currentPly - 2) : currentPly - 1;
+      if (!undoClockToPly(targetPly)) return;
+      latestPlyRef.current = targetPly;
+    }
     if (gameMode === 'pve') {
       if (isAiThinking) {
-        engineService.cancelAiMove();
+        cancelPendingAi();
         setIsAiThinking(false);
         // Undo the human move that triggered the AI search
         if (parsedPgn.mainLine.length > 0) {
@@ -869,6 +977,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     isAiThinking,
     currentPly,
     parsedPgn.mainLine,
+    checkClock,
+    undoClockToPly,
+    cancelPendingAi,
     clearGameOverModalTimer,
     setParsedPgn,
     setCurrentPly,
@@ -907,7 +1018,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Resign Match ("Abandonner")
    */
   const handleResign = useCallback(() => {
-    if (!isLiveGame(gameMode) || isAiThinking) return;
+    if (!isLiveGame(gameMode) || isAiThinking || aiGameResultRef.current || !checkClock()) return;
     let resultScore: '1-0' | '0-1';
     let details: string;
     if (gameMode === 'pve') {
@@ -918,7 +1029,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       details = `Abandon des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
     }
     const res: AiGameResult = {
-      winner: gameMode === 'pve' ? 'ai' : 'draw',
+      winner: gameMode === 'pve' ? 'ai' : (currentTurn === 'red' ? 'black' : 'red'),
       reason: 'resignation',
       resultScore,
       details,
@@ -926,13 +1037,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
     };
     handleGameOver(res);
-  }, [gameMode, isAiThinking, actualHumanColor, currentTurn, currentPly, handleGameOver]);
+  }, [gameMode, isAiThinking, actualHumanColor, currentTurn, currentPly, handleGameOver, checkClock]);
 
   /**
    * Offer Draw ("Proposer Nulle")
    */
   const handleOfferDraw = useCallback(() => {
-    if (!isLiveGame(gameMode) || isAiThinking) return;
+    if (!isLiveGame(gameMode) || isAiThinking || aiGameResultRef.current || !checkClock()) return;
 
     if (currentPly < 10) {
       setDrawOfferNotification(
@@ -978,13 +1089,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       );
       setTimeout(() => setDrawOfferNotification(null), 4500);
     }
-  }, [gameMode, isAiThinking, currentPly, currentEvaluation, getCurrentEvaluation, handleGameOver]);
+  }, [gameMode, isAiThinking, currentPly, currentEvaluation, getCurrentEvaluation, handleGameOver, checkClock]);
 
   /**
    * Resets mode-specific state when switching to analysis or loading external games.
    */
   const resetModeState = useCallback(() => {
-    engineService.cancelAiMove();
+    cancelPendingAi();
     clearGameOverModalTimer();
     setIsAiThinking(false);
     setAiGameResult(null);
@@ -992,9 +1103,24 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setDrawOfferNotification(null);
     setPendingModeChange(null);
     setGameMode('analysis');
-  }, [clearGameOverModalTimer, setAiGameResult, setPendingModeChange]);
+    modeRef.current = 'analysis';
+    stopClock();
+  }, [clearGameOverModalTimer, setAiGameResult, setPendingModeChange, cancelPendingAi, stopClock]);
+
+  // Continue the autonomous match after each committed move, not after display ticks.
+  useEffect(() => {
+    if (gameMode === 'ai_vs_ai' && !isAiThinking && !aiGameResultRef.current &&
+        currentPly === parsedPgn.mainLine.length) {
+      void triggerAiMove(currentGame, parsedPgn.mainLine);
+    }
+  }, [gameMode, isAiThinking, currentPly, currentGame, parsedPgn.mainLine, triggerAiMove]);
+
+  useEffect(() => () => { cancelPendingAi(); }, [cancelPendingAi]);
 
   return {
+    timeControl,
+    setTimeControl,
+    clock: matchClock.snapshot,
     gameMode,
     setGameMode,
     isPlayVsAiMode,
