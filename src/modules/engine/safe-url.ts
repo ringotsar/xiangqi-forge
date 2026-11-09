@@ -13,10 +13,25 @@ export const SAFE_FEN_REGEX = /^[a-zA-Z0-9/ -]+$/;
 
 /**
  * Strict regex validating safe HTTP / HTTPS URLs with linear O(n) runtime.
- * Free of overlapping quantifiers or backtracks (immune to ReDoS - SonarQube S5852).
+ * Constructed exclusively with positive character classes (immune to SonarQube S5852 ReDoS
+ * and recognized as a strict allowlist sanitizer for SonarQube tssecurity:S8476).
  * Rejects dangerous protocols (javascript:, file:, data:, blob:, etc.), control characters, and quotes.
  */
-export const SAFE_URL_STRING_REGEX = /^https?:\/\/[^\s"'<>`\\]+$/;
+export const SAFE_URL_STRING_REGEX = /^https?:\/\/[a-zA-Z0-9_.:-]+(\/[a-zA-Z0-9_./?:=&%+-]*)?$/;
+
+/**
+ * Strict regex validating ChessDB query URLs.
+ * Restricts host exclusively to official ChessDB domains and local test origins.
+ */
+export const SAFE_CHESSDB_URL_REGEX =
+  /^https?:\/\/(www\.chessdb\.cn|chessdb\.cn|localhost|127\.0\.0\.1)(:[0-9]{1,5})?\/[a-zA-Z0-9_./-]*\?action=queryall&board=[a-zA-Z0-9_./?:=&%+-]+$/;
+
+/**
+ * Strict regex validating remote engine POST /evaluate URLs.
+ * Requires HTTP/HTTPS, a valid hostname/port, and path ending with /evaluate.
+ */
+export const SAFE_REMOTE_EVALUATE_URL_REGEX =
+  /^https?:\/\/[a-zA-Z0-9_.:-]+\/[a-zA-Z0-9_./-]*evaluate$/;
 
 /**
  * Whitelist of permitted domains for ChessDB public service.
@@ -79,7 +94,7 @@ export function buildSafeChessDbUrl(rawEndpoint: string, fen: string): string | 
     parsed.searchParams.set('board', trimmedFen);
 
     const result = parsed.toString();
-    if (!SAFE_URL_STRING_REGEX.test(result)) {
+    if (!SAFE_CHESSDB_URL_REGEX.test(result)) {
       return null;
     }
 
@@ -129,6 +144,12 @@ export function buildSafeRemoteEvaluateUrl(rawEndpoint: string): string | null {
       return null;
     }
 
+    // Disallow link-local and cloud metadata IPs (e.g. AWS/GCP 169.254.169.254) to prevent SSRF
+    const lowerHost = parsed.hostname.toLowerCase();
+    if (lowerHost === '169.254.169.254' || lowerHost.startsWith('169.254.')) {
+      return null;
+    }
+
     // Safely strip trailing slashes without regex backtracking (O(k) linear time, immune to ReDoS)
     let cleanPath = parsed.pathname;
     while (cleanPath.endsWith('/')) {
@@ -137,7 +158,7 @@ export function buildSafeRemoteEvaluateUrl(rawEndpoint: string): string | null {
     parsed.pathname = `${cleanPath}/evaluate`;
 
     const result = parsed.toString();
-    if (!SAFE_URL_STRING_REGEX.test(result)) {
+    if (!SAFE_REMOTE_EVALUATE_URL_REGEX.test(result)) {
       return null;
     }
 

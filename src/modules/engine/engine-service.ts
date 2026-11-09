@@ -14,7 +14,9 @@ import {
 import {
   buildSafeChessDbUrl,
   buildSafeRemoteEvaluateUrl,
-  SAFE_URL_STRING_REGEX,
+  SAFE_FEN_REGEX,
+  SAFE_CHESSDB_URL_REGEX,
+  SAFE_REMOTE_EVALUATE_URL_REGEX,
 } from './safe-url';
 
 const RemoteEvaluationResponseSchema = z.object({
@@ -710,11 +712,18 @@ export class EngineService {
    * Évaluation via l'API publique ChessDB (chessdb.cn)
    */
   private async startChessDbEvaluation(fen: string): Promise<void> {
+    const trimmedFen = fen.trim();
+    if (!trimmedFen || trimmedFen.length > 200 || !SAFE_FEN_REGEX.test(trimmedFen)) {
+      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed FEN for ChessDB:', fen);
+      this.fallbackToLocalEvaluation(fen, this.settings.depth);
+      return;
+    }
+
     const rawEndpoint = this.settings.chessDbEndpointUrl || 'https://www.chessdb.cn/chessdb.php';
-    const safeUrl = buildSafeChessDbUrl(rawEndpoint, fen);
+    const safeUrl = buildSafeChessDbUrl(rawEndpoint, trimmedFen);
 
     // Validate safe URL against strict allowlist and pattern (prevents Client-Side Request Forgery - SonarQube tssecurity:S8476)
-    if (!safeUrl || !SAFE_URL_STRING_REGEX.test(safeUrl)) {
+    if (!safeUrl || !SAFE_CHESSDB_URL_REGEX.test(safeUrl)) {
       console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed ChessDB URL request:', rawEndpoint);
       this.fallbackToLocalEvaluation(fen, this.settings.depth);
       return;
@@ -781,7 +790,7 @@ export class EngineService {
     const safeUrl = buildSafeRemoteEvaluateUrl(rawEndpoint);
 
     // Validate safe URL against strict allowlist and pattern (prevents Client-Side Request Forgery - SonarQube tssecurity:S8476)
-    if (!safeUrl || !SAFE_URL_STRING_REGEX.test(safeUrl)) {
+    if (!safeUrl || !SAFE_REMOTE_EVALUATE_URL_REGEX.test(safeUrl)) {
       console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed remote evaluate URL request:', rawEndpoint);
       this.fallbackToLocalEvaluation(fen, depth);
       return;

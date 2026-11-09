@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   SAFE_FEN_REGEX,
   SAFE_URL_STRING_REGEX,
+  SAFE_CHESSDB_URL_REGEX,
+  SAFE_REMOTE_EVALUATE_URL_REGEX,
   ALLOWED_CHESSDB_HOSTS,
   buildSafeChessDbUrl,
   buildSafeRemoteEvaluateUrl,
@@ -107,7 +109,34 @@ describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation
       expect(buildSafeRemoteEvaluateUrl('file:///etc/passwd')).toBeNull();
       expect(buildSafeRemoteEvaluateUrl('https://admin:secret@api.custom.com')).toBeNull();
       expect(buildSafeRemoteEvaluateUrl('https://api.custom.com/../evil')).toBeNull();
+      expect(buildSafeRemoteEvaluateUrl('https://169.254.169.254/latest/meta-data')).toBeNull();
       expect(buildSafeRemoteEvaluateUrl('')).toBeNull();
+    });
+  });
+
+  describe('SAFE_CHESSDB_URL_REGEX and SAFE_REMOTE_EVALUATE_URL_REGEX', () => {
+    it('should validate compliant ChessDB query URLs', () => {
+      expect(
+        SAFE_CHESSDB_URL_REGEX.test('https://www.chessdb.cn/chessdb.php?action=queryall&board=rnbakabnr%2F9')
+      ).toBe(true);
+      expect(
+        SAFE_CHESSDB_URL_REGEX.test('http://localhost:3000/chessdb.php?action=queryall&board=test')
+      ).toBe(true);
+      expect(
+        SAFE_CHESSDB_URL_REGEX.test('https://evil.com/chessdb.php?action=queryall&board=test')
+      ).toBe(false);
+    });
+
+    it('should validate compliant Remote evaluate URLs', () => {
+      expect(
+        SAFE_REMOTE_EVALUATE_URL_REGEX.test('https://api.xiangqi-forge.app/engine/v1/evaluate')
+      ).toBe(true);
+      expect(
+        SAFE_REMOTE_EVALUATE_URL_REGEX.test('http://localhost:8080/evaluate')
+      ).toBe(true);
+      expect(
+        SAFE_REMOTE_EVALUATE_URL_REGEX.test('https://api.xiangqi-forge.app/engine/v1/other')
+      ).toBe(false);
     });
   });
 
@@ -166,6 +195,13 @@ describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation
         EngineSettingsSchema.safeParse({
           ...baseSettings,
           remoteEndpointUrl: 'https://engine.company.com/../../etc',
+        }).success
+      ).toBe(false);
+
+      expect(
+        EngineSettingsSchema.safeParse({
+          ...baseSettings,
+          remoteEndpointUrl: 'http://169.254.169.254/latest/meta-data',
         }).success
       ).toBe(false);
     });

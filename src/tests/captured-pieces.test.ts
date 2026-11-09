@@ -333,6 +333,35 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toMatch(/data-testid="captured-pieces-bottom"[^>]*data-camp="black"/);
     });
 
+    it('should not render clickable mode toggle button "prises" in captured pieces compartment', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+        })
+      );
+
+      expect(html).not.toContain('data-testid="captured-mode-toggle-top"');
+      expect(html).not.toContain('data-testid="captured-mode-toggle-bottom"');
+      expect(html).not.toContain('>Prises<');
+      expect(html).not.toContain('>PRISES<');
+    });
+
+    it('should display full height with min-h-[44px] and no overflow scroll container', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+        })
+      );
+
+      // Full height container without scrollable overflow
+      expect(html).toContain('min-h-[44px]');
+      expect(html).not.toContain('overflow-x-auto');
+      expect(html).not.toContain('overflow-y-auto');
+      expect(html).not.toContain('overflow-y-hidden');
+    });
+
     it('should render GameContextBar with event, site, round, date, and result tag', async () => {
       const { GameContextBar } = await import('../modules/board-ui/GameContextBar');
       const metadata = {

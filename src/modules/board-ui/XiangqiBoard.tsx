@@ -840,53 +840,18 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     return computeMaterialAnalysis(board);
   }, [board]);
 
-  // Display mode for compartments: 'captured' (prises) or 'eliminated' (pertes)
-  const [displayMode, setDisplayMode] = useState<'captured' | 'eliminated'>(() => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const stored = window.localStorage.getItem('xiangqi_captured_display_mode');
-        if (stored === 'captured' || stored === 'eliminated') return stored;
-      }
-    } catch {
-      // ignore localStorage errors in restricted environments
-    }
-    return 'captured';
-  });
-
-  const toggleDisplayMode = useCallback(() => {
-    setDisplayMode((prev) => {
-      const next = prev === 'captured' ? 'eliminated' : 'captured';
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem('xiangqi_captured_display_mode', next);
-        }
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
   const topCamp: 'red' | 'black' = isFlipped ? 'red' : 'black';
   const bottomCamp: 'red' | 'black' = isFlipped ? 'black' : 'red';
 
   const topPieces =
-    displayMode === 'captured'
-      ? topCamp === 'red'
-        ? materialAnalysis.redCaptured
-        : materialAnalysis.blackCaptured
-      : topCamp === 'red'
-      ? materialAnalysis.redEliminated
-      : materialAnalysis.blackEliminated;
+    topCamp === 'red'
+      ? materialAnalysis.redCaptured
+      : materialAnalysis.blackCaptured;
 
   const bottomPieces =
-    displayMode === 'captured'
-      ? bottomCamp === 'red'
-        ? materialAnalysis.redCaptured
-        : materialAnalysis.blackCaptured
-      : bottomCamp === 'red'
-      ? materialAnalysis.redEliminated
-      : materialAnalysis.blackEliminated;
+    bottomCamp === 'red'
+      ? materialAnalysis.redCaptured
+      : materialAnalysis.blackCaptured;
 
   const topHasAdvantage = materialAnalysis.advantageCamp === topCamp;
   const bottomHasAdvantage = materialAnalysis.advantageCamp === bottomCamp;
@@ -912,8 +877,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           materialTotal={
             topCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
           }
-          displayMode={displayMode}
-          onToggleDisplayMode={toggleDisplayMode}
           pieceTheme={pieceTheme}
           styleMode={effectiveStyleMode}
           isActiveTurn={activeTurn === topCamp}
@@ -1984,8 +1947,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           materialTotal={
             bottomCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
           }
-          displayMode={displayMode}
-          onToggleDisplayMode={toggleDisplayMode}
           pieceTheme={pieceTheme}
           styleMode={effectiveStyleMode}
           isActiveTurn={activeTurn === bottomCamp}

@@ -66,7 +66,7 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
     <div
       data-testid={`captured-piece-token-${group.color}-${group.type}`}
       title={tooltip}
-      className="relative flex items-center justify-center select-none group cursor-help transition-transform hover:scale-110"
+      className="relative flex items-center justify-center select-none group cursor-help transition-transform hover:scale-110 flex-shrink-0"
       style={{ width: 28, height: 28 }}
     >
       <svg width="28" height="28" viewBox="0 0 32 32" className="overflow-visible drop-shadow-sm">
@@ -169,7 +169,7 @@ export interface CapturedPiecesCompartmentProps {
   advantageValue: number;
   formattedAdvantage?: string | undefined;
   materialTotal?: number | undefined;
-  displayMode: 'captured' | 'eliminated';
+  displayMode?: 'captured' | 'eliminated' | undefined;
   onToggleDisplayMode?: (() => void) | undefined;
   pieceTheme?: PieceTheme | undefined;
   styleMode?: PieceStyleMode | undefined;
@@ -184,8 +184,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
   hasAdvantage,
   advantageValue,
   formattedAdvantage,
-  displayMode,
-  onToggleDisplayMode,
+  displayMode = 'captured',
   pieceTheme,
   styleMode,
   isActiveTurn = false,
@@ -200,19 +199,6 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
   const eloDisplay = player?.elo && player.elo !== '?' ? `(${player.elo})` : undefined;
 
   const totalPiecesCount = pieces.reduce((sum, g) => sum + g.count, 0);
-
-  const modeLabel =
-    displayMode === 'captured'
-      ? language === 'fr'
-        ? 'Prises'
-        : language === 'de'
-        ? 'Geschlagen'
-        : 'Captures'
-      : language === 'fr'
-      ? 'Éliminées'
-      : language === 'de'
-      ? 'Verloren'
-      : 'Losses';
 
   const emptyText =
     displayMode === 'captured'
@@ -239,7 +225,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs select-none transition-colors duration-200 backdrop-blur-sm ${
+      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 backdrop-blur-sm min-h-[44px] ${
         isRed
           ? 'bg-red-50/70 dark:bg-red-950/20 border-red-200/80 dark:border-red-900/40'
           : 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800'
@@ -310,29 +296,12 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             </span>
           )
         )}
-
-        {/* Mode pill toggle (Prises vs Éliminées) */}
-        {onToggleDisplayMode && (
-          <button
-            type="button"
-            data-testid={`captured-mode-toggle-${position}`}
-            onClick={onToggleDisplayMode}
-            title={`Affichage actuel : ${
-              displayMode === 'captured'
-                ? 'Pièces capturées par ce joueur'
-                : 'Pièces éliminées de ce joueur'
-            }. Cliquez pour basculer.`}
-            className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 transition-colors text-slate-600 dark:text-slate-300 flex-shrink-0"
-          >
-            {modeLabel}
-          </button>
-        )}
       </div>
 
-      {/* Middle section: Captured/eliminated pieces token list */}
+      {/* Middle section: Captured pieces token list */}
       <div
         data-testid={`captured-pieces-list-${position}`}
-        className="flex items-center gap-1.5 px-2 overflow-x-auto min-h-[30px]"
+        className="flex items-center gap-1.5 px-2 flex-nowrap"
       >
         {pieces.length > 0 ? (
           pieces.map((group) => (

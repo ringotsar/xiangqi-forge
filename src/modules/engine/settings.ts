@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SAFE_URL_STRING_REGEX } from './safe-url';
 
 /**
  * 4 Modes d'évaluation du moteur Xiangqi Forge :
@@ -37,6 +38,7 @@ export const SafeEndpointUrlSchema = z
   .refine(
     (val) => {
       if (val === '') return true;
+      if (!SAFE_URL_STRING_REGEX.test(val)) return false;
       try {
         const parsed = new URL(val);
         return (
@@ -44,13 +46,15 @@ export const SafeEndpointUrlSchema = z
           parsed.hostname.length > 0 &&
           !parsed.username &&
           !parsed.password &&
-          !val.includes('..')
+          !val.includes('..') &&
+          parsed.hostname !== '169.254.169.254' &&
+          !parsed.hostname.startsWith('169.254.')
         );
       } catch {
         return false;
       }
     },
-    { message: 'URL must be a valid HTTP or HTTPS address without credentials' }
+    { message: 'URL must be a valid HTTP or HTTPS address without credentials or metadata endpoints' }
   );
 
 /**
