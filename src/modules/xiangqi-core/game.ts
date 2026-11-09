@@ -1,4 +1,5 @@
-import { Piece, PieceColor, Position, Move, XiangqiGameState } from './types';
+import type { Piece, PieceColor, Position, Move, XiangqiGameState } from './types';
+import { GameTermination, GameTerminationReason, type GameStatus } from './termination';
 import { INITIAL_XIANGQI_FEN } from './constants';
 import {
   boardToFen,
@@ -56,19 +57,68 @@ export class XiangqiGame {
     return generateLegalMoves(this.board, this.turn);
   }
 
+  /**
+   * Helper evaluating check status, legal moves, and termination conditions in a single pass.
+   */
+  private evaluatePositionStatus(): {
+    isCheck: boolean;
+    legalMoves: { from: Position; to: Position }[];
+    termination: GameTermination | null;
+  } {
+    const isCheck = isKingInCheck(this.board, this.turn);
+    const legalMoves = generateLegalMoves(this.board, this.turn);
+
+    let termination: GameTermination | null = null;
+    if (legalMoves.length === 0) {
+      // In Xiangqi, checkmate and stalemate both end the game, with loss for the side to move
+      termination = isCheck
+        ? GameTermination.checkmate(this.turn)
+        : GameTermination.stalemate(this.turn);
+    } else if (this.halfMoveClock >= 120) {
+      // 60-moves rule (120 half-moves) without capture or pawn move
+      termination = GameTermination.rule60Moves();
+    }
+
+    return { isCheck, legalMoves, termination };
+  }
+
+  /**
+   * Evaluates if the current board position has reached a terminal state.
+   */
+  public getTermination(): GameTermination | null {
+    return this.evaluatePositionStatus().termination;
+  }
+
+  /**
+   * Returns the current lifecycle status of the game (ongoing or terminated).
+   */
+  public getGameStatus(): GameStatus {
+    const { isCheck, termination } = this.evaluatePositionStatus();
+    if (termination) {
+      return { status: 'terminated', termination };
+    }
+    return { status: 'ongoing', isCheck };
+  }
+
+  /**
+   * Checkmate: King is under check and player has no legal moves to escape.
+   */
   public isCheckmate(): boolean {
-    const legalMoves = this.getLegalMoves();
-    return legalMoves.length === 0 && this.isCheck();
+    return this.getTermination()?.reason === GameTerminationReason.CHECKMATE;
   }
 
+  /**
+   * Stalemate (困毙 - kùnbì): King is NOT under check, but player has no legal moves anywhere.
+   */
   public isStalemate(): boolean {
-    const legalMoves = this.getLegalMoves();
-    return legalMoves.length === 0 && !this.isCheck();
+    return this.getTermination()?.reason === GameTerminationReason.STALEMATE;
   }
 
+  /**
+   * Whether the game has concluded (checkmate, stalemate, or 60-moves rule).
+   */
   public isGameOver(): boolean {
-    const legalMoves = this.getLegalMoves();
-    return legalMoves.length === 0;
+    return this.getTermination() !== null;
   }
 
   /**
@@ -104,10 +154,9 @@ export class XiangqiGame {
       this.halfMoveClock++;
     }
 
-    const isCheck = this.isCheck();
-    const legalAfter = this.getLegalMoves();
-    const isCheckmate = legalAfter.length === 0 && isCheck;
-    const isStalemate = legalAfter.length === 0 && !isCheck;
+    const { isCheck, termination } = this.evaluatePositionStatus();
+    const isCheckmate = termination?.reason === GameTerminationReason.CHECKMATE;
+    const isStalemate = termination?.reason === GameTerminationReason.STALEMATE;
     const fenAfter = this.getFen();
 
     const move: Move = {
@@ -212,6 +261,13 @@ export class XiangqiGame {
   }
 
   public getState(): XiangqiGameState {
+    const { isCheck, termination } = this.evaluatePositionStatus();
+    const isCheckmate = termination?.reason === GameTerminationReason.CHECKMATE;
+    const isStalemate = termination?.reason === GameTerminationReason.STALEMATE;
+    const status: GameStatus = termination
+      ? { status: 'terminated', termination }
+      : { status: 'ongoing', isCheck };
+
     return {
       board: cloneBoard(this.board),
       turn: this.turn,
@@ -219,9 +275,11 @@ export class XiangqiGame {
       halfMoveClock: this.halfMoveClock,
       history: [...this.history],
       fen: this.getFen(),
-      isCheck: this.isCheck(),
-      isCheckmate: this.isCheckmate(),
-      isStalemate: this.isStalemate(),
+      isCheck,
+      isCheckmate,
+      isStalemate,
+      status,
+      termination,
     };
   }
 

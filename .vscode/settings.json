@@ -1,7 +1,7 @@
 {
+    "sonarlint.analysisExcludesStandalone": "public/engine/**, dist/**, node_modules/**, playwright-report/**, test-results/**",
     "sonarlint.connectedMode.project": {
         "connectionId": "ringotsar",
         "projectKey": "ringotsar_xiangqi-forge"
-    },
-    "sonarlint.analysisExcludesStandalone": "public/engine/**, dist/**, node_modules/**, playwright-report/**, test-results/**"
+    }
 }

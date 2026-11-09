@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import type { GameStatus, GameTermination } from './termination';
+
+export * from './termination';
 
 export type PieceColor = 'red' | 'black';
 
@@ -40,6 +43,8 @@ export interface XiangqiGameState {
   isCheck: boolean;
   isCheckmate: boolean;
   isStalemate: boolean;
+  status: GameStatus;
+  termination: GameTermination | null;
 }
 
 export const PgnMetadataSchema = z.object({

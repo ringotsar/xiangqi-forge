@@ -51,7 +51,9 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 
   // Initialize engine and subscribe to status, evaluation, and settings
   useEffect(() => {
-    engineService.init();
+    void engineService.init().catch((err: unknown) => {
+      console.error('Failed to initialize Xiangqi engine service:', err);
+    });
 
     const unsubStatus = engineService.onStatusChange((status) => {
       setEngineStatus(status);

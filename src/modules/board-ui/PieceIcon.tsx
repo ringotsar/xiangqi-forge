@@ -565,31 +565,31 @@ export const PieceIcon: React.FC<PieceIconProps> = ({
     case 'h': // Cheval (Horse / Knight Profile)
       return (
         <g>
-          {/* Horse / Knight Bust */}
+          {/* Horse / Knight Bust - Slender arched neck and sculpted profile */}
           <path
-            d="M 7 21 C 7 21 7.5 17.5 8 16 C 6.8 15.5 5 13.8 5 12 C 5 10.5 6 9.5 7.5 9.5 C 8 9.5 8.5 9.8 9 10 L 9.8 6.5 C 10 5.8 10.8 5.5 11.5 5.8 L 12.5 6.5 C 13 5.5 13.8 5 14.5 5 C 15.2 5 15.5 5.5 15.5 6.2 C 16.5 7.5 18.5 10.5 19 14 C 19.5 17.5 18 21 18 21 Z"
+            d="M 6.5 21 C 6.5 18.2 7.5 16 9.2 14.2 C 10 13.5 9.8 12.4 8.5 11.5 C 6.8 10.4 4.8 11.2 3.8 10.5 C 3 9.8 3.2 8.6 4.5 7.8 C 6.2 6.8 8.8 6.5 10.5 6.8 L 11 3.2 C 11.4 2.5 12.4 2.5 13 3.2 L 13.5 4.4 C 14.4 3.5 15.4 3.8 16 4.6 C 16.4 5.2 16.2 6.2 15.6 7 C 17 9.2 17.8 12.2 17.6 15.5 C 17.4 18 17 20 16.8 21 Z"
             fill={color}
           />
           {/* Eye */}
-          <circle cx="8.5" cy="11.5" r="1" fill={highlightColor} />
+          <circle cx="9.8" cy="8.2" r="1" fill={highlightColor} />
+          {/* Muzzle / Bridle curve */}
+          <path
+            d="M 5.2 9.8 C 6.8 10.5 8.5 10.2 9.5 9"
+            stroke={highlightColor}
+            strokeWidth="1"
+            strokeLinecap="round"
+            fill="none"
+          />
           {/* Flowing Mane Highlights */}
           <path
-            d="M 16 8 C 15 9.5 14.5 11 15 12.5"
+            d="M 15 7.8 C 16 10.5 16 13.2 15.4 15.8"
             stroke={highlightColor}
             strokeWidth="1.2"
             strokeLinecap="round"
             fill="none"
           />
           <path
-            d="M 17 12 C 16 13.5 15.5 15 16 16.5"
-            stroke={highlightColor}
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            fill="none"
-          />
-          {/* Muzzle / Bridle Line */}
-          <path
-            d="M 8 14.5 C 9 14.5 10.5 14 11.5 13"
+            d="M 15.8 15.5 C 16.2 17.5 16 19.5 15.5 20.8"
             stroke={highlightColor}
             strokeWidth="1.2"
             strokeLinecap="round"

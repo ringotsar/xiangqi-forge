@@ -95,7 +95,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 ? 'Abandon'
                 : result.reason === 'draw_agreement'
                 ? 'Accord mutuel'
-                : 'Pat'}
+                : result.reason === 'rule_60_moves'
+                ? 'Règle des 60 coups'
+                : result.reason === 'repetition'
+                ? 'Répétition'
+                : result.reason === 'timeout'
+                ? 'Temps écoulé'
+                : 'Pat (blocage)'}
             </span>
           </div>
           <div>

@@ -69,8 +69,8 @@ export function runFallbackSearch(
   const legalMoves = game.getLegalMoves();
 
   if (legalMoves.length === 0) {
-    const isCheck = game.isCheck();
-    const mateScore = isCheck ? (turn === 'red' ? -1 : 1) : 0;
+    // In Xiangqi, both checkmate and stalemate result in an immediate loss for the side to move
+    const mateScore = turn === 'red' ? -1 : 1;
     onInfo(`info depth 1 score mate ${mateScore}`);
     onBestMove('bestmove (none)');
     return;

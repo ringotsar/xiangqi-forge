@@ -1,4 +1,7 @@
-import { EngineModelId } from '../engine/settings';
+import type { EngineModelId } from '../engine/settings';
+import type { GameTerminationReason } from '../xiangqi-core';
+
+export type { GameTerminationReason };
 
 export type AiDifficultyLevel = 'easy' | 'medium' | 'hard' | 'expert' | 'custom';
 
@@ -22,12 +25,6 @@ export interface AiCustomSettings {
   hashSizeMb: number;
   model: EngineModelId;
 }
-
-export type GameTerminationReason =
-  | 'checkmate'
-  | 'stalemate'
-  | 'resignation'
-  | 'draw_agreement';
 
 export interface AiGameResult {
   winner: 'human' | 'ai' | 'draw';

@@ -654,20 +654,20 @@ export class EngineService {
     }, 120);
   }
 
-  private startEvaluation(fen: string, customDepth?: number) {
+  private startEvaluation(fen: string, customDepth?: number): void {
     const targetDepth = customDepth ?? this.settings.depth;
     const timeLimitMs = this.settings.searchTimeSeconds * 1000;
     this.isCalculating = true;
 
     // 1. Mode ChessDB Cloud Public
     if (this.settings.engineMode === 'chessdb') {
-      this.startChessDbEvaluation(fen);
+      void this.startChessDbEvaluation(fen);
       return;
     }
 
     // 2. Mode API Personnalisée (Cloud Privé)
     if (this.settings.engineMode === 'custom-api' || (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')) {
-      this.startRemoteEvaluation(fen, targetDepth, timeLimitMs);
+      void this.startRemoteEvaluation(fen, targetDepth, timeLimitMs);
       return;
     }
 
@@ -698,7 +698,7 @@ export class EngineService {
   /**
    * Évaluation via l'API publique ChessDB (chessdb.cn)
    */
-  private async startChessDbEvaluation(fen: string) {
+  private async startChessDbEvaluation(fen: string): Promise<void> {
     const endpoint = this.settings.chessDbEndpointUrl || 'https://www.chessdb.cn/chessdb.php';
     this.remoteAbortController = new AbortController();
 
@@ -755,7 +755,7 @@ export class EngineService {
   /**
    * Execute evaluation via remote server API, with graceful local fallback if offline
    */
-  private async startRemoteEvaluation(fen: string, depth: number, timeLimitMs: number) {
+  private async startRemoteEvaluation(fen: string, depth: number, timeLimitMs: number): Promise<void> {
     const endpoint = this.settings.remoteEndpointUrl || 'https://api.xiangqi-forge.app/engine/v1';
     this.remoteAbortController = new AbortController();
 

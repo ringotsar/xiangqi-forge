@@ -288,11 +288,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           };
           handleGameOver(gameOverRes);
         } else if (nextGame.isStalemate()) {
+          const resultScore: '1-0' | '0-1' = actualHumanColor === 'red' ? '0-1' : '1-0';
           const gameOverRes: AiGameResult = {
-            winner: 'draw',
+            winner: 'ai',
             reason: 'stalemate',
-            resultScore: '1/2-1/2',
-            details: 'Pat (stalemate)',
+            resultScore,
+            details: 'Pat / Blocage (困毙) infligé par Fairy-Stockfish : défaite du joueur bloqué',
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
           };
@@ -378,7 +379,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       // If human chose Black, Fairy-Stockfish (Red) moves first!
       if (chosenColor === 'black') {
-        triggerAiMove(freshGame, []);
+        void triggerAiMove(freshGame, []);
       }
     },
     [
@@ -506,7 +507,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setCurrentPly(0);
 
     // Start autonomous play from Red AI
-    triggerAiMove(freshGame, []);
+    void triggerAiMove(freshGame, []);
   }, [
     aiDifficulty,
     customAiSettings,
@@ -660,11 +661,20 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         return;
       } else if (nextGame.isStalemate()) {
         if (isLiveGame(gameMode)) {
+          let resultScore: '1-0' | '0-1';
+          let winnerDesc: string;
+          if (gameMode === 'pve') {
+            resultScore = actualHumanColor === 'red' ? '1-0' : '0-1';
+            winnerDesc = 'Pat / Blocage (困毙) infligé par le Joueur Humain';
+          } else {
+            resultScore = currentTurn === 'red' ? '1-0' : '0-1';
+            winnerDesc = `Pat / Blocage (困毙) ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
+          }
           const gameOverRes: AiGameResult = {
-            winner: 'draw',
+            winner: gameMode === 'pve' ? 'human' : 'draw',
             reason: 'stalemate',
-            resultScore: '1/2-1/2',
-            details: 'Pat (stalemate)',
+            resultScore,
+            details: winnerDesc,
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
           };
@@ -675,7 +685,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       // If in Play vs AI mode, trigger the computer's response!
       if (gameMode === 'pve') {
-        triggerAiMove(nextGame, newMainLine);
+        void triggerAiMove(nextGame, newMainLine);
       }
     },
     [
