@@ -25,6 +25,7 @@ import { audioService } from '../audio';
 import { GameTermination } from '../xiangqi-core/termination';
 import { DEFAULT_TIME_CONTROL, TimeControlSchema, toPgnTimeControl, type TimeControl, type ClockSnapshot } from '../time-control/clock';
 import { useGameClock } from '../time-control/useGameClock';
+import { useI18n } from '../i18n';
 
 export interface UseGameModeControllerOptions {
   readonly currentGame: XiangqiGame;
@@ -113,6 +114,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     onResetAuxiliaryState,
     initialGameMode,
   } = options;
+
+  const { formatDecimal } = useI18n();
 
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
   const modeRef = useRef(gameMode);
@@ -1196,13 +1199,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       };
       handleGameOver(res);
     } else {
-      const advantageText = (scoreRed / 100).toFixed(2);
+      const advantageText = formatDecimal(scoreRed / 100, { minDecimals: 2, maxDecimals: 2 });
       setDrawOfferNotification(
         `Fairy-Stockfish refuse la nulle : le moteur estime avoir l'avantage (${advantageText}) et préfère continuer la partie.`
       );
       setTimeout(() => setDrawOfferNotification(null), 4500);
     }
-  }, [gameMode, isAiThinking, currentPly, currentEvaluation, getCurrentEvaluation, handleGameOver, checkClock]);
+  }, [gameMode, isAiThinking, currentPly, currentEvaluation, getCurrentEvaluation, handleGameOver, checkClock, formatDecimal]);
 
   /**
    * Resets mode-specific state when switching to analysis or loading external games.

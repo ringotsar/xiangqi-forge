@@ -10,6 +10,8 @@ import {
   GameReviewData,
   CLASSIFICATION_TO_GLYPH,
 } from './types';
+import type { SupportedLanguage } from '../i18n/types';
+import { formatLocalizedDecimal } from '../i18n/formatters';
 
 /**
  * Detect whether a move constitutes a genuine material sacrifice in Xiangqi.
@@ -207,7 +209,8 @@ export function calculateMoveAccuracy(lossCp: number): number {
 export function generateGameReview(
   mainLine: PgnMoveNode[],
   evalCache: Record<number, EngineEvaluation> = {},
-  initialFen: string = INITIAL_XIANGQI_FEN
+  initialFen: string = INITIAL_XIANGQI_FEN,
+  language: SupportedLanguage = 'fr'
 ): GameReviewData {
   const countsRed: Record<MoveClassification, number> = {
     brilliant: 0,
@@ -309,12 +312,16 @@ export function generateGameReview(
 
     // Generate informative explanation with annotation glyphs
     let explanation: string | undefined = undefined;
+    const lossPawnText = formatLocalizedDecimal(lossCp / 100, language, {
+      minDecimals: 2,
+      maxDecimals: 2,
+    });
     if (classification === 'blunder') {
-      explanation = `Gaffe (??) : perte supérieure à ${(lossCp / 100).toFixed(2)} pions d'avantage (${lossCp} centipions).`;
+      explanation = `Gaffe (??) : perte supérieure à ${lossPawnText} pions d'avantage (${lossCp} centipions).`;
     } else if (classification === 'mistake') {
-      explanation = `Erreur (?) : perte typique de ${(lossCp / 100).toFixed(2)} pions (${lossCp} centipions).`;
+      explanation = `Erreur (?) : perte typique de ${lossPawnText} pions (${lossCp} centipions).`;
     } else if (classification === 'inaccuracy') {
-      explanation = `Imprécision / douteux (?!) : perte d'environ ${(lossCp / 100).toFixed(2)} pions (${lossCp} centipions).`;
+      explanation = `Imprécision / douteux (?!) : perte d'environ ${lossPawnText} pions (${lossCp} centipions).`;
     } else if (classification === 'brilliant') {
       const isSaving = isRed
         ? scoreBeforeCp <= -150 && scoreAfterCp >= -50

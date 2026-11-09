@@ -46,7 +46,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   aiSkillLevel = 10,
   aiMovetimeSeconds = 2,
 }) => {
-  const { t, translations } = useI18n();
+  const { t, translations, formatEvaluationScore } = useI18n();
   const isRedTurn = currentTurn === 'red';
   const modeInfo = settings?.engineMode ? ENGINE_MODES_INFO[settings.engineMode] : null;
   const modelInfo = settings?.model ? ENGINE_MODELS_INFO[settings.model] : null;
@@ -332,7 +332,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  {line.score.formatted}
+                  {formatEvaluationScore(line.score)}
                 </span>
                 <div className="flex items-center gap-1 overflow-x-auto text-slate-700 dark:text-slate-300">
                   {line.pvMoves.slice(0, 5).map((m, idx) => (

@@ -43,10 +43,10 @@ export const fr = {
     flipViewRed: 'Vue Rouge',
     flipViewBlack: 'Vue Noir',
     speedTooltip: 'Vitesse du défilement automatique',
-    speedFast: '0.6s (Rapide)',
-    speedNormal: '1.2s (Normal)',
-    speedSlow: '2.0s (Lent)',
-    speedAnalysis: '3.0s (Analyse)',
+    speedFast: '0,6s (Rapide)',
+    speedNormal: '1,2s (Normal)',
+    speedSlow: '2,0s (Lent)',
+    speedAnalysis: '3,0s (Analyse)',
     changeStyle: 'Changer le style des pièces',
     themeLabel: 'Thème',
     themeTooltip: 'Changer le thème du plateau et des pièces (Chinois, Occidental, Fantaisie, Personnalisé)',
@@ -216,7 +216,7 @@ export const fr = {
         'stockfish-classic-hce': {
           name: 'Stockfish Classic HCE',
           badge: 'Classique',
-          size: '1.6 Mo',
+          size: '1,6 Mo',
           description:
             'Moteur algorithmique traditionnel sans réseau neuronal (Handcrafted Evaluation pure).',
         },
@@ -248,7 +248,7 @@ export const fr = {
         "Fairy-Stockfish est un logiciel libre sous licence GNU General Public License v3.0. Conformément aux termes de la licence, l'intégralité du code source C++, les poids neuronaux Xiangqi NNUE et les scripts de compilation WebAssembly sont librement téléchargeables au format ZIP ci-dessous.",
       downloadButton: 'Télécharger le code source complet (ZIP)',
       zipTooltip: 'Format .zip (Compatible avec tous les systèmes)',
-      sizeLabel: '4.9 Mo',
+      sizeLabel: '4,9 Mo',
     },
   },
   themeModal: {

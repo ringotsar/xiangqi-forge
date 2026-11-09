@@ -11,7 +11,7 @@ export const EvaluationBar: React.FC<EvaluationBarProps> = ({
   evaluation,
   isFlipped = false,
 }) => {
-  const { t } = useI18n();
+  const { t, formatEvaluationScore } = useI18n();
   // Compute percentage from Red's perspective (0% = totally Black advantage, 100% = totally Red advantage)
   let redPercentage = 50;
 
@@ -31,7 +31,7 @@ export const EvaluationBar: React.FC<EvaluationBarProps> = ({
 
   // If board is flipped (Black perspective), invert orientation
   const bottomFillPercentage = isFlipped ? 100 - redPercentage : redPercentage;
-  const scoreText = evaluation?.score?.formatted ?? '0.00';
+  const scoreText = formatEvaluationScore(evaluation?.score);
   const isRedFavored = (evaluation?.score?.scoreRed ?? 0) >= 0;
 
   return (

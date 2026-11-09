@@ -225,10 +225,10 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
 
   const defaultAdvantageText =
     language === 'fr'
-      ? `${formatDiffValue(advantageValue)} pour ${isRed ? 'Rouge' : 'Noir'}`
+      ? `${formatDiffValue(advantageValue, language)} pour ${isRed ? 'Rouge' : 'Noir'}`
       : language === 'de'
-      ? `${formatDiffValue(advantageValue)} für ${isRed ? 'Rot' : 'Schwarz'}`
-      : `${formatDiffValue(advantageValue)} for ${isRed ? 'Red' : 'Black'}`;
+      ? `${formatDiffValue(advantageValue, language)} für ${isRed ? 'Rot' : 'Schwarz'}`
+      : `${formatDiffValue(advantageValue, language)} for ${isRed ? 'Red' : 'Black'}`;
 
   return (
     <div
@@ -368,7 +368,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
                 : 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/25 dark:text-emerald-300 border-emerald-500/30'
             }`}
           >
-            <span>{formatDiffValue(advantageValue)}</span>
+            <span>{formatDiffValue(advantageValue, language)}</span>
           </div>
         ) : totalPiecesCount > 0 ? (
           <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
