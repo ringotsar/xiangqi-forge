@@ -195,6 +195,9 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   const { soundEnabled, toggleSound } = useXiangqiAudio();
   const [localSpeed, setLocalSpeed] = useState<number>(playbackSpeed);
   const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isVsAiMode);
+  const canFlipBoard = gameMode
+    ? gameMode === 'analysis' || gameMode === 'ai_vs_ai'
+    : !isVsAiMode;
 
   useEffect(() => {
     setLocalSpeed(playbackSpeed);
@@ -217,7 +220,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
       ) {
         return;
       }
-      if (e.key === 'f' || e.key === 'F') {
+      if (canFlipBoard && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
         onFlip();
       }
@@ -225,7 +228,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onFlip]);
+  }, [canFlipBoard, onFlip]);
 
   return (
     <div
@@ -249,31 +252,33 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           <option value="3000">{t('gameControls.speedAnalysis', '3.0s (Analyse)')}</option>
         </select>
 
-        {/* Flip Board View */}
-        <button
-          type="button"
-          data-testid="btn-flip-board"
-          data-view={isFlipped ? 'black' : 'red'}
-          data-flipped={isFlipped ? 'true' : 'false'}
-          onClick={onFlip}
-          title={t('gameControls.flipTooltip', 'Inverser le plateau (Raccourci: F)')}
-          className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
-            isFlipped
-              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-600/70 text-amber-800 dark:text-amber-300'
-              : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          <RotateCcw
-            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ${
-              isFlipped ? '-rotate-180' : 'rotate-0'
+        {/* Flip Board View — available only when no human is playing. */}
+        {canFlipBoard && (
+          <button
+            type="button"
+            data-testid="btn-flip-board"
+            data-view={isFlipped ? 'black' : 'red'}
+            data-flipped={isFlipped ? 'true' : 'false'}
+            onClick={onFlip}
+            title={t('gameControls.flipTooltip', 'Inverser le plateau (Raccourci: F)')}
+            className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
+              isFlipped
+                ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-600/70 text-amber-800 dark:text-amber-300'
+                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
-          />
-          <span className="truncate">
-            {isFlipped
-              ? t('gameControls.flipViewBlack', 'Vue Noir')
-              : t('gameControls.flipViewRed', 'Vue Rouge')}
-          </span>
-        </button>
+          >
+            <RotateCcw
+              className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ${
+                isFlipped ? '-rotate-180' : 'rotate-0'
+              }`}
+            />
+            <span className="truncate">
+              {isFlipped
+                ? t('gameControls.flipViewBlack', 'Vue Noir')
+                : t('gameControls.flipViewRed', 'Vue Rouge')}
+            </span>
+          </button>
+        )}
 
         {/* Toggle Board Coordinates */}
         <button
