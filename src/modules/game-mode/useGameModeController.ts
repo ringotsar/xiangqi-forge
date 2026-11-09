@@ -120,7 +120,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     initialGameMode,
   } = options;
 
-  const { formatDecimal, language } = useI18n();
+  const { t, formatDecimal, language } = useI18n();
 
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
   const modeRef = useRef(gameMode);
@@ -374,6 +374,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         const nextGame = gameInstance.clone();
         nextGame.makeMove(moveRes.from, moveRes.to);
         const botPersona = getBotPersona(aiDifficulty, customAiSettings);
+        const botName = t(`playVsAi.bots.${aiDifficulty}.name`, botPersona.name);
         if (nextGame.isCheckmate()) {
           const resultScore: '1-0' | '0-1' = gameInstance.getTurn() === 'red' ? '1-0' : '0-1';
           const gameOverRes: AiGameResult = {
@@ -381,7 +382,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
             reason: 'checkmate',
             resultScore,
             details: modeRef.current === 'pve'
-              ? `Échec et mat infligé par ${botPersona.name}`
+              ? `Échec et mat infligé par ${botName}`
               : 'Échec et mat',
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
@@ -394,7 +395,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
             reason: 'stalemate',
             resultScore,
             details: modeRef.current === 'pve'
-              ? `Pat / Blocage (困毙) infligé par ${botPersona.name} : défaite du joueur bloqué`
+              ? `Pat / Blocage (困毙) infligé par ${botName} : défaite du joueur bloqué`
               : 'Pat / Blocage (困毙) : défaite du joueur bloqué',
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
@@ -1202,7 +1203,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     }
 
     const persona = getBotPersona(aiDifficulty, customAiSettings);
-    const botName = persona.name;
+    const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
     const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
     const evalObj = getCurrentEvaluation ? getCurrentEvaluation() : (currentEvaluation ?? null);
@@ -1243,6 +1244,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     handleGameOver,
     checkClock,
     formatDecimal,
+    t,
     aiDifficulty,
     customAiSettings,
     actualHumanColor,

@@ -350,7 +350,7 @@ export const de = {
     },
     boards: {
       'classic-wood': { name: 'Klassisches Holz' },
-      bamboo: { name: 'Natürlicher Bambus' },
+      'bamboo': { name: 'Natürlicher Bambus' },
       'ink-parchment': { name: 'Pergament & Tusche' },
       'imperial-jade': { name: 'Seladon-Jade' },
       'red-lacquer': { name: 'Kaiserlack & Gold' },
@@ -392,5 +392,32 @@ export const de = {
     offerDraw: 'Remis anbieten',
     restart: 'Neues Spiel',
     customSettingsLink: 'Benutzerdefinierte Einstellungen anpassen',
+    bots: {
+      easy: {
+        name: 'Novize Li',
+        title: 'Anfänger',
+        description: 'Macht gelegentliche Fehler, ideal zum Erlernen von Xiangqi-Fallen.',
+      },
+      medium: {
+        name: 'Meister Zhang',
+        title: 'Vereinsspieler',
+        description: 'Solides Vereinsniveau: keine groben taktischen Fehler, ausgewogenes Positionsspiel.',
+      },
+      hard: {
+        name: 'Kommandant Chen',
+        title: 'Regionalmeister',
+        description: 'Regionalmeister-Niveau: scharfe Taktik und tiefe Vorausberechnung.',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: 'Großmeister NNUE',
+        description: 'Maximale Spielstärke des Fairy-Stockfish NNUE-Neuronalnetzes.',
+      },
+      custom: {
+        name: 'Benutzerdefiniert',
+        title: 'Individuell',
+        description: 'Maßgeschneiderte Bot-Konfiguration.',
+      },
+    },
   },
 } satisfies TranslationDictionary;

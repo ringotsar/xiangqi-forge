@@ -349,7 +349,7 @@ export const zhCN = {
     },
     boards: {
       'classic-wood': { name: '经典实木棋盘' },
-      bamboo: { name: '天然楠竹棋盘' },
+      'bamboo': { name: '天然楠竹棋盘' },
       'ink-parchment': { name: '水墨宣纸棋盘' },
       'imperial-jade': { name: '青瓷玉石棋盘' },
       'red-lacquer': { name: '宫廷朱红金漆棋盘' },
@@ -392,5 +392,32 @@ export const zhCN = {
     offerDraw: '提和',
     restart: '新对局',
     customSettingsLink: '修改自定义设置',
+    bots: {
+      easy: {
+        name: '李新手',
+        title: '初学者',
+        description: '偶尔出现失误，适合初学者熟悉象棋基本战术与陷阱。',
+      },
+      medium: {
+        name: '张大师',
+        title: '俱乐部棋手',
+        description: '扎实的俱乐部水平：极少出现明显漏算，着法沉稳均衡。',
+      },
+      hard: {
+        name: '陈司令',
+        title: '省市大师',
+        description: '省市级大师水平：战术敏锐，具备深度的局势算度。',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: '特级大师 NNUE',
+        description: 'Fairy-Stockfish NNUE 深度神经网络的最高算力水准。',
+      },
+      custom: {
+        name: '自定义',
+        title: '专属定制',
+        description: '自由定制各项引擎参数与算力。',
+      },
+    },
   },
 } satisfies TranslationDictionary;

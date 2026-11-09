@@ -349,7 +349,7 @@ export const ru = {
     },
     boards: {
       'classic-wood': { name: 'Классическое дерево' },
-      bamboo: { name: 'Натуральный бамбук' },
+      'bamboo': { name: 'Натуральный бамбук' },
       'ink-parchment': { name: 'Пергамент и тушь' },
       'imperial-jade': { name: 'Селадоновый нефрит' },
       'red-lacquer': { name: 'Императорский лак и золото' },
@@ -392,5 +392,32 @@ export const ru = {
     offerDraw: 'Предложить ничью',
     restart: 'Новая игра',
     customSettingsLink: 'Изменить пользовательские настройки',
+    bots: {
+      easy: {
+        name: 'Новичок Ли',
+        title: 'Начинающий',
+        description: 'Иногда допускает ошибки, идеально подходит для освоения ловушек сянци.',
+      },
+      medium: {
+        name: 'Мастер Чжан',
+        title: 'Клубный игрок',
+        description: 'Уверенный клубный уровень: без грубых тактических зеков, сбалансированная игра.',
+      },
+      hard: {
+        name: 'Командир Чэнь',
+        title: 'Региональный мастер',
+        description: 'Уровень регионального мастера: острое тактическое зрение и глубокий расчёт.',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: 'Гроссмейстер NNUE',
+        description: 'Максимальная сила нейросети Fairy-Stockfish NNUE.',
+      },
+      custom: {
+        name: 'Пользовательский',
+        title: 'Настраиваемый',
+        description: 'Индивидуальная настройка параметров бота.',
+      },
+    },
   },
 } satisfies TranslationDictionary;

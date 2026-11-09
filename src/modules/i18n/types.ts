@@ -304,5 +304,12 @@ export interface TranslationDictionary {
     offerDraw: string;
     restart: string;
     customSettingsLink: string;
+    bots: {
+      easy: { name: string; title: string; description: string };
+      medium: { name: string; title: string; description: string };
+      hard: { name: string; title: string; description: string };
+      expert: { name: string; title: string; description: string };
+      custom: { name: string; title: string; description: string };
+    };
   };
 }

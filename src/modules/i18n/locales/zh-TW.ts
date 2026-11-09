@@ -349,7 +349,7 @@ export const zhTW = {
     },
     boards: {
       'classic-wood': { name: '經典原木棋盤' },
-      bamboo: { name: '天然楠竹棋盤' },
+      'bamboo': { name: '天然楠竹棋盤' },
       'ink-parchment': { name: '水墨宣紙棋盤' },
       'imperial-jade': { name: '青瓷碧玉棋盤' },
       'red-lacquer': { name: '宮廷硃砂金漆棋盤' },
@@ -392,5 +392,32 @@ export const zhTW = {
     offerDraw: '提和',
     restart: '新對局',
     customSettingsLink: '修改自訂設定',
+    bots: {
+      easy: {
+        name: '李新手',
+        title: '初學者',
+        description: '偶爾出現失誤，適合初學者熟悉象棋基本戰術與陷阱。',
+      },
+      medium: {
+        name: '張大師',
+        title: '俱樂部棋手',
+        description: '紮實的俱樂部水準：極少出現明顯漏算，著法沉穩均衡。',
+      },
+      hard: {
+        name: '陳司令',
+        title: '省市大師',
+        description: '省市級大師水準：戰術敏銳，具備深度的局勢算度。',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: '特級大師 NNUE',
+        description: 'Fairy-Stockfish NNUE 深度神經網路的最高算力水準。',
+      },
+      custom: {
+        name: '自訂',
+        title: '專屬自訂',
+        description: '自由自訂各項引擎參數與算力。',
+      },
+    },
   },
 } satisfies TranslationDictionary;

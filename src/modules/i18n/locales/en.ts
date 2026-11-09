@@ -349,7 +349,7 @@ export const en = {
     },
     boards: {
       'classic-wood': { name: 'Classic Wood' },
-      bamboo: { name: 'Natural Bamboo' },
+      'bamboo': { name: 'Natural Bamboo' },
       'ink-parchment': { name: 'Parchment & Ink' },
       'imperial-jade': { name: 'Celadon Jade' },
       'red-lacquer': { name: 'Imperial Lacquer & Gold' },
@@ -391,5 +391,32 @@ export const en = {
     offerDraw: 'Offer Draw',
     restart: 'New Game',
     customSettingsLink: 'Edit Custom difficulty settings',
+    bots: {
+      easy: {
+        name: 'Novice Li',
+        title: 'Beginner',
+        description: 'Makes occasional mistakes, ideal for learning Xiangqi tactical traps.',
+      },
+      medium: {
+        name: 'Master Zhang',
+        title: 'Club Player',
+        description: 'Solid club strength: no gross tactical blunders, balanced positional play.',
+      },
+      hard: {
+        name: 'Commander Chen',
+        title: 'Regional Master',
+        description: 'Regional master level: sharp tactical calculation and deep search.',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: 'Grandmaster NNUE',
+        description: 'Maximum playing strength of the Fairy-Stockfish NNUE neural network.',
+      },
+      custom: {
+        name: 'Custom',
+        title: 'Customized',
+        description: 'Tailor-made customized bot configuration.',
+      },
+    },
   },
 } satisfies TranslationDictionary;
