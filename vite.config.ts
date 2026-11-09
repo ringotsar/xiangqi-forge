@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   worker: {
@@ -29,11 +29,19 @@ export default defineConfig({
   },
   build: {
     sourcemap: false,
-    minify: 'esbuild',
-  },
-  esbuild: {
-    drop: process.env.NODE_ENV === 'production' ? ['console', 'debugger'] : [],
-    legalComments: 'none',
+    rolldownOptions: {
+      output: {
+        comments: {
+          legal: false,
+        },
+        minify: process.env.NODE_ENV === 'production' ? {
+          compress: {
+            dropConsole: true,
+            dropDebugger: true,
+          },
+        } : false,
+      },
+    },
   },
   test: {
     exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
