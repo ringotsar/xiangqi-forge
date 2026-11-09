@@ -15,21 +15,21 @@
 
 ## 📌 Table of Contents
 
-- [Overview](#-overview)
-- [Key Features](#-key-features)
-- [Architecture & Tech Stack](#-architecture--tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Architecture & Tech Stack](#architecture--tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
   - [Installation](#installation)
   - [Development Server](#development-server)
   - [Production Build](#production-build)
   - [Running Tests](#running-tests)
-- [Xiangqi Rules & Engine Integration](#-xiangqi-rules--engine-integration)
-- [Configuration & Settings](#-configuration--settings)
-- [Historical Games Database](#-historical-games-database)
-- [Internationalization (i18n)](#-internationalization-i18n)
-- [Contributing](#-contributing)
+- [Configuration & Settings](#configuration--settings)
+- [Xiangqi Rules & Piece Guide](#xiangqi-rules--piece-guide)
+- [Historical Games Database](#historical-games-database)
+- [Internationalization (i18n)](#internationalization-i18n)
+- [Contributing](#contributing)
 
 ---
 
@@ -188,7 +188,7 @@ You can use either [Bun](https://bun.sh/) (recommended) or [Node.js](https://nod
 Clone the repository and install the dependencies:
 
 ```bash
-git clone https://github.com/your-username/xiangqi-forge.git
+git clone https://github.com/ringotsar/xiangqi-forge.git
 cd xiangqi-forge
 
 # With Bun (recommended)

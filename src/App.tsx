@@ -242,11 +242,14 @@ const XiangqiForgeAppContent: React.FC = () => {
             <Menu className="w-4 h-4" />
           </button>
           <div className="flex items-center gap-2">
-            <img
-              src="/logo.png"
-              alt="Xiangqi Forge Logo"
-              className="w-7 h-7 rounded-lg object-contain shadow-sm shrink-0"
-            />
+            <picture className="shrink-0 flex items-center justify-center">
+              <source type="image/svg+xml" srcSet="/logo_circle.svg" />
+              <img
+                src="/logo_circle.png"
+                alt="Xiangqi Forge Logo"
+                className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
+              />
+            </picture>
             <div className="flex flex-col">
               <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">Xiangqi Forge</span>
               <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">象棋分析器</span>
