@@ -47,7 +47,6 @@ export const SafeEndpointUrlSchema = z
           !parsed.username &&
           !parsed.password &&
           !val.includes('..') &&
-          parsed.hostname !== '169.254.169.254' &&
           !parsed.hostname.startsWith('169.254.')
         );
       } catch {

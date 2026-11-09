@@ -144,9 +144,9 @@ export function buildSafeRemoteEvaluateUrl(rawEndpoint: string): string | null {
       return null;
     }
 
-    // Disallow link-local and cloud metadata IPs (e.g. AWS/GCP 169.254.169.254) to prevent SSRF
+    // Disallow link-local and cloud metadata IPs (e.g. AWS/GCP 169.254.0.0/16) to prevent SSRF
     const lowerHost = parsed.hostname.toLowerCase();
-    if (lowerHost === '169.254.169.254' || lowerHost.startsWith('169.254.')) {
+    if (lowerHost.startsWith('169.254.')) {
       return null;
     }
 
