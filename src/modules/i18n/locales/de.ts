@@ -43,10 +43,10 @@ export const de = {
     flipViewRed: 'Sicht Rot',
     flipViewBlack: 'Sicht Schwarz',
     speedTooltip: 'Geschwindigkeit der automatischen Wiedergabe',
-    speedFast: '0.6s (Schnell)',
-    speedNormal: '1.2s (Normal)',
-    speedSlow: '2.0s (Langsam)',
-    speedAnalysis: '3.0s (Analyse)',
+    speedFast: '0,6s (Schnell)',
+    speedNormal: '1,2s (Normal)',
+    speedSlow: '2,0s (Langsam)',
+    speedAnalysis: '3,0s (Analyse)',
     changeStyle: 'Figurenstil ändern',
     themeLabel: 'Design',
     themeTooltip:
@@ -217,7 +217,7 @@ export const de = {
         'stockfish-classic-hce': {
           name: 'Stockfish Classic HCE',
           badge: 'Klassisch',
-          size: '1.6 MB',
+          size: '1,6 MB',
           description:
             'Traditionelle algorithmische Engine ohne neuronales Netzwerk (reine handgefertigte Bewertung).',
         },
@@ -249,7 +249,7 @@ export const de = {
         'Fairy-Stockfish ist freie Software unter der GNU General Public License v3.0. Gemäß den Lizenzbedingungen stehen der vollständige C++-Quellcode, die Xiangqi-NNUE-Netzwerkgewichte und die WebAssembly-Build-Skripte unten als ZIP-Archiv zum Download bereit.',
       downloadButton: 'Vollständigen Quellcode herunterladen (ZIP)',
       zipTooltip: '.zip-Format (Kompatibel mit allen Betriebssystemen)',
-      sizeLabel: '4.9 MB',
+      sizeLabel: '4,9 MB',
     },
   },
   themeModal: {

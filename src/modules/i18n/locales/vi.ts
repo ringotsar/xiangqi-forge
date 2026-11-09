@@ -43,10 +43,10 @@ export const vi = {
     flipViewRed: 'Góc nhìn Đỏ',
     flipViewBlack: 'Góc nhìn Đen',
     speedTooltip: 'Tốc độ phát lại tự động',
-    speedFast: '0.6s (Nhanh)',
-    speedNormal: '1.2s (Bình thường)',
-    speedSlow: '2.0s (Chậm)',
-    speedAnalysis: '3.0s (Phân tích)',
+    speedFast: '0,6s (Nhanh)',
+    speedNormal: '1,2s (Bình thường)',
+    speedSlow: '2,0s (Chậm)',
+    speedAnalysis: '3,0s (Phân tích)',
     changeStyle: 'Đổi kiểu quân cờ',
     themeLabel: 'Chủ đề',
     themeTooltip: 'Đổi chủ đề bàn cờ và quân cờ (Truyền thống, Phương Tây, Kỳ ảo, Tùy chỉnh)',
@@ -168,7 +168,7 @@ export const vi = {
       description:
         'Chọn nguồn tính toán: động cơ WASM cục bộ siêu nhanh, mạng nơ-ron đại kiện tướng, kho cờ đám mây ChessDB hoặc máy chủ API từ xa tùy chỉnh.',
       fairyHceTitle: 'Fairy-Stockfish HCE',
-      fairyHceBadge: 'Cục bộ (1.6 MB)',
+      fairyHceBadge: 'Cục bộ (1,6 MB)',
       fairyHceDesc:
         'Thuật toán đánh giá truyền thống tích hợp (Handcrafted Evaluation). Hoàn toàn ngoại tuyến, tức thì và tiết kiệm pin.',
       fairyNnueTitle: 'Fairy-Stockfish NNUE',
@@ -216,7 +216,7 @@ export const vi = {
         'stockfish-classic-hce': {
           name: 'Stockfish Cổ điển HCE',
           badge: 'Cổ điển',
-          size: '1.6 MB',
+          size: '1,6 MB',
           description:
             'Động cơ thuật toán truyền thống không dùng mạng nơ-ron (thuần đánh giá thủ công).',
         },
@@ -248,7 +248,7 @@ export const vi = {
         'Fairy-Stockfish là phần mềm tự do theo giấy phép GNU General Public License v3.0. Tuân theo các điều khoản của GPLv3, toàn bộ mã nguồn C++, trọng số mạng nơ-ron Xiangqi NNUE và tập lệnh biên dịch WebAssembly có thể tải xuống bên dưới ở định dạng ZIP.',
       downloadButton: 'Tải xuống mã nguồn đầy đủ (ZIP)',
       zipTooltip: 'Định dạng .zip (Tương thích với mọi hệ điều hành)',
-      sizeLabel: '4.9 MB',
+      sizeLabel: '4,9 MB',
     },
   },
   themeModal: {

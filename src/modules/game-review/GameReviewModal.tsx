@@ -13,6 +13,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { GameReviewData, MoveClassification } from './types';
+import { useI18n } from '../i18n';
 
 interface GameReviewModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
   onRestart,
   onDownloadPgn,
 }) => {
+  const { formatPercentage } = useI18n();
   if (!isOpen) return null;
 
   const firstBlunderOrMistake = review.criticalMoments.find(
@@ -140,7 +142,7 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
               {redName}
             </span>
             <div className={`text-3xl font-black my-1 font-mono ${getAccuracyColor(review.accuracyRed).split(' ')[0]}`}>
-              {review.accuracyRed}%
+              {formatPercentage(review.accuracyRed)}%
             </div>
             <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
               Précision
@@ -153,7 +155,7 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
               {blackName}
             </span>
             <div className={`text-3xl font-black my-1 font-mono ${getAccuracyColor(review.accuracyBlack).split(' ')[0]}`}>
-              {review.accuracyBlack}%
+              {formatPercentage(review.accuracyBlack)}%
             </div>
             <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
               Précision

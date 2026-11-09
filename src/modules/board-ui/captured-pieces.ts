@@ -1,4 +1,6 @@
 import { Piece, PieceColor, PieceType } from '../xiangqi-core/types';
+import type { SupportedLanguage } from '../i18n';
+import { formatMaterialDiff } from '../i18n/formatters';
 
 export const PIECE_MATERIAL_VALUES: Record<PieceType, number> = {
   k: 0, // Roi / Général (non comptabilisé dans le différentiel numérique)
@@ -55,9 +57,13 @@ export interface MaterialAnalysis {
 }
 
 /**
- * Formats a point differential value (e.g. 3 -> "+3", 4.5 -> "+4.5")
+ * Formats a point differential value (e.g. 3 -> "+3", 4.5 -> "+4.5" in English or "+4,5" in French).
+ * Defaults to 'en' when language is omitted for backwards compatibility.
  */
-export function formatDiffValue(val: number): string {
+export function formatDiffValue(val: number, language?: SupportedLanguage): string {
+  if (language) {
+    return formatMaterialDiff(val, language);
+  }
   const rounded = Math.round(val * 10) / 10;
   if (rounded <= 0) return '0';
   return rounded % 1 === 0 ? `+${rounded.toFixed(0)}` : `+${rounded.toFixed(1)}`;
@@ -66,7 +72,10 @@ export function formatDiffValue(val: number): string {
 /**
  * Computes the full material analysis, eliminated and captured pieces for both camps
  */
-export function computeMaterialAnalysis(board: (Piece | null)[][]): MaterialAnalysis {
+export function computeMaterialAnalysis(
+  board: (Piece | null)[][],
+  language?: SupportedLanguage
+): MaterialAnalysis {
   const redAliveCounts: Record<PieceType, number> = { k: 0, r: 0, c: 0, h: 0, e: 0, a: 0, p: 0 };
   const blackAliveCounts: Record<PieceType, number> = { k: 0, r: 0, c: 0, h: 0, e: 0, a: 0, p: 0 };
 
@@ -142,11 +151,11 @@ export function computeMaterialAnalysis(board: (Piece | null)[][]): MaterialAnal
   if (netDiff > 0) {
     advantageCamp = 'red';
     advantageValue = netDiff;
-    formattedAdvantage = `${formatDiffValue(netDiff)} pour Rouge`;
+    formattedAdvantage = `${formatDiffValue(netDiff, language)} pour Rouge`;
   } else if (netDiff < 0) {
     advantageCamp = 'black';
     advantageValue = Math.abs(netDiff);
-    formattedAdvantage = `${formatDiffValue(Math.abs(netDiff))} pour Noir`;
+    formattedAdvantage = `${formatDiffValue(Math.abs(netDiff), language)} pour Noir`;
   }
 
   return {

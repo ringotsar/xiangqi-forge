@@ -1,6 +1,16 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { SupportedLanguage, SupportedLanguageSchema, LanguageInfo, TranslationDictionary } from './types';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES_INFO } from './translations';
+import {
+  formatLocalizedNumber,
+  formatLocalizedDecimal,
+  formatEvaluationScore,
+  formatLocalizedPercentage,
+  formatMaterialDiff,
+  getDecimalSeparator,
+  type DecimalFormatOptions,
+} from './formatters';
+import type { EngineScore } from '../engine/types';
 
 export const STORAGE_KEY = 'xiangqi-forge_language';
 export const DEFAULT_LANGUAGE: SupportedLanguage = 'fr';
@@ -69,13 +79,19 @@ export function saveStoredLanguage(lang: SupportedLanguage): void {
   }
 }
 
-interface I18nContextValue {
+export interface I18nContextValue {
   language: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
   currentLanguageInfo: LanguageInfo;
   availableLanguages: LanguageInfo[];
   translations: TranslationDictionary;
   t: (path: string, fallback?: string) => string;
+  decimalSeparator: string;
+  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
+  formatDecimal: (value: number, options?: DecimalFormatOptions) => string;
+  formatEvaluationScore: (score: EngineScore | null | undefined) => string;
+  formatPercentage: (value: number, maxDecimals?: number) => string;
+  formatMaterialDiff: (value: number) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -135,6 +151,37 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [translations]
   );
 
+  const decimalSeparator = useMemo(() => getDecimalSeparator(language), [language]);
+
+  const formatNumber = useCallback(
+    (value: number, options?: Intl.NumberFormatOptions): string =>
+      formatLocalizedNumber(value, language, options),
+    [language]
+  );
+
+  const formatDecimal = useCallback(
+    (value: number, options?: DecimalFormatOptions): string =>
+      formatLocalizedDecimal(value, language, options),
+    [language]
+  );
+
+  const formatScore = useCallback(
+    (score: EngineScore | null | undefined): string =>
+      formatEvaluationScore(score, language),
+    [language]
+  );
+
+  const formatPercentage = useCallback(
+    (value: number, maxDecimals: number = 1): string =>
+      formatLocalizedPercentage(value, language, maxDecimals),
+    [language]
+  );
+
+  const formatDiff = useCallback(
+    (val: number): string => formatMaterialDiff(val, language),
+    [language]
+  );
+
   const contextValue = useMemo<I18nContextValue>(
     () => ({
       language,
@@ -143,8 +190,27 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       availableLanguages,
       translations,
       t,
+      decimalSeparator,
+      formatNumber,
+      formatDecimal,
+      formatEvaluationScore: formatScore,
+      formatPercentage,
+      formatMaterialDiff: formatDiff,
     }),
-    [language, setLanguage, currentLanguageInfo, availableLanguages, translations, t]
+    [
+      language,
+      setLanguage,
+      currentLanguageInfo,
+      availableLanguages,
+      translations,
+      t,
+      decimalSeparator,
+      formatNumber,
+      formatDecimal,
+      formatScore,
+      formatPercentage,
+      formatDiff,
+    ]
   );
 
   return <I18nContext.Provider value={contextValue}>{children}</I18nContext.Provider>;
@@ -173,6 +239,17 @@ export const useI18n = (): I18nContextValue => {
         }
         return typeof current === 'string' ? current : (fallback ?? path);
       },
+      decimalSeparator: getDecimalSeparator(DEFAULT_LANGUAGE),
+      formatNumber: (value: number, options?: Intl.NumberFormatOptions): string =>
+        formatLocalizedNumber(value, DEFAULT_LANGUAGE, options),
+      formatDecimal: (value: number, options?: DecimalFormatOptions): string =>
+        formatLocalizedDecimal(value, DEFAULT_LANGUAGE, options),
+      formatEvaluationScore: (score: EngineScore | null | undefined): string =>
+        formatEvaluationScore(score, DEFAULT_LANGUAGE),
+      formatPercentage: (value: number, maxDecimals: number = 1): string =>
+        formatLocalizedPercentage(value, DEFAULT_LANGUAGE, maxDecimals),
+      formatMaterialDiff: (val: number): string =>
+        formatMaterialDiff(val, DEFAULT_LANGUAGE),
     };
   }
   return ctx;

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { GameReviewData, MoveClassification } from './types';
+import { useI18n } from '../i18n';
 
 interface GameReviewBannerProps {
   review: GameReviewData;
@@ -32,6 +33,7 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
   redName = 'Joueur Humain',
   blackName = 'Fairy-Stockfish',
 }) => {
+  const { formatPercentage } = useI18n();
   const currentMove = review.reviewedMoves.find((m) => m.ply === currentPly);
 
   // Find next critical moment (mistake / blunder / inaccuracy) after current ply
@@ -110,11 +112,11 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
           </div>
           <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono">
             <span className="text-red-700 dark:text-red-300 font-bold">
-              {redName} : {review.accuracyRed}%
+              {redName} : {formatPercentage(review.accuracyRed)}%
             </span>
             <span className="text-slate-300 dark:text-slate-700">|</span>
             <span className="text-sky-700 dark:text-sky-300 font-bold">
-              {blackName} : {review.accuracyBlack}%
+              {blackName} : {formatPercentage(review.accuracyBlack)}%
             </span>
           </div>
         </div>
