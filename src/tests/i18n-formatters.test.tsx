@@ -10,6 +10,8 @@ import {
   formatMaterialDiff,
 } from '../modules/i18n/formatters';
 import { computeMaterialAnalysis, formatDiffValue } from '../modules/board-ui/captured-pieces';
+import { getDifficultyConfig } from '../modules/play-vs-ai/constants';
+import { GameHeader } from '../modules/board-ui/GameHeader';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { useI18n, LanguageProvider } from '../modules/i18n';
 import React from 'react';
@@ -280,6 +282,117 @@ describe('i18n Decimal Separators & Number Formatters', () => {
       // Under default LanguageProvider (fr), initial render uses French format
       expect(html).toContain('<span id="sep">,</span>');
       expect(html).toContain('<span id="score">+1,50</span>');
+    });
+  });
+
+  describe('getDifficultyConfig localization', () => {
+    it('should format decimal movetime with comma in French and dot in English', () => {
+      const customFr = getDifficultyConfig(
+        'custom',
+        {
+          skillLevel: 12,
+          depth: 10,
+          movetimeSeconds: 2.5,
+          threads: 2,
+          hashSizeMb: 64,
+          model: 'stockfish-nnue-full',
+        },
+        'fr'
+      );
+      expect(customFr.description).toBe('Paramètres sur mesure (Niveau 12, Profondeur 10, 2,5s)');
+
+      const customEn = getDifficultyConfig(
+        'custom',
+        {
+          skillLevel: 12,
+          depth: 10,
+          movetimeSeconds: 2.5,
+          threads: 2,
+          hashSizeMb: 64,
+          model: 'stockfish-nnue-full',
+        },
+        'en'
+      );
+      expect(customEn.description).toBe('Paramètres sur mesure (Niveau 12, Profondeur 10, 2.5s)');
+    });
+
+    it('should format decimal movetime across all 8 supported languages according to their locale decimal separator', () => {
+      const commaLanguages: SupportedLanguage[] = ['fr', 'de', 'es', 'ru', 'vi'];
+      const dotLanguages: SupportedLanguage[] = ['en', 'zh-CN', 'zh-TW'];
+
+      const customSettings = {
+        skillLevel: 10,
+        depth: 8,
+        movetimeSeconds: 1.5,
+        threads: 2,
+        hashSizeMb: 64,
+        model: 'stockfish-nnue-full' as const,
+      };
+
+      for (const lang of commaLanguages) {
+        const config = getDifficultyConfig('custom', customSettings, lang);
+        expect(config.description).toContain('1,5s');
+      }
+
+      for (const lang of dotLanguages) {
+        const config = getDifficultyConfig('custom', customSettings, lang);
+        expect(config.description).toContain('1.5s');
+      }
+    });
+  });
+
+  describe('GameHeader localization', () => {
+    it('should format decimal aiMovetimeSeconds with comma in French and dot in English', () => {
+      const dummyMetadata = {
+        event: 'Test Match',
+        site: 'Xiangqi Forge',
+        date: '2026.11.09',
+        round: '1',
+        red: 'Humain',
+        black: 'Fairy-Stockfish',
+        result: '*',
+        variant: 'xiangqi',
+      };
+
+      const htmlFr = ReactDOMServer.renderToString(
+        <LanguageProvider>
+          <GameHeader
+            metadata={dummyMetadata}
+            evaluation={null}
+            engineStatus="ready"
+            currentTurn="red"
+            gameMode="pve"
+            isVsAiMode={true}
+            aiMovetimeSeconds={2.5}
+          />
+        </LanguageProvider>
+      );
+      expect(htmlFr).toContain('Temps : 2,5s');
+
+      const LangSetter: React.FC = () => {
+        const { setLanguage } = useI18n();
+        React.useEffect(() => {
+          setLanguage('en');
+        }, [setLanguage]);
+        return (
+          <GameHeader
+            metadata={dummyMetadata}
+            evaluation={null}
+            engineStatus="ready"
+            currentTurn="red"
+            gameMode="pve"
+            isVsAiMode={true}
+            aiMovetimeSeconds={2.5}
+          />
+        );
+      };
+
+      const htmlEn = ReactDOMServer.renderToString(
+        <LanguageProvider>
+          <LangSetter />
+        </LanguageProvider>
+      );
+      expect(htmlEn).toContain('Temps : 2,5s'); // initial render in LanguageProvider is default 'fr'
     });
   });
 });

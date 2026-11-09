@@ -17,7 +17,9 @@ import {
   type PlayerSideChoice,
   type AiCustomSettings,
   DEFAULT_AI_CUSTOM_SETTINGS,
+  DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
+  getBotPersona,
   type AiGameResult,
   GAME_OVER_MODAL_DELAY_MS,
 } from '../play-vs-ai';
@@ -43,6 +45,9 @@ export interface UseGameModeControllerOptions {
   readonly onBoardFlipChange?: ((flipped: boolean) => void) | undefined;
   readonly onResetAuxiliaryState?: (() => void) | undefined;
   readonly initialGameMode?: GameMode | undefined;
+  readonly initialHumanColor?: PieceColor | undefined;
+  readonly initialAiDifficulty?: AiDifficultyLevel | undefined;
+  readonly initialCustomSettings?: AiCustomSettings | undefined;
 }
 
 export interface GameModeController {
@@ -115,7 +120,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     initialGameMode,
   } = options;
 
-  const { formatDecimal } = useI18n();
+  const { formatDecimal, language } = useI18n();
 
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
   const modeRef = useRef(gameMode);
@@ -164,11 +169,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     engineService.cancelAiMove();
   }, []);
 
-  const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>('red');
-  const [actualHumanColor, setActualHumanColor] = useState<PieceColor>('red');
-  const [aiDifficulty, setAiDifficulty] = useState<AiDifficultyLevel>('medium');
+  const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>(
+    options.initialHumanColor === 'black' ? 'black' : 'red'
+  );
+  const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(options.initialHumanColor ?? 'red');
+  const [aiDifficulty, setAiDifficulty] = useState<AiDifficultyLevel>(options.initialAiDifficulty ?? 'medium');
   const [customAiSettings, setCustomAiSettings] = useState<AiCustomSettings>(
-    () => ({ ...DEFAULT_AI_CUSTOM_SETTINGS })
+    () => options.initialCustomSettings ?? { ...DEFAULT_AI_CUSTOM_SETTINGS }
   );
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
@@ -182,7 +189,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, []);
 
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
-  const [drawOfferNotification, setDrawOfferNotification] = useState<string | null>(null);
+  const [drawOfferNotification, setDrawOfferNotificationState] = useState<string | null>(null);
+  const drawOfferNotificationRef = useRef<string | null>(null);
+
+  const setDrawOfferNotification = useCallback((notification: string | null) => {
+    drawOfferNotificationRef.current = notification;
+    setDrawOfferNotificationState(notification);
+  }, []);
   const [pendingModeChange, setPendingModeChangeState] = useState<GameMode | null>(null);
   const pendingModeChangeRef = useRef<GameMode | null>(null);
 
@@ -209,8 +222,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [clearGameOverModalTimer]);
 
   const currentDiffConfig = useMemo(() => {
-    return getDifficultyConfig(aiDifficulty, customAiSettings);
-  }, [aiDifficulty, customAiSettings]);
+    return getDifficultyConfig(aiDifficulty, customAiSettings, language);
+  }, [aiDifficulty, customAiSettings, language]);
 
   /**
    * Finalizes match outcome and schedules Game Over popup after delay.
@@ -360,13 +373,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         // Check for checkmate or stalemate
         const nextGame = gameInstance.clone();
         nextGame.makeMove(moveRes.from, moveRes.to);
+        const botPersona = getBotPersona(aiDifficulty, customAiSettings);
         if (nextGame.isCheckmate()) {
           const resultScore: '1-0' | '0-1' = gameInstance.getTurn() === 'red' ? '1-0' : '0-1';
           const gameOverRes: AiGameResult = {
             winner: modeRef.current === 'pve' ? 'ai' : gameInstance.getTurn(),
             reason: 'checkmate',
             resultScore,
-            details: 'Échec et mat infligé par Fairy-Stockfish',
+            details: modeRef.current === 'pve'
+              ? `Échec et mat infligé par ${botPersona.name}`
+              : 'Échec et mat',
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
           };
@@ -377,7 +393,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
             winner: modeRef.current === 'pve' ? 'ai' : gameInstance.getTurn(),
             reason: 'stalemate',
             resultScore,
-            details: 'Pat / Blocage (困毙) infligé par Fairy-Stockfish : défaite du joueur bloqué',
+            details: modeRef.current === 'pve'
+              ? `Pat / Blocage (困毙) infligé par ${botPersona.name} : défaite du joueur bloqué`
+              : 'Pat / Blocage (困毙) : défaite du joueur bloqué',
             totalPlies: plyAfter,
             date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
           };
@@ -1183,29 +1201,52 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       return;
     }
 
+    const persona = getBotPersona(aiDifficulty, customAiSettings);
+    const botName = persona.name;
+    const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
+
     const evalObj = getCurrentEvaluation ? getCurrentEvaluation() : (currentEvaluation ?? null);
     const scoreRed = evalObj?.score?.scoreRed ?? 0;
-    // If position is balanced within +/- 120 cp, accept draw
-    const isBalanced = Math.abs(scoreRed) <= 120;
 
-    if (isBalanced) {
+    // Determine evaluation from the bot's perspective (scoreRed is expressed in pawns)
+    const aiColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
+    const aiScorePawns = aiColor === 'red' ? scoreRed : -scoreRed;
+    const aiScoreCp = Math.round(aiScorePawns * 100);
+
+    // The bot accepts if it is losing (aiScoreCp <= 0) or if its advantage is below or equal to its threshold.
+    // It only refuses if its advantage strictly exceeds the configured threshold.
+    const botRefuses = aiScoreCp > thresholdCp;
+
+    if (!botRefuses) {
       const res: AiGameResult = {
         winner: 'draw',
         reason: 'draw_agreement',
         resultScore: '1/2-1/2',
-        details: 'Accord mutuel de nulle',
+        details: `Accord mutuel de nulle avec ${botName}`,
         totalPlies: currentPly,
         date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       };
       handleGameOver(res);
     } else {
-      const advantageText = formatDecimal(scoreRed / 100, { minDecimals: 2, maxDecimals: 2 });
+      const advantageText = formatDecimal(aiScorePawns, { minDecimals: 2, maxDecimals: 2 });
       setDrawOfferNotification(
-        `Fairy-Stockfish refuse la nulle : le moteur estime avoir l'avantage (${advantageText}) et préfère continuer la partie.`
+        `${botName} refuse la nulle : le moteur estime avoir l'avantage (+${advantageText}) et préfère continuer la partie.`
       );
       setTimeout(() => setDrawOfferNotification(null), 4500);
     }
-  }, [gameMode, isAiThinking, currentPly, currentEvaluation, getCurrentEvaluation, handleGameOver, checkClock, formatDecimal]);
+  }, [
+    gameMode,
+    isAiThinking,
+    currentPly,
+    currentEvaluation,
+    getCurrentEvaluation,
+    handleGameOver,
+    checkClock,
+    formatDecimal,
+    aiDifficulty,
+    customAiSettings,
+    actualHumanColor,
+  ]);
 
   /**
    * Resets mode-specific state when switching to analysis or loading external games.
@@ -1268,7 +1309,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     setAiGameResult,
     isAiThinking,
-    drawOfferNotification,
+    get drawOfferNotification(): string | null {
+      return drawOfferNotificationRef.current ?? drawOfferNotification;
+    },
     setDrawOfferNotification,
     clearGameOverModalTimer,
     handleGameOver,

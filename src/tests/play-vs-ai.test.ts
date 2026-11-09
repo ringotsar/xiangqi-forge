@@ -4,7 +4,10 @@ import ReactDOMServer from 'react-dom/server';
 import {
   AI_DIFFICULTY_PRESETS,
   DEFAULT_AI_CUSTOM_SETTINGS,
+  DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
+  BOT_PERSONAS,
   getDifficultyConfig,
+  getBotPersona,
   exportXiangqiPgn,
   downloadPgnFile,
   usePgnExport,
@@ -88,6 +91,25 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
         const cfg = getDifficultyConfig(lvl);
         expect(cfg).toEqual(AI_DIFFICULTY_PRESETS[lvl]);
       }
+    });
+
+    it('should have bot personas defined for all difficulty levels with custom draw thresholds', () => {
+      expect(BOT_PERSONAS.easy.name).toBe('Novice Li');
+      expect(BOT_PERSONAS.medium.name).toBe('Maître Zhang');
+      expect(BOT_PERSONAS.hard.name).toBe('Commandant Chen');
+      expect(BOT_PERSONAS.expert.name).toBe('Fairy-Stockfish 14');
+      expect(BOT_PERSONAS.custom.name).toBe('Sur-Mesure');
+
+      expect(DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP).toBe(120);
+
+      const customPersona = getBotPersona('custom', {
+        ...DEFAULT_AI_CUSTOM_SETTINGS,
+        drawAcceptanceThresholdCp: 200,
+      });
+      expect(customPersona.drawAcceptanceThresholdCp).toBe(200);
+
+      const defaultMedium = getBotPersona('medium');
+      expect(defaultMedium.drawAcceptanceThresholdCp).toBe(120);
     });
   });
 

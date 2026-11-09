@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
 import { AiGameResult } from './types';
 import { downloadPgnFile } from './pgn-export';
@@ -22,6 +22,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onAnalyze,
   onStartGameReview,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const isVictory = result.winner === 'human' || result.winner === 'red' || result.winner === 'black';
@@ -34,10 +45,15 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       data-testid="game-over-modal"
       data-winner={result.winner}
       data-reason={result.reason}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative overflow-hidden">
         {/* Close Button */}

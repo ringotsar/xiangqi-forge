@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Sliders, Check, RotateCcw } from 'lucide-react';
 import { AiCustomSettings } from './types';
-import { DEFAULT_AI_CUSTOM_SETTINGS } from './constants';
+import { DEFAULT_AI_CUSTOM_SETTINGS, DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP } from './constants';
 import { ENGINE_MODELS_INFO, EngineModelId } from '../engine/settings';
+import { useI18n } from '../i18n';
 
 interface CustomDifficultyModalProps {
   isOpen: boolean;
@@ -17,7 +18,25 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   currentSettings,
   onSave,
 }) => {
+  const { formatDecimal } = useI18n();
   const [form, setForm] = useState<AiCustomSettings>({ ...currentSettings });
+
+  useEffect(() => {
+    if (isOpen) {
+      setForm({ ...currentSettings });
+    }
+  }, [isOpen, currentSettings]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -31,9 +50,20 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   };
 
   const calculatedElo = Math.min(2800, Math.max(1000, 1000 + form.skillLevel * 70 + form.depth * 25));
+  const drawThresholdCp = form.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
+  const drawThresholdPawns = drawThresholdCp / 100;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="custom-difficulty-title"
+      data-testid="custom-difficulty-modal"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4 text-slate-800 dark:text-slate-100">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
@@ -42,7 +72,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               <Sliders className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 id="custom-difficulty-title" className="text-base font-bold text-slate-900 dark:text-white">
                 Difficulté Personnalisée Fairy-Stockfish
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -131,7 +161,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             <div className="flex items-center justify-between text-xs font-semibold">
               <label htmlFor="movetime">Temps maximum de réflexion par coup</label>
               <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">
-                {form.movetimeSeconds}s
+                {formatDecimal(form.movetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s
               </span>
             </div>
             <input
@@ -145,8 +175,8 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
-              <span>0.5s (Blitz instantané)</span>
-              <span>2.0s (Classique)</span>
+              <span>{formatDecimal(0.5, { minDecimals: 1, maxDecimals: 1 })}s (Blitz instantané)</span>
+              <span>{formatDecimal(2.0, { minDecimals: 1, maxDecimals: 1 })}s (Classique)</span>
               <span>10s (Réflexion posée)</span>
             </div>
           </div>
@@ -183,6 +213,39 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
                 }
               )}
             </div>
+          </div>
+
+          {/* Draw Acceptance Threshold */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <label htmlFor="draw-threshold">Seuil d'acceptation de la nulle</label>
+              <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">
+                {formatDecimal(drawThresholdPawns, { minDecimals: 2, maxDecimals: 2, signDisplay: 'always' })} pions ({drawThresholdCp} cp)
+              </span>
+            </div>
+            <input
+              id="draw-threshold"
+              type="range"
+              min="0"
+              max="300"
+              step="10"
+              value={drawThresholdCp}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  drawAcceptanceThresholdCp: Number.parseInt(e.target.value, 10),
+                })
+              }
+              className="w-full accent-amber-600 cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-slate-400">
+              <span>0 cp (Nulle si mené/égal)</span>
+              <span>120 cp (Défaut)</span>
+              <span>300 cp (Combatif)</span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Le bot accepte la nulle s'il est mené ou si son avantage ne dépasse pas ce seuil.
+            </p>
           </div>
         </div>
 

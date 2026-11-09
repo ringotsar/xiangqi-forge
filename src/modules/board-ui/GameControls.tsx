@@ -246,10 +246,10 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           className="h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 focus:outline-none focus:ring-1 focus:ring-red-500 font-medium shrink-0"
           title={t('gameControls.speedTooltip', 'Vitesse du défilement automatique')}
         >
-          <option value="600">{t('gameControls.speedFast', '0.6s (Rapide)')}</option>
-          <option value="1200">{t('gameControls.speedNormal', '1.2s (Normal)')}</option>
-          <option value="2000">{t('gameControls.speedSlow', '2.0s (Lent)')}</option>
-          <option value="3000">{t('gameControls.speedAnalysis', '3.0s (Analyse)')}</option>
+          <option value="600">{t('gameControls.speedFast', '0,6s (Rapide)')}</option>
+          <option value="1200">{t('gameControls.speedNormal', '1,2s (Normal)')}</option>
+          <option value="2000">{t('gameControls.speedSlow', '2,0s (Lent)')}</option>
+          <option value="3000">{t('gameControls.speedAnalysis', '3,0s (Analyse)')}</option>
         </select>
 
         {/* Flip Board View — available only when no human is playing. */}

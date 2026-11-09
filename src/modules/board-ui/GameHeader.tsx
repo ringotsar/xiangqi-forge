@@ -46,7 +46,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   aiSkillLevel = 10,
   aiMovetimeSeconds = 2,
 }) => {
-  const { t, translations, formatEvaluationScore } = useI18n();
+  const { t, translations, formatEvaluationScore, formatDecimal } = useI18n();
   const isRedTurn = currentTurn === 'red';
   const modeInfo = settings?.engineMode ? ENGINE_MODES_INFO[settings.engineMode] : null;
   const modelInfo = settings?.model ? ENGINE_MODELS_INFO[settings.model] : null;
@@ -259,7 +259,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                 Force : {aiElo} Elo
               </span>
               <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">
-                Temps : {aiMovetimeSeconds}s
+                {`Temps : ${formatDecimal(aiMovetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s`}
               </span>
             </>
           )}
