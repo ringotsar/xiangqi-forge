@@ -38,7 +38,38 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    const handleOutsideInteraction = (event: MouseEvent | PointerEvent) => {
+    // Persistent click capture listener to swallow the subsequent click after pointerdown/mousedown
+    const swallowNextClick = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if ('stopImmediatePropagation' in e) {
+        e.stopImmediatePropagation();
+      }
+      document.removeEventListener('click', swallowNextClick, true);
+    };
+
+    const handleOutsidePointer = (event: PointerEvent | MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        if ('stopImmediatePropagation' in event) {
+          event.stopImmediatePropagation();
+        }
+
+        // Ensure the upcoming click event is unconditionally caught and destroyed in capture phase
+        document.addEventListener('click', swallowNextClick, true);
+        setTimeout(() => {
+          document.removeEventListener('click', swallowNextClick, true);
+        }, 500);
+
+        setIsOpen(false);
+      }
+    };
+
+    const handleOutsideClick = (event: MouseEvent) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
@@ -52,15 +83,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       }
     };
 
-    // Capture phase on pointerdown, mousedown and click ensures outside clicks are swallowed immediately
-    document.addEventListener('pointerdown', handleOutsideInteraction, true);
-    document.addEventListener('mousedown', handleOutsideInteraction, true);
-    document.addEventListener('click', handleOutsideInteraction, true);
+    // Capture phase on pointerdown, mousedown and click ensures outside interactions are swallowed
+    document.addEventListener('pointerdown', handleOutsidePointer, true);
+    document.addEventListener('mousedown', handleOutsidePointer, true);
+    document.addEventListener('click', handleOutsideClick, true);
 
     return () => {
-      document.removeEventListener('pointerdown', handleOutsideInteraction, true);
-      document.removeEventListener('mousedown', handleOutsideInteraction, true);
-      document.removeEventListener('click', handleOutsideInteraction, true);
+      document.removeEventListener('pointerdown', handleOutsidePointer, true);
+      document.removeEventListener('mousedown', handleOutsidePointer, true);
+      document.removeEventListener('click', handleOutsideClick, true);
     };
   }, [isOpen]);
 
@@ -136,7 +167,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         aria-selected={isSelected}
         onClick={() => handleSelectLanguage(lang.code)}
         onMouseEnter={() => setFocusedIndex(flatIdx)}
-        className={`px-2.5 py-1.5 text-xs flex items-center justify-between cursor-pointer transition-colors ${
+        className={`px-2.5 py-2 text-xs flex items-center justify-between cursor-pointer transition-colors ${
           isSelected
             ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200 font-semibold'
             : isFocused
@@ -144,14 +175,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
         }`}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <FlagIcon language={lang.code} className="w-4 h-3 shrink-0" />
-          <div className="flex flex-col min-w-0">
-            <span className="text-xs font-medium leading-tight truncate">{lang.label}</span>
-            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono leading-tight truncate">
-              {lang.englishLabel}
-            </span>
-          </div>
+          <span className="text-xs font-medium leading-tight truncate">{lang.label}</span>
         </div>
 
         {isSelected && (
@@ -162,10 +188,36 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className}`.trim()}
-    >
+    <>
+      {/* Invisible fixed backdrop layer to intercept outside clicks and prevent double actions */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-transparent cursor-default select-none"
+          aria-hidden="true"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsOpen(false);
+          }}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsOpen(false);
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsOpen(false);
+          }}
+        />
+      )}
+
+      <div
+        ref={containerRef}
+        className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className} ${
+          isOpen ? 'z-50' : ''
+        }`.trim()}
+      >
       {/* Trigger Button */}
       <button
         ref={triggerRef}
@@ -202,9 +254,6 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       {/* Dropdown Menu */}
       {isOpen && (
         <div className={`absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}>
-          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 truncate">
-            {t('header.language', 'Langue')}
-          </div>
           <ul
             ref={listboxRef}
             role="listbox"
@@ -218,5 +267,6 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         </div>
       )}
     </div>
-  );
+  </>
+);
 };

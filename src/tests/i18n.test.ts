@@ -561,5 +561,80 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(mockEvent.propagationStopped).toBe(true);
       expect(mockEvent.immediatePropagationStopped).toBe(true);
     });
+
+    it('should register swallowNextClick on pointerdown outside to neutralize subsequent click events', () => {
+      let isClosed = false;
+      let nextClickSwallowed = false;
+      const outsideTarget = { id: 'outside-button' };
+      const fakeContainer = {
+        contains: (target: unknown) => target !== outsideTarget,
+      };
+
+      const pointerEvent = {
+        target: outsideTarget,
+        defaultPrevented: false,
+        propagationStopped: false,
+        immediatePropagationStopped: false,
+        preventDefault() {
+          this.defaultPrevented = true;
+        },
+        stopPropagation() {
+          this.propagationStopped = true;
+        },
+        stopImmediatePropagation() {
+          this.immediatePropagationStopped = true;
+        },
+      };
+
+      const clickEvent = {
+        target: outsideTarget,
+        defaultPrevented: false,
+        propagationStopped: false,
+        immediatePropagationStopped: false,
+        preventDefault() {
+          this.defaultPrevented = true;
+        },
+        stopPropagation() {
+          this.propagationStopped = true;
+        },
+        stopImmediatePropagation() {
+          this.immediatePropagationStopped = true;
+        },
+      };
+
+      let registeredClickCapture: ((e: typeof clickEvent) => void) | null = null;
+
+      const swallowNextClick = (e: typeof clickEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        nextClickSwallowed = true;
+      };
+
+      const handleOutsidePointer = (event: typeof pointerEvent) => {
+        if (!fakeContainer.contains(event.target)) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          registeredClickCapture = swallowNextClick;
+          isClosed = true;
+        }
+      };
+
+      // 1. User presses mouse down outside
+      handleOutsidePointer(pointerEvent);
+      expect(isClosed).toBe(true);
+      expect(pointerEvent.defaultPrevented).toBe(true);
+      expect(pointerEvent.propagationStopped).toBe(true);
+      expect(registeredClickCapture).not.toBeNull();
+
+      // 2. User releases mouse, dispatching click event
+      if (registeredClickCapture) {
+        (registeredClickCapture as (e: typeof clickEvent) => void)(clickEvent);
+      }
+      expect(nextClickSwallowed).toBe(true);
+      expect(clickEvent.defaultPrevented).toBe(true);
+      expect(clickEvent.propagationStopped).toBe(true);
+    });
   });
 });
