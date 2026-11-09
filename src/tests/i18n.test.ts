@@ -280,6 +280,28 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(TRANSLATIONS.en.themeModal.styleFantasy).toBe('Fantasy Style');
     });
 
+    it('should have bot translations with valid names, titles, and descriptions in all 8 languages', () => {
+      const allLangs: SupportedLanguage[] = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
+      const levels: (keyof typeof TRANSLATIONS.fr.playVsAi.bots)[] = ['easy', 'medium', 'hard', 'expert', 'custom'];
+
+      for (const lang of allLangs) {
+        const bots = TRANSLATIONS[lang].playVsAi.bots;
+        expect(bots).toBeDefined();
+        for (const lvl of levels) {
+          expect(bots[lvl].name.trim().length).toBeGreaterThan(0);
+          expect(bots[lvl].title.trim().length).toBeGreaterThan(0);
+          expect(bots[lvl].description.trim().length).toBeGreaterThan(0);
+        }
+      }
+
+      // Check specific linguistic authenticity
+      expect(TRANSLATIONS['zh-CN'].playVsAi.bots.medium.name).toBe('张大师');
+      expect(TRANSLATIONS['zh-TW'].playVsAi.bots.medium.name).toBe('張大師');
+      expect(TRANSLATIONS['vi'].playVsAi.bots.medium.name).toBe('Sư phụ Trương');
+      expect(TRANSLATIONS['en'].playVsAi.bots.medium.name).toBe('Master Zhang');
+      expect(TRANSLATIONS['fr'].playVsAi.bots.medium.name).toBe('Maître Zhang');
+    });
+
     it('should provide full German translations for theme presets, boards and pieces', () => {
       const deTheme = TRANSLATIONS.de.themeModal;
       expect(deTheme.title).toBe('Designs & Erscheinungsbild');

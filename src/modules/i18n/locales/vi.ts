@@ -349,7 +349,7 @@ export const vi = {
     },
     boards: {
       'classic-wood': { name: 'Gỗ cổ điển' },
-      bamboo: { name: 'Tre tự nhiên' },
+      'bamboo': { name: 'Tre tự nhiên' },
       'ink-parchment': { name: 'Giấy cổ & Mực nho' },
       'imperial-jade': { name: 'Ngọc bích Cung đình' },
       'red-lacquer': { name: 'Sơn mài Chu sa & Vàng' },
@@ -392,5 +392,32 @@ export const vi = {
     offerDraw: 'Cầu hòa',
     restart: 'Ván cờ mới',
     customSettingsLink: 'Chỉnh sửa cài đặt tùy chỉnh',
+    bots: {
+      easy: {
+        name: 'Tập sự Lý',
+        title: 'Người mới bắt đầu',
+        description: 'Thỉnh thoảng mắc sai lầm, lý tưởng để học các bẫy khai cuộc cờ tướng.',
+      },
+      medium: {
+        name: 'Sư phụ Trương',
+        title: 'Kỳ thủ Câu lạc bộ',
+        description: 'Trình độ câu lạc bộ vững chắc: không mắc sai lầm chiến thuật thô thiển, lối chơi cân bằng.',
+      },
+      hard: {
+        name: 'Chỉ huy Trần',
+        title: 'Kiện tướng Khu vực',
+        description: 'Đẳng cấp kiện tướng: tầm nhìn chiến thuật sắc bén và tính toán nước đi sâu sắc.',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: 'Đại kiện tướng NNUE',
+        description: 'Sức mạnh tối đa của mạng nơ-ron Fairy-Stockfish NNUE.',
+      },
+      custom: {
+        name: 'Tùy chỉnh',
+        title: 'Tùy chỉnh',
+        description: 'Cấu hình bot tùy chỉnh theo yêu cầu.',
+      },
+    },
   },
 } satisfies TranslationDictionary;

@@ -68,6 +68,13 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   const diffConfig = getDifficultyConfig(difficulty, customSettings, language);
   const persona = BOT_PERSONAS[difficulty];
 
+  const currentBotName = t(`playVsAi.bots.${difficulty}.name`, persona.name);
+  const currentBotTitle = t(`playVsAi.bots.${difficulty}.title`, persona.title);
+  const currentBotDesc = t(
+    `playVsAi.bots.${difficulty}.description`,
+    persona.description ?? diffConfig.description
+  );
+
   // Custom cadence form state
   const [customMinutes, setCustomMinutes] = useState<string>('5');
   const [customSeconds, setCustomSeconds] = useState<string>('0');
@@ -163,6 +170,9 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
             {(['easy', 'medium', 'hard', 'expert', 'custom'] as AiDifficultyLevel[]).map((level) => {
               const isSelected = difficulty === level;
               const p = BOT_PERSONAS[level];
+              const levelName = t(`playVsAi.bots.${level}.name`, p.name);
+              const levelTitle = t(`playVsAi.bots.${level}.title`, p.title);
+              const levelDesc = t(`playVsAi.bots.${level}.description`, p.description ?? '');
               return (
                 <button
                   key={level}
@@ -174,11 +184,11 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
                       ? 'bg-amber-500 text-slate-950 shadow-sm shadow-amber-950/20 font-black'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
                   }`}
-                  title={level === 'custom' ? 'Ajuster les paramètres sur-mesure' : diffConfig.description}
+                  title={level === 'custom' ? levelDesc : `${levelName} (${levelTitle}) - ${levelDesc}`}
                 >
                   <span className="text-base leading-none select-none">{p.avatar}</span>
                   <span className="truncate w-full text-center text-[10px]">
-                    {level === 'custom' ? 'Perso' : p.title}
+                    {levelTitle}
                   </span>
                 </button>
               );
@@ -194,10 +204,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
                 <span className="text-xl select-none">{persona.avatar}</span>
                 <div>
                   <div className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight">
-                    {persona.name}
+                    {currentBotName}
                   </div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {persona.title} · ~{diffConfig.elo} Elo
+                    {currentBotTitle} · ~{diffConfig.elo} Elo
                   </div>
                 </div>
               </div>
@@ -206,7 +216,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed pt-0.5">
-              {diffConfig.description}
+              {currentBotDesc}
             </p>
             {difficulty === 'custom' && (
               <button
@@ -366,7 +376,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         <div className="flex items-center gap-2">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {t('playVsAi.inGameWith', 'Partie en cours vs')} {persona.name}
+            {t('playVsAi.inGameWith', 'Partie en cours vs')} {currentBotName}
           </h2>
         </div>
         <button
@@ -387,10 +397,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           <span className="text-xl select-none">{persona.avatar}</span>
           <div>
             <div className="font-extrabold text-slate-900 dark:text-white leading-tight">
-              {persona.name}
+              {currentBotName}
             </div>
             <div className="text-[10px] text-slate-500 dark:text-slate-400">
-              ~{diffConfig.elo} Elo · Profondeur {diffConfig.depth}
+              {currentBotTitle} · ~{diffConfig.elo} Elo · Profondeur {diffConfig.depth}
             </div>
           </div>
         </div>
@@ -483,7 +493,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
             onClick={onOfferDraw}
             disabled={!gameInProgress || isAiThinking}
             className="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-sky-600 hover:bg-sky-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-sky-950/30 flex items-center justify-center gap-1.5 transition-all"
-            title={`Proposer une partie nulle à ${persona.name}`}
+            title={`Proposer une partie nulle à ${currentBotName}`}
           >
             <Handshake className="w-4 h-4" />
             <span>{t('playVsAi.offerDraw', 'Proposer Nulle')}</span>

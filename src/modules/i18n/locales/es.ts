@@ -349,7 +349,7 @@ export const es = {
     },
     boards: {
       'classic-wood': { name: 'Madera Clásica' },
-      bamboo: { name: 'Bambú Natural' },
+      'bamboo': { name: 'Bambú Natural' },
       'ink-parchment': { name: 'Pergamino y Tinta' },
       'imperial-jade': { name: 'Jade Celadón' },
       'red-lacquer': { name: 'Laca Imperial y Oro' },
@@ -392,5 +392,32 @@ export const es = {
     offerDraw: 'Ofrecer tablas',
     restart: 'Nueva partida',
     customSettingsLink: 'Modificar ajustes personalizados',
+    bots: {
+      easy: {
+        name: 'Novato Li',
+        title: 'Principiante',
+        description: 'Comete errores ocasionales, ideal para aprender las celadas del Xiangqi.',
+      },
+      medium: {
+        name: 'Maestro Zhang',
+        title: 'Jugador de Club',
+        description: 'Sólido nivel de club: sin errores tácticos graves, juego posicional equilibrado.',
+      },
+      hard: {
+        name: 'Comandante Chen',
+        title: 'Maestro Regional',
+        description: 'Nivel de maestro regional: cálculo táctico afilado y búsqueda profunda.',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: 'Gran Maestro NNUE',
+        description: 'Máxima fuerza del modelo neuronal Fairy-Stockfish NNUE.',
+      },
+      custom: {
+        name: 'Personalizado',
+        title: 'A medida',
+        description: 'Configuración personalizada a medida.',
+      },
+    },
   },
 } satisfies TranslationDictionary;

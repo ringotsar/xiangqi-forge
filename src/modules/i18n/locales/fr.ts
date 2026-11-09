@@ -349,7 +349,7 @@ export const fr = {
     },
     boards: {
       'classic-wood': { name: 'Bois Classique' },
-      bamboo: { name: 'Bambou Naturel' },
+      'bamboo': { name: 'Bambou Naturel' },
       'ink-parchment': { name: 'Parchemin & Encre' },
       'imperial-jade': { name: 'Jade Céladon' },
       'red-lacquer': { name: 'Laque Impériale & Or' },
@@ -391,5 +391,32 @@ export const fr = {
     offerDraw: 'Proposer Nulle',
     restart: 'Nouvelle partie',
     customSettingsLink: 'Modifier les réglages du niveau Personnalisé',
+    bots: {
+      easy: {
+        name: 'Novice Li',
+        title: 'Débutant',
+        description: 'Fait des erreurs occasionnelles, idéal pour s’initier aux pièges du Xiangqi.',
+      },
+      medium: {
+        name: 'Maître Zhang',
+        title: 'Joueur de Club',
+        description: 'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
+      },
+      hard: {
+        name: 'Commandant Chen',
+        title: 'Maître Régional',
+        description: 'Niveau maître régional : vision tactique aiguisée et calcul en profondeur.',
+      },
+      expert: {
+        name: 'Fairy-Stockfish 14',
+        title: 'Grand Maître NNUE',
+        description: 'Puissance maximale du réseau neuronal Fairy-Stockfish NNUE.',
+      },
+      custom: {
+        name: 'Sur-Mesure',
+        title: 'Personnalisé',
+        description: 'Configuration sur-mesure personnalisée.',
+      },
+    },
   },
 } satisfies TranslationDictionary;
