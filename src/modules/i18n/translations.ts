@@ -293,6 +293,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
           "Délègue l'analyse lourde aux serveurs cloud multi-cœurs haute fréquence de la plateforme.",
         endpointLabel: 'Point de terminaison API distant (Endpoint) :',
       },
+      gplSource: {
+        title: 'Code source du moteur & Licence',
+        badge: 'GNU GPLv3',
+        description:
+          "Fairy-Stockfish est un logiciel libre sous licence GNU General Public License v3.0. Conformément aux termes de la licence, l'intégralité du code source C++, les poids neuronaux Xiangqi NNUE et les scripts de compilation WebAssembly sont librement téléchargeables au format ZIP ci-dessous.",
+        downloadButton: 'Télécharger le code source complet (ZIP)',
+        zipTooltip: 'Format .zip (Compatible avec tous les systèmes)',
+        sizeLabel: '4.9 Mo',
+      },
     },
     themeModal: {
       title: 'Thèmes & Apparence',
@@ -661,6 +670,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         remoteDesc:
           'Offloads heavy analysis to high-frequency multi-core cloud servers on the platform.',
         endpointLabel: 'Remote API Endpoint URL:',
+      },
+      gplSource: {
+        title: 'Engine Source Code & License',
+        badge: 'GNU GPLv3',
+        description:
+          'Fairy-Stockfish is free software licensed under the GNU General Public License v3.0. In compliance with the GPLv3 license terms, the complete corresponding C++ source code, Xiangqi NNUE neural network weights, and WebAssembly compilation scripts are freely downloadable in ZIP format below.',
+        downloadButton: 'Download Complete Source Code (ZIP)',
+        zipTooltip: '.zip format (Compatible with all systems)',
+        sizeLabel: '4.9 MB',
       },
     },
     themeModal: {
@@ -1032,6 +1050,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
           'Lagert rechenintensive Analysen auf hochfrequente Multi-Core-Cloud-Server der Plattform aus.',
         endpointLabel: 'Remote-API-Endpunkt (URL):',
       },
+      gplSource: {
+        title: 'Engine-Quellcode & Lizenz',
+        badge: 'GNU GPLv3',
+        description:
+          'Fairy-Stockfish ist freie Software unter der GNU General Public License v3.0. Gemäß den Lizenzbedingungen stehen der vollständige C++-Quellcode, die Xiangqi-NNUE-Netzwerkgewichte und die WebAssembly-Build-Skripte unten als ZIP-Archiv zum Download bereit.',
+        downloadButton: 'Vollständigen Quellcode herunterladen (ZIP)',
+        zipTooltip: '.zip-Format (Kompatibel mit allen Betriebssystemen)',
+        sizeLabel: '4.9 MB',
+      },
     },
     themeModal: {
       title: 'Designs & Erscheinungsbild',
@@ -1400,6 +1427,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         remoteDesc:
           '將重度深度運算分載至高效能多核心雲端伺服器。',
         endpointLabel: '遠端 API 端點 URL:',
+      },
+      gplSource: {
+        title: '引擎原始碼與授權條款',
+        badge: 'GNU GPLv3',
+        description:
+          'Fairy-Stockfish 是基於 GNU General Public License v3.0 授權條款發布的自由開源軟體。依據 GPLv3 授權規定，完整的 C++ 原始碼、象棋 NNUE 神經網絡權重檔案以及 WebAssembly 編譯腳本皆可於下方以 ZIP 封裝直接下載。',
+        downloadButton: '下載完整引擎原始碼 (ZIP)',
+        zipTooltip: '.zip 格式（全平台原生相容解壓）',
+        sizeLabel: '4.9 MB',
       },
     },
     themeModal: {
@@ -1771,6 +1807,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
           '将深度重度计算卸载至平台高性能多核服务器。',
         endpointLabel: '远程 API 接口 URL:',
       },
+      gplSource: {
+        title: '引擎源代码与许可证',
+        badge: 'GNU GPLv3',
+        description:
+          'Fairy-Stockfish 是基于 GNU General Public License v3.0 许可证发布的自由开源软件。根据 GPLv3 许可证要求，完整的 C++ 源代码、象棋 NNUE 神经网络权重文件以及 WebAssembly 编译脚本均可在下方以 ZIP 格式直接下载。',
+        downloadButton: '下载完整引擎源代码 (ZIP)',
+        zipTooltip: '.zip 格式（全平台原生直接解压）',
+        sizeLabel: '4.9 MB',
+      },
     },
     themeModal: {
       title: '主题与外观',
@@ -2140,6 +2185,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         remoteDesc:
           'Chuyển các phân tích nặng sang máy chủ đám mây đa nhân tần số cao.',
         endpointLabel: 'URL cổng API từ xa:',
+      },
+      gplSource: {
+        title: 'Mã nguồn động cơ & Giấy phép',
+        badge: 'GNU GPLv3',
+        description:
+          'Fairy-Stockfish là phần mềm tự do theo giấy phép GNU General Public License v3.0. Tuân theo các điều khoản của GPLv3, toàn bộ mã nguồn C++, trọng số mạng nơ-ron Xiangqi NNUE và tập lệnh biên dịch WebAssembly có thể tải xuống bên dưới ở định dạng ZIP.',
+        downloadButton: 'Tải xuống mã nguồn đầy đủ (ZIP)',
+        zipTooltip: 'Định dạng .zip (Tương thích với mọi hệ điều hành)',
+        sizeLabel: '4.9 MB',
       },
     },
     themeModal: {
@@ -2511,6 +2565,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
           'Delega análisis pesados a servidores en la nube multinúcleo de alta frecuencia.',
         endpointLabel: 'URL del endpoint de API remota:',
       },
+      gplSource: {
+        title: 'Código fuente del motor y Licencia',
+        badge: 'GNU GPLv3',
+        description:
+          'Fairy-Stockfish es software libre bajo la GNU General Public License v3.0. De acuerdo con los términos de la licencia, el código fuente C++ completo, los pesos neuronales Xiangqi NNUE y los scripts de compilación WebAssembly están disponibles a continuación en formato ZIP.',
+        downloadButton: 'Descargar código fuente completo (ZIP)',
+        zipTooltip: 'Formato .zip (Compatible con todos los sistemas)',
+        sizeLabel: '4.9 MB',
+      },
     },
     themeModal: {
       title: 'Temas y Apariencia',
@@ -2880,6 +2943,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
         remoteDesc:
           'Перенос тяжелого анализа на высокочастотные многоядерные серверы.',
         endpointLabel: 'URL удаленного API:',
+      },
+      gplSource: {
+        title: 'Исходный код движка и лицензия',
+        badge: 'GNU GPLv3',
+        description:
+          'Fairy-Stockfish — свободное программное обеспечение под лицензией GNU General Public License v3.0. В соответствии с условиями лицензии, полный исходный код C++, веса нейросети Xiangqi NNUE и скрипты сборки WebAssembly доступны для скачивания ниже в формате ZIP.',
+        downloadButton: 'Скачать полный исходный код (ZIP)',
+        zipTooltip: 'Формат .zip (Совместим со всеми системами)',
+        sizeLabel: '4.9 МБ',
       },
     },
     themeModal: {

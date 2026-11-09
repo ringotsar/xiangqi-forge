@@ -241,6 +241,13 @@ describe('Internationalization (i18n) & Language Selection', () => {
         expect(eng.compute.localTitle).toBeTruthy();
         expect(eng.compute.remoteTitle).toBeTruthy();
 
+        expect(eng.gplSource.title).toBeTruthy();
+        expect(eng.gplSource.badge).toBeTruthy();
+        expect(eng.gplSource.description).toBeTruthy();
+        expect(eng.gplSource.downloadButton).toBeTruthy();
+        expect(eng.gplSource.zipTooltip).toBeTruthy();
+        expect(eng.gplSource.sizeLabel).toBeTruthy();
+
         // Theme Modal translations
         const tm = TRANSLATIONS[lang].themeModal;
         expect(tm).toBeDefined();

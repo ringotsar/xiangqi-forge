@@ -238,6 +238,14 @@ export interface TranslationDictionary {
       remoteDesc: string;
       endpointLabel: string;
     };
+    gplSource: {
+      title: string;
+      badge: string;
+      description: string;
+      downloadButton: string;
+      zipTooltip: string;
+      sizeLabel: string;
+    };
   };
   themeModal: {
     title: string;
