@@ -141,9 +141,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="h-16 px-3.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* App Icon */}
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center font-bold text-white shadow-md shadow-red-950/30 shrink-0">
-              <Swords className="w-5 h-5 text-white" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="Xiangqi Forge Logo"
+              className="w-9 h-9 rounded-xl object-contain shadow-md shadow-slate-900/10 dark:shadow-black/40 shrink-0"
+            />
 
             {/* Brand Title (visible only when expanded) */}
             {!isCollapsed && (
@@ -489,17 +491,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <LanguageSelector dropDirection="up" className="w-full" />
-                </div>
-                <DarkModeToggle />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex-1 min-w-0">
+                <LanguageSelector dropDirection="up" className="w-full" />
               </div>
-              <div className="px-1 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                <span>Xiangqi Forge v1.0</span>
-                <span className="font-mono text-[9px] text-slate-500 dark:text-slate-400">WASM NNUE</span>
-              </div>
+              <DarkModeToggle />
             </div>
           )}
         </div>

@@ -1,6 +1,10 @@
 import type { Piece, PieceColor, Position, Move, XiangqiGameState } from './types';
 import { GameTermination, GameTerminationReason, type GameStatus } from './termination';
-import { INITIAL_XIANGQI_FEN } from './constants';
+import {
+  INITIAL_XIANGQI_FEN,
+  RULE_60_MOVES_CLAIMABLE_PLIES,
+  RULE_60_MOVES_MANDATORY_PLIES,
+} from './constants';
 import {
   boardToFen,
   cloneBoard,
@@ -24,6 +28,7 @@ export class XiangqiGame {
   private halfMoveClock: number;
   private fullMoveNumber: number;
   private history: Move[] = [];
+  private claimedTermination: GameTermination | null = null;
 
   constructor(fen: string = INITIAL_XIANGQI_FEN) {
     const parsed = parseFen(fen);
@@ -57,6 +62,28 @@ export class XiangqiGame {
     return generateLegalMoves(this.board, this.turn);
   }
 
+  public getHalfMoveClock(): number {
+    return this.halfMoveClock;
+  }
+
+  /**
+   * Checks whether the 60-moves rule (自然限着 - 120 half-moves without capture) can be claimed as a draw.
+   */
+  public canClaim60MovesDraw(): boolean {
+    return this.halfMoveClock >= RULE_60_MOVES_CLAIMABLE_PLIES && !this.isGameOver();
+  }
+
+  /**
+   * Claims the 60-moves rule draw (自然限着) if the threshold is met.
+   */
+  public claim60MovesDraw(): GameTermination | null {
+    if (!this.canClaim60MovesDraw()) {
+      return null;
+    }
+    this.claimedTermination = GameTermination.rule60Moves();
+    return this.claimedTermination;
+  }
+
   /**
    * Helper evaluating check status, legal moves, and termination conditions in a single pass.
    */
@@ -69,13 +96,15 @@ export class XiangqiGame {
     const legalMoves = generateLegalMoves(this.board, this.turn);
 
     let termination: GameTermination | null = null;
-    if (legalMoves.length === 0) {
+    if (this.claimedTermination) {
+      termination = this.claimedTermination;
+    } else if (legalMoves.length === 0) {
       // In Xiangqi, checkmate and stalemate both end the game, with loss for the side to move
       termination = isCheck
         ? GameTermination.checkmate(this.turn)
         : GameTermination.stalemate(this.turn);
-    } else if (this.halfMoveClock >= 120) {
-      // 60-moves rule (120 half-moves) without capture or pawn move
+    } else if (this.halfMoveClock >= RULE_60_MOVES_MANDATORY_PLIES) {
+      // Mandatory natural move limit at 80 moves (160 half-moves) without capture
       termination = GameTermination.rule60Moves();
     }
 
@@ -148,7 +177,8 @@ export class XiangqiGame {
     if (this.turn === 'red') {
       this.fullMoveNumber++;
     }
-    if (movingPiece.type === 'p' || captured) {
+    // In Xiangqi (WXF/CXA), only captures reset the half-move clock (pawn moves do not reset it!)
+    if (captured) {
       this.halfMoveClock = 0;
     } else {
       this.halfMoveClock++;
@@ -268,7 +298,7 @@ export class XiangqiGame {
       ? { status: 'terminated', termination }
       : { status: 'ongoing', isCheck };
 
-    return {
+    const state: XiangqiGameState = {
       board: cloneBoard(this.board),
       turn: this.turn,
       fullMoveNumber: this.fullMoveNumber,
@@ -281,6 +311,10 @@ export class XiangqiGame {
       status,
       termination,
     };
+    if (this.canClaim60MovesDraw()) {
+      state.canClaim60MovesDraw = true;
+    }
+    return state;
   }
 
   public clone(): XiangqiGame {
@@ -290,6 +324,7 @@ export class XiangqiGame {
     copy.halfMoveClock = this.halfMoveClock;
     copy.fullMoveNumber = this.fullMoveNumber;
     copy.history = [...this.history];
+    copy.claimedTermination = this.claimedTermination;
     return copy;
   }
 }

@@ -10,6 +10,7 @@ import {
   Bot,
   Cpu,
   Clock3,
+  Scale,
 } from 'lucide-react';
 import { AiDifficultyLevel, PlayerSideChoice, AiCustomSettings } from './types';
 import { getDifficultyConfig, BOT_PERSONAS } from './constants';
@@ -20,6 +21,7 @@ import {
   type TimeControl,
 } from '../time-control/clock';
 import { useI18n } from '../i18n';
+import type { MatchStatus } from '../game-mode/types';
 
 export interface PlayVsAiPanelProps {
   playerSide: PlayerSideChoice;
@@ -37,10 +39,13 @@ export interface PlayVsAiPanelProps {
   drawNotification: string | null;
   hasEndedGame?: boolean | undefined;
   onStartGameReview?: (() => void) | undefined;
-  isGameStarted: boolean;
+  isGameStarted?: boolean | undefined;
+  matchStatus?: MatchStatus | undefined;
   timeControl: TimeControl;
   onTimeControlChange: (control: TimeControl) => void;
   onConfigureNewGame: () => void;
+  canClaim60MovesDraw?: boolean | undefined;
+  onClaim60MovesDraw?: (() => void) | undefined;
 }
 
 export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
@@ -59,12 +64,18 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   drawNotification,
   hasEndedGame = false,
   onStartGameReview,
-  isGameStarted,
+  isGameStarted = true,
+  matchStatus,
   timeControl,
   onTimeControlChange,
   onConfigureNewGame,
+  canClaim60MovesDraw = false,
+  onClaim60MovesDraw,
 }) => {
   const { t, language } = useI18n();
+
+  const isSetup = matchStatus ? matchStatus === 'setup' : !isGameStarted;
+  const isEnded = matchStatus ? matchStatus === 'ended' : Boolean(hasEndedGame);
   const diffConfig = getDifficultyConfig(difficulty, customSettings, language);
   const persona = BOT_PERSONAS[difficulty];
 
@@ -124,7 +135,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   // -------------------------------------------------------------
   // LOBBY VIEW (Before game is launched)
   // -------------------------------------------------------------
-  if (!isGameStarted) {
+  if (isSetup) {
     return (
       <div
         data-testid="pve-panel"
@@ -358,6 +369,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         <div className="hidden" aria-hidden="true">
           <button data-testid="pve-resign-btn" type="button" disabled={true} onClick={onResign} />
           <button data-testid="pve-draw-btn" type="button" disabled={true} onClick={onOfferDraw} />
+          <button data-testid="pve-claim-draw-60-btn" type="button" disabled={true} onClick={onClaim60MovesDraw} />
         </div>
       </div>
     );
@@ -382,7 +394,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         <button
           data-testid="pve-download-pgn-btn"
           onClick={onDownloadPgn}
-          disabled={!gameInProgress && !hasEndedGame}
+          disabled={!gameInProgress && !isEnded}
           className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none transition-colors"
           title="Télécharger la partie en PGN"
         >
@@ -425,7 +437,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
       )}
 
       {/* End of game banner with Game Review & PGN actions */}
-      {hasEndedGame && (
+      {isEnded && (
         <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-500/10 via-blue-500/10 to-amber-500/10 border border-blue-300 dark:border-blue-700/80 flex flex-col gap-2.5 animate-in fade-in">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
@@ -470,8 +482,23 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         </div>
       )}
 
-      {/* In-Game Emergency Actions: Abandonner & Proposer Nulle */}
+      {/* In-Game Emergency Actions: Abandonner, Proposer Nulle & Revendiquer la nulle 60 coups */}
       <div className="flex flex-col gap-2 pt-1">
+        {/* Revendiquer la nulle (60 coups sans prise - 自然限着) */}
+        {canClaim60MovesDraw && onClaim60MovesDraw && (
+          <button
+            data-testid="pve-claim-draw-60-btn"
+            type="button"
+            onClick={onClaim60MovesDraw}
+            disabled={!gameInProgress || isAiThinking}
+            className="w-full py-2.5 px-3 rounded-xl font-black text-xs bg-amber-500 hover:bg-amber-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-slate-950 shadow-md shadow-amber-950/30 flex items-center justify-center gap-1.5 transition-all"
+            title={t('playVsAi.claimDrawTooltip', '60 coups complets (120 demi-coups) sans capture (自然限着)')}
+          >
+            <Scale className="w-4 h-4 text-slate-950" />
+            <span>{t('playVsAi.claimDraw60', 'Revendiquer la nulle (60 coups)')}</span>
+          </button>
+        )}
+
         <div className="grid grid-cols-2 gap-2">
           {/* Abandonner (Red) */}
           <button

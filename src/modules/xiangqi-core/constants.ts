@@ -66,3 +66,15 @@ export const PALACE_BOUNDS = {
     rowMax: 9,
   },
 };
+
+/**
+ * Nombre de demi-coups sans capture à partir duquel la nulle peut être officiellement revendiquée (自然限着)
+ * 60 coups complets = 120 demi-coups sans capture.
+ */
+export const RULE_60_MOVES_CLAIMABLE_PLIES = 120;
+
+/**
+ * Nombre de demi-coups sans capture à partir duquel la nulle est automatiquement et obligatoirement prononcée
+ * (Garde-fou anti-blocage / anti-jeu, 80 coups complets = 160 demi-coups sans capture).
+ */
+export const RULE_60_MOVES_MANDATORY_PLIES = 160;

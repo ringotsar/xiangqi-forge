@@ -9,6 +9,22 @@ import { PieceColor } from '../xiangqi-core/types';
  */
 export type GameMode = 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai';
 
+/**
+ * Mutually exclusive match lifecycle states (Finite State Machine):
+ * - 'idle': Analysis mode or no game active
+ * - 'setup': Pre-match configuration lobby (choosing time control, bot, side)
+ * - 'playing': Live match in progress (clocks ticking, interactive turns)
+ * - 'ended': Match concluded (checkmate, stalemate, timeout, resign, draw)
+ */
+export const MatchStatus = {
+  IDLE: 'idle',
+  SETUP: 'setup',
+  PLAYING: 'playing',
+  ENDED: 'ended',
+} as const;
+
+export type MatchStatus = (typeof MatchStatus)[keyof typeof MatchStatus];
+
 export interface GameModeDefinition {
   id: GameMode;
   nameKey: string;
