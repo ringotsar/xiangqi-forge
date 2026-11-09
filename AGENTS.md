@@ -36,3 +36,10 @@
   - Systematically write unit tests for each piece rule, capture mechanic, and Xiangqi-specific edge cases (e.g., flying general rule, elephant blocked by eye, cannon screen mechanics, repetitive check rules).
 * **End-to-End Tests (Playwright)** :
   - Write resilient E2E scenarios for critical user flows (piece selection, drag-and-drop / click-to-move, FEN loading, engine evaluation toggle) using accessibility selectors (`getByRole`, `getByLabel`).
+
+## 5. REGULAR EXPRESSION SECURITY & PERFORMANCE (ReDoS PREVENTION)
+* **Zero Catastrophic Backtracking (SonarQube S5852 / Super-linear ReDoS)** :
+  - Prohibit regular expressions with unbounded nested quantifiers (e.g. `(a+)+`, `(a*)*`, `(.*a.*)*`) or greedy quantifiers anchored to string boundaries (`\/+$`, `\d+$` on unconstrained text) that induce super-linear / polynomial backtracking.
+  - **Prefer Native String Operations** : For string trimming, prefix/suffix matching, and token lookups, systematically use native string methods (`endsWith()`, `startsWith()`, `includes()`, `slice()`, `indexOf()`, `trim()`) instead of regular expressions (e.g., strip trailing slashes via `while (str.endsWith('/')) str = str.slice(0, -1)`).
+  - **Strict Linear Complexity ($O(n)$)** : When regular expressions are strictly necessary (e.g., FEN parsing or protocol verification), construct them with mutually exclusive, non-overlapping character classes anchored by `^` and `$`, avoiding optional overlapping groups.
+  - Rely on specialized platform parsers (e.g. `new URL()`, `URLSearchParams`, Zod) for structural validation rather than complex monolithic regular expressions.

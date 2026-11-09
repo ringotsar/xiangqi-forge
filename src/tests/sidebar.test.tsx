@@ -91,4 +91,21 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('-translate-x-full lg:translate-x-0');
     });
   });
+
+  describe('Desktop Viewport Height & Layout Pinning (prevents height stretching with move table)', () => {
+    it('should constrain sidebar height to viewport with sticky positioning and self-start alignment', () => {
+      const html = renderSidebar({ isCollapsed: false });
+      expect(html).toContain('lg:sticky');
+      expect(html).toContain('lg:top-0');
+      expect(html).toContain('lg:h-screen');
+      expect(html).toContain('lg:max-h-screen');
+      expect(html).toContain('lg:self-start');
+    });
+
+    it('should have min-h-0 on the scrollable navigation container to allow internal scroll without expanding', () => {
+      const html = renderSidebar({ isCollapsed: false });
+      expect(html).toContain('min-h-0');
+      expect(html).toContain('overflow-y-auto');
+    });
+  });
 });

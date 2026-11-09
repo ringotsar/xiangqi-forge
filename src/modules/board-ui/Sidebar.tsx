@@ -129,7 +129,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Main Sidebar Aside Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 lg:static flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 select-none ${
+        className={`fixed top-0 bottom-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen lg:max-h-screen lg:self-start flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 select-none ${
           isCollapsed ? 'w-[68px]' : 'w-64'
         } ${
           mobileOpen
@@ -185,7 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Scrollable Nav Content */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 flex flex-col gap-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2.5 flex flex-col gap-5">
           {/* Section 1: Modes de jeu */}
           <div className="flex flex-col gap-1" ref={popoverRef}>
             {!isCollapsed ? (

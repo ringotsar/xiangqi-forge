@@ -11,12 +11,15 @@ import {
   Undo2,
   RefreshCw,
   Hash,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { PieceStyleMode } from './types';
 import { useBoardPieceTheme } from './board-theme-context';
 import { getPreset } from './themes';
 import { useI18n } from '../i18n';
 import { GameMode } from '../game-mode';
+import { useXiangqiAudio } from '../audio';
 
 // ---------------------------------------------------------------------------
 // 1. PlaybackControls (Navigation Buttons: |<  <  ▶  >  >|)
@@ -189,6 +192,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
 }) => {
   const { t } = useI18n();
   const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
+  const { soundEnabled, toggleSound } = useXiangqiAudio();
   const [localSpeed, setLocalSpeed] = useState<number>(playbackSpeed);
   const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isVsAiMode);
 
@@ -289,6 +293,35 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
         >
           <Hash className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
           <span className="truncate">{t('gameControls.coordinatesLabel', 'Coordonnées')}</span>
+        </button>
+
+        {/* Toggle Sound (Mute / Unmute) */}
+        <button
+          type="button"
+          data-testid="btn-toggle-sound"
+          data-sound-enabled={soundEnabled ? 'true' : 'false'}
+          onClick={toggleSound}
+          title={
+            soundEnabled
+              ? t('gameControls.soundEnabled', 'Sons activés (Cliquer pour couper le son)')
+              : t('gameControls.soundMuted', 'Sons coupés (Cliquer pour activer le son)')
+          }
+          className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
+            soundEnabled
+              ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              : 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700/70 text-amber-800 dark:text-amber-300'
+          }`}
+        >
+          {soundEnabled ? (
+            <Volume2 className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
+          ) : (
+            <VolumeX className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          )}
+          <span className="truncate">
+            {soundEnabled
+              ? t('gameControls.soundOn', 'Son')
+              : t('gameControls.soundOff', 'Muet')}
+          </span>
         </button>
 
         {/* Theme modal trigger */}

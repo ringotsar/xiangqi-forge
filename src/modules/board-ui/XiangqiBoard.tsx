@@ -8,6 +8,7 @@ import { findKing } from '../xiangqi-core/board';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { computeMaterialAnalysis } from './captured-pieces';
 import { CapturedPiecesCompartment, PlayerDetails } from './CapturedPiecesCompartment';
+import { audioService } from '../audio';
 
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
@@ -471,6 +472,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   };
 
   const handleSquareClick = (col: number, row: number) => {
+    audioService.ensureAudioContext();
     if (suppressClickRef.current) return;
     onSquareClick?.({ col, row });
   };
@@ -481,6 +483,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     piece: Piece | null,
     e: React.PointerEvent
   ) => {
+    audioService.ensureAudioContext();
     // Only primary pointer button (left mouse click: 0) or touch/pen
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 

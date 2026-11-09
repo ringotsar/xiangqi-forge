@@ -4,6 +4,7 @@ import { parsePgn } from '../pgn-parser/parser';
 import type { ParsedPgn } from '../pgn-parser/types';
 import type { Position, PieceColor, Piece } from './types';
 import { SAMPLE_GAMES } from '../board-ui/sample-games';
+import { audioService } from '../audio';
 
 export interface UseXiangqiGameSessionOptions {
   readonly initialPgnString?: string | undefined;
@@ -149,13 +150,30 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
       .map((m) => m.to);
   }, [currentGame, selectedSquare]);
 
-  // Track previous ply to distinguish single move steps from multi-ply jumps
+  // Track previous ply to distinguish single move steps from multi-ply jumps and play tactile sound
   const prevPlyRef = useRef<number>(currentPly);
+  const isInitialMountRef = useRef<boolean>(true);
   const isJump = Math.abs(currentPly - prevPlyRef.current) > 1;
 
   useEffect(() => {
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      prevPlyRef.current = currentPly;
+      return;
+    }
+
+    // Play tactile sound feedback only when advancing forward by exactly 1 ply
+    if (currentPly === prevPlyRef.current + 1 && currentPly > 0) {
+      const node = parsedPgn.mainLine[currentPly - 1];
+      if (node) {
+        const isCapture = Boolean(node.move.captured);
+        const isCheck = Boolean(node.move.isCheck);
+        audioService.playMoveOutcome(isCapture, isCheck);
+      }
+    }
+
     prevPlyRef.current = currentPly;
-  }, [currentPly]);
+  }, [currentPly, parsedPgn.mainLine]);
 
   // Last move played
   const lastMove = useMemo<{ from: Position; to: Position; piece: Piece; captured?: Piece | undefined } | null>(() => {

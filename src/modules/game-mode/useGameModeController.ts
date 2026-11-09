@@ -21,6 +21,7 @@ import {
   type AiGameResult,
   GAME_OVER_MODAL_DELAY_MS,
 } from '../play-vs-ai';
+import { audioService } from '../audio';
 
 export interface UseGameModeControllerOptions {
   readonly currentGame: XiangqiGame;
@@ -170,6 +171,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           result: result.resultScore,
         },
       }));
+
+      // Auditory cue for game conclusion (victory / defeat)
+      if (result.winner === 'human') {
+        setTimeout(() => audioService.play('victory'), 250);
+      } else if (result.winner === 'ai') {
+        setTimeout(() => audioService.play('defeat'), 250);
+      } else if (result.reason === 'checkmate') {
+        // PvP match checkmate finish
+        setTimeout(() => audioService.play('victory'), 250);
+      }
 
       if (delayMs <= 0) {
         setIsGameOverModalOpen(true);

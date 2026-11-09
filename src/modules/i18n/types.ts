@@ -79,6 +79,10 @@ export interface TranslationDictionary {
     coordinatesLabel: string;
     showCoordinates: string;
     hideCoordinates: string;
+    soundOn: string;
+    soundOff: string;
+    soundEnabled: string;
+    soundMuted: string;
   };
   moveHistory: {
     title: string;

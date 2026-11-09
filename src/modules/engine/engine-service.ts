@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { EngineEvaluation, EngineOptions, EnginePvInfo, EngineStatus } from './types';
 import { parseBestmoveLine, parseUciInfoLine, parseChessDbResponse } from './parser';
 import { runFallbackSearch } from './fallback-evaluator';
@@ -10,6 +11,16 @@ import {
   resetEngineSettings,
   normalizeEngineSettings,
 } from './settings';
+import {
+  buildSafeChessDbUrl,
+  buildSafeRemoteEvaluateUrl,
+  SAFE_URL_STRING_REGEX,
+} from './safe-url';
+
+const RemoteEvaluationResponseSchema = z.object({
+  infoLines: z.array(z.string()).optional(),
+  bestmove: z.string().optional(),
+});
 
 type EvaluationListener = (evalResult: EngineEvaluation) => void;
 type StatusListener = (status: EngineStatus, error?: string) => void;
@@ -699,12 +710,20 @@ export class EngineService {
    * Évaluation via l'API publique ChessDB (chessdb.cn)
    */
   private async startChessDbEvaluation(fen: string): Promise<void> {
-    const endpoint = this.settings.chessDbEndpointUrl || 'https://www.chessdb.cn/chessdb.php';
+    const rawEndpoint = this.settings.chessDbEndpointUrl || 'https://www.chessdb.cn/chessdb.php';
+    const safeUrl = buildSafeChessDbUrl(rawEndpoint, fen);
+
+    // Validate safe URL against strict allowlist and pattern (prevents Client-Side Request Forgery - SonarQube tssecurity:S8476)
+    if (!safeUrl || !SAFE_URL_STRING_REGEX.test(safeUrl)) {
+      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed ChessDB URL request:', rawEndpoint);
+      this.fallbackToLocalEvaluation(fen, this.settings.depth);
+      return;
+    }
+
     this.remoteAbortController = new AbortController();
 
     try {
-      const url = `${endpoint}?action=queryall&board=${encodeURIComponent(fen)}`;
-      const res = await fetch(url, {
+      const res = await fetch(safeUrl, {
         method: 'GET',
         signal: this.remoteAbortController.signal,
       });
@@ -720,8 +739,10 @@ export class EngineService {
         const maxLines = Math.min(this.settings.multiPv, parsed.moves.length);
         for (let i = 0; i < maxLines; i++) {
           const m = parsed.moves[i];
-          const infoLine = `info depth ${m.depth} multipv ${i + 1} score cp ${m.scoreCp} pv ${m.uci}`;
-          this.handleUciOutput(infoLine);
+          if (m) {
+            const infoLine = `info depth ${m.depth} multipv ${i + 1} score cp ${m.scoreCp} pv ${m.uci}`;
+            this.handleUciOutput(infoLine);
+          }
         }
 
         if (parsed.bestMove) {
@@ -756,11 +777,20 @@ export class EngineService {
    * Execute evaluation via remote server API, with graceful local fallback if offline
    */
   private async startRemoteEvaluation(fen: string, depth: number, timeLimitMs: number): Promise<void> {
-    const endpoint = this.settings.remoteEndpointUrl || 'https://api.xiangqi-forge.app/engine/v1';
+    const rawEndpoint = this.settings.remoteEndpointUrl || 'https://api.xiangqi-forge.app/engine/v1';
+    const safeUrl = buildSafeRemoteEvaluateUrl(rawEndpoint);
+
+    // Validate safe URL against strict allowlist and pattern (prevents Client-Side Request Forgery - SonarQube tssecurity:S8476)
+    if (!safeUrl || !SAFE_URL_STRING_REGEX.test(safeUrl)) {
+      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed remote evaluate URL request:', rawEndpoint);
+      this.fallbackToLocalEvaluation(fen, depth);
+      return;
+    }
+
     this.remoteAbortController = new AbortController();
 
     try {
-      const res = await fetch(`${endpoint}/evaluate`, {
+      const res = await fetch(safeUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -778,18 +808,18 @@ export class EngineService {
         throw new Error(`Remote engine HTTP ${res.status}`);
       }
 
-      const json = await res.json() as {
-        infoLines?: string[];
-        bestmove?: string;
-      };
+      const rawJson: unknown = await res.json();
+      const parsed = RemoteEvaluationResponseSchema.safeParse(rawJson);
 
-      if (json.infoLines) {
-        for (const line of json.infoLines) {
-          this.handleUciOutput(line);
+      if (parsed.success) {
+        if (parsed.data.infoLines) {
+          for (const line of parsed.data.infoLines) {
+            this.handleUciOutput(line);
+          }
         }
-      }
-      if (json.bestmove) {
-        this.handleUciOutput(`bestmove ${json.bestmove}`);
+        if (parsed.data.bestmove) {
+          this.handleUciOutput(`bestmove ${parsed.data.bestmove}`);
+        }
       }
     } catch {
       // Remote server unavailable or aborted: smoothly fallback to local search

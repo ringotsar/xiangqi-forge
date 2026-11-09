@@ -32,6 +32,27 @@ export type EngineModelId = z.infer<typeof EngineModelIdSchema>;
 export const EngineComputeModeSchema = z.enum(['local', 'remote']);
 export type EngineComputeMode = z.infer<typeof EngineComputeModeSchema>;
 
+export const SafeEndpointUrlSchema = z
+  .string()
+  .refine(
+    (val) => {
+      if (val === '') return true;
+      try {
+        const parsed = new URL(val);
+        return (
+          (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+          parsed.hostname.length > 0 &&
+          !parsed.username &&
+          !parsed.password &&
+          !val.includes('..')
+        );
+      } catch {
+        return false;
+      }
+    },
+    { message: 'URL must be a valid HTTP or HTTPS address without credentials' }
+  );
+
 /**
  * Schéma Zod complet de validation des paramètres du moteur
  */
@@ -60,11 +81,11 @@ export const EngineSettingsSchema = z.object({
   // 7. Calcul local vs distant (rétrocompatibilité)
   computeMode: EngineComputeModeSchema.optional(),
 
-  // URL du serveur distant pour le mode 'custom-api'
-  remoteEndpointUrl: z.string().url().or(z.literal('')).optional(),
+  // URL du serveur distant pour le mode 'custom-api' (validation protocole sécurisé HTTP/HTTPS)
+  remoteEndpointUrl: SafeEndpointUrlSchema.optional(),
 
-  // URL de l'API ChessDB pour le mode 'chessdb'
-  chessDbEndpointUrl: z.string().url().or(z.literal('')).optional(),
+  // URL de l'API ChessDB pour le mode 'chessdb' (validation protocole sécurisé HTTP/HTTPS)
+  chessDbEndpointUrl: SafeEndpointUrlSchema.optional(),
 });
 
 export type EngineSettings = z.infer<typeof EngineSettingsSchema>;
