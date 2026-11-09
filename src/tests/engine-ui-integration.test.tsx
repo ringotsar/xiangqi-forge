@@ -50,9 +50,57 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
     expect(html).toContain('data-testid="engine-settings-reset"');
     expect(html).toContain('data-testid="engine-gpl-source-section"');
     expect(html).toContain('data-testid="download-gpl-zip"');
+    expect(html).toContain('data-testid="engine-elo-estimation"');
+    expect(html).toContain('data-testid="engine-elo-value"');
+    expect(html).toContain('data-testid="engine-elo-category"');
     expect(html).toContain('href="/engine/fairy-stockfish-nnue-src.zip"');
     expect(html).not.toContain('fairy-stockfish-nnue-src.tar.xz');
     expect(html).not.toContain('fairy-stockfish-nnue-src.7z');
+  });
+
+  it('should render and dynamically update Elo estimation across different engine modes', () => {
+    // 1. HCE default
+    const htmlHce = ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <EngineSettingsModal
+          isOpen={true}
+          onClose={vi.fn()}
+          currentSettings={{ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-hce' }}
+          onSave={vi.fn()}
+          onReset={vi.fn()}
+        />
+      </LanguageProvider>
+    );
+    expect(htmlHce).toContain('data-testid="engine-elo-estimation"');
+    expect(htmlHce).toContain('~1900');
+
+    // 2. NNUE default
+    const htmlNnue = ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <EngineSettingsModal
+          isOpen={true}
+          onClose={vi.fn()}
+          currentSettings={{ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-nnue' }}
+          onSave={vi.fn()}
+          onReset={vi.fn()}
+        />
+      </LanguageProvider>
+    );
+    expect(htmlNnue).toContain('~2450');
+
+    // 3. ChessDB Cloud
+    const htmlChessDb = ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <EngineSettingsModal
+          isOpen={true}
+          onClose={vi.fn()}
+          currentSettings={{ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'chessdb' }}
+          onSave={vi.fn()}
+          onReset={vi.fn()}
+        />
+      </LanguageProvider>
+    );
+    expect(htmlChessDb).toContain('3150+');
   });
 
   it('should switch background engine from HCE to NNUE when changed in UI and apply Use NNUE true', () => {

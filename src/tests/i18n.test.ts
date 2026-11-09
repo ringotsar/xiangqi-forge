@@ -206,6 +206,20 @@ describe('Internationalization (i18n) & Language Selection', () => {
         expect(eng.cancelButton).toBeTruthy();
         expect(eng.applyButton).toBeTruthy();
 
+        // Dynamic ELO estimation section
+        expect(eng.eloEstimation.title).toBeTruthy();
+        expect(eng.eloEstimation.badge).toBeTruthy();
+        expect(eng.eloEstimation.hint).toBeTruthy();
+        expect(eng.eloEstimation.cloudEstimate).toBeTruthy();
+        expect(eng.eloEstimation.categories.beginner).toBeTruthy();
+        expect(eng.eloEstimation.categories.amateur).toBeTruthy();
+        expect(eng.eloEstimation.categories.club).toBeTruthy();
+        expect(eng.eloEstimation.categories.regionalMaster).toBeTruthy();
+        expect(eng.eloEstimation.categories.nationalMaster).toBeTruthy();
+        expect(eng.eloEstimation.categories.grandmaster).toBeTruthy();
+        expect(eng.eloEstimation.categories.superGrandmaster).toBeTruthy();
+        expect(eng.eloEstimation.categories.supercomputer).toBeTruthy();
+
         // 7 Engine parameter sections
         expect(eng.multiPv.title).toBeTruthy();
         expect(eng.multiPv.description).toBeTruthy();

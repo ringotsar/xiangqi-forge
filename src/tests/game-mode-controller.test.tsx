@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
+import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { useXiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
 import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
 import type { GameMode } from '../modules/game-mode/types';
@@ -25,6 +26,7 @@ describe('useGameModeController Hook', () => {
     initialHumanColor?: PieceColor;
     initialAiDifficulty?: AiDifficultyLevel;
     initialCustomSettings?: AiCustomSettings;
+    customGame?: XiangqiGame;
   }): HarnessResult => {
     let capturedController: GameModeController | null = null;
     const flippedStates: boolean[] = [];
@@ -34,8 +36,9 @@ describe('useGameModeController Hook', () => {
 
     const TestHarness: React.FC = () => {
       const session = useXiangqiGameSession();
+      const currentGame = options?.customGame ?? session.currentGame;
       const controller = useGameModeController({
-        currentGame: session.currentGame,
+        currentGame,
         currentPly: options?.currentPly ?? session.currentPly,
         totalPlies: session.totalPlies,
         currentTurn: session.currentTurn,
@@ -435,6 +438,59 @@ describe('useGameModeController Hook', () => {
       // User attempts to switch mode while game is running
       controller.selectMode('pvp');
       expect(controller.pendingModeChange).toBe('pvp');
+    });
+
+    it('should allow player to claim 60-moves draw when 120 half-moves are reached without capture', () => {
+      const fen120 = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 120 61';
+      const game120 = new XiangqiGame(fen120);
+
+      const { controller } = renderGameModeControllerHarness({
+        initialGameMode: 'pve',
+        customGame: game120,
+        currentPly: 120,
+      });
+
+      expect(controller.canClaim60MovesDraw).toBe(true);
+      controller.handleClaim60MovesDraw();
+
+      expect(controller.aiGameResult).not.toBeNull();
+      expect(controller.aiGameResult?.reason).toBe('rule_60_moves');
+      expect(controller.aiGameResult?.winner).toBe('draw');
+      expect(controller.aiGameResult?.resultScore).toBe('1/2-1/2');
+    });
+
+    it('should have the bot auto-claim 60-moves draw when 120 half-moves are reached and bot is losing or equal', async () => {
+      const fen120 = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 120 61';
+      const game120 = new XiangqiGame(fen120);
+
+      const mockEval: EngineEvaluation = {
+        fen: fen120,
+        depth: 10,
+        seldepth: 12,
+        nps: 100000,
+        nodes: 1000,
+        timeMs: 200,
+        isSearching: false,
+        score: { type: 'cp', value: 50, scoreRed: 0.5, formatted: '+0.50' }, // Bot is Black, so bot is losing by -0.5 pawns (-50 cp <= 120 threshold)
+        pvUci: [],
+        pvMoves: [],
+      };
+
+      const { controller } = renderGameModeControllerHarness({
+        initialGameMode: 'pve',
+        initialHumanColor: 'red',
+        customGame: game120,
+        currentPly: 120,
+        currentEvaluation: mockEval,
+      });
+
+      // Trigger AI move with game at 120 half-moves
+      await controller.triggerAiMove(game120, []);
+
+      expect(controller.aiGameResult).not.toBeNull();
+      expect(controller.aiGameResult?.reason).toBe('rule_60_moves');
+      expect(controller.aiGameResult?.winner).toBe('draw');
+      expect(controller.aiGameResult?.details).toContain('règle des 60 coups');
     });
   });
 });

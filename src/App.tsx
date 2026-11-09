@@ -28,10 +28,13 @@ import {
   CustomDifficultyModal,
   usePgnExport,
 } from './modules/play-vs-ai';
-import { GAME_MODES, InterruptGameModal } from './modules/game-mode';
+import {
+  GAME_MODES,
+  InterruptGameModal,
+  PlayVsPlayerPanel,
+} from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
-import { TimeControlPanel } from './modules/time-control/TimeControlPanel';
-import { Swords, Sparkles, Menu } from 'lucide-react';
+import { Sparkles, Menu } from 'lucide-react';
 
 const XiangqiForgeAppContent: React.FC = () => {
   const { t } = useI18n();
@@ -204,9 +207,8 @@ const XiangqiForgeAppContent: React.FC = () => {
   );
 
   const showBoardClocks =
-    gameModeController.gameMode === 'pvp' ||
-    gameModeController.gameMode === 'ai_vs_ai' ||
-    (gameModeController.gameMode === 'pve' && gameModeController.isAiGameStarted);
+    gameModeController.matchStatus === 'playing' ||
+    gameModeController.matchStatus === 'ended';
 
   const redClock = showBoardClocks
     ? {
@@ -240,9 +242,11 @@ const XiangqiForgeAppContent: React.FC = () => {
             <Menu className="w-4 h-4" />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-red-600 flex items-center justify-center font-bold text-white shadow-sm">
-              <Swords className="w-4 h-4" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="Xiangqi Forge Logo"
+              className="w-7 h-7 rounded-lg object-contain shadow-sm shrink-0"
+            />
             <div className="flex flex-col">
               <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">Xiangqi Forge</span>
               <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">象棋分析器</span>
@@ -354,18 +358,6 @@ const XiangqiForgeAppContent: React.FC = () => {
               isVsAiMode={gameModeController.isPlayVsAiMode}
             />
 
-            {/* TimeControlPanel: only shown when not in PvE mode (where cadence is configured in bot lobby) */}
-            {gameModeController.gameMode !== 'pve' && (
-              <TimeControlPanel
-                value={gameModeController.timeControl}
-                onChange={gameModeController.setTimeControl}
-                clock={gameModeController.clock}
-                showClocks={false}
-                isFinished={gameModeController.aiGameResult !== null}
-                onStart={gameModeController.handleRestart}
-              />
-            )}
-
             {/* Game Metadata & Live Engine Indicator Header */}
             <GameHeader
               metadata={gameSession.parsedPgn.metadata}
@@ -424,9 +416,30 @@ const XiangqiForgeAppContent: React.FC = () => {
                 drawNotification={gameModeController.drawOfferNotification}
                 hasEndedGame={gameModeController.aiGameResult !== null}
                 onStartGameReview={gameReviewSession.startGameReview}
-                isGameStarted={gameModeController.isAiGameStarted}
+                matchStatus={gameModeController.matchStatus}
                 timeControl={gameModeController.timeControl}
                 onTimeControlChange={gameModeController.setTimeControl}
+                canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
+                onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
+              />
+            )}
+
+            {/* Dedicated Play vs Player (PvP) Configuration & Game Controls Panel */}
+            {gameModeController.gameMode === 'pvp' && (
+              <PlayVsPlayerPanel
+                matchStatus={gameModeController.matchStatus}
+                timeControl={gameModeController.timeControl}
+                onTimeControlChange={gameModeController.setTimeControl}
+                onStartGame={gameModeController.startPvpGame}
+                onResign={gameModeController.handleResign}
+                onOfferDraw={gameModeController.handleOfferDraw}
+                onDownloadPgn={handleDownloadPgn}
+                currentTurn={gameSession.currentTurn}
+                currentPly={gameSession.currentPly}
+                drawNotification={gameModeController.drawOfferNotification}
+                onConfigureNewGame={gameModeController.setupPvpLobby}
+                canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
+                onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
               />
             )}
 

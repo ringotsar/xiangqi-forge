@@ -134,17 +134,54 @@ describe('Xiangqi Game Termination & Stalemate vs Checkmate Abstraction', () => 
       expect(staleTerm?.isCheck).toBe(false);
     });
 
-    it('should terminate the game when 60-moves rule (120 half-moves) is reached', () => {
-      // FEN with halfMoveClock at 120
-      const fen60 = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 120 61';
-      const game60 = new XiangqiGame(fen60);
+    it('should handle 60-moves rule (自然限着): claimable at 120 half-moves, mandatory at 160 half-moves', () => {
+      // FEN with halfMoveClock at 120 (60 full moves without capture)
+      const fen120 = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 120 61';
+      const game120 = new XiangqiGame(fen120);
 
-      expect(game60.isGameOver()).toBe(true);
-      const term = game60.getTermination();
+      // At 120 half-moves, game is NOT automatically over; it is claimable
+      expect(game120.canClaim60MovesDraw()).toBe(true);
+      expect(game120.isGameOver()).toBe(false);
+      expect(game120.getState().canClaim60MovesDraw).toBe(true);
+
+      // Claiming the draw ends the game
+      const term = game120.claim60MovesDraw();
       expect(term).not.toBeNull();
       expect(term?.reason).toBe(GameTerminationReason.RULE_60_MOVES);
       expect(term?.isDraw()).toBe(true);
       expect(term?.score).toBe('1/2-1/2');
+      expect(game120.isGameOver()).toBe(true);
+      expect(game120.getTermination()?.reason).toBe(GameTerminationReason.RULE_60_MOVES);
+
+      // FEN with halfMoveClock at 160 (80 full moves without capture: mandatory safeguard)
+      const fen160 = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 160 81';
+      const game160 = new XiangqiGame(fen160);
+      expect(game160.isGameOver()).toBe(true);
+      expect(game160.getTermination()?.reason).toBe(GameTerminationReason.RULE_60_MOVES);
+      expect(game160.getTermination()?.score).toBe('1/2-1/2');
+    });
+
+    it('should correctly update halfMoveClock: pawn moves do NOT reset it, captures DO reset it', () => {
+      const initialGame = new XiangqiGame();
+      expect(initialGame.getHalfMoveClock()).toBe(0);
+
+      // Red moves central pawn forward: (4, 3) -> (4, 4)
+      const pawnMove = initialGame.makeMove({ col: 4, row: 3 }, { col: 4, row: 4 });
+      expect(pawnMove).not.toBeNull();
+      // Crucial Xiangqi rule: pawn moves do NOT reset halfMoveClock!
+      expect(initialGame.getHalfMoveClock()).toBe(1);
+
+      // Position with an immediate capture available
+      const captureFen = '3k5/9/9/9/9/9/9/9/4r4/4R1K2 w - - 45 23';
+      const captureGame = new XiangqiGame(captureFen);
+      expect(captureGame.getHalfMoveClock()).toBe(45);
+
+      // Red Rook at (4, 0) captures Black Rook at (4, 1)
+      const captureMove = captureGame.makeMove({ col: 4, row: 0 }, { col: 4, row: 1 });
+      expect(captureMove).not.toBeNull();
+      expect(captureMove?.captured).toBeDefined();
+      // Capture DOES reset halfMoveClock to 0
+      expect(captureGame.getHalfMoveClock()).toBe(0);
     });
 
     it('should maintain comprehensive state in getState() including status and termination', () => {

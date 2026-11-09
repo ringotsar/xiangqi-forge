@@ -43,6 +43,7 @@ export interface XiangqiGameState {
   isCheck: boolean;
   isCheckmate: boolean;
   isStalemate: boolean;
+  canClaim60MovesDraw?: boolean | undefined;
   status: GameStatus;
   termination: GameTermination | null;
 }

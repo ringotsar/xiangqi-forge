@@ -135,6 +135,22 @@ export interface TranslationDictionary {
     resetButton: string;
     cancelButton: string;
     applyButton: string;
+    eloEstimation: {
+      title: string;
+      badge: string;
+      hint: string;
+      cloudEstimate: string;
+      categories: {
+        beginner: string;
+        amateur: string;
+        club: string;
+        regionalMaster: string;
+        nationalMaster: string;
+        grandmaster: string;
+        superGrandmaster: string;
+        supercomputer: string;
+      };
+    };
     multiPv: {
       title: string;
       badgeOne: string;
@@ -302,6 +318,8 @@ export interface TranslationDictionary {
     changeBot: string;
     resign: string;
     offerDraw: string;
+    claimDraw60: string;
+    claimDrawTooltip: string;
     restart: string;
     customSettingsLink: string;
     bots: {
@@ -311,5 +329,25 @@ export interface TranslationDictionary {
       expert: { name: string; title: string; description: string };
       custom: { name: string; title: string; description: string };
     };
+  };
+  playVsPlayer: {
+    title: string;
+    subtitle: string;
+    timeControlTitle: string;
+    startGame: string;
+    inGameTitle: string;
+    turnRed: string;
+    turnBlack: string;
+    clocksNote: string;
+    resign: string;
+    offerDraw: string;
+    claimDraw60: string;
+    claimDrawTooltip: string;
+    newGame: string;
+    customMinutes: string;
+    customSeconds: string;
+    customIncrement: string;
+    validateCustom: string;
+    customError: string;
   };
 }

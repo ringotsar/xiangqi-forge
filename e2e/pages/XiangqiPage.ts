@@ -7,7 +7,11 @@ export class XiangqiPage {
   readonly pvePanel: Locator;
   readonly pveResignBtn: Locator;
   readonly pveDrawBtn: Locator;
+  readonly pveClaimDraw60Btn: Locator;
   readonly pveStartBtn: Locator;
+  readonly pvpPanel: Locator;
+  readonly pvpStartBtn: Locator;
+  readonly pvpClaimDraw60Btn: Locator;
   readonly gameOverModal: Locator;
   readonly gameOverTitle: Locator;
   readonly btnFlipBoard: Locator;
@@ -38,7 +42,11 @@ export class XiangqiPage {
     this.pvePanel = page.getByTestId('pve-panel');
     this.pveResignBtn = page.getByTestId('pve-resign-btn');
     this.pveDrawBtn = page.getByTestId('pve-draw-btn');
+    this.pveClaimDraw60Btn = page.getByTestId('pve-claim-draw-60-btn');
     this.pveStartBtn = page.getByTestId('pve-start-btn');
+    this.pvpPanel = page.getByTestId('pvp-panel');
+    this.pvpStartBtn = page.getByTestId('pvp-start-btn');
+    this.pvpClaimDraw60Btn = page.getByTestId('pvp-claim-draw-60-btn');
     this.gameOverModal = page.getByTestId('game-over-modal');
     this.gameOverTitle = page.getByTestId('game-over-title');
     this.btnFlipBoard = page.getByTestId('btn-flip-board');
