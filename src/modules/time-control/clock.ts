@@ -101,3 +101,18 @@ export class MatchClock {
 export function toPgnTimeControl(control: TimeControl): string {
   return `${control.initialSeconds}+${control.incrementSeconds}`;
 }
+
+export const TIME_CONTROL_LABELS: Record<TimeControl['id'], string> = {
+  bullet: 'Bullet',
+  blitz: 'Blitz',
+  rapid: 'Rapide',
+  classical: 'Classique',
+  tournament: 'Tournoi',
+  custom: 'Personnalisé',
+};
+
+export function describeControl(control: TimeControl): string {
+  const minutes = Math.floor(control.initialSeconds / 60);
+  const seconds = control.initialSeconds % 60;
+  return `${TIME_CONTROL_LABELS[control.id]} · ${minutes ? `${minutes} min` : ''}${seconds ? ` ${seconds} s` : ''} + ${control.incrementSeconds} s`;
+}

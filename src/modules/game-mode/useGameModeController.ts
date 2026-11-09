@@ -72,6 +72,8 @@ export interface GameModeController {
   readonly clearGameOverModalTimer: () => void;
   readonly handleGameOver: (result: AiGameResult, delayMs?: number) => void;
   readonly triggerAiMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
+  readonly isAiGameStarted: boolean;
+  readonly setupAiLobby: () => void;
   readonly startAiGame: (side?: PlayerSideChoice, diff?: AiDifficultyLevel) => void;
   readonly startPvpGame: () => void;
   readonly startAiVsAiGame: () => void;
@@ -113,9 +115,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   } = options;
 
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
-  const isPlayVsAiMode = gameMode === 'pve';
   const modeRef = useRef(gameMode);
   modeRef.current = gameMode;
+  const [isAiGameStarted, setIsAiGameStarted] = useState<boolean>(() => {
+    return (
+      (initialGameMode ?? 'analysis') === 'pve' &&
+      (currentPly > 0 || (parsedPgn.mainLine && parsedPgn.mainLine.length > 0))
+    );
+  });
+  const isAiGameStartedRef = useRef<boolean>(isAiGameStarted);
+  isAiGameStartedRef.current = isAiGameStarted;
   const humanColorRef = useRef<PieceColor>('red');
   const latestPlyRef = useRef(currentPly);
   latestPlyRef.current = parsedPgn.mainLine.length;
@@ -400,6 +409,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setGameMode('pve');
       modeRef.current = 'pve';
       latestPlyRef.current = 0;
+      setIsAiGameStarted(true);
+      isAiGameStartedRef.current = true;
       startClock(timeControlRef.current);
 
       onResetAuxiliaryState?.();
@@ -479,6 +490,89 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setCurrentPly,
     ]
   );
+
+  /**
+   * Prepares the PvE match lobby without immediately launching the game clock or moves.
+   */
+  const setupAiLobby = useCallback(() => {
+    cancelPendingAi();
+    clearGameOverModalTimer();
+    setIsGameOverModalOpen(false);
+    setIsAiThinking(false);
+    setSelectedSquare(null);
+    setAiGameResult(null);
+    setDrawOfferNotification(null);
+    setIsPlaying(false);
+    setGameMode('pve');
+    modeRef.current = 'pve';
+    latestPlyRef.current = 0;
+    setIsAiGameStarted(false);
+    isAiGameStartedRef.current = false;
+    stopClock();
+
+    onResetAuxiliaryState?.();
+
+    const diffCfg = getDifficultyConfig(aiDifficulty, customAiSettings);
+    const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
+    setActualHumanColor(chosenColor);
+    humanColorRef.current = chosenColor;
+    onBoardFlipChange?.(playerSideChoice === 'black');
+
+    const redPlayerName = playerSideChoice === 'black' ? 'Fairy-Stockfish 14 (Robot)' : 'Joueur Humain';
+    const blackPlayerName = playerSideChoice === 'black' ? 'Joueur Humain' : 'Fairy-Stockfish 14 (Robot)';
+    const redElo = playerSideChoice === 'black' ? String(diffCfg.elo) : undefined;
+    const blackElo = playerSideChoice === 'black' ? undefined : String(diffCfg.elo);
+
+    const newParsedPgn: ParsedPgn = {
+      headers: {
+        Event: 'Partie vs Fairy-Stockfish',
+        Site: 'Xiangqi Forge Web',
+        Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        Round: '1',
+        Red: redPlayerName,
+        Black: blackPlayerName,
+        ...(redElo ? { RedElo: redElo } : {}),
+        ...(blackElo ? { BlackElo: blackElo } : {}),
+        FEN: INITIAL_XIANGQI_FEN,
+        TimeControl: toPgnTimeControl(timeControlRef.current),
+      },
+      metadata: {
+        event: 'Partie vs Fairy-Stockfish',
+        site: 'Xiangqi Forge Web',
+        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        round: '1',
+        red: redPlayerName,
+        black: blackPlayerName,
+        result: '*',
+        variant: 'xiangqi',
+        ...(redElo ? { redElo } : {}),
+        ...(blackElo ? { blackElo } : {}),
+        fen: INITIAL_XIANGQI_FEN,
+      },
+      rootMoves: [],
+      allNodes: new Map(),
+      mainLine: [],
+      initialFen: INITIAL_XIANGQI_FEN,
+      errors: [],
+      warnings: [],
+    };
+
+    setParsedPgn(newParsedPgn);
+    setCurrentPly(0);
+  }, [
+    cancelPendingAi,
+    clearGameOverModalTimer,
+    aiDifficulty,
+    customAiSettings,
+    playerSideChoice,
+    onResetAuxiliaryState,
+    onBoardFlipChange,
+    setParsedPgn,
+    setCurrentPly,
+    setSelectedSquare,
+    setIsPlaying,
+    stopClock,
+  ]);
 
   /**
    * Start a new Local 2-Player (PvP) match
@@ -621,13 +715,17 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * and not yet terminated by checkmate, stalemate, or agreement/resignation.
    */
   const checkIsGameInProgress = useCallback(() => {
+    const currentMode = modeRef.current;
+    if (currentMode === 'pve' && !isAiGameStartedRef.current) {
+      return false;
+    }
     return (
-      isLiveGame(gameMode) &&
+      isLiveGame(currentMode) &&
       aiGameResultRef.current === null &&
       !currentGame.isCheckmate() &&
       !currentGame.isStalemate()
     );
-  }, [gameMode, currentGame]);
+  }, [currentGame]);
 
   /**
    * Low-level executor for game mode transitions.
@@ -638,7 +736,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setIsGameOverModalOpen(false);
       setPendingModeChange(null);
       if (newMode === 'pve') {
-        startAiGame(playerSideChoice, aiDifficulty);
+        setupAiLobby();
       } else if (newMode === 'pvp') {
         startPvpGame();
       } else if (newMode === 'ai_vs_ai') {
@@ -650,6 +748,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         setIsAiThinking(false);
         setGameMode('analysis');
         modeRef.current = 'analysis';
+        setIsAiGameStarted(false);
+        isAiGameStartedRef.current = false;
         stopClock();
         setAiGameResult(null);
         setIsGameOverModalOpen(false);
@@ -657,9 +757,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       }
     },
     [
-      playerSideChoice,
-      aiDifficulty,
-      startAiGame,
+      setupAiLobby,
       startPvpGame,
       startAiVsAiGame,
       cancelPendingAi,
@@ -813,6 +911,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const handleSquareClick = useCallback(
     (pos: Position) => {
+      // In PvE setup lobby before match start, no moves are allowed
+      if (gameMode === 'pve' && !isAiGameStartedRef.current) {
+        return;
+      }
+
       // In Live modes (PvE, PvP, AI vs AI), control move permissions
       if (isLiveGame(gameMode)) {
         if (isAiThinking || aiGameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
@@ -873,6 +976,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       // If dropped on same square, delegate to click on that square
       if (from.col === to.col && from.row === to.row) {
         handleSquareClick(from);
+        return;
+      }
+
+      // In PvE setup lobby before match start, no moves are allowed
+      if (gameMode === 'pve' && !isAiGameStartedRef.current) {
         return;
       }
 
@@ -993,7 +1101,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     clearGameOverModalTimer();
     setIsGameOverModalOpen(false);
     if (gameMode === 'pve') {
-      startAiGame(playerSideChoice, aiDifficulty);
+      if (!isAiGameStartedRef.current) {
+        setupAiLobby();
+      } else {
+        startAiGame(playerSideChoice, aiDifficulty);
+      }
     } else if (gameMode === 'pvp') {
       startPvpGame();
     } else if (gameMode === 'ai_vs_ai') {
@@ -1005,6 +1117,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [
     gameMode,
     startAiGame,
+    setupAiLobby,
     startPvpGame,
     startAiVsAiGame,
     playerSideChoice,
@@ -1104,6 +1217,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setPendingModeChange(null);
     setGameMode('analysis');
     modeRef.current = 'analysis';
+    setIsAiGameStarted(false);
+    isAiGameStartedRef.current = false;
     stopClock();
   }, [clearGameOverModalTimer, setAiGameResult, setPendingModeChange, cancelPendingAi, stopClock]);
 
@@ -1121,9 +1236,17 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     timeControl,
     setTimeControl,
     clock: matchClock.snapshot,
-    gameMode,
+    get gameMode(): GameMode {
+      return modeRef.current ?? gameMode;
+    },
     setGameMode,
-    isPlayVsAiMode,
+    get isPlayVsAiMode(): boolean {
+      return (modeRef.current ?? gameMode) === 'pve';
+    },
+    get isAiGameStarted(): boolean {
+      return isAiGameStartedRef.current ?? isAiGameStarted;
+    },
+    setupAiLobby,
     playerSideChoice,
     setPlayerSideChoice,
     actualHumanColor,

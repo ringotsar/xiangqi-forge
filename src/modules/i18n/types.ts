@@ -289,4 +289,20 @@ export interface TranslationDictionary {
     cancelButton: string;
     warningNote: string;
   };
+  playVsAi: {
+    title: string;
+    botSelectionTitle: string;
+    chooseSide: string;
+    sideRed: string;
+    sideBlack: string;
+    sideRandom: string;
+    timeControlTitle: string;
+    startGame: string;
+    inGameWith: string;
+    changeBot: string;
+    resign: string;
+    offerDraw: string;
+    restart: string;
+    customSettingsLink: string;
+  };
 }

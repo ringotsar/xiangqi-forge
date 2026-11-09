@@ -7,13 +7,13 @@ import { EnginePvMove } from '../engine/types';
 import { findKing } from '../xiangqi-core/board';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { computeMaterialAnalysis } from './captured-pieces';
-import { CapturedPiecesCompartment, PlayerDetails } from './CapturedPiecesCompartment';
+import { CapturedPiecesCompartment, PlayerDetails, CompartmentClockProps } from './CapturedPiecesCompartment';
 import { audioService } from '../audio';
 
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
 export { CapturedPiecesCompartment };
-export type { PlayerDetails };
+export type { PlayerDetails, CompartmentClockProps };
 
 interface XiangqiBoardProps {
   board: (Piece | null)[][];
@@ -23,6 +23,8 @@ interface XiangqiBoardProps {
   pieceTheme?: PieceTheme | undefined;
   redPlayer?: PlayerDetails | undefined;
   blackPlayer?: PlayerDetails | undefined;
+  redClock?: CompartmentClockProps | undefined;
+  blackClock?: CompartmentClockProps | undefined;
   lastMove?: {
     from: Position;
     to: Position;
@@ -335,6 +337,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   pieceTheme,
   redPlayer,
   blackPlayer,
+  redClock,
+  blackClock,
   lastMove = null,
   pvMove = null,
   isInCheck = false,
@@ -858,6 +862,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
   const topPlayer = topCamp === 'red' ? redPlayer : blackPlayer;
   const bottomPlayer = bottomCamp === 'red' ? redPlayer : blackPlayer;
+  const topClock = topCamp === 'red' ? redClock : blackClock;
+  const bottomClock = bottomCamp === 'red' ? redClock : blackClock;
 
   return (
     <div
@@ -870,6 +876,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           position="top"
           camp={topCamp}
           player={topPlayer}
+          clock={topClock}
           pieces={topPieces}
           hasAdvantage={topHasAdvantage}
           advantageValue={materialAnalysis.advantageValue}
@@ -1940,6 +1947,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           position="bottom"
           camp={bottomCamp}
           player={bottomPlayer}
+          clock={bottomClock}
           pieces={bottomPieces}
           hasAdvantage={bottomHasAdvantage}
           advantageValue={materialAnalysis.advantageValue}

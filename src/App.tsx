@@ -203,6 +203,29 @@ const XiangqiForgeAppContent: React.FC = () => {
     ]
   );
 
+  const showBoardClocks =
+    gameModeController.gameMode === 'pvp' ||
+    gameModeController.gameMode === 'ai_vs_ai' ||
+    (gameModeController.gameMode === 'pve' && gameModeController.isAiGameStarted);
+
+  const redClock = showBoardClocks
+    ? {
+        remainingMs: gameModeController.clock.remainingMs.red,
+        active: gameModeController.clock.activeColor === 'red',
+        flagged: gameModeController.clock.flaggedColor === 'red',
+        low: gameModeController.clock.remainingMs.red <= 10000,
+      }
+    : undefined;
+
+  const blackClock = showBoardClocks
+    ? {
+        remainingMs: gameModeController.clock.remainingMs.black,
+        active: gameModeController.clock.activeColor === 'black',
+        flagged: gameModeController.clock.flaggedColor === 'black',
+        low: gameModeController.clock.remainingMs.black <= 10000,
+      }
+    : undefined;
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
       {/* Mobile Top Navbar (visible on screens < lg) */}
@@ -294,6 +317,8 @@ const XiangqiForgeAppContent: React.FC = () => {
                   isFlipped={isFlipped}
                   redPlayer={redPlayer}
                   blackPlayer={blackPlayer}
+                  redClock={redClock}
+                  blackClock={blackClock}
                   styleMode={styleMode}
                   boardTheme={currentBoardTheme}
                   pieceTheme={currentPieceTheme}
@@ -329,14 +354,17 @@ const XiangqiForgeAppContent: React.FC = () => {
               isVsAiMode={gameModeController.isPlayVsAiMode}
             />
 
-            <TimeControlPanel
-              value={gameModeController.timeControl}
-              onChange={gameModeController.setTimeControl}
-              clock={gameModeController.clock}
-              showClocks={gameModeController.gameMode !== 'analysis'}
-              isFinished={gameModeController.aiGameResult !== null}
-              onStart={gameModeController.handleRestart}
-            />
+            {/* TimeControlPanel: only shown when not in PvE mode (where cadence is configured in bot lobby) */}
+            {gameModeController.gameMode !== 'pve' && (
+              <TimeControlPanel
+                value={gameModeController.timeControl}
+                onChange={gameModeController.setTimeControl}
+                clock={gameModeController.clock}
+                showClocks={false}
+                isFinished={gameModeController.aiGameResult !== null}
+                onStart={gameModeController.handleRestart}
+              />
+            )}
 
             {/* Game Metadata & Live Engine Indicator Header */}
             <GameHeader
@@ -365,7 +393,11 @@ const XiangqiForgeAppContent: React.FC = () => {
                 playerSide={gameModeController.playerSideChoice}
                 onSideChange={(side) => {
                   gameModeController.setPlayerSideChoice(side);
-                  gameModeController.startAiGame(side, gameModeController.aiDifficulty);
+                  if (side === 'black') {
+                    setIsFlipped(true);
+                  } else if (side === 'red') {
+                    setIsFlipped(false);
+                  }
                 }}
                 difficulty={gameModeController.aiDifficulty}
                 onDifficultyChange={(diff) => {
@@ -381,15 +413,20 @@ const XiangqiForgeAppContent: React.FC = () => {
                     gameModeController.aiDifficulty
                   )
                 }
+                onConfigureNewGame={gameModeController.setupAiLobby}
                 onDownloadPgn={handleDownloadPgn}
                 isAiThinking={gameModeController.isAiThinking}
                 gameInProgress={
+                  gameModeController.isAiGameStarted &&
                   gameSession.parsedPgn.mainLine.length > 0 &&
                   gameModeController.aiGameResult === null
                 }
                 drawNotification={gameModeController.drawOfferNotification}
                 hasEndedGame={gameModeController.aiGameResult !== null}
                 onStartGameReview={gameReviewSession.startGameReview}
+                isGameStarted={gameModeController.isAiGameStarted}
+                timeControl={gameModeController.timeControl}
+                onTimeControlChange={gameModeController.setTimeControl}
               />
             )}
 

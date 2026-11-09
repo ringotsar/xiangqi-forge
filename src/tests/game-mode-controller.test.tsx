@@ -260,5 +260,40 @@ describe('useGameModeController Hook', () => {
       expect(controller.pendingModeChange).toBeNull();
       expect(controller.aiGameResult).toBeNull();
     });
+
+    it('should NOT trigger confirmation when switching mode from PvE lobby before starting the game', () => {
+      const { controller } = renderGameModeControllerHarness({
+        initialGameMode: 'analysis',
+      });
+
+      // User selects PvE (bot mode)
+      controller.selectMode('pve');
+      expect(controller.gameMode).toBe('pve');
+      expect(controller.isAiGameStarted).toBe(false);
+      expect(controller.isGameInProgress).toBe(false);
+
+      // User decides to switch to PvP or Analysis before starting
+      controller.selectMode('pvp');
+      expect(controller.pendingModeChange).toBeNull();
+      expect(controller.gameMode).toBe('pvp');
+    });
+
+    it('should trigger confirmation modal when switching mode after PvE game has started', () => {
+      const { controller } = renderGameModeControllerHarness({
+        initialGameMode: 'analysis',
+      });
+
+      controller.selectMode('pve');
+      expect(controller.isAiGameStarted).toBe(false);
+
+      // User starts the PvE game
+      controller.startAiGame();
+      expect(controller.isAiGameStarted).toBe(true);
+      expect(controller.isGameInProgress).toBe(true);
+
+      // User attempts to switch mode while game is running
+      controller.selectMode('pvp');
+      expect(controller.pendingModeChange).toBe('pvp');
+    });
   });
 });

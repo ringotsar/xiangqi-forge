@@ -389,5 +389,65 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toContain('data-testid="game-context-result"');
       expect(html).toContain('1-0');
     });
+
+    it('should render clock timers in top and bottom compartments next to player names when provided', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          redPlayer: { name: 'Pierre' },
+          blackPlayer: { name: 'Robot' },
+          redClock: {
+            remainingMs: 180000,
+            active: true,
+            flagged: false,
+            low: false,
+          },
+          blackClock: {
+            remainingMs: 175000,
+            active: false,
+            flagged: false,
+            low: false,
+          },
+        })
+      );
+
+      expect(html).toContain('data-testid="clock-red"');
+      expect(html).toContain('data-testid="clock-black"');
+      expect(html).toContain('role="timer"');
+      expect(html).toContain('03:00');
+      expect(html).toContain('02:55');
+      expect(html).toContain('data-active="true"');
+      expect(html).toContain('data-active="false"');
+    });
+
+    it('should accurately invert clocks when the board perspective is flipped', () => {
+      const game = new XiangqiGame();
+      const html = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          isFlipped: true,
+          redPlayer: { name: 'Pierre' },
+          blackPlayer: { name: 'Robot' },
+          redClock: {
+            remainingMs: 60000,
+            active: true,
+            flagged: false,
+            low: false,
+          },
+          blackClock: {
+            remainingMs: 50000,
+            active: false,
+            flagged: false,
+            low: false,
+          },
+        })
+      );
+
+      expect(html).toContain('data-testid="clock-red"');
+      expect(html).toContain('data-testid="clock-black"');
+      expect(html).toContain('01:00');
+      expect(html).toContain('00:50');
+    });
   });
 });

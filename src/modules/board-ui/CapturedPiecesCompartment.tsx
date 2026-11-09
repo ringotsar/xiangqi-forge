@@ -5,7 +5,8 @@ import { PieceStyleMode, PieceTheme } from './types';
 import { CapturedPieceGroup, formatDiffValue } from './captured-pieces';
 import { PieceIcon } from './PieceIcon';
 import { useI18n } from '../i18n/i18n-context';
-import { Bot, Cpu } from 'lucide-react';
+import { Bot, Cpu, Clock3 } from 'lucide-react';
+import { formatClockTime } from '../time-control/clock';
 
 const FRENCH_PIECE_NAMES: Record<PieceType, string> = {
   k: 'Général / Roi',
@@ -160,10 +161,18 @@ export interface PlayerDetails {
   isThinking?: boolean | undefined;
 }
 
+export interface CompartmentClockProps {
+  remainingMs: number;
+  active: boolean;
+  flagged: boolean;
+  low: boolean;
+}
+
 export interface CapturedPiecesCompartmentProps {
   position: 'top' | 'bottom';
   camp: PieceColor;
   player?: PlayerDetails | undefined;
+  clock?: CompartmentClockProps | undefined;
   pieces: CapturedPieceGroup[];
   hasAdvantage: boolean;
   advantageValue: number;
@@ -180,6 +189,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
   position,
   camp,
   player,
+  clock,
   pieces,
   hasAdvantage,
   advantageValue,
@@ -295,6 +305,33 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
               {t('gameHeader.toMove', 'Au trait')}
             </span>
           )
+        )}
+
+        {/* Clock Timer */}
+        {clock && (
+          <div
+            data-testid={`clock-${camp}`}
+            data-active={clock.active}
+            data-flagged={clock.flagged}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
+              clock.active
+                ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
+                : clock.flagged
+                ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
+                : isRed
+                ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
+                : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
+            } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
+          >
+            <Clock3 className={`w-3.5 h-3.5 ${clock.active ? 'text-amber-500 animate-pulse' : 'text-slate-400'}`} />
+            <span
+              role="timer"
+              aria-label={`Temps restant des ${camp.toLowerCase() === 'red' ? 'rouges' : 'noirs'}`}
+              aria-live="off"
+            >
+              {formatClockTime(clock.remainingMs)}
+            </span>
+          </div>
         )}
       </div>
 

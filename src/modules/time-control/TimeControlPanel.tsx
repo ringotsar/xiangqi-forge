@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { Clock3 } from 'lucide-react';
-import { TIME_CONTROLS, TimeControlSchema, formatClockTime, type ClockSnapshot, type TimeControl } from './clock';
+import {
+  TIME_CONTROLS,
+  TimeControlSchema,
+  formatClockTime,
+  describeControl,
+  type ClockSnapshot,
+  type TimeControl,
+} from './clock';
 
-const LABELS: Record<TimeControl['id'], string> = {
-  bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapide', classical: 'Classique', tournament: 'Tournoi', custom: 'Personnalisé',
-};
-
-function describeControl(control: TimeControl): string {
-  const minutes = Math.floor(control.initialSeconds / 60);
-  const seconds = control.initialSeconds % 60;
-  return `${LABELS[control.id]} · ${minutes ? `${minutes} min` : ''}${seconds ? ` ${seconds} s` : ''} + ${control.incrementSeconds} s`;
-}
+export { describeControl };
 
 interface Props {
   value: TimeControl;
@@ -48,9 +47,9 @@ export function TimeControlPanel({ value, onChange, clock, showClocks, isFinishe
   return (
     <section aria-label="Cadence et horloges" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col gap-3 shadow-sm">
       <div className="flex items-center gap-2 text-sm font-bold"><Clock3 className="h-4 w-4" />Cadence de jeu</div>
+      <p data-testid="active-time-control" className="text-xs text-slate-500 mb-1">{describeControl(clock.control)}</p>
       {showClocks && (
-        <div>
-          <p data-testid="active-time-control" className="text-xs text-slate-500 mb-2">{describeControl(clock.control)}</p>
+        <div className="mb-2">
           <div className="grid grid-cols-2 gap-2">
             {(['red', 'black'] as const).map((color) => {
               const active = clock.activeColor === color;
@@ -98,7 +97,7 @@ export function TimeControlPanel({ value, onChange, clock, showClocks, isFinishe
         </form>
       )}
       <p data-testid="next-time-control" className="text-xs text-slate-500">Prochaine partie : {describeControl(value)}. L’ajout de temps est crédité après chaque coup joué. La pendule démarre au lancement de la partie et continue en arrière-plan.</p>
-      {showClocks && <button type="button" onClick={onStart} className="rounded-lg bg-red-700 hover:bg-red-600 text-white px-3 py-2 text-xs font-bold">{isFinished ? 'Nouvelle partie avec cette cadence' : 'Recommencer avec cette cadence'}</button>}
+      <button type="button" onClick={onStart} className="rounded-lg bg-red-700 hover:bg-red-600 text-white px-3 py-2 text-xs font-bold">{isFinished ? 'Nouvelle partie avec cette cadence' : 'Recommencer avec cette cadence'}</button>
     </section>
   );
 }

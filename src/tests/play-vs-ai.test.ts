@@ -10,7 +10,9 @@ import {
   usePgnExport,
   AiDifficultyLevel,
   GAME_OVER_MODAL_DELAY_MS,
+  PlayVsAiPanel,
 } from '../modules/play-vs-ai';
+import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 import { engineService } from '../modules/engine/engine-service';
@@ -552,6 +554,72 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  describe('PlayVsAiPanel UI Modes (Lobby vs In-Game)', () => {
+    const baseProps = {
+      playerSide: 'red' as const,
+      onSideChange: vi.fn(),
+      difficulty: 'medium' as const,
+      onDifficultyChange: vi.fn(),
+      customSettings: DEFAULT_AI_CUSTOM_SETTINGS,
+      onOpenCustomSettings: vi.fn(),
+      onResign: vi.fn(),
+      onOfferDraw: vi.fn(),
+      onStartNewGame: vi.fn(),
+      onDownloadPgn: vi.fn(),
+      isAiThinking: false,
+      gameInProgress: false,
+      drawNotification: null,
+      hasEndedGame: false,
+      isGameStarted: false,
+      timeControl: DEFAULT_TIME_CONTROL,
+      onTimeControlChange: vi.fn(),
+      onConfigureNewGame: vi.fn(),
+    };
+
+    it('should render bot lobby with selection cards, side choices, time control and start button', () => {
+      const html = ReactDOMServer.renderToString(
+        React.createElement(PlayVsAiPanel, {
+          ...baseProps,
+          isGameStarted: false,
+        })
+      );
+
+      expect(html).toContain('data-testid="pve-panel"');
+      expect(html).toContain('data-testid="pve-diff-easy"');
+      expect(html).toContain('data-testid="pve-diff-medium"');
+      expect(html).toContain('data-testid="pve-diff-hard"');
+      expect(html).toContain('data-testid="pve-diff-expert"');
+      expect(html).toContain('data-testid="pve-diff-custom"');
+      expect(html).toContain('data-testid="pve-side-red"');
+      expect(html).toContain('data-testid="pve-side-random"');
+      expect(html).toContain('data-testid="pve-side-black"');
+      expect(html).toContain('data-testid="pve-start-btn"');
+      expect(html).toContain('data-testid="active-time-control"');
+      expect(html).toContain('id="time-control"');
+      // Resign & Draw are disabled in lobby
+      expect(html).toContain('data-testid="pve-resign-btn"');
+      expect(html).toContain('data-testid="pve-draw-btn"');
+    });
+
+    it('should render active game view without time-control selection during live play', () => {
+      const html = ReactDOMServer.renderToString(
+        React.createElement(PlayVsAiPanel, {
+          ...baseProps,
+          isGameStarted: true,
+          gameInProgress: true,
+        })
+      );
+
+      expect(html).toContain('data-testid="pve-panel"');
+      // Time control select is removed during the game
+      expect(html).not.toContain('id="time-control"');
+      // In-game actions are visible and active
+      expect(html).toContain('data-testid="pve-resign-btn"');
+      expect(html).toContain('data-testid="pve-draw-btn"');
+      expect(html).toContain('data-testid="pve-download-pgn-btn"');
     });
   });
 });
