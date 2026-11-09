@@ -384,7 +384,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               isAiThinking={gameModeController.isAiThinking}
               aiDifficultyName={gameModeController.currentDiffConfig.name}
               aiSkillLevel={gameModeController.currentDiffConfig.skillLevel}
-              aiMovetimeSeconds={Math.round(gameModeController.currentDiffConfig.movetimeMs / 1000)}
+              aiMovetimeSeconds={gameModeController.currentDiffConfig.movetimeMs / 1000}
             />
 
             {/* Dedicated Play vs AI Configuration & Game Controls Panel */}

@@ -12,7 +12,7 @@ import {
   Clock3,
 } from 'lucide-react';
 import { AiDifficultyLevel, PlayerSideChoice, AiCustomSettings } from './types';
-import { getDifficultyConfig } from './constants';
+import { getDifficultyConfig, BOT_PERSONAS } from './constants';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
@@ -43,42 +43,6 @@ export interface PlayVsAiPanelProps {
   onConfigureNewGame: () => void;
 }
 
-const BOT_PERSONAS: Record<
-  AiDifficultyLevel,
-  { name: string; title: string; avatar: string; color: string }
-> = {
-  easy: {
-    name: 'Novice Li',
-    title: 'Débutant',
-    avatar: '🌱',
-    color: 'border-emerald-400 dark:border-emerald-600',
-  },
-  medium: {
-    name: 'Maître Zhang',
-    title: 'Joueur de Club',
-    avatar: '🏮',
-    color: 'border-blue-400 dark:border-blue-600',
-  },
-  hard: {
-    name: 'Commandant Chen',
-    title: 'Maître Régional',
-    avatar: '⚔️',
-    color: 'border-purple-400 dark:border-purple-600',
-  },
-  expert: {
-    name: 'Fairy-Stockfish 14',
-    title: 'Grand Maître NNUE',
-    avatar: '🤖',
-    color: 'border-rose-400 dark:border-rose-600',
-  },
-  custom: {
-    name: 'Sur-Mesure',
-    title: 'Personnalisé',
-    avatar: '⚙️',
-    color: 'border-amber-400 dark:border-amber-600',
-  },
-};
-
 export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   playerSide,
   onSideChange,
@@ -100,8 +64,8 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   onTimeControlChange,
   onConfigureNewGame,
 }) => {
-  const { t } = useI18n();
-  const diffConfig = getDifficultyConfig(difficulty, customSettings);
+  const { t, language } = useI18n();
+  const diffConfig = getDifficultyConfig(difficulty, customSettings, language);
   const persona = BOT_PERSONAS[difficulty];
 
   // Custom cadence form state
@@ -519,7 +483,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
             onClick={onOfferDraw}
             disabled={!gameInProgress || isAiThinking}
             className="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-sky-600 hover:bg-sky-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-sky-950/30 flex items-center justify-center gap-1.5 transition-all"
-            title="Proposer une partie nulle à Fairy-Stockfish"
+            title={`Proposer une partie nulle à ${persona.name}`}
           >
             <Handshake className="w-4 h-4" />
             <span>{t('playVsAi.offerDraw', 'Proposer Nulle')}</span>

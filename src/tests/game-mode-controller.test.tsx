@@ -5,6 +5,9 @@ import { useXiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSes
 import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
 import type { GameMode } from '../modules/game-mode/types';
 import type { ParsedPgn } from '../modules/pgn-parser/types';
+import type { EngineEvaluation } from '../modules/engine/types';
+import type { AiDifficultyLevel, AiCustomSettings } from '../modules/play-vs-ai';
+import type { PieceColor } from '../modules/xiangqi-core/types';
 
 describe('useGameModeController Hook', () => {
   interface HarnessResult {
@@ -18,6 +21,10 @@ describe('useGameModeController Hook', () => {
   const renderGameModeControllerHarness = (options?: {
     initialGameMode?: GameMode;
     currentPly?: number;
+    currentEvaluation?: EngineEvaluation | null;
+    initialHumanColor?: PieceColor;
+    initialAiDifficulty?: AiDifficultyLevel;
+    initialCustomSettings?: AiCustomSettings;
   }): HarnessResult => {
     let capturedController: GameModeController | null = null;
     const flippedStates: boolean[] = [];
@@ -50,8 +57,11 @@ describe('useGameModeController Hook', () => {
         selectedSquare: session.selectedSquare,
         setSelectedSquare: session.setSelectedSquare,
         setIsPlaying: session.setIsPlaying,
-        currentEvaluation: null,
+        currentEvaluation: options?.currentEvaluation ?? null,
         initialGameMode: options?.initialGameMode,
+        initialHumanColor: options?.initialHumanColor,
+        initialAiDifficulty: options?.initialAiDifficulty,
+        initialCustomSettings: options?.initialCustomSettings,
         onBoardFlipChange: (flipped) => {
           flippedStates.push(flipped);
         },
@@ -140,6 +150,137 @@ describe('useGameModeController Hook', () => {
     controller.handleOfferDraw();
 
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
+  });
+
+  it('should accept draw in PvE when the bot is losing (human advantage, Math.abs removed)', () => {
+    // Human is Red (default), bot is Black.
+    // scoreRed = +2.50 means Red is winning, bot is down -250 cp.
+    const mockEval: EngineEvaluation = {
+      fen: '',
+      depth: 12,
+      seldepth: 14,
+      nps: 100000,
+      nodes: 50000,
+      timeMs: 500,
+      isSearching: false,
+      score: { type: 'cp', value: 250, scoreRed: 2.5, formatted: '+2.50' },
+      pvUci: [],
+      pvMoves: [],
+    };
+
+    const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+      initialGameMode: 'pve',
+      currentPly: 14,
+      currentEvaluation: mockEval,
+    });
+
+    controller.handleOfferDraw();
+
+    // The bot is losing, so it must gladly accept the draw!
+    expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
+    expect(controller.aiGameResult?.reason).toBe('draw_agreement');
+    expect(controller.aiGameResult?.details).toContain('Maître Zhang');
+  });
+
+  it('should refuse draw in PvE when the bot is winning and show bot name in notification', () => {
+    // Human is Red, bot is Black.
+    // scoreRed = -2.10 means Black (bot) is winning by +210 cp (above the 120 cp threshold).
+    const mockEval: EngineEvaluation = {
+      fen: '',
+      depth: 12,
+      seldepth: 14,
+      nps: 100000,
+      nodes: 50000,
+      timeMs: 500,
+      isSearching: false,
+      score: { type: 'cp', value: -210, scoreRed: -2.1, formatted: '-2.10' },
+      pvUci: [],
+      pvMoves: [],
+    };
+
+    const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+      initialGameMode: 'pve',
+      currentPly: 16,
+      currentEvaluation: mockEval,
+    });
+
+    controller.handleOfferDraw();
+
+    // Game should NOT end
+    expect(lastPgnUpdated.current).toBeNull();
+    // Notification must state that the bot refuses, naming the active persona (Maître Zhang)
+    expect(controller.drawOfferNotification).toContain('Maître Zhang refuse la nulle');
+    expect(controller.drawOfferNotification).toContain('avantage');
+  });
+
+  it('should evaluate correctly from bot perspective when human plays Black and bot is Red', () => {
+    // Bot is Red, human is Black.
+    // scoreRed = +2.20 means Red (bot) is winning by +220 cp.
+    const mockEval: EngineEvaluation = {
+      fen: '',
+      depth: 12,
+      seldepth: 14,
+      nps: 100000,
+      nodes: 50000,
+      timeMs: 500,
+      isSearching: false,
+      score: { type: 'cp', value: 220, scoreRed: 2.2, formatted: '+2.20' },
+      pvUci: [],
+      pvMoves: [],
+    };
+
+    const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+      initialGameMode: 'pve',
+      currentPly: 16,
+      currentEvaluation: mockEval,
+      initialHumanColor: 'black',
+    });
+
+    controller.handleOfferDraw();
+
+    // Bot is winning, refuses draw
+    expect(lastPgnUpdated.current).toBeNull();
+    expect(controller.drawOfferNotification).toContain('Maître Zhang refuse la nulle');
+  });
+
+  it('should respect custom draw acceptance threshold in custom difficulty', () => {
+    // Human is Red, bot is Black.
+    // scoreRed = -1.80 means Black (bot) is winning by +180 cp.
+    // Standard threshold is 120 cp (would refuse), but custom threshold is set to 250 cp.
+    const mockEval: EngineEvaluation = {
+      fen: '',
+      depth: 12,
+      seldepth: 14,
+      nps: 100000,
+      nodes: 50000,
+      timeMs: 500,
+      isSearching: false,
+      score: { type: 'cp', value: -180, scoreRed: -1.8, formatted: '-1.80' },
+      pvUci: [],
+      pvMoves: [],
+    };
+
+    const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+      initialGameMode: 'pve',
+      currentPly: 16,
+      currentEvaluation: mockEval,
+      initialAiDifficulty: 'custom',
+      initialCustomSettings: {
+        skillLevel: 10,
+        depth: 8,
+        movetimeSeconds: 2,
+        threads: 2,
+        hashSizeMb: 64,
+        model: 'stockfish-nnue-full',
+        drawAcceptanceThresholdCp: 250, // Higher threshold allows accepting draw even at +180 cp
+      },
+    });
+
+    controller.handleOfferDraw();
+
+    // Custom threshold of 250 cp >= 180 cp -> Bot accepts the draw!
+    expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
+    expect(controller.aiGameResult?.details).toContain('Sur-Mesure');
   });
 
   it('should handle resignation cleanly in PvE mode', () => {
