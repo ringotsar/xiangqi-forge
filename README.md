@@ -111,15 +111,21 @@ xiangqi-forge/
 │   │   ├── engine/            # Fairy-Stockfish UCI service, Web Worker & Zod schemas
 │   │   ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
 │   │   ├── board-ui/          # React board rendering, SVG pieces, eval bar, controls
+│   │   ├── game-mode/         # Free play / vs-AI / review mode switching
+│   │   ├── play-vs-ai/        # AI opponent panel, difficulty, PGN export
+│   │   ├── time-control/      # Clocks, time controls & forfeits
+│   │   ├── game-review/       # Move classification & accuracy scoring
 │   │   ├── game-database/     # Historical game library & curated master games
+│   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest test suites (88+ unit & integration tests)
+│   └── tests/                 # Vitest suites (342 unit & integration tests, 28 files)
+├── e2e/                        # Playwright specs + Page Object
 └── public/
-    └── engine/                # fairy-stockfish-nnue.wasm & Web Worker scripts
+    └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
 ```
 
-- **Frontend Core**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) (Strict mode: `strict: true`, `noImplicitAny: true`)
+- **Frontend Core**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) (Strict mode: `strict: true`, `exactOptionalPropertyTypes: true`, `noUnusedLocals`/`noUnusedParameters`)
 - **Build Tool**: [Vite 6](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
 - **CSS & UI**: [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) icons
 - **Schema Validation**: [Zod](https://zod.dev/) for validating engine parameters and application configs
@@ -140,23 +146,30 @@ xiangqi-forge/
 ├── public/
 │   ├── favicon.png                # App icon
 │   └── engine/
-│       ├── engine-worker.js       # Web Worker UCI communication bridge
-│       ├── stockfish.js           # Emscripten glue script
-│       ├── stockfish.wasm         # Compiled Fairy-Stockfish WebAssembly binary
-│       └── stockfish.worker.js    # Stockfish pthread worker
+│       ├── engine-worker.js       # Web Worker UCI bridge (?engine=hce|nnue)
+│       ├── stockfish-hce.js       # Emscripten glue script (HCE build, 1.6 MB)
+│       ├── stockfish-hce.wasm     # Compiled Fairy-Stockfish WebAssembly binary (HCE)
+│       ├── stockfish-hce.worker.js # Stockfish pthread worker (HCE build)
+│       ├── stockfish-nnue.js      # Emscripten glue script (NNUE build, ~13 MB)
+│       └── stockfish-nnue.wasm    # Compiled Fairy-Stockfish WebAssembly binary (NNUE)
 └── src/
     ├── App.tsx                    # Main application layout and state coordinator
     ├── main.tsx                   # React root entry point
     ├── index.css                  # Global styles and Tailwind directives
     ├── modules/
+    │   ├── audio/                 # Procedural Web Audio sound effects
     │   ├── board-ui/              # SVG Board, PieceView, EvaluationBar, Modals, Themes
-    │   ├── engine/                # UCI EngineService, settings schema, fallback evaluator
+    │   ├── engine/                # UCI EngineService, settings schema, safe URLs, fallback evaluator
     │   ├── game-database/         # Memorable games data, categories, metadata
-    │   ├── i18n/                  # LanguageContext, flags, translations
+    │   ├── game-mode/             # Mode switching & interrupt modal
+    │   ├── game-review/           # Move classification and accuracy report
+    │   ├── i18n/                  # LanguageContext, flags, translations (8 languages)
     │   ├── pgn-parser/            # PGN parser, AST, move tree, error handling
+    │   ├── play-vs-ai/            # AI opponent, difficulty, game-over, PGN export
     │   ├── theme/                 # DarkModeToggle, ThemeContext
+    │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
-    └── tests/                     # 10 test suites covering all modules
+    └── tests/                     # 28 Vitest suites (342 tests) covering all modules
 ```
 
 ---
@@ -227,7 +240,7 @@ Run the test suite using Vitest:
 
 ```bash
 # Run all tests once
-bun test
+bun run test
 # or
 npm test
 
@@ -237,13 +250,29 @@ bun run test:watch
 npm run test:watch
 ```
 
-All 88+ unit and integration tests verify:
+> `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
+
+All 342 unit and integration tests (28 suites) verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations
 - Engine UCI messaging, Zod settings validation, and fallback evaluation
 - Multi-language translation integrity
 - Historical game database structure and metadata
+
+End-to-end tests use Playwright (Chromium) and start their own Vite server on port 5173:
+
+```bash
+# One-time browser download
+bunx playwright install chromium
+
+# Run the 5 E2E specs
+bun run test:e2e      # or: npm run test:e2e
+bun run test:e2e:ui   # interactive UI mode
+```
+
+E2E specs live in `e2e/` and drive the app through the `e2e/pages/XiangqiPage.ts` Page Object —
+update that class when a `data-testid` changes.
 
 ---
 
@@ -332,12 +361,12 @@ Xiangqi Forge features a built-in encyclopedia of iconic games:
 
 ## 🌐 Internationalization (i18n)
 
-The interface is completely internationalized:
-- **Français** (French — default)
-- **English** (English)
-- **Deutsch** (German)
+The interface is completely internationalized (8 languages):
+- **Français** (French — default), **English**, **Deutsch**, **Español**
+- **Русский**, **简体中文**, **繁體中文**, **Tiếng Việt**
 
-Translations are strictly typed using TypeScript interfaces in `src/modules/i18n/types.ts`. You can add additional languages by contributing to `src/modules/i18n/translations.ts`.
+Translations are strictly typed via the `TranslationDictionary` interface in `src/modules/i18n/types.ts`
+and stored in `src/modules/i18n/translations.ts` — a missing key in any language is a compile error.
 
 ---
 
@@ -347,8 +376,9 @@ Contributions, bug reports, and suggestions are welcome!
 
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Ensure all tests pass (`bun test` or `npm test`)
+3. Ensure all tests pass (`bun run test` or `npm test`)
 4. Verify build succeeds (`bun run build` or `npm run build`)
-5. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-6. Push to the branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
+5. Follow the conventions in [`AGENTS.md`](AGENTS.md) (module boundaries, i18n, test placement)
+6. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+7. Push to the branch (`git push origin feature/amazing-feature`)
+8. Open a Pull Request

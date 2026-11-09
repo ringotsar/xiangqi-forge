@@ -1,55 +1,230 @@
-# XIANGQI FORGE — PROJECT RULES & ARCHITECTURE
+# XIANGQI FORGE — AGENT GUIDE
 
-## 1. PROJECT OVERVIEW & SCOPE
-**Xiangqi Forge** is an interactive, web-based Chinese Chess (Xiangqi) platform featuring board state management, movement validation, move generation, FEN/notation handling, and AI analysis powered by pluggable local WASM engines and cloud analysis providers.
+Working rules for AI agents (and humans) changing this codebase.
+`README.md` is the user-facing overview; this file is the contract for modifying code.
 
-## 2. PROJECT TECH STACK
-* **Frontend**: **Vite + React 18** (SPA mode, desktop-grade interface).
-* **Language**: **TypeScript 5.x+** in strict mode (inherits all strictness rules from global configuration).
-* **Package Manager**: **Bun** exclusively (`bun run dev`, `bun run build`, `bun test`, `bun run test:e2e`).
-* **Styling & UI**: **Tailwind CSS** + **Lucide React** icons (`clsx`, `tailwind-merge`, radices shadcn/ui).
-* **AI Chess Engines & Analysis Providers**: Pluggable multi-engine architecture with 4 distinct evaluation modes:
-  - **Local WASM - Fairy-Stockfish HCE** (`fairy-hce`): Handcrafted classical evaluation (1.6 MB, fast, fully offline).
-  - **Local WASM - Fairy-Stockfish NNUE** (`fairy-nnue`): Deep neural network model (~12 MB, grandmaster positional accuracy).
-  - **Cloud Public - ChessDB** (`chessdb`): Instant evaluations & opening/endgame book from `chessdb.cn` API.
-  - **Cloud Private - Custom API** (`custom-api`): Configurable REST endpoint for remote cluster/server evaluation.
-* **Validation**: **Zod** for game notations, configuration schemas, and data boundaries.
-* **Testing**:
-  - Unit & Integration: **Vitest** (`bun run test`).
-  - End-to-End: **Playwright** (`bun run test:e2e`).
+> **Keep this file true.** If your change alters a command, a directory's responsibility, a
+> cross-cutting convention, or a security invariant described below, update this file in the
+> same commit. Last verified: 2026-11-09 — `tsc --noEmit` clean, `vitest run` 28 files / 342 tests green.
 
-*(Note: If a connected full-stack mode with user profiles, remote persistence, or SSR is introduced, adopt Next.js App Router, PostgreSQL, and Drizzle ORM as aligned with global standards).*
+---
 
-## 3. DOMAIN ARCHITECTURE & BEST PRACTICES
-* **Pure Business Logic Isolation (Xiangqi Engine & Rules)** :
-  - Keep all core Xiangqi rules (board coordinates, piece movement definitions, palace boundary constraints, river crossing transformations, check/checkmate detection, FEN parsing/serialization) strictly pure.
-  - Domain rules must reside in framework-agnostic TypeScript modules without DOM, React hooks, or browser side effects to guarantee 100% testability.
-* **Engine & Worker Communication** :
-  - Encapsulate local WASM engine interactions in dedicated Web Workers and cloud analysis calls (ChessDB / Custom REST) in isolated service layers.
-  - Strongly type all UCI commands, responses, and evaluation payloads with Discriminated Unions.
-* **UI & Interaction Design** :
-  - Keep UI state (move history undo/redo, flipped board view, engine analysis toggles, sound effects) decoupled from the underlying board engine state.
-  - Follow accessible semantic markup for board grids, ranks, and selectable pieces.
+## 1. SCOPE
 
-## 4. LOCAL TESTING STRATEGY
-* **Unit Tests (Vitest)** :
-  - Systematically write unit tests for each piece rule, capture mechanic, and Xiangqi-specific edge cases (e.g., flying general rule, elephant blocked by eye, cannon screen mechanics, repetitive check rules).
-* **End-to-End Tests (Playwright)** :
-  - Write resilient E2E scenarios for critical user flows (piece selection, drag-and-drop / click-to-move, FEN loading, engine evaluation toggle) using accessibility selectors (`getByRole`, `getByLabel`).
+Xiangqi Forge is a **client-only SPA** for Chinese Chess (Xiangqi): board state, rules, move
+generation, FEN/PGN handling, and AI analysis. Everything runs in the browser — including the
+WASM Stockfish engine and the optional cloud analysis calls.
 
-## 5. REGULAR EXPRESSION SECURITY & PERFORMANCE (ReDoS PREVENTION)
-* **Zero Catastrophic Backtracking (SonarQube S5852 / Super-linear ReDoS)** :
-  - Prohibit regular expressions with unbounded nested quantifiers (e.g. `(a+)+`, `(a*)*`, `(.*a.*)*`) or greedy quantifiers anchored to string boundaries (`\/+$`, `\d+$` on unconstrained text) that induce super-linear / polynomial backtracking.
-  - **Prefer Native String Operations** : For string trimming, prefix/suffix matching, and token lookups, systematically use native string methods (`endsWith()`, `startsWith()`, `includes()`, `slice()`, `indexOf()`, `trim()`) instead of regular expressions (e.g., strip trailing slashes via `while (str.endsWith('/')) str = str.slice(0, -1)`).
-  - **Strict Linear Complexity ($O(n)$)** : When regular expressions are strictly necessary (e.g., FEN parsing or protocol verification), construct them with mutually exclusive, non-overlapping character classes anchored by `^` and `$`, avoiding optional overlapping groups.
-  - Rely on specialized platform parsers (e.g. `new URL()`, `URLSearchParams`, Zod) for structural validation rather than complex monolithic regular expressions.
+* No backend, no auth, no database, no SSR, no server-side secrets.
+* Persistence is `localStorage` only (theme, language, engine/sound settings, sidebar state).
+* Do not introduce Next.js/SSR, Postgres/Drizzle, a state-management library, or a UI kit
+  "for future needs". If the product genuinely needs a full-stack mode, that is a separate
+  decision — not something to pre-wire in a feature branch.
 
-## 6. CLIENT-SIDE REQUEST FORGERY & NETWORK CALL SECURITY (SonarQube S8476 / CSRF & SSRF PREVENTION)
-* **Zero Client-Side Request Forgery (SonarQube tssecurity:S8476 / jssecurity:S8476 / CWE-918)** :
-  - **Positive Character Class Sanitizers (No Negated Classes)** : Static taint analysis engines (SonarQube SAST) reject regular expressions containing negated character classes (`[^...]`, `[^\s]+`, `.*`) as sanitizers because they act as porous blocklists. Any regex used to sanitize or validate URLs and parameters before a network request sink (`fetch()`, `XMLHttpRequest`, etc.) must exclusively use positive character classes (e.g. `[a-zA-Z0-9_.:-]`, `[a-zA-Z0-9/ -]`) strictly anchored by `^` and `$`.
-  - **Intra-Procedural Guard on Network Sinks** : SonarQube's data-flow analysis does not reliably clear taint across external function calls or utility wrappers. Always perform explicit guard validation (`if (!SAFE_REGEX.test(targetUrl)) return;` or `if (!ALLOWED_HOSTS.has(parsed.hostname)) return;`) in the immediate local scope directly preceding the `fetch()` call.
-  - **Strict Host and Scheme Allowlisting** :
-    - For public cloud services (e.g. ChessDB), pin destination hostnames strictly to an immutable allowlist and domain-anchored regex (e.g. `(www\.chessdb\.cn|chessdb\.cn|localhost|127\.0\.0\.1)`).
-    - For configurable user endpoints (e.g. Custom Engine REST API), enforce `https:` (or `http:` for local development), require a positive allowlist regex ending with the exact expected path (e.g. `SAFE_REMOTE_EVALUATE_URL_REGEX = /^https?:\/\/[a-zA-Z0-9_.:-]+\/[a-zA-Z0-9_./-]*evaluate$/`), and explicitly reject cloud metadata/link-local IP addresses (`169.254.169.254`, `169.254.*`) to block client-side SSRF.
-  - **Structural Parameter Validation Before Encoding** : Never concatenate raw user input or board states into query strings. Validate dynamic parameters (e.g. FEN) against strict structural allowlists (e.g. `SAFE_FEN_REGEX = /^[a-zA-Z0-9/ -]+$/`) before encoding with `encodeURIComponent()`.
-  - **Zod Boundaries for URL Settings** : All user-provided endpoint URLs in settings schemas must enforce protocol, structure, credential rejection, traversal rejection, and metadata endpoint blocking at entry boundaries.
+## 2. STACK (WHAT IS ACTUALLY INSTALLED)
+
+| Concern | Choice |
+| :--- | :--- |
+| Build / dev server | Vite 6 + `@vitejs/plugin-react`; SPA (`index.html` → `src/main.tsx`) |
+| UI | React 18, function components + hooks, TypeScript 5.7 (strict; see §8) |
+| Styling | Tailwind CSS 3 + `lucide-react` icons |
+| Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) |
+| Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) |
+| E2E | Playwright 1.65, Chromium project, Page Object in `e2e/pages/` |
+
+**Runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react`.
+There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import
+or assume them. Class names are composed with template strings. Add a dependency only when the
+task truly needs it, and explain why in the PR.
+
+**Package manager:** Bun is preferred (`bun.lock` is committed); `npm` works identically and is
+what Playwright's `webServer` uses. Scripts are the source of truth (`package.json`).
+
+> ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test`
+> (or `npm test`).
+
+## 3. COMMANDS & DEFINITION OF DONE
+
+| Task | Command |
+| :--- | :--- |
+| Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) |
+| Type-check + build | `bun run build` (runs `tsc` first, then `vite build`) |
+| Unit / integration tests | `bun run test` (single run), `bun run test:watch` |
+| E2E | `bun run test:e2e` (starts its own Vite on `127.0.0.1:5173`), `test:e2e:ui`, `test:e2e:headed` |
+
+A change is **done** only when:
+
+1. `npx tsc --noEmit` is clean (no `any`-casting your way out; see §8).
+2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
+3. Behaviour added or changed in the UI has a Vitest test, and a critical user flow has an E2E
+   assertion. Rules/board/engine changes without tests are not accepted.
+4. New user-facing text exists in **all 8** language dictionaries (§5.3).
+5. No stray `console.log` debugging remains. Production builds drop `console`/`debugger`
+   (`vite.config.ts`), so logging is useless in prod and misleading in dev — surface problems
+   through component state/error UI instead.
+
+There is **no ESLint/Prettier/Biome config** in this repo; formatting is by convention (§8).
+
+## 4. REPO MAP
+
+```
+src/
+├── App.tsx                       # Layout + state coordinator (keep it thin; extract hooks)
+├── tests/                        # ALL Vitest suites (not colocated with sources)
+└── modules/
+    ├── xiangqi-core/             # Pure rules/board/game/FEN + useXiangqiGameSession hook
+    ├── engine/                   # UCI service, parser, fallback evaluator, Zod settings, safe URLs
+    ├── pgn-parser/               # PGN tokenizer → move tree → notation
+    ├── board-ui/                 # Board SVG, pieces, eval bar/graph, controls, modals, themes
+    ├── game-mode/                # Free play vs AI vs review; switching/interrupt flow
+    ├── play-vs-ai/               # AI opponent panel, difficulty, game-over modal, PGN export
+    ├── time-control/             # Clocks, time-control schema, forfeit handling
+    ├── game-review/              # Move classification & accuracy scoring
+    ├── game-database/            # Curated historical games + lookup/search
+    ├── audio/                    # Procedural Web Audio SFX (no audio assets)
+    ├── i18n/                     # Language provider + typed dictionaries (8 languages)
+    └── theme/                    # Light/dark mode context
+```
+
+| Path | Rule |
+| :--- | :--- |
+| `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. |
+| `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. |
+| `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. |
+| `e2e/*.spec.ts` | 5 feature specs (board gameplay, rules & highlights, PGN/database, play vs AI, time controls). |
+
+Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
+not from deep file paths, when crossing module boundaries.
+
+## 5. CROSS-CUTTING RULES
+
+### 5.1 Core purity
+`xiangqi-core` (board, coordinates, rules, game, termination, FEN) must stay **framework-agnostic**:
+no React, no DOM, no `window`/`localStorage`, no network. Return values, not side effects. The one
+hook in the module (`useXiangqiGameSession`) is the only place allowed to touch React state, timers
+(`setInterval` for the play-out loop) and the clock — keep everything it calls pure. This is what
+makes the rules testable in the Node Vitest environment.
+
+Invariants that must keep working (each has tests — extend them, don't bypass them): palace
+bounds, horse leg, elephant eye, cannon screen, soldier river promotion, flying general, and
+self-check illegality.
+
+### 5.2 Engine boundary
+* TypeScript façade: `src/modules/engine/engine-service.ts` (worker pool, UCI lines, status,
+  fallback), `parser.ts` (UCI → typed `EngineEvaluation`), `settings.ts` (Zod schema).
+* Actual UCI process: `public/engine/engine-worker.js`, plain JS, loaded as
+  `new Worker('/engine/engine-worker.js?engine=hce|nnue')`. Don't port it to TS or "fix" it;
+  adapt on the typed side.
+* Failures **must degrade, never crash**: on worker error the service flips to
+  `fallback-evaluator.ts` and reports `ready`. Preserve that behaviour.
+* Four analysis modes (`fairy-hce` 1.6 MB, `fairy-nnue` ~13 MB loaded on demand, `chessdb`
+  public API, `custom-api` `POST /evaluate`). All settings are validated by
+  `EngineSettingsSchema` before use; never widen a range without a test.
+
+### 5.3 i18n — mandatory
+* `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`; default is **`fr`**.
+* `TRANSLATIONS` is typed `Record<SupportedLanguage, TranslationDictionary>`, so `tsc` fails if a
+  dictionary is missing a key — but it **cannot** detect a wrong/machine-garbled translation.
+  Add a real translation to all 8 entries, not an English fallback.
+* Every user-visible string goes through the translation hook; no literals in JSX, `aria-label`,
+  `title`, or `placeholder`. Keys live in `i18n/types.ts` (interface) + `i18n/translations.ts`.
+* New UI text after a change is the most commonly missed step in this repo — check it explicitly.
+
+### 5.4 E2E selector contract
+~97 `data-testid` attributes are consumed by `e2e/pages/XiangqiPage.ts`. Renaming/removing a
+testid is a breaking change: update the Page Object in the same commit. Specs also use
+`getByRole`/`getByLabel`, so keep accessible roles/labels intact.
+
+### 5.5 Persistence
+Read stored values defensively (try/catch + schema check + default) — corrupted or absent
+`localStorage` must never throw at startup; see `i18n-context.tsx`, `audio-service.ts`, and the
+theme pre-loader in `index.html`. Reuse existing keys (`xiangqi-forge_*`, `xiangqi_*`); the app
+currently uses both namespaces, so don't invent a third.
+
+### 5.6 Vite / build invariants (do not remove)
+* `server.headers` sets `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp` — required for the threaded WASM engine
+  (SharedArrayBuffer). Removing them silently breaks analysis.
+* `worker.format: 'es'`; the engine worker is served from `public/`, not bundled.
+* Prod build sets `sourcemap: false`, `minify: 'esbuild'`, and drops `console`/`debugger`.
+* `server.allowedHosts` includes the sandbox preview domain; keep it functional when running
+  behind a proxy (bind `0.0.0.0`, don't hardcode `localhost` in app code).
+
+## 6. TESTING CONVENTIONS
+
+* Location: `src/tests/<area>.test.ts(x)`. One suite per module concern; name it after behaviour
+  (`xiangqi-legality`, `engine-settings`, `game-clock-integration`), not after files.
+* Environment: default is **node**. Component tests mostly use
+  `ReactDOMServer.renderToString` (see `sidebar.test.tsx`). Only add
+  `// @vitest-environment happy-dom` as the first line when you need real DOM APIs
+  (`game-clock-integration.test.tsx` is the reference).
+* Test pure core functions directly — do not mock `xiangqi-core`, `pgn-parser`, or
+  `fallback-evaluator`. Mock only the browser/network boundary (`Worker`, `fetch`, `localStorage`).
+* Prefer behavioural assertions over snapshots, and assert the *rules* (e.g. "red may not leave
+  its own general in check") over implementation details.
+* E2E: drive the app through `XiangqiPage` locators; never add CSS-path selectors. Keep specs
+  independent so `fullyParallel` stays safe (they already avoid shared mutable state).
+
+## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
+
+Single source of truth: **`src/modules/engine/safe-url.ts`**, verified by
+**`src/tests/safe-url.test.ts`**. Don't re-implement validation inline and don't paste new
+regexes into this doc — the code and its tests are the contract.
+
+1. **No raw URL into a network sink.** Both `fetch()` calls in `engine-service.ts` are fed by
+   `buildSafeChessDbUrl()` / `buildSafeRemoteEvaluateUrl()`. Validate in the local scope right
+   before the sink; don't rely on taint tracking across helper wrappers.
+2. **Scheme + host allowlist, not blocklist.** `http:`/`https:` only, reject embedded
+   credentials, reject `..` in paths. ChessDB is pinned to `chessdb.cn`/`www.chessdb.cn`
+   (`localhost`/`127.0.0.1` are allowed for tests only).
+3. **Metadata / link-local targets must be refused** for user-supplied endpoints. Today the guard
+   rejects `169.254.*`; if you touch it, extend coverage to `[::ffff:169.254.169.254]`, `0.0.0.0`,
+   and RFC1918 ranges — with tests.
+4. **Structural validation before encoding.** Dynamic values (FEN) are checked against a strict
+   allowlist regex and length cap, then encoded via `URLSearchParams`. Never concatenate raw
+   user input into a query string.
+5. **Zod at every trust boundary** (settings, language, sound, time control). User-provided
+   endpoint URLs are validated in the schema *and* again before use.
+6. **Regex (ReDoS / SonarQube S5852):** prefer native string methods (`endsWith`, `startsWith`,
+   `includes`, `slice`, `trim`) over regex, especially for trimming/trailing-slash logic. Any
+   regex that must exist stays linear: mutually exclusive character classes, anchored `^…$`, no
+   nested or optional-overlapping quantifiers.
+7. **Why the odd-looking rules (SonarQube S8476):** SAST does not treat negated classes `[^…]` as
+   sanitizers, so allowlist sanitizers use positive classes only. That is a scanner requirement,
+   not a general style law — apply it to untrusted input at network sinks, not to every regex in
+   the codebase.
+8. Sonar config lives in `sonar-project.properties` (`sources=src`, `tests=src/tests,e2e`,
+   excluding `public/engine/**`). Keep new source inside `src/` so it is analysed.
+
+## 8. CODE STYLE
+
+* **TypeScript strictness:** `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals`,
+  `noUnusedParameters`, `noFallthroughCasesInSwitch`. Optional props must be omitted, not set to
+  `undefined`; unused parameters are errors (prefix with `_` only when genuinely required).
+* Prefer `interface`s and discriminated unions for state/events, `type` imports for types
+  (`import { type Foo }` / `import type`), `as const` for literal tables.
+* Use `z.infer` for anything crossing a boundary; derive types from schemas rather than
+  duplicating them.
+* Formatting: 2-space indent, single quotes, semicolons, trailing commas in multiline literals.
+  Named exports and per-module barrels throughout; `App.tsx` is the only default export.
+  Match the file you touch.
+* Imports use **relative paths** (`../modules/...`). The `@/*` alias exists in config but is
+  unused — don't start a second convention mid-codebase.
+* Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
+  don't copy the habit). Identifiers, keys, and API/type names are English. French is only the
+  **default UI language**, not the source language of code; all UI copy goes through i18n (§5.3).
+* React: function components, hooks at the top, `useCallback`/`useMemo` only where identity
+  matters (worker message handlers, effects).
+* `any` and non-null `!` exist in a handful of legacy spots (UCI/worker bridges, tests). Don't add
+  new ones: narrow unknown input with Zod or a type guard instead of asserting.
+
+## 9. CHANGE CHECKLIST
+
+- [ ] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
+- [ ] `tsc --noEmit` clean; `bun run test` green; new tests cover the change.
+- [ ] UI strings translated in all 8 languages; tests updated where they assert copy.
+- [ ] testids/roles unchanged, or `e2e/pages/XiangqiPage.ts` updated.
+- [ ] Engine work still falls back gracefully; settings still Zod-validated.
+- [ ] No edits under `public/engine/` or `scripts/`; no new runtime dependency without a reason.
+- [ ] COOP/COEP headers, worker wiring, and build config intact unless the task is about them.
+- [ ] This file updated if any of the above changed.
