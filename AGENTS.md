@@ -27,7 +27,7 @@ WASM Stockfish engine and the optional cloud analysis calls.
 | :--- | :--- |
 | Build / dev server | Vite 6 + `@vitejs/plugin-react`; SPA (`index.html` → `src/main.tsx`) |
 | UI | React 18, function components + hooks, TypeScript 5.7 (strict; see §8) |
-| Styling | Tailwind CSS 3 + `lucide-react` icons |
+| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons |
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) |
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) |
 | E2E | Playwright 1.65, Chromium project, Page Object in `e2e/pages/` |
