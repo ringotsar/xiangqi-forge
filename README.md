@@ -4,7 +4,7 @@
 [![React](https://img.shields.io/badge/React-18.3.1-61dafb?logo=react)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6.1.0-646cff?logo=vite)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4.17-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-3.0.5-yellow?logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-5.1.0-yellow?logo=vitest)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright-1.65.0-45ba4b?logo=playwright)](https://playwright.dev/)
 [![Zod](https://img.shields.io/badge/Zod-3.24.2-3068b7?logo=zod)](https://zod.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.4-fbf0df?logo=bun)](https://bun.sh/)
@@ -97,7 +97,7 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 - Includes classical endgame enigmas such as the 1808 Qing Dynasty masterpiece **《七星聚会》 (The Gathering of Seven Stars)** from the *Baihuan Qipu*, legendary master clashes (e.g., Wang Tianyi vs. Zheng Weitong), and instructional studies with complete historical context and annotations.
 
 ### 🌐 Multi-Language (i18n)
-- Built-in multi-language support: **English**, **Français** (French), and **Deutsch** (German) with extensible translation dictionaries.
+- Built-in multi-language support across all 8 supported languages: **Français** (French — default), **English**, **Deutsch** (German), **Español** (Spanish), **Русский** (Russian), **简体中文** (Simplified Chinese), **繁體中文** (Traditional Chinese), and **Tiếng Việt** (Vietnamese) with extensible typed translation dictionaries.
 
 ---
 
@@ -119,7 +119,7 @@ xiangqi-forge/
 │   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest suites (342 unit & integration tests, 28 files)
+│   └── tests/                 # Vitest suites (407 unit & integration tests, 32 files)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -129,7 +129,7 @@ xiangqi-forge/
 - **Build Tool**: [Vite 6](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
 - **CSS & UI**: [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) icons
 - **Schema Validation**: [Zod](https://zod.dev/) for validating engine parameters and application configs
-- **Testing**: [Vitest](https://vitest.dev/)
+- **Testing**: [Vitest 5](https://vitest.dev/) (v5.1.0)
 - **Chess Engine**: [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) compiled to WebAssembly with NNUE neural network support
 
 ---
@@ -169,7 +169,7 @@ xiangqi-forge/
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
-    └── tests/                     # 28 Vitest suites (342 tests) covering all modules
+    └── tests/                     # 32 Vitest suites (407 tests) covering all modules
 ```
 
 ---
@@ -252,7 +252,7 @@ npm run test:watch
 
 > `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
 
-All 342 unit and integration tests (28 suites) verify:
+All 407 unit and integration tests (32 suites) verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations
@@ -361,9 +361,15 @@ Xiangqi Forge features a built-in encyclopedia of iconic games:
 
 ## 🌐 Internationalization (i18n)
 
-The interface is completely internationalized (8 languages):
-- **Français** (French — default), **English**, **Deutsch**, **Español**
-- **Русский**, **简体中文**, **繁體中文**, **Tiếng Việt**
+The interface is completely internationalized across 8 languages:
+- **Français** (French — default)
+- **English**
+- **Deutsch** (German)
+- **Español** (Spanish)
+- **Русский** (Russian)
+- **简体中文** (Simplified Chinese)
+- **繁體中文** (Traditional Chinese)
+- **Tiếng Việt** (Vietnamese)
 
 Translations are strictly typed via the `TranslationDictionary` interface in `src/modules/i18n/types.ts`
 and stored in `src/modules/i18n/translations.ts` — a missing key in any language is a compile error.
