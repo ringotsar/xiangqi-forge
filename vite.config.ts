@@ -37,7 +37,7 @@ export default defineConfig({
         },
         minify: process.env.NODE_ENV === 'production' ? {
           compress: {
-            dropConsole: true,
+            dropConsole: false,
             dropDebugger: true,
           },
         } : false,

@@ -409,6 +409,8 @@ export const en = {
     claimDrawTooltip: '60 full moves (120 half-moves) without capture (自然限着)',
     restart: 'New Game',
     customSettingsLink: 'Edit Custom difficulty settings',
+    fallbackAlertTitle: 'Emergency fallback engine active (~500 Elo)',
+    fallbackAlertDesc: 'Fairy-Stockfish WASM could not initialize (SharedArrayBuffer disabled or security headers missing). Moves are calculated by the 1-ply heuristic fallback.',
     bots: {
       easy: {
         name: 'Novice Li',

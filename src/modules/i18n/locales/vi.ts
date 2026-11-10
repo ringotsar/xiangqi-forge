@@ -410,6 +410,8 @@ export const vi = {
     claimDrawTooltip: '60 nước đi đầy đủ (120 nước đơn) không có quân nào bị bắt (Tự nhiên hạn trước)',
     restart: 'Ván cờ mới',
     customSettingsLink: 'Chỉnh sửa cài đặt tùy chỉnh',
+    fallbackAlertTitle: 'Động cơ dự phòng khẩn cấp đang hoạt động (~500 Elo)',
+    fallbackAlertDesc: 'Fairy-Stockfish WASM không thể khởi động (SharedArrayBuffer bị vô hiệu hóa hoặc thiếu tiêu đề bảo mật). Các nước đi được tính toán bởi thuật toán dự phòng 1 nước.',
     bots: {
       easy: {
         name: 'Tập sự Lý',

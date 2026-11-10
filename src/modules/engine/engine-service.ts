@@ -73,6 +73,7 @@ export class EngineService {
   private isCalculating = false;
   private isAiMoveActive = false;
   private useFallback = false;
+  private fallbackListeners: Set<(isFallback: boolean) => void> = new Set();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private remoteAbortController: AbortController | null = null;
 
@@ -89,7 +90,7 @@ export class EngineService {
         this.settings.searchTimeSeconds = Math.max(1, Math.round(options.movetime / 1000));
       }
       if (options.multiPv !== undefined) this.settings.multiPv = options.multiPv;
-      if (options.useFallback !== undefined) this.useFallback = options.useFallback;
+      if (options.useFallback !== undefined) this.setFallback(options.useFallback);
     }
   }
 
@@ -174,6 +175,25 @@ export class EngineService {
   public onBestMove(listener: BestMoveListener): () => void {
     this.bestMoveListeners.add(listener);
     return () => this.bestMoveListeners.delete(listener);
+  }
+
+  public isFallbackMode(): boolean {
+    return this.useFallback;
+  }
+
+  public onFallbackChange(listener: (isFallback: boolean) => void): () => void {
+    this.fallbackListeners.add(listener);
+    listener(this.useFallback);
+    return () => this.fallbackListeners.delete(listener);
+  }
+
+  public setFallback(value: boolean) {
+    if (this.useFallback !== value) {
+      this.useFallback = value;
+      for (const l of this.fallbackListeners) {
+        l(value);
+      }
+    }
   }
 
   private setStatus(status: EngineStatus, error?: string) {
@@ -315,7 +335,7 @@ export class EngineService {
         this.workerReady.set(engineType, true);
         this.applyUciOptions();
       } else {
-        this.useFallback = true;
+        this.setFallback(true);
         this.setStatus('ready');
       }
       return;
@@ -361,7 +381,7 @@ export class EngineService {
           }
         } else if (data.type === 'error') {
           console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) error, switching to heuristic fallback:`, data.error);
-          this.useFallback = true;
+          this.setFallback(true);
           this.setStatus('ready');
         } else if (data.type === 'uci') {
           if (this.activeWorkerEngine === engineType) {
@@ -373,7 +393,7 @@ export class EngineService {
       worker.onerror = (err) => {
         err.preventDefault?.();
         console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) failed to load, switching to fallback:`, err);
-        this.useFallback = true;
+        this.setFallback(true);
         this.setStatus('ready');
       };
 
@@ -385,13 +405,13 @@ export class EngineService {
           !this.workerReady.get(engineType)
         ) {
           console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) load timeout, switching to fallback`);
-          this.useFallback = true;
+          this.setFallback(true);
           this.setStatus('ready');
         }
       }, 10000);
     } catch (err) {
       console.warn(`[Xiangqi Forge Engine] Exception creating worker (${engineType}), fallback mode:`, err);
-      this.useFallback = true;
+      this.setFallback(true);
       this.setStatus('ready');
     }
   }
@@ -414,7 +434,7 @@ export class EngineService {
     }
 
     if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-      this.useFallback = true;
+      this.setFallback(true);
       this.setStatus('ready');
       return;
     }

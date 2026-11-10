@@ -512,5 +512,67 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(aiThinkingHtml).toContain('RÉFLEXION');
       expect(aiThinkingHtml).not.toContain('Au trait');
     });
+
+    describe('Player Info Tooltip in CapturedPiecesCompartment', () => {
+      it('should position tooltip downwards when position is top and not render native title', () => {
+        const game = new XiangqiGame();
+        const html = ReactDOMServer.renderToString(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            blackPlayer: {
+              name: 'Fairy-Stockfish 14',
+              subtitle: 'Grand Maître NNUE',
+              description: '~2400 Elo · Prof 20\nPuissance maximale du réseau neuronal Fairy-Stockfish NNUE.',
+              isAi: true,
+            },
+          })
+        );
+
+        // Info trigger must exist
+        expect(html).toContain('data-testid="player-info-trigger-black"');
+        // Must NOT have native title attribute on the trigger (which would cause a duplicate browser tooltip)
+        expect(html).not.toMatch(/data-testid="player-info-trigger-black"[^>]*title=/);
+        // Tooltip must have downward placement (top-full mt-1.5) for top position
+        expect(html).toContain('top-full mt-1.5');
+        // Subtitle and description must be rendered inside tooltip
+        expect(html).toContain('Grand Maître NNUE');
+        expect(html).toContain('~2400 Elo · Prof 20');
+        expect(html).toContain('Puissance maximale du réseau neuronal Fairy-Stockfish NNUE.');
+      });
+
+      it('should position tooltip upwards when position is bottom', () => {
+        const game = new XiangqiGame();
+        const html = ReactDOMServer.renderToString(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            redPlayer: {
+              name: 'Fairy-Stockfish 14',
+              subtitle: 'Grand Maître NNUE',
+              description: '~2400 Elo · Prof 20',
+              isAi: true,
+            },
+          })
+        );
+
+        expect(html).toContain('data-testid="player-info-trigger-red"');
+        expect(html).not.toMatch(/data-testid="player-info-trigger-red"[^>]*title=/);
+        // Tooltip must have upward placement (bottom-full mb-1.5) for bottom position
+        expect(html).toContain('bottom-full mb-1.5');
+      });
+
+      it('should not render info trigger when player has no description', () => {
+        const game = new XiangqiGame();
+        const html = ReactDOMServer.renderToString(
+          React.createElement(XiangqiBoard, {
+            board: game.getBoard(),
+            redPlayer: { name: 'Joueur Humain' },
+            blackPlayer: { name: 'Adversaire' },
+          })
+        );
+
+        expect(html).not.toContain('data-testid="player-info-trigger-red"');
+        expect(html).not.toContain('data-testid="player-info-trigger-black"');
+      });
+    });
   });
 });

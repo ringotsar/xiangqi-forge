@@ -18,6 +18,7 @@ export interface UseEngineAnalysisOptions {
 
 export interface EngineAnalysisSession {
   readonly engineStatus: EngineStatus;
+  readonly isFallbackActive: boolean;
   readonly currentEvaluation: EngineEvaluation | null;
   readonly evalCache: Record<number, EngineEvaluation>;
   readonly setEvalCache: Dispatch<SetStateAction<Record<number, EngineEvaluation>>>;
@@ -43,6 +44,9 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   } = options;
 
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
+  const [isFallbackActive, setIsFallbackActive] = useState<boolean>(() =>
+    engineService.isFallbackMode()
+  );
   const [currentEvaluation, setCurrentEvaluation] = useState<EngineEvaluation | null>(null);
   const [evalCache, setEvalCache] = useState<Record<number, EngineEvaluation>>({});
   const [engineSettings, setEngineSettings] = useState<EngineSettings>(() =>
@@ -59,6 +63,10 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       setEngineStatus(status);
     });
 
+    const unsubFallback = engineService.onFallbackChange((fallback) => {
+      setIsFallbackActive(fallback);
+    });
+
     const unsubEval = engineService.onEvaluation((evaluation) => {
       setCurrentEvaluation(evaluation);
       setEvalCache((prev) => ({
@@ -73,6 +81,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 
     return () => {
       unsubStatus();
+      unsubFallback();
       unsubEval();
       unsubSettings();
     };
@@ -120,6 +129,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 
   return {
     engineStatus,
+    isFallbackActive,
     currentEvaluation,
     evalCache,
     setEvalCache,
