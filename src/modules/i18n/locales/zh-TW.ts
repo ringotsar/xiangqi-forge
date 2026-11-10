@@ -410,6 +410,8 @@ export const zhTW = {
     claimDrawTooltip: '雙方連續60回合（120步）無吃子，可判為和棋（自然限著）',
     restart: '新對局',
     customSettingsLink: '修改自訂設定',
+    fallbackAlertTitle: '應急備用引擎已啟用（約 500 Elo）',
+    fallbackAlertDesc: 'Fairy-Stockfish WASM 無法啟動（SharedArrayBuffer 未啟用或缺少安全標頭）。目前著法由 1 層啟發式備用評估器計算。',
     bots: {
       easy: {
         name: '李新手',

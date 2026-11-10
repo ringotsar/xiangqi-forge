@@ -322,6 +322,8 @@ export interface TranslationDictionary {
     claimDrawTooltip: string;
     restart: string;
     customSettingsLink: string;
+    fallbackAlertTitle: string;
+    fallbackAlertDesc: string;
     bots: {
       easy: { name: string; title: string; description: string };
       medium: { name: string; title: string; description: string };

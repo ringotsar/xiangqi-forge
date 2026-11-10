@@ -410,6 +410,8 @@ export const ru = {
     claimDrawTooltip: '60 полных ходов (120 полуходов) без взятий (自然限着)',
     restart: 'Новая игра',
     customSettingsLink: 'Изменить пользовательские настройки',
+    fallbackAlertTitle: 'Активен резервный движок (~500 Elo)',
+    fallbackAlertDesc: 'Fairy-Stockfish WASM не удалось запустить (SharedArrayBuffer отключен или отсутствуют заголовки безопасности). Ходы рассчитываются эвристическим резервом глубиной в 1 полуход.',
     bots: {
       easy: {
         name: 'Новичок Ли',

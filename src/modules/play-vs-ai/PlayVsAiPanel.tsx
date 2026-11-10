@@ -11,6 +11,7 @@ import {
   Cpu,
   Clock3,
   Scale,
+  AlertTriangle,
 } from 'lucide-react';
 import { AiDifficultyLevel, PlayerSideChoice, AiCustomSettings } from './types';
 import { getDifficultyConfig, BOT_PERSONAS } from './constants';
@@ -46,6 +47,7 @@ export interface PlayVsAiPanelProps {
   onConfigureNewGame: () => void;
   canClaim60MovesDraw?: boolean | undefined;
   onClaim60MovesDraw?: (() => void) | undefined;
+  isFallbackActive?: boolean | undefined;
 }
 
 export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
@@ -71,6 +73,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   onConfigureNewGame,
   canClaim60MovesDraw = false,
   onClaim60MovesDraw,
+  isFallbackActive = false,
 }) => {
   const { t, language } = useI18n();
 
@@ -238,6 +241,24 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>{t('playVsAi.customSettingsLink', 'Modifier les réglages du niveau Personnalisé')}</span>
               </button>
+            )}
+
+            {isFallbackActive && (
+              <div
+                role="alert"
+                data-testid="pve-fallback-alert"
+                className="mt-1 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2 animate-in fade-in"
+              >
+                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-bold">
+                    {t('playVsAi.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
+                  </span>
+                  <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
+                    {t('playVsAi.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
+                  </span>
+                </div>
+              </div>
             )}
           </div>
         </div>
@@ -409,6 +430,25 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           <span>PGN</span>
         </button>
       </div>
+
+      {/* Fallback Active Warning */}
+      {isFallbackActive && (
+        <div
+          role="alert"
+          data-testid="pve-fallback-alert-ingame"
+          className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2 animate-in fade-in"
+        >
+          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="flex flex-col gap-0.5">
+            <span className="font-bold">
+              {t('playVsAi.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
+            </span>
+            <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
+              {t('playVsAi.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Draw Notification banner if any */}
       {drawNotification && (

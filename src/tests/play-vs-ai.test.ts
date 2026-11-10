@@ -725,5 +725,52 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(html).toContain('data-testid="pve-draw-btn"');
       expect(html).toContain('data-testid="pve-download-pgn-btn"');
     });
+
+    it('should display explicit fallback engine warning alert when isFallbackActive is true', () => {
+      // In lobby mode
+      const lobbyHtml = ReactDOMServer.renderToString(
+        React.createElement(PlayVsAiPanel, {
+          ...baseProps,
+          isGameStarted: false,
+          isFallbackActive: true,
+        })
+      );
+      expect(lobbyHtml).toContain('data-testid="pve-fallback-alert"');
+      expect(lobbyHtml).toContain('Moteur de secours actif');
+
+      // In game mode
+      const inGameHtml = ReactDOMServer.renderToString(
+        React.createElement(PlayVsAiPanel, {
+          ...baseProps,
+          isGameStarted: true,
+          gameInProgress: true,
+          isFallbackActive: true,
+        })
+      );
+      expect(inGameHtml).toContain('data-testid="pve-fallback-alert-ingame"');
+      expect(inGameHtml).toContain('Moteur de secours actif');
+
+      // Normal mode without fallback
+      const normalHtml = ReactDOMServer.renderToString(
+        React.createElement(PlayVsAiPanel, {
+          ...baseProps,
+          isGameStarted: false,
+          isFallbackActive: false,
+        })
+      );
+      expect(normalHtml).not.toContain('data-testid="pve-fallback-alert"');
+    });
+  });
+
+  describe('Engine Fallback Mode Detection', () => {
+    it('should expose isFallbackMode and allow listeners via onFallbackChange', () => {
+      expect(typeof engineService.isFallbackMode).toBe('function');
+      let captured = false;
+      const unsub = engineService.onFallbackChange((fb) => {
+        captured = fb;
+      });
+      expect(typeof captured).toBe('boolean');
+      unsub();
+    });
   });
 });

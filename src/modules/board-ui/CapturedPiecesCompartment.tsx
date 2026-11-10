@@ -237,7 +237,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 backdrop-blur-sm min-h-[44px] ${
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} w-full flex items-center justify-between px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 backdrop-blur-sm min-h-[44px] ${
         isRed
           ? 'bg-red-50/70 dark:bg-red-950/20 border-red-200/80 dark:border-red-900/40'
           : 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800'
@@ -303,11 +303,23 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           )}
           {player?.description && (
             <div
+              data-testid={`player-info-trigger-${camp}`}
               className="group relative flex items-center cursor-help flex-shrink-0"
-              title={player.description}
+              tabIndex={0}
+              aria-label={
+                player.subtitle
+                  ? `${player.subtitle} - ${player.description.replace(/\n/g, ' ')}`
+                  : player.description.replace(/\n/g, ' ')
+              }
             >
               <Info className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors" />
-              <div className="hidden group-hover:block absolute left-0 bottom-full mb-1.5 z-30 w-56 p-2 rounded-lg bg-slate-900/95 text-slate-100 dark:bg-slate-800/95 text-[10px] leading-tight shadow-xl border border-slate-700 pointer-events-none backdrop-blur-sm">
+              <div
+                role="tooltip"
+                data-testid={`player-info-tooltip-${camp}`}
+                className={`hidden group-hover:block group-focus-within:block absolute left-0 ${
+                  position === 'top' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
+                } z-30 w-56 p-2 rounded-lg bg-slate-900/95 text-slate-100 dark:bg-slate-800/95 text-[10px] leading-tight shadow-xl border border-slate-700 pointer-events-none backdrop-blur-sm`}
+              >
                 {player.subtitle && (
                   <div className="font-bold text-amber-400 mb-0.5">{player.subtitle}</div>
                 )}

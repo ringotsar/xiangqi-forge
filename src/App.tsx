@@ -179,10 +179,11 @@ const XiangqiForgeAppContent: React.FC = () => {
       `playVsAi.bots.${gameModeController.aiDifficulty}.description`,
       persona.description ?? diffCfg.description
     );
-    const summary = `${title} · ~${diffCfg.elo} Elo · Profondeur ${diffCfg.depth}`;
+    const depthLabel = t('gameHeader.depth', 'Profondeur').replace(':', '').trim();
+    const meta = `~${diffCfg.elo} Elo · ${depthLabel} ${diffCfg.depth}`;
     return {
       title,
-      description: desc ? `${summary}\n${desc}` : summary,
+      description: desc ? `${meta}\n${desc}` : meta,
     };
   }, [
     isPve,
@@ -460,6 +461,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 onTimeControlChange={gameModeController.setTimeControl}
                 canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
                 onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
+                isFallbackActive={engineAnalysis.isFallbackActive}
               />
             )}
 

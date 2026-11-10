@@ -410,6 +410,8 @@ export const de = {
     claimDrawTooltip: '60 volle Züge (120 Halbzüge) ohne Schlagzug (自然限着)',
     restart: 'Neues Spiel',
     customSettingsLink: 'Benutzerdefinierte Einstellungen anpassen',
+    fallbackAlertTitle: 'Notfall-Fallback-Engine aktiv (~500 Elo)',
+    fallbackAlertDesc: 'Fairy-Stockfish WASM konnte nicht gestartet werden (SharedArrayBuffer deaktiviert oder Sicherheits-Header fehlen). Züge werden durch den 1-Halbzug-Heuristik-Fallback berechnet.',
     bots: {
       easy: {
         name: 'Novize Li',
