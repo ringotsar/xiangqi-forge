@@ -1,6 +1,8 @@
 import type { TranslationDictionary } from '../types';
+import { UI_TRANSLATIONS } from '../ui-translations';
 
 export const zhTW = {
+  ui: UI_TRANSLATIONS['zh-TW'],
   languageName: '繁體中文',
   header: {
     title: 'Xiangqi Forge',

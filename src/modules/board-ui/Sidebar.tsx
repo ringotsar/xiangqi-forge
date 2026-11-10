@@ -62,50 +62,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const modeDefinitions = [
     {
       id: 'pve' as GameMode,
-      title: 'Jouer vs Ordinateur',
-      shortTitle: 'vs Ordinateur',
-      subtitle: 'Fairy-Stockfish 14',
+      title: t('ui.sidebar.modePve'),
+      subtitle: t('ui.sidebar.modePveSubtitle'),
       icon: Bot,
       activeColor: 'bg-amber-500 text-slate-950 ring-2 ring-amber-300 dark:ring-amber-400',
       activeText: 'text-amber-600 dark:text-amber-400',
       activeBg: 'bg-amber-500/10 border-amber-500/30',
-      badge: 'Robot',
+      badge: t('ui.sidebar.modePveBadge'),
       badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300',
     },
     {
       id: 'analysis' as GameMode,
-      title: 'Analyse & Revue',
-      shortTitle: 'Analyse',
-      subtitle: 'Exploration libre & moteur',
+      title: t('ui.sidebar.modeAnalysis'),
+      subtitle: t('ui.sidebar.modeAnalysisSubtitle'),
       icon: Sparkles,
       activeColor: 'bg-blue-600 text-white ring-2 ring-blue-300 dark:ring-blue-400',
       activeText: 'text-blue-600 dark:text-blue-400',
       activeBg: 'bg-blue-500/10 border-blue-500/30',
-      badge: 'Moteur',
+      badge: t('ui.sidebar.modeAnalysisBadge'),
       badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300',
     },
     {
       id: 'pvp' as GameMode,
-      title: 'Deux Joueurs (PvP)',
-      shortTitle: 'Deux Joueurs',
-      subtitle: 'Partie 1 contre 1 locale',
+      title: t('ui.sidebar.modePvp'),
+      subtitle: t('ui.sidebar.modePvpSubtitle'),
       icon: Users,
       activeColor: 'bg-emerald-600 text-white ring-2 ring-emerald-300 dark:ring-emerald-400',
       activeText: 'text-emerald-600 dark:text-emerald-400',
       activeBg: 'bg-emerald-500/10 border-emerald-500/30',
-      badge: 'Local',
+      badge: t('ui.sidebar.modePvpBadge'),
       badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300',
     },
     {
       id: 'ai_vs_ai' as GameMode,
-      title: 'Duel d’ordinateurs',
-      shortTitle: 'IA vs IA',
-      subtitle: 'Simulation autonome',
+      title: t('ui.sidebar.modeAiVsAi'),
+      subtitle: t('ui.sidebar.modeAiVsAiSubtitle'),
       icon: Swords,
       activeColor: 'bg-purple-600 text-white ring-2 ring-purple-300 dark:ring-purple-400',
       activeText: 'text-purple-600 dark:text-purple-400',
       activeBg: 'bg-purple-500/10 border-purple-500/30',
-      badge: 'Auto',
+      badge: t('ui.sidebar.modeAiVsAiBadge'),
       badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300',
     },
   ];
@@ -182,6 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onCloseMobile}
+              aria-label={t('ui.common.close')}
               className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <X className="w-5 h-5" />
@@ -202,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   data-testid="game-mode-toggle"
                   onClick={() => setCollapsedPopoverMode((prev) => !prev)}
                   className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                  title="Basculer le sélecteur de mode"
+                  title={t('ui.sidebar.toggleMode')}
                 >
                   <Layers className="w-3.5 h-3.5" />
                 </button>
@@ -219,7 +216,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       ? 'bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
-                  title="Modes de jeu"
+                  title={t('sidebar.gameModes', 'Modes de jeu')}
                 >
                   <Layers className="w-5 h-5" />
                 </button>
@@ -236,7 +233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }
               >
                 <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/80 mb-1">
-                  Sélectionner le mode
+                  {t('ui.sidebar.selectMode')}
                 </div>
                 <div className="flex flex-col gap-1">
                   {modeDefinitions.map((mode) => {
@@ -362,12 +359,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     if (onCloseMobile) onCloseMobile();
                   }}
                   className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
-                  title="Bibliothèque de parties mémorables"
+                  title={t('ui.sidebar.memorableGamesTooltip')}
                 >
                   <BookOpen className="w-5 h-5 shrink-0" />
                 </button>
                 <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  Bibliothèque de parties
+                  {t('ui.sidebar.memorableGames')}
                 </div>
               </div>
             ) : (
@@ -384,9 +381,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">Bibliothèque</div>
+                  <div className="text-xs font-bold truncate">{t('ui.sidebar.memorableGames')}</div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                    10 parties mémorables
+                    {t('ui.sidebar.memorableGames')}
                   </div>
                 </div>
               </button>
@@ -403,12 +400,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     if (onCloseMobile) onCloseMobile();
                   }}
                   className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-                  title="Charger PGN ou coller FEN"
+                  title={t('ui.sidebar.loadPgnTooltip')}
                 >
                   <Upload className="w-5 h-5 shrink-0" />
                 </button>
                 <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  Charger PGN / FEN
+                  {t('ui.sidebar.loadPgnTooltip')}
                 </div>
               </div>
             ) : (
@@ -425,9 +422,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Upload className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">Charger PGN</div>
+                  <div className="text-xs font-bold truncate">{t('ui.sidebar.loadPgn')}</div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                    Importer ou coller texte
+                    {t('ui.sidebar.loadPgnTooltip')}
                   </div>
                 </div>
               </button>
@@ -444,12 +441,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     if (onCloseMobile) onCloseMobile();
                   }}
                   className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Paramètres Fairy-Stockfish"
+                  title={t('ui.sidebar.engineSettings')}
                 >
                   <Sliders className="w-5 h-5 shrink-0" />
                 </button>
                 <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  Paramètres Moteur
+                  {t('ui.sidebar.engineSettings')}
                 </div>
               </div>
             ) : (
@@ -466,7 +463,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Sliders className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">Paramètres Moteur</div>
+                  <div className="text-xs font-bold truncate">{t('ui.sidebar.engineSettings')}</div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                     Threads, Hash, Variantes
                   </div>
@@ -483,13 +480,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="relative group">
                 <LanguageSelector compact dropDirection="up" />
                 <div className="hidden group-hover:flex absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs shadow-lg whitespace-nowrap z-50 pointer-events-none">
-                  Langue
+                  {t('header.language')}
                 </div>
               </div>
               <div className="relative group">
                 <DarkModeToggle />
                 <div className="hidden group-hover:flex absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs shadow-lg whitespace-nowrap z-50 pointer-events-none">
-                  Thème
+                  {t('header.theme')}
                 </div>
               </div>
             </div>

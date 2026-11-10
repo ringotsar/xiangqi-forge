@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
 import type { AiGameResult } from './types';
 import { downloadPgnFile } from '../pgn-export';
+import { useI18n } from '../i18n';
 
 interface GameOverModalProps {
   isOpen: boolean;
@@ -22,6 +23,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onAnalyze,
   onStartGameReview,
 }) => {
+  const { t } = useI18n();
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -61,7 +64,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           data-testid="game-over-close-btn"
           onClick={onClose}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-          title="Fermer"
+          title={t('ui.common.close')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -87,16 +90,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             className="text-2xl font-black mt-3 tracking-tight text-slate-900 dark:text-white"
           >
             {result.winner === 'red' || result.winner === 'black'
-              ? `Victoire des ${result.winner === 'red' ? 'Rouges' : 'Noirs'} !`
+              ? t(result.winner === 'red' ? 'ui.gameOver.redVictory' : 'ui.gameOver.blackVictory')
               : isVictory
-              ? 'Victoire du Joueur Humain !'
+              ? t('ui.gameOver.humanVictory')
               : isDraw
-              ? 'Partie Nulle !'
-              : 'Victoire de Fairy-Stockfish'}
+              ? t('ui.gameOver.draw')
+              : t('ui.gameOver.engineVictory')}
           </h2>
 
           <div className="inline-flex items-center gap-2 mt-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            <span>Score : {result.resultScore}</span>
+            <span>{t('ui.gameOver.score')} {result.resultScore}</span>
             <span>•</span>
             <span>{result.details}</span>
           </div>
@@ -105,27 +108,29 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         {/* Match Statistics Card */}
         <div className="grid grid-cols-2 gap-2 text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs">
           <div>
-            <span className="text-slate-400 block text-[11px]">Raison de fin</span>
+            <span className="text-slate-400 block text-[11px]">{t('ui.gameOver.endReason')}</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200 capitalize">
               {result.reason === 'checkmate'
-                ? 'Échec et mat'
+                ? t('ui.gameOver.checkmate')
                 : result.reason === 'resignation'
-                ? 'Abandon'
+                ? t('ui.gameOver.resignation')
                 : result.reason === 'draw_agreement'
-                ? 'Accord mutuel'
+                ? t('ui.gameOver.drawAgreement')
                 : result.reason === 'rule_60_moves'
-                ? 'Règle des 60 coups'
+                ? t('ui.gameOver.sixtyMoves')
                 : result.reason === 'repetition'
-                ? 'Répétition'
+                ? t('ui.gameOver.repetition')
                 : result.reason === 'timeout'
-                ? 'Temps écoulé'
-                : 'Pat (blocage)'}
+                ? t('ui.gameOver.timeout')
+                : t('ui.gameOver.stalemate')}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 block text-[11px]">Coups joués</span>
+            <span className="text-slate-400 block text-[11px]">{t('ui.gameOver.movesPlayed')}</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono">
-              {Math.ceil(result.totalPlies / 2)} coups ({result.totalPlies} demi-coups)
+              {t('ui.gameOver.moveCount')
+                .replace('{moves}', String(Math.ceil(result.totalPlies / 2)))
+                .replace('{plies}', String(result.totalPlies))}
             </span>
           </div>
         </div>
@@ -142,10 +147,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               }
             }}
             className="w-full py-3 px-4 rounded-xl font-extrabold text-sm bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white shadow-lg shadow-blue-950/30 flex items-center justify-center gap-2 transition-transform active:scale-95"
-            title="Lancer la Game Review complète et passer en mode analyse avec évaluation du moteur"
+            title={t('ui.gameOver.reviewTooltip')}
           >
             <Sparkles className="w-5 h-5 text-amber-300" />
-            <span>Game Review & Mode Analyse</span>
+            <span>{t('ui.gameOver.reviewTitle')}</span>
           </button>
 
           {/* Secondary Actions: Télécharger PGN & Rejouer */}
@@ -153,10 +158,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <button
               onClick={handleDownload}
               className="py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors"
-              title="Télécharger la partie complète au format standard PGN Xiangqi"
+              title={t('ui.common.downloadPgnTitle')}
             >
               <Download className="w-4 h-4" />
-              <span>Télécharger PGN</span>
+              <span>{t('ui.common.downloadPgn')}</span>
             </button>
 
             <button
@@ -165,10 +170,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 onRestart();
               }}
               className="py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors"
-              title="Recommencer une nouvelle partie contre l'ordinateur"
+              title={t('ui.common.restartTitle')}
             >
               <RotateCcw className="w-4 h-4 text-amber-500" />
-              <span>Rejouer</span>
+              <span>{t('ui.common.replay')}</span>
             </button>
           </div>
         </div>

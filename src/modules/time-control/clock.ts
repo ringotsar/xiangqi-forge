@@ -116,3 +116,16 @@ export function describeControl(control: TimeControl): string {
   const seconds = control.initialSeconds % 60;
   return `${TIME_CONTROL_LABELS[control.id]} · ${minutes ? `${minutes} min` : ''}${seconds ? ` ${seconds} s` : ''} + ${control.incrementSeconds} s`;
 }
+
+export function describeLocalizedControl(
+  control: TimeControl,
+  translate: (path: string, fallback?: string) => string
+): string {
+  const label = translate(
+    `ui.timeControl.presets.${control.id}`,
+    TIME_CONTROL_LABELS[control.id]
+  );
+  const minutes = Math.floor(control.initialSeconds / 60);
+  const seconds = control.initialSeconds % 60;
+  return `${label} · ${minutes ? `${minutes} min` : ''}${seconds ? ` ${seconds} s` : ''} + ${control.incrementSeconds} s`;
+}

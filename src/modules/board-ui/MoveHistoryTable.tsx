@@ -23,7 +23,7 @@ export function getNagColorClass(nagStr: string): string {
   return 'text-amber-500 dark:text-amber-400 font-bold';
 }
 
-export function getNagInfo(nagStr: string): {
+export function getNagInfo(nagStr: string, translate?: (path: string) => string): {
   color: string;
   bg: string;
   border: string;
@@ -34,7 +34,7 @@ export function getNagInfo(nagStr: string): {
       color: 'text-red-700 dark:text-red-300 font-black',
       bg: 'bg-red-100 dark:bg-red-950/80',
       border: 'border-red-300 dark:border-red-700',
-      title: '?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)',
+      title: translate?.('ui.review.blunderGlyphTooltip') ?? '?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)',
     };
   }
   if (nagStr.includes('?!')) {
@@ -42,7 +42,7 @@ export function getNagInfo(nagStr: string): {
       color: 'text-amber-700 dark:text-amber-300 font-bold',
       bg: 'bg-amber-100 dark:bg-amber-950/80',
       border: 'border-amber-300 dark:border-amber-700',
-      title: '?! (Imprécision / douteux) : perte d\'environ 30 à 90 centipions',
+      title: translate?.('ui.review.inaccuracyGlyphTooltip') ?? '?! (Imprécision / douteux) : perte d\'environ 30 à 90 centipions',
     };
   }
   if (nagStr.includes('!?')) {
@@ -50,7 +50,7 @@ export function getNagInfo(nagStr: string): {
       color: 'text-blue-700 dark:text-blue-300 font-bold',
       bg: 'bg-blue-100 dark:bg-blue-950/80',
       border: 'border-blue-300 dark:border-blue-700',
-      title: '!? (Intéressant) : coup créatif avec complications',
+      title: translate?.('ui.review.interesting') ?? '!? (Intéressant) : coup créatif avec complications',
     };
   }
   if (nagStr.includes('?')) {
@@ -58,7 +58,7 @@ export function getNagInfo(nagStr: string): {
       color: 'text-orange-700 dark:text-orange-300 font-bold',
       bg: 'bg-orange-100 dark:bg-orange-950/80',
       border: 'border-orange-300 dark:border-orange-700',
-      title: '? (Erreur) : perte typique d\'environ 90 à 200 centipions',
+      title: translate?.('ui.review.mistakeGlyphTooltip') ?? '? (Erreur) : perte typique d\'environ 90 à 200 centipions',
     };
   }
   if (nagStr.includes('!!')) {
@@ -66,7 +66,7 @@ export function getNagInfo(nagStr: string): {
       color: 'text-cyan-700 dark:text-cyan-300 font-black',
       bg: 'bg-cyan-100 dark:bg-cyan-950/80',
       border: 'border-cyan-300 dark:border-cyan-700',
-      title: '!! (Brillant) : coup exceptionnel retournant la situation de façon décisive',
+      title: translate?.('ui.review.brilliantGlyphTooltip') ?? '!! (Brillant) : coup exceptionnel retournant la situation de façon décisive',
     };
   }
   if (nagStr.includes('!') || nagStr.includes('★')) {
@@ -74,7 +74,7 @@ export function getNagInfo(nagStr: string): {
       color: 'text-emerald-700 dark:text-emerald-300 font-black',
       bg: 'bg-emerald-100 dark:bg-emerald-950/80',
       border: 'border-emerald-300 dark:border-emerald-700',
-      title: '! (Meilleur coup / coup précis) : conservation quasi parfaite de l\'évaluation avec un écart significatif sur le deuxième meilleur coup',
+      title: translate?.('ui.review.bestGlyphTooltip') ?? '! (Meilleur coup / coup précis) : conservation quasi parfaite de l\'évaluation avec un écart significatif sur le deuxième meilleur coup',
     };
   }
   return {
@@ -176,8 +176,8 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
               : black.move.wxf
             : '';
 
-          const redNagInfo = red && red.nags.length ? getNagInfo(red.nags.join('')) : null;
-          const blackNagInfo = black && black.nags.length ? getNagInfo(black.nags.join('')) : null;
+          const redNagInfo = red && red.nags.length ? getNagInfo(red.nags.join(''), t) : null;
+          const blackNagInfo = black && black.nags.length ? getNagInfo(black.nags.join(''), t) : null;
 
           return (
             <div
@@ -275,14 +275,14 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
         >
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
             <Tag className="w-3.5 h-3.5 text-blue-500" />
-            <span>Glyphes coup {currentPly} :</span>
+            <span>{t('ui.review.glyphsForMove')} {currentPly} :</span>
           </div>
 
           <div className="flex items-center gap-1">
             {/* ! : Meilleur coup / coup précis */}
             <button
               onClick={() => onAnnotateMove(currentPly, '!')}
-              title="! (Meilleur coup / coup précis) : conservation quasi parfaite de l'évaluation avec un écart significatif sur le deuxième meilleur coup."
+              title={t('ui.review.bestGlyphTooltip')}
               data-testid="btn-glyph-best"
               className="px-2 py-0.5 rounded font-mono font-black text-xs bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-950/80 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 transition-transform active:scale-95 shadow-2xs"
             >
@@ -292,7 +292,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             {/* ?! : Imprécision / douteux */}
             <button
               onClick={() => onAnnotateMove(currentPly, '?!')}
-              title="?! (Imprécision / douteux) : perte d'environ 30 à 90 centipions."
+              title={t('ui.review.inaccuracyGlyphTooltip')}
               data-testid="btn-glyph-inaccuracy"
               className="px-2 py-0.5 rounded font-mono font-black text-xs bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/80 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 transition-transform active:scale-95 shadow-2xs"
             >
@@ -302,7 +302,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             {/* ? : Erreur */}
             <button
               onClick={() => onAnnotateMove(currentPly, '?')}
-              title="? (Erreur) : perte typique d'environ 90 à 200 centipions."
+              title={t('ui.review.mistakeGlyphTooltip')}
               data-testid="btn-glyph-mistake"
               className="px-2 py-0.5 rounded font-mono font-black text-xs bg-orange-100 hover:bg-orange-200 dark:bg-orange-950/80 dark:hover:bg-orange-900 text-orange-800 dark:text-orange-200 border border-orange-300 dark:border-orange-700 transition-transform active:scale-95 shadow-2xs"
             >
@@ -312,7 +312,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             {/* ?? : Gaffe */}
             <button
               onClick={() => onAnnotateMove(currentPly, '??')}
-              title="?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)."
+              title={t('ui.review.blunderGlyphTooltip')}
               data-testid="btn-glyph-blunder"
               className="px-2 py-0.5 rounded font-mono font-black text-xs bg-red-100 hover:bg-red-200 dark:bg-red-950/80 dark:hover:bg-red-900 text-red-800 dark:text-red-200 border border-red-300 dark:border-red-700 transition-transform active:scale-95 shadow-2xs"
             >
@@ -322,7 +322,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             {/* !! : Brillant */}
             <button
               onClick={() => onAnnotateMove(currentPly, '!!')}
-              title="!! (Brillant) : coup exceptionnel retournant la situation de façon décisive."
+              title={t('ui.review.brilliantGlyphTooltip')}
               data-testid="btn-glyph-brilliant"
               className="px-2 py-0.5 rounded font-mono font-black text-xs bg-cyan-100 hover:bg-cyan-200 dark:bg-cyan-950/80 dark:hover:bg-cyan-900 text-cyan-800 dark:text-cyan-200 border border-cyan-300 dark:border-cyan-700 transition-transform active:scale-95 shadow-2xs"
             >
@@ -332,7 +332,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             {/* Clear Glyph */}
             <button
               onClick={() => onAnnotateMove(currentPly, null)}
-              title="Effacer le glyphe d'annotation"
+              title={t('ui.review.clearGlyph')}
               data-testid="btn-glyph-clear"
               className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
             >

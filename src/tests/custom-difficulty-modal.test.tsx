@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CustomDifficultyModal } from '../modules/play-vs-ai/CustomDifficultyModal';
-import { LanguageProvider, useI18n } from '../modules/i18n';
+import { LanguageProvider, TRANSLATIONS, useI18n } from '../modules/i18n';
 import type { AiCustomSettings } from '../modules/play-vs-ai/types';
 import type { SupportedLanguage } from '../modules/i18n/types';
 
@@ -147,13 +147,13 @@ describe('CustomDifficultyModal Component', () => {
     expect(movetimeSpan?.textContent).toBe('2.5s');
 
     // Movetime tick labels
-    expect(host.textContent).toContain('0.5s (Blitz instantané)');
-    expect(host.textContent).toContain('2.0s (Classique)');
+    expect(host.textContent).toContain(`0.5s (${TRANSLATIONS.en.ui.customDifficulty.instantBlitz})`);
+    expect(host.textContent).toContain(`2.0s (${TRANSLATIONS.en.ui.customDifficulty.classical})`);
 
     // Draw acceptance threshold should be +1.20 pions (120 cp)
     const drawLabel = host.querySelector('label[for="draw-threshold"]');
     const drawSpan = drawLabel?.nextElementSibling;
-    expect(drawSpan?.textContent).toBe('+1.20 pions (120 cp)');
+    expect(drawSpan?.textContent).toBe(`+1.20 ${TRANSLATIONS.en.ui.customDifficulty.pawns} (120 cp)`);
   });
 
   it('should format decimal numbers with comma in other comma-based languages (de, es, ru, vi)', async () => {
@@ -166,7 +166,7 @@ describe('CustomDifficultyModal Component', () => {
 
       const drawLabel = host.querySelector('label[for="draw-threshold"]');
       const drawSpan = drawLabel?.nextElementSibling;
-      expect(drawSpan?.textContent).toBe('+1,20 pions (120 cp)');
+      expect(drawSpan?.textContent).toBe(`+1,20 ${TRANSLATIONS[lang].ui.customDifficulty.pawns} (120 cp)`);
     }
   });
 
@@ -180,7 +180,7 @@ describe('CustomDifficultyModal Component', () => {
 
       const drawLabel = host.querySelector('label[for="draw-threshold"]');
       const drawSpan = drawLabel?.nextElementSibling;
-      expect(drawSpan?.textContent).toBe('+1.20 pions (120 cp)');
+      expect(drawSpan?.textContent).toBe(`+1.20 ${TRANSLATIONS[lang].ui.customDifficulty.pawns} (120 cp)`);
     }
   });
 

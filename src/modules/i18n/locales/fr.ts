@@ -1,6 +1,8 @@
 import type { TranslationDictionary } from '../types';
+import { UI_TRANSLATIONS } from '../ui-translations';
 
 export const fr = {
+  ui: UI_TRANSLATIONS.fr,
   languageName: 'Français',
   header: {
     title: 'Xiangqi Forge',
@@ -455,7 +457,7 @@ export const fr = {
     newGame: 'Nouvelle partie',
     customMinutes: 'Minutes',
     customSeconds: 'Secondes',
-    customIncrement: 'Ajout (s)',
+    customIncrement: 'Ajout / coup (s)',
     validateCustom: 'Valider la cadence personnalisée',
     customError: 'Durée : de 1 s à 180 min. Incrément : de 0 à 600 s.',
   },

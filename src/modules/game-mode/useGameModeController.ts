@@ -1427,7 +1427,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
     if (currentPly < 10) {
       setDrawOfferNotification(
-        "Il est trop tôt pour convenir d'une nulle (minimum 10 demi-coups)."
+        t('ui.playVsAi.drawOfferTooEarly').replace('{moves}', '10')
       );
       setTimeout(() => setDrawOfferNotification(null), 4000);
       return;
@@ -1476,7 +1476,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     } else {
       const advantageText = formatDecimal(aiScorePawns, { minDecimals: 2, maxDecimals: 2 });
       setDrawOfferNotification(
-        `${botName} refuse la nulle : le moteur estime avoir l'avantage (+${advantageText}) et préfère continuer la partie.`
+        t('ui.playVsAi.drawRefused')
+          .replace('{bot}', botName)
+          .replace('{advantage}', advantageText)
       );
       setTimeout(() => setDrawOfferNotification(null), 4500);
     }

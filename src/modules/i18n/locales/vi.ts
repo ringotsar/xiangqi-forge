@@ -1,6 +1,8 @@
 import type { TranslationDictionary } from '../types';
+import { UI_TRANSLATIONS } from '../ui-translations';
 
 export const vi = {
+  ui: UI_TRANSLATIONS.vi,
   languageName: 'Tiếng Việt',
   header: {
     title: 'Xiangqi Forge',

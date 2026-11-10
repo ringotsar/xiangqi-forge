@@ -45,8 +45,8 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('data-testid="sidebar-mode-analysis"');
       expect(html).toContain('data-testid="sidebar-mode-pvp"');
       expect(html).toContain('data-testid="sidebar-mode-ai_vs_ai"');
-      expect(html).toContain('Jouer vs Ordinateur');
-      expect(html).toContain('Analyse &amp; Revue');
+      expect(html).toContain('Jouer contre l’ordinateur');
+      expect(html).toContain('Analyse et revue');
     });
 
     it('should render action buttons for database, import and engine settings', () => {

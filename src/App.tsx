@@ -270,7 +270,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
-            title="Ouvrir le menu"
+            title={t('ui.common.openMenu')}
           >
             <Menu className="w-4 h-4" />
           </button>
@@ -501,11 +501,12 @@ const XiangqiForgeAppContent: React.FC = () => {
                     <button
                       onClick={gameReviewSession.startGameReview}
                       data-testid="btn-start-game-review-table"
+                      aria-label={t('ui.app.reviewTitle')}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-[11px] font-bold text-blue-600 dark:text-blue-400 shadow-2xs transition-all active:scale-95"
-                      title="Lancer l'analyse automatique de tous les coups et calculer les glyphes (!!, !, ?!, ?, ??)"
+                      title={t('ui.app.reviewTooltip')}
                     >
                       <Sparkles className="w-3 h-3 text-blue-500" />
-                      <span>Revue de partie</span>
+                      <span>{t('ui.app.review')}</span>
                     </button>
                   )}
                 </div>

@@ -18,7 +18,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   currentSettings,
   onSave,
 }) => {
-  const { formatDecimal } = useI18n();
+  const { formatDecimal, t } = useI18n();
   const [form, setForm] = useState<AiCustomSettings>({ ...currentSettings });
 
   useEffect(() => {
@@ -73,15 +73,16 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             </div>
             <div>
               <h2 id="custom-difficulty-title" className="text-base font-bold text-slate-900 dark:text-white">
-                Difficulté Personnalisée Fairy-Stockfish
+                {t('ui.customDifficulty.title')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Ajustez précisément le niveau de force et le temps de calcul du robot
+                {t('ui.customDifficulty.description')}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t('ui.common.close')}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-4 h-4" />
@@ -92,15 +93,15 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
         <div className="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between">
           <div>
             <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wide">
-              Force Théorique Estimée
+              {t('ui.customDifficulty.estimatedStrength')}
             </div>
             <div className="text-xl font-extrabold text-amber-700 dark:text-amber-400 font-mono">
               ~{calculatedElo} Elo
             </div>
           </div>
           <div className="text-right text-xs text-amber-900/80 dark:text-amber-300/80 font-medium">
-            <div>Niveau IA : {form.skillLevel} / 20</div>
-            <div>Profondeur : {form.depth} demi-coups</div>
+            <div>{t('ui.customDifficulty.aiLevel')} {form.skillLevel} / 20</div>
+            <div>{t('ui.customDifficulty.depth')} {form.depth} {t('engineModal.depth.unit')}</div>
           </div>
         </div>
 
@@ -109,7 +110,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
           {/* Skill Level (0 to 20) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">
-              <label htmlFor="skill-level">Niveau de compétence (Skill Level UCI)</label>
+              <label htmlFor="skill-level">{t('ui.customDifficulty.skillLevel')}</label>
               <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">
                 {form.skillLevel} / 20
               </span>
@@ -125,18 +126,18 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
-              <span>0 (Débutant)</span>
-              <span>10 (Club)</span>
-              <span>20 (Grand Maître)</span>
+              <span>0 ({t('ui.customDifficulty.beginner')})</span>
+              <span>10 ({t('ui.customDifficulty.club')})</span>
+              <span>20 ({t('ui.customDifficulty.grandmaster')})</span>
             </div>
           </div>
 
           {/* Search Depth (1 to 26) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">
-              <label htmlFor="search-depth">Profondeur de calcul (Search Depth)</label>
+              <label htmlFor="search-depth">{t('ui.customDifficulty.searchDepth')}</label>
               <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">
-                {form.depth} demi-coups
+                {form.depth} {t('engineModal.depth.unit')}
               </span>
             </div>
             <input
@@ -150,16 +151,16 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
-              <span>2 (Ultra rapide)</span>
-              <span>12 (Tactique)</span>
-              <span>24 (Stratégique)</span>
+              <span>2 ({t('ui.customDifficulty.veryFast')})</span>
+              <span>12 ({t('ui.customDifficulty.tactical')})</span>
+              <span>24 ({t('ui.customDifficulty.strategic')})</span>
             </div>
           </div>
 
           {/* Movetime (0.5s to 10s) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">
-              <label htmlFor="movetime">Temps maximum de réflexion par coup</label>
+              <label htmlFor="movetime">{t('ui.customDifficulty.maxThinkingTime')}</label>
               <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">
                 {formatDecimal(form.movetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s
               </span>
@@ -175,16 +176,16 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
-              <span>{formatDecimal(0.5, { minDecimals: 1, maxDecimals: 1 })}s (Blitz instantané)</span>
-              <span>{formatDecimal(2.0, { minDecimals: 1, maxDecimals: 1 })}s (Classique)</span>
-              <span>10s (Réflexion posée)</span>
+              <span>{formatDecimal(0.5, { minDecimals: 1, maxDecimals: 1 })}s ({t('ui.customDifficulty.instantBlitz')})</span>
+              <span>{formatDecimal(2.0, { minDecimals: 1, maxDecimals: 1 })}s ({t('ui.customDifficulty.classical')})</span>
+              <span>10s ({t('ui.customDifficulty.relaxed')})</span>
             </div>
           </div>
 
           {/* Engine Model */}
           <div className="space-y-1.5">
             <span id="engine-model-label" className="text-xs font-semibold block">
-              Réseau neuronal / Moteur
+              {t('ui.customDifficulty.model')}
             </span>
             <div
               role="group"
@@ -218,9 +219,9 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
           {/* Draw Acceptance Threshold */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">
-              <label htmlFor="draw-threshold">Seuil d'acceptation de la nulle</label>
+              <label htmlFor="draw-threshold">{t('ui.customDifficulty.drawThreshold')}</label>
               <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">
-                {formatDecimal(drawThresholdPawns, { minDecimals: 2, maxDecimals: 2, signDisplay: 'always' })} pions ({drawThresholdCp} cp)
+                {formatDecimal(drawThresholdPawns, { minDecimals: 2, maxDecimals: 2, signDisplay: 'always' })} {t('ui.customDifficulty.pawns')} ({drawThresholdCp} cp)
               </span>
             </div>
             <input
@@ -239,12 +240,12 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
-              <span>0 cp (Nulle si mené/égal)</span>
-              <span>120 cp (Défaut)</span>
-              <span>300 cp (Combatif)</span>
+              <span>0 cp ({t('ui.customDifficulty.drawEven')})</span>
+              <span>120 cp ({t('ui.customDifficulty.default')})</span>
+              <span>300 cp ({t('ui.customDifficulty.aggressive')})</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Le bot accepte la nulle s'il est mené ou si son avantage ne dépasse pas ce seuil.
+              {t('ui.customDifficulty.drawExplanation')}
             </p>
           </div>
         </div>
@@ -256,7 +257,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Réinitialiser</span>
+            <span>{t('ui.customDifficulty.reset')}</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -264,14 +265,14 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               onClick={onClose}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
-              Annuler
+              {t('engineModal.cancelButton')}
             </button>
             <button
               onClick={handleSave}
               className="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow-md shadow-amber-950/30 flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
-              <span>Appliquer</span>
+              <span>{t('ui.customDifficulty.apply')}</span>
             </button>
           </div>
         </div>

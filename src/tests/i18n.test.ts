@@ -126,6 +126,26 @@ describe('Internationalization (i18n) & Language Selection', () => {
       }
     });
 
+    it('should provide localized copy for the newly translated UI sections', () => {
+      const flattenEntries = (value: unknown): unknown[] =>
+        value !== null && typeof value === 'object'
+          ? Object.values(value).flatMap(flattenEntries)
+          : [value];
+
+      for (const lang of languages) {
+        const entries = flattenEntries(TRANSLATIONS[lang].ui);
+
+        expect(entries.every((entry) => typeof entry === 'string' && entry.trim().length > 0)).toBe(true);
+        expect(TRANSLATIONS[lang].ui.review.title).toBeTruthy();
+        expect(TRANSLATIONS[lang].ui.timeControl.title).toBeTruthy();
+        expect(TRANSLATIONS[lang].ui.database.library).toBeTruthy();
+      }
+
+      expect(TRANSLATIONS.en.ui.review.title).not.toBe(TRANSLATIONS.fr.ui.review.title);
+      expect(TRANSLATIONS.de.ui.timeControl.title).not.toBe(TRANSLATIONS.fr.ui.timeControl.title);
+      expect(TRANSLATIONS['zh-CN'].ui.database.library).not.toBe(TRANSLATIONS.fr.ui.database.library);
+    });
+
     it('should have all header keys present in all supported languages', () => {
       for (const lang of languages) {
         const h = TRANSLATIONS[lang].header;
