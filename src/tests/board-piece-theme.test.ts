@@ -23,7 +23,12 @@ import {
   BoardPieceThemeContext,
   BoardPieceThemeContextValue,
 } from '../modules/board-ui/board-theme-context';
-import { LanguageProvider, saveStoredLanguage, getLanguageStorage } from '../modules/i18n';
+import {
+  LanguageProvider,
+  saveStoredLanguage,
+  getLanguageStorage,
+  TRANSLATIONS,
+} from '../modules/i18n';
 
 describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => {
   beforeEach(() => {
@@ -107,6 +112,34 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
       expect(p).toBeDefined();
       expect(p?.name).toBe('Classique Dynastique');
       expect(getPreset('nonexistent_id')).toBeUndefined();
+    });
+
+    it('should translate every preset, board, and piece theme in all supported languages', () => {
+      const languages = ['en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
+
+      for (const language of languages) {
+        const themeTranslations = TRANSLATIONS[language].themeModal;
+
+        for (const preset of ALL_PRESETS) {
+          const translatedPreset = themeTranslations.presets[preset.id];
+          expect(translatedPreset?.name, `${language}: ${preset.id} name`).toBeTruthy();
+          expect(translatedPreset?.description, `${language}: ${preset.id} description`).toBeTruthy();
+          expect(translatedPreset?.name).not.toBe(TRANSLATIONS.fr.themeModal.presets[preset.id]?.name);
+          expect(translatedPreset?.description).not.toBe(TRANSLATIONS.fr.themeModal.presets[preset.id]?.description);
+        }
+
+        for (const board of Object.values(BOARD_THEMES)) {
+          const translatedBoard = themeTranslations.boards[board.id];
+          expect(translatedBoard?.name, `${language}: ${board.id} board`).toBeTruthy();
+          expect(translatedBoard?.name).not.toBe(TRANSLATIONS.fr.themeModal.boards[board.id]?.name);
+        }
+
+        for (const piece of Object.values(PIECE_THEMES)) {
+          const translatedPiece = themeTranslations.pieces[piece.id];
+          expect(translatedPiece?.name, `${language}: ${piece.id} pieces`).toBeTruthy();
+          expect(translatedPiece?.name).not.toBe(TRANSLATIONS.fr.themeModal.pieces[piece.id]?.name);
+        }
+      }
     });
   });
 

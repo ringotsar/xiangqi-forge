@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "deploy:prod": "curl -X POST https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/fbd88ff6-a4ec-43c8-a344-efa9420482db",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
