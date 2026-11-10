@@ -1,6 +1,8 @@
 import type { TranslationDictionary } from '../types';
+import { UI_TRANSLATIONS } from '../ui-translations';
 
 export const es = {
+  ui: UI_TRANSLATIONS.es,
   languageName: 'Español',
   header: {
     title: 'Xiangqi Forge',

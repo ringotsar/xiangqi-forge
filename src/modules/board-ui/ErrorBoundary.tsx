@@ -1,4 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { loadStoredLanguage } from '../i18n/i18n-context';
+import { TRANSLATIONS } from '../i18n/translations';
 
 interface Props {
   children: ReactNode;
@@ -48,6 +50,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public override render(): ReactNode {
     if (this.state.hasError) {
+      const { ui } = TRANSLATIONS[loadStoredLanguage()];
       return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-center space-y-4">
@@ -61,9 +64,9 @@ export class ErrorBoundary extends Component<Props, State> {
                 />
               </svg>
             </div>
-            <h2 className="text-lg font-bold text-white">Une erreur inattendue est survenue</h2>
+            <h2 className="text-lg font-bold text-white">{ui.common.unexpectedError}</h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              L'application a rencontré une interruption.
+              {ui.common.appInterrupted}
             </p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
               <button
@@ -71,14 +74,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 onClick={this.handleReload}
                 className="w-full sm:w-auto px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition-all shadow-md"
               >
-                Recharger l'application
+                {ui.common.reloadApp}
               </button>
               <button
                 type="button"
                 onClick={this.handleReset}
                 className="w-full sm:w-auto px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-all"
               >
-                Réinitialiser les données
+                {ui.common.resetData}
               </button>
             </div>
           </div>

@@ -12,6 +12,7 @@ import {
 } from './types';
 import type { SupportedLanguage } from '../i18n/types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
+import { TRANSLATIONS } from '../i18n/translations';
 
 /**
  * Detect whether a move constitutes a genuine material sacrifice in Xiangqi.
@@ -310,33 +311,48 @@ export function generateGameReview(
 
     const glyph = CLASSIFICATION_TO_GLYPH[classification] ?? undefined;
 
-    // Generate informative explanation with annotation glyphs
+    // Generate localized explanations with annotation glyphs
     let explanation: string | undefined = undefined;
+    const reviewText = TRANSLATIONS[language].ui.review;
+    const formatExplanation = (template: string, values: Record<string, string>) =>
+      Object.entries(values).reduce(
+        (text, [key, value]) => text.replace(`{${key}}`, value),
+        template
+      );
     const lossPawnText = formatLocalizedDecimal(lossCp / 100, language, {
       minDecimals: 2,
       maxDecimals: 2,
     });
     if (classification === 'blunder') {
-      explanation = `Gaffe (??) : perte supérieure à ${lossPawnText} pions d'avantage (${lossCp} centipions).`;
+      explanation = formatExplanation(reviewText.blunderMoveExplanation, {
+        pawns: lossPawnText,
+        cp: String(lossCp),
+      });
     } else if (classification === 'mistake') {
-      explanation = `Erreur (?) : perte typique de ${lossPawnText} pions (${lossCp} centipions).`;
+      explanation = formatExplanation(reviewText.mistakeMoveExplanation, {
+        pawns: lossPawnText,
+        cp: String(lossCp),
+      });
     } else if (classification === 'inaccuracy') {
-      explanation = `Imprécision / douteux (?!) : perte d'environ ${lossPawnText} pions (${lossCp} centipions).`;
+      explanation = formatExplanation(reviewText.inaccuracyMoveExplanation, {
+        pawns: lossPawnText,
+        cp: String(lossCp),
+      });
     } else if (classification === 'brilliant') {
       const isSaving = isRed
         ? scoreBeforeCp <= -150 && scoreAfterCp >= -50
         : scoreBeforeCp >= 150 && scoreAfterCp <= 50;
       explanation = isSaving
-        ? `Coup brillant (!!) : sacrifice matériel réel et optimal sauvant une position compromise !`
-        : `Coup brillant (!!) : sacrifice matériel réel et optimal scellant un avantage décisif !`;
+        ? reviewText.brilliantSavingMoveExplanation
+        : reviewText.brilliantWinningMoveExplanation;
     } else if (classification === 'best') {
-      explanation = `Meilleur coup / coup précis (!) : conservation quasi parfaite de l'évaluation${
-        gapToSecondBestCp !== undefined ? ` avec un écart de ${gapToSecondBestCp} centipions sur le 2e coup.` : '.'
-      }`;
+      explanation = gapToSecondBestCp !== undefined
+        ? formatExplanation(reviewText.bestMoveGapExplanation, { gap: String(gapToSecondBestCp) })
+        : reviewText.bestMoveNoGapExplanation;
     } else if (classification === 'excellent') {
-      explanation = `Excellent coup : très faible perte d'évaluation (${lossCp} centipions).`;
+      explanation = formatExplanation(reviewText.excellentMoveExplanation, { cp: String(lossCp) });
     } else {
-      explanation = `Bon coup : maintien d'une position solide.`;
+      explanation = reviewText.goodMoveExplanation;
     }
 
     const reviewedMove: ReviewedMove = {

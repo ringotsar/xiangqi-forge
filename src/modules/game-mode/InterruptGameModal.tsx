@@ -1,7 +1,6 @@
 import React, { useEffect, useCallback } from 'react';
 import { AlertTriangle, X, Bot, Sparkles, Users, Swords, ArrowRight } from 'lucide-react';
 import type { GameMode } from './types';
-import { GAME_MODES } from './constants';
 import { useI18n } from '../i18n';
 
 export interface InterruptGameModalProps {
@@ -57,8 +56,14 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
 
   if (!isOpen) return null;
 
-  const currentDef = GAME_MODES[currentMode];
-  const targetDef = targetMode ? GAME_MODES[targetMode] : null;
+  const getModeName = (mode: GameMode): string => {
+    switch (mode) {
+      case 'analysis': return t('ui.sidebar.modeAnalysis');
+      case 'pve': return t('ui.sidebar.modePve');
+      case 'pvp': return t('ui.sidebar.modePvp');
+      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAi');
+    }
+  };
 
   return (
     <div
@@ -82,7 +87,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
           onClick={onCancel}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           title={t('interruptModal.cancelButton', 'Continuer la partie')}
-          aria-label="Fermer"
+          aria-label={t('ui.common.close')}
         >
           <X className="w-5 h-5" />
         </button>
@@ -113,7 +118,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
         </div>
 
         {/* Mode transition card */}
-        {targetDef && (
+        {targetMode && (
           <div
             data-testid="interrupt-game-target-badge"
             className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-left text-xs"
@@ -124,9 +129,9 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
                 {getModeIcon(currentMode, 'w-3.5 h-3.5')}
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">Actuel</span>
+                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('ui.common.current')}</span>
                 <span className="font-bold truncate block text-slate-700 dark:text-slate-300">
-                  {currentDef.defaultName}
+                  {getModeName(currentMode)}
                 </span>
               </div>
             </div>
@@ -143,7 +148,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
                   Cible
                 </span>
                 <span className="font-bold truncate block text-slate-900 dark:text-white">
-                  {targetDef.defaultName}
+                  {getModeName(targetMode)}
                 </span>
               </div>
             </div>

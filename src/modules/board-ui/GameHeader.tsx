@@ -161,7 +161,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               isRedAi && isAiThinking ? (
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
                   <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
-                  <span>RÉFLEXION...</span>
+                  <span>{t('ui.common.thinking')}</span>
                 </span>
               ) : (
                 <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950 px-1.5 py-0.5 rounded border border-red-300 dark:border-red-800 animate-pulse">
@@ -204,7 +204,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               isBlackAi && isAiThinking ? (
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
                   <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
-                  <span>RÉFLEXION...</span>
+                  <span>{t('ui.common.thinking')}</span>
                 </span>
               ) : (
                 <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-950 px-1.5 py-0.5 rounded border border-sky-300 dark:border-sky-800 animate-pulse">
@@ -253,13 +253,13 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           {(isPve || isAiVsAi) && (
             <>
               <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold text-[10px] border border-amber-200 dark:border-amber-800/60">
-                Niveau IA : {aiDifficultyName} (Niveau {aiSkillLevel})
+                {t('ui.customDifficulty.aiLevel')} {aiDifficultyName} ({t('ui.common.level')} {aiSkillLevel})
               </span>
               <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono font-bold text-[10px] border border-amber-200 dark:border-amber-800/60">
-                Force : {aiElo} Elo
+                {t('ui.common.strength')} {aiElo} Elo
               </span>
               <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">
-                {`Temps : ${formatDecimal(aiMovetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s`}
+                {`${t('ui.common.time')} ${formatDecimal(aiMovetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s`}
               </span>
             </>
           )}
@@ -281,11 +281,11 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">
             {evaluation && (
               <>
-                <span title="Profondeur d'analyse">
+                <span title={t('engineModal.depth.title', "Profondeur d'analyse")}>
                   {t('gameHeader.depth', 'Prof:')} <strong className="text-slate-800 dark:text-slate-200">{evaluation.depth}</strong>
                   {evaluation.seldepth ? `/${evaluation.seldepth}` : ''}
                 </span>
-                <span title="Nœuds par seconde">
+                <span title={t('gameHeader.nps', 'Nœuds par seconde')}>
                   {t('gameHeader.nps', 'Nps:')} <strong className="text-slate-800 dark:text-slate-200">{(evaluation.nps / 1000).toFixed(0)}k</strong>
                 </span>
               </>

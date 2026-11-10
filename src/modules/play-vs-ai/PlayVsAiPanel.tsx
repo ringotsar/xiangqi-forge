@@ -18,7 +18,7 @@ import { getDifficultyConfig, BOT_PERSONAS } from './constants';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
-  describeControl,
+  describeLocalizedControl,
   type TimeControl,
 } from '../time-control/clock';
 import { useI18n } from '../i18n';
@@ -164,10 +164,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
             onClick={onDownloadPgn}
             disabled={true}
             className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-            title="Télécharger la partie en PGN"
+            title={t('ui.common.downloadPgnTitle')}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>PGN</span>
+            <span>{t('ui.common.pgn')}</span>
           </button>
         </div>
 
@@ -321,32 +321,32 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               <label htmlFor="time-control">{t('playVsAi.timeControlTitle', 'Cadence de jeu')}</label>
             </div>
             <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
-              {describeControl(timeControl)}
+              {describeLocalizedControl(timeControl, t)}
             </span>
           </div>
 
           <select
             id="time-control"
-            aria-label="Cadence de la prochaine partie"
+            aria-label={t('ui.timeControl.nextGameLabel')}
             value={timeControl.id}
             onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
           >
             {TIME_CONTROLS.map((ctrl) => (
               <option key={ctrl.id} value={ctrl.id}>
-                {describeControl(ctrl)}
+                {describeLocalizedControl(ctrl, t)}
               </option>
             ))}
-            <option value="custom">Personnalisé</option>
+            <option value="custom">{t('ui.timeControl.custom')}</option>
           </select>
 
           {timeControl.id === 'custom' && (
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'custom-minutes', label: 'Minutes', value: customMinutes, set: setCustomMinutes, max: 180 },
-                  { id: 'custom-seconds', label: 'Secondes', value: customSeconds, set: setCustomSeconds, max: 59 },
-                  { id: 'custom-increment', label: 'Ajout (s)', value: customIncrement, set: setCustomIncrement, max: 600 },
+                  { id: 'custom-minutes', label: t('ui.timeControl.minutes'), value: customMinutes, set: setCustomMinutes, max: 180 },
+                  { id: 'custom-seconds', label: t('ui.timeControl.seconds'), value: customSeconds, set: setCustomSeconds, max: 59 },
+                  { id: 'custom-increment', label: t('ui.timeControl.increment'), value: customIncrement, set: setCustomIncrement, max: 600 },
                 ].map((field) => (
                   <label key={field.id} htmlFor={field.id} className="text-[11px] flex flex-col gap-1">
                     <span>{field.label}</span>
@@ -368,7 +368,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
                 type="submit"
                 className="rounded-lg bg-slate-800 dark:bg-slate-700 text-white px-3 py-1.5 text-xs font-semibold"
               >
-                Valider la cadence personnalisée
+                {t('ui.timeControl.submitCustom')}
               </button>
               {customError && <p role="alert" className="text-xs text-red-600">{customError}</p>}
             </form>
@@ -410,12 +410,12 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           {isAiThinking ? (
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-2xs">
               <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
-              <span>RÉFLEXION...</span>
+              <span>{t('ui.common.thinking')}</span>
             </span>
           ) : (
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{playerSide === 'red' ? 'Vous jouez Rouge' : playerSide === 'black' ? 'Vous jouez Noir' : 'Camp Aléatoire'}</span>
+              <span>{playerSide === 'red' ? t('ui.playVsAi.playingRed') : playerSide === 'black' ? t('ui.playVsAi.playingBlack') : t('ui.playVsAi.randomSide')}</span>
             </span>
           )}
         </div>
@@ -424,10 +424,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           onClick={onDownloadPgn}
           disabled={!gameInProgress && !isEnded}
           className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-          title="Télécharger la partie en PGN"
+          title={t('ui.common.downloadPgnTitle')}
         >
           <Download className="w-3.5 h-3.5" />
-          <span>PGN</span>
+          <span>{t('ui.common.pgn')}</span>
         </button>
       </div>
 
@@ -463,10 +463,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-amber-500" />
-              <span>Partie terminée</span>
+              <span>{t('ui.playVsAi.gameFinished')}</span>
             </span>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Analyse disponible
+              {t('ui.playVsAi.analysisAvailable')}
             </span>
           </div>
 
@@ -475,10 +475,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               type="button"
               onClick={onStartGameReview}
               className="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white shadow-md shadow-blue-950/20 flex items-center justify-center gap-2 transition-all active:scale-95"
-              title="Lancer la Game Review et basculer en mode analyse"
+              title={t('ui.playVsAi.startReviewTitle')}
             >
               <Sparkles className="w-4 h-4 text-amber-300" />
-              <span>Lancer la Game Review / Analyser</span>
+              <span>{t('ui.playVsAi.startReview')}</span>
             </button>
           )}
 
@@ -489,7 +489,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               className="py-2 px-2.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors shadow-xs"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Télécharger PGN</span>
+              <span>{t('ui.common.downloadPgn')}</span>
             </button>
             <button
               type="button"
@@ -528,7 +528,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
             onClick={onResign}
             disabled={!gameInProgress || isAiThinking}
             className="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-red-600 hover:bg-red-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-red-950/30 flex items-center justify-center gap-1.5 transition-all"
-            title="Déclarer forfait et concéder la victoire à l'ordinateur"
+            title={t('ui.playVsAi.forfeitTitle')}
           >
             <Flag className="w-4 h-4 fill-white" />
             <span>{t('playVsAi.resign', 'Abandonner')}</span>

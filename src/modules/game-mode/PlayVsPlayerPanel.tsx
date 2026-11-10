@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Users,
   Clock3,
@@ -11,7 +11,7 @@ import {
 import {
   TIME_CONTROLS,
   TimeControlSchema,
-  describeControl,
+  describeLocalizedControl,
   type TimeControl,
 } from '../time-control/clock';
 import { useI18n } from '../i18n';
@@ -54,9 +54,14 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
   onClaim60MovesDraw,
 }) => {
   const { t } = useI18n();
+  const [selectedTimeControlId, setSelectedTimeControlId] = useState<TimeControl['id']>(timeControl.id);
 
   const isSetup = matchStatus ? matchStatus === 'setup' : !isGameStarted;
   const isEnded = matchStatus ? matchStatus === 'ended' : Boolean(hasEndedGame);
+
+  useEffect(() => {
+    setSelectedTimeControlId(timeControl.id);
+  }, [timeControl.id]);
 
   // Custom cadence form inputs state
   const [customMinutes, setCustomMinutes] = useState<string>('5');
@@ -65,6 +70,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
   const [customError, setCustomError] = useState<string>('');
 
   const handleCadenceChange = (id: TimeControl['id']) => {
+    setSelectedTimeControlId(id);
     setCustomError('');
     const preset = TIME_CONTROLS.find((c) => c.id === id);
     if (preset) {
@@ -133,26 +139,26 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
               <label htmlFor="time-control">{t('playVsPlayer.timeControlTitle', 'Cadence de jeu')}</label>
             </div>
             <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
-              {describeControl(timeControl)}
+              {describeLocalizedControl(timeControl, t)}
             </span>
           </div>
 
           <select
             id="time-control"
-            aria-label="Cadence de la prochaine partie"
-            value={timeControl.id}
+            aria-label={t('ui.timeControl.nextGameLabel')}
+            value={selectedTimeControlId}
             onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-red-500"
           >
             {TIME_CONTROLS.map((ctrl) => (
               <option key={ctrl.id} value={ctrl.id}>
-                {describeControl(ctrl)}
+                {describeLocalizedControl(ctrl, t)}
               </option>
             ))}
-            <option value="custom">Personnalisé</option>
+            <option value="custom">{t('ui.timeControl.custom')}</option>
           </select>
 
-          {timeControl.id === 'custom' && (
+          {selectedTimeControlId === 'custom' && (
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
               <div className="grid grid-cols-3 gap-2">
                 {[
@@ -187,7 +193,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           )}
 
           <p data-testid="next-time-control" className="text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
-            Prochaine partie : {describeControl(timeControl)}. L’ajout de temps est crédité après chaque coup joué.
+            {t('ui.timeControl.nextGame')} {describeLocalizedControl(timeControl, t)}. {t('ui.timeControl.nextGameDetails')}
           </p>
         </div>
 
@@ -225,10 +231,10 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           onClick={onDownloadPgn}
           disabled={currentPly === 0 && !hasEndedGame}
           className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-          title="Télécharger la partie en PGN"
+          title={t('ui.common.downloadPgnTitle')}
         >
           <Download className="w-3.5 h-3.5" />
-          <span>PGN</span>
+          <span>{t('ui.common.pgn')}</span>
         </button>
       </div>
 
@@ -249,7 +255,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           </span>
         </div>
         <span className="text-[10px] text-slate-500 dark:text-slate-400">
-          {describeControl(timeControl)}
+          {describeLocalizedControl(timeControl, t)}
         </span>
       </div>
 

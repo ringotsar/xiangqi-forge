@@ -367,11 +367,11 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
               data-testid="btn-undo-move"
               onClick={onUndo}
               disabled={!canUndo}
-              title="Annuler le dernier coup et revenir en arrière (Reprendre un coup)"
+              title={t('ui.common.undoTitle')}
               className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
             >
               <Undo2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Reprendre</span>
+              <span>{t('ui.common.undo')}</span>
             </button>
           )}
 
@@ -380,11 +380,11 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
               type="button"
               data-testid="btn-restart-game"
               onClick={onRestart}
-              title="Recommencer une nouvelle partie rapidement"
+              title={t('ui.common.restartTitle')}
               className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
             >
               <RefreshCw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Recommencer</span>
+              <span>{t('ui.common.restart')}</span>
             </button>
           )}
         </div>

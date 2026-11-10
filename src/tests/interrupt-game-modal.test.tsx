@@ -42,8 +42,8 @@ describe('InterruptGameModal Component', () => {
       targetMode: 'pvp',
     });
     expect(html).toContain('data-testid="interrupt-game-target-badge"');
-    expect(html).toContain('Joueur vs Ordinateur (PvE)');
-    expect(html).toContain('Joueur vs Joueur (PvP)');
+    expect(html).toContain('Jouer contre l’ordinateur');
+    expect(html).toContain('Deux joueurs (PvP)');
   });
 
   it('should render correct titles for analysis target mode', () => {
@@ -52,7 +52,7 @@ describe('InterruptGameModal Component', () => {
       currentMode: 'pvp',
       targetMode: 'analysis',
     });
-    expect(html).toContain('Mode Analyse');
+    expect(html).toContain('Analyse et revue');
   });
 
   it('should render correct titles for ai_vs_ai target mode', () => {
@@ -61,7 +61,6 @@ describe('InterruptGameModal Component', () => {
       currentMode: 'pve',
       targetMode: 'ai_vs_ai',
     });
-    expect(html).toContain('Ordinateur vs Ordinateur (IA vs IA)');
+    expect(html).toContain('Duel d’ordinateurs');
   });
 });
-

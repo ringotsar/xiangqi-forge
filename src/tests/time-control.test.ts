@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MatchClock, TIME_CONTROLS, TimeControlSchema, formatClockTime, toPgnTimeControl } from '../modules/time-control/clock';
+import {
+  MatchClock,
+  TIME_CONTROLS,
+  TimeControlSchema,
+  describeLocalizedControl,
+  formatClockTime,
+  toPgnTimeControl,
+} from '../modules/time-control/clock';
 
 const bullet = TIME_CONTROLS[0]!;
 
@@ -8,6 +15,14 @@ describe('Fischer time controls', () => {
     expect(TIME_CONTROLS.map(({ id, initialSeconds, incrementSeconds }) => [id, initialSeconds, incrementSeconds])).toEqual([
       ['bullet', 60, 1], ['blitz', 180, 2], ['rapid', 600, 5], ['classical', 1200, 5], ['tournament', 2700, 10],
     ]);
+  });
+
+  it('uses the localized preset name in the cadence description', () => {
+    const description = describeLocalizedControl(TIME_CONTROLS[2]!, (path, fallback) =>
+      path === 'ui.timeControl.presets.rapid' ? 'Schnellschach' : fallback ?? path
+    );
+
+    expect(description).toBe('Schnellschach · 10 min + 5 s');
   });
 
   it.each([

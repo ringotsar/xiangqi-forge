@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { GameMode } from './types';
-import { GAME_MODES } from './constants';
 import { BookOpen, Bot, Users, Swords, ChevronDown, Check } from 'lucide-react';
+import { useI18n } from '../i18n';
 
 interface GameModeSelectorProps {
   currentMode: GameMode;
@@ -12,8 +12,36 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   currentMode,
   onSelectMode,
 }) => {
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const getModeTitle = (mode: GameMode) => {
+    switch (mode) {
+      case 'analysis': return t('ui.sidebar.modeAnalysis');
+      case 'pve': return t('ui.sidebar.modePve');
+      case 'pvp': return t('ui.sidebar.modePvp');
+      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAi');
+    }
+  };
+
+  const getModeBadge = (mode: GameMode) => {
+    switch (mode) {
+      case 'analysis': return t('ui.sidebar.modeAnalysisShort');
+      case 'pve': return t('ui.sidebar.modePveShort');
+      case 'pvp': return t('ui.sidebar.modePvpShort');
+      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAiShort');
+    }
+  };
+
+  const getModeDescription = (mode: GameMode) => {
+    switch (mode) {
+      case 'analysis': return t('ui.sidebar.modeAnalysisDescription');
+      case 'pve': return t('ui.sidebar.modePveDescription');
+      case 'pvp': return t('ui.sidebar.modePvpDescription');
+      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAiDescription');
+    }
+  };
 
   // Close on outside click
   useEffect(() => {
@@ -43,8 +71,6 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
     }
   };
 
-  const currentDef = GAME_MODES[currentMode];
-
   return (
     <div className="relative inline-block shrink-0" ref={containerRef}>
       <button
@@ -59,21 +85,20 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
             ? 'bg-purple-600 hover:bg-purple-500 text-white border-purple-700 ring-2 ring-purple-300'
             : 'bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
         }`}
-        title="Changer de mode de jeu (Analyse, vs Ordinateur, PvP, IA vs IA)"
+        title={t('ui.sidebar.toggleMode')}
       >
         {getModeIcon(currentMode, 'w-4 h-4')}
-        <span>{currentDef.badgeLabel}</span>
+        <span>{getModeBadge(currentMode)}</span>
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
         <div className="absolute right-0 mt-2 w-72 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
           <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800">
-            Modes de jeu
+            {t('sidebar.gameModes', 'Modes de jeu')}
           </div>
 
           {(['analysis', 'pve', 'pvp', 'ai_vs_ai'] as GameMode[]).map((mode) => {
-            const def = GAME_MODES[mode];
             const isSelected = mode === currentMode;
 
             return (
@@ -99,11 +124,11 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span>{def.defaultName}</span>
+                    <span>{getModeTitle(mode)}</span>
                     {isSelected && <Check className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />}
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5 font-normal">
-                    {def.description}
+                    {getModeDescription(mode)}
                   </p>
                 </div>
               </button>
