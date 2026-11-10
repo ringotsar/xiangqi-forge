@@ -26,8 +26,8 @@ import {
   PlayVsAiPanel,
   GameOverModal,
   CustomDifficultyModal,
-  usePgnExport,
 } from './modules/play-vs-ai';
+import { usePgnExport } from './modules/pgn-export';
 import {
   GAME_MODES,
   InterruptGameModal,
@@ -144,7 +144,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const isPvp = gameModeController.gameMode === 'pvp';
   const isAiVsAi = gameModeController.gameMode === 'ai_vs_ai';
   const aiColor = gameModeController.actualHumanColor === 'red' ? 'black' : 'red';
-  const aiName = 'Fairy-Stockfish 14 (Robot)';
+  const aiName = gameModeController.currentBotName;
   const aiElo = gameModeController.currentDiffConfig.elo;
 
   const isRedAi = (isPve && aiColor === 'red') || isAiVsAi;
@@ -170,10 +170,35 @@ const XiangqiForgeAppContent: React.FC = () => {
     ? `${aiName} (Noir)`
     : gameSession.parsedPgn.metadata.black || 'Camp Noir';
 
+  const botInfo = useMemo(() => {
+    if (!isPve) return undefined;
+    const persona = gameModeController.currentBotPersona;
+    const diffCfg = gameModeController.currentDiffConfig;
+    const title = t(`playVsAi.bots.${gameModeController.aiDifficulty}.title`, persona.title);
+    const desc = t(
+      `playVsAi.bots.${gameModeController.aiDifficulty}.description`,
+      persona.description ?? diffCfg.description
+    );
+    const summary = `${title} · ~${diffCfg.elo} Elo · Profondeur ${diffCfg.depth}`;
+    return {
+      title,
+      description: desc ? `${summary}\n${desc}` : summary,
+    };
+  }, [
+    isPve,
+    gameModeController.currentBotPersona,
+    gameModeController.currentDiffConfig,
+    gameModeController.aiDifficulty,
+    t,
+  ]);
+
   const redPlayer = useMemo(
     () => ({
       name: redDisplayName,
+      avatar: isPve && aiColor === 'red' ? gameModeController.currentBotPersona.avatar : undefined,
       elo: isPve && aiColor === 'red' ? aiElo : gameSession.parsedPgn.metadata.redElo,
+      subtitle: isPve && aiColor === 'red' ? botInfo?.title : undefined,
+      description: isPve && aiColor === 'red' ? botInfo?.description : undefined,
       isAi: isRedAi,
       isThinking: isRedAi && gameModeController.isAiThinking,
     }),
@@ -181,8 +206,10 @@ const XiangqiForgeAppContent: React.FC = () => {
       redDisplayName,
       isPve,
       aiColor,
+      gameModeController.currentBotPersona.avatar,
       aiElo,
       gameSession.parsedPgn.metadata.redElo,
+      botInfo,
       isRedAi,
       gameModeController.isAiThinking,
     ]
@@ -191,7 +218,10 @@ const XiangqiForgeAppContent: React.FC = () => {
   const blackPlayer = useMemo(
     () => ({
       name: blackDisplayName,
+      avatar: isPve && aiColor === 'black' ? gameModeController.currentBotPersona.avatar : undefined,
       elo: isPve && aiColor === 'black' ? aiElo : gameSession.parsedPgn.metadata.blackElo,
+      subtitle: isPve && aiColor === 'black' ? botInfo?.title : undefined,
+      description: isPve && aiColor === 'black' ? botInfo?.description : undefined,
       isAi: isBlackAi,
       isThinking: isBlackAi && gameModeController.isAiThinking,
     }),
@@ -199,8 +229,10 @@ const XiangqiForgeAppContent: React.FC = () => {
       blackDisplayName,
       isPve,
       aiColor,
+      gameModeController.currentBotPersona.avatar,
       aiElo,
       gameSession.parsedPgn.metadata.blackElo,
+      botInfo,
       isBlackAi,
       gameModeController.isAiThinking,
     ]
@@ -289,8 +321,10 @@ const XiangqiForgeAppContent: React.FC = () => {
         <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
           <section className="lg:col-span-7 flex flex-col gap-3">
-            {/* Game Context Header (Event, Site, Round, Date, Result) */}
-            <GameContextBar metadata={gameSession.parsedPgn.metadata} />
+            {/* Game Context Header (Event, Site, Round, Date, Result) - hidden in PvE */}
+            {gameModeController.gameMode !== 'pve' && (
+              <GameContextBar metadata={gameSession.parsedPgn.metadata} />
+            )}
 
             {/* Game Review Banner when active in Analysis mode */}
             {gameModeController.gameMode === 'analysis' &&
@@ -361,26 +395,28 @@ const XiangqiForgeAppContent: React.FC = () => {
               isVsAiMode={gameModeController.isPlayVsAiMode}
             />
 
-            {/* Game Metadata & Live Engine Indicator Header */}
-            <GameHeader
-              metadata={gameSession.parsedPgn.metadata}
-              evaluation={engineAnalysis.currentEvaluation}
-              engineStatus={engineAnalysis.engineStatus}
-              currentTurn={gameSession.currentTurn}
-              settings={engineAnalysis.engineSettings}
-              onOpenSettings={() => setIsSettingsModalOpen(true)}
-              showContext={false}
-              showPlayers={false}
-              gameMode={gameModeController.gameMode}
-              isVsAiMode={gameModeController.isPlayVsAiMode}
-              aiColor={gameModeController.actualHumanColor === 'red' ? 'black' : 'red'}
-              aiName="Fairy-Stockfish 14 (Robot)"
-              aiElo={gameModeController.currentDiffConfig.elo}
-              isAiThinking={gameModeController.isAiThinking}
-              aiDifficultyName={gameModeController.currentDiffConfig.name}
-              aiSkillLevel={gameModeController.currentDiffConfig.skillLevel}
-              aiMovetimeSeconds={gameModeController.currentDiffConfig.movetimeMs / 1000}
-            />
+            {/* Game Metadata & Live Engine Indicator Header (rendered in Analysis mode only) */}
+            {gameModeController.gameMode === 'analysis' && (
+              <GameHeader
+                metadata={gameSession.parsedPgn.metadata}
+                evaluation={engineAnalysis.currentEvaluation}
+                engineStatus={engineAnalysis.engineStatus}
+                currentTurn={gameSession.currentTurn}
+                settings={engineAnalysis.engineSettings}
+                onOpenSettings={() => setIsSettingsModalOpen(true)}
+                showContext={false}
+                showPlayers={false}
+                gameMode={gameModeController.gameMode}
+                isVsAiMode={gameModeController.isPlayVsAiMode}
+                aiColor={gameModeController.actualHumanColor === 'red' ? 'black' : 'red'}
+                aiName={gameModeController.currentBotName}
+                aiElo={gameModeController.currentDiffConfig.elo}
+                isAiThinking={gameModeController.isAiThinking}
+                aiDifficultyName={gameModeController.currentDiffConfig.name}
+                aiSkillLevel={gameModeController.currentDiffConfig.skillLevel}
+                aiMovetimeSeconds={gameModeController.currentDiffConfig.movetimeMs / 1000}
+              />
+            )}
 
             {/* Dedicated Play vs AI Configuration & Game Controls Panel */}
             {gameModeController.isPlayVsAiMode && (

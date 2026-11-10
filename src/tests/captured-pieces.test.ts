@@ -449,5 +449,68 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toContain('01:00');
       expect(html).toContain('00:50');
     });
+
+    it('should display "Au trait" when untimed (no clock) and suppress it when clock is present', () => {
+      const game = new XiangqiGame();
+
+      // 1. Untimed board (activeTurn = 'red', no clocks) -> renders "Au trait" badge
+      const untimedHtml = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          activeTurn: 'red',
+          redPlayer: { name: 'Joueur Humain' },
+          blackPlayer: { name: 'Maître Zhang' },
+        })
+      );
+      expect(untimedHtml).toContain('Au trait');
+
+      // 2. Timed board (activeTurn = 'red', redClock provided) -> suppresses "Au trait" badge
+      const timedHtml = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          activeTurn: 'red',
+          redPlayer: { name: 'Joueur Humain' },
+          blackPlayer: { name: 'Maître Zhang' },
+          redClock: {
+            remainingMs: 120000,
+            active: true,
+            flagged: false,
+            low: false,
+          },
+          blackClock: {
+            remainingMs: 120000,
+            active: false,
+            flagged: false,
+            low: false,
+          },
+        })
+      );
+      expect(timedHtml).toContain('data-testid="clock-red"');
+      expect(timedHtml).not.toContain('Au trait');
+
+      // 3. Timed board where AI is thinking -> renders "RÉFLEXION"
+      const aiThinkingHtml = ReactDOMServer.renderToString(
+        React.createElement(XiangqiBoard, {
+          board: game.getBoard(),
+          activeTurn: 'black',
+          redPlayer: { name: 'Joueur Humain' },
+          blackPlayer: { name: 'Fairy-Stockfish', isAi: true, isThinking: true },
+          redClock: {
+            remainingMs: 110000,
+            active: false,
+            flagged: false,
+            low: false,
+          },
+          blackClock: {
+            remainingMs: 105000,
+            active: true,
+            flagged: false,
+            low: false,
+          },
+        })
+      );
+      expect(aiThinkingHtml).toContain('RÉFLEXION');
+      expect(aiThinkingHtml).not.toContain('Au trait');
+    });
   });
 });

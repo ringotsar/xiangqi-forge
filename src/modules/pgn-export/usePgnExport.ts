@@ -1,7 +1,7 @@
 import { useMemo, useCallback } from 'react';
-import type { ParsedPgn } from '../pgn-parser/types';
-import type { GameMode } from '../game-mode/types';
-import type { AiGameResult } from './types';
+import type { ParsedPgn } from '../pgn-parser';
+import type { GameMode } from '../game-mode';
+import type { AiGameResult } from '../play-vs-ai';
 import { exportXiangqiPgn, downloadPgnFile } from './pgn-export';
 
 export interface UsePgnExportOptions {
@@ -36,12 +36,31 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
 
     const eventName =
       gameMode === 'pve'
-        ? 'Partie vs Fairy-Stockfish'
+        ? parsedPgn.metadata.event || 'Partie vs Fairy-Stockfish'
         : gameMode === 'pvp'
         ? 'Partie Locale (PvP)'
         : gameMode === 'ai_vs_ai'
         ? 'Simulation IA vs IA'
         : parsedPgn.metadata.event || 'Partie vs Fairy-Stockfish';
+
+    const redType =
+      parsedPgn.headers['RedType'] ||
+      parsedPgn.headers['WhiteType'] ||
+      parsedPgn.metadata.redType ||
+      parsedPgn.metadata.whiteType;
+    const blackType = parsedPgn.headers['BlackType'] || parsedPgn.metadata.blackType;
+    const redEngine =
+      parsedPgn.headers['RedEngine'] ||
+      parsedPgn.headers['WhiteEngine'] ||
+      parsedPgn.metadata.redEngine ||
+      parsedPgn.metadata.whiteEngine;
+    const blackEngine = parsedPgn.headers['BlackEngine'] || parsedPgn.metadata.blackEngine;
+    const redTitle =
+      parsedPgn.headers['RedTitle'] ||
+      parsedPgn.headers['WhiteTitle'] ||
+      parsedPgn.metadata.redTitle ||
+      parsedPgn.metadata.whiteTitle;
+    const blackTitle = parsedPgn.headers['BlackTitle'] || parsedPgn.metadata.blackTitle;
 
     return exportXiangqiPgn({
       event: eventName,
@@ -49,9 +68,15 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
       date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       round: '1',
       redPlayer: parsedPgn.metadata.red || 'Joueur Humain',
-      blackPlayer: parsedPgn.metadata.black || 'Fairy-Stockfish 14 (Robot)',
+      blackPlayer: parsedPgn.metadata.black || 'Fairy-Stockfish 14',
       redElo: parsedPgn.metadata.redElo,
       blackElo: parsedPgn.metadata.blackElo,
+      redType,
+      blackType,
+      redEngine,
+      blackEngine,
+      redTitle,
+      blackTitle,
       result: resultStr,
       termination,
       initialFen: parsedPgn.initialFen,

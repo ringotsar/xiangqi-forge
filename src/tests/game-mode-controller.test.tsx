@@ -126,9 +126,19 @@ describe('useGameModeController Hook', () => {
     controller.startAiGame('black', 'hard');
 
     expect(flippedStates).toContain(true); // Flipped board for black side
-    expect(lastPgnUpdated.current?.metadata.event).toBe('Partie vs Fairy-Stockfish');
+    expect(lastPgnUpdated.current?.metadata.event).toBe('Partie vs Commandant Chen');
     expect(lastPgnUpdated.current?.metadata.black).toBe('Joueur Humain');
-    expect(lastPgnUpdated.current?.metadata.red).toBe('Fairy-Stockfish 14 (Robot)');
+    expect(lastPgnUpdated.current?.metadata.red).toBe('Commandant Chen');
+    expect(lastPgnUpdated.current?.headers['RedType']).toBe('program');
+    expect(lastPgnUpdated.current?.headers['BlackType']).toBe('human');
+    expect(lastPgnUpdated.current?.headers['RedEngine']).toBe('Fairy-Stockfish 14');
+    expect(lastPgnUpdated.current?.headers['RedTitle']).toBe('Maître Régional');
+    expect(lastPgnUpdated.current?.headers['RedElo']).toBe('1800');
+    expect(lastPgnUpdated.current?.metadata.redType).toBe('program');
+    expect(lastPgnUpdated.current?.metadata.whiteType).toBe('program');
+    expect(lastPgnUpdated.current?.metadata.blackType).toBe('human');
+    expect(lastPgnUpdated.current?.metadata.redEngine).toBe('Fairy-Stockfish 14');
+    expect(lastPgnUpdated.current?.metadata.redTitle).toBe('Maître Régional');
     expect(lastPlyUpdated.current).toBe(0);
   });
 
@@ -326,7 +336,7 @@ describe('useGameModeController Hook', () => {
 
       expect(controller.pendingModeChange).toBeNull();
       // PGN was initialized for PvE match
-      expect(lastPgnUpdated.current?.metadata.event).toBe('Partie vs Fairy-Stockfish');
+      expect(lastPgnUpdated.current?.metadata.event).toBe('Partie vs Maître Zhang');
     });
 
     it('should intercept mode switch and set pendingModeChange when live game is in progress', () => {

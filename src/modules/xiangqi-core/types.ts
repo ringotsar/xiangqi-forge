@@ -60,6 +60,15 @@ export const PgnMetadataSchema = z.object({
   result: z.string().default('*'),
   fen: z.string().optional(),
   variant: z.string().default('xiangqi'),
+  redType: z.string().optional(),
+  whiteType: z.string().optional(),
+  blackType: z.string().optional(),
+  redEngine: z.string().optional(),
+  whiteEngine: z.string().optional(),
+  blackEngine: z.string().optional(),
+  redTitle: z.string().optional(),
+  whiteTitle: z.string().optional(),
+  blackTitle: z.string().optional(),
 });
 
 export type PgnMetadata = z.infer<typeof PgnMetadataSchema>;

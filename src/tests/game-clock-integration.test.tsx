@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
 import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
-import { usePgnExport } from '../modules/play-vs-ai/usePgnExport';
+import { usePgnExport } from '../modules/pgn-export';
 import { engineService } from '../modules/engine/engine-service';
 import { audioService } from '../modules/audio';
 import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';

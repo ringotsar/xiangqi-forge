@@ -8,13 +8,15 @@ import {
   BOT_PERSONAS,
   getDifficultyConfig,
   getBotPersona,
-  exportXiangqiPgn,
-  downloadPgnFile,
-  usePgnExport,
   AiDifficultyLevel,
   GAME_OVER_MODAL_DELAY_MS,
   PlayVsAiPanel,
 } from '../modules/play-vs-ai';
+import {
+  exportXiangqiPgn,
+  downloadPgnFile,
+  usePgnExport,
+} from '../modules/pgn-export';
 import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
@@ -294,6 +296,86 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       const reparsed = parsePgn(exportedPgn);
       expect(reparsed.errors).toHaveLength(0);
       expect(reparsed.mainLine).toHaveLength(3);
+    });
+
+    it('should export PvE match with bot persona name, RedType, BlackType, BlackEngine, BlackTitle, and BlackElo', () => {
+      const game = new XiangqiGame();
+      const m1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!; // C8=5
+
+      const pgn = exportXiangqiPgn({
+        event: 'Partie vs Fairy-Stockfish',
+        site: 'Xiangqi Forge',
+        date: '2026.11.10',
+        round: '1',
+        redPlayer: 'Joueur Humain',
+        blackPlayer: 'Maître Zhang',
+        redType: 'human',
+        blackType: 'program',
+        blackEngine: 'Fairy-Stockfish 14',
+        blackTitle: 'Joueur de Club',
+        blackElo: 1500,
+        result: '1/2-1/2',
+        termination: 'Accord mutuel de nulle avec Maître Zhang',
+        initialFen: INITIAL_XIANGQI_FEN,
+        timeControl: '600+5',
+        moves: [m1],
+        notationType: 'wxf',
+      });
+
+      expect(pgn).toContain('[Red "Joueur Humain"]');
+      expect(pgn).toContain('[Black "Maître Zhang"]');
+      expect(pgn).toContain('[RedType "human"]');
+      expect(pgn).toContain('[BlackType "program"]');
+      expect(pgn).toContain('[BlackEngine "Fairy-Stockfish 14"]');
+      expect(pgn).toContain('[BlackTitle "Joueur de Club"]');
+      expect(pgn).toContain('[BlackElo "1500"]');
+      expect(pgn).toContain('[Termination "Accord mutuel de nulle avec Maître Zhang"]');
+
+      const parsed = parsePgn(pgn);
+      expect(parsed.errors).toHaveLength(0);
+      expect(parsed.metadata.red).toBe('Joueur Humain');
+      expect(parsed.metadata.black).toBe('Maître Zhang');
+      expect(parsed.metadata.redType).toBe('human');
+      expect(parsed.metadata.whiteType).toBe('human');
+      expect(parsed.metadata.blackType).toBe('program');
+      expect(parsed.metadata.blackEngine).toBe('Fairy-Stockfish 14');
+      expect(parsed.metadata.blackTitle).toBe('Joueur de Club');
+      expect(parsed.metadata.blackElo).toBe('1500');
+    });
+
+    it('should export PvE match with bot playing Red side with RedEngine and RedTitle', () => {
+      const pgn = exportXiangqiPgn({
+        event: 'Partie vs Fairy-Stockfish',
+        site: 'Xiangqi Forge',
+        date: '2026.11.10',
+        round: '1',
+        redPlayer: 'Maître Zhang',
+        blackPlayer: 'Joueur Humain',
+        redType: 'program',
+        blackType: 'human',
+        redEngine: 'Fairy-Stockfish 14',
+        redTitle: 'Joueur de Club',
+        redElo: 1500,
+        result: '1-0',
+        moves: [],
+      });
+
+      expect(pgn).toContain('[Red "Maître Zhang"]');
+      expect(pgn).toContain('[Black "Joueur Humain"]');
+      expect(pgn).toContain('[RedType "program"]');
+      expect(pgn).toContain('[BlackType "human"]');
+      expect(pgn).toContain('[RedEngine "Fairy-Stockfish 14"]');
+      expect(pgn).toContain('[RedTitle "Joueur de Club"]');
+      expect(pgn).toContain('[RedElo "1500"]');
+
+      const parsed = parsePgn(pgn);
+      expect(parsed.errors).toHaveLength(0);
+      expect(parsed.metadata.red).toBe('Maître Zhang');
+      expect(parsed.metadata.black).toBe('Joueur Humain');
+      expect(parsed.metadata.redType).toBe('program');
+      expect(parsed.metadata.redEngine).toBe('Fairy-Stockfish 14');
+      expect(parsed.metadata.redTitle).toBe('Joueur de Club');
+      expect(parsed.metadata.redElo).toBe('1500');
     });
   });
 
