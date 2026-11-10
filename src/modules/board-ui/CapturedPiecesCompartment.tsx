@@ -5,7 +5,7 @@ import { PieceStyleMode, PieceTheme } from './types';
 import { CapturedPieceGroup, formatDiffValue } from './captured-pieces';
 import { PieceIcon } from './PieceIcon';
 import { useI18n } from '../i18n/i18n-context';
-import { Bot, Cpu, Clock3 } from 'lucide-react';
+import { Bot, Cpu, Clock3, Info } from 'lucide-react';
 import { formatClockTime } from '../time-control/clock';
 
 const FRENCH_PIECE_NAMES: Record<PieceType, string> = {
@@ -156,6 +156,8 @@ export interface PlayerDetails {
   name?: string | undefined;
   elo?: string | number | undefined;
   subtitle?: string | undefined;
+  description?: string | undefined;
+  avatar?: string | undefined;
   isAi?: boolean | undefined;
   isHuman?: boolean | undefined;
   isThinking?: boolean | undefined;
@@ -244,7 +246,15 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       {/* Left section: Player info, avatar, active turn dot & display mode toggle */}
       <div className="flex items-center gap-2 flex-shrink-0 min-w-0">
         {/* Player / Camp Avatar */}
-        {player?.isAi ? (
+        {player?.avatar ? (
+          <span
+            className="text-base select-none flex-shrink-0 leading-none"
+            role="img"
+            aria-label={displayName}
+          >
+            {player.avatar}
+          </span>
+        ) : player?.isAi ? (
           <div
             className={`p-1 rounded-md flex-shrink-0 ${
               isRed
@@ -267,7 +277,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             {isActiveTurn && (
               <span
                 className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 animate-pulse ring-1 ring-white dark:ring-slate-900"
-                title={t('gameHeader.toMove', 'Au trait')}
+                title={!clock ? t('gameHeader.toMove', 'Au trait') : undefined}
               />
             )}
           </div>
@@ -291,20 +301,37 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
               {eloDisplay}
             </span>
           )}
+          {player?.description && (
+            <div
+              className="group relative flex items-center cursor-help flex-shrink-0"
+              title={player.description}
+            >
+              <Info className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors" />
+              <div className="hidden group-hover:block absolute left-0 bottom-full mb-1.5 z-30 w-56 p-2 rounded-lg bg-slate-900/95 text-slate-100 dark:bg-slate-800/95 text-[10px] leading-tight shadow-xl border border-slate-700 pointer-events-none backdrop-blur-sm">
+                {player.subtitle && (
+                  <div className="font-bold text-amber-400 mb-0.5">{player.subtitle}</div>
+                )}
+                <div className="whitespace-pre-line text-slate-300">{player.description}</div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Active turn badge */}
+        {/* Active turn badge: shown in untimed modes (!clock), omitted when clock decrements */}
         {isActiveTurn && (
           player?.isAi && player?.isThinking ? (
             <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs flex-shrink-0">
               <Cpu className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400" />
               <span className="hidden sm:inline">RÉFLEXION</span>
             </span>
-          ) : (
-            <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 animate-pulse flex-shrink-0">
+          ) : !clock ? (
+            <span
+              data-testid={`active-turn-badge-${camp}`}
+              className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 animate-pulse flex-shrink-0"
+            >
               {t('gameHeader.toMove', 'Au trait')}
             </span>
-          )
+          ) : null
         )}
 
         {/* Clock Timer */}

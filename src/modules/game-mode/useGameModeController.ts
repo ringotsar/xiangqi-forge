@@ -17,6 +17,7 @@ import {
   type AiDifficultyLevel,
   type PlayerSideChoice,
   type AiCustomSettings,
+  type BotPersona,
   DEFAULT_AI_CUSTOM_SETTINGS,
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
@@ -67,6 +68,8 @@ export interface GameModeController {
   readonly customAiSettings: AiCustomSettings;
   readonly setCustomAiSettings: (settings: AiCustomSettings) => void;
   readonly currentDiffConfig: ReturnType<typeof getDifficultyConfig>;
+  readonly currentBotPersona: BotPersona;
+  readonly currentBotName: string;
   readonly isCustomDifficultyModalOpen: boolean;
   readonly setIsCustomDifficultyModalOpen: (open: boolean) => void;
   readonly isGameOverModalOpen: boolean;
@@ -232,6 +235,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const currentDiffConfig = useMemo(() => {
     return getDifficultyConfig(aiDifficulty, customAiSettings, language);
   }, [aiDifficulty, customAiSettings, language]);
+
+  const currentBotPersona = useMemo(() => {
+    return getBotPersona(aiDifficulty, customAiSettings);
+  }, [aiDifficulty, customAiSettings]);
+
+  const currentBotName = useMemo(() => {
+    return t(`playVsAi.bots.${aiDifficulty}.name`, currentBotPersona.name);
+  }, [t, aiDifficulty, currentBotPersona.name]);
 
   /**
    * Finalizes match outcome and schedules Game Over popup after delay.
@@ -516,34 +527,56 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       const freshGame = new XiangqiGame(INITIAL_XIANGQI_FEN);
       const diffCfg = getDifficultyConfig(diff, customAiSettings);
+      const persona = getBotPersona(diff, customAiSettings);
+      const botName = t(`playVsAi.bots.${diff}.name`, persona.name);
+      const botTitle = t(`playVsAi.bots.${diff}.title`, persona.title);
 
-      const redPlayerName = chosenColor === 'red' ? 'Joueur Humain' : 'Fairy-Stockfish 14 (Robot)';
-      const blackPlayerName = chosenColor === 'black' ? 'Joueur Humain' : 'Fairy-Stockfish 14 (Robot)';
-      const redElo = chosenColor === 'red' ? undefined : String(diffCfg.elo);
-      const blackElo = chosenColor === 'black' ? undefined : String(diffCfg.elo);
+      const isRedBot = chosenColor === 'black';
+      const isBlackBot = chosenColor === 'red';
+      const redPlayerName = isRedBot ? botName : 'Joueur Humain';
+      const blackPlayerName = isBlackBot ? botName : 'Joueur Humain';
+      const redElo = isRedBot ? String(diffCfg.elo) : undefined;
+      const blackElo = isBlackBot ? String(diffCfg.elo) : undefined;
 
       const newParsedPgn: ParsedPgn = {
         headers: {
-          Event: 'Partie vs Fairy-Stockfish',
+          Event: `Partie vs ${botName}`,
           Site: 'Xiangqi Forge',
           Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          Round: '1',
+          Round: '?',
           Red: redPlayerName,
           Black: blackPlayerName,
           Result: '*',
+          RedType: isRedBot ? 'program' : 'human',
+          BlackType: isBlackBot ? 'program' : 'human',
+          ...(isRedBot && redElo !== undefined
+            ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle, RedElo: redElo }
+            : isRedBot
+            ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle }
+            : {}),
+          ...(isBlackBot && blackElo !== undefined
+            ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle, BlackElo: blackElo }
+            : isBlackBot
+            ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle }
+            : {}),
           TimeControl: toPgnTimeControl(timeControlRef.current),
         },
         metadata: {
-          event: 'Partie vs Fairy-Stockfish',
+          event: `Partie vs ${botName}`,
           site: 'Xiangqi Forge',
           date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          round: '1',
+          round: '?',
           red: redPlayerName,
           black: blackPlayerName,
           result: '*',
           variant: 'xiangqi',
+          redType: isRedBot ? 'program' : 'human',
+          whiteType: isRedBot ? 'program' : 'human',
+          blackType: isBlackBot ? 'program' : 'human',
           ...(redElo ? { redElo } : {}),
           ...(blackElo ? { blackElo } : {}),
+          ...(isRedBot ? { redEngine: 'Fairy-Stockfish 14', whiteEngine: 'Fairy-Stockfish 14', redTitle: botTitle, whiteTitle: botTitle } : {}),
+          ...(isBlackBot ? { blackEngine: 'Fairy-Stockfish 14', blackTitle: botTitle } : {}),
         },
         rootMoves: [],
         allNodes: new Map(),
@@ -600,40 +633,61 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     onResetAuxiliaryState?.();
 
     const diffCfg = getDifficultyConfig(aiDifficulty, customAiSettings);
+    const persona = getBotPersona(aiDifficulty, customAiSettings);
+    const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
+    const botTitle = t(`playVsAi.bots.${aiDifficulty}.title`, persona.title);
+
     const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
     setActualHumanColor(chosenColor);
     humanColorRef.current = chosenColor;
     onBoardFlipChange?.(playerSideChoice === 'black');
 
-    const redPlayerName = playerSideChoice === 'black' ? 'Fairy-Stockfish 14 (Robot)' : 'Joueur Humain';
-    const blackPlayerName = playerSideChoice === 'black' ? 'Joueur Humain' : 'Fairy-Stockfish 14 (Robot)';
-    const redElo = playerSideChoice === 'black' ? String(diffCfg.elo) : undefined;
-    const blackElo = playerSideChoice === 'black' ? undefined : String(diffCfg.elo);
+    const isRedBot = playerSideChoice === 'black';
+    const isBlackBot = playerSideChoice !== 'black';
+    const redPlayerName = isRedBot ? botName : 'Joueur Humain';
+    const blackPlayerName = isBlackBot ? botName : 'Joueur Humain';
+    const redElo = isRedBot ? String(diffCfg.elo) : undefined;
+    const blackElo = isBlackBot ? String(diffCfg.elo) : undefined;
 
     const newParsedPgn: ParsedPgn = {
       headers: {
-        Event: 'Partie vs Fairy-Stockfish',
+        Event: `Partie vs ${botName}`,
         Site: 'Xiangqi Forge Web',
         Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        Round: '1',
+        Round: '?',
         Red: redPlayerName,
         Black: blackPlayerName,
-        ...(redElo ? { RedElo: redElo } : {}),
-        ...(blackElo ? { BlackElo: blackElo } : {}),
+        RedType: isRedBot ? 'program' : 'human',
+        BlackType: isBlackBot ? 'program' : 'human',
+        ...(isRedBot && redElo !== undefined
+          ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle, RedElo: redElo }
+          : isRedBot
+          ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle }
+          : {}),
+        ...(isBlackBot && blackElo !== undefined
+          ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle, BlackElo: blackElo }
+          : isBlackBot
+          ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle }
+          : {}),
         FEN: INITIAL_XIANGQI_FEN,
         TimeControl: toPgnTimeControl(timeControlRef.current),
       },
       metadata: {
-        event: 'Partie vs Fairy-Stockfish',
+        event: `Partie vs ${botName}`,
         site: 'Xiangqi Forge Web',
         date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        round: '1',
+        round: '?',
         red: redPlayerName,
         black: blackPlayerName,
         result: '*',
         variant: 'xiangqi',
+        redType: isRedBot ? 'program' : 'human',
+        whiteType: isRedBot ? 'program' : 'human',
+        blackType: isBlackBot ? 'program' : 'human',
         ...(redElo ? { redElo } : {}),
         ...(blackElo ? { blackElo } : {}),
+        ...(isRedBot ? { redEngine: 'Fairy-Stockfish 14', whiteEngine: 'Fairy-Stockfish 14', redTitle: botTitle, whiteTitle: botTitle } : {}),
+        ...(isBlackBot ? { blackEngine: 'Fairy-Stockfish 14', blackTitle: botTitle } : {}),
         fen: INITIAL_XIANGQI_FEN,
       },
       rootMoves: [],
@@ -692,6 +746,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         Red: 'Joueur 1 (Rouge)',
         Black: 'Joueur 2 (Noir)',
         Result: '*',
+        RedType: 'human',
+        BlackType: 'human',
         TimeControl: toPgnTimeControl(timeControlRef.current),
       },
       metadata: {
@@ -703,6 +759,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         black: 'Joueur 2 (Noir)',
         result: '*',
         variant: 'xiangqi',
+        redType: 'human',
+        whiteType: 'human',
+        blackType: 'human',
       },
       rootMoves: [],
       allNodes: new Map(),
@@ -757,6 +816,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         Red: 'Joueur 1 (Rouge)',
         Black: 'Joueur 2 (Noir)',
         Result: '*',
+        RedType: 'human',
+        BlackType: 'human',
         TimeControl: toPgnTimeControl(timeControlRef.current),
       },
       metadata: {
@@ -768,6 +829,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         black: 'Joueur 2 (Noir)',
         result: '*',
         variant: 'xiangqi',
+        redType: 'human',
+        whiteType: 'human',
+        blackType: 'human',
       },
       rootMoves: [],
       allNodes: new Map(),
@@ -814,15 +878,27 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     onResetAuxiliaryState?.();
 
     const diffCfg = getDifficultyConfig(aiDifficulty, customAiSettings);
+    const persona = getBotPersona(aiDifficulty, customAiSettings);
+    const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
+    const botTitle = t(`playVsAi.bots.${aiDifficulty}.title`, persona.title);
     const newParsedPgn: ParsedPgn = {
       headers: {
         Event: 'Simulation IA vs IA',
         Site: 'Xiangqi Forge',
         Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
         Round: '1',
-        Red: 'Fairy-Stockfish 14 (Rouge)',
-        Black: 'Fairy-Stockfish 14 (Noir)',
+        Red: `${botName} (Rouge)`,
+        Black: `${botName} (Noir)`,
         Result: '*',
+        WhiteType: 'program',
+        RedType: 'program',
+        BlackType: 'program',
+        RedEngine: 'Fairy-Stockfish 14',
+        BlackEngine: 'Fairy-Stockfish 14',
+        RedTitle: botTitle,
+        BlackTitle: botTitle,
+        RedElo: String(diffCfg.elo),
+        BlackElo: String(diffCfg.elo),
         TimeControl: toPgnTimeControl(timeControlRef.current),
       },
       metadata: {
@@ -830,10 +906,19 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         site: 'Xiangqi Forge',
         date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
         round: '1',
-        red: 'Fairy-Stockfish 14 (Rouge)',
-        black: 'Fairy-Stockfish 14 (Noir)',
+        red: `${botName} (Rouge)`,
+        black: `${botName} (Noir)`,
         result: '*',
         variant: 'xiangqi',
+        redType: 'program',
+        whiteType: 'program',
+        blackType: 'program',
+        redEngine: 'Fairy-Stockfish 14',
+        whiteEngine: 'Fairy-Stockfish 14',
+        blackEngine: 'Fairy-Stockfish 14',
+        redTitle: botTitle,
+        whiteTitle: botTitle,
+        blackTitle: botTitle,
         redElo: String(diffCfg.elo),
         blackElo: String(diffCfg.elo),
       },
@@ -1488,6 +1573,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     customAiSettings,
     setCustomAiSettings,
     currentDiffConfig,
+    currentBotPersona,
+    currentBotName,
     isCustomDifficultyModalOpen,
     setIsCustomDifficultyModalOpen,
     isGameOverModalOpen,

@@ -383,13 +383,20 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
       data-testid="pve-panel"
       className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-md dark:shadow-xl flex flex-col gap-3.5 text-slate-800 dark:text-slate-100 transition-colors"
     >
-      {/* Header during live game */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+      {/* Match Status & PGN Export Bar */}
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-          <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {t('playVsAi.inGameWith', 'Partie en cours vs')} {currentBotName}
-          </h2>
+          {isAiThinking ? (
+            <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-2xs">
+              <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
+              <span>RÉFLEXION...</span>
+            </span>
+          ) : (
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{playerSide === 'red' ? 'Vous jouez Rouge' : playerSide === 'black' ? 'Vous jouez Noir' : 'Camp Aléatoire'}</span>
+            </span>
+          )}
         </div>
         <button
           data-testid="pve-download-pgn-btn"
@@ -401,32 +408,6 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           <Download className="w-3.5 h-3.5" />
           <span>PGN</span>
         </button>
-      </div>
-
-      {/* Opponent Card & Status */}
-      <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-xl select-none">{persona.avatar}</span>
-          <div>
-            <div className="font-extrabold text-slate-900 dark:text-white leading-tight">
-              {currentBotName}
-            </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400">
-              {currentBotTitle} · ~{diffConfig.elo} Elo · Profondeur {diffConfig.depth}
-            </div>
-          </div>
-        </div>
-
-        {isAiThinking ? (
-          <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1">
-            <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
-            <span>RÉFLEXION</span>
-          </span>
-        ) : (
-          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-            {playerSide === 'red' ? 'Vous jouez Rouge' : playerSide === 'black' ? 'Vous jouez Noir' : 'Camp Aléatoire'}
-          </span>
-        )}
       </div>
 
       {/* Draw Notification banner if any */}

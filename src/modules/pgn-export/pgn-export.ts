@@ -1,4 +1,4 @@
-import { Move } from '../xiangqi-core/types';
+import type { Move } from '../xiangqi-core';
 
 export interface ExportPgnOptions {
   event?: string | undefined;
@@ -8,7 +8,17 @@ export interface ExportPgnOptions {
   redPlayer: string;
   blackPlayer: string;
   redElo?: string | number | undefined;
+  whiteElo?: string | number | undefined;
   blackElo?: string | number | undefined;
+  redType?: string | undefined;
+  whiteType?: string | undefined;
+  blackType?: string | undefined;
+  redEngine?: string | undefined;
+  whiteEngine?: string | undefined;
+  blackEngine?: string | undefined;
+  redTitle?: string | undefined;
+  whiteTitle?: string | undefined;
+  blackTitle?: string | undefined;
   result: '1-0' | '0-1' | '1/2-1/2' | '*';
   termination?: string | undefined;
   initialFen?: string | undefined;
@@ -33,8 +43,31 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
     ['Result', options.result],
   ];
 
-  if (options.redElo !== undefined) {
-    headers.push(['RedElo', String(options.redElo)]);
+  const resolvedRedType = options.redType ?? options.whiteType;
+  if (resolvedRedType !== undefined) {
+    headers.push(['RedType', resolvedRedType]);
+  }
+  if (options.blackType !== undefined) {
+    headers.push(['BlackType', options.blackType]);
+  }
+  const resolvedRedEngine = options.redEngine ?? options.whiteEngine;
+  if (resolvedRedEngine !== undefined) {
+    headers.push(['RedEngine', resolvedRedEngine]);
+  }
+  if (options.blackEngine !== undefined) {
+    headers.push(['BlackEngine', options.blackEngine]);
+  }
+  const resolvedRedTitle = options.redTitle ?? options.whiteTitle;
+  if (resolvedRedTitle !== undefined) {
+    headers.push(['RedTitle', resolvedRedTitle]);
+  }
+  if (options.blackTitle !== undefined) {
+    headers.push(['BlackTitle', options.blackTitle]);
+  }
+
+  const resolvedRedElo = options.redElo !== undefined ? options.redElo : options.whiteElo;
+  if (resolvedRedElo !== undefined) {
+    headers.push(['RedElo', String(resolvedRedElo)]);
   }
   if (options.blackElo !== undefined) {
     headers.push(['BlackElo', String(options.blackElo)]);
@@ -132,8 +165,7 @@ export function downloadPgnFile(filename: string, content: string): boolean {
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
     return true;
-  } catch (err) {
-    console.error('Failed to trigger PGN file download:', err);
+  } catch {
     return false;
   }
 }

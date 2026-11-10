@@ -75,9 +75,10 @@ src/
     ├── xiangqi-core/             # Pure rules/board/game/FEN + useXiangqiGameSession hook
     ├── engine/                   # UCI service, parser, fallback evaluator, Zod settings, safe URLs
     ├── pgn-parser/               # PGN tokenizer → move tree → notation
+    ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
     ├── board-ui/                 # Board SVG, pieces, eval bar/graph, controls, modals, themes
     ├── game-mode/                # Free play vs AI vs review; switching/interrupt flow
-    ├── play-vs-ai/               # AI opponent panel, difficulty, game-over modal, PGN export
+    ├── play-vs-ai/               # AI opponent panel, difficulty, personas & game-over modal
     ├── time-control/             # Clocks, time-control schema, forfeit handling
     ├── game-review/              # Move classification & accuracy scoring
     ├── game-database/            # Curated historical games + lookup/search

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
-import { AiGameResult } from './types';
-import { downloadPgnFile } from './pgn-export';
+import type { AiGameResult } from './types';
+import { downloadPgnFile } from '../pgn-export';
 
 interface GameOverModalProps {
   isOpen: boolean;

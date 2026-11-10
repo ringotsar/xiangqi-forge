@@ -213,13 +213,22 @@ export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): Parsed
     site: headers['Site'],
     date: headers['Date'],
     round: headers['Round'],
-    red: headers['Red'],
+    red: headers['Red'] || headers['White'],
     redElo: headers['WhiteElo'] || headers['RedElo'],
     black: headers['Black'],
     blackElo: headers['BlackElo'],
     result: headers['Result'],
     fen: headers['FEN'],
     variant: headers['Variant'] || 'xiangqi',
+    redType: headers['RedType'] || headers['WhiteType'],
+    whiteType: headers['WhiteType'] || headers['RedType'],
+    blackType: headers['BlackType'],
+    redEngine: headers['RedEngine'] || headers['WhiteEngine'],
+    whiteEngine: headers['WhiteEngine'] || headers['RedEngine'],
+    blackEngine: headers['BlackEngine'],
+    redTitle: headers['RedTitle'] || headers['WhiteTitle'],
+    whiteTitle: headers['WhiteTitle'] || headers['RedTitle'],
+    blackTitle: headers['BlackTitle'],
   };
 
   // Clean undefined
