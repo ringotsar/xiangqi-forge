@@ -302,10 +302,10 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             </span>
           )}
           {player?.description && (
-            <div
+            <button
+              type="button"
               data-testid={`player-info-trigger-${camp}`}
-              className="group relative flex items-center cursor-help flex-shrink-0"
-              tabIndex={0}
+              className="group relative flex items-center cursor-help flex-shrink-0 appearance-none border-0 bg-transparent p-0"
               aria-label={
                 player.subtitle
                   ? `${player.subtitle} - ${player.description.replace(/\n/g, ' ')}`
@@ -325,7 +325,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
                 )}
                 <div className="whitespace-pre-line text-slate-300">{player.description}</div>
               </div>
-            </div>
+            </button>
           )}
         </div>
 

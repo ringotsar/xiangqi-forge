@@ -237,6 +237,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
       <div className="flex items-center gap-1.5 flex-wrap">
         {/* Playback speed selector */}
         <select
+          id="playback-speed"
+          name="playbackSpeed"
           value={localSpeed}
           onChange={(e) => {
             const val = Number.parseInt(e.target.value, 10);

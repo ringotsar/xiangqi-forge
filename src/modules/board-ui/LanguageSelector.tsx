@@ -24,7 +24,6 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const listboxRef = useRef<HTMLUListElement | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
 
   // Group Asian languages at the bottom of the selector
@@ -255,11 +254,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       {isOpen && (
         <div className={`absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}>
           <ul
-            ref={listboxRef}
             role="listbox"
             aria-label={t('header.language', 'Langue')}
             className="py-1 focus:outline-none max-h-72 overflow-y-auto"
-            tabIndex={-1}
             onKeyDown={handleKeyDown}
           >
             {flatLanguages.map((lang, idx) => renderOption(lang, idx))}
