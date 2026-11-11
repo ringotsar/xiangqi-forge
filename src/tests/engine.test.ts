@@ -106,27 +106,13 @@ describe('Engine Parser & Service Integration', () => {
 
       await Promise.all([firstRequest, secondRequest]);
 
-      expect(debugSpy).toHaveBeenCalledWith(
-        '[Xiangqi Forge UCI]',
-        expect.objectContaining({
-          direction: 'sent',
-          engine: 'Fairy-Stockfish HCE',
-          command: `position fen ${INITIAL_XIANGQI_FEN}`,
-        })
-      );
-      expect(debugSpy).toHaveBeenCalledWith(
-        '[Xiangqi Forge UCI]',
-        expect.objectContaining({
-          direction: 'received',
-          engine: 'Fairy-Stockfish HCE',
-          searchId: 1,
-          activeSearchId: 2,
-          stoppedSearch: true,
-          possiblyStale: true,
-          fen: INITIAL_XIANGQI_FEN,
-          response: 'bestmove b3e3',
-        })
-      );
+      expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining(
+        `"direction":"sent","engine":"Fairy-Stockfish HCE","searchId":1,"command":"position fen ${INITIAL_XIANGQI_FEN}"`
+      ));
+      expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining(
+        '"direction":"received","engine":"Fairy-Stockfish HCE","searchId":1,"activeSearchId":2,"stoppedSearch":true,"possiblyStale":true'
+      ));
+      expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining('"response":"bestmove b3e3"'));
     } finally {
       engine.terminate();
       debugSpy.mockRestore();

@@ -398,6 +398,7 @@ export class EngineService {
           this.setStatus('ready');
         } else if (data.type === 'uci') {
           if (this.activeWorkerEngine === engineType) {
+            this.logUciHandshakeLine(data.line, engineType);
             this.handleUciOutput(data.line, engineType);
           }
         }
@@ -463,11 +464,12 @@ export class EngineService {
   }
 
   public handleUciOutput(line: string, source: UciResponseSource = this.getActiveUciSource()) {
+    const activeSearchId = this.activeUciSearch?.id ?? null;
     const responseSearch = line.startsWith('bestmove ')
       ? this.getResponseSearch(source)
       : null;
     if (line.startsWith('bestmove ')) {
-      this.logUciResponse(line, source, responseSearch);
+      this.logUciResponse(line, source, responseSearch, activeSearchId);
     }
 
     if (!this.currentFen) return;
@@ -605,24 +607,43 @@ export class EngineService {
   private logUciCommand(command: string, source: UciResponseSource): void {
     if (!this.isUciDebugEnabled()) return;
 
-    console.info('[Xiangqi Forge UCI]', {
+    console.info(`[Xiangqi Forge UCI] ${JSON.stringify({
       time: new Date().toISOString(),
       direction: 'sent',
       engine: this.getUciEngineName(source),
       searchId: this.activeUciSearch?.id ?? null,
       command,
-    });
+    })}`);
+  }
+
+  private logUciHandshakeLine(line: string, source: LocalEngineType): void {
+    if (!this.isUciDebugEnabled()) return;
+    if (
+      line !== 'uciok' &&
+      line !== 'readyok' &&
+      !line.startsWith('id name ') &&
+      !line.startsWith('option name UCI_Variant ')
+    ) {
+      return;
+    }
+
+    console.info(`[Xiangqi Forge UCI] ${JSON.stringify({
+      time: new Date().toISOString(),
+      direction: 'received',
+      engine: this.getUciEngineName(source),
+      handshake: line,
+    })}`);
   }
 
   private logUciResponse(
     line: string,
     source: UciResponseSource,
-    responseSearch: UciSearchContext | null
+    responseSearch: UciSearchContext | null,
+    activeSearchId: number | null
   ): void {
     if (!this.isUciDebugEnabled()) return;
 
-    const activeSearchId = this.activeUciSearch?.id ?? null;
-    console.info('[Xiangqi Forge UCI]', {
+    console.info(`[Xiangqi Forge UCI] ${JSON.stringify({
       time: new Date().toISOString(),
       direction: 'received',
       engine: this.getUciEngineName(source),
@@ -634,7 +655,7 @@ export class EngineService {
         responseSearch.id !== activeSearchId,
       fen: responseSearch?.fen ?? this.activeUciSearch?.fen ?? null,
       response: line,
-    });
+    })}`);
   }
 
   private beginUciSearch(fen: string, source: UciResponseSource): void {
