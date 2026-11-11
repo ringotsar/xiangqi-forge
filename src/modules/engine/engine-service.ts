@@ -30,6 +30,16 @@ type SettingsListener = (settings: EngineSettings) => void;
 type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
 export type LocalEngineType = 'hce' | 'nnue';
+type UciResponseSource = LocalEngineType | 'fallback' | 'chessdb' | 'custom-api' | 'unknown';
+
+interface UciSearchContext {
+  id: number;
+  fen: string;
+  source: UciResponseSource;
+  stopped: boolean;
+}
+
+const UCI_DEBUG_QUERY_PARAMETER = 'debugUci';
 
 /**
  * Resolves whether the current engine configuration targets a local WASM engine
@@ -72,6 +82,9 @@ export class EngineService {
   private bestMoveListeners: Set<BestMoveListener> = new Set();
   private isCalculating = false;
   private isAiMoveActive = false;
+  private nextUciSearchId = 0;
+  private activeUciSearch: UciSearchContext | null = null;
+  private pendingLocalSearches: Map<LocalEngineType, UciSearchContext[]> = new Map();
   private useFallback = false;
   private fallbackListeners: Set<(isFallback: boolean) => void> = new Set();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -385,7 +398,7 @@ export class EngineService {
           this.setStatus('ready');
         } else if (data.type === 'uci') {
           if (this.activeWorkerEngine === engineType) {
-            this.handleUciOutput(data.line);
+            this.handleUciOutput(data.line, engineType);
           }
         }
       };
@@ -444,11 +457,19 @@ export class EngineService {
 
   public sendCommand(cmd: string) {
     if (this.worker && !this.useFallback) {
+      this.logUciCommand(cmd, this.getActiveUciSource());
       this.worker.postMessage({ command: cmd });
     }
   }
 
-  public handleUciOutput(line: string) {
+  public handleUciOutput(line: string, source: UciResponseSource = this.getActiveUciSource()) {
+    const responseSearch = line.startsWith('bestmove ')
+      ? this.getResponseSearch(source)
+      : null;
+    if (line.startsWith('bestmove ')) {
+      this.logUciResponse(line, source, responseSearch);
+    }
+
     if (!this.currentFen) return;
 
     if (line.startsWith('info ')) {
@@ -545,8 +566,116 @@ export class EngineService {
 
     if (this.isCalculating) {
       this.sendCommand('stop');
+      if (this.activeUciSearch) {
+        this.activeUciSearch.stopped = true;
+      }
       this.isCalculating = false;
     }
+  }
+
+  private isUciDebugEnabled(): boolean {
+    return import.meta.env.DEV &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get(UCI_DEBUG_QUERY_PARAMETER) === '1';
+  }
+
+  private getActiveUciSource(): UciResponseSource {
+    if (this.useFallback) return 'fallback';
+    return this.activeWorkerEngine ??
+      (this.workers.has('hce') ? 'hce' : this.workers.has('nnue') ? 'nnue' : 'unknown');
+  }
+
+  private getUciEngineName(source: UciResponseSource): string {
+    switch (source) {
+      case 'hce':
+        return 'Fairy-Stockfish HCE';
+      case 'nnue':
+        return 'Fairy-Stockfish NNUE';
+      case 'fallback':
+        return 'Xiangqi Forge fallback';
+      case 'chessdb':
+        return 'ChessDB';
+      case 'custom-api':
+        return 'Custom engine API';
+      case 'unknown':
+        return 'Unknown engine';
+    }
+  }
+
+  private logUciCommand(command: string, source: UciResponseSource): void {
+    if (!this.isUciDebugEnabled()) return;
+
+    console.info('[Xiangqi Forge UCI]', {
+      time: new Date().toISOString(),
+      direction: 'sent',
+      engine: this.getUciEngineName(source),
+      searchId: this.activeUciSearch?.id ?? null,
+      command,
+    });
+  }
+
+  private logUciResponse(
+    line: string,
+    source: UciResponseSource,
+    responseSearch: UciSearchContext | null
+  ): void {
+    if (!this.isUciDebugEnabled()) return;
+
+    const activeSearchId = this.activeUciSearch?.id ?? null;
+    console.info('[Xiangqi Forge UCI]', {
+      time: new Date().toISOString(),
+      direction: 'received',
+      engine: this.getUciEngineName(source),
+      searchId: responseSearch?.id ?? null,
+      activeSearchId,
+      stoppedSearch: responseSearch?.stopped ?? false,
+      possiblyStale: responseSearch !== null &&
+        activeSearchId !== null &&
+        responseSearch.id !== activeSearchId,
+      fen: responseSearch?.fen ?? this.activeUciSearch?.fen ?? null,
+      response: line,
+    });
+  }
+
+  private beginUciSearch(fen: string, source: UciResponseSource): void {
+    if (!this.isUciDebugEnabled()) return;
+
+    const search: UciSearchContext = {
+      id: ++this.nextUciSearchId,
+      fen,
+      source,
+      stopped: false,
+    };
+    this.activeUciSearch = search;
+
+    if (source === 'hce' || source === 'nnue') {
+      const pending = this.pendingLocalSearches.get(source) ?? [];
+      pending.push(search);
+      this.pendingLocalSearches.set(source, pending);
+    }
+  }
+
+  private getResponseSearch(source: UciResponseSource): UciSearchContext | null {
+    if (!this.isUciDebugEnabled()) return null;
+
+    if (source === 'hce' || source === 'nnue') {
+      const pending = this.pendingLocalSearches.get(source);
+      const search = pending?.shift() ?? null;
+      if (pending?.length === 0) {
+        this.pendingLocalSearches.delete(source);
+      }
+      if (search?.id === this.activeUciSearch?.id) {
+        this.activeUciSearch = null;
+      }
+      return search;
+    }
+
+    if (this.activeUciSearch?.source === source) {
+      const search = this.activeUciSearch;
+      this.activeUciSearch = null;
+      return search;
+    }
+    return null;
   }
 
   /**
@@ -580,13 +709,14 @@ export class EngineService {
 
     // If in fallback mode or worker not ready, use heuristic engine
     if (this.useFallback || !this.worker) {
+      this.beginUciSearch(fen, 'fallback');
       return new Promise((resolve) => {
         setTimeout(() => {
           runFallbackSearch(
             fen,
-            (infoLine) => this.handleUciOutput(infoLine),
+            (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
             (bestLine) => {
-              this.handleUciOutput(bestLine);
+              this.handleUciOutput(bestLine, 'fallback');
               const parsed = parseBestmoveLine(bestLine);
               this.isAiMoveActive = false;
               this.isCalculating = false;
@@ -597,6 +727,7 @@ export class EngineService {
       });
     }
 
+    this.beginUciSearch(fen, this.getActiveUciSource());
     return new Promise((resolve) => {
       let resolved = false;
       let cleanup: (() => void) | null = null;
@@ -610,10 +741,12 @@ export class EngineService {
         this.isAiMoveActive = false;
         this.isCalculating = false;
         // Fallback search on timeout
+        this.beginUciSearch(fen, 'fallback');
         runFallbackSearch(
           fen,
           () => {},
           (bestLine) => {
+            this.handleUciOutput(bestLine, 'fallback');
             const parsed = parseBestmoveLine(bestLine);
             resolve({ uci: parsed?.bestMove ?? '' });
           }
@@ -625,11 +758,13 @@ export class EngineService {
 
         // If bestMove is '(none)' or empty, do not abort: run fallback immediately
         if (!bestMove || bestMove === '(none)') {
+          this.beginUciSearch(fen, 'fallback');
           runFallbackSearch(
             fen,
             () => {},
             (bestLine) => {
               if (resolved) return;
+              this.handleUciOutput(bestLine, 'fallback');
               resolved = true;
               clearTimeout(timer);
               cleanup?.();
@@ -706,14 +841,16 @@ export class EngineService {
 
     // 3 & 4. Calcul local (Fairy HCE ou Fairy NNUE via WebAssembly / Fallback)
     if (this.useFallback || !this.worker) {
+      this.beginUciSearch(fen, 'fallback');
       runFallbackSearch(
         fen,
-        (infoLine) => this.handleUciOutput(infoLine),
-        (bestLine) => this.handleUciOutput(bestLine)
+        (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
+        (bestLine) => this.handleUciOutput(bestLine, 'fallback')
       );
       return;
     }
 
+    this.beginUciSearch(fen, this.getActiveUciSource());
     this.sendCommand(`position fen ${fen}`);
 
     // Generate UCI search command matching depth and searchTime settings
@@ -732,6 +869,7 @@ export class EngineService {
    * Évaluation via l'API publique ChessDB (chessdb.cn)
    */
   private async startChessDbEvaluation(fen: string): Promise<void> {
+    this.beginUciSearch(fen, 'chessdb');
     const trimmedFen = fen.trim();
     if (!trimmedFen || trimmedFen.length > 200 || !SAFE_FEN_REGEX.test(trimmedFen)) {
       console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed FEN for ChessDB:', fen);
@@ -775,7 +913,7 @@ export class EngineService {
         }
 
         if (parsed.bestMove) {
-          this.handleUciOutput(`bestmove ${parsed.bestMove}`);
+          this.handleUciOutput(`bestmove ${parsed.bestMove}`, 'chessdb');
         }
       } else {
         // Position inconnue dans ChessDB : repli gracieux sur le calcul local
@@ -790,13 +928,15 @@ export class EngineService {
   private fallbackToLocalEvaluation(fen: string, depth: number) {
     if (this.isCalculating && this.currentFen === fen) {
       if (this.worker && !this.useFallback) {
+        this.beginUciSearch(fen, this.getActiveUciSource());
         this.sendCommand(`position fen ${fen}`);
         this.sendCommand(`go depth ${depth > 0 ? depth : 18}`);
       } else {
+        this.beginUciSearch(fen, 'fallback');
         runFallbackSearch(
           fen,
-          (infoLine) => this.handleUciOutput(infoLine),
-          (bestLine) => this.handleUciOutput(bestLine)
+          (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
+          (bestLine) => this.handleUciOutput(bestLine, 'fallback')
         );
       }
     }
@@ -806,6 +946,7 @@ export class EngineService {
    * Execute evaluation via remote server API, with graceful local fallback if offline
    */
   private async startRemoteEvaluation(fen: string, depth: number, timeLimitMs: number): Promise<void> {
+    this.beginUciSearch(fen, 'custom-api');
     const rawEndpoint = this.settings.remoteEndpointUrl || 'https://api.xiangqi-forge.app/engine/v1';
     const safeUrl = buildSafeRemoteEvaluateUrl(rawEndpoint);
 
@@ -843,11 +984,11 @@ export class EngineService {
       if (parsed.success) {
         if (parsed.data.infoLines) {
           for (const line of parsed.data.infoLines) {
-            this.handleUciOutput(line);
+            this.handleUciOutput(line, 'custom-api');
           }
         }
         if (parsed.data.bestmove) {
-          this.handleUciOutput(`bestmove ${parsed.data.bestmove}`);
+          this.handleUciOutput(`bestmove ${parsed.data.bestmove}`, 'custom-api');
         }
       }
     } catch {
@@ -888,6 +1029,8 @@ export class EngineService {
       this.terminateWorker(target);
     }
     this.activeWorkerEngine = null;
+    this.activeUciSearch = null;
+    this.pendingLocalSearches.clear();
     this.setStatus('uninitialized');
     this.evalListeners.clear();
     this.statusListeners.clear();

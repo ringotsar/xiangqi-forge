@@ -85,4 +85,52 @@ describe('Engine Parser & Service Integration', () => {
 
     engine.terminate();
   });
+
+  it('should log UCI command and response source and flag a stopped search response in debug mode', async () => {
+    vi.stubGlobal('window', { location: { search: '?debugUci=1' } });
+    const debugSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const worker = Object.create(null) as Worker;
+    worker.postMessage = vi.fn();
+    worker.terminate = vi.fn();
+    worker.onmessage = null;
+    worker.onerror = null;
+
+    const engine = new EngineService();
+    engine.worker = worker;
+
+    try {
+      const options = { skillLevel: 10, depth: 4, movetimeMs: 200 };
+      const firstRequest = engine.requestAiMove(INITIAL_XIANGQI_FEN, options);
+      const secondRequest = engine.requestAiMove(INITIAL_XIANGQI_FEN, options);
+      engine.handleUciOutput('bestmove b3e3', 'hce');
+
+      await Promise.all([firstRequest, secondRequest]);
+
+      expect(debugSpy).toHaveBeenCalledWith(
+        '[Xiangqi Forge UCI]',
+        expect.objectContaining({
+          direction: 'sent',
+          engine: 'Fairy-Stockfish HCE',
+          command: `position fen ${INITIAL_XIANGQI_FEN}`,
+        })
+      );
+      expect(debugSpy).toHaveBeenCalledWith(
+        '[Xiangqi Forge UCI]',
+        expect.objectContaining({
+          direction: 'received',
+          engine: 'Fairy-Stockfish HCE',
+          searchId: 1,
+          activeSearchId: 2,
+          stoppedSearch: true,
+          possiblyStale: true,
+          fen: INITIAL_XIANGQI_FEN,
+          response: 'bestmove b3e3',
+        })
+      );
+    } finally {
+      engine.terminate();
+      debugSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });
