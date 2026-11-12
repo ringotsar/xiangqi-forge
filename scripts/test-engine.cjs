@@ -1,3 +1,6 @@
+// Smoke-tests the generated Fairy-Stockfish module with Xiangqi UCI and NNUE enabled.
+// Run after the build from an environment where the generated stockfish.js exists
+// at the fixed /opt/fairy-stockfish.wasm source-tree path.
 const path = require('path');
 const Stockfish = require('/opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js');
 

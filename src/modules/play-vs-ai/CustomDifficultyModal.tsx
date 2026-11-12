@@ -1,3 +1,12 @@
+/**
+ * Provides controls for configuring custom AI search difficulty.
+ *
+ * @remarks
+ * The modal edits configuration data and delegates engine validation and
+ * execution to the engine module.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useEffect } from 'react';
 import { X, Sliders, Check, RotateCcw } from 'lucide-react';
 import { AiCustomSettings } from './types';
@@ -12,6 +21,7 @@ interface CustomDifficultyModalProps {
   onSave: (settings: AiCustomSettings) => void;
 }
 
+/** Edits the engine search limits used by a custom AI difficulty. */
 export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   isOpen,
   onClose,

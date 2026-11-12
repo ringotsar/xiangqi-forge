@@ -1,3 +1,12 @@
+/**
+ * Implements board construction, FEN conversion, and coordinate-based board queries.
+ *
+ * @remarks
+ * This module is pure game-domain logic: it must not access React, browser APIs,
+ * storage, or the network.
+ *
+ * @packageDocumentation
+ */
 import { Piece, PieceColor, PieceType, Position } from './types';
 import {
   BOARD_COLS,
@@ -7,6 +16,11 @@ import {
   PIECE_CHAR_TO_TYPE,
 } from './constants';
 
+/**
+ * Creates an empty Xiangqi board with the standard dimensions.
+ *
+ * @returns A board with ten rows and nine empty squares per row.
+ */
 export function createEmptyBoard(): (Piece | null)[][] {
   const board: (Piece | null)[][] = [];
   for (let r = 0; r < BOARD_ROWS; r++) {
@@ -19,25 +33,61 @@ export function createEmptyBoard(): (Piece | null)[][] {
   return board;
 }
 
+/**
+ * Returns a deep copy of a board and its pieces.
+ *
+ * @param board Board to copy.
+ * @returns A new board whose rows and occupied squares are independent copies.
+ */
 export function cloneBoard(board: (Piece | null)[][]): (Piece | null)[][] {
   return board.map(row => row.map(cell => (cell ? { ...cell } : null)));
 }
 
+/**
+ * Reports whether a board coordinate is within the 9-by-10 grid.
+ *
+ * @param col Zero-based file coordinate.
+ * @param row Zero-based rank coordinate.
+ * @returns `true` when both coordinates are on the board.
+ */
 export function isInsideBoard(col: number, row: number): boolean {
   return col >= 0 && col < BOARD_COLS && row >= 0 && row < BOARD_ROWS;
 }
 
+/**
+ * Reports whether a coordinate lies inside the palace belonging to `color`.
+ *
+ * @param col Zero-based file coordinate.
+ * @param row Zero-based rank coordinate.
+ * @param color Side whose palace is being checked.
+ * @returns `true` when the coordinate is inside that side's palace.
+ */
 export function isInPalace(col: number, row: number, color: PieceColor): boolean {
   const b = PALACE_BOUNDS[color];
   return col >= b.colMin && col <= b.colMax && row >= b.rowMin && row <= b.rowMax;
 }
 
+/**
+ * Reports whether a piece of `color` has crossed the river at `row`.
+ *
+ * @param row Zero-based rank coordinate.
+ * @param color Side whose river crossing is being checked.
+ * @returns `true` when the piece has reached the opponent's half of the board.
+ */
 export function isAcrossRiver(row: number, color: PieceColor): boolean {
   return color === 'red' ? row >= 5 : row <= 4;
 }
 
 /**
- * Generate FEN string from board state
+ * Serializes a board position and counters as Xiangqi FEN.
+ *
+ * @param board Board to serialize, indexed by row then column.
+ * @param turn Side to move.
+ * @param halfMoveClock Half-moves since the most recent capture.
+ * @param fullMoveNumber Current full-move number.
+ * @returns A FEN string using standard elephant and horse letters.
+ * @example
+ * const fen = boardToFen(createEmptyBoard(), 'red');
  */
 export function boardToFen(
   board: (Piece | null)[][],
@@ -87,6 +137,13 @@ export function boardToFen(
 /**
  * Parse a Xiangqi FEN string into board and state.
  * Generates stable deterministic piece IDs based on starting grid coordinates.
+ *
+ * @param fenStr Position to parse; defaults to the standard initial position.
+ * @returns The board, side to move, and move counters.
+ * @throws Error when the FEN does not describe exactly ten rows of nine columns.
+ * @example
+ * const { board, turn } = parseFen();
+ * console.log(turn, board.length);
  */
 export function parseFen(fenStr: string = INITIAL_XIANGQI_FEN): {
   board: (Piece | null)[][];
@@ -152,7 +209,11 @@ export function parseFen(fenStr: string = INITIAL_XIANGQI_FEN): {
 }
 
 /**
- * Find the position of a King
+ * Finds the position of the requested general.
+ *
+ * @param board Board to search.
+ * @param color Color of the general to find.
+ * @returns Its coordinates, or `null` when it is absent.
  */
 export function findKing(board: (Piece | null)[][], color: PieceColor): Position | null {
   for (let r = 0; r < BOARD_ROWS; r++) {

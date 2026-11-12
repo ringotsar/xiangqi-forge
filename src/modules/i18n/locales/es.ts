@@ -1,5 +1,15 @@
+/**
+ * Provides the Spanish translation dictionary for all user-facing application text.
+ *
+ * @remarks
+ * This file contains localized data only; dictionary shape and language selection
+ * are owned by the shared i18n module.
+ *
+ * @packageDocumentation
+ */
 import type { TranslationDictionary } from '../types';
 
+/** Spanish translation dictionary for the application interface. */
 export const es = {
   ui: {
     common: {

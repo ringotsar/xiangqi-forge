@@ -1,3 +1,12 @@
+/**
+ * Renders captured-piece and player details beside the Xiangqi board.
+ *
+ * @remarks
+ * This presentation component receives game and clock state through props; it
+ * must not own move rules or mutate the game model.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { PieceColor, PieceType } from '../xiangqi-core/types';
 import { CHINESE_PIECE_NAMES, WESTERN_PIECE_NAMES } from '../xiangqi-core/constants';
@@ -24,6 +33,7 @@ interface MiniPieceTokenProps {
   styleMode?: PieceStyleMode | undefined;
 }
 
+/** Renders a compact piece token for the captured-piece display. */
 export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
   group,
   pieceTheme,
@@ -152,6 +162,7 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
   );
 };
 
+/** Player identity and score details displayed beside the board. */
 export interface PlayerDetails {
   name?: string | undefined;
   elo?: string | number | undefined;
@@ -163,6 +174,7 @@ export interface PlayerDetails {
   isThinking?: boolean | undefined;
 }
 
+/** Clock state and presentation settings for a board-side compartment. */
 export interface CompartmentClockProps {
   remainingMs: number;
   active: boolean;
@@ -170,6 +182,7 @@ export interface CompartmentClockProps {
   low: boolean;
 }
 
+/** Inputs for rendering one player's captured pieces and board-side details. */
 export interface CapturedPiecesCompartmentProps {
   position: 'top' | 'bottom';
   camp: PieceColor;
@@ -187,6 +200,7 @@ export interface CapturedPiecesCompartmentProps {
   isActiveTurn?: boolean | undefined;
 }
 
+/** Displays a player's captured pieces, material balance, and optional clock. */
 export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps> = ({
   position,
   camp,

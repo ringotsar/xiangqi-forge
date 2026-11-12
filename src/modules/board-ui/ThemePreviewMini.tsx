@@ -1,3 +1,12 @@
+/**
+ * Renders a compact visual preview of one board and piece theme preset.
+ *
+ * @remarks
+ * The preview consumes theme data and remains separate from the live board's
+ * theme selection state.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { BoardTheme, PieceTheme } from './themes';
 import { PieceIcon } from './PieceIcon';
@@ -10,6 +19,7 @@ interface ThemePreviewMiniProps {
   showDualPiece?: boolean;
 }
 
+/** Renders a compact preview of a board and piece theme preset. */
 export const ThemePreviewMini: React.FC<ThemePreviewMiniProps> = ({
   boardTheme,
   pieceTheme,

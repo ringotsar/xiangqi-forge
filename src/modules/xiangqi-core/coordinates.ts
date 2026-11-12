@@ -1,3 +1,12 @@
+/**
+ * Converts between board coordinates and UCI, WXF, and Chinese move notation.
+ *
+ * @remarks
+ * This module formats and parses coordinates only; legality remains the
+ * responsibility of the rules and game modules.
+ *
+ * @packageDocumentation
+ */
 import { Position, PieceColor, Piece } from './types';
 import {
   BOARD_COLS,
@@ -7,10 +16,17 @@ import {
   CHINESE_NUMERALS_RED,
 } from './constants';
 
+/** File letters used by UCI-style Xiangqi square notation. */
 export const COL_NAMES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
 
 /**
- * Convert position (col 0..8, row 0..9) to UCI square (1-based, e.g. b1 or a10)
+ * Converts board coordinates to a UCI-style square.
+ *
+ * @param pos Zero-based board coordinates.
+ * @param oneBased Whether rows should be numbered from 1 through 10; defaults to `true`.
+ * @returns A square such as `b1` or `a10`.
+ * @example
+ * const square = posToUciSquare({ col: 1, row: 0 });
  */
 export function posToUciSquare(pos: Position, oneBased = true): string {
   const colChar = COL_NAMES[pos.col] ?? 'a';
@@ -19,7 +35,13 @@ export function posToUciSquare(pos: Position, oneBased = true): string {
 }
 
 /**
- * Convert UCI square (e.g. 'b1', 'a10', 'b0', 'e2') to Position
+ * Converts a UCI-style square to board coordinates.
+ *
+ * @param square Square notation with a file from `a` to `i`.
+ * @param explicitOneBased Row numbering mode; when omitted, notation is inferred.
+ * @returns Coordinates, or `null` when the square is invalid.
+ * @example
+ * const position = uciSquareToPos('b1');
  */
 export function uciSquareToPos(square: string, explicitOneBased?: boolean): Position | null {
   if (!square || square.length < 2) return null;
@@ -65,7 +87,13 @@ export function uciSquareToPos(square: string, explicitOneBased?: boolean): Posi
 }
 
 /**
- * Parse a UCI move string (e.g. 'b1c3', 'b2e2', 'a10a9')
+ * Parses a UCI move string into source and destination coordinates.
+ *
+ * @param uci Move notation; optional capture or check punctuation is ignored.
+ * @param explicitOneBased Row numbering mode; when omitted, notation is inferred.
+ * @returns The move coordinates, or `null` when the string is not a valid board move.
+ * @example
+ * const move = parseUciMove('b1c3');
  */
 export function parseUciMove(
   uci: string,
@@ -98,30 +126,52 @@ export function parseUciMove(
 }
 
 /**
- * Format move to 1-based UCI (standard Fairy-Stockfish)
+ * Formats coordinates as a standard one-based UCI move.
+ *
+ * @param from Source square.
+ * @param to Destination square.
+ * @returns Concatenated source and destination square names.
+ * @example
+ * const uci = formatUciMove({ col: 1, row: 0 }, { col: 2, row: 2 });
  */
 export function formatUciMove(from: Position, to: Position): string {
   return `${posToUciSquare(from, true)}${posToUciSquare(to, true)}`;
 }
 
 /**
- * Get WXF column number for a given col (0..8) and player color:
- * Red: col 8 -> 1, col 7 -> 2, ..., col 0 -> 9 (9 - col)
- * Black: col 0 -> 1, col 1 -> 2, ..., col 8 -> 9 (col + 1)
+ * Converts a board column to the player-relative WXF file number.
+ *
+ * @param col Zero-based board column.
+ * @param color Player whose perspective determines file numbering.
+ * @returns A WXF file number from 1 through 9.
+ * @example
+ * const redFile = getWxfCol(8, 'red');
  */
 export function getWxfCol(col: number, color: PieceColor): number {
   return color === 'red' ? 9 - col : col + 1;
 }
 
 /**
- * Inverse of getWxfCol: given WXF col (1..9), returns board col (0..8)
+ * Converts a player-relative WXF file number to a board column.
+ *
+ * @param wxfCol WXF file number from 1 through 9.
+ * @param color Player whose perspective determines file numbering.
+ * @returns The corresponding zero-based board column.
+ * @example
+ * const boardColumn = getBoardColFromWxf(1, 'red');
  */
 export function getBoardColFromWxf(wxfCol: number, color: PieceColor): number {
   return color === 'red' ? 9 - wxfCol : wxfCol - 1;
 }
 
 /**
- * Format a move to WXF notation (e.g. C2.5, H2+3, R9+1, P3+1)
+ * Formats a move using World Xiangqi Federation notation.
+ *
+ * @param from Source square.
+ * @param to Destination square.
+ * @param piece Piece being moved.
+ * @param board Position before the move, used to disambiguate same-file pieces.
+ * @returns WXF notation such as `C2.5` or `H2+3`.
  */
 export function formatWxfNotation(
   from: Position,
@@ -193,7 +243,13 @@ export function formatWxfNotation(
 }
 
 /**
- * Format a move to traditional Chinese notation (e.g. 炮二平五, 馬八進七, 車９進１)
+ * Formats a move using traditional Chinese Xiangqi notation.
+ *
+ * @param from Source square.
+ * @param to Destination square.
+ * @param piece Piece being moved.
+ * @param board Position before the move, used to disambiguate same-file pieces.
+ * @returns Traditional notation such as `炮二平五`.
  */
 export function formatChineseNotation(
   from: Position,

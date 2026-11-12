@@ -1,3 +1,4 @@
+// Covers move-quality classification, accuracy calculation, and annotated review summaries.
 import { describe, it, expect } from 'vitest';
 import {
   classifyMove,

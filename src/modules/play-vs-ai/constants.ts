@@ -1,3 +1,12 @@
+/**
+ * Defines built-in AI personas, difficulty presets, and custom defaults.
+ *
+ * @remarks
+ * The values configure engine search and draw behavior but do not perform
+ * evaluation or mutate an active game.
+ *
+ * @packageDocumentation
+ */
 import type { AiDifficultyConfig, AiDifficultyLevel, AiCustomSettings, BotPersona } from './types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
 import type { SupportedLanguage } from '../i18n/types';
@@ -10,6 +19,7 @@ import type { SupportedLanguage } from '../i18n/types';
  */
 export const DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP = 120;
 
+/** Persona descriptions and draw policies for each AI difficulty. */
 export const BOT_PERSONAS: Record<AiDifficultyLevel, BotPersona> = {
   easy: {
     id: 'easy',
@@ -58,6 +68,7 @@ export const BOT_PERSONAS: Record<AiDifficultyLevel, BotPersona> = {
   },
 };
 
+/** Returns a difficulty persona with any custom draw policy applied. */
 export function getBotPersona(
   difficulty: AiDifficultyLevel,
   customSettings?: AiCustomSettings
@@ -72,6 +83,7 @@ export function getBotPersona(
   return base;
 }
 
+/** Search configuration and display metadata for built-in AI difficulty levels. */
 export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>, AiDifficultyConfig> = {
   easy: {
     id: 'easy',
@@ -123,6 +135,7 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
  */
 export const GAME_OVER_MODAL_DELAY_MS = 3000;
 
+/** Default search parameters used by the custom AI difficulty. */
 export const DEFAULT_AI_CUSTOM_SETTINGS: AiCustomSettings = {
   skillLevel: 12,
   depth: 10,
@@ -133,6 +146,7 @@ export const DEFAULT_AI_CUSTOM_SETTINGS: AiCustomSettings = {
   drawAcceptanceThresholdCp: DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
 };
 
+/** Resolves the selected difficulty to search parameters and localized display data. */
 export function getDifficultyConfig(
   difficulty: AiDifficultyLevel,
   customSettings?: AiCustomSettings,

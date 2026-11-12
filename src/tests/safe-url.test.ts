@@ -1,3 +1,4 @@
+// Covers URL and FEN allowlists used to protect engine network requests from unsafe targets.
 import { describe, it, expect } from 'vitest';
 import {
   SAFE_FEN_REGEX,

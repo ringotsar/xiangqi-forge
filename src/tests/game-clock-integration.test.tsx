@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Covers clock lifecycle integration with match modes, moves, pause, and timeout handling.
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,12 +1,25 @@
+/**
+ * Defines AI difficulty, persona, player-side, and game-result contracts.
+ *
+ * @remarks
+ * These types describe application configuration and outcomes without owning
+ * engine search or match state.
+ *
+ * @packageDocumentation
+ */
 import type { EngineModelId } from '../engine/settings';
 import type { GameTerminationReason } from '../xiangqi-core';
 
+/** Re-exports the game-ending reason type used in AI game results. */
 export type { GameTerminationReason };
 
+/** Available AI strength presets, including user-configured settings. */
 export type AiDifficultyLevel = 'easy' | 'medium' | 'hard' | 'expert' | 'custom';
 
+/** Side selected for the human player before an AI game. */
 export type PlayerSideChoice = 'red' | 'black' | 'random';
 
+/** Personality metadata shown for an AI difficulty preset. */
 export interface BotPersona {
   id: AiDifficultyLevel | string;
   name: string;
@@ -23,6 +36,7 @@ export interface BotPersona {
   drawAcceptanceThresholdCp?: number | undefined;
 }
 
+/** Search parameters associated with a built-in or custom AI difficulty. */
 export interface AiDifficultyConfig {
   id: AiDifficultyLevel;
   name: string;
@@ -34,6 +48,7 @@ export interface AiDifficultyConfig {
   drawAcceptanceThresholdCp?: number | undefined;
 }
 
+/** User-defined engine search parameters for a custom AI level. */
 export interface AiCustomSettings {
   skillLevel: number;
   depth: number;
@@ -44,6 +59,7 @@ export interface AiCustomSettings {
   drawAcceptanceThresholdCp?: number | undefined;
 }
 
+/** Outcome details recorded when a player-versus-AI game ends. */
 export interface AiGameResult {
   winner: 'human' | 'ai' | 'red' | 'black' | 'draw';
   reason: GameTerminationReason;

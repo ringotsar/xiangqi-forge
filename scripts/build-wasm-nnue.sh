@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Builds Fairy-Stockfish WASM with the configured Xiangqi NNUE network.
+# Run in WSL/Linux after cloning sources to /opt/fairy-stockfish.wasm and
+# installing Emscripten at /opt/emsdk; network weights must be in /opt/nnue.
+# This edits the cloned source tree and writes generated engine artifacts there.
 set -e
 
 echo "=== Preparing Fairy-Stockfish build for WASM with Xiangqi NNUE ==="

@@ -1,3 +1,12 @@
+/**
+ * Provides the mutable Xiangqi game aggregate and its move-history lifecycle.
+ *
+ * @remarks
+ * This domain object owns board changes and termination state but has no UI,
+ * browser, persistence, or network side effects.
+ *
+ * @packageDocumentation
+ */
 import type { Piece, PieceColor, Position, Move, XiangqiGameState } from './types';
 import { GameTermination, GameTerminationReason, type GameStatus } from './termination';
 import {
@@ -22,6 +31,17 @@ import {
   isMoveLegal,
 } from './rules';
 
+/**
+ * Manages a Xiangqi position, legal moves, notation, history, and termination.
+ *
+ * @remarks
+ * The board is mutable within the instance. Use {@link getState} or {@link clone}
+ * when callers need an isolated snapshot.
+ *
+ * @example
+ * const game = new XiangqiGame();
+ * const move = game.makeUciMove('b1c3');
+ */
 export class XiangqiGame {
   private board: (Piece | null)[][];
   private turn: PieceColor;
@@ -30,6 +50,12 @@ export class XiangqiGame {
   private history: Move[] = [];
   private claimedTermination: GameTermination | null = null;
 
+  /**
+   * Creates a game from a Xiangqi FEN position.
+   *
+   * @param fen Initial position; defaults to the standard starting position.
+   * @throws Error when the FEN board dimensions are invalid.
+   */
   constructor(fen: string = INITIAL_XIANGQI_FEN) {
     const parsed = parseFen(fen);
     this.board = parsed.board;
@@ -38,43 +64,58 @@ export class XiangqiGame {
     this.fullMoveNumber = parsed.fullMoveNumber;
   }
 
+  /**
+   * Returns the current board reference.
+   *
+   * @returns The mutable internal board; callers needing isolation should use {@link getState}.
+   */
   public getBoard(): (Piece | null)[][] {
     return this.board;
   }
 
+  /** @returns The color whose turn it is. */
   public getTurn(): PieceColor {
     return this.turn;
   }
 
+  /** @returns A shallow copy of the move history. */
   public getHistory(): Move[] {
     return [...this.history];
   }
 
+  /** @returns The current position serialized as Xiangqi FEN. */
   public getFen(): string {
     return boardToFen(this.board, this.turn, this.halfMoveClock, this.fullMoveNumber);
   }
 
+  /** @returns `true` when the side to move is in check. */
   public isCheck(): boolean {
     return isKingInCheck(this.board, this.turn);
   }
 
+  /** @returns Source and destination coordinates for legal moves. */
   public getLegalMoves(): { from: Position; to: Position }[] {
     return generateLegalMoves(this.board, this.turn);
   }
 
+  /** @returns The number of half-moves since the most recent capture. */
   public getHalfMoveClock(): number {
     return this.halfMoveClock;
   }
 
   /**
-   * Checks whether the 60-moves rule (自然限着 - 120 half-moves without capture) can be claimed as a draw.
+   * Checks whether the optional 60-move draw claim is currently available.
+   *
+   * @returns `true` after 120 half-moves without a capture, unless the game has ended.
    */
   public canClaim60MovesDraw(): boolean {
     return this.halfMoveClock >= RULE_60_MOVES_CLAIMABLE_PLIES && !this.isGameOver();
   }
 
   /**
-   * Claims the 60-moves rule draw (自然限着) if the threshold is met.
+   * Claims a draw under the 60-move rule when its claim threshold is reached.
+   *
+   * @returns The resulting termination, or `null` when the claim is unavailable.
    */
   public claim60MovesDraw(): GameTermination | null {
     if (!this.canClaim60MovesDraw()) {
@@ -85,7 +126,9 @@ export class XiangqiGame {
   }
 
   /**
-   * Helper evaluating check status, legal moves, and termination conditions in a single pass.
+   * Computes check status, legal moves, and the termination state for the current position.
+   *
+   * @returns A consistent snapshot of the position's status.
    */
   private evaluatePositionStatus(): {
     isCheck: boolean;
@@ -112,14 +155,18 @@ export class XiangqiGame {
   }
 
   /**
-   * Evaluates if the current board position has reached a terminal state.
+   * Returns the termination outcome for the current position, if any.
+   *
+   * @returns The outcome, or `null` while the game is ongoing.
    */
   public getTermination(): GameTermination | null {
     return this.evaluatePositionStatus().termination;
   }
 
   /**
-   * Returns the current lifecycle status of the game (ongoing or terminated).
+   * Returns the current lifecycle status, including check state while ongoing.
+   *
+   * @returns A discriminated ongoing or terminated status.
    */
   public getGameStatus(): GameStatus {
     const { isCheck, termination } = this.evaluatePositionStatus();
@@ -130,28 +177,41 @@ export class XiangqiGame {
   }
 
   /**
-   * Checkmate: King is under check and player has no legal moves to escape.
+   * Reports whether the side to move is checkmated.
+   *
+   * @returns `true` when the side to move is in check with no legal escape.
    */
   public isCheckmate(): boolean {
     return this.getTermination()?.reason === GameTerminationReason.CHECKMATE;
   }
 
   /**
-   * Stalemate (困毙 - kùnbì): King is NOT under check, but player has no legal moves anywhere.
+   * Reports whether the side to move is stalemated and loses under Xiangqi rules.
+   *
+   * @returns `true` when the side to move has no legal moves and is not in check.
    */
   public isStalemate(): boolean {
     return this.getTermination()?.reason === GameTerminationReason.STALEMATE;
   }
 
   /**
-   * Whether the game has concluded (checkmate, stalemate, or 60-moves rule).
+   * Reports whether the game has reached any supported terminal condition.
+   *
+   * @returns `true` when the game is terminated.
    */
   public isGameOver(): boolean {
     return this.getTermination() !== null;
   }
 
   /**
-   * Make a move by positions
+   * Applies a move expressed as board coordinates.
+   *
+   * @param from Source square.
+   * @param to Destination square.
+   * @returns The recorded move, or `null` when the move is illegal.
+   * @example
+   * const game = new XiangqiGame();
+   * const move = game.makeMove({ col: 1, row: 0 }, { col: 2, row: 2 });
    */
   public makeMove(from: Position, to: Position): Move | null {
     if (!isMoveLegal(this.board, from, to, this.turn)) {
@@ -208,7 +268,13 @@ export class XiangqiGame {
   }
 
   /**
-   * Make a move given a UCI string (e.g. 'b1c3', 'b2e2', 'a10a9', 'b0c2')
+   * Applies a move expressed in one-based or zero-based UCI-style notation.
+   *
+   * @param uci Move string such as `b1c3` or `b0c2`.
+   * @returns The recorded move, or `null` when the notation or move is invalid.
+   * @example
+   * const game = new XiangqiGame();
+   * const move = game.makeUciMove('b1c3');
    */
   public makeUciMove(uci: string): Move | null {
     // 1. Try auto-detect / 1-based first
@@ -229,7 +295,13 @@ export class XiangqiGame {
   }
 
   /**
-   * Make a move by matching any notation: WXF, Chinese, or UCI
+   * Applies a move expressed in UCI, WXF, or Chinese notation.
+   *
+   * @param notation Move text, optionally followed by check or checkmate punctuation.
+   * @returns The recorded move, or `null` when no legal move matches.
+   * @example
+   * const game = new XiangqiGame();
+   * const move = game.makeMoveByNotation('H2+3');
    */
   public makeMoveByNotation(notation: string): Move | null {
     const rawClean = notation.trim();
@@ -290,6 +362,11 @@ export class XiangqiGame {
     return null;
   }
 
+  /**
+   * Returns a detached snapshot of the current board, counters, history, and status.
+   *
+   * @returns A game-state snapshot safe to mutate without changing this instance.
+   */
   public getState(): XiangqiGameState {
     const { isCheck, termination } = this.evaluatePositionStatus();
     const isCheckmate = termination?.reason === GameTerminationReason.CHECKMATE;
@@ -317,6 +394,11 @@ export class XiangqiGame {
     return state;
   }
 
+  /**
+   * Creates an independent game instance at the same position and with the same history.
+   *
+   * @returns A cloned game.
+   */
   public clone(): XiangqiGame {
     const copy = new XiangqiGame(this.getFen());
     copy.board = cloneBoard(this.board);

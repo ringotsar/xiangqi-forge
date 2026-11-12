@@ -1,3 +1,12 @@
+/**
+ * Presents board and piece theme categories and preset selection controls.
+ *
+ * @remarks
+ * Available themes and persistence are provided by the theme context; this
+ * component does not define theme storage behavior.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Palette,
@@ -30,6 +39,7 @@ interface ThemeSelectorProps {
   showTrigger?: boolean;
 }
 
+/** Lets the user choose a board and piece appearance preset. */
 export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   className = '',
   showTrigger = true,

@@ -1,3 +1,12 @@
+/**
+ * Renders accessible flag SVGs for the supported language choices.
+ *
+ * @remarks
+ * These icons are presentation-only; language codes, names, and selection state
+ * are defined by the i18n module.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { SupportedLanguage } from './types';
 
@@ -6,6 +15,7 @@ interface FlagProps {
   title?: string | undefined;
 }
 
+/** Renders the French flag as an accessible SVG icon. */
 export const FlagFrance: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'Drapeau français',
@@ -26,6 +36,7 @@ export const FlagFrance: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the United Kingdom flag as an accessible SVG icon. */
 export const FlagUK: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'English / UK flag',
@@ -59,6 +70,7 @@ export const FlagUK: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the German flag as an accessible SVG icon. */
 export const FlagGermany: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'Deutsche Flagge',
@@ -79,6 +91,7 @@ export const FlagGermany: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the Taiwan flag as an accessible SVG icon. */
 export const FlagTaiwan: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'Traditional Chinese / Taiwan flag',
@@ -111,6 +124,7 @@ export const FlagTaiwan: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the Chinese flag as an accessible SVG icon. */
 export const FlagChina: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'Simplified Chinese / China flag',
@@ -157,6 +171,7 @@ export const FlagChina: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the Vietnamese flag as an accessible SVG icon. */
 export const FlagVietnam: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'Vietnamese flag',
@@ -178,6 +193,7 @@ export const FlagVietnam: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the Spanish flag as an accessible SVG icon. */
 export const FlagSpain: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'Spanish flag',
@@ -205,6 +221,7 @@ export const FlagSpain: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the Russian flag as an accessible SVG icon. */
 export const FlagRussia: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
   title = 'Российский флаг',
@@ -225,6 +242,7 @@ export const FlagRussia: React.FC<FlagProps> = ({
   </svg>
 );
 
+/** Renders the flag corresponding to a supported language code. */
 export const FlagIcon: React.FC<{
   language: SupportedLanguage;
   className?: string | undefined;

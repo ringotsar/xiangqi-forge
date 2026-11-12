@@ -1,7 +1,18 @@
+/**
+ * Defines board and piece theme catalogs, presets, and saved selections.
+ *
+ * @remarks
+ * Presentation choices are persisted here independently of Xiangqi position
+ * state; theme IDs must resolve to a valid catalog entry or documented fallback.
+ *
+ * @packageDocumentation
+ */
 import { PieceStyleMode } from './types';
 
+/** Categories available when browsing board and piece themes. */
 export type ThemeCategory = 'chinese' | 'western' | 'fantasy' | 'personalized';
 
+/** Color and decoration settings for one board theme. */
 export interface BoardTheme {
   id: string;
   name: string;
@@ -22,6 +33,7 @@ export interface BoardTheme {
   isChildDrawing?: boolean;
 }
 
+/** Piece rendering styles and colors for one piece theme. */
 export interface PieceTheme {
   id: string;
   name: string;
@@ -43,6 +55,7 @@ export interface PieceTheme {
   highlightColor?: string;
 }
 
+/** Pairing of a board and piece theme shown as one selectable preset. */
 export interface ThemePreset {
   id: string;
   name: string;
@@ -53,6 +66,7 @@ export interface ThemePreset {
   badge?: string;
 }
 
+/** Persisted selection of the active board theme and piece theme. */
 export interface BoardPieceThemeState {
   category: ThemeCategory;
   presetId: string | null;
@@ -253,6 +267,7 @@ export const BOARD_THEMES: Record<string, BoardTheme> = {
   },
 };
 
+/** Classic wood board theme used as the board-theme fallback. */
 export const CLASSIC_WOOD_BOARD = BOARD_THEMES['classic-wood']!;
 
 /* ==========================================================================
@@ -421,6 +436,7 @@ export const PIECE_THEMES: Record<string, PieceTheme> = {
   },
 };
 
+/** Traditional wood piece theme used as the piece-theme fallback. */
 export const DEFAULT_PIECE_THEME = PIECE_THEMES['traditional-wood']!;
 
 /* ==========================================================================
@@ -474,6 +490,7 @@ export const CHINESE_PRESETS: ThemePreset[] = [
   },
 ];
 
+/** Ready-to-use combinations of Western-style themes. */
 export const WESTERN_PRESETS: ThemePreset[] = [
   {
     id: 'western-tournament',
@@ -520,6 +537,7 @@ export const WESTERN_PRESETS: ThemePreset[] = [
   },
 ];
 
+/** Ready-to-use combinations of fantasy-style themes. */
 export const FANTASY_PRESETS: ThemePreset[] = [
   {
     id: 'child-drawing',
@@ -532,6 +550,7 @@ export const FANTASY_PRESETS: ThemePreset[] = [
   },
 ];
 
+/** All built-in board and piece theme combinations. */
 export const ALL_PRESETS: ThemePreset[] = [
   ...CHINESE_PRESETS,
   ...WESTERN_PRESETS,
@@ -549,23 +568,29 @@ export const DEFAULT_THEME_STATE: BoardPieceThemeState = {
   pieceThemeId: 'traditional-wood',
 };
 
+/** Local-storage key for the selected board and piece themes. */
 export const BOARD_PIECE_THEME_STORAGE_KEY = 'xiangqi-forge_theme_configuration';
+/** Local-storage key for board-coordinate visibility. */
 export const BOARD_SHOW_COORDINATES_STORAGE_KEY = 'xiangqi-forge_show_coordinates';
 
+/** Looks up a board theme, falling back to the classic wood board for unknown IDs. */
 export function getBoardTheme(id: string): BoardTheme {
   return BOARD_THEMES[id] ?? BOARD_THEMES['classic-wood']!;
 }
 
+/** Looks up a piece theme, falling back to traditional wood pieces for unknown IDs. */
 export function getPieceTheme(id: string): PieceTheme {
   return PIECE_THEMES[id] ?? PIECE_THEMES['traditional-wood']!;
 }
 
+/** Finds a built-in theme preset by ID. */
 export function getPreset(id: string): ThemePreset | undefined {
   return ALL_PRESETS.find((p) => p.id === id);
 }
 
 let memoryStore: Record<string, string> = {};
 
+/** Returns browser storage or a memory-backed fallback for non-browser contexts. */
 export function getThemeStorage(): {
   getItem: (key: string) => string | null;
   setItem: (key: string, val: string) => void;
@@ -595,6 +620,7 @@ export function getThemeStorage(): {
   };
 }
 
+/** Loads and validates the stored theme selection, defaulting on malformed data. */
 export function loadStoredBoardPieceTheme(): BoardPieceThemeState {
   try {
     const raw = getThemeStorage().getItem(BOARD_PIECE_THEME_STORAGE_KEY);
@@ -624,6 +650,7 @@ export function loadStoredBoardPieceTheme(): BoardPieceThemeState {
   return { ...DEFAULT_THEME_STATE };
 }
 
+/** Persists the active board and piece theme selection. */
 export function saveStoredBoardPieceTheme(state: BoardPieceThemeState): void {
   try {
     getThemeStorage().setItem(
@@ -635,6 +662,7 @@ export function saveStoredBoardPieceTheme(state: BoardPieceThemeState): void {
   }
 }
 
+/** Loads the coordinate-visibility preference, defaulting to visible. */
 export function loadStoredShowCoordinates(): boolean {
   try {
     const raw = getThemeStorage().getItem(BOARD_SHOW_COORDINATES_STORAGE_KEY);
@@ -645,6 +673,7 @@ export function loadStoredShowCoordinates(): boolean {
   }
 }
 
+/** Persists whether board coordinates should be displayed. */
 export function saveStoredShowCoordinates(show: boolean): void {
   try {
     getThemeStorage().setItem(

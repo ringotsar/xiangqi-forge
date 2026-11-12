@@ -1,4 +1,13 @@
 /**
+ * Validates and constructs URLs used by remote Xiangqi analysis providers.
+ *
+ * @remarks
+ * This file is the sole URL-sanitization perimeter for engine network sinks:
+ * preserve the scheme/host checks, path restrictions, and encoded query construction.
+ *
+ * @packageDocumentation
+ */
+/**
  * Safe URL validation and construction utilities for Xiangqi Forge engines.
  * Mitigates Client-Side Request Forgery (CSRF / SSRF - SonarQube rule tssecurity:S8476)
  * and parameter injection attacks.

@@ -1,3 +1,12 @@
+/**
+ * Provides AI opponent, side, and time-control setup for a new game.
+ *
+ * @remarks
+ * This panel collects setup choices; engine behavior and match lifecycle are
+ * managed by their owning modules.
+ *
+ * @packageDocumentation
+ */
 import React, { useState } from 'react';
 import {
   Flag,
@@ -24,6 +33,7 @@ import {
 import { useI18n } from '../i18n';
 import type { MatchStatus } from '../game-mode/types';
 
+/** Player, difficulty, and game-start settings for an AI match. */
 export interface PlayVsAiPanelProps {
   playerSide: PlayerSideChoice;
   onSideChange: (side: PlayerSideChoice) => void;
@@ -50,6 +60,7 @@ export interface PlayVsAiPanelProps {
   isFallbackActive?: boolean | undefined;
 }
 
+/** Configures the AI opponent and starts a player-versus-AI game. */
 export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   playerSide,
   onSideChange,

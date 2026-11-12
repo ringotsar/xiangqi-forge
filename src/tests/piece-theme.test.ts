@@ -1,3 +1,4 @@
+// Covers piece icon labels and rendering across supported visual styles.
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { ICON_PIECE_LABELS, PieceIcon, ChildDrawingPieceIcon } from '../modules/board-ui/PieceIcon';

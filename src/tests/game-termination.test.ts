@@ -1,3 +1,4 @@
+// Covers Xiangqi termination outcomes, including the distinction between mate and stalemate.
 import { describe, it, expect } from 'vitest';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import {

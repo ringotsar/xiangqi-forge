@@ -1,5 +1,15 @@
+/**
+ * Defines the typed evaluation, principal-variation, and lifecycle contracts.
+ *
+ * @remarks
+ * These transport-neutral shapes separate engine consumers from UCI line formats
+ * and Worker message details.
+ *
+ * @packageDocumentation
+ */
 import { Position } from '../xiangqi-core/types';
 
+/** Engine score normalized to Red's perspective and ready for display. */
 export interface EngineScore {
   type: 'cp' | 'mate';
   value: number; // raw cp or mate steps from side to move
@@ -7,6 +17,7 @@ export interface EngineScore {
   formatted: string; // e.g. "+1.45", "-0.80", "M3", "-M2", "0.00"
 }
 
+/** A move in the engine's principal variation with available Xiangqi notations. */
 export interface EnginePvMove {
   uci: string;
   from: Position;
@@ -15,6 +26,7 @@ export interface EnginePvMove {
   chinese?: string | undefined;
 }
 
+/** Evaluation and principal variation for one MultiPV search line. */
 export interface EnginePvInfo {
   multipv: number;
   depth: number;
@@ -24,6 +36,7 @@ export interface EnginePvInfo {
   pvMoves: EnginePvMove[];
 }
 
+/** Complete evaluation information emitted for a position by the engine service. */
 export interface EngineEvaluation {
   fen: string;
   depth: number;
@@ -40,8 +53,10 @@ export interface EngineEvaluation {
   isSearching: boolean;
 }
 
+/** Lifecycle state exposed by the engine service. */
 export type EngineStatus = 'uninitialized' | 'loading' | 'ready' | 'evaluating' | 'error';
 
+/** Optional overrides applied when constructing an engine service. */
 export interface EngineOptions {
   depth?: number | undefined;
   movetime?: number | undefined;

@@ -1,7 +1,17 @@
+/**
+ * Exposes shared audio-service settings and playback actions to React components.
+ *
+ * @remarks
+ * The hook subscribes to service state; Web Audio lifecycle and persistence remain
+ * encapsulated by `audioService`.
+ *
+ * @packageDocumentation
+ */
 import { useEffect, useState, useCallback } from 'react';
 import { audioService } from './audio-service';
 import type { SoundSettings, XiangqiSoundType } from './types';
 
+/** Sound settings and playback actions returned by {@link useXiangqiAudio}. */
 export interface UseXiangqiAudioReturn {
   readonly soundEnabled: boolean;
   readonly soundVolume: number;
@@ -12,6 +22,7 @@ export interface UseXiangqiAudioReturn {
   readonly playMoveOutcome: (isCapture: boolean, isCheck: boolean) => void;
 }
 
+/** Subscribes to sound settings and exposes Xiangqi audio playback actions. */
 export function useXiangqiAudio(): UseXiangqiAudioReturn {
   const [settings, setSettings] = useState<SoundSettings>(() => audioService.getSettings());
 

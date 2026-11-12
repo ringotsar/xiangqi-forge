@@ -1,3 +1,12 @@
+/**
+ * Implements Xiangqi pseudo-legal and fully legal move generation.
+ *
+ * @remarks
+ * All operations are pure board calculations; this layer must not mutate the
+ * supplied board or depend on UI, browser, or network APIs.
+ *
+ * @packageDocumentation
+ */
 import { Piece, PieceColor, Position } from './types';
 import {
   BOARD_COLS,
@@ -6,7 +15,10 @@ import {
 import { cloneBoard, findKing, isInPalace, isInsideBoard } from './board';
 
 /**
- * Check if the two Kings face each other on the same column with no pieces between
+ * Reports whether the generals face one another on an unobstructed file.
+ *
+ * @param board Position to inspect.
+ * @returns `true` when the flying-general rule is violated.
  */
 export function isFlyingGeneral(board: (Piece | null)[][]): boolean {
   const redKing = findKing(board, 'red');
@@ -30,7 +42,11 @@ export function isFlyingGeneral(board: (Piece | null)[][]): boolean {
 }
 
 /**
- * Generate pseudo-legal moves for a specific piece at (col, row)
+ * Generates piece-rule moves without filtering moves that expose the moving general.
+ *
+ * @param board Position to inspect.
+ * @param from Source square of the piece.
+ * @returns Candidate destination squares; an empty list is returned for an empty source.
  */
 export function getPseudoLegalMoves(
   board: (Piece | null)[][],
@@ -235,7 +251,11 @@ export function getPseudoLegalMoves(
 }
 
 /**
- * Check if king of kingColor is in check
+ * Reports whether a general is attacked or missing.
+ *
+ * @param board Position to inspect.
+ * @param kingColor Color of the general being tested.
+ * @returns `true` when the general is in check, missing, or subject to a flying-general violation.
  */
 export function isKingInCheck(board: (Piece | null)[][], kingColor: PieceColor): boolean {
   // 1. Flying General check
@@ -265,7 +285,13 @@ export function isKingInCheck(board: (Piece | null)[][], kingColor: PieceColor):
 }
 
 /**
- * Check if a move is strictly legal
+ * Reports whether a move is legal for the current side and leaves its general safe.
+ *
+ * @param board Position before the move.
+ * @param from Source square.
+ * @param to Destination square.
+ * @param turn Side that must make the move.
+ * @returns `true` only when the piece may move there without leaving its general in check.
  */
 export function isMoveLegal(
   board: (Piece | null)[][],
@@ -290,7 +316,16 @@ export function isMoveLegal(
 }
 
 /**
- * Generate all strictly legal moves for the current turn
+ * Generates every legal move available to the specified side.
+ *
+ * @param board Position to inspect.
+ * @param turn Side whose moves are generated.
+ * @returns Source and destination coordinates for all legal moves.
+ * @example
+ * import { XiangqiGame, generateLegalMoves } from './index';
+ *
+ * const game = new XiangqiGame();
+ * const moves = generateLegalMoves(game.getBoard(), game.getTurn());
  */
 export function generateLegalMoves(
   board: (Piece | null)[][],

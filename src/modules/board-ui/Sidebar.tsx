@@ -1,3 +1,12 @@
+/**
+ * Renders responsive navigation and configuration panels for the application.
+ *
+ * @remarks
+ * Sidebar state and game actions are passed in by the application coordinator;
+ * this component does not persist game state.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Swords,
@@ -17,6 +26,7 @@ import { useI18n } from '../i18n';
 import { LanguageSelector } from './LanguageSelector';
 import { DarkModeToggle } from './DarkModeToggle';
 
+/** State and actions used by the application's responsive sidebar. */
 export interface SidebarProps {
   currentMode: GameMode;
   onSelectMode: (mode: GameMode) => void;
@@ -29,6 +39,7 @@ export interface SidebarProps {
   onCloseMobile?: () => void;
 }
 
+/** Provides navigation and game configuration panels in the application sidebar. */
 export const Sidebar: React.FC<SidebarProps> = ({
   currentMode,
   onSelectMode,

@@ -1,5 +1,15 @@
+/**
+ * Serializes Xiangqi game data into PGN and provides an optional browser download.
+ *
+ * @remarks
+ * Formatting is deterministic apart from default date metadata; DOM and Blob
+ * access is confined to the explicit download function.
+ *
+ * @packageDocumentation
+ */
 import type { Move } from '../xiangqi-core';
 
+/** Options and game data used to serialize a Xiangqi game as PGN. */
 export interface ExportPgnOptions {
   event?: string | undefined;
   site?: string | undefined;
@@ -29,7 +39,13 @@ export interface ExportPgnOptions {
 }
 
 /**
- * Formats a Xiangqi game into standard PGN text format.
+ * Serializes a Xiangqi game, its metadata, and optional annotations as PGN.
+ *
+ * @param options Metadata, move list, result, and output notation settings.
+ * @returns PGN text with header tags followed by the formatted move text.
+ * @remarks
+ * When omitted, the date and optional event/site/round values receive defaults;
+ * the move notation defaults to WXF.
  */
 export function exportXiangqiPgn(options: ExportPgnOptions): string {
   const today = options.date || new Date().toISOString().slice(0, 10).replace(/-/g, '.');
@@ -147,7 +163,12 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
 }
 
 /**
- * Triggers a client-side file download of PGN content.
+ * Starts a browser download containing the supplied PGN text.
+ *
+ * @param filename Desired file name; `.pgn` is appended when absent.
+ * @param content PGN text to download.
+ * @returns `true` when the download is initiated, or `false` when browser APIs are unavailable
+ * or the download fails.
  */
 export function downloadPgnFile(filename: string, content: string): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') {

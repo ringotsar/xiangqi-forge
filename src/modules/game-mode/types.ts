@@ -1,3 +1,12 @@
+/**
+ * Defines application game modes, statuses, and turn-ownership helpers.
+ *
+ * @remarks
+ * These contracts model application orchestration, not Xiangqi legality or
+ * board-state transitions.
+ *
+ * @packageDocumentation
+ */
 import { PieceColor } from '../xiangqi-core/types';
 
 /**
@@ -7,6 +16,7 @@ import { PieceColor } from '../xiangqi-core/types';
  * - 'pvp': Local 2-player pass-and-play on the same board
  * - 'ai_vs_ai': Autonomous AI vs AI engine match
  */
+/** Supported application modes for playing or reviewing Xiangqi games. */
 export type GameMode = 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai';
 
 /**
@@ -16,6 +26,7 @@ export type GameMode = 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai';
  * - 'playing': Live match in progress (clocks ticking, interactive turns)
  * - 'ended': Match concluded (checkmate, stalemate, timeout, resign, draw)
  */
+/** Describes the lifecycle state of a match. */
 export const MatchStatus = {
   IDLE: 'idle',
   SETUP: 'setup',
@@ -23,8 +34,10 @@ export const MatchStatus = {
   ENDED: 'ended',
 } as const;
 
+/** Union of the supported match lifecycle values. */
 export type MatchStatus = (typeof MatchStatus)[keyof typeof MatchStatus];
 
+/** Definition and display metadata for a game mode. */
 export interface GameModeDefinition {
   id: GameMode;
   nameKey: string;
@@ -38,6 +51,7 @@ export interface GameModeDefinition {
 /**
  * Returns true if the game mode is an active live match (PvE, PvP, AI vs AI)
  */
+/** Reports whether a mode represents an active live game. */
 export function isLiveGame(mode: GameMode): boolean {
   return mode !== 'analysis';
 }
@@ -45,6 +59,7 @@ export function isLiveGame(mode: GameMode): boolean {
 /**
  * Returns true if the mode is Player vs AI (PvE)
  */
+/** Reports whether the mode is human versus AI. */
 export function isPveMode(mode: GameMode): boolean {
   return mode === 'pve';
 }
@@ -52,6 +67,7 @@ export function isPveMode(mode: GameMode): boolean {
 /**
  * Returns true if the mode is Local Player vs Player (PvP)
  */
+/** Reports whether the mode is human versus human. */
 export function isPvpMode(mode: GameMode): boolean {
   return mode === 'pvp';
 }
@@ -59,6 +75,7 @@ export function isPvpMode(mode: GameMode): boolean {
 /**
  * Returns true if the mode is AI vs AI simulation
  */
+/** Reports whether the mode is AI versus AI. */
 export function isAiVsAiMode(mode: GameMode): boolean {
   return mode === 'ai_vs_ai';
 }
@@ -66,6 +83,7 @@ export function isAiVsAiMode(mode: GameMode): boolean {
 /**
  * Returns true if any AI is actively computing moves in this mode
  */
+/** Reports whether the mode includes at least one AI player. */
 export function hasAiPlayer(mode: GameMode): boolean {
   return mode === 'pve' || mode === 'ai_vs_ai';
 }

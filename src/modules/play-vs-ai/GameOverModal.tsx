@@ -1,3 +1,12 @@
+/**
+ * Presents the outcome of an AI match and its follow-up actions.
+ *
+ * @remarks
+ * Result calculation and game transitions are supplied by the owning session;
+ * the modal only renders and dispatches user actions.
+ *
+ * @packageDocumentation
+ */
 import React, { useEffect } from 'react';
 import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
 import type { AiGameResult } from './types';
@@ -14,6 +23,7 @@ interface GameOverModalProps {
   onStartGameReview?: () => void;
 }
 
+/** Presents a completed AI game and its result-specific actions. */
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   isOpen,
   onClose,

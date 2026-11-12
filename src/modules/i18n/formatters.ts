@@ -1,3 +1,12 @@
+/**
+ * Formats numbers and engine evaluations according to supported language locales.
+ *
+ * @remarks
+ * Formatting is a pure presentation utility; language selection and dictionary
+ * lookup are handled by the i18n context.
+ *
+ * @packageDocumentation
+ */
 import type { SupportedLanguage } from './types';
 import type { EngineScore } from '../engine/types';
 
@@ -39,6 +48,7 @@ export function getDecimalSeparator(lang: SupportedLanguage): string {
   return lang === 'fr' || lang === 'de' || lang === 'es' || lang === 'ru' || lang === 'vi' ? ',' : '.';
 }
 
+/** Precision settings accepted by locale-aware decimal formatting. */
 export interface DecimalFormatOptions {
   readonly minDecimals?: number | undefined;
   readonly maxDecimals?: number | undefined;

@@ -1,7 +1,17 @@
+/**
+ * Computes material counts and captured-piece groups for board presentation.
+ *
+ * @remarks
+ * The calculations are derived from the supplied board and do not mutate it or
+ * own game state.
+ *
+ * @packageDocumentation
+ */
 import { Piece, PieceColor, PieceType } from '../xiangqi-core/types';
 import type { SupportedLanguage } from '../i18n';
 import { formatMaterialDiff } from '../i18n/formatters';
 
+/** Material values used to calculate the displayed piece balance. */
 export const PIECE_MATERIAL_VALUES: Record<PieceType, number> = {
   k: 0, // Roi / Général (non comptabilisé dans le différentiel numérique)
   r: 9, // Char / Tour
@@ -12,6 +22,7 @@ export const PIECE_MATERIAL_VALUES: Record<PieceType, number> = {
   p: 1, // Soldat / Pion
 };
 
+/** Standard starting quantity of each Xiangqi piece type per side. */
 export const STARTING_PIECE_COUNTS: Record<PieceType, number> = {
   k: 1,
   r: 2,
@@ -27,6 +38,7 @@ export const STARTING_PIECE_COUNTS: Record<PieceType, number> = {
  */
 export const PIECE_DISPLAY_ORDER: PieceType[] = ['r', 'c', 'h', 'e', 'a', 'p', 'k'];
 
+/** Count and material value of captured pieces grouped by type and side. */
 export interface CapturedPieceGroup {
   type: PieceType;
   color: PieceColor;
@@ -35,6 +47,7 @@ export interface CapturedPieceGroup {
   totalValue: number;
 }
 
+/** Material counts and advantage summary for both sides on a board. */
 export interface MaterialAnalysis {
   redAliveCounts: Record<PieceType, number>;
   blackAliveCounts: Record<PieceType, number>;

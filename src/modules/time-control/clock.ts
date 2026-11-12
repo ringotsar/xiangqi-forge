@@ -1,13 +1,25 @@
+/**
+ * Implements deterministic Fischer-clock state transitions and time-control formatting.
+ *
+ * @remarks
+ * The clock is pure with respect to time: callers provide timestamps, and this
+ * module does not create timers or access browser APIs.
+ *
+ * @packageDocumentation
+ */
 import { z } from 'zod';
 import type { PieceColor } from '../xiangqi-core/types';
 
+/** Validates the initial time and per-move increment of a match clock. */
 export const TimeControlSchema = z.object({
   id: z.enum(['bullet', 'blitz', 'rapid', 'classical', 'tournament', 'custom']),
   initialSeconds: z.number().int().min(1).max(10800),
   incrementSeconds: z.number().int().min(0).max(600),
 });
+/** Validated time-control preset shape. */
 export type TimeControl = z.infer<typeof TimeControlSchema>;
 
+/** Built-in time-control presets, from untimed to rapid play. */
 export const TIME_CONTROLS: readonly TimeControl[] = [
   { id: 'bullet', initialSeconds: 60, incrementSeconds: 1 },
   { id: 'blitz', initialSeconds: 180, incrementSeconds: 2 },
@@ -15,8 +27,10 @@ export const TIME_CONTROLS: readonly TimeControl[] = [
   { id: 'classical', initialSeconds: 1200, incrementSeconds: 5 },
   { id: 'tournament', initialSeconds: 2700, incrementSeconds: 10 },
 ];
+/** Default clock preset used when a game has no explicit time control. */
 export const DEFAULT_TIME_CONTROL: TimeControl = TIME_CONTROLS[2]!;
 
+/** Read-only snapshot of both clocks and their running state. */
 export interface ClockSnapshot {
   remainingMs: Record<PieceColor, number>;
   activeColor: PieceColor | null;
@@ -24,12 +38,18 @@ export interface ClockSnapshot {
   control: TimeControl;
 }
 
+/** Formats a non-negative duration as a clock display string. */
 export function formatClockTime(milliseconds: number): string {
   const seconds = Math.ceil(Math.max(0, milliseconds) / 1000);
   return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
-/** Pure Fischer clock. Timestamps are supplied by the caller, never by a timer tick count. */
+/**
+ * Tracks elapsed time and increments for both sides of one match.
+ *
+ * @remarks
+ * Timestamps are supplied by the caller, so timer accuracy does not depend on tick counts.
+ */
 export class MatchClock {
   private control: TimeControl;
   private remainingMs: Record<PieceColor, number>;
@@ -98,10 +118,12 @@ export class MatchClock {
   }
 }
 
+/** Converts a time-control preset to the PGN `TimeControl` header format. */
 export function toPgnTimeControl(control: TimeControl): string {
   return `${control.initialSeconds}+${control.incrementSeconds}`;
 }
 
+/** Translation keys for the built-in time-control presets. */
 export const TIME_CONTROL_LABELS: Record<TimeControl['id'], string> = {
   bullet: 'Bullet',
   blitz: 'Blitz',
@@ -111,12 +133,14 @@ export const TIME_CONTROL_LABELS: Record<TimeControl['id'], string> = {
   custom: 'Personnalisé',
 };
 
+/** Returns a compact, language-independent description of a time control. */
 export function describeControl(control: TimeControl): string {
   const minutes = Math.floor(control.initialSeconds / 60);
   const seconds = control.initialSeconds % 60;
   return `${TIME_CONTROL_LABELS[control.id]} · ${minutes ? `${minutes} min` : ''}${seconds ? ` ${seconds} s` : ''} + ${control.incrementSeconds} s`;
 }
 
+/** Formats a time-control description using the supplied translation callback. */
 export function describeLocalizedControl(
   control: TimeControl,
   translate: (path: string, fallback?: string) => string

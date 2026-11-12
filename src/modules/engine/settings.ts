@@ -1,3 +1,12 @@
+/**
+ * Defines engine configuration schemas, defaults, and defensive persistence.
+ *
+ * @remarks
+ * This module validates settings at the storage boundary and does not own UI
+ * controls or engine worker lifecycle.
+ *
+ * @packageDocumentation
+ */
 import { z } from 'zod';
 import { SAFE_URL_STRING_REGEX } from './safe-url';
 
@@ -14,6 +23,7 @@ export const EngineModeSchema = z.enum([
   'chessdb',
   'custom-api',
 ]);
+/** Supported local and remote analysis providers. */
 export type EngineMode = z.infer<typeof EngineModeSchema>;
 
 /**
@@ -25,14 +35,17 @@ export const EngineModelIdSchema = z.enum([
   'stockfish-classic-hce',
   'komodo-xiangqi',
 ]);
+/** Legacy model identifiers retained for stored-settings compatibility. */
 export type EngineModelId = z.infer<typeof EngineModelIdSchema>;
 
 /**
  * Mode d'exécution du calcul (rétrocompatibilité)
  */
 export const EngineComputeModeSchema = z.enum(['local', 'remote']);
+/** Legacy local/remote execution mode retained for compatibility. */
 export type EngineComputeMode = z.infer<typeof EngineComputeModeSchema>;
 
+/** Validates optional HTTP(S) endpoints and rejects credentials and metadata hosts. */
 export const SafeEndpointUrlSchema = z
   .string()
   .refine(
@@ -91,6 +104,7 @@ export const EngineSettingsSchema = z.object({
   chessDbEndpointUrl: SafeEndpointUrlSchema.optional(),
 });
 
+/** Validated engine configuration inferred from {@link EngineSettingsSchema}. */
 export type EngineSettings = z.infer<typeof EngineSettingsSchema>;
 
 /**
@@ -106,6 +120,7 @@ export interface EngineModeMeta {
   description: string;
 }
 
+/** User-facing descriptions for each supported engine mode. */
 export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
   'fairy-hce': {
     id: 'fairy-hce',
@@ -146,7 +161,7 @@ export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
 };
 
 /**
- * Métadonnées descriptives historiques (conservées pour rétrocompatibilité)
+ * Descriptive metadata for legacy engine model identifiers.
  */
 export interface EngineModelMeta {
   id: EngineModelId;
@@ -156,6 +171,7 @@ export interface EngineModelMeta {
   description: string;
 }
 
+/** Display metadata for legacy models retained in saved settings. */
 export const ENGINE_MODELS_INFO: Record<EngineModelId, EngineModelMeta> = {
   'stockfish-nnue-full': {
     id: 'stockfish-nnue-full',
@@ -216,6 +232,11 @@ export const ENGINE_SETTINGS_STORAGE_KEY = 'xiangqi-forge_stockfish_settings_v1'
 // In-memory fallback for non-browser or test environments
 let memoryStore: Record<string, string> = {};
 
+/**
+ * Returns browser storage when available, otherwise a process-local memory store.
+ *
+ * @returns The storage-like interface used for persisted engine settings.
+ */
 export function getStorage(): {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;

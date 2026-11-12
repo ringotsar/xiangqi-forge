@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Packages the corresponding Fairy-Stockfish source, NNUE weights, and build tools.
+# Requires the source tree and weights under /opt, plus git, tar, and 7z.
+# Replaces /tmp/fairy-stockfish-xiangqi-src and writes the GPL source ZIP to
+# this repository's public/engine directory.
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1,3 +1,12 @@
+/**
+ * Displays cached position evaluations along the game's move history.
+ *
+ * @remarks
+ * Evaluation collection belongs to the engine-analysis hook; this component only
+ * renders the supplied history and navigation callbacks.
+ *
+ * @packageDocumentation
+ */
 import React, { useMemo } from 'react';
 import { useI18n } from '../i18n';
 
@@ -8,6 +17,7 @@ interface EvaluationGraphProps {
   onSelectPly: (ply: number) => void;
 }
 
+/** Plots cached engine evaluations across the game's move history. */
 export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
   evaluations,
   currentPly,

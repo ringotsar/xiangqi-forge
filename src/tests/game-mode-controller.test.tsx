@@ -1,3 +1,4 @@
+// Covers game-mode controller transitions and their effects on the active game session.
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

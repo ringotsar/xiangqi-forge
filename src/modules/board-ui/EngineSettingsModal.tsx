@@ -1,3 +1,12 @@
+/**
+ * Presents validated engine modes and search settings for user configuration.
+ *
+ * @remarks
+ * The modal edits typed settings through callbacks; worker lifecycle and URL
+ * validation remain owned by the engine module.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useEffect } from 'react';
 import {
   X,
@@ -111,6 +120,7 @@ function getCategoryColorTheme(category: EloCategory): EloColorTheme {
   }
 }
 
+/** Edits validated engine mode and search settings in a modal dialog. */
 export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
   isOpen,
   onClose,

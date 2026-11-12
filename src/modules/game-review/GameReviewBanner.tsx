@@ -1,3 +1,12 @@
+/**
+ * Renders the compact review summary and navigation to important moves.
+ *
+ * @remarks
+ * This component presents supplied review data and delegates navigation to its
+ * callbacks; it does not compute engine evaluations.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import {
   Sparkles,
@@ -23,6 +32,7 @@ interface GameReviewBannerProps {
   blackName?: string;
 }
 
+/** Summarizes the active review and navigates to critical moments. */
 export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
   review,
   currentPly,

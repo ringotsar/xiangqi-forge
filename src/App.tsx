@@ -1,3 +1,12 @@
+/**
+ * Composes the application shell and coordinates the active Xiangqi session.
+ *
+ * @remarks
+ * This top-level component connects module hooks and UI surfaces; game rules,
+ * engine protocols, and domain parsing remain within their respective modules.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useCallback, useMemo } from 'react';
 import { useXiangqiGameSession } from './modules/xiangqi-core/useXiangqiGameSession';
 import { useGameModeController } from './modules/game-mode/useGameModeController';
@@ -645,6 +654,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   );
 };
 
+/** Composes the Xiangqi Forge application shell and its active game panels. */
 export const App: React.FC = () => {
   return (
     <ErrorBoundary>

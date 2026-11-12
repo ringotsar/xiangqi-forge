@@ -1,5 +1,15 @@
+/**
+ * Defines the move classifications and aggregate data used by game review.
+ *
+ * @remarks
+ * These contracts are shared by analysis and UI; presentation text is localized
+ * by the i18n layer rather than embedded in the data model.
+ *
+ * @packageDocumentation
+ */
 import { PieceColor } from '../xiangqi-core/types';
 
+/** Quality category assigned to a move during game review. */
 export type MoveClassification =
   | 'brilliant'   // !! Coup brillant (optimal <= 10 cp + sacrifice matériel réel + maintien de l'avantage / sauvetage de nulle)
   | 'best'        // ! Meilleur coup / coup précis (conservation quasi parfaite de l'évaluation avec écart significatif)
@@ -9,8 +19,10 @@ export type MoveClassification =
   | 'mistake'     // ? Erreur (perte typique de 90 à 200 centipions)
   | 'blunder';    // ?? Gaffe (perte supérieure à environ 200 à 300 centipions)
 
+/** Symbolic annotation glyphs used to label move quality. */
 export type AnnotationGlyph = '??' | '?' | '?!' | '!' | '!!' | '!?';
 
+/** Display text and translation key associated with an annotation glyph. */
 export interface AnnotationGlyphDefinition {
   glyph: AnnotationGlyph;
   classification: MoveClassification | 'interesting';
@@ -25,6 +37,7 @@ export interface AnnotationGlyphDefinition {
   badgeTextClass: string;
 }
 
+/** Maps each review classification to its conventional annotation symbol. */
 export const ANNOTATION_GLYPHS: Record<AnnotationGlyph, AnnotationGlyphDefinition> = {
   '??': {
     glyph: '??',
@@ -101,6 +114,7 @@ export const ANNOTATION_GLYPHS: Record<AnnotationGlyph, AnnotationGlyphDefinitio
   },
 };
 
+/** Maps a move classification to its annotation glyph, when one is defined. */
 export const CLASSIFICATION_TO_GLYPH: Record<MoveClassification, string | null> = {
   brilliant: '!!',
   best: '!',
@@ -111,6 +125,7 @@ export const CLASSIFICATION_TO_GLYPH: Record<MoveClassification, string | null> 
   blunder: '??',
 };
 
+/** Evaluation and annotation details for one reviewed move. */
 export interface ReviewedMove {
   ply: number;
   moveNumber: number;
@@ -130,6 +145,7 @@ export interface ReviewedMove {
   explanation?: string | undefined;
 }
 
+/** Aggregate review results for both sides and the game's critical moves. */
 export interface GameReviewData {
   totalPlies: number;
   accuracyRed: number;   // 0 to 100%

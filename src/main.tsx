@@ -1,3 +1,12 @@
+/**
+ * Mounts the React application and installs top-level browser error handling.
+ *
+ * @remarks
+ * This is the browser entry point: global event listeners and DOM mounting live
+ * here, while application composition is delegated to `App`.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';

@@ -1,9 +1,19 @@
+/**
+ * Adapts the parsed game and current mode into application-ready PGN export actions.
+ *
+ * @remarks
+ * The hook coordinates React memoization and downloading; PGN formatting rules
+ * remain in the serializer.
+ *
+ * @packageDocumentation
+ */
 import { useMemo, useCallback } from 'react';
 import type { ParsedPgn } from '../pgn-parser';
 import type { GameMode } from '../game-mode';
 import type { AiGameResult } from '../play-vs-ai';
 import { exportXiangqiPgn, downloadPgnFile } from './pgn-export';
 
+/** Inputs used to compose a PGN export for the current game. */
 export interface UsePgnExportOptions {
   readonly parsedPgn: ParsedPgn;
   readonly currentPly?: number | undefined;
@@ -11,13 +21,19 @@ export interface UsePgnExportOptions {
   readonly aiGameResult: AiGameResult | null;
 }
 
+/** PGN text and download action returned by {@link usePgnExport}. */
 export interface PgnExportSession {
   readonly currentPgnText: string;
   readonly handleDownloadPgn: () => void;
 }
 
 /**
- * Custom hook providing formatted PGN export text and direct PGN file download functionality.
+ * Builds a PGN document from the parsed main line and exposes a download action.
+ *
+ * @param options Parsed game, mode, and optional AI result.
+ * @returns Formatted PGN text and a browser download callback.
+ * @remarks
+ * The complete main line is exported regardless of the currently displayed ply.
  */
 export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
   const { parsedPgn, gameMode, aiGameResult } = options;

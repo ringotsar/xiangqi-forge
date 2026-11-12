@@ -1,3 +1,12 @@
+/**
+ * Coordinates mode transitions, match interruptions, and game-session resets.
+ *
+ * @remarks
+ * This hook is the stateful boundary between mode-specific UI and the game
+ * session; it does not implement the rules engine.
+ *
+ * @packageDocumentation
+ */
 import { useState, useCallback, useMemo, useRef, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { XiangqiGame } from '../xiangqi-core/game';
 import type { Position, PieceColor, Move } from '../xiangqi-core/types';
@@ -31,6 +40,7 @@ import { DEFAULT_TIME_CONTROL, TimeControlSchema, toPgnTimeControl, type TimeCon
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
 
+/** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
   readonly currentGame: XiangqiGame;
   readonly currentPly: number;
@@ -52,6 +62,7 @@ export interface UseGameModeControllerOptions {
   readonly initialCustomSettings?: AiCustomSettings | undefined;
 }
 
+/** Mode-switching and game-interruption actions exposed by the controller hook. */
 export interface GameModeController {
   readonly timeControl: TimeControl;
   readonly setTimeControl: (control: TimeControl) => void;
@@ -110,6 +121,12 @@ export interface GameModeController {
 /**
  * Controller hook encapsulating Game Modes ('analysis' | 'pve' | 'pvp' | 'ai_vs_ai'),
  * Fairy-Stockfish AI turns, move execution, permission enforcement, undo, resign, and draw negotiation.
+ */
+/**
+ * Coordinates mode changes with active games, confirmations, and game resets.
+ *
+ * @param options Current game state and callbacks for mode transitions.
+ * @returns Mode-controller state and actions for the application shell.
  */
 export function useGameModeController(options: UseGameModeControllerOptions): GameModeController {
   const {

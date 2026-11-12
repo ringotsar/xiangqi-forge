@@ -1,3 +1,12 @@
+/**
+ * Provides language selection, translations, and localized formatting to React UI.
+ *
+ * @remarks
+ * This is the i18n state and persistence boundary; translation dictionaries and
+ * stateless formatting functions remain in separate files.
+ *
+ * @packageDocumentation
+ */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { SupportedLanguage, SupportedLanguageSchema, LanguageInfo, TranslationDictionary } from './types';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES_INFO } from './translations';
@@ -12,11 +21,14 @@ import {
 } from './formatters';
 import type { EngineScore } from '../engine/types';
 
+/** Local-storage key used to persist the selected language. */
 export const STORAGE_KEY = 'xiangqi-forge_language';
+/** Language selected when no valid preference is stored. */
 export const DEFAULT_LANGUAGE: SupportedLanguage = 'fr';
 
 let memoryLanguageStore: Record<string, string> = {};
 
+/** Returns browser storage or a memory-backed fallback for non-browser contexts. */
 export function getLanguageStorage(): {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
@@ -58,6 +70,7 @@ function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null;
 }
 
+/** Reads and validates the stored language, falling back to French when unavailable. */
 export function loadStoredLanguage(): SupportedLanguage {
   try {
     const stored = getLanguageStorage().getItem(STORAGE_KEY);
@@ -71,6 +84,7 @@ export function loadStoredLanguage(): SupportedLanguage {
   return DEFAULT_LANGUAGE;
 }
 
+/** Persists a supported language when storage is available. */
 export function saveStoredLanguage(lang: SupportedLanguage): void {
   try {
     getLanguageStorage().setItem(STORAGE_KEY, lang);
@@ -79,6 +93,7 @@ export function saveStoredLanguage(lang: SupportedLanguage): void {
   }
 }
 
+/** Current language, translations, and locale-aware formatting actions. */
 export interface I18nContextValue {
   language: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
@@ -100,6 +115,7 @@ function getInitialLanguage(): SupportedLanguage {
   return loadStoredLanguage();
 }
 
+/** Provides the selected language, translations, and formatting helpers to descendants. */
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<SupportedLanguage>(getInitialLanguage);
 
@@ -216,6 +232,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   return <I18nContext.Provider value={contextValue}>{children}</I18nContext.Provider>;
 };
 
+/** Reads translation and locale-formatting functions from the nearest provider. */
 export const useI18n = (): I18nContextValue => {
   const ctx = useContext(I18nContext);
   if (!ctx) {

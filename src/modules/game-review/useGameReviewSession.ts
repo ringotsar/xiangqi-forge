@@ -1,3 +1,12 @@
+/**
+ * Coordinates game-review input, evaluation progress, and session actions.
+ *
+ * @remarks
+ * This hook owns React review state, while move evaluation and classification
+ * remain delegated to their domain services.
+ *
+ * @packageDocumentation
+ */
 import { useState, useCallback, type Dispatch, type SetStateAction } from 'react';
 import type { ParsedPgn } from '../pgn-parser/types';
 import type { EngineEvaluation } from '../engine/types';
@@ -8,6 +17,7 @@ import {
   generateGameReview,
 } from './index';
 
+/** Options controlling the game review data and evaluation input. */
 export interface UseGameReviewSessionOptions {
   readonly parsedPgn: ParsedPgn;
   readonly evalCache: Record<number, EngineEvaluation>;
@@ -16,6 +26,7 @@ export interface UseGameReviewSessionOptions {
   readonly onReviewStarted?: (() => void) | undefined;
 }
 
+/** Review data, progress state, and actions exposed to game-review UI. */
 export interface GameReviewSession {
   readonly gameReviewData: GameReviewData | null;
   readonly setGameReviewData: Dispatch<SetStateAction<GameReviewData | null>>;

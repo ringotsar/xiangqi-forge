@@ -1,3 +1,11 @@
+/**
+ * Presents the supported application-language choices.
+ *
+ * @remarks
+ * Language validation and persistence are handled by the i18n provider.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { useI18n, SupportedLanguage, LanguageInfo } from '../i18n';
@@ -15,6 +23,7 @@ const ASIAN_LANGUAGE_CODES: ReadonlySet<SupportedLanguage> = new Set<SupportedLa
   'vi',
 ]);
 
+/** Lets the user select the application's display language. */
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   className = '',
   compact = false,

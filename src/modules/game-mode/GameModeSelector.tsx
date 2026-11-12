@@ -1,3 +1,12 @@
+/**
+ * Renders controls for selecting the current analysis or play mode.
+ *
+ * @remarks
+ * Mode transitions are requested through callbacks; active-game interruption
+ * policy is handled by the game-mode controller.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useRef, useEffect } from 'react';
 import { GameMode } from './types';
 import { BookOpen, Bot, Users, Swords, ChevronDown, Check } from 'lucide-react';
@@ -8,6 +17,7 @@ interface GameModeSelectorProps {
   onSelectMode: (mode: GameMode) => void;
 }
 
+/** Allows the user to switch between analysis, human, and AI game modes. */
 export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   currentMode,
   onSelectMode,
