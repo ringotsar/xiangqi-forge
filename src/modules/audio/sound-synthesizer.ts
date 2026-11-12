@@ -1,4 +1,13 @@
 /**
+ * Synthesizes Xiangqi sound effects from Web Audio nodes without audio assets.
+ *
+ * @remarks
+ * This module schedules procedural audio only; settings persistence and playback
+ * decisions belong to the audio service.
+ *
+ * @packageDocumentation
+ */
+/**
  * Xiangqi Forge Web Audio Procedural Sound Synthesizer
  *
  * Implements pure procedural audio generation for tactile game feedback:

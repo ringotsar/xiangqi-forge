@@ -1,3 +1,12 @@
+/**
+ * Manages sound preferences and procedural Web Audio playback for Xiangqi events.
+ *
+ * @remarks
+ * This service is the browser-audio and local-storage boundary; UI components
+ * subscribe to its typed settings and do not manipulate audio nodes directly.
+ *
+ * @packageDocumentation
+ */
 import {
   DEFAULT_SOUND_SETTINGS,
   SOUND_STORAGE_KEYS,
@@ -243,4 +252,5 @@ class XiangqiAudioService {
   }
 }
 
+/** Shared audio service used by game controls and sound settings. */
 export const audioService = new XiangqiAudioService();

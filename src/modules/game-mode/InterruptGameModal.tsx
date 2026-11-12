@@ -1,8 +1,18 @@
+/**
+ * Confirms mode changes that would interrupt an active match.
+ *
+ * @remarks
+ * This dialog only gathers the user's decision; the game-mode controller owns
+ * the transition and game-reset behavior.
+ *
+ * @packageDocumentation
+ */
 import React, { useEffect, useCallback } from 'react';
 import { AlertTriangle, X, Bot, Sparkles, Users, Swords, ArrowRight } from 'lucide-react';
 import type { GameMode } from './types';
 import { useI18n } from '../i18n';
 
+/** Properties controlling the interrupt or leave-game confirmation dialog. */
 export interface InterruptGameModalProps {
   readonly isOpen: boolean;
   readonly currentMode: GameMode;
@@ -28,6 +38,7 @@ const getModeIcon = (mode: GameMode, className = 'w-4 h-4'): React.ReactElement 
   }
 };
 
+/** Confirms whether the current live game should be interrupted. */
 export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
   isOpen,
   currentMode,

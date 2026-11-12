@@ -1,3 +1,12 @@
+/**
+ * Draws one board piece using the active piece theme and interaction state.
+ *
+ * @remarks
+ * Rendering and pointer affordances are isolated from board mutation and move
+ * legality, which are supplied by the board controller.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { Piece } from '../xiangqi-core/types';
 import { CHINESE_PIECE_NAMES, WESTERN_PIECE_NAMES } from '../xiangqi-core/constants';
@@ -46,6 +55,7 @@ function getScissorCutPoints(r: number, seedStr: string): string {
   return points.join(' ');
 }
 
+/** Renders a board piece using the active visual theme and interaction state. */
 export const PieceView: React.FC<PieceViewProps> = ({
   piece,
   x,

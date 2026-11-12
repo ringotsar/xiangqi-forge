@@ -1,5 +1,15 @@
+/**
+ * Defines labels and capabilities for supported application game modes.
+ *
+ * @remarks
+ * This is static mode metadata; runtime transition logic belongs to the
+ * game-mode controller.
+ *
+ * @packageDocumentation
+ */
 import { GameMode, GameModeDefinition } from './types';
 
+/** Labels and capabilities associated with each supported game mode. */
 export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
   analysis: {
     id: 'analysis',

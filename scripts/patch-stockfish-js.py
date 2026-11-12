@@ -1,3 +1,11 @@
+"""Patch Emscripten's generated Stockfish worker with custom-message routing.
+
+The script operates on the fixed path
+``/opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js`` and has no
+command-line options. Run it after the WASM build and before testing/copying the
+generated engine; it modifies that file in place.
+"""
+
 with open('/opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js', 'r') as f:
     content = f.read()
 

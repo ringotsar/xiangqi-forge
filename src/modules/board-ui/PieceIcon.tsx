@@ -1,6 +1,16 @@
+/**
+ * Renders Xiangqi pieces as accessible SVG/icon representations.
+ *
+ * @remarks
+ * This module contains visual assets only; piece movement and identity are
+ * defined by the Xiangqi core.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { PieceType } from '../xiangqi-core/types';
 
+/** Options for rendering an Xiangqi piece as an icon. */
 export interface PieceIconProps {
   type: PieceType;
   color: string;
@@ -9,6 +19,7 @@ export interface PieceIconProps {
   pieceColor?: 'red' | 'black' | undefined;
 }
 
+/** Accessible labels used for piece icons. */
 export const ICON_PIECE_LABELS: Record<PieceType, string> = {
   k: 'ROI',
   a: 'GARDE',
@@ -463,6 +474,7 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
   );
 };
 
+/** Renders a piece with the selected icon style and accessible label. */
 export const PieceIcon: React.FC<PieceIconProps> = ({
   type,
   color,

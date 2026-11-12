@@ -1,3 +1,12 @@
+/**
+ * Provides the UI for loading and parsing PGN text or sample games.
+ *
+ * @remarks
+ * File and text input are passed to parser callbacks; game-state replacement
+ * remains outside the modal.
+ *
+ * @packageDocumentation
+ */
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Upload,
@@ -28,6 +37,7 @@ interface PgnImportModalProps {
 
 type CategoryFilter = 'all' | 'memorable' | GameCategory;
 
+/** Imports PGN text and reports parsing issues to the user. */
 export const PgnImportModal: React.FC<PgnImportModalProps> = ({
   isOpen,
   onClose,

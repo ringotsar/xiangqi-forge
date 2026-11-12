@@ -1,5 +1,15 @@
+/**
+ * Provides the German translation dictionary for all user-facing application text.
+ *
+ * @remarks
+ * This file contains localized data only; dictionary shape and language selection
+ * are owned by the shared i18n module.
+ *
+ * @packageDocumentation
+ */
 import type { TranslationDictionary } from '../types';
 
+/** German translation dictionary for the application interface. */
 export const de = {
   ui: {
     common: {

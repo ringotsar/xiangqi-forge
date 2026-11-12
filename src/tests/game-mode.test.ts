@@ -1,3 +1,4 @@
+// Covers game-mode definitions and predicates for live play and AI turn ownership.
 import { describe, it, expect } from 'vitest';
 import {
   GameMode,

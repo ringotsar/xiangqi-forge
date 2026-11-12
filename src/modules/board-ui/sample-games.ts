@@ -1,5 +1,15 @@
+/**
+ * Adapts the built-in game collection into sample-game data for import UI.
+ *
+ * @remarks
+ * The source dataset and lookup behavior belong to the game-database module;
+ * this file only prepares the board UI's sample shape.
+ *
+ * @packageDocumentation
+ */
 import { gameDatabase, GameEntry } from '../game-database';
 
+/** A curated game entry with presentation-ready display metadata. */
 export interface SampleGame extends GameEntry {
   /** Compatible description field (maps to shortDescription) */
   description: string;

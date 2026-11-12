@@ -1,4 +1,13 @@
 /**
+ * Defines board animation timing values shared by board UI components.
+ *
+ * @remarks
+ * These presentation constants must not be used to determine game or clock
+ * progression.
+ *
+ * @packageDocumentation
+ */
+/**
  * Configuration constants for Xiangqi board animations and visual dynamics.
  */
 

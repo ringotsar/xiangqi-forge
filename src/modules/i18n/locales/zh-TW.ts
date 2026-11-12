@@ -1,5 +1,15 @@
+/**
+ * Provides the Traditional Chinese translation dictionary for application text.
+ *
+ * @remarks
+ * This file contains localized data only; dictionary shape and language selection
+ * are owned by the shared i18n module.
+ *
+ * @packageDocumentation
+ */
 import type { TranslationDictionary } from '../types';
 
+/** Traditional Chinese translation dictionary for the application interface. */
 export const zhTW = {
   ui: {
     common: {

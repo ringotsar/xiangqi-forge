@@ -1,10 +1,31 @@
+/**
+ * Provides in-memory lookup, filtering, and search for curated Xiangqi games.
+ *
+ * @remarks
+ * The database owns no persistence or network access; searches scan the bounded
+ * local collection while ID lookup uses the constructor-built map.
+ *
+ * @packageDocumentation
+ */
 import { GameEntry, GameCategory, GameFilter, CategorySummary } from './types';
 import { MEMORABLE_GAMES_DATA } from './memorable-games-data';
 
+/**
+ * Provides lookup, search, and filtering for the curated historical game collection.
+ *
+ * @remarks
+ * The constructor builds an ID index once; list and filter operations return new
+ * arrays so callers cannot change the collection by reordering their results.
+ */
 export class GameDatabase {
   private games: GameEntry[];
   private gameMap: Map<string, GameEntry>;
 
+  /**
+   * Creates a database from the supplied games or the built-in collection.
+   *
+   * @param initialGames Dataset to index; defaults to the curated collection.
+   */
   constructor(initialGames: GameEntry[] = MEMORABLE_GAMES_DATA) {
     this.games = [...initialGames];
     this.gameMap = new Map();

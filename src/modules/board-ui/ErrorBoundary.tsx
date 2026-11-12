@@ -1,3 +1,12 @@
+/**
+ * Contains React render failures and presents the application's recovery options.
+ *
+ * @remarks
+ * This boundary is limited to descendant rendering errors; asynchronous failures
+ * and domain validation must be handled by their owning layers.
+ *
+ * @packageDocumentation
+ */
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { loadStoredLanguage } from '../i18n/i18n-context';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -15,6 +24,7 @@ interface State {
  * Prevents any component crash from surfacing stack traces, source file paths,
  * or raw technical errors to the user in production.
  */
+/** Catches descendant render errors and presents the application's recovery UI. */
 export class ErrorBoundary extends Component<Props, State> {
   public override state: State = {
     hasError: false,

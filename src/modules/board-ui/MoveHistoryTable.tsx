@@ -1,9 +1,19 @@
+/**
+ * Renders the game's move history and selection controls.
+ *
+ * @remarks
+ * The table receives parsed moves and delegates navigation and annotation
+ * updates; it does not parse PGN or apply moves.
+ *
+ * @packageDocumentation
+ */
 import React, { useEffect, useRef } from 'react';
 import { PgnMoveNode } from '../pgn-parser/types';
 import { PieceStyleMode } from './types';
 import { useI18n } from '../i18n';
 import { X, Tag } from 'lucide-react';
 
+/** Data and actions required to display and navigate the move list. */
 export interface MoveHistoryTableProps {
   mainLine: PgnMoveNode[];
   currentPly: number; // 0 = start position, 1 = move 1 Red, 2 = move 1 Black...
@@ -13,6 +23,7 @@ export interface MoveHistoryTableProps {
   onAnnotateMove?: (ply: number, glyph: string | null) => void;
 }
 
+/** Returns the CSS class used to color a recognized move annotation glyph. */
 export function getNagColorClass(nagStr: string): string {
   if (nagStr.includes('??')) return 'text-red-600 dark:text-red-400 font-extrabold';
   if (nagStr.includes('?!')) return 'text-amber-500 dark:text-amber-400 font-bold';
@@ -23,6 +34,7 @@ export function getNagColorClass(nagStr: string): string {
   return 'text-amber-500 dark:text-amber-400 font-bold';
 }
 
+/** Resolves a move annotation glyph to its color and localized description. */
 export function getNagInfo(nagStr: string, translate?: (path: string) => string): {
   color: string;
   bg: string;
@@ -85,6 +97,7 @@ export function getNagInfo(nagStr: string, translate?: (path: string) => string)
   };
 }
 
+/** Displays the main-line moves and supports selecting a ply for review. */
 export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   mainLine,
   currentPly,

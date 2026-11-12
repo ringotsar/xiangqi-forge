@@ -1,3 +1,12 @@
+/**
+ * Collects supported language metadata and translation dictionaries.
+ *
+ * @remarks
+ * This aggregation is the single lookup table for language content; React
+ * selection and persistence are handled by the i18n context.
+ *
+ * @packageDocumentation
+ */
 import type { SupportedLanguage, LanguageInfo, TranslationDictionary } from './types';
 import {
   fr,
@@ -12,6 +21,7 @@ import {
 
 export { fr, en, de, es, ru, zhCN, zhTW, vi };
 
+/** Display metadata for all supported language choices. */
 export const SUPPORTED_LANGUAGES_INFO: Record<SupportedLanguage, LanguageInfo> = {
   fr: {
     code: 'fr',
@@ -63,6 +73,7 @@ export const SUPPORTED_LANGUAGES_INFO: Record<SupportedLanguage, LanguageInfo> =
   },
 };
 
+/** Complete UI translations indexed by supported language code. */
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
   fr,
   en,

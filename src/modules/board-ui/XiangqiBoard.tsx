@@ -1,3 +1,12 @@
+/**
+ * Renders the interactive Xiangqi board and its player-side compartments.
+ *
+ * @remarks
+ * The board UI translates pointer interaction into callbacks; legal move
+ * validation and game-state changes remain in the Xiangqi core.
+ *
+ * @packageDocumentation
+ */
 import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';
 import { Piece, Position } from '../xiangqi-core/types';
 import { PieceView } from './PieceView';
@@ -14,6 +23,7 @@ import { useI18n } from '../i18n';
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
 export { CapturedPiecesCompartment };
+/** Re-exports the player and clock property shapes used by the board compartments. */
 export type { PlayerDetails, CompartmentClockProps };
 
 interface XiangqiBoardProps {
@@ -330,6 +340,7 @@ const ChildDrawingDoodles: React.FC<{ width: number; marginX: number }> = ({ wid
   );
 };
 
+/** Renders the interactive Xiangqi board, pieces, and board-side compartments. */
 export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   board,
   isFlipped = false,

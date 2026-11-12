@@ -1,3 +1,12 @@
+/**
+ * Renders the active game title and header-level actions.
+ *
+ * @remarks
+ * The header is presentational; settings, import, and language actions are
+ * supplied by its parent.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { PgnMetadata } from '../xiangqi-core/types';
 import { EngineEvaluation, EngineStatus } from '../engine/types';
@@ -27,6 +36,7 @@ interface GameHeaderProps {
   aiMovetimeSeconds?: number;
 }
 
+/** Shows the current game title and header actions. */
 export const GameHeader: React.FC<GameHeaderProps> = ({
   metadata,
   evaluation,

@@ -1,3 +1,4 @@
+// Covers theme presets, custom board-piece pairings, localization, and persisted selections.
 import { describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

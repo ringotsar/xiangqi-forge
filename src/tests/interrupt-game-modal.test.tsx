@@ -1,3 +1,4 @@
+// Covers confirmation-dialog visibility, translated content, and user decision callbacks.
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { InterruptGameModal } from '../modules/game-mode/InterruptGameModal';

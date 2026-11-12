@@ -1,5 +1,15 @@
+/**
+ * Stores the built-in historical and study-game catalog used by the application.
+ *
+ * @remarks
+ * This is static client-side content; lookup and filtering belong to `GameDatabase`,
+ * and the data is not fetched or modified at runtime.
+ *
+ * @packageDocumentation
+ */
 import { GameEntry } from './types';
 
+/** Built-in collection of curated Xiangqi games and historical study positions. */
 export const MEMORABLE_GAMES_DATA: GameEntry[] = [
   // 1. Qi Xing Ju Hui
   {

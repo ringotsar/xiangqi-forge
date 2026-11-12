@@ -1,3 +1,4 @@
+// Covers board geometry, coordinate visibility, perspective, and saved display preferences.
 import { describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

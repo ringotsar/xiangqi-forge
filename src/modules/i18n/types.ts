@@ -1,5 +1,15 @@
+/**
+ * Defines supported-language validation and the shared translation dictionary shape.
+ *
+ * @remarks
+ * The dictionary contract is the compile-time boundary that keeps every locale
+ * aligned; runtime language selection is handled by the i18n context.
+ *
+ * @packageDocumentation
+ */
 import { z } from 'zod';
 
+/** Validates the language codes supported by the application. */
 export const SupportedLanguageSchema = z.enum([
   'fr',
   'en',
@@ -10,8 +20,10 @@ export const SupportedLanguageSchema = z.enum([
   'zh-TW',
   'vi',
 ]);
+/** Language code inferred from {@link SupportedLanguageSchema}. */
 export type SupportedLanguage = z.infer<typeof SupportedLanguageSchema>;
 
+/** Native and English display labels and accessible flag text for a language. */
 export interface LanguageInfo {
   code: SupportedLanguage;
   label: string; // Native label (e.g. "Français", "English", "Deutsch")
@@ -19,6 +31,7 @@ export interface LanguageInfo {
   flagAlt: string;
 }
 
+/** Complete nested translation shape required for every supported language. */
 export interface TranslationDictionary {
   ui: {
     common: {

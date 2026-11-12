@@ -1,3 +1,12 @@
+/**
+ * Coordinates local UCI workers, remote analysis providers, and fallback search.
+ *
+ * @remarks
+ * This is the engine boundary: worker messaging, network requests, settings, and
+ * failure fallback live here; UI components consume its typed events and methods.
+ *
+ * @packageDocumentation
+ */
 import { z } from 'zod';
 import { EngineEvaluation, EngineOptions, EnginePvInfo, EngineStatus } from './types';
 import { parseBestmoveLine, parseUciInfoLine, parseChessDbResponse } from './parser';
@@ -29,6 +38,7 @@ type StatusListener = (status: EngineStatus, error?: string) => void;
 type SettingsListener = (settings: EngineSettings) => void;
 type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
+/** Identifies the local Fairy-Stockfish WASM worker variant. */
 export type LocalEngineType = 'hce' | 'nnue';
 type UciResponseSource = LocalEngineType | 'fallback' | 'chessdb' | 'custom-api' | 'unknown';
 
@@ -60,6 +70,10 @@ const UCI_DEBUG_BUFFER_CAPACITY = 2000;
 /**
  * Resolves whether the current engine configuration targets a local WASM engine
  * ('hce' or 'nnue') or a cloud engine (returns null for ChessDB and Custom REST API).
+ *
+ * @param engineMode Configured engine mode.
+ * @param model Legacy model identifier used when no engine mode is supplied.
+ * @returns The local worker variant, or `null` for a remote engine mode.
  */
 export function resolveLocalEngineTarget(
   engineMode?: string,
@@ -83,6 +97,13 @@ export function resolveLocalEngineTarget(
   return 'hce';
 }
 
+/**
+ * Coordinates local UCI workers, remote analysis providers, and fallback evaluation.
+ *
+ * @remarks
+ * At most one long-lived worker is retained for each local variant. Worker failures
+ * switch analysis to the in-browser fallback evaluator.
+ */
 export class EngineService {
   // Pool of long-lived Web Workers (at most 1 instance per local engine type)
   private workers: Map<LocalEngineType, Worker> = new Map();
@@ -123,6 +144,11 @@ export class EngineService {
   // Active settings loaded from LocalStorage
   private settings: EngineSettings = loadEngineSettings();
 
+  /**
+   * Creates the engine coordinator with optional initial search settings.
+   *
+   * @param options Optional depth, time, MultiPV, and fallback overrides.
+   */
   constructor(options?: EngineOptions) {
     if (options) {
       if (options.depth !== undefined) this.settings.depth = options.depth;

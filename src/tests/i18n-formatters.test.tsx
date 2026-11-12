@@ -1,3 +1,4 @@
+// Covers locale mappings, decimal separators, and localized evaluation formatting.
 import { describe, it, expect } from 'vitest';
 import {
   LANGUAGE_LOCALE_MAP,

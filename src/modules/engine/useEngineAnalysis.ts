@@ -1,3 +1,12 @@
+/**
+ * Bridges engine-service events and position changes into React analysis state.
+ *
+ * @remarks
+ * This hook owns subscription cleanup and evaluation orchestration; engine protocol
+ * and worker failure handling remain encapsulated by `EngineService`.
+ *
+ * @packageDocumentation
+ */
 import { useState, useEffect, useMemo, useCallback, type Dispatch, type SetStateAction } from 'react';
 import { engineService } from './engine-service';
 import type { EngineEvaluation, EngineStatus } from './types';
@@ -6,6 +15,7 @@ import type { XiangqiGame } from '../xiangqi-core/game';
 import type { PieceColor } from '../xiangqi-core/types';
 import type { GameMode } from '../game-mode/types';
 
+/** Inputs that determine which position the engine hook should evaluate. */
 export interface UseEngineAnalysisOptions {
   readonly currentGame: XiangqiGame;
   readonly currentPly: number;
@@ -16,6 +26,7 @@ export interface UseEngineAnalysisOptions {
   readonly actualHumanColor: PieceColor;
 }
 
+/** Engine status, evaluation history, and settings actions returned by the hook. */
 export interface EngineAnalysisSession {
   readonly engineStatus: EngineStatus;
   readonly isFallbackActive: boolean;
@@ -30,7 +41,10 @@ export interface EngineAnalysisSession {
 }
 
 /**
- * Custom hook managing Fairy-Stockfish engine lifecycle, evaluation cache, and settings.
+ * Subscribes to engine state and evaluates the active position when appropriate.
+ *
+ * @param options Current game, mode, turn, and AI activity that govern evaluation.
+ * @returns Engine status, cached evaluations, and settings controls.
  */
 export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnalysisSession {
   const {

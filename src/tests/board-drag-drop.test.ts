@@ -1,3 +1,4 @@
+// Covers board pointer interactions, drag previews, snapping geometry, and accessible hit areas.
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

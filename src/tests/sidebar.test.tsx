@@ -1,3 +1,4 @@
+// Covers sidebar mode navigation, responsive controls, and translated settings panels.
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { Sidebar } from '../modules/board-ui/Sidebar';

@@ -1,5 +1,15 @@
+/**
+ * Estimates engine strength from its selected mode and search configuration.
+ *
+ * @remarks
+ * The result is a UI-facing estimate, not a measured rating or part of engine
+ * search execution.
+ *
+ * @packageDocumentation
+ */
 import type { EngineSettings } from './settings';
 
+/** Descriptive strength tier assigned to an estimated Elo rating. */
 export type EloCategory =
   | 'beginner'
   | 'amateur'
@@ -10,6 +20,7 @@ export type EloCategory =
   | 'superGrandmaster'
   | 'supercomputer';
 
+/** Engine strength estimate and its display category. */
 export interface EloEstimationResult {
   readonly elo: number;
   readonly category: EloCategory;
@@ -18,7 +29,10 @@ export interface EloEstimationResult {
 }
 
 /**
- * Maps calculated Elo to standard Xiangqi / chess mastery classifications.
+ * Maps an Elo rating to a Xiangqi/chess strength category.
+ *
+ * @param elo Estimated rating.
+ * @returns The category whose threshold contains the rating.
  */
 export function getEloCategory(elo: number): EloCategory {
   if (elo >= 3050) return 'supercomputer';
@@ -42,6 +56,12 @@ export function getEloCategory(elo: number): EloCategory {
  * 4. MultiPV width (lines > 1 disable aggressive alpha-beta pruning)
  * 5. Threads (Lazy SMP parallel efficiency)
  * 6. Hash size (transposition table collision reduction)
+ *
+ * @param settings Validated engine settings to model.
+ * @param hardwareCores Available hardware concurrency; defaults to four cores.
+ * @returns Estimated rating, category, cloud flag, and normalized progress percentage.
+ * @remarks
+ * This is a configuration-based estimate for display, not a measured playing-strength test.
  */
 export function estimateEngineElo(
   settings: EngineSettings,

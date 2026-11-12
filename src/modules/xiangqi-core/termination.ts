@@ -1,3 +1,12 @@
+/**
+ * Models Xiangqi game outcomes and the ongoing-versus-terminated state.
+ *
+ * @remarks
+ * Termination values are domain data only; user-facing localization and game
+ * orchestration belong to higher layers.
+ *
+ * @packageDocumentation
+ */
 import type { PieceColor } from './types';
 
 /**
@@ -14,6 +23,7 @@ export const GameTerminationReason = {
   TIMEOUT: 'timeout',             // Time forfeit
 } as const;
 
+/** Union of the supported Xiangqi game-ending reason identifiers. */
 export type GameTerminationReason =
   (typeof GameTerminationReason)[keyof typeof GameTerminationReason];
 

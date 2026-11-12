@@ -1,4 +1,13 @@
 /**
+ * Defines game-entry, category, and filter contracts for the local game catalog.
+ *
+ * @remarks
+ * These shapes describe client-side curated data and do not imply a remote
+ * database or persistence layer.
+ *
+ * @packageDocumentation
+ */
+/**
  * Game Database Types for Xiangqi Forge
  * Represents structured Xiangqi games, historical studies, and championships
  */
@@ -10,6 +19,7 @@ export type GameCategory =
   | 'modern-masters'
   | 'tactical-puzzle';
 
+/** Curated game metadata and PGN used by the game database and browser. */
 export interface GameEntry {
   /** Unique permanent ID (slug) */
   id: string;
@@ -63,6 +73,7 @@ export interface GameEntry {
   featured?: boolean;
 }
 
+/** Optional criteria applied when filtering the game collection. */
 export interface GameFilter {
   category?: GameCategory | 'all';
   searchQuery?: string;
@@ -70,6 +81,7 @@ export interface GameFilter {
   isMemorableOnly?: boolean;
 }
 
+/** Display label and count for one game category. */
 export interface CategorySummary {
   id: GameCategory | 'all';
   label: string;

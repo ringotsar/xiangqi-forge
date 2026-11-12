@@ -1,7 +1,22 @@
+/**
+ * Connects the deterministic match clock to React updates and timeout callbacks.
+ *
+ * @remarks
+ * Interval scheduling and callback delivery live here; clock calculations remain
+ * in `MatchClock` and receive explicit timestamps.
+ *
+ * @packageDocumentation
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PieceColor } from '../xiangqi-core/types';
 import { MatchClock, type TimeControl } from './clock';
 
+/**
+ * Manages both players' clocks and reports the side that runs out of time.
+ *
+ * @param onTimeout Called with the color whose clock reached zero.
+ * @returns Clock state and controls for starting, pausing, and updating the match.
+ */
 export function useGameClock(onTimeout: (color: PieceColor) => void) {
   const clockRef = useRef(new MatchClock());
   const onTimeoutRef = useRef(onTimeout);

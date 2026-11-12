@@ -1,7 +1,17 @@
+/**
+ * Supplies lightweight in-process evaluation when a full engine is unavailable.
+ *
+ * @remarks
+ * The fallback is a bounded heuristic search, not a replacement for Fairy-Stockfish;
+ * it operates on the pure game model and has no worker or network dependencies.
+ *
+ * @packageDocumentation
+ */
 import { XiangqiGame } from '../xiangqi-core/game';
 import { PieceType, Position } from '../xiangqi-core/types';
 import { formatUciMove } from '../xiangqi-core/coordinates';
 
+/** Material values used by the lightweight fallback evaluator, in centipawns. */
 export const PIECE_VALUES: Record<PieceType, number> = {
   k: 10000,
   r: 900,
@@ -13,7 +23,10 @@ export const PIECE_VALUES: Record<PieceType, number> = {
 };
 
 /**
- * Heuristic Xiangqi evaluation in centipawns (from Red's perspective)
+ * Evaluates material and a small set of positional heuristics from Red's perspective.
+ *
+ * @param game Position to evaluate.
+ * @returns Static score in centipawns, positive when Red is favored.
  */
 export function evaluateXiangqiStatic(game: XiangqiGame): number {
   const board = game.getBoard();
@@ -57,7 +70,14 @@ export function evaluateXiangqiStatic(game: XiangqiGame): number {
 }
 
 /**
- * Fallback lightweight UCI engine simulation (1-2 plies)
+ * Runs a lightweight legal-move search and emits UCI-compatible callbacks.
+ *
+ * @param fen Position to search.
+ * @param onInfo Called with the generated UCI `info` line.
+ * @param onBestMove Called with the generated UCI `bestmove` line.
+ * @remarks
+ * This fallback evaluates each legal move after one ply; it is intended to keep
+ * analysis available when a worker engine cannot run.
  */
 export function runFallbackSearch(
   fen: string,

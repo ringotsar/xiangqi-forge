@@ -1,3 +1,12 @@
+/**
+ * Configures local player details and time control before a PvP game.
+ *
+ * @remarks
+ * The panel owns only setup form state; the application coordinates game
+ * creation and clock lifecycle.
+ *
+ * @packageDocumentation
+ */
 import React, { useEffect, useState } from 'react';
 import {
   Users,
@@ -18,6 +27,7 @@ import { useI18n } from '../i18n';
 import type { PieceColor } from '../xiangqi-core/types';
 import type { MatchStatus } from './types';
 
+/** Player names and actions for a local player-versus-player game. */
 export interface PlayVsPlayerPanelProps {
   readonly matchStatus?: MatchStatus | undefined;
   readonly isGameStarted?: boolean | undefined;
@@ -36,6 +46,7 @@ export interface PlayVsPlayerPanelProps {
   readonly onClaim60MovesDraw?: (() => void) | undefined;
 }
 
+/** Configures the two local players before starting a game. */
 export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
   matchStatus,
   isGameStarted,

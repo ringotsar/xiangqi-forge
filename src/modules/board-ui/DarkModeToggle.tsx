@@ -1,8 +1,18 @@
+/**
+ * Provides the application theme toggle control.
+ *
+ * @remarks
+ * Theme persistence and system-preference resolution are delegated to the theme
+ * context rather than implemented in this component.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { Sun, Moon, Laptop } from 'lucide-react';
 import { useTheme, ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
 
+/** Toggles the application between its light and dark themes. */
 export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean }> = ({
   className = '',
   showLabel = false,

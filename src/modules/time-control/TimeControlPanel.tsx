@@ -1,3 +1,12 @@
+/**
+ * Renders time-control setup and live clock information for a match.
+ *
+ * @remarks
+ * The panel is presentational; clock ticking and timeout handling are delegated
+ * to the game-clock hook.
+ *
+ * @packageDocumentation
+ */
 import React, { useState } from 'react';
 import { Clock3 } from 'lucide-react';
 import {
@@ -22,6 +31,7 @@ interface Props {
   onStart: () => void;
 }
 
+/** Displays time-control choices and the active match clocks. */
 export function TimeControlPanel({ value, onChange, clock, showClocks, isFinished, onStart }: Props) {
   const { t } = useI18n();
   const [choice, setChoice] = useState<TimeControl['id']>(value.id);

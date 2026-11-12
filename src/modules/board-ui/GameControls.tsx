@@ -1,3 +1,12 @@
+/**
+ * Groups move playback, navigation, and board-level toolbar controls.
+ *
+ * @remarks
+ * Actions are delegated to callbacks so this UI layer does not own replay or
+ * board state.
+ *
+ * @packageDocumentation
+ */
 import React, { useEffect, useState } from 'react';
 import {
   ChevronFirst,
@@ -37,6 +46,7 @@ export interface PlaybackControlsProps {
   className?: string;
 }
 
+/** Provides controls for navigating and playing through a move sequence. */
 export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   currentPly,
   totalPlies,
@@ -176,6 +186,7 @@ export interface BoardToolbarProps {
   className?: string | undefined;
 }
 
+/** Provides board actions such as flipping, themes, and coordinate visibility. */
 export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   isFlipped,
   onFlip,
@@ -422,6 +433,7 @@ export interface GameControlsProps {
   gameMode?: GameMode | undefined;
 }
 
+/** Groups the game's move navigation and board action controls. */
 export const GameControls: React.FC<GameControlsProps> = ({
   currentPly,
   totalPlies,

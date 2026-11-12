@@ -1,3 +1,4 @@
+// Covers curated-game lookup, filtering, search, and sample-game integration.
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';

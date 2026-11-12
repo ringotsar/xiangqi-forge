@@ -1,10 +1,24 @@
+/**
+ * Converts UCI and ChessDB text responses into typed engine evaluation data.
+ *
+ * @remarks
+ * This parsing boundary does not initiate searches or perform network requests;
+ * malformed response lines are represented as `null` or normalized result data.
+ *
+ * @packageDocumentation
+ */
 import { EngineEvaluation, EngineScore, EnginePvMove } from './types';
 import { parseUciMove } from '../xiangqi-core/coordinates';
 import { PieceColor } from '../xiangqi-core/types';
 import { XiangqiGame } from '../xiangqi-core/game';
 
 /**
- * Format score from raw cp/mate to normalized Red perspective
+ * Converts a UCI centipawn or mate score to Red's perspective.
+ *
+ * @param type Whether the score is a centipawn value or mate distance.
+ * @param value Raw score reported by the engine from its side-to-move perspective.
+ * @param sideToMove Side whose perspective the raw score uses.
+ * @returns A normalized score and a display string.
  */
 export function formatEngineScore(
   type: 'cp' | 'mate',
@@ -40,12 +54,21 @@ export function formatEngineScore(
   };
 }
 
+/** Parsed fields from one UCI `info` line, including its MultiPV index. */
 export interface ParsedUciInfo extends Partial<EngineEvaluation> {
   multipv?: number;
 }
 
 /**
- * Parse a UCI "info" line into an EngineEvaluation
+ * Parses a UCI `info` line and simulates any principal-variation moves.
+ *
+ * @param line UCI engine output line.
+ * @param fen Position to which the line refers.
+ * @param currentTurn Side to move in that position.
+ * @returns Parsed evaluation data, or `null` when the line is not an `info` line.
+ * @remarks
+ * Invalid principal-variation simulations are omitted; malformed position data does
+ * not prevent the scalar fields in the line from being returned.
  */
 export function parseUciInfoLine(
   line: string,
@@ -140,7 +163,10 @@ export function parseUciInfoLine(
 }
 
 /**
- * Parse a UCI "bestmove" line
+ * Parses a UCI `bestmove` response.
+ *
+ * @param line Engine output line.
+ * @returns Best move and optional ponder move, or `null` for an invalid response.
  */
 export function parseBestmoveLine(line: string): { bestMove: string; ponderMove?: string | undefined } | null {
   if (!line.startsWith('bestmove ')) return null;
@@ -157,6 +183,7 @@ export function parseBestmoveLine(line: string): { bestMove: string; ponderMove?
   return { bestMove, ponderMove };
 }
 
+/** A move entry decoded from the ChessDB query response format. */
 export interface ChessDbMoveEntry {
   uci: string;
   scoreCp: number;
@@ -164,6 +191,7 @@ export interface ChessDbMoveEntry {
   depth: number;
 }
 
+/** Normalized ChessDB response, including a best move when available. */
 export interface ParsedChessDbResult {
   moves: ChessDbMoveEntry[];
   bestMove?: string;
@@ -171,8 +199,12 @@ export interface ParsedChessDbResult {
 }
 
 /**
- * Analyse la réponse texte de l'API ChessDB (action=queryall ou querybest)
- * Format type : "move:b2e2,score:18,rank:0,depth:35|move:b0c2,score:12,rank:1..."
+ * Parses a text response from a ChessDB `queryall` or `querybest` request.
+ *
+ * @param text Response body containing pipe-separated move records.
+ * @returns Parsed move records and an `ok` or `unknown` status.
+ * @remarks
+ * Unknown, invalid, and empty responses produce an empty move list with `unknown` status.
  */
 export function parseChessDbResponse(text: string): ParsedChessDbResult {
   const trimmed = text.trim();

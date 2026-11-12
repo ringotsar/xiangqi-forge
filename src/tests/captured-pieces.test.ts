@@ -1,3 +1,4 @@
+// Covers material accounting and rendering of captured-piece and player compartments.
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

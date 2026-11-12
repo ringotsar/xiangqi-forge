@@ -1,13 +1,24 @@
+/**
+ * Renders player, game-mode, and current-position context above the board.
+ *
+ * @remarks
+ * Game status and player data are supplied by the application coordinator;
+ * this component does not decide game outcomes.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { PgnMetadata } from '../xiangqi-core/types';
 import { Award, Calendar } from 'lucide-react';
 import { useI18n } from '../i18n';
 
+/** Game metadata and status displayed above the board. */
 export interface GameContextBarProps {
   metadata: PgnMetadata;
   className?: string | undefined;
 }
 
+/** Displays the active game's mode, players, and contextual status. */
 export const GameContextBar: React.FC<GameContextBarProps> = ({
   metadata,
   className = '',

@@ -1,3 +1,12 @@
+/**
+ * Visualizes engine advantage beside the current board position.
+ *
+ * @remarks
+ * The component renders supplied evaluation data and does not start or interpret
+ * engine searches.
+ *
+ * @packageDocumentation
+ */
 import React from 'react';
 import { EngineEvaluation } from '../engine/types';
 import { useI18n } from '../i18n';
@@ -7,6 +16,7 @@ interface EvaluationBarProps {
   isFlipped?: boolean;
 }
 
+/** Visualizes the engine's current evaluation as a board-side advantage bar. */
 export const EvaluationBar: React.FC<EvaluationBarProps> = ({
   evaluation,
   isFlipped = false,

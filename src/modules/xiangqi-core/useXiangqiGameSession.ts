@@ -1,3 +1,12 @@
+/**
+ * Connects the pure Xiangqi game model to React replay and selection state.
+ *
+ * @remarks
+ * This is the core module's stateful boundary: timers and audio are coordinated
+ * here, while move legality and board transitions remain in the game model.
+ *
+ * @packageDocumentation
+ */
 import { useState, useMemo, useCallback, useRef, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { XiangqiGame } from './game';
 import { parsePgn } from '../pgn-parser/parser';
@@ -6,12 +15,14 @@ import type { Position, PieceColor, Piece } from './types';
 import { SAMPLE_GAMES } from '../board-ui/sample-games';
 import { audioService } from '../audio';
 
+/** Initial content and playback defaults for {@link useXiangqiGameSession}. */
 export interface UseXiangqiGameSessionOptions {
   readonly initialPgnString?: string | undefined;
   readonly defaultPlaybackSpeed?: number | undefined;
   readonly initialPly?: number | undefined;
 }
 
+/** Game state and navigation actions exposed by {@link useXiangqiGameSession}. */
 export interface XiangqiGameSession {
   readonly parsedPgn: ParsedPgn;
   readonly setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
@@ -55,7 +66,13 @@ function getMoveSignature(from: Position, to: Position): string {
 }
 
 /**
- * Custom hook encapsulating Xiangqi PGN data, playback, navigation, and core game state.
+ * Manages the current PGN, replay controls, selection, and derived Xiangqi position.
+ *
+ * @param options Optional initial PGN and playback settings.
+ * @returns Current game session state and actions.
+ * @remarks
+ * Position snapshots are cached per ply to keep replay navigation constant-time after
+ * the move line has been calculated. Forward single-ply navigation also plays move audio.
  */
 export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): XiangqiGameSession {
   const defaultPgnString = options?.initialPgnString ?? SAMPLE_GAMES[0]?.pgn ?? '';

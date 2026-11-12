@@ -1,9 +1,21 @@
+/**
+ * Resolves and provides application light/dark theme preference.
+ *
+ * @remarks
+ * This context owns theme preference persistence and system-color-scheme
+ * subscriptions; board-specific appearance is handled by board UI themes.
+ *
+ * @packageDocumentation
+ */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { ThemeMode, ThemeModeSchema, ResolvedTheme, ThemeOptionInfo, ThemeContextValue } from './types';
 
+/** Local-storage key used to persist the selected theme mode. */
 export const THEME_STORAGE_KEY = 'xiangqi-forge_theme';
+/** Theme mode used when no valid preference is stored. */
 export const DEFAULT_THEME: ThemeMode = 'system';
 
+/** Theme modes available in the appearance settings. */
 export const THEME_OPTIONS: ThemeOptionInfo[] = [
   {
     mode: 'system',
@@ -27,6 +39,7 @@ export const THEME_OPTIONS: ThemeOptionInfo[] = [
 
 let memoryThemeStore: Record<string, string> = {};
 
+/** Returns browser storage or a memory-backed fallback for non-browser contexts. */
 export function getThemeStorage(): {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
@@ -64,6 +77,7 @@ export function getThemeStorage(): {
   };
 }
 
+/** Reads and validates the stored theme, falling back to the default on invalid data. */
 export function loadStoredTheme(): ThemeMode {
   try {
     const stored = getThemeStorage().getItem(THEME_STORAGE_KEY);
@@ -77,6 +91,7 @@ export function loadStoredTheme(): ThemeMode {
   return DEFAULT_THEME;
 }
 
+/** Persists the selected theme mode when storage is available. */
 export function saveStoredTheme(theme: ThemeMode): void {
   try {
     getThemeStorage().setItem(THEME_STORAGE_KEY, theme);
@@ -85,6 +100,7 @@ export function saveStoredTheme(theme: ThemeMode): void {
   }
 }
 
+/** Resolves the operating system's light or dark color-scheme preference. */
 export function getSystemPreferredTheme(): ResolvedTheme {
   if (typeof window !== 'undefined' && window.matchMedia) {
     try {
@@ -96,6 +112,7 @@ export function getSystemPreferredTheme(): ResolvedTheme {
   return 'dark';
 }
 
+/** Resolves a selected theme mode to a concrete light or dark appearance. */
 export function resolveTheme(mode: ThemeMode, systemPreference: ResolvedTheme = getSystemPreferredTheme()): ResolvedTheme {
   if (mode === 'system') {
     return systemPreference;
@@ -105,6 +122,7 @@ export function resolveTheme(mode: ThemeMode, systemPreference: ResolvedTheme = 
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+/** Provides theme preference and resolved appearance to the application. */
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(loadStoredTheme);
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemPreferredTheme);
@@ -171,6 +189,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
+/** Reads the current theme and update action from the nearest provider. */
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
   if (!context) {

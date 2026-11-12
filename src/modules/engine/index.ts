@@ -1,3 +1,12 @@
+/**
+ * Exposes the typed engine service, parsers, settings, and evaluation contracts.
+ *
+ * @remarks
+ * Callers should use this barrel rather than depending on worker implementation
+ * details; the worker boundary and graceful fallback remain inside the engine module.
+ *
+ * @packageDocumentation
+ */
 export * from './types';
 export * from './parser';
 export * from './fallback-evaluator';

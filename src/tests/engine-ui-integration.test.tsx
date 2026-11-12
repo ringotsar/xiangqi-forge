@@ -1,3 +1,4 @@
+// Covers end-to-end UI-to-engine configuration changes and local or remote analysis routing.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { EngineSettingsModal } from '../modules/board-ui/EngineSettingsModal';

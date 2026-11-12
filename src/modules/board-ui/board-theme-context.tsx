@@ -1,3 +1,11 @@
+/**
+ * Provides selected board and piece themes to board-rendering descendants.
+ *
+ * @remarks
+ * Theme state and local persistence are isolated from game rules and move state.
+ *
+ * @packageDocumentation
+ */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   BoardTheme,
@@ -17,6 +25,7 @@ import {
 } from './themes';
 import { PieceStyleMode } from './types';
 
+/** Board and piece theme state provided to board-rendering components. */
 export interface BoardPieceThemeContextValue {
   themeState: BoardPieceThemeState;
   currentBoardTheme: BoardTheme;
@@ -35,8 +44,10 @@ export interface BoardPieceThemeContextValue {
   setCategory: (category: ThemeCategory) => void;
 }
 
+/** Context containing the active board and piece theme configuration. */
 export const BoardPieceThemeContext = createContext<BoardPieceThemeContextValue | null>(null);
 
+/** Provides board and piece theme state to its descendants. */
 export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -186,6 +197,7 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
   );
 };
 
+/** Reads the active board and piece theme from the nearest provider. */
 export const useBoardPieceTheme = (): BoardPieceThemeContextValue => {
   const context = useContext(BoardPieceThemeContext);
   if (!context) {

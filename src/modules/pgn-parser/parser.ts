@@ -1,3 +1,12 @@
+/**
+ * Tokenizes and parses Xiangqi PGN into headers and a branching move tree.
+ *
+ * @remarks
+ * This module owns text-to-domain conversion only: file access and user-facing
+ * error presentation belong to the importing UI.
+ *
+ * @packageDocumentation
+ */
 import { XiangqiGame } from '../xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
 import { PgnMetadata, PgnMetadataSchema } from '../xiangqi-core/types';
@@ -10,6 +19,12 @@ interface Token {
   tagValue?: string;
 }
 
+/**
+ * Splits PGN text into headers, moves, comments, variations, annotations, and results.
+ *
+ * @param pgnText PGN content to tokenize.
+ * @returns Tokens in source order; malformed or incomplete tokens are skipped where possible.
+ */
 export function tokenizePgn(pgnText: string): Token[] {
   const tokens: Token[] = [];
   let index = 0;
@@ -169,7 +184,10 @@ export function tokenizePgn(pgnText: string): Token[] {
 }
 
 /**
- * Normalize PGN Numeric Annotation Glyphs ($1-$6) into standard glyph symbols
+ * Converts standard numeric annotation glyphs to their symbolic forms.
+ *
+ * @param nag Numeric or symbolic annotation glyph.
+ * @returns The matching symbol for `$1` through `$6`, or the original value otherwise.
  */
 export function normalizeNagSymbol(nag: string): string {
   switch (nag) {
@@ -190,6 +208,16 @@ export function normalizeNagSymbol(nag: string): string {
   }
 }
 
+/**
+ * Parses a Xiangqi PGN document into headers, a move tree, and its main line.
+ *
+ * @param pgnText PGN text containing optional headers and move text.
+ * @param options Parsing options, including whether illegal moves are errors or warnings.
+ * @returns Parsed metadata and move tree, with parse issues reported in `errors` and `warnings`.
+ * @remarks
+ * An invalid initial FEN is reported in `errors`; parsing continues from the standard
+ * starting position. Invalid moves are skipped and reported according to `strictLegality`.
+ */
 export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): ParsedPgn {
   const strict = options.strictLegality ?? false;
   const errors: string[] = [];

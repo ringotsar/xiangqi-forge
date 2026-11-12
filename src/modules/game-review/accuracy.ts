@@ -1,3 +1,12 @@
+/**
+ * Classifies evaluated moves and aggregates player accuracy and critical moments.
+ *
+ * @remarks
+ * This pure analysis layer consumes cached engine evaluations and the Xiangqi game
+ * model; it does not start engine searches or own review UI state.
+ *
+ * @packageDocumentation
+ */
 import { PgnMoveNode } from '../pgn-parser/types';
 import { EngineEvaluation } from '../engine/types';
 import { XiangqiGame } from '../xiangqi-core/game';
@@ -15,12 +24,12 @@ import { formatLocalizedDecimal } from '../i18n/formatters';
 import { TRANSLATIONS } from '../i18n/translations';
 
 /**
- * Detect whether a move constitutes a genuine material sacrifice in Xiangqi.
+ * Detects whether a move makes a genuine material sacrifice in the current position.
  *
- * Conditions requises pour le sacrifice :
- * 1. Le joueur donne volontairement une pièce de valeur (>= 200 cp : Conseiller, Éléphant, Cavalier, Canon, Chariot)
- *    ou subit une perte nette apparente de matériel sans reprise immédiate évidente.
- * 2. Non-trivialité : Ce n'est pas un simple échange égal (prendre une pièce de même valeur protégée) ni une reprise forcée.
+ * @param gameBeforeMove Position before the candidate move.
+ * @param from Source square.
+ * @param to Destination square.
+ * @returns `true` when the move creates a meaningful material loss without an obvious recapture.
  */
 export function isRealPieceSacrifice(
   gameBeforeMove: XiangqiGame,
@@ -133,13 +142,16 @@ export function isRealPieceSacrifice(
 /**
  * Classify a move based on centipawn loss, score swing, and gap to second best move.
  *
- * Conditions pour les coups brillants (!!) :
- * 1. Optimalité : Le coup doit être le meilleur coup du moteur (ou à moins de ~10 centipions du meilleur).
- * 2. Sacrifice matériel réel : Le joueur donne volontairement une pièce de valeur supérieure ou égale
- *    à ce qu'il peut perdre immédiatement, sans reprise matérielle évidente au coup suivant.
- * 3. Maintien ou augmentation de l'avantage : Malgré la perte nette apparente de matériel, l'évaluation
- *    reste gagnante ou sauve une partie nulle compromise.
- * 4. Non-trivialité : Ce n'est pas un simple échange égal ni une reprise forcée.
+ * @param lossCp Evaluation loss from the moving side's perspective, in centipawns.
+ * @param scoreBeforeCp Red-perspective evaluation before the move, in centipawns.
+ * @param scoreAfterCp Red-perspective evaluation after the move, in centipawns.
+ * @param isRed Whether the moving side is Red.
+ * @param gapToSecondBestCp Optional evaluation gap between the top two engine lines.
+ * @param isSacrifice Whether the move was identified as a genuine material sacrifice.
+ * @returns The move's review classification.
+ * @remarks
+ * A brilliant classification requires a near-best move, a genuine sacrifice, and
+ * either a maintained win or a saved draw.
  */
 export function classifyMove(
   lossCp: number,
@@ -195,7 +207,10 @@ export function classifyMove(
 }
 
 /**
- * Convert centipawn loss into standard percentage accuracy [0..100]
+ * Converts centipawn loss to a bounded percentage accuracy score.
+ *
+ * @param lossCp Centipawn loss; non-positive values represent no loss.
+ * @returns Accuracy from 0 through 100.
  */
 export function calculateMoveAccuracy(lossCp: number): number {
   if (lossCp <= 0) return 100;
@@ -205,7 +220,20 @@ export function calculateMoveAccuracy(lossCp: number): number {
 }
 
 /**
- * Generate full game review summary and annotated moves
+ * Generates move classifications, accuracy summaries, and critical moments for a game.
+ *
+ * @param mainLine Main-line moves in chronological order.
+ * @param evalCache Engine evaluations keyed by ply.
+ * @param initialFen Starting position; defaults to the standard Xiangqi setup.
+ * @param language Language used for generated explanations.
+ * @returns Per-side accuracy and counts, reviewed moves, and critical moments.
+ * @throws Error if `initialFen` cannot be parsed as a Xiangqi position.
+ * @example
+ * import { parsePgn } from '../pgn-parser';
+ * import { generateGameReview } from './accuracy';
+ *
+ * const parsed = parsePgn('1. H2+3');
+ * const review = generateGameReview(parsed.mainLine);
  */
 export function generateGameReview(
   mainLine: PgnMoveNode[],

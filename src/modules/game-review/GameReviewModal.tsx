@@ -1,3 +1,12 @@
+/**
+ * Presents complete game-review statistics and review actions in a dialog.
+ *
+ * @remarks
+ * The modal is a presentation boundary: review calculations and game transitions
+ * are provided through props.
+ *
+ * @packageDocumentation
+ */
 import React, { useEffect } from 'react';
 import {
   Sparkles,
@@ -27,6 +36,7 @@ interface GameReviewModalProps {
   onDownloadPgn: () => void;
 }
 
+/** Presents game-wide review statistics and actions for reviewed moves. */
 export const GameReviewModal: React.FC<GameReviewModalProps> = ({
   isOpen,
   onClose,

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// Covers custom AI settings dialog interactions and locale-aware numeric input.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

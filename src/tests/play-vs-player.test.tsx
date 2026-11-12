@@ -1,3 +1,4 @@
+// Covers local two-player setup, time-control selection, and start-game callbacks.
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { PlayVsPlayerPanel, type PlayVsPlayerPanelProps } from '../modules/game-mode/PlayVsPlayerPanel';
