@@ -219,6 +219,17 @@ regexes into this doc — the code and its tests are the contract.
 * `any` and non-null `!` exist in a handful of legacy spots (UCI/worker bridges, tests). Don't add
   new ones: narrow unknown input with Zod or a type guard instead of asserting.
 
+### 8.1 Documentation Conventions (TSDoc)
+
+* **Language & Standard:** All TSDoc blocks and inline comments must be written in **English** using valid **TSDoc** tags (`@remarks`, `@param`, `@returns`, `@throws`, `@example`, `@defaultValue`, `@deprecated`, `@see`, `@public`, `@internal`, `@beta`). Avoid legacy non-TSDoc JSDoc tags (`@type`, `@typedef`, `@augments`, singular `@return`) and never repeat TypeScript types in `@param` or `@returns`.
+* **Granularity by Module Visibility:**
+  * **Core Rules, Engine & Parsers (`xiangqi-core`, `engine`, `pgn-parser`, `pgn-export`, `game-review`):** Exhaustive TSDoc required on all exported functions, classes, types, and interfaces. Include a behavioural summary, all non-trivial `@param` constraints, `@returns`, `@throws`, and at least one runnable `@example` for complex or critical APIs.
+  * **UI & Stateful Modules (`board-ui`, `game-mode`, `play-vs-ai`, `time-control`, `game-database`, `audio`, `i18n`, `theme`):** Targeted TSDoc. Provide a one-sentence summary of the component, hook, or service's role, and document only non-obvious props/options, format constraints, or `@defaultValue`.
+  * **Internal Helpers & Tests (`src/tests/`, unexported helpers):** Minimal. No TSDoc blocks required; use concise inline comments (`//`) only to explain non-trivial algorithms, Xiangqi edge cases, or workarounds.
+* **Domain-Specific Semantics:**
+  * **Parsing & Validation Failures:** Explicitly document whether a function throws a typed error (`@throws`) or returns a discriminated result / `null` on invalid FEN, PGN, or UCI inputs.
+  * **Performance & Memory:** For functions interacting with WASM workers, `SharedArrayBuffer`, search trees, or large game databases, document time/space complexity or memory lifecycle constraints inside `@remarks`.
+
 ## 9. CHANGE CHECKLIST
 
 - [ ] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
