@@ -101,21 +101,110 @@ describe('Engine Parser & Service Integration', () => {
     try {
       const options = { skillLevel: 10, depth: 4, movetimeMs: 200 };
       const firstRequest = engine.requestAiMove(INITIAL_XIANGQI_FEN, options);
+      await vi.waitFor(() => {
+        expect(worker.postMessage).toHaveBeenCalledWith({
+          command: 'go depth 4 movetime 200',
+        });
+      });
+
       const secondRequest = engine.requestAiMove(INITIAL_XIANGQI_FEN, options);
+      engine.handleUciOutput('bestmove b3e3', 'hce');
+      await vi.waitFor(() => {
+        expect(worker.postMessage).toHaveBeenCalledWith({
+          command: 'go depth 4 movetime 200',
+        });
+        expect(worker.postMessage).toHaveBeenCalledTimes(7);
+      });
       engine.handleUciOutput('bestmove b3e3', 'hce');
 
       await Promise.all([firstRequest, secondRequest]);
+      expect(debugSpy).not.toHaveBeenCalled();
 
-      expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining(
-        `"direction":"sent","engine":"Fairy-Stockfish HCE","searchId":1,"command":"position fen ${INITIAL_XIANGQI_FEN}"`
-      ));
-      expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining(
-        '"direction":"received","engine":"Fairy-Stockfish HCE","searchId":1,"activeSearchId":2,"stoppedSearch":true,"possiblyStale":true'
-      ));
-      expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining('"response":"bestmove b3e3"'));
+      engine.reportInvalidAiMove('b3e3', INITIAL_XIANGQI_FEN);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+      expect(debugSpy).toHaveBeenCalledTimes(1);
+      expect(debugSpy).toHaveBeenCalledWith(
+        '[Xiangqi Forge UCI debug dump]',
+        expect.stringContaining(`"command":"position fen ${INITIAL_XIANGQI_FEN}"`)
+      );
+      const debugDump = debugSpy.mock.calls[0]?.[1];
+      expect(debugDump).toContain('"response":"bestmove b3e3"');
+      expect(debugDump).toContain('"direction":"application"');
+      expect(debugDump).toContain('"move":"b3e3"');
+      expect(debugDump).toContain('"stoppedSearch":true');
+      expect(debugDump).toContain('"possiblyStale":false');
     } finally {
       engine.terminate();
       debugSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('should wait for UCI variant configuration before starting a search', async () => {
+    class MockWorker {
+      static instances: MockWorker[] = [];
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+      postMessage = vi.fn();
+      terminate = vi.fn();
+
+      constructor(_url: string) {
+        MockWorker.instances.push(this);
+      }
+
+      emit(data: unknown): void {
+        this.onmessage?.({ data } as MessageEvent);
+      }
+    }
+
+    vi.stubGlobal('window', { location: { search: '' } });
+    vi.stubGlobal('Worker', MockWorker);
+    const engine = new EngineService();
+
+    try {
+      await engine.init();
+      const worker = MockWorker.instances[0];
+      expect(worker).toBeDefined();
+      worker?.emit({ type: 'ready' });
+      expect(worker?.postMessage).toHaveBeenCalledWith({ command: 'uci' });
+
+      const request = engine.requestAiMove(INITIAL_XIANGQI_FEN, {
+        skillLevel: 10,
+        depth: 4,
+        movetimeMs: 200,
+      });
+
+      expect(worker?.postMessage.mock.calls.map(([message]) => message.command)).toEqual([
+        'uci',
+      ]);
+
+      worker?.emit({ type: 'uci', line: 'uciok' });
+      expect(worker?.postMessage.mock.calls.map(([message]) => message.command)).toEqual([
+        'uci',
+        'setoption name UCI_Variant value xiangqi',
+        'setoption name MultiPV value 1',
+        'setoption name Threads value 2',
+        'setoption name Hash value 64',
+        'setoption name Use NNUE value false',
+        'setoption name Skill Level value 20',
+        'isready',
+      ]);
+
+      worker?.emit({ type: 'uci', line: 'readyok' });
+      await vi.waitFor(() => {
+        expect(worker?.postMessage).toHaveBeenCalledWith({
+          command: `position fen ${INITIAL_XIANGQI_FEN}`,
+        });
+      });
+      expect(worker?.postMessage).toHaveBeenCalledWith({
+        command: 'go depth 4 movetime 200',
+      });
+
+      worker?.emit({ type: 'uci', line: 'bestmove b3e3' });
+      await expect(request).resolves.toMatchObject({ uci: 'b3e3' });
+    } finally {
+      engine.terminate();
       vi.unstubAllGlobals();
     }
   });

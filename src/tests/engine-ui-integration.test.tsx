@@ -103,7 +103,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
     expect(htmlChessDb).toContain('3150+');
   });
 
-  it('should switch background engine from HCE to NNUE when changed in UI and apply Use NNUE true', () => {
+  it('should switch background engine from HCE to NNUE when changed in UI and apply Use NNUE true', async () => {
     const sentCommands: string[] = [];
     vi.spyOn(service, 'sendCommand').mockImplementation((cmd: string) => {
       sentCommands.push(cmd);
@@ -131,8 +131,10 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
     (service as any).currentFen = INITIAL_XIANGQI_FEN;
     (service as any).startEvaluation(INITIAL_XIANGQI_FEN, 12);
 
-    expect(sentCommands).toContain(`position fen ${INITIAL_XIANGQI_FEN}`);
-    expect(sentCommands.some((c) => c.startsWith('go depth 12'))).toBe(true);
+    await vi.waitFor(() => {
+      expect(sentCommands).toContain(`position fen ${INITIAL_XIANGQI_FEN}`);
+      expect(sentCommands.some((c) => c.startsWith('go depth 12'))).toBe(true);
+    });
   });
 
   it('should switch to ChessDB Cloud when selected and execute remote fetch instead of local WASM search', async () => {

@@ -348,6 +348,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         // Fallback 1: if engine move is invalid or (none), run fallback search
         if (!moveRes) {
           console.warn(`[AI Move] Engine move invalid or empty (${uciToPlay}), running fallback search`);
+          engineService.reportInvalidAiMove(uciToPlay, gameInstance.getFen());
           await new Promise<void>((resolveFallback) => {
             runFallbackSearch(
               gameInstance.getFen(),

@@ -39,7 +39,23 @@ interface UciSearchContext {
   stopped: boolean;
 }
 
+interface UciDebugEvent {
+  timestamp: number;
+  direction: 'sent' | 'received' | 'application';
+  engine: string;
+  searchId?: number | null;
+  activeSearchId?: number | null;
+  command?: string;
+  handshake?: string;
+  response?: string;
+  fen?: string | null;
+  stoppedSearch?: boolean;
+  possiblyStale?: boolean;
+  move?: string;
+}
+
 const UCI_DEBUG_QUERY_PARAMETER = 'debugUci';
+const UCI_DEBUG_BUFFER_CAPACITY = 2000;
 
 /**
  * Resolves whether the current engine configuration targets a local WASM engine
@@ -71,6 +87,9 @@ export class EngineService {
   // Pool of long-lived Web Workers (at most 1 instance per local engine type)
   private workers: Map<LocalEngineType, Worker> = new Map();
   private workerReady: Map<LocalEngineType, boolean> = new Map();
+  private uciReady: Map<LocalEngineType, boolean> = new Map();
+  private uciInitializationPhase: Map<LocalEngineType, 'waiting-uciok' | 'waiting-readyok'> = new Map();
+  private uciReadyWaiters: Map<LocalEngineType, Array<(ready: boolean) => void>> = new Map();
   private activeWorkerEngine: LocalEngineType | null = null;
   private status: EngineStatus = 'uninitialized';
   private currentFen: string | null = null;
@@ -82,9 +101,17 @@ export class EngineService {
   private bestMoveListeners: Set<BestMoveListener> = new Set();
   private isCalculating = false;
   private isAiMoveActive = false;
+  private aiMoveRequestId = 0;
+  private evaluationRequestId = 0;
+  private workerSearchCompletion: Promise<void> | null = null;
+  private resolveWorkerSearchCompletion: (() => void) | null = null;
   private nextUciSearchId = 0;
   private activeUciSearch: UciSearchContext | null = null;
   private pendingLocalSearches: Map<LocalEngineType, UciSearchContext[]> = new Map();
+  private uciDebugBuffer: UciDebugEvent[] = [];
+  private uciDebugBufferNext = 0;
+  private uciDebugBufferCount = 0;
+  private uciDebugFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private useFallback = false;
   private fallbackListeners: Set<(isFallback: boolean) => void> = new Set();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -128,15 +155,20 @@ export class EngineService {
   public set worker(w: Worker | null) {
     if (w) {
       const target = this.activeWorkerEngine ?? 'hce';
+      this.activeWorkerEngine = target;
       this.workers.set(target, w);
       this.workerReady.set(target, true);
+      this.uciReady.set(target, true);
+      this.resolveUciReadyWaiters(target, true);
     } else {
       if (this.activeWorkerEngine) {
         this.workers.delete(this.activeWorkerEngine);
         this.workerReady.delete(this.activeWorkerEngine);
+        this.uciReady.delete(this.activeWorkerEngine);
       } else {
         this.workers.clear();
         this.workerReady.clear();
+        this.uciReady.clear();
       }
     }
   }
@@ -203,6 +235,11 @@ export class EngineService {
   public setFallback(value: boolean) {
     if (this.useFallback !== value) {
       this.useFallback = value;
+      if (value) {
+        for (const engineType of this.uciReadyWaiters.keys()) {
+          this.resolveUciReadyWaiters(engineType, false);
+        }
+      }
       for (const l of this.fallbackListeners) {
         l(value);
       }
@@ -235,6 +272,10 @@ export class EngineService {
    */
   public applyUciOptions() {
     if (!this.worker || this.useFallback) return;
+    const activeEngine = this.activeWorkerEngine;
+    if (!activeEngine) return;
+    const phase = this.uciInitializationPhase.get(activeEngine);
+    if (!this.uciReady.get(activeEngine) && phase !== 'waiting-readyok') return;
 
     // 1. MultiPV
     this.sendCommand(`setoption name MultiPV value ${this.settings.multiPv}`);
@@ -258,6 +299,93 @@ export class EngineService {
 
     // Reset Skill Level to full strength for standard analysis
     this.sendCommand('setoption name Skill Level value 20');
+  }
+
+  private sendWorkerCommand(engineType: LocalEngineType, command: string): void {
+    const worker = this.workers.get(engineType);
+    if (!worker) return;
+
+    this.logUciCommand(command, engineType);
+    worker.postMessage({ command });
+  }
+
+  private startUciInitialization(engineType: LocalEngineType): void {
+    if (this.uciReady.get(engineType) || this.uciInitializationPhase.has(engineType)) return;
+
+    this.uciInitializationPhase.set(engineType, 'waiting-uciok');
+    this.sendWorkerCommand(engineType, 'uci');
+  }
+
+  private handleUciHandshake(engineType: LocalEngineType, line: string): void {
+    const phase = this.uciInitializationPhase.get(engineType);
+    if (line === 'uciok' && phase === 'waiting-uciok') {
+      this.uciInitializationPhase.set(engineType, 'waiting-readyok');
+      this.sendWorkerCommand(engineType, 'setoption name UCI_Variant value xiangqi');
+      this.applyUciOptions();
+      this.sendWorkerCommand(engineType, 'isready');
+      return;
+    }
+
+    if (line === 'readyok' && phase === 'waiting-readyok') {
+      this.uciInitializationPhase.delete(engineType);
+      this.uciReady.set(engineType, true);
+      this.resolveUciReadyWaiters(engineType, true);
+      this.setStatus('ready');
+      if (this.currentFen && !this.isAiMoveActive) {
+        this.evaluate(this.currentFen);
+      }
+    }
+  }
+
+  private resolveUciReadyWaiters(engineType: LocalEngineType, ready: boolean): void {
+    const waiters = this.uciReadyWaiters.get(engineType) ?? [];
+    this.uciReadyWaiters.set(engineType, []);
+    for (const resolve of waiters) resolve(ready);
+  }
+
+  private async waitForLocalEngineReady(): Promise<boolean> {
+    if (this.useFallback) return false;
+    if (!this.activeWorkerEngine || !this.worker) {
+      await this.init();
+    }
+    if (this.useFallback) return false;
+
+    const engineType = this.activeWorkerEngine;
+    if (!engineType || !this.workers.has(engineType)) return false;
+    if (this.uciReady.get(engineType)) return true;
+
+    if (this.workerReady.get(engineType)) {
+      this.startUciInitialization(engineType);
+    }
+
+    return new Promise<boolean>((resolve) => {
+      const waiters = this.uciReadyWaiters.get(engineType) ?? [];
+      waiters.push(resolve);
+      this.uciReadyWaiters.set(engineType, waiters);
+    });
+  }
+
+  private startWorkerSearch(fen: string, goCommand: string): void {
+    const source = this.getActiveUciSource();
+    this.beginUciSearch(fen, source);
+    this.isCalculating = true;
+    this.workerSearchCompletion = new Promise<void>((resolve) => {
+      this.resolveWorkerSearchCompletion = resolve;
+    });
+    this.sendCommand(`position fen ${fen}`);
+    this.sendCommand(goCommand);
+  }
+
+  private finishWorkerSearch(): void {
+    this.isCalculating = false;
+    const resolve = this.resolveWorkerSearchCompletion;
+    this.resolveWorkerSearchCompletion = null;
+    this.workerSearchCompletion = null;
+    resolve?.();
+  }
+
+  private waitForWorkerSearchCompletion(): Promise<void> {
+    return this.workerSearchCompletion ?? Promise.resolve();
   }
 
   /**
@@ -346,6 +474,7 @@ export class EngineService {
       if (anyMock) {
         this.workers.set(engineType, anyMock);
         this.workerReady.set(engineType, true);
+        this.uciReady.set(engineType, true);
         this.applyUciOptions();
       } else {
         this.setFallback(true);
@@ -356,9 +485,15 @@ export class EngineService {
 
     // Reuse existing pooled worker if already spawned and ready
     const existingWorker = this.workers.get(engineType);
-    if (existingWorker && this.workerReady.get(engineType)) {
+    if (existingWorker && this.uciReady.get(engineType)) {
       this.setStatus('ready');
       this.applyUciOptions();
+      return;
+    }
+
+    if (existingWorker && this.workerReady.get(engineType)) {
+      this.setStatus('loading');
+      this.startUciInitialization(engineType);
       return;
     }
 
@@ -374,6 +509,8 @@ export class EngineService {
       const worker = new Worker(`/engine/engine-worker.js?engine=${engineType}`);
       this.workers.set(engineType, worker);
       this.workerReady.set(engineType, false);
+      this.uciReady.set(engineType, false);
+      this.uciReadyWaiters.set(engineType, []);
 
       worker.onmessage = (event) => {
         const data = event.data;
@@ -382,23 +519,17 @@ export class EngineService {
         if (data.type === 'ready') {
           this.workerReady.set(engineType, true);
           if (this.activeWorkerEngine === engineType) {
-            // Send UCI initialization sequence
-            this.sendCommand('uci');
-            this.sendCommand('setoption name UCI_Variant value xiangqi');
-            this.applyUciOptions();
-            this.sendCommand('isready');
-            this.setStatus('ready');
-            if (this.currentFen) {
-              this.evaluate(this.currentFen);
-            }
+            this.startUciInitialization(engineType);
           }
         } else if (data.type === 'error') {
           console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) error, switching to heuristic fallback:`, data.error);
+          this.resolveUciReadyWaiters(engineType, false);
           this.setFallback(true);
           this.setStatus('ready');
         } else if (data.type === 'uci') {
           if (this.activeWorkerEngine === engineType) {
             this.logUciHandshakeLine(data.line, engineType);
+            this.handleUciHandshake(engineType, data.line);
             this.handleUciOutput(data.line, engineType);
           }
         }
@@ -407,6 +538,7 @@ export class EngineService {
       worker.onerror = (err) => {
         err.preventDefault?.();
         console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) failed to load, switching to fallback:`, err);
+        this.resolveUciReadyWaiters(engineType, false);
         this.setFallback(true);
         this.setStatus('ready');
       };
@@ -416,15 +548,17 @@ export class EngineService {
         if (
           this.status === 'loading' &&
           this.activeWorkerEngine === engineType &&
-          !this.workerReady.get(engineType)
+          !this.uciReady.get(engineType)
         ) {
-          console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) load timeout, switching to fallback`);
+          console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) initialization timeout, switching to fallback`);
+          this.resolveUciReadyWaiters(engineType, false);
           this.setFallback(true);
           this.setStatus('ready');
         }
       }, 10000);
     } catch (err) {
       console.warn(`[Xiangqi Forge Engine] Exception creating worker (${engineType}), fallback mode:`, err);
+      this.resolveUciReadyWaiters(engineType, false);
       this.setFallback(true);
       this.setStatus('ready');
     }
@@ -458,6 +592,12 @@ export class EngineService {
 
   public sendCommand(cmd: string) {
     if (this.worker && !this.useFallback) {
+      if (
+        (cmd.startsWith('position ') || cmd.startsWith('go ')) &&
+        (!this.activeWorkerEngine || !this.uciReady.get(this.activeWorkerEngine))
+      ) {
+        return;
+      }
       this.logUciCommand(cmd, this.getActiveUciSource());
       this.worker.postMessage({ command: cmd });
     }
@@ -519,7 +659,11 @@ export class EngineService {
         }
       }
     } else if (line.startsWith('bestmove ')) {
-      this.isCalculating = false;
+      if (source === 'hce' || source === 'nnue') {
+        this.finishWorkerSearch();
+      } else {
+        this.isCalculating = false;
+      }
       const best = parseBestmoveLine(line);
       if (best) {
         for (const listener of this.bestMoveListeners) {
@@ -553,6 +697,8 @@ export class EngineService {
     }
 
     if (force) {
+      this.aiMoveRequestId++;
+      this.evaluationRequestId++;
       this.isAiMoveActive = false;
     }
 
@@ -566,12 +712,11 @@ export class EngineService {
       this.remoteAbortController = null;
     }
 
-    if (this.isCalculating) {
+    if (this.workerSearchCompletion) {
       this.sendCommand('stop');
       if (this.activeUciSearch) {
         this.activeUciSearch.stopped = true;
       }
-      this.isCalculating = false;
     }
   }
 
@@ -607,13 +752,12 @@ export class EngineService {
   private logUciCommand(command: string, source: UciResponseSource): void {
     if (!this.isUciDebugEnabled()) return;
 
-    console.info(`[Xiangqi Forge UCI] ${JSON.stringify({
-      time: new Date().toISOString(),
+    this.recordUciDebugEvent({
       direction: 'sent',
       engine: this.getUciEngineName(source),
       searchId: this.activeUciSearch?.id ?? null,
       command,
-    })}`);
+    });
   }
 
   private logUciHandshakeLine(line: string, source: LocalEngineType): void {
@@ -627,12 +771,11 @@ export class EngineService {
       return;
     }
 
-    console.info(`[Xiangqi Forge UCI] ${JSON.stringify({
-      time: new Date().toISOString(),
+    this.recordUciDebugEvent({
       direction: 'received',
       engine: this.getUciEngineName(source),
       handshake: line,
-    })}`);
+    });
   }
 
   private logUciResponse(
@@ -643,8 +786,7 @@ export class EngineService {
   ): void {
     if (!this.isUciDebugEnabled()) return;
 
-    console.info(`[Xiangqi Forge UCI] ${JSON.stringify({
-      time: new Date().toISOString(),
+    this.recordUciDebugEvent({
       direction: 'received',
       engine: this.getUciEngineName(source),
       searchId: responseSearch?.id ?? null,
@@ -655,7 +797,63 @@ export class EngineService {
         responseSearch.id !== activeSearchId,
       fen: responseSearch?.fen ?? this.activeUciSearch?.fen ?? null,
       response: line,
-    })}`);
+    });
+  }
+
+  private recordUciDebugEvent(event: Omit<UciDebugEvent, 'timestamp'>): void {
+    if (!this.isUciDebugEnabled()) return;
+
+    this.uciDebugBuffer[this.uciDebugBufferNext] = {
+      ...event,
+      timestamp: Date.now(),
+    };
+    this.uciDebugBufferNext = (this.uciDebugBufferNext + 1) % UCI_DEBUG_BUFFER_CAPACITY;
+    this.uciDebugBufferCount = Math.min(this.uciDebugBufferCount + 1, UCI_DEBUG_BUFFER_CAPACITY);
+  }
+
+  public reportInvalidAiMove(move: string, fen: string): void {
+    if (!this.isUciDebugEnabled()) return;
+
+    this.recordUciDebugEvent({
+      direction: 'application',
+      engine: 'Xiangqi Forge',
+      searchId: this.activeUciSearch?.id ?? null,
+      activeSearchId: this.activeUciSearch?.id ?? null,
+      fen,
+      move,
+    });
+
+    if (this.uciDebugFlushTimer !== null) return;
+    this.uciDebugFlushTimer = setTimeout(() => {
+      this.uciDebugFlushTimer = null;
+      this.flushUciDebugLog();
+    }, 0);
+  }
+
+  private flushUciDebugLog(): void {
+    const firstIndex =
+      (this.uciDebugBufferNext - this.uciDebugBufferCount + UCI_DEBUG_BUFFER_CAPACITY) %
+      UCI_DEBUG_BUFFER_CAPACITY;
+    const events: UciDebugEvent[] = [];
+    for (let i = 0; i < this.uciDebugBufferCount; i++) {
+      const event = this.uciDebugBuffer[(firstIndex + i) % UCI_DEBUG_BUFFER_CAPACITY];
+      if (event) events.push(event);
+    }
+
+    this.uciDebugBuffer = [];
+    this.uciDebugBufferNext = 0;
+    this.uciDebugBufferCount = 0;
+
+    if (events.length === 0) return;
+
+    const formattedEvents = events.map(({ timestamp, ...event }) => ({
+      time: new Date(timestamp).toISOString(),
+      ...event,
+    }));
+    console.info(
+      '[Xiangqi Forge UCI debug dump]',
+      JSON.stringify({ events: formattedEvents })
+    );
   }
 
   private beginUciSearch(fen: string, source: UciResponseSource): void {
@@ -711,9 +909,10 @@ export class EngineService {
     }
   ): Promise<{ uci: string; ponderMove?: string | undefined }> {
     this.stop(true);
+    const requestId = ++this.aiMoveRequestId;
+    this.evaluationRequestId++;
     this.isAiMoveActive = true;
     this.currentFen = fen;
-    this.isCalculating = true;
 
     try {
       const parsedFen = parseFen(fen);
@@ -722,25 +921,35 @@ export class EngineService {
       this.currentTurn = 'red';
     }
 
-    // Set Skill Level in engine if worker active
-    if (!this.useFallback && this.worker) {
-      const clampedLevel = Math.max(0, Math.min(20, Math.round(options.skillLevel)));
-      this.sendCommand(`setoption name Skill Level value ${clampedLevel}`);
-    }
+    return this.executeAiMoveRequest(fen, options, requestId);
+  }
 
-    // If in fallback mode or worker not ready, use heuristic engine
-    if (this.useFallback || !this.worker) {
-      this.beginUciSearch(fen, 'fallback');
+  private async executeAiMoveRequest(
+    fen: string,
+    options: { skillLevel: number; depth: number; movetimeMs: number },
+    requestId: number
+  ): Promise<{ uci: string; ponderMove?: string | undefined }> {
+    const localEngineReady = await this.waitForLocalEngineReady();
+    if (requestId !== this.aiMoveRequestId) return { uci: '' };
+
+    if (!localEngineReady || this.useFallback || !this.worker) {
       return new Promise((resolve) => {
+        this.beginUciSearch(fen, 'fallback');
         setTimeout(() => {
+          if (requestId !== this.aiMoveRequestId) {
+            resolve({ uci: '' });
+            return;
+          }
           runFallbackSearch(
             fen,
             (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
             (bestLine) => {
               this.handleUciOutput(bestLine, 'fallback');
               const parsed = parseBestmoveLine(bestLine);
-              this.isAiMoveActive = false;
-              this.isCalculating = false;
+              if (requestId === this.aiMoveRequestId) {
+                this.isAiMoveActive = false;
+                this.isCalculating = false;
+              }
               resolve({ uci: parsed?.bestMove ?? '' });
             }
           );
@@ -748,7 +957,15 @@ export class EngineService {
       });
     }
 
-    this.beginUciSearch(fen, this.getActiveUciSource());
+    await this.waitForWorkerSearchCompletion();
+    if (requestId !== this.aiMoveRequestId) return { uci: '' };
+    if (this.useFallback || !this.worker) {
+      return this.executeAiMoveRequest(fen, options, requestId);
+    }
+
+    const clampedLevel = Math.max(0, Math.min(20, Math.round(options.skillLevel)));
+    this.sendCommand(`setoption name Skill Level value ${clampedLevel}`);
+
     return new Promise((resolve) => {
       let resolved = false;
       let cleanup: (() => void) | null = null;
@@ -759,8 +976,15 @@ export class EngineService {
         if (resolved) return;
         resolved = true;
         cleanup?.();
-        this.isAiMoveActive = false;
-        this.isCalculating = false;
+        if (this.workerSearchCompletion) {
+          this.sendCommand('stop');
+          if (this.activeUciSearch) {
+            this.activeUciSearch.stopped = true;
+          }
+        }
+        if (requestId === this.aiMoveRequestId) {
+          this.isAiMoveActive = false;
+        }
         // Fallback search on timeout
         this.beginUciSearch(fen, 'fallback');
         runFallbackSearch(
@@ -769,6 +993,9 @@ export class EngineService {
           (bestLine) => {
             this.handleUciOutput(bestLine, 'fallback');
             const parsed = parseBestmoveLine(bestLine);
+            if (requestId === this.aiMoveRequestId) {
+              this.isCalculating = false;
+            }
             resolve({ uci: parsed?.bestMove ?? '' });
           }
         );
@@ -789,8 +1016,10 @@ export class EngineService {
               resolved = true;
               clearTimeout(timer);
               cleanup?.();
-              this.isAiMoveActive = false;
-              this.isCalculating = false;
+              if (requestId === this.aiMoveRequestId) {
+                this.isAiMoveActive = false;
+                this.isCalculating = false;
+              }
               const parsed = parseBestmoveLine(bestLine);
               resolve({ uci: parsed?.bestMove ?? '', ponderMove: undefined });
             }
@@ -801,19 +1030,22 @@ export class EngineService {
         resolved = true;
         clearTimeout(timer);
         cleanup?.();
-        this.isAiMoveActive = false;
-        this.isCalculating = false;
+        if (requestId === this.aiMoveRequestId) {
+          this.isAiMoveActive = false;
+          this.isCalculating = false;
+        }
         resolve({ uci: bestMove, ponderMove });
       });
 
-      this.sendCommand(`position fen ${fen}`);
+      let goCommand: string;
       if (options.depth > 0 && options.movetimeMs > 0) {
-        this.sendCommand(`go depth ${options.depth} movetime ${options.movetimeMs}`);
+        goCommand = `go depth ${options.depth} movetime ${options.movetimeMs}`;
       } else if (options.depth > 0) {
-        this.sendCommand(`go depth ${options.depth}`);
+        goCommand = `go depth ${options.depth}`;
       } else {
-        this.sendCommand(`go movetime ${Math.max(500, options.movetimeMs)}`);
+        goCommand = `go movetime ${Math.max(500, options.movetimeMs)}`;
       }
+      this.startWorkerSearch(fen, goCommand);
     });
   }
 
@@ -826,6 +1058,7 @@ export class EngineService {
     }
 
     this.stop();
+    const requestId = ++this.evaluationRequestId;
     this.currentFen = fen;
     this.multiPvLines.clear();
 
@@ -839,29 +1072,35 @@ export class EngineService {
     // Debounce to allow smooth arrow-key scrubbing
     this.debounceTimer = setTimeout(() => {
       if (this.isAiMoveActive) return;
-      this.startEvaluation(fen, customDepth);
+      this.startEvaluation(fen, customDepth, requestId);
     }, 120);
   }
 
-  private startEvaluation(fen: string, customDepth?: number): void {
+  private startEvaluation(
+    fen: string,
+    customDepth: number | undefined,
+    requestId = this.evaluationRequestId
+  ): void {
     const targetDepth = customDepth ?? this.settings.depth;
     const timeLimitMs = this.settings.searchTimeSeconds * 1000;
-    this.isCalculating = true;
 
     // 1. Mode ChessDB Cloud Public
     if (this.settings.engineMode === 'chessdb') {
+      this.isCalculating = true;
       void this.startChessDbEvaluation(fen);
       return;
     }
 
     // 2. Mode API Personnalisée (Cloud Privé)
     if (this.settings.engineMode === 'custom-api' || (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')) {
+      this.isCalculating = true;
       void this.startRemoteEvaluation(fen, targetDepth, timeLimitMs);
       return;
     }
 
     // 3 & 4. Calcul local (Fairy HCE ou Fairy NNUE via WebAssembly / Fallback)
     if (this.useFallback || !this.worker) {
+      this.isCalculating = true;
       this.beginUciSearch(fen, 'fallback');
       runFallbackSearch(
         fen,
@@ -871,19 +1110,51 @@ export class EngineService {
       return;
     }
 
-    this.beginUciSearch(fen, this.getActiveUciSource());
-    this.sendCommand(`position fen ${fen}`);
+    void this.startLocalEvaluation(fen, targetDepth, timeLimitMs, requestId);
+  }
 
-    // Generate UCI search command matching depth and searchTime settings
-    if (targetDepth > 0 && timeLimitMs > 0) {
-      this.sendCommand(`go depth ${targetDepth} movetime ${timeLimitMs}`);
-    } else if (targetDepth > 0) {
-      this.sendCommand(`go depth ${targetDepth}`);
-    } else if (timeLimitMs > 0) {
-      this.sendCommand(`go movetime ${timeLimitMs}`);
-    } else {
-      this.sendCommand('go infinite');
+  private async startLocalEvaluation(
+    fen: string,
+    depth: number,
+    timeLimitMs: number,
+    requestId: number
+  ): Promise<void> {
+    const ready = await this.waitForLocalEngineReady();
+    if (
+      requestId !== this.evaluationRequestId ||
+      this.currentFen !== fen ||
+      this.isAiMoveActive
+    ) return;
+
+    await this.waitForWorkerSearchCompletion();
+    if (
+      requestId !== this.evaluationRequestId ||
+      this.currentFen !== fen ||
+      this.isAiMoveActive
+    ) return;
+
+    if (!ready || this.useFallback || !this.worker) {
+      this.isCalculating = true;
+      this.beginUciSearch(fen, 'fallback');
+      runFallbackSearch(
+        fen,
+        (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
+        (bestLine) => this.handleUciOutput(bestLine, 'fallback')
+      );
+      return;
     }
+
+    let goCommand: string;
+    if (depth > 0 && timeLimitMs > 0) {
+      goCommand = `go depth ${depth} movetime ${timeLimitMs}`;
+    } else if (depth > 0) {
+      goCommand = `go depth ${depth}`;
+    } else if (timeLimitMs > 0) {
+      goCommand = `go movetime ${timeLimitMs}`;
+    } else {
+      goCommand = 'go infinite';
+    }
+    this.startWorkerSearch(fen, goCommand);
   }
 
   /**
@@ -949,10 +1220,9 @@ export class EngineService {
   private fallbackToLocalEvaluation(fen: string, depth: number) {
     if (this.isCalculating && this.currentFen === fen) {
       if (this.worker && !this.useFallback) {
-        this.beginUciSearch(fen, this.getActiveUciSource());
-        this.sendCommand(`position fen ${fen}`);
-        this.sendCommand(`go depth ${depth > 0 ? depth : 18}`);
+        void this.startLocalEvaluation(fen, depth > 0 ? depth : 18, 0, this.evaluationRequestId);
       } else {
+        this.isCalculating = true;
         this.beginUciSearch(fen, 'fallback');
         runFallbackSearch(
           fen,
@@ -1038,6 +1308,9 @@ export class EngineService {
       }
       this.workers.delete(target);
       this.workerReady.delete(target);
+      this.uciReady.delete(target);
+      this.uciInitializationPhase.delete(target);
+      this.resolveUciReadyWaiters(target, false);
     }
   }
 
@@ -1046,6 +1319,10 @@ export class EngineService {
    */
   public terminate() {
     this.stop(true);
+    this.finishWorkerSearch();
+    for (const engineType of this.uciReadyWaiters.keys()) {
+      this.resolveUciReadyWaiters(engineType, false);
+    }
     for (const target of Array.from(this.workers.keys())) {
       this.terminateWorker(target);
     }
