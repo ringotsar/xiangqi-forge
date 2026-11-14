@@ -89,6 +89,17 @@ const UCI_DEBUG_BUFFER_CAPACITY = 2000;
 export const EVALUATION_DEBOUNCE_MS = 120;
 
 /**
+ * Number of completed analyses {@link EngineService} remembers so that
+ * {@link EngineService.evaluate} does not search those positions again.
+ *
+ * @remarks
+ * One entry per position, each holding one {@link EngineEvaluation} (a few
+ * kilobytes with its principal variations). When the limit is reached the oldest
+ * entry is dropped, and that position is simply searched again on its next visit.
+ */
+export const COMPLETED_ANALYSIS_CAPACITY = 2000;
+
+/**
  * Resolves whether the current engine configuration targets a local WASM engine
  * ('hce' or 'nnue') or a cloud engine (returns null for ChessDB and Custom REST API).
  *
@@ -153,6 +164,14 @@ export class EngineService {
   // Engine whose worker runs the in-flight search. It differs from
   // `activeWorkerEngine` once the user selects another engine mid-search.
   private workerSearchEngine: LocalEngineType | null = null;
+  // Analysis that may still run until its own depth or time limit. It is marked
+  // as interrupted as soon as anything stops it, an AI move request included.
+  private analysisInFlight: { fen: string; interrupted: boolean } | null = null;
+  // Final evaluation of every analysis that ran to its own limit under the
+  // current settings, by FEN, oldest first. See `evaluate`.
+  private completedAnalyses: Map<string, EngineEvaluation> = new Map();
+  // Local engines last told to play below full strength by an AI move request.
+  private weakenedEngines: Set<LocalEngineType> = new Set();
   private nextUciSearchId = 0;
   private activeUciSearch: UciSearchContext | null = null;
   private pendingLocalSearches: Map<LocalEngineType, UciSearchContext[]> = new Map();
@@ -352,6 +371,24 @@ export class EngineService {
 
     // Reset Skill Level to full strength for standard analysis
     this.sendCommand('setoption name Skill Level value 20');
+    this.weakenedEngines.delete(activeEngine);
+  }
+
+  /**
+   * Gives the active local engine its full strength back before an analysis.
+   *
+   * @remarks
+   * An AI move request lowers `Skill Level` on the engine it uses, and that option
+   * stays in force for every later search. Left as is, the analysis that follows
+   * runs on a handicapped engine: it explores several lines instead of one and
+   * reaches a given depth several times later. Must be called while the engine is
+   * idle, since UCI options may not change during a search.
+   */
+  private restoreFullStrength(): void {
+    const engine = this.activeWorkerEngine;
+    if (!engine || !this.weakenedEngines.has(engine)) return;
+    this.sendCommand('setoption name Skill Level value 20');
+    this.weakenedEngines.delete(engine);
   }
 
   private sendWorkerCommand(engineType: LocalEngineType, command: string): void {
@@ -539,6 +576,8 @@ export class EngineService {
       engineMode: nextEngineMode,
     });
     saveEngineSettings(this.settings);
+    // Analyses completed so far answer to the previous settings.
+    this.completedAnalyses.clear();
 
     const nextTarget = resolveLocalEngineTarget(this.settings.engineMode, this.settings.model);
 
@@ -570,6 +609,7 @@ export class EngineService {
   public resetToDefaults(): EngineSettings {
     this.settings = resetEngineSettings();
     saveEngineSettings(this.settings);
+    this.completedAnalyses.clear();
     const nextEngineMode = this.settings.engineMode;
 
     const nextTarget = resolveLocalEngineTarget(nextEngineMode, this.settings.model);
@@ -820,9 +860,35 @@ export class EngineService {
             isSearching: false,
           };
           this.notifyEval(updated);
+          this.rememberIfCompleted(updated);
         }
       }
     }
+  }
+
+  /**
+   * Remembers the final evaluation of an analysis that ended on its own.
+   *
+   * @remarks
+   * Only an analysis that ran until its configured depth or time limit qualifies:
+   * one that was stopped would have gone deeper, and the search of an AI move
+   * answers to the difficulty level, not to the analysis settings. Results of the
+   * fallback evaluator, and of the local engine standing in for a cloud provider
+   * that did not answer, are not remembered either: they are substitutes.
+   */
+  private rememberIfCompleted(evaluation: EngineEvaluation): void {
+    const analysis = this.analysisInFlight;
+    this.analysisInFlight = null;
+    if (!analysis || analysis.interrupted || analysis.fen !== evaluation.fen) return;
+
+    if (
+      !this.completedAnalyses.has(evaluation.fen) &&
+      this.completedAnalyses.size >= COMPLETED_ANALYSIS_CAPACITY
+    ) {
+      const oldest = this.completedAnalyses.keys().next();
+      if (!oldest.done) this.completedAnalyses.delete(oldest.value);
+    }
+    this.completedAnalyses.set(evaluation.fen, evaluation);
   }
 
   /**
@@ -850,6 +916,9 @@ export class EngineService {
       this.remoteAbortController = null;
     }
 
+    if (this.analysisInFlight) {
+      this.analysisInFlight.interrupted = true;
+    }
     this.stopWorkerSearch();
   }
 
@@ -1098,6 +1167,11 @@ export class EngineService {
 
     const clampedLevel = Math.max(0, Math.min(20, Math.round(options.skillLevel)));
     this.sendCommand(`setoption name Skill Level value ${clampedLevel}`);
+    if (clampedLevel < 20) {
+      this.weakenedEngines.add(this.activeWorkerEngine);
+    } else {
+      this.weakenedEngines.delete(this.activeWorkerEngine);
+    }
 
     return new Promise((resolve) => {
       let resolved = false;
@@ -1188,8 +1262,16 @@ export class EngineService {
    * named by its own `fen` field. The call is ignored while an AI move is being
    * computed.
    *
+   * A position whose analysis already ran until its own depth or time limit under
+   * the current settings is not searched again: its final evaluation is published
+   * once more, synchronously, and the engine is left idle. An analysis that was
+   * interrupted does not count and is started over. Up to
+   * {@link COMPLETED_ANALYSIS_CAPACITY} completed analyses are remembered; they
+   * are all forgotten when the settings change.
+   *
    * @param fen Position to analyse.
-   * @param customDepth Search depth overriding the configured one.
+   * @param customDepth Search depth overriding the configured one. Such a request
+   * is always searched and its result is not remembered.
    */
   public evaluate(fen: string, customDepth?: number) {
     if (this.isAiMoveActive) {
@@ -1199,6 +1281,13 @@ export class EngineService {
     this.stop();
     const requestId = ++this.evaluationRequestId;
     this.beginPositionRequest(fen);
+
+    const completed = customDepth === undefined ? this.completedAnalyses.get(fen) : undefined;
+    if (completed) {
+      this.isCalculating = false;
+      this.notifyEval(completed);
+      return;
+    }
 
     this.debounceTimer = setTimeout(() => {
       if (this.isAiMoveActive) return;
@@ -1213,6 +1302,7 @@ export class EngineService {
   ): void {
     const targetDepth = customDepth ?? this.settings.depth;
     const timeLimitMs = this.settings.searchTimeSeconds * 1000;
+    this.analysisInFlight = customDepth === undefined ? { fen, interrupted: false } : null;
 
     // 1. Mode ChessDB Cloud Public
     if (this.settings.engineMode === 'chessdb') {
@@ -1230,6 +1320,7 @@ export class EngineService {
 
     // 3 & 4. Calcul local (Fairy HCE ou Fairy NNUE via WebAssembly / Fallback)
     if (this.useFallback || !this.worker) {
+      this.analysisInFlight = null;
       this.isCalculating = true;
       this.beginUciSearch(fen, 'fallback');
       runFallbackSearch(
@@ -1264,6 +1355,7 @@ export class EngineService {
     ) return;
 
     if (!ready || this.useFallback || !this.worker) {
+      this.analysisInFlight = null;
       this.isCalculating = true;
       this.beginUciSearch(fen, 'fallback');
       runFallbackSearch(
@@ -1273,6 +1365,8 @@ export class EngineService {
       );
       return;
     }
+
+    this.restoreFullStrength();
 
     let goCommand: string;
     if (depth > 0 && timeLimitMs > 0) {
@@ -1350,6 +1444,9 @@ export class EngineService {
   }
 
   private fallbackToLocalEvaluation(fen: string, depth: number) {
+    // The configured provider did not answer: what follows is a substitute, to be
+    // asked again from the provider on the next visit.
+    this.analysisInFlight = null;
     if (this.isCalculating && this.currentFen === fen) {
       if (this.worker && !this.useFallback) {
         void this.startLocalEvaluation(fen, depth > 0 ? depth : 18, 0, this.evaluationRequestId);
@@ -1468,6 +1565,9 @@ export class EngineService {
     this.statusListeners.clear();
     this.settingsListeners.clear();
     this.multiPvLines.clear();
+    this.analysisInFlight = null;
+    this.completedAnalyses.clear();
+    this.weakenedEngines.clear();
   }
 }
 
