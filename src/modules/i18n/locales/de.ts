@@ -66,6 +66,8 @@ export const de = {
       loadPgn: 'PGN laden',
       loadPgnTooltip: 'PGN laden oder FEN einfügen',
       toggleMode: 'Modusauswahl umschalten',
+      devVersion: 'Dev-Version',
+      devChanges: '+ Änderungen',
     },
     timeControl: {
       ariaLabel: 'Bedenkzeit und Uhren',

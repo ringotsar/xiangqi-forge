@@ -66,6 +66,8 @@ export const ru = {
       loadPgn: 'Загрузить PGN',
       loadPgnTooltip: 'Загрузить PGN или вставить FEN',
       toggleMode: 'Переключить выбор режима',
+      devVersion: 'Версия для разработки',
+      devChanges: '+ изменения',
     },
     timeControl: {
       ariaLabel: 'Контроль времени и часы',

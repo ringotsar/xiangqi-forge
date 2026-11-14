@@ -88,6 +88,8 @@ export interface TranslationDictionary {
       loadPgn: string;
       loadPgnTooltip: string;
       toggleMode: string;
+      devVersion: string;
+      devChanges: string;
     };
     timeControl: {
       ariaLabel: string;

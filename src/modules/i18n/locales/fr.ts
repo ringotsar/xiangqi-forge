@@ -66,6 +66,8 @@ export const fr = {
       loadPgn: 'Charger PGN',
       loadPgnTooltip: 'Charger un PGN ou coller un FEN',
       toggleMode: 'Basculer le sélecteur de mode',
+      devVersion: 'Version dev',
+      devChanges: '+ modifs',
     },
     timeControl: {
       ariaLabel: 'Cadence et pendules',

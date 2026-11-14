@@ -26,6 +26,17 @@ import { useI18n } from '../i18n';
 import { LanguageSelector } from './LanguageSelector';
 import { DarkModeToggle } from './DarkModeToggle';
 
+function formatCommitTimestamp(timestamp: string): string {
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const offsetMinutes = -date.getTimezoneOffset();
+  const offsetSign = offsetMinutes >= 0 ? '+' : '-';
+  const absoluteOffsetMinutes = Math.abs(offsetMinutes);
+  const timezoneOffset = `${offsetSign}${pad(Math.floor(absoluteOffsetMinutes / 60))}:${pad(absoluteOffsetMinutes % 60)}`;
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())} ${timezoneOffset}`;
+}
+
 /** State and actions used by the application's responsive sidebar. */
 export interface SidebarProps {
   currentMode: GameMode;
@@ -507,6 +518,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <LanguageSelector dropDirection="up" className="w-full" />
               </div>
               <DarkModeToggle />
+            </div>
+          )}
+          {import.meta.env.DEV && (
+            <div
+              data-testid="dev-version"
+              className="text-center text-[9px] leading-tight text-slate-400 dark:text-slate-500"
+            >
+              <span>{t('ui.sidebar.devVersion')}</span>
+              <span className="ml-1 font-mono">{__APP_COMMIT__}</span>
+              {__APP_HAS_UNCOMMITTED_CHANGES__ && (
+                <span data-testid="dev-version-changes" className="ml-1">
+                  {t('ui.sidebar.devChanges')}
+                </span>
+              )}
+              <span data-testid="dev-commit-timestamp" className="block font-mono">
+                {formatCommitTimestamp(__APP_COMMIT_TIMESTAMP__)}
+              </span>
             </div>
           )}
         </div>
