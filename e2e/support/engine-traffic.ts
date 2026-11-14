@@ -68,7 +68,14 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
           if (line.startsWith('bestmove ')) {
             traffic.push({ engine, direction: 'received', text: line });
           } else if (line.startsWith('info ') && line.includes(' score ')) {
-            const text = line.replace(/( pv \S+).*$/, '$1');
+            const pvMarker = ' pv ';
+            const pvIndex = line.indexOf(pvMarker);
+            const text =
+              pvIndex === -1
+                ? line
+                : `${line.slice(0, pvIndex + pvMarker.length)}${line
+                    .slice(pvIndex + pvMarker.length)
+                    .split(' ', 1)[0] ?? ''}`;
             traffic.push({ engine, direction: 'received', text });
           }
         });
