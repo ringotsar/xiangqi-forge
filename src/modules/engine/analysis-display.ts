@@ -38,16 +38,22 @@ export const ANALYSIS_DISPLAY_MIN_DEPTH = 10;
  *
  * @remarks
  * Past this delay the latest report is shown whatever its depth; what replaces it
- * afterwards is decided by {@link mayRefresh}. The delay is counted from the first report the engine sends on
- * that position, not from the moment the position is displayed: an engine that is
- * still loading, or still ending its previous search, would otherwise use the
- * delay up before saying anything, and its first, least reliable reports would
- * all be shown. In ordinary navigation the first report follows the display by
- * little more than the debounce that precedes a search. Raising the delay
- * steadies the display on slow machines at the price of a longer wait on the
- * previous reading.
+ * afterwards is decided by {@link mayRefresh}. The delay is counted from the first
+ * report the engine sends on that position, not from the moment the position is
+ * displayed: an engine that is still loading, or still ending its previous
+ * search, would otherwise use the delay up before saying anything, and its first,
+ * least reliable reports would all be shown. In ordinary navigation the first report follows the display by
+ * little more than the debounce that precedes a search.
+ *
+ * One second is a choice of steadiness over reactivity. A value shown because
+ * the delay ran out is replaced as soon as the minimum depth is reached, which
+ * makes the indicators move three times instead of two; with 500 ms that happened
+ * on most positions whenever the machine needed 0.6 to 0.9 s to reach that depth,
+ * and the value shown while the engine starts was up to 3.5 pawns away from its
+ * conclusion. The price is that the previous reading stays up to one second on a
+ * machine that slow.
  */
-export const ANALYSIS_DISPLAY_MAX_WAIT_MS = 500;
+export const ANALYSIS_DISPLAY_MAX_WAIT_MS = 1000;
 
 /**
  * Tells whether a report can be relied upon: it is the conclusion of a search, or
@@ -77,7 +83,7 @@ export function isReliable(evaluation: EngineEvaluation): boolean {
  * @example
  * ```ts
  * isWorthDisplaying({ ...report, depth: 4, isSearching: true }, 120); // false
- * isWorthDisplaying({ ...report, depth: 4, isSearching: true }, 500); // true
+ * isWorthDisplaying({ ...report, depth: 4, isSearching: true }, 1000); // true
  * isWorthDisplaying({ ...report, depth: 12, isSearching: true }, 0); // true
  * ```
  */
