@@ -1,4 +1,8 @@
-// Covers curated-game lookup, filtering, search, and sample-game integration.
+/**
+ * Tests curated-game lookup, filtering, search, and sample-game integration.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';

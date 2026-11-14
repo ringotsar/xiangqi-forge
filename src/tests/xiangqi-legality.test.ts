@@ -1,4 +1,8 @@
-// Covers Xiangqi move legality and piece-specific constraints, including checks and river rules.
+/**
+ * Tests Xiangqi move legality and piece-specific constraints, including checks and river rules.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { isFlyingGeneral, isKingInCheck } from '../modules/xiangqi-core/rules';

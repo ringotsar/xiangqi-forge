@@ -1,4 +1,8 @@
-// Covers error-boundary state and ensures raw errors or stack traces are not exposed.
+/**
+ * Tests error-boundary state and ensures raw errors or stack traces are not exposed.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { ErrorBoundary } from '../modules/board-ui/ErrorBoundary';

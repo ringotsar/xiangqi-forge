@@ -1,4 +1,8 @@
-// Covers engine settings validation, storage recovery, UCI options, workers, and ChessDB parsing.
+/**
+ * Tests engine settings validation, storage recovery, UCI options, workers, and ChessDB parsing.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   EngineSettingsSchema,

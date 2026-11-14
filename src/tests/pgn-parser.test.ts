@@ -1,4 +1,8 @@
-// Covers PGN tokenization, Xiangqi notation parsing, variations, metadata, and parse diagnostics.
+/**
+ * Tests PGN tokenization, Xiangqi notation parsing, variations, metadata, and parse diagnostics.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import { parsePgn, tokenizePgn } from '../modules/pgn-parser/parser';
 import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';

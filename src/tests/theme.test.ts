@@ -1,4 +1,8 @@
-// Covers theme preference resolution, storage recovery, and theme-selector behavior.
+/**
+ * Tests theme preference resolution, storage recovery, and theme-selector behavior.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   DEFAULT_THEME,

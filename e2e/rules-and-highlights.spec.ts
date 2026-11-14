@@ -1,3 +1,9 @@
+/**
+ * Verifies Xiangqi rule enforcement and the board highlights presented during interaction.
+ *
+ * @packageDocumentation
+ */
+
 import { test, expect } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
 

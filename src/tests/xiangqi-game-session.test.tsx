@@ -1,4 +1,8 @@
-// Covers PGN-backed game-session state, playback navigation, and move annotation actions.
+/**
+ * Tests PGN-backed game-session state, playback navigation, and move annotation actions.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

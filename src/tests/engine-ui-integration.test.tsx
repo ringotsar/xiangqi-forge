@@ -1,4 +1,8 @@
-// Covers end-to-end UI-to-engine configuration changes and local or remote analysis routing.
+/**
+ * Tests UI-to-engine configuration changes and local or remote analysis routing.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { EngineSettingsModal } from '../modules/board-ui/EngineSettingsModal';

@@ -1,4 +1,8 @@
-// Covers board geometry, coordinate visibility, perspective, and saved display preferences.
+/**
+ * Tests board geometry, coordinate visibility, perspective, and saved display preferences.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

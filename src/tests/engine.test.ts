@@ -1,4 +1,8 @@
-// Covers UCI response parsing, fallback search, and worker search lifecycle behavior.
+/**
+ * Tests UCI response parsing, fallback search, and worker search lifecycle behavior.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi } from 'vitest';
 import { parseUciInfoLine, parseBestmoveLine, formatEngineScore } from '../modules/engine/parser';
 import { EngineService } from '../modules/engine/engine-service';

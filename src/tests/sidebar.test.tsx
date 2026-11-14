@@ -1,4 +1,8 @@
-// Covers sidebar mode navigation, responsive controls, and translated settings panels.
+/**
+ * Tests sidebar mode navigation, responsive controls, and translated settings panels.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { Sidebar } from '../modules/board-ui/Sidebar';

@@ -1,4 +1,8 @@
-// Covers move-quality classification, accuracy calculation, and annotated review summaries.
+/**
+ * Tests move-quality classification, accuracy calculation, and annotated review summaries.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import {
   classifyMove,

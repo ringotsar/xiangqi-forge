@@ -1,4 +1,8 @@
-// Covers board pointer interactions, drag previews, snapping geometry, and accessible hit areas.
+/**
+ * Tests board pointer interactions, drag previews, snapping geometry, and accessible hit areas.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

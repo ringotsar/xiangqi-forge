@@ -1,4 +1,8 @@
-// Covers game-mode definitions and predicates for live play and AI turn ownership.
+/**
+ * Tests game-mode definitions and predicates for live play and AI turn ownership.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import {
   GameMode,

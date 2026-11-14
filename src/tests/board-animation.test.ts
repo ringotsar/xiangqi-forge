@@ -1,4 +1,8 @@
-// Covers piece identity, movement transitions, perspective flips, and animation gating.
+/**
+ * Tests piece identity, movement transitions, perspective flips, and animation gating.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import { parseFen } from '../modules/xiangqi-core/board';
 import { XiangqiGame } from '../modules/xiangqi-core/game';

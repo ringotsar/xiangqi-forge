@@ -1,4 +1,8 @@
-// Covers theme presets, custom board-piece pairings, localization, and persisted selections.
+/**
+ * Tests theme presets, custom board-piece pairings, localization, and persisted selections.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

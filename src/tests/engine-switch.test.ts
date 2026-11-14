@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
-// Covers changing the analysis engine while a search is still running on the engine
-// being left: that search must be stopped and awaited on its own worker, and the newly
-// selected engine must then analyse the current position.
+/**
+ * Tests switching analysis engines during a search and waiting for the original worker
+ * before analyzing the current position with the newly selected engine.
+ *
+ * @packageDocumentation
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineService, EVALUATION_DEBOUNCE_MS } from '../modules/engine/engine-service';
 import type { EngineEvaluation } from '../modules/engine/types';

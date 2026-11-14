@@ -1,4 +1,8 @@
-// Covers locale mappings, decimal separators, and localized evaluation formatting.
+/**
+ * Tests locale mappings, decimal separators, and localized evaluation formatting.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import {
   LANGUAGE_LOCALE_MAP,

@@ -1,3 +1,9 @@
+/**
+ * Captures real engine-worker messages so end-to-end tests can verify displayed analysis.
+ *
+ * @packageDocumentation
+ */
+
 import type { Page } from '@playwright/test';
 
 /**
