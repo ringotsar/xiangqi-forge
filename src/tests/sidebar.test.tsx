@@ -29,7 +29,7 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
   };
 
   describe('Expanded Mode Rendering', () => {
-    it('should render brand logo, title, and Chinese subtitle when expanded, and not render footer version text', () => {
+    it('should render the brand and development version in the footer when expanded', () => {
       const html = renderSidebar({ isCollapsed: false });
       expect(html).toContain('Xiangqi Forge');
       expect(html).toContain('象棋分析器');
@@ -38,6 +38,11 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('src="/logo_circle.png"');
       expect(html).not.toContain('Xiangqi Forge v1.0');
       expect(html).not.toContain('WASM NNUE');
+      expect(html).toContain('Version dev');
+      expect(html).toContain('data-testid="dev-version"');
+      expect(html.includes('data-testid="dev-version-changes"')).toBe(__APP_HAS_UNCOMMITTED_CHANGES__);
+      expect(html).toMatch(/data-testid="dev-commit-timestamp"[^>]*>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}<\/span>/);
+      expect(html).toMatch(/data-testid="dev-version"[\s\S]*?>[a-f0-9]{7,40}</);
     });
 
     it('should render all 4 game mode buttons with their identifiers', () => {

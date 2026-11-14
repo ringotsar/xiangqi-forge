@@ -66,6 +66,8 @@ export const zhCN = {
       loadPgn: '加载 PGN',
       loadPgnTooltip: '加载 PGN 或粘贴 FEN',
       toggleMode: '切换模式选择器',
+      devVersion: '开发版本',
+      devChanges: '+ 未提交更改',
     },
     timeControl: {
       ariaLabel: '用时设置与棋钟',

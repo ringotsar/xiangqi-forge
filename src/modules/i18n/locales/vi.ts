@@ -66,6 +66,8 @@ export const vi = {
       loadPgn: 'Tải PGN',
       loadPgnTooltip: 'Tải PGN hoặc dán FEN',
       toggleMode: 'Chuyển bộ chọn chế độ',
+      devVersion: 'Phiên bản phát triển',
+      devChanges: '+ thay đổi',
     },
     timeControl: {
       ariaLabel: 'Thời gian và đồng hồ',

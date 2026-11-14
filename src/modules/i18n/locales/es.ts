@@ -66,6 +66,8 @@ export const es = {
       loadPgn: 'Cargar PGN',
       loadPgnTooltip: 'Cargar PGN o pegar FEN',
       toggleMode: 'Alternar selector de modo',
+      devVersion: 'Versión de desarrollo',
+      devChanges: '+ cambios',
     },
     timeControl: {
       ariaLabel: 'Control de tiempo y relojes',

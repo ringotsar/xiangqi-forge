@@ -66,6 +66,8 @@ export const zhTW = {
       loadPgn: '載入 PGN',
       loadPgnTooltip: '載入 PGN 或貼上 FEN',
       toggleMode: '切換模式選擇器',
+      devVersion: '開發版本',
+      devChanges: '+ 未提交變更',
     },
     timeControl: {
       ariaLabel: '用時設定與棋鐘',
