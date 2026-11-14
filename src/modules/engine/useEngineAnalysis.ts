@@ -3,11 +3,13 @@
  *
  * @remarks
  * This hook owns subscription cleanup and evaluation orchestration; engine protocol
- * and worker failure handling remain encapsulated by `EngineService`.
+ * and worker failure handling remain encapsulated by `EngineService`. Evaluations
+ * are filed under the FEN they were computed for, never under the position that
+ * happens to be displayed when they arrive.
  *
  * @packageDocumentation
  */
-import { useState, useEffect, useMemo, useCallback, type Dispatch, type SetStateAction } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { engineService } from './engine-service';
 import type { EngineEvaluation, EngineStatus } from './types';
 import type { EngineSettings } from './settings';
@@ -18,8 +20,11 @@ import type { GameMode } from '../game-mode/types';
 /** Inputs that determine which position the engine hook should evaluate. */
 export interface UseEngineAnalysisOptions {
   readonly currentGame: XiangqiGame;
-  readonly currentPly: number;
-  readonly totalPlies: number;
+  /**
+   * FEN of every main-line position, indexed by ply (entry `0` is the initial
+   * position). Used to map per-position evaluations back onto the move list.
+   */
+  readonly positionFens: readonly string[];
   readonly gameMode: GameMode;
   readonly isAiThinking: boolean;
   readonly currentTurn: PieceColor;
@@ -30,13 +35,29 @@ export interface UseEngineAnalysisOptions {
 export interface EngineAnalysisSession {
   readonly engineStatus: EngineStatus;
   readonly isFallbackActive: boolean;
-  readonly currentEvaluation: EngineEvaluation | null;
+  /**
+   * Evaluation of the displayed position, or `null` until the engine has reported
+   * on it. Use this for anything that is only meaningful for that exact position,
+   * such as the best-move arrow.
+   */
+  readonly positionEvaluation: EngineEvaluation | null;
+  /**
+   * Evaluation to show in continuous indicators such as the advantage bar.
+   *
+   * @remarks
+   * Equals {@link EngineAnalysisSession.positionEvaluation} when it is known.
+   * Otherwise the last evaluation shown is held, so the indicators do not snap
+   * back to a neutral reading during the short wait for the first engine report
+   * on a new position. A held value therefore describes an earlier position.
+   */
+  readonly displayedEvaluation: EngineEvaluation | null;
+  /** Evaluations of the main-line positions, keyed by ply. Unanalysed plies are absent. */
   readonly evalCache: Record<number, EngineEvaluation>;
-  readonly setEvalCache: Dispatch<SetStateAction<Record<number, EngineEvaluation>>>;
   readonly clearEvalCache: () => void;
   readonly engineSettings: EngineSettings;
   readonly updateEngineSettings: (settings: EngineSettings) => void;
   readonly resetEngineSettings: () => void;
+  /** Red-relative score of each main-line position by ply; `null` where unanalysed. */
   readonly evalHistory: (number | null)[];
 }
 
@@ -44,13 +65,17 @@ export interface EngineAnalysisSession {
  * Subscribes to engine state and evaluates the active position when appropriate.
  *
  * @param options Current game, mode, turn, and AI activity that govern evaluation.
- * @returns Engine status, cached evaluations, and settings controls.
+ * @returns Engine status, per-position evaluations, and settings controls.
+ * @remarks
+ * Evaluations are stored by FEN, so a position keeps its evaluation when it is
+ * displayed again, when moves are undone, and when it recurs at another ply. One
+ * entry is kept per distinct position analysed until `clearEvalCache` is called,
+ * which the application does whenever a new game is started or loaded.
  */
 export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnalysisSession {
   const {
     currentGame,
-    currentPly,
-    totalPlies,
+    positionFens,
     gameMode,
     isAiThinking,
     currentTurn,
@@ -61,13 +86,12 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const [isFallbackActive, setIsFallbackActive] = useState<boolean>(() =>
     engineService.isFallbackMode()
   );
-  const [currentEvaluation, setCurrentEvaluation] = useState<EngineEvaluation | null>(null);
-  const [evalCache, setEvalCache] = useState<Record<number, EngineEvaluation>>({});
+  const [evaluationsByFen, setEvaluationsByFen] = useState<Record<string, EngineEvaluation>>({});
   const [engineSettings, setEngineSettings] = useState<EngineSettings>(() =>
     engineService.getSettings()
   );
 
-  // Initialize engine and subscribe to status, evaluation, and settings
+  // Initialize the engine and subscribe once to status, evaluation, and settings
   useEffect(() => {
     void engineService.init().catch((err: unknown) => {
       console.error('Failed to initialize Xiangqi engine service:', err);
@@ -81,11 +105,11 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       setIsFallbackActive(fallback);
     });
 
+    // Each evaluation names the position it describes: file it under that FEN
     const unsubEval = engineService.onEvaluation((evaluation) => {
-      setCurrentEvaluation(evaluation);
-      setEvalCache((prev) => ({
+      setEvaluationsByFen((prev) => ({
         ...prev,
-        [currentPly]: evaluation,
+        [evaluation.fen]: evaluation,
       }));
     });
 
@@ -99,7 +123,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       unsubEval();
       unsubSettings();
     };
-  }, [currentPly]);
+  }, []);
 
   // Trigger engine evaluation whenever position changes
   useEffect(() => {
@@ -115,22 +139,36 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     engineService.evaluate(fen);
   }, [currentGame, gameMode, isAiThinking, currentTurn, actualHumanColor]);
 
-  // Chronological evaluation history array for the graph
-  const evalHistory = useMemo(() => {
-    const history: (number | null)[] = [];
-    for (let p = 0; p <= totalPlies; p++) {
-      const cached = evalCache[p];
-      if (cached && cached.score) {
-        history.push(cached.score.scoreRed);
-      } else {
-        history.push(null);
+  const positionEvaluation = evaluationsByFen[currentGame.getFen()] ?? null;
+
+  // Hold the last evaluation shown while the displayed position has none yet
+  const heldEvaluationRef = useRef<EngineEvaluation | null>(null);
+  if (positionEvaluation) {
+    heldEvaluationRef.current = positionEvaluation;
+  }
+  const displayedEvaluation = positionEvaluation ?? heldEvaluationRef.current;
+
+  // Per-ply view of the per-position evaluations, for the move list consumers
+  const evalCache = useMemo(() => {
+    const byPly: Record<number, EngineEvaluation> = {};
+    positionFens.forEach((fen, ply) => {
+      const evaluation = evaluationsByFen[fen];
+      if (evaluation) {
+        byPly[ply] = evaluation;
       }
-    }
-    return history;
-  }, [totalPlies, evalCache]);
+    });
+    return byPly;
+  }, [positionFens, evaluationsByFen]);
+
+  // Chronological evaluation history array for the graph
+  const evalHistory = useMemo(
+    () => positionFens.map((_, ply) => evalCache[ply]?.score?.scoreRed ?? null),
+    [positionFens, evalCache]
+  );
 
   const clearEvalCache = useCallback(() => {
-    setEvalCache({});
+    heldEvaluationRef.current = null;
+    setEvaluationsByFen({});
   }, []);
 
   const updateEngineSettings = useCallback((settings: EngineSettings) => {
@@ -144,9 +182,9 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   return {
     engineStatus,
     isFallbackActive,
-    currentEvaluation,
+    positionEvaluation,
+    displayedEvaluation,
     evalCache,
-    setEvalCache,
     clearEvalCache,
     engineSettings,
     updateEngineSettings,

@@ -99,7 +99,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     selectedSquare: gameSession.selectedSquare,
     setSelectedSquare: gameSession.setSelectedSquare,
     setIsPlaying: gameSession.setIsPlaying,
-    getCurrentEvaluation: () => engineAnalysis.currentEvaluation,
+    getCurrentEvaluation: () => engineAnalysis.displayedEvaluation,
     onBoardFlipChange: setIsFlipped,
     onResetAuxiliaryState: () => {
       engineAnalysis.clearEvalCache();
@@ -110,8 +110,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   // 3. Engine Analysis & Evaluation Session
   const engineAnalysis = useEngineAnalysis({
     currentGame: gameSession.currentGame,
-    currentPly: gameSession.currentPly,
-    totalPlies: gameSession.totalPlies,
+    positionFens: gameSession.positionFens,
     gameMode: gameModeController.gameMode,
     isAiThinking: gameModeController.isAiThinking,
     currentTurn: gameSession.currentTurn,
@@ -356,7 +355,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               {/* Dynamic Vertical Eval Bar */}
               <div className="h-[420px] sm:h-[520px]">
                 <EvaluationBar
-                  evaluation={engineAnalysis.currentEvaluation}
+                  evaluation={engineAnalysis.displayedEvaluation}
                   isFlipped={isFlipped}
                 />
               </div>
@@ -375,7 +374,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   pieceTheme={currentPieceTheme}
                   showCoordinates={showCoordinates}
                   lastMove={gameSession.lastMove}
-                  pvMove={engineAnalysis.currentEvaluation?.pvMoves?.[0] ?? null}
+                  pvMove={engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null}
                   isInCheck={gameSession.isInCheck}
                   activeTurn={gameSession.currentTurn}
                   selectedPos={gameSession.selectedSquare}
@@ -409,7 +408,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             {gameModeController.gameMode === 'analysis' && (
               <GameHeader
                 metadata={gameSession.parsedPgn.metadata}
-                evaluation={engineAnalysis.currentEvaluation}
+                evaluation={engineAnalysis.displayedEvaluation}
                 engineStatus={engineAnalysis.engineStatus}
                 currentTurn={gameSession.currentTurn}
                 settings={engineAnalysis.engineSettings}
