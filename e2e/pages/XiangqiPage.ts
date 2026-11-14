@@ -158,39 +158,7 @@ export class XiangqiPage {
     await expect(this.btnApplyEngineSettings).not.toBeVisible();
   }
 
-  /**
-   * Starts recording every change of the displayed position and of the evaluation
-   * bar, each with the instant it happened. Read the recording with
-   * `displayChanges`.
-   */
-  async watchEvaluationBar(): Promise<void> {
-    await this.page.evaluate(
-      (ids) => {
-        const changes: DisplayChange[] = [];
-        window.__displayChanges = changes;
-        const board = document.querySelector(`[data-testid="${ids.boardArea}"]`);
-        const bar = document.querySelector(`[data-testid="${ids.bar}"]`);
-        if (!board || !bar) throw new Error('board area or evaluation bar not found');
-
-        let lastBar = '';
-        new MutationObserver(() => {
-          const fen = board.getAttribute('data-fen');
-          if (fen) changes.push({ atMs: performance.now(), kind: 'position', fen });
-        }).observe(board, { attributes: true, attributeFilter: ['data-fen'] });
-
-        new MutationObserver(() => {
-          const fen = bar.getAttribute('data-evaluated-fen');
-          const score = bar.getAttribute('data-score-red');
-          if (!fen || !score || `${fen}|${score}` === lastBar) return;
-          lastBar = `${fen}|${score}`;
-          changes.push({ atMs: performance.now(), kind: 'bar', fen, scoreRed: Number(score) });
-        }).observe(bar, { attributes: true, attributeFilter: ['data-evaluated-fen', 'data-score-red'] });
-      },
-      { boardArea: 'board-area', bar: 'evaluation-bar' }
-    );
-  }
-
-  /** Changes recorded since `watchEvaluationBar` was called, oldest first. */
+  /** Changes of the displayed position and of the evaluation bar recorded so far (see `recordDisplayChanges`). */
   async displayChanges(): Promise<DisplayChange[]> {
     return this.page.evaluate(() => [...(window.__displayChanges ?? [])]);
   }

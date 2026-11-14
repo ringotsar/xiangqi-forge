@@ -19,6 +19,8 @@ export interface TrafficEntry {
   engine: EngineName;
   direction: 'sent' | 'received';
   text: string;
+  /** Instant of the message, in milliseconds since the page was loaded. */
+  atMs: number;
 }
 
 /** One `go` handed to an engine, with everything it answered until `bestmove`. */
@@ -30,6 +32,8 @@ export interface EngineSearch {
   scoresRed: number[];
   /** Search depth of each of those `info` lines, in the same order as `scoresRed`. */
   depths: number[];
+  /** Instant of the first of those `info` lines; `null` while the engine has sent none. */
+  firstReportAtMs: number | null;
   /** First move of each principal variation reported, in UCI notation. */
   firstMoves: string[];
   /** `null` while the search is still running. */
@@ -40,8 +44,8 @@ export interface EngineSearch {
 
 /**
  * One change of what the board or the evaluation bar shows, with the instant it
- * happened (milliseconds since the page was loaded). See
- * `XiangqiPage.watchEvaluationBar`.
+ * happened (milliseconds since the page was loaded, the clock of
+ * `TrafficEntry.atMs`). See `recordDisplayChanges`.
  */
 export type DisplayChange =
   | { atMs: number; kind: 'position'; fen: string }
@@ -71,7 +75,7 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
         this.postMessage = (message: unknown) => {
           const command = (message as { command?: unknown } | null)?.command;
           if (typeof command === 'string') {
-            traffic.push({ engine, direction: 'sent', text: command });
+            traffic.push({ engine, direction: 'sent', text: command, atMs: performance.now() });
           }
           post(message);
         };
@@ -84,7 +88,7 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
           if (data?.type !== 'uci' || typeof data.line !== 'string') return;
           const line = data.line;
           if (line.startsWith('bestmove ')) {
-            traffic.push({ engine, direction: 'received', text: line });
+            traffic.push({ engine, direction: 'received', text: line, atMs: performance.now() });
           } else if (line.startsWith('info ') && line.includes(' score ')) {
             const pvMarker = ' pv ';
             const pvIndex = line.indexOf(pvMarker);
@@ -94,11 +98,50 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
                 : `${line.slice(0, pvIndex + pvMarker.length)}${line
                     .slice(pvIndex + pvMarker.length)
                     .split(' ', 1)[0] ?? ''}`;
-            traffic.push({ engine, direction: 'received', text });
+            traffic.push({ engine, direction: 'received', text, atMs: performance.now() });
           }
         });
       }
     };
+  });
+}
+
+/**
+ * Records, from the very first rendering, every change of the displayed position
+ * and of the evaluation bar. Must be called before `page.goto`; read the recording
+ * with `XiangqiPage.displayChanges`.
+ */
+export async function recordDisplayChanges(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const changes: DisplayChange[] = [];
+    window.__displayChanges = changes;
+    let lastFen = '';
+    let lastBar = '';
+
+    // Elements appear and disappear with the game mode: look at the whole
+    // document and read the two elements again after each relevant mutation.
+    new MutationObserver(() => {
+      const atMs = performance.now();
+      const fen = document.querySelector('[data-testid="board-area"]')?.getAttribute('data-fen') ?? '';
+      if (fen && fen !== lastFen) {
+        lastFen = fen;
+        changes.push({ atMs, kind: 'position', fen });
+      }
+
+      const bar = document.querySelector('[data-testid="evaluation-bar"]');
+      const barFen = bar?.getAttribute('data-evaluated-fen') ?? '';
+      const barScore = bar?.getAttribute('data-score-red') ?? '';
+      const shown = barFen && barScore ? `${barFen}|${barScore}` : '';
+      if (shown !== lastBar) {
+        lastBar = shown;
+        if (shown) changes.push({ atMs, kind: 'bar', fen: barFen, scoreRed: Number(barScore) });
+      }
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-fen', 'data-evaluated-fen', 'data-score-red'],
+    });
   });
 }
 
@@ -171,6 +214,7 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
           go: entry.text,
           scoresRed: [],
           depths: [],
+          firstReportAtMs: null,
           firstMoves: [],
           bestMove: null,
           stopped: false,
@@ -188,6 +232,7 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
       const score = scoreForRed(entry.text, current.fen);
       if (score !== null) {
         current.scoresRed.push(score);
+        current.firstReportAtMs ??= entry.atMs;
         current.depths.push(Number(/\bdepth (\d+)/.exec(entry.text)?.[1] ?? 0));
       }
       const pv = /\spv (\S+)/.exec(entry.text);
@@ -251,20 +296,44 @@ export function wasReportedFor(searches: EngineSearch[], fen: string, scoreRed: 
 }
 
 /**
- * True when `scoreRed` is a score the engine reported for `fen` at `minDepth` or
- * deeper, or the last score of a search of `fen` that has ended.
+ * Lists the values the evaluation bar took too early: scores of `info` lines
+ * below `minDepth` shown before `maxWaitMs` had elapsed since the first report of
+ * their search. An empty list means the bar skipped the first, least reliable
+ * reports of the engine as it should.
+ *
+ * A score is never too early when the engine also reported it at `minDepth` or
+ * deeper, or when it is the last score of a search that has ended.
+ *
+ * @param toleranceMs Imprecision allowed on the recorded instants.
  */
-export function wasReportedDeepOrLast(
+export function prematureBarReadings(
+  changes: DisplayChange[],
   searches: EngineSearch[],
-  fen: string,
-  scoreRed: number,
-  minDepth: number
-): boolean {
-  const same = (score: number | undefined): boolean =>
-    score !== undefined && Math.abs(score - scoreRed) < 1e-9;
-  return searchesOf(searches, fen).some(
-    (search) =>
-      search.scoresRed.some((score, index) => same(score) && (search.depths[index] ?? 0) >= minDepth) ||
-      (search.bestMove !== null && same(search.scoresRed.at(-1)))
-  );
+  limits: { minDepth: number; maxWaitMs: number; toleranceMs: number }
+): string[] {
+  const errors: string[] = [];
+
+  for (const change of changes) {
+    if (change.kind !== 'bar') continue;
+    const same = (score: number | undefined): boolean =>
+      score !== undefined && Math.abs(score - change.scoreRed) < 1e-9;
+
+    const allowed = searchesOf(searches, change.fen).some((search) => {
+      const isLast = search.bestMove !== null && same(search.scoresRed.at(-1));
+      const isDeep = search.scoresRed.some(
+        (score, index) => same(score) && (search.depths[index] ?? 0) >= limits.minDepth
+      );
+      const waitIsOver =
+        search.firstReportAtMs !== null &&
+        search.scoresRed.some(same) &&
+        change.atMs >= search.firstReportAtMs + limits.maxWaitMs - limits.toleranceMs;
+      return isLast || isDeep || waitIsOver;
+    });
+
+    if (!allowed) {
+      errors.push(`the bar showed ${change.scoreRed} at ${Math.round(change.atMs)} ms for ${change.fen}`);
+    }
+  }
+
+  return errors;
 }

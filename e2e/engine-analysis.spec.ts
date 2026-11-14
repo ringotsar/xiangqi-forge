@@ -14,10 +14,11 @@ import {
 } from '../src/modules/engine/analysis-display';
 import {
   attributionErrors,
+  prematureBarReadings,
   reconstructSearches,
+  recordDisplayChanges,
   recordEngineTraffic,
   searchesOf,
-  wasReportedDeepOrLast,
   type AnalysisCapture,
   type EngineName,
   type EngineSearch,
@@ -34,6 +35,7 @@ test.describe('Engine analysis with the real engine', () => {
 
   test.beforeEach(async ({ page }) => {
     await recordEngineTraffic(page);
+    await recordDisplayChanges(page);
     xiangqi = new XiangqiPage(page);
     await xiangqi.goto();
   });
@@ -165,23 +167,19 @@ test.describe('Engine analysis with the real engine', () => {
     for (const ply of skippedPlies) expect(settled.graph[ply], `position ${ply}`).toBeNull();
   });
 
-  test('the evaluation bar skips the first, unreliable reports of the engine on a new position', async () => {
-    await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
-    await xiangqi.watchEvaluationBar();
+  /** The two thresholds of the display, with 50 ms for the imprecision of the recording. */
+  const displayLimits = {
+    minDepth: ANALYSIS_DISPLAY_MIN_DEPTH,
+    maxWaitMs: ANALYSIS_DISPLAY_MAX_WAIT_MS,
+    toleranceMs: 50,
+  };
 
-    await xiangqi.btnNextMove.click();
-    const settled = await captureWhen('analysis of the second position is complete', hasFinishedDisplayedPosition);
+  test('the evaluation bar skips the first, unreliable reports of the engine when the page is opened', async () => {
+    // The engine is still being downloaded and started when the position is displayed.
+    const settled = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
     const searches = reconstructSearches(settled.traffic);
     const search = searchesOf(searches, settled.fen).at(-1)!;
-    const changes = await xiangqi.displayChanges();
-
-    const displayedAt = changes.find((change) => change.kind === 'position' && change.fen === settled.fen)?.atMs;
-    expect(displayedAt, 'instant the second position was displayed').toBeDefined();
-    const readings = changes.flatMap((change) =>
-      change.kind === 'bar' && change.fen === settled.fen
-        ? [{ afterMs: change.atMs - displayedAt!, scoreRed: change.scoreRed }]
-        : []
-    );
+    const readings = (await xiangqi.displayChanges()).filter((change) => change.kind === 'bar');
 
     // The engine really started with shallow reports, and the bar took fewer
     // values than the engine sent.
@@ -189,18 +187,30 @@ test.describe('Engine analysis with the real engine', () => {
     expect(readings.length).toBeGreaterThan(0);
     expect(readings.length).toBeLessThan(search.scoresRed.length);
 
-    // Until the maximum wait is over, the bar only takes values computed at the
-    // minimum depth or deeper. 50 ms allow for the imprecision of the recording.
-    const early = readings.filter((reading) => reading.afterMs < ANALYSIS_DISPLAY_MAX_WAIT_MS - 50);
-    for (const reading of early) {
-      expect(
-        wasReportedDeepOrLast(searches, settled.fen, reading.scoreRed, ANALYSIS_DISPLAY_MIN_DEPTH),
-        `${reading.scoreRed} shown ${Math.round(reading.afterMs)} ms after the position was displayed`
-      ).toBe(true);
-    }
+    expect(prematureBarReadings(readings, searches, displayLimits)).toEqual([]);
+    expectFinalVerdictDisplayed(settled);
+  });
+
+  test('the evaluation bar skips the first, unreliable reports of the engine on a new position', async () => {
+    await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+    const mark = (await xiangqi.displayChanges()).length;
+
+    await xiangqi.btnNextMove.click();
+    const settled = await captureWhen('analysis of the second position is complete', hasFinishedDisplayedPosition);
+    const searches = reconstructSearches(settled.traffic);
+    const search = searchesOf(searches, settled.fen).at(-1)!;
+    const readings = (await xiangqi.displayChanges()).slice(mark).filter((change) => change.kind === 'bar');
+
+    // The engine really started with shallow reports, and the bar took fewer
+    // values than the engine sent.
+    expect(search.depths.some((depth) => depth < ANALYSIS_DISPLAY_MIN_DEPTH)).toBe(true);
+    expect(readings.length).toBeGreaterThan(0);
+    expect(readings.length).toBeLessThan(search.scoresRed.length);
+
+    expect(prematureBarReadings(readings, searches, displayLimits)).toEqual([]);
 
     // The bar was not moved by anything else than this position's own analysis.
-    expect(changes.filter((change) => change.kind === 'bar').every((change) => change.fen === settled.fen)).toBe(true);
+    expect(readings.every((reading) => reading.fen === settled.fen)).toBe(true);
     expectFinalVerdictDisplayed(settled);
   });
 
@@ -209,7 +219,7 @@ test.describe('Engine analysis with the real engine', () => {
     await xiangqi.btnNextMove.click();
     const second = await captureWhen('analysis of the second position is complete', hasFinishedDisplayedPosition);
     expect(second.fen).not.toBe(first.fen);
-    await xiangqi.watchEvaluationBar();
+    const mark = (await xiangqi.displayChanges()).length;
 
     await xiangqi.btnPrevMove.click();
     const back = await xiangqi.captureAnalysis();
@@ -235,8 +245,8 @@ test.describe('Engine analysis with the real engine', () => {
     expectFinalVerdictDisplayed(later);
 
     // The bar went to each verdict in one step.
-    const barChanges = (await xiangqi.displayChanges()).filter((change) => change.kind === 'bar');
-    expect(barChanges.map(({ fen, scoreRed }) => ({ fen, scoreRed }))).toEqual([first.bar, second.bar]);
+    const readings = (await xiangqi.displayChanges()).slice(mark).filter((change) => change.kind === 'bar');
+    expect(readings.map(({ fen, scoreRed }) => ({ fen, scoreRed }))).toEqual([first.bar, second.bar]);
   });
 
   test('coming back to a position whose analysis was interrupted completes it', async () => {

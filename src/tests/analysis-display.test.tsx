@@ -477,9 +477,11 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
   it('shows the latest shallow report once the maximum wait is over', async () => {
     await moveToPlyOne();
     emit(info(1, 300, 'a9a8'));
+    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS / 2);
     emit(info(SHALLOW, 60, 'a9a8'));
 
-    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS - EVALUATION_DEBOUNCE_MS - 1);
+    // The wait is counted from the first report, not from the latest one.
+    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS / 2 - 1);
     expect(analysis.positionEvaluation).toBeNull();
 
     await wait(1);
@@ -491,14 +493,34 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
     expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.5);
   });
 
-  it('shows a report arriving after the maximum wait at once', async () => {
+  it('does not count the time the engine takes to send its first report', async () => {
     await moveToPlyOne();
-    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS);
+    // An engine still loading, or still ending its previous search, stays silent.
+    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS * 10);
     expect(analysis.positionEvaluation).toBeNull();
 
     emit(info(1, 70, 'a9a8'));
+    emit(info(SHALLOW, 65, 'a9a8'));
+    expect(analysis.positionEvaluation).toBeNull();
+    expect(analysis.displayedEvaluation?.fen).toBe(session.positionFens[0]);
 
-    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.7);
+    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS);
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.65);
+  });
+
+  it('starts a new wait when the engine settings change', async () => {
+    emit('bestmove h2e2');
+    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS * 10);
+
+    step(() => {
+      engineService.updateSettings({ depth: engineService.getSettings().depth - 2 });
+    });
+    await wait(EVALUATION_DEBOUNCE_MS);
+    emit(info(SHALLOW, 10, 'b0c2'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(0.8);
+
+    await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS);
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(0.1);
   });
 
   it('shows the conclusion of a search that ends below the minimum depth', async () => {
