@@ -143,6 +143,12 @@ self-check illegality.
   `evaluate()` call (documented next to the constant in `engine-service.ts`); a position left
   earlier is never searched and has no evaluation.
 
+* The service runs **one worker search at a time** and waits for the `bestmove` of the previous
+  one before sending the next `go`. The worker that received a `go` therefore stays listened to,
+  and is the one sent `stop`, until that `bestmove` — even after the user selected another
+  engine (`workerSearchEngine` vs `activeWorkerEngine`). Routing output or `stop` by the active
+  engine alone blocks every later search. Covered by `engine-switch.test.ts`.
+
 ### 5.3 i18n — mandatory
 
 * `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`; default is **`fr`**.
