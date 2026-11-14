@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-14 — `tsc --noEmit` clean, `vitest run` 35 files / 481 tests green,
-> `playwright test` 6 specs / 32 tests green.
+> same commit. Last verified: 2026-11-14 — `tsc --noEmit` clean, `vitest run` 35 files / 498 tests green,
+> `playwright test` 6 specs / 33 tests green.
 
 ## 1. SCOPE
 
@@ -152,16 +152,22 @@ self-check illegality.
   engine (`workerSearchEngine` vs `activeWorkerEngine`). Routing output or `stop` by the active
   engine alone blocks every later search. Covered by `engine-switch.test.ts`.
 
-* **The display does not follow the engine depth by depth.** The two rules live in
+* **The display does not follow the engine depth by depth.** The rules live in
   `analysis-display.ts` (pure, thresholds documented next to their constants) and are applied
-  by `useEngineAnalysis` before an evaluation is stored, so the bar, the score, the arrow and
-  the graph all obey them:
+  by `useEngineAnalysis` before an evaluation is stored for display, so the bar, the score, the
+  arrow and the graph all obey them and move twice per position, to a first reliable value and
+  to the conclusion of the search:
   * on a newly displayed position, reports below `ANALYSIS_DISPLAY_MIN_DEPTH` are withheld for
     at most `ANALYSIS_DISPLAY_MAX_WAIT_MS`, counted from the engine's first report on that
     position (not from its display: an engine still loading would use the delay up before
     saying anything); a position left before that keeps no evaluation;
+  * once an evaluation is shown, the reports of the following depths are left out
+    (`mayRefresh`): the next one shown is the last of the search. Two exceptions: a value
+    shown below the minimum depth is replaced by the first report that reaches it, and a
+    search longer than `ANALYSIS_DISPLAY_REFRESH_MS` refreshes the display at that interval;
   * an intermediate report never replaces a deeper evaluation obtained with the same settings
-    (a restarted search starts over from depth 1). The last report of a search always does.
+    (a restarted search starts over from depth 1). The last report of a search always does;
+  * when a position is left, the latest reliable report on it becomes its evaluation.
 
   Because shallower reports are left out, a stored evaluation's `isSearching` flag can be
   stale: read it from `positionEvaluation` / `displayedEvaluation`, where it tells whether the
@@ -179,13 +185,22 @@ self-check illegality.
 
   All three are covered by `analysis-display.test.tsx`.
 
+* **Nothing that decides or computes reads the displayed evaluation.** `displayedEvaluation`,
+  `positionEvaluation`, `evalCache` and `evalHistory` are what the indicators show: late and
+  sparse on purpose, and `displayedEvaluation` may describe an earlier position. The bot's draw
+  decisions (`getEvaluationUpTo` option of `useGameModeController`) and the game review
+  (`getEvaluations` option of `useGameReviewSession`) read the engine's latest reliable report
+  per position (`isReliable`: concluded, or from the minimum depth), kept apart from the
+  display by `useEngineAnalysis` (`getReliableEvaluationUpTo`, `getReliableEvaluations`). The
+  bot is given the last position of the game, not the one being looked at.
+
 * **The engine's opinion is displayed only where no human is playing a game.** The evaluation
   bar, the best-move arrow and the evaluation graph are rendered when
   `showsAnalysisAids(gameMode)` is true (`game-mode/types.ts`: `analysis` and `ai_vs_ai`), never
   in `pve` or `pvp`. Any new element that tells who is winning or which move to play must be
   gated the same way. Hiding is a display decision only: `useEngineAnalysis` still evaluates
-  positions in those modes, because the game review (`evalCache`) and the bot's draw decisions
-  (`getCurrentEvaluation`) read those evaluations.
+  positions in those modes, because the game review and the bot's draw decisions read the
+  engine's reports (previous rule).
 
 ### 5.3 i18n — mandatory
 
