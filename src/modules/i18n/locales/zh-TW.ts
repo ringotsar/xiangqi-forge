@@ -416,8 +416,6 @@ export const zhTW = {
     },
     modes: {
       title: '引擎分析模式',
-      description:
-        '選取您的分析運算來源：超快速本地 WASM 引擎、特級大師級神經網路、ChessDB 全球雲端棋庫或自定義遠端 API 伺服器。',
       fairyHceTitle: 'Fairy-Stockfish HCE',
       fairyHceBadge: '本地 (1.6 MB)',
       fairyHceDesc:

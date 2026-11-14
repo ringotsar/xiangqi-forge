@@ -416,8 +416,6 @@ export const vi = {
     },
     modes: {
       title: 'Chế độ phân tích của động cơ',
-      description:
-        'Chọn nguồn tính toán: động cơ WASM cục bộ siêu nhanh, mạng nơ-ron đại kiện tướng, kho cờ đám mây ChessDB hoặc máy chủ API từ xa tùy chỉnh.',
       fairyHceTitle: 'Fairy-Stockfish HCE',
       fairyHceBadge: 'Cục bộ (1,6 MB)',
       fairyHceDesc:
