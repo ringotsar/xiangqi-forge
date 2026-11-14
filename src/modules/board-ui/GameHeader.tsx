@@ -227,7 +227,12 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
       )}
 
       {/* Engine Live Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs transition-colors">
+      <div
+        data-testid="engine-status-bar"
+        data-engine-status={engineStatus}
+        data-searching={evaluation?.isSearching ? 'true' : 'false'}
+        className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs transition-colors"
+      >
         <div className="flex items-center gap-2 flex-wrap">
           <Cpu className={`w-4 h-4 ${engineStatus === 'loading' ? 'text-amber-500 animate-spin' : 'text-emerald-500 dark:text-emerald-400'}`} />
           <span className="font-semibold text-slate-700 dark:text-slate-300">

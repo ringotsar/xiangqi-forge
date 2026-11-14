@@ -1,0 +1,215 @@
+import { test, expect } from '@playwright/test';
+import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  attributionErrors,
+  reconstructSearches,
+  recordEngineTraffic,
+  searchesOf,
+  type AnalysisCapture,
+  type EngineName,
+  type EngineSearch,
+} from './support/engine-traffic';
+
+/**
+ * These specs run the real Fairy-Stockfish engine (WebAssembly, in its Web Worker).
+ * Engine results differ from one machine to the next, so no score is hard-coded:
+ * each test compares what the interface displays with what the engine itself
+ * reported, as recorded between the page and the worker.
+ */
+test.describe('Engine analysis with the real engine', () => {
+  let xiangqi: XiangqiPage;
+
+  test.beforeEach(async ({ page }) => {
+    await recordEngineTraffic(page);
+    xiangqi = new XiangqiPage(page);
+    await xiangqi.goto();
+  });
+
+  /** Polls the interface until `isReached`, and returns the capture that satisfied it. */
+  async function captureWhen(
+    description: string,
+    isReached: (capture: AnalysisCapture, searches: EngineSearch[]) => boolean,
+    timeout = 20_000
+  ): Promise<AnalysisCapture> {
+    let capture: AnalysisCapture | undefined;
+    await expect
+      .poll(
+        async () => {
+          capture = await xiangqi.captureAnalysis();
+          return isReached(capture, reconstructSearches(capture.traffic));
+        },
+        { message: description, timeout, intervals: [100] }
+      )
+      .toBe(true);
+    return capture!;
+  }
+
+  /** The engine has started reporting on `fen` (its search may still be running). */
+  const hasReportedOn =
+    (fen: string, engine?: EngineName) =>
+    (_capture: AnalysisCapture, searches: EngineSearch[]): boolean =>
+      searchesOf(searches, fen).some(
+        (search) => search.scoresRed.length > 0 && (!engine || search.engine === engine)
+      );
+
+  /** The engine has finished analysing the displayed position and the interface shows it. */
+  const hasFinishedDisplayedPosition = (capture: AnalysisCapture, searches: EngineSearch[]): boolean => {
+    const last = searchesOf(searches, capture.fen).at(-1);
+    return !!last && last.bestMove !== null && !capture.searching && capture.bar?.fen === capture.fen;
+  };
+
+  /** Asserts that the interface shows the final result of the last search of the displayed position. */
+  function expectFinalVerdictDisplayed(capture: AnalysisCapture) {
+    const search = searchesOf(reconstructSearches(capture.traffic), capture.fen).at(-1)!;
+    const finalScore = search.scoresRed.at(-1);
+
+    expect(search.scoresRed.length, 'the engine reported on the displayed position').toBeGreaterThan(0);
+    expect(capture.bar, 'evaluation bar').toEqual({ fen: capture.fen, scoreRed: finalScore });
+    expect(capture.graph[capture.ply], 'evaluation graph, displayed position').toBe(finalScore);
+    expect(capture.arrow, 'best-move arrow').toBe(search.firstMoves.at(-1));
+  }
+
+  test('shows what the engine concluded about the starting position', async () => {
+    const capture = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+
+    const searches = reconstructSearches(capture.traffic);
+    expect(searches.map((search) => search.engine)).toEqual(['hce']);
+    expect(capture.ply).toBe(0);
+    expectFinalVerdictDisplayed(capture);
+    expect(capture.graph.slice(1).every((value) => value === null)).toBe(true);
+  });
+
+  test('moving to the next move while the engine is still thinking keeps each evaluation with its own position', async () => {
+    const fens = await xiangqi.collectPositionFens();
+    await captureWhen('the engine reports on the starting position', hasReportedOn(fens[0]!));
+
+    await xiangqi.btnNextMove.click();
+
+    // Immediately after the move: nothing of the previous position may be shown as the new one's.
+    const justAfter = await xiangqi.captureAnalysis();
+    expect(justAfter.ply).toBe(1);
+    expect(attributionErrors(justAfter, fens)).toEqual([]);
+
+    const settled = await captureWhen('analysis of the second position is complete', hasFinishedDisplayedPosition);
+    const searches = reconstructSearches(settled.traffic);
+
+    // The scenario really interrupted the first analysis.
+    expect(searchesOf(searches, fens[0]!).some((search) => search.stopped)).toBe(true);
+    expect(attributionErrors(settled, fens)).toEqual([]);
+    expect(settled.graph[0]).not.toBeNull();
+    expectFinalVerdictDisplayed(settled);
+  });
+
+  test('holding the arrow keys through the game never gives a position the evaluation of another one', async ({ page }) => {
+    const fens = await xiangqi.collectPositionFens();
+    expect(fens.length).toBeGreaterThan(10);
+    const lastPly = fens.length - 1;
+
+    const look = async (): Promise<AnalysisCapture> => {
+      const capture = await xiangqi.captureAnalysis();
+      expect(attributionErrors(capture, fens)).toEqual([]);
+      return capture;
+    };
+
+    await captureWhen('the engine reports on the starting position', hasReportedOn(fens[0]!));
+
+    // Arrow key held down: six positions in a row, faster than the engine is consulted.
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+    expect((await look()).ply).toBe(6);
+    await captureWhen('the engine reports on position 6', hasReportedOn(fens[6]!));
+    await look();
+
+    // Back three positions, again without pausing.
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+    expect((await look()).ply).toBe(3);
+    await captureWhen('the engine reports on position 3', hasReportedOn(fens[3]!));
+    await look();
+
+    // Jump to the end of the game and let the engine finish there.
+    await xiangqi.btnLastMove.click();
+    expect((await look()).ply).toBe(lastPly);
+    const settled = await captureWhen('analysis of the last position is complete', hasFinishedDisplayedPosition);
+    expect(attributionErrors(settled, fens)).toEqual([]);
+    expectFinalVerdictDisplayed(settled);
+
+    const searches = reconstructSearches(settled.traffic);
+    const analysedPlies = fens.flatMap((fen, ply) => (searchesOf(searches, fen).length > 0 ? [ply] : []));
+    const skippedPlies = fens.flatMap((fen, ply) => (searchesOf(searches, fen).length === 0 ? [ply] : []));
+
+    // The scenario really interrupted analyses and really skipped positions.
+    expect(searches.filter((search) => search.stopped).length).toBeGreaterThanOrEqual(2);
+    expect(analysedPlies).toEqual(expect.arrayContaining([0, 3, 6, lastPly]));
+    expect(skippedPlies.length).toBeGreaterThan(0);
+
+    // Analysed positions have a value, positions the engine never saw have none.
+    for (const ply of [0, 3, 6, lastPly]) expect(settled.graph[ply], `position ${ply}`).not.toBeNull();
+    for (const ply of skippedPlies) expect(settled.graph[ply], `position ${ply}`).toBeNull();
+  });
+
+  test('changing engine during an analysis hands the position over to the new engine', async () => {
+    const fens = await xiangqi.collectPositionFens();
+    await captureWhen('the first engine reports on the starting position', hasReportedOn(fens[0]!, 'hce'));
+
+    await xiangqi.switchEngine('fairy-nnue');
+    await expect(xiangqi.engineStatusBar).toContainText('Fairy NNUE');
+
+    const handedOver = await captureWhen(
+      'the new engine reports on the starting position and the bar shows its score',
+      (capture, searches) => {
+        const nnue = searchesOf(searches, fens[0]!).filter((search) => search.engine === 'nnue').at(-1);
+        return !!nnue && nnue.scoresRed.length > 0 && capture.bar?.scoreRed === nnue.scoresRed.at(-1);
+      },
+      30_000
+    );
+    const hceSearch = searchesOf(reconstructSearches(handedOver.traffic), fens[0]!).find(
+      (search) => search.engine === 'hce'
+    )!;
+    // The switch really happened mid-analysis, and the engine being left was stopped.
+    expect(hceSearch.stopped).toBe(true);
+    expect(hceSearch.bestMove).not.toBeNull();
+    expect(attributionErrors(handedOver, fens)).toEqual([]);
+
+    // The new engine keeps following the game.
+    await xiangqi.btnNextMove.click();
+    const followed = await captureWhen('the new engine reports on the second position', hasReportedOn(fens[1]!, 'nnue'));
+    expect(searchesOf(reconstructSearches(followed.traffic), fens[1]!).every((search) => search.engine === 'nnue')).toBe(true);
+
+    // And switching back, again mid-analysis, works the same way.
+    await xiangqi.switchEngine('fairy-hce');
+    await expect(xiangqi.engineStatusBar).toContainText('Fairy HCE');
+    const back = await captureWhen('the first engine reports on the second position', hasReportedOn(fens[1]!, 'hce'), 30_000);
+    expect(attributionErrors(back, fens)).toEqual([]);
+  });
+
+  test('changing engine while the AI is thinking does not stop the AI from playing', async ({ page }) => {
+    await xiangqi.selectGameMode('pve');
+    // Longest thinking time, so that the engine is changed while the AI is still computing.
+    await page.getByTestId('pve-diff-expert').click();
+    await xiangqi.pveStartBtn.click();
+
+    // Red central cannon; the AI (Black) starts thinking.
+    await xiangqi.playMove(1, 2, 4, 2);
+    await expect(page.getByTestId('move-red-1')).toBeVisible();
+    const fenAfterFirstMove = await xiangqi.displayedFen();
+    await captureWhen('the AI search has started', hasReportedOn(fenAfterFirstMove, 'hce'));
+
+    await xiangqi.switchEngine('fairy-nnue');
+
+    // The engine being left finishes the move it was computing.
+    await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
+    const afterAiMove = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
+    const firstAiSearch = searchesOf(afterAiMove, fenAfterFirstMove).find((search) => search.engine === 'hce')!;
+    expect(firstAiSearch.bestMove).not.toBeNull();
+
+    // Red advances its left edge pawn; the AI must answer again, now with the new engine.
+    await xiangqi.playMove(0, 3, 0, 4);
+    await expect(page.getByTestId('move-red-2')).toBeVisible();
+    const fenAfterSecondMove = await xiangqi.displayedFen();
+    await expect(page.getByTestId('move-black-2')).toBeVisible({ timeout: 25_000 });
+
+    const searches = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
+    const secondAiSearch = searchesOf(searches, fenAfterSecondMove).at(-1);
+    expect(secondAiSearch?.engine).toBe('nnue');
+    expect(secondAiSearch?.bestMove).not.toBeNull();
+  });
+});

@@ -1,4 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
+import type { AnalysisCapture } from '../support/engine-traffic';
 
 export class XiangqiPage {
   readonly page: Page;
@@ -34,6 +35,13 @@ export class XiangqiPage {
   readonly pgnErrorBanner: Locator;
   readonly selectedSquareHighlight: Locator;
   readonly kingInCheckWarning: Locator;
+  readonly boardArea: Locator;
+  readonly evaluationBar: Locator;
+  readonly evaluationGraph: Locator;
+  readonly bestMoveArrow: Locator;
+  readonly engineStatusBar: Locator;
+  readonly btnOpenEngineSettings: Locator;
+  readonly btnApplyEngineSettings: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -69,6 +77,13 @@ export class XiangqiPage {
     this.pgnErrorBanner = page.getByTestId('pgn-error-banner');
     this.selectedSquareHighlight = page.getByTestId('selected-square-highlight');
     this.kingInCheckWarning = page.getByTestId('king-in-check-warning');
+    this.boardArea = page.getByTestId('board-area');
+    this.evaluationBar = page.getByTestId('evaluation-bar');
+    this.evaluationGraph = page.getByTestId('evaluation-graph');
+    this.bestMoveArrow = page.getByTestId('engine-best-move-arrow');
+    this.engineStatusBar = page.getByTestId('engine-status-bar');
+    this.btnOpenEngineSettings = page.getByTestId('btn-open-engine-settings');
+    this.btnApplyEngineSettings = page.getByTestId('engine-settings-apply');
   }
 
   async goto() {
@@ -100,5 +115,72 @@ export class XiangqiPage {
     const option = this.page.getByTestId(`game-mode-option-${mode}`);
     await expect(option).toBeVisible();
     await option.click();
+  }
+
+  /** FEN of the position currently on the board. */
+  async displayedFen(): Promise<string> {
+    return (await this.boardArea.getAttribute('data-fen')) ?? '';
+  }
+
+  /**
+   * Walks the loaded game from its first to its last position and returns the FEN
+   * of each one, indexed by ply. Leaves the board on the starting position.
+   */
+  async collectPositionFens(): Promise<string[]> {
+    if (await this.btnPrevMove.isEnabled()) {
+      await this.btnFirstMove.click();
+    }
+    await expect(this.boardArea).toHaveAttribute('data-ply', '0');
+    const fens = [await this.displayedFen()];
+
+    while (await this.btnNextMove.isEnabled()) {
+      await this.btnNextMove.click();
+      await expect(this.boardArea).toHaveAttribute('data-ply', String(fens.length));
+      fens.push(await this.displayedFen());
+    }
+
+    await this.btnFirstMove.click();
+    await expect(this.boardArea).toHaveAttribute('data-ply', '0');
+    return fens;
+  }
+
+  /** Selects an analysis engine in the engine settings dialog and applies it. */
+  async switchEngine(mode: 'fairy-hce' | 'fairy-nnue') {
+    await this.btnOpenEngineSettings.click();
+    await this.page.getByTestId(`engine-mode-${mode}`).click();
+    await this.btnApplyEngineSettings.click();
+    await expect(this.btnApplyEngineSettings).not.toBeVisible();
+  }
+
+  /**
+   * Reads, in a single step, everything the interface shows about the analysis and
+   * the engine traffic recorded so far (see `recordEngineTraffic`).
+   */
+  async captureAnalysis(): Promise<AnalysisCapture> {
+    const testIds = {
+      boardArea: 'board-area',
+      bar: 'evaluation-bar',
+      graph: 'evaluation-graph',
+      arrow: 'engine-best-move-arrow',
+      status: 'engine-status-bar',
+    };
+
+    return this.page.evaluate((ids) => {
+      const attribute = (testId: string, name: string): string | null =>
+        document.querySelector(`[data-testid="${testId}"]`)?.getAttribute(name) ?? null;
+
+      const barFen = attribute(ids.bar, 'data-evaluated-fen');
+      const barScore = attribute(ids.bar, 'data-score-red');
+
+      return {
+        fen: attribute(ids.boardArea, 'data-fen') ?? '',
+        ply: Number(attribute(ids.boardArea, 'data-ply') ?? -1),
+        bar: barFen && barScore ? { fen: barFen, scoreRed: Number(barScore) } : null,
+        arrow: attribute(ids.arrow, 'data-uci') || null,
+        graph: JSON.parse(attribute(ids.graph, 'data-evaluations') ?? '[]') as (number | null)[],
+        searching: attribute(ids.status, 'data-searching') === 'true',
+        traffic: [...(window.__engineTraffic ?? [])],
+      };
+    }, testIds);
   }
 }

@@ -119,7 +119,7 @@ xiangqi-forge/
 │   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest suites (407 unit & integration tests, 32 files)
+│   └── tests/                 # Vitest suites (447 unit & integration tests, 34 files)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -169,7 +169,7 @@ xiangqi-forge/
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
-    └── tests/                     # 32 Vitest suites (407 tests) covering all modules
+    └── tests/                     # 34 Vitest suites (447 tests) covering all modules
 ```
 
 ---
@@ -252,7 +252,7 @@ npm run test:watch
 
 > `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
 
-All 407 unit and integration tests (32 suites) verify:
+All 447 unit and integration tests (34 suites) verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations
@@ -266,7 +266,7 @@ End-to-end tests use Playwright (Chromium) and start their own Vite server on po
 # One-time browser download
 bunx playwright install chromium
 
-# Run the 5 E2E specs
+# Run the 6 E2E specs
 bun run test:e2e      # or: npm run test:e2e
 bun run test:e2e:ui   # interactive UI mode
 ```
