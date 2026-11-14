@@ -1,4 +1,8 @@
-// Covers engine Elo estimates across local/cloud modes and search configurations.
+/**
+ * Tests engine Elo estimates across local and cloud modes and search configurations.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect } from 'vitest';
 import { estimateEngineElo, getEloCategory } from '../modules/engine/elo-estimator';
 import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '../modules/engine/settings';

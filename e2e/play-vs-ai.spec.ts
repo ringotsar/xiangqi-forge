@@ -1,3 +1,9 @@
+/**
+ * Exercises configuring and playing an AI match, including its game-over flow.
+ *
+ * @packageDocumentation
+ */
+
 import { test, expect } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
 

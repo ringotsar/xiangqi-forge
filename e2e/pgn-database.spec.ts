@@ -1,3 +1,9 @@
+/**
+ * Exercises historical-game browsing and PGN import through the application interface.
+ *
+ * @packageDocumentation
+ */
+
 import { test, expect } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
 

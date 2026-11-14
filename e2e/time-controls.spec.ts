@@ -1,3 +1,9 @@
+/**
+ * Exercises time-control setup and confirms that a player can lose on time.
+ *
+ * @packageDocumentation
+ */
+
 import { test, expect } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
 

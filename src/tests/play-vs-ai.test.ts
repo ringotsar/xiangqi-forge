@@ -1,4 +1,8 @@
-// Covers AI difficulty configuration, player-side selection, and game-over flows.
+/**
+ * Tests AI difficulty configuration, player-side selection, and game-over flows.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

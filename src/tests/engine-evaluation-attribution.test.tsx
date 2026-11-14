@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
-// Covers attribution of engine output to the position it was computed for when the
-// requested position changes mid-search, and the debounce that precedes each search.
+/**
+ * Tests evaluation attribution when positions change mid-search and the debounce before
+ * each engine search.
+ *
+ * @packageDocumentation
+ */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

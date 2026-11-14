@@ -1,4 +1,8 @@
-// Covers time-control validation, clock transitions, increments, undo, and timeout behavior.
+/**
+ * Tests time-control validation, clock transitions, increments, undo, and timeout behavior.
+ *
+ * @packageDocumentation
+ */
 import { describe, expect, it } from 'vitest';
 import {
   MatchClock,

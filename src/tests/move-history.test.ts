@@ -1,4 +1,8 @@
-// Covers move-list rendering, annotation details, navigation, and scroll containment.
+/**
+ * Tests move-list rendering, annotation details, navigation, and scroll containment.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { parsePgn } from '../modules/pgn-parser/parser';

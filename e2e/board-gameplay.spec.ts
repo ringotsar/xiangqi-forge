@@ -1,3 +1,9 @@
+/**
+ * Exercises board rendering, move-history navigation, board orientation, and local gameplay in Chromium.
+ *
+ * @packageDocumentation
+ */
+
 import { test, expect } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
 

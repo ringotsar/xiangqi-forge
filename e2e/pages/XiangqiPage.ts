@@ -1,3 +1,9 @@
+/**
+ * Provides reusable Playwright locators and actions for the Xiangqi Forge interface.
+ *
+ * @packageDocumentation
+ */
+
 import { Page, Locator, expect } from '@playwright/test';
 import type { AnalysisCapture } from '../support/engine-traffic';
 

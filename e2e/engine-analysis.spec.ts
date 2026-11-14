@@ -1,3 +1,9 @@
+/**
+ * Verifies engine analysis displayed by the application against traffic from the real engine workers.
+ *
+ * @packageDocumentation
+ */
+
 import { test, expect } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
 import {

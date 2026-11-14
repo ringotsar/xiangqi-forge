@@ -1,4 +1,8 @@
-// Covers supported-language dictionaries, context behavior, and defensive language persistence.
+/**
+ * Tests supported-language dictionaries, context behavior, and defensive language persistence.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';

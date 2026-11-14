@@ -1,4 +1,8 @@
-// Covers procedural sound synthesis, audio-service preferences, and browser audio fallbacks.
+/**
+ * Tests procedural sound synthesis, audio-service preferences, and browser audio fallbacks.
+ *
+ * @packageDocumentation
+ */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
   audioService,
