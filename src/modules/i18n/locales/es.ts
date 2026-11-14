@@ -416,8 +416,6 @@ export const es = {
     },
     modes: {
       title: 'Modo de análisis del motor',
-      description:
-        'Elige la fuente de cálculo: motor local ultrarrápido, red neuronal de gran maestro, biblioteca en la nube ChessDB o servidor API personalizado.',
       fairyHceTitle: 'Fairy-Stockfish HCE',
       fairyHceBadge: 'Local (1,6 MB)',
       fairyHceDesc:

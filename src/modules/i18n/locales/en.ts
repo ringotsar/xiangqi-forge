@@ -416,8 +416,6 @@ export const en = {
     },
     modes: {
       title: 'Engine Analysis Mode',
-      description:
-        'Select your analysis source: ultra-fast local engine, grandmaster neural network, world public ChessDB cloud, or custom remote API server.',
       fairyHceTitle: 'Fairy-Stockfish HCE',
       fairyHceBadge: 'Local (1.6 MB)',
       fairyHceDesc:

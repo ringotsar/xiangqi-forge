@@ -432,7 +432,6 @@ export interface TranslationDictionary {
     };
     modes: {
       title: string;
-      description: string;
       fairyHceTitle: string;
       fairyHceBadge: string;
       fairyHceDesc: string;

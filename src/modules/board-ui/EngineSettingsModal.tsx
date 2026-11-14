@@ -241,9 +241,6 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 >
                   {m.headerTitle}
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  {m.headerSubtitle}
-                </p>
               </div>
             </div>
             <button
@@ -278,10 +275,6 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                   {isCloudMode ? m.modes.cloudPerformanceHint : m.modes.localPerformanceHint}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {m.modes.description}
-              </p>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
                 {/* Mode 1: Fairy-Stockfish HCE */}
                 <button

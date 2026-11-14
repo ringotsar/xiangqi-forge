@@ -416,8 +416,6 @@ export const ru = {
     },
     modes: {
       title: 'Режим анализа движка',
-      description:
-        'Выберите источник вычислений: сверхбыстрый локальный движок WASM, нейросеть уровня гроссмейстера, мировая база ChessDB или собственный сервер API.',
       fairyHceTitle: 'Fairy-Stockfish HCE',
       fairyHceBadge: 'Локально (1,6 МБ)',
       fairyHceDesc:
