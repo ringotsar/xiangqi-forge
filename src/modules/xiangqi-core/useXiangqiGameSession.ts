@@ -35,6 +35,11 @@ export interface XiangqiGameSession {
   readonly playbackSpeed: number;
   readonly setPlaybackSpeed: (speed: number) => void;
   readonly currentGame: XiangqiGame;
+  /**
+   * FEN of every main-line position, indexed by ply: entry `0` is the initial
+   * position and entry `n` the position reached after the n-th half-move.
+   */
+  readonly positionFens: readonly string[];
   readonly totalPlies: number;
   readonly currentTurn: PieceColor;
   readonly isInCheck: boolean;
@@ -153,6 +158,12 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
     }
     return new XiangqiGame(parsedPgn.initialFen);
   }, [gamesByPly, currentPly, parsedPgn.initialFen]);
+
+  // Stable identity of each main-line position, used to key per-position data
+  const positionFens = useMemo<readonly string[]>(
+    () => gamesByPly.map((game) => game.getFen()),
+    [gamesByPly]
+  );
 
   const totalPlies = parsedPgn.mainLine.length;
   const currentTurn = currentGame.getTurn();
@@ -310,6 +321,7 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
     playbackSpeed,
     setPlaybackSpeed,
     currentGame,
+    positionFens,
     totalPlies,
     currentTurn,
     isInCheck,

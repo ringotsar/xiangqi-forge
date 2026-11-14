@@ -68,6 +68,27 @@ const UCI_DEBUG_QUERY_PARAMETER = 'debugUci';
 const UCI_DEBUG_BUFFER_CAPACITY = 2000;
 
 /**
+ * Quiet period, in milliseconds, between a call to {@link EngineService.evaluate}
+ * and the moment the search for that position is actually handed to the engine.
+ *
+ * @remarks
+ * Every `evaluate` call restarts this timer, so only the position the user settles
+ * on is searched. Without it, holding an arrow key to scrub through a game would
+ * send a `stop` / `position` / `go` sequence for every position passed through,
+ * each one interrupted a few milliseconds later by the next.
+ *
+ * No rationale was recorded for the exact figure. It acts as a trade-off: long
+ * enough to outlast the interval between two keyboard auto-repeat events, so that
+ * scrubbing starts no search at all, and short enough that the wait goes unnoticed
+ * once the user stops. Raising it delays every analysis by as much; lowering it
+ * towards the auto-repeat interval brings back one aborted search per position.
+ *
+ * A position left before the timer fires is never searched and therefore has no
+ * evaluation until it is displayed again.
+ */
+export const EVALUATION_DEBOUNCE_MS = 120;
+
+/**
  * Resolves whether the current engine configuration targets a local WASM engine
  * ('hce' or 'nnue') or a cloud engine (returns null for ChessDB and Custom REST API).
  *
@@ -126,6 +147,9 @@ export class EngineService {
   private evaluationRequestId = 0;
   private workerSearchCompletion: Promise<void> | null = null;
   private resolveWorkerSearchCompletion: (() => void) | null = null;
+  // True while the worker is still running a search whose position is no longer
+  // the requested one; its remaining output must not be published as evaluations.
+  private workerSearchSuperseded = false;
   private nextUciSearchId = 0;
   private activeUciSearch: UciSearchContext | null = null;
   private pendingLocalSearches: Map<LocalEngineType, UciSearchContext[]> = new Map();
@@ -395,6 +419,7 @@ export class EngineService {
     const source = this.getActiveUciSource();
     this.beginUciSearch(fen, source);
     this.isCalculating = true;
+    this.workerSearchSuperseded = false;
     this.workerSearchCompletion = new Promise<void>((resolve) => {
       this.resolveWorkerSearchCompletion = resolve;
     });
@@ -404,6 +429,7 @@ export class EngineService {
 
   private finishWorkerSearch(): void {
     this.isCalculating = false;
+    this.workerSearchSuperseded = false;
     const resolve = this.resolveWorkerSearchCompletion;
     this.resolveWorkerSearchCompletion = null;
     this.workerSearchCompletion = null;
@@ -412,6 +438,37 @@ export class EngineService {
 
   private waitForWorkerSearchCompletion(): Promise<void> {
     return this.workerSearchCompletion ?? Promise.resolve();
+  }
+
+  /**
+   * Records that a new position has been requested and detaches engine state
+   * that still describes the previous one.
+   *
+   * @remarks
+   * UCI output carries no position identifier, and a worker keeps emitting `info`
+   * lines, followed by a final `bestmove`, until it has processed `stop`. Those
+   * lines describe the position of the search that produced them, never the one
+   * just requested: parsing them against the new FEN would flip the score sign
+   * (UCI scores are relative to the side to move) and attach a move for the wrong
+   * side. The in-flight worker search is therefore marked as superseded until its
+   * `bestmove` arrives, and the last published evaluation is dropped when it
+   * belongs to another position.
+   */
+  private beginPositionRequest(fen: string): void {
+    if (this.workerSearchCompletion) {
+      this.workerSearchSuperseded = true;
+    }
+    if (this.currentEvaluation && this.currentEvaluation.fen !== fen) {
+      this.currentEvaluation = null;
+    }
+    this.currentFen = fen;
+    this.multiPvLines.clear();
+
+    try {
+      this.currentTurn = parseFen(fen).turn;
+    } catch {
+      this.currentTurn = 'red';
+    }
   }
 
   /**
@@ -640,7 +697,13 @@ export class EngineService {
 
     if (!this.currentFen) return;
 
+    // Output of a worker search that was replaced by a newer request describes
+    // another position: see beginPositionRequest.
+    const isSuperseded =
+      this.workerSearchSuperseded && (source === 'hce' || source === 'nnue');
+
     if (line.startsWith('info ')) {
+      if (isSuperseded) return;
       const parsed = parseUciInfoLine(line, this.currentFen, this.currentTurn);
       if (parsed && parsed.score) {
         const mpvIndex = parsed.multipv ?? 1;
@@ -700,7 +763,10 @@ export class EngineService {
           }
         }
 
-        if (this.currentEvaluation) {
+        // Best-move listeners above are still notified so that a cancelled AI
+        // request can settle, but a superseded search must not complete the
+        // evaluation of the position that replaced it.
+        if (this.currentEvaluation && !isSuperseded) {
           const updated: EngineEvaluation = {
             ...this.currentEvaluation,
             bestMove: best.bestMove,
@@ -938,14 +1004,7 @@ export class EngineService {
     const requestId = ++this.aiMoveRequestId;
     this.evaluationRequestId++;
     this.isAiMoveActive = true;
-    this.currentFen = fen;
-
-    try {
-      const parsedFen = parseFen(fen);
-      this.currentTurn = parsedFen.turn;
-    } catch {
-      this.currentTurn = 'red';
-    }
+    this.beginPositionRequest(fen);
 
     return this.executeAiMoveRequest(fen, options, requestId);
   }
@@ -1076,7 +1135,18 @@ export class EngineService {
   }
 
   /**
-   * Evaluate a position given its FEN with debouncing
+   * Requests an evaluation of a position, replacing any analysis in progress.
+   *
+   * @remarks
+   * The search is debounced: it is handed to the engine only once
+   * {@link EVALUATION_DEBOUNCE_MS} have elapsed without another call. Output still
+   * arriving from the search being replaced is discarded rather than attributed
+   * to `fen`, so every published {@link EngineEvaluation} describes the position
+   * named by its own `fen` field. The call is ignored while an AI move is being
+   * computed.
+   *
+   * @param fen Position to analyse.
+   * @param customDepth Search depth overriding the configured one.
    */
   public evaluate(fen: string, customDepth?: number) {
     if (this.isAiMoveActive) {
@@ -1085,21 +1155,12 @@ export class EngineService {
 
     this.stop();
     const requestId = ++this.evaluationRequestId;
-    this.currentFen = fen;
-    this.multiPvLines.clear();
+    this.beginPositionRequest(fen);
 
-    try {
-      const parsedFen = parseFen(fen);
-      this.currentTurn = parsedFen.turn;
-    } catch {
-      this.currentTurn = 'red';
-    }
-
-    // Debounce to allow smooth arrow-key scrubbing
     this.debounceTimer = setTimeout(() => {
       if (this.isAiMoveActive) return;
       this.startEvaluation(fen, customDepth, requestId);
-    }, 120);
+    }, EVALUATION_DEBOUNCE_MS);
   }
 
   private startEvaluation(
@@ -1218,6 +1279,8 @@ export class EngineService {
       }
 
       const text = await res.text();
+      // The response answers `fen`; drop it if another position was requested meanwhile.
+      if (this.currentFen !== fen) return;
       const parsed = parseChessDbResponse(text);
 
       if (parsed.status === 'ok' && parsed.moves.length > 0) {
@@ -1226,7 +1289,7 @@ export class EngineService {
           const m = parsed.moves[i];
           if (m) {
             const infoLine = `info depth ${m.depth} multipv ${i + 1} score cp ${m.scoreCp} pv ${m.uci}`;
-            this.handleUciOutput(infoLine);
+            this.handleUciOutput(infoLine, 'chessdb');
           }
         }
 
@@ -1296,6 +1359,8 @@ export class EngineService {
       }
 
       const rawJson: unknown = await res.json();
+      // The response answers `fen`; drop it if another position was requested meanwhile.
+      if (this.currentFen !== fen) return;
       const parsed = RemoteEvaluationResponseSchema.safeParse(rawJson);
 
       if (parsed.success) {

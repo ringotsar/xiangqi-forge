@@ -132,6 +132,17 @@ self-check illegality.
   public API, `custom-api` `POST /evaluate`). All settings are validated by
   `EngineSettingsSchema` before use; never widen a range without a test.
 
+* **An evaluation belongs to the position named by its `fen` field, not to whatever is on
+  screen when it arrives.** UCI output carries no position identifier and a worker keeps
+  talking until it has processed `stop`, so `EngineService` discards the remaining output of a
+  search that was replaced by a newer request, and `useEngineAnalysis` stores evaluations keyed
+  by FEN (its per-ply `evalCache` / `evalHistory` are derived views). Never index engine results
+  by the currently displayed ply. Covered by `engine-evaluation-attribution.test.tsx`.
+
+* A search is handed to the engine only after `EVALUATION_DEBOUNCE_MS` without another
+  `evaluate()` call (documented next to the constant in `engine-service.ts`); a position left
+  earlier is never searched and has no evaluation.
+
 ### 5.3 i18n — mandatory
 
 * `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`; default is **`fr`**.
