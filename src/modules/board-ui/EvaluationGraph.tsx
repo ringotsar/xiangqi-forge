@@ -82,7 +82,11 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
   }, [currentPly, totalPlies, evaluations.length, width, paddingX]);
 
   return (
-    <div className="w-full bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-lg p-2 flex flex-col gap-1 shadow-xs dark:shadow-md transition-colors">
+    <div
+      data-testid="evaluation-graph"
+      data-evaluations={JSON.stringify(evaluations)}
+      className="w-full bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-lg p-2 flex flex-col gap-1 shadow-xs dark:shadow-md transition-colors"
+    >
       <div className="flex justify-between items-center text-[11px] text-slate-500 dark:text-slate-400 font-medium px-1">
         <span>{t('evaluation.graphTitle', "Évolution de l'évaluation")}</span>
         <span className="font-mono text-slate-700 dark:text-slate-300">

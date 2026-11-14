@@ -5,7 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-10 — `tsc --noEmit` clean, `vitest run` 32 files / 415 tests green.
+> same commit. Last verified: 2026-11-12 — `tsc --noEmit` clean, `vitest run` 34 files / 447 tests green,
+> `playwright test` 6 specs / 25 tests green.
 
 ## 1. SCOPE
 
@@ -97,7 +98,8 @@ src/
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
 | `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
-| `e2e/*.spec.ts` | 5 feature specs (board gameplay, rules & highlights, PGN/database, play vs AI, time controls). | 
+| `e2e/*.spec.ts` | 6 feature specs (board gameplay, rules & highlights, PGN/database, play vs AI, time controls, engine analysis). | 
+| `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers so that `engine-analysis.spec.ts` can compare the display with what the real engine reported. | 
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
 not from deep file paths, when crossing module boundaries.
@@ -164,9 +166,14 @@ self-check illegality.
 
 ### 5.4 E2E selector contract
 
-\~97 `data-testid` attributes are consumed by `e2e/pages/XiangqiPage.ts`. Renaming/removing a
+\~100 `data-testid` attributes are consumed by `e2e/pages/XiangqiPage.ts`. Renaming/removing a
 testid is a breaking change: update the Page Object in the same commit. Specs also use
 `getByRole`/`getByLabel`, so keep accessible roles/labels intact.
+
+`board-area`, `evaluation-bar`, `evaluation-graph`, `engine-best-move-arrow` and
+`engine-status-bar` also carry `data-*` attributes (`data-fen`, `data-ply`, `data-score-red`,
+`data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) read by
+`XiangqiPage.captureAnalysis()`; treat them as part of the same contract.
 
 ### 5.5 Persistence
 
@@ -206,6 +213,10 @@ currently uses both namespaces, so don't invent a third.
 
 * E2E: drive the app through `XiangqiPage` locators; never add CSS-path selectors. Keep specs
   independent so `fullyParallel` stays safe (they already avoid shared mutable state).
+
+* `engine-analysis.spec.ts` runs the real WASM engine, whose scores vary between machines:
+  never hard-code a score or a move there. Assert that what is displayed matches what the
+  engine reported for that position (`attributionErrors`, `reconstructSearches`).
 
 ## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
 

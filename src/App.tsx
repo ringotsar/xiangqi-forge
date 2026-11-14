@@ -351,7 +351,12 @@ const XiangqiForgeAppContent: React.FC = () => {
                 />
               )}
 
-            <div className="flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors">
+            <div
+              data-testid="board-area"
+              data-fen={gameSession.currentGame.getFen()}
+              data-ply={gameSession.currentPly}
+              className="flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
+            >
               {/* Dynamic Vertical Eval Bar */}
               <div className="h-[420px] sm:h-[520px]">
                 <EvaluationBar

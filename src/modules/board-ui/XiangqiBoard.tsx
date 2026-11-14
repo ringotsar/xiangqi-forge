@@ -1601,6 +1601,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         {/* Tactical Best Move PV Arrow Overlay */}
         {pvArrowData && (
           <g
+            data-testid="engine-best-move-arrow"
+            data-uci={pvMove?.uci ?? ''}
             className="pointer-events-none transition-opacity duration-200"
             style={{ opacity: isFlippingActive ? 0 : 1 }}
           >
