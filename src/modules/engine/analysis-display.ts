@@ -28,15 +28,20 @@ import type { EngineEvaluation } from './types';
 export const ANALYSIS_DISPLAY_MIN_DEPTH = 10;
 
 /**
- * Longest time, in milliseconds, a newly displayed position stays without its
- * own evaluation because the engine has not reached
+ * Longest time, in milliseconds, the reports of the engine on a newly displayed
+ * position are withheld because none has reached
  * {@link ANALYSIS_DISPLAY_MIN_DEPTH} yet.
  *
  * @remarks
  * Past this delay the latest report is shown whatever its depth, and so is every
- * following one. The delay is counted from the moment the position is displayed,
- * so it includes the debounce that precedes the search. Raising it steadies the
- * display on slow machines at the price of a longer wait on the previous reading.
+ * following one. The delay is counted from the first report the engine sends on
+ * that position, not from the moment the position is displayed: an engine that is
+ * still loading, or still ending its previous search, would otherwise use the
+ * delay up before saying anything, and its first, least reliable reports would
+ * all be shown. In ordinary navigation the first report follows the display by
+ * little more than the debounce that precedes a search. Raising the delay
+ * steadies the display on slow machines at the price of a longer wait on the
+ * previous reading.
  */
 export const ANALYSIS_DISPLAY_MAX_WAIT_MS = 500;
 
@@ -44,7 +49,7 @@ export const ANALYSIS_DISPLAY_MAX_WAIT_MS = 500;
  * Tells whether a report on a newly displayed position may be shown now.
  *
  * @param evaluation Report received from the engine for the displayed position.
- * @param waitedMs Time elapsed since that position was displayed.
+ * @param waitedMs Time elapsed since the engine's first report on that position.
  * @returns `true` when the report is the last one of its search, is deep enough,
  * or has been awaited for {@link ANALYSIS_DISPLAY_MAX_WAIT_MS}.
  * @remarks

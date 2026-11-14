@@ -86,8 +86,8 @@ export interface EngineAnalysisSession {
  *
  * Not every engine report is stored. On a newly displayed position, reports below
  * `ANALYSIS_DISPLAY_MIN_DEPTH` are withheld for at most
- * `ANALYSIS_DISPLAY_MAX_WAIT_MS`, and a report never replaces a deeper one obtained
- * with the same engine settings. Every indicator derived from this hook therefore
+ * `ANALYSIS_DISPLAY_MAX_WAIT_MS` after the engine's first report on it, and a
+ * report never replaces a deeper one obtained with the same engine settings. Every indicator derived from this hook therefore
  * moves to a settled value instead of following the engine depth by depth.
  */
 export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnalysisSession {
@@ -118,10 +118,12 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const settingsEpochRef = useRef(0);
   const keptEpochByFenRef = useRef<Map<string, number>>(new Map());
   const keptByFenRef = useRef<Map<string, EngineEvaluation>>(new Map());
-  // Wait for a report worth showing on the displayed position, and the latest
-  // report withheld meanwhile.
-  const displayWaitRef = useRef<{ fen: string; startedAt: number } | null>(null);
+  // Wait for a report worth showing on the displayed position: when the engine
+  // first reported on it (null until then), the latest report withheld meanwhile,
+  // and the timer that ends the wait.
+  const displayWaitRef = useRef<{ fen: string; firstReportAt: number | null } | null>(null);
   const withheldRef = useRef<EngineEvaluation | null>(null);
+  const displayWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const keepEvaluation = useCallback((evaluation: EngineEvaluation) => {
     keptByFenRef.current.set(evaluation.fen, evaluation);
@@ -163,9 +165,24 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       }
 
       const wait = displayWaitRef.current;
-      if (wait?.fen === fen && !isWorthDisplaying(evaluation, Date.now() - wait.startedAt)) {
-        withheldRef.current = evaluation;
-        return;
+      if (wait?.fen === fen) {
+        const now = Date.now();
+        if (wait.firstReportAt === null) {
+          // The wait is counted from here, not from the moment the position was
+          // displayed: an engine that is still loading, or still ending its
+          // previous search, must not use the delay up before it has said anything.
+          wait.firstReportAt = now;
+          displayWaitTimerRef.current = setTimeout(() => {
+            const withheld = withheldRef.current;
+            if (withheld?.fen === fen) {
+              keepEvaluation(withheld);
+            }
+          }, ANALYSIS_DISPLAY_MAX_WAIT_MS);
+        }
+        if (!isWorthDisplaying(evaluation, now - wait.firstReportAt)) {
+          withheldRef.current = evaluation;
+          return;
+        }
       }
       keepEvaluation(evaluation);
     });
@@ -184,21 +201,20 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   }, [keepEvaluation]);
 
   // Start waiting for a report worth showing whenever another position is
-  // displayed or the engine settings change; when the wait is over, show the
-  // latest report withheld, whatever its depth.
+  // displayed or the engine settings change. The wait ends, and the latest
+  // report withheld is shown whatever its depth, ANALYSIS_DISPLAY_MAX_WAIT_MS
+  // after the engine's first report on that position (see the listener above).
   useEffect(() => {
-    displayWaitRef.current = { fen: displayedFen, startedAt: Date.now() };
+    displayWaitRef.current = { fen: displayedFen, firstReportAt: null };
     withheldRef.current = null;
 
-    const timer = setTimeout(() => {
-      const withheld = withheldRef.current;
-      if (withheld?.fen === displayedFen) {
-        keepEvaluation(withheld);
+    return () => {
+      if (displayWaitTimerRef.current !== null) {
+        clearTimeout(displayWaitTimerRef.current);
+        displayWaitTimerRef.current = null;
       }
-    }, ANALYSIS_DISPLAY_MAX_WAIT_MS);
-
-    return () => clearTimeout(timer);
-  }, [displayedFen, engineSettings, keepEvaluation]);
+    };
+  }, [displayedFen, engineSettings]);
 
   // Trigger engine evaluation whenever position changes
   useEffect(() => {
