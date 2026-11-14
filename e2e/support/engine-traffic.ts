@@ -28,6 +28,8 @@ export interface EngineSearch {
   go: string;
   /** Scores of the `info` lines, converted to Red's perspective, in pawns. */
   scoresRed: number[];
+  /** Search depth of each of those `info` lines, in the same order as `scoresRed`. */
+  depths: number[];
   /** First move of each principal variation reported, in UCI notation. */
   firstMoves: string[];
   /** `null` while the search is still running. */
@@ -36,9 +38,19 @@ export interface EngineSearch {
   stopped: boolean;
 }
 
+/**
+ * One change of what the board or the evaluation bar shows, with the instant it
+ * happened (milliseconds since the page was loaded). See
+ * `XiangqiPage.watchEvaluationBar`.
+ */
+export type DisplayChange =
+  | { atMs: number; kind: 'position'; fen: string }
+  | { atMs: number; kind: 'bar'; fen: string; scoreRed: number };
+
 declare global {
   interface Window {
     __engineTraffic?: TrafficEntry[];
+    __displayChanges?: DisplayChange[];
   }
 }
 
@@ -158,6 +170,7 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
           fen,
           go: entry.text,
           scoresRed: [],
+          depths: [],
           firstMoves: [],
           bestMove: null,
           stopped: false,
@@ -173,7 +186,10 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
     if (!current) continue;
     if (entry.text.startsWith('info ')) {
       const score = scoreForRed(entry.text, current.fen);
-      if (score !== null) current.scoresRed.push(score);
+      if (score !== null) {
+        current.scoresRed.push(score);
+        current.depths.push(Number(/\bdepth (\d+)/.exec(entry.text)?.[1] ?? 0));
+      }
       const pv = /\spv (\S+)/.exec(entry.text);
       if (pv?.[1]) current.firstMoves.push(pv[1]);
     } else if (entry.text.startsWith('bestmove ')) {
@@ -231,5 +247,24 @@ export function searchesOf(searches: EngineSearch[], fen: string): EngineSearch[
 export function wasReportedFor(searches: EngineSearch[], fen: string, scoreRed: number): boolean {
   return searchesOf(searches, fen).some((search) =>
     search.scoresRed.some((score) => Math.abs(score - scoreRed) < 1e-9)
+  );
+}
+
+/**
+ * True when `scoreRed` is a score the engine reported for `fen` at `minDepth` or
+ * deeper, or the last score of a search of `fen` that has ended.
+ */
+export function wasReportedDeepOrLast(
+  searches: EngineSearch[],
+  fen: string,
+  scoreRed: number,
+  minDepth: number
+): boolean {
+  const same = (score: number | undefined): boolean =>
+    score !== undefined && Math.abs(score - scoreRed) < 1e-9;
+  return searchesOf(searches, fen).some(
+    (search) =>
+      search.scoresRed.some((score, index) => same(score) && (search.depths[index] ?? 0) >= minDepth) ||
+      (search.bestMove !== null && same(search.scoresRed.at(-1)))
   );
 }

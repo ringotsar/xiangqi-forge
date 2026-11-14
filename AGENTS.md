@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-12 — `tsc --noEmit` clean, `vitest run` 34 files / 447 tests green,
-> `playwright test` 6 specs / 25 tests green.
+> same commit. Last verified: 2026-11-14 — `tsc --noEmit` clean, `vitest run` 35 files / 478 tests green,
+> `playwright test` 6 specs / 28 tests green.
 
 ## 1. SCOPE
 
@@ -152,6 +152,31 @@ self-check illegality.
   engine (`workerSearchEngine` vs `activeWorkerEngine`). Routing output or `stop` by the active
   engine alone blocks every later search. Covered by `engine-switch.test.ts`.
 
+* **The display does not follow the engine depth by depth.** The two rules live in
+  `analysis-display.ts` (pure, thresholds documented next to their constants) and are applied
+  by `useEngineAnalysis` before an evaluation is stored, so the bar, the score, the arrow and
+  the graph all obey them:
+  * on a newly displayed position, reports below `ANALYSIS_DISPLAY_MIN_DEPTH` are withheld for
+    at most `ANALYSIS_DISPLAY_MAX_WAIT_MS`; a position left before that keeps no evaluation;
+  * an intermediate report never replaces a deeper evaluation obtained with the same settings
+    (a restarted search starts over from depth 1). The last report of a search always does.
+
+  Because shallower reports are left out, a stored evaluation's `isSearching` flag can be
+  stale: read it from `positionEvaluation` / `displayedEvaluation`, where it tells whether the
+  engine is working on the displayed position now.
+
+* **A completed analysis is not searched again.** `EngineService.evaluate()` answers
+  synchronously, without touching the engine, for a position whose analysis ran until its own
+  depth or time limit under the current settings (`COMPLETED_ANALYSIS_CAPACITY` entries,
+  cleared by any settings change). Interrupted analyses, AI-move searches, fallback-evaluator
+  results and local stand-ins for a cloud provider are never remembered. Any new way of ending
+  or redirecting a search must keep that distinction.
+
+* An AI move lowers `Skill Level` on the engine it uses; the next analysis restores full
+  strength first (`restoreFullStrength`), once, while the engine is idle.
+
+  All three are covered by `analysis-display.test.tsx`.
+
 ### 5.3 i18n — mandatory
 
 * `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`; default is **`fr`**.
@@ -217,7 +242,11 @@ currently uses both namespaces, so don't invent a third.
 
 * `engine-analysis.spec.ts` runs the real WASM engine, whose scores vary between machines:
   never hard-code a score or a move there. Assert that what is displayed matches what the
-  engine reported for that position (`attributionErrors`, `reconstructSearches`).
+  engine reported for that position (`attributionErrors`, `reconstructSearches`). It reads the
+  display thresholds from `src/modules/engine/analysis-display.ts`, the only application file
+  an E2E spec imports: keep that file free of imports that need a browser. A position has an
+  evaluation on screen later than the engine's first report (see §5.2): wait on what is
+  displayed (`showsDisplayedPosition`), not on the traffic, before leaving a position.
 
 ## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
 

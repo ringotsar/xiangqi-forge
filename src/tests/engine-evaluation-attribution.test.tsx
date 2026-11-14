@@ -231,7 +231,10 @@ describe('EngineService: output of a search replaced by a newer request', () => 
     published.length = 0;
 
     engine.cancelAiMove();
-    engine.evaluate(FEN_A);
+    // FEN_C rather than FEN_A: the analysis of FEN_A ran to completion above, so
+    // requesting it again would publish its result once more (see
+    // analysis-display.test.tsx) and hide what this test is about.
+    engine.evaluate(FEN_C);
     worker.emit('bestmove a9a8');
 
     await expect(request).resolves.toMatchObject({ uci: 'a9a8' });
