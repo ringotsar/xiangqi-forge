@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
@@ -22,12 +22,15 @@ describe('useGameModeController Hook', () => {
     resetAuxiliaryCalls: { count: number };
     lastPgnUpdated: { current: ParsedPgn | null };
     lastPlyUpdated: { current: number | null };
+    /** Number of moves of the game the harness session holds. */
+    gameLength: number;
   }
 
   const renderGameModeControllerHarness = (options?: {
     initialGameMode?: GameMode;
     currentPly?: number;
     currentEvaluation?: EngineEvaluation | null;
+    getEvaluationUpTo?: (ply: number) => EngineEvaluation | null;
     initialHumanColor?: PieceColor;
     initialAiDifficulty?: AiDifficultyLevel;
     initialCustomSettings?: AiCustomSettings;
@@ -38,9 +41,11 @@ describe('useGameModeController Hook', () => {
     const resetAuxiliaryCalls = { count: 0 };
     const lastPgnUpdated: { current: ParsedPgn | null } = { current: null };
     const lastPlyUpdated: { current: number | null } = { current: null };
+    let gameLength = 0;
 
     const TestHarness: React.FC = () => {
       const session = useXiangqiGameSession();
+      gameLength = session.totalPlies;
       const currentGame = options?.customGame ?? session.currentGame;
       const controller = useGameModeController({
         currentGame,
@@ -66,6 +71,7 @@ describe('useGameModeController Hook', () => {
         setSelectedSquare: session.setSelectedSquare,
         setIsPlaying: session.setIsPlaying,
         currentEvaluation: options?.currentEvaluation ?? null,
+        getEvaluationUpTo: options?.getEvaluationUpTo,
         initialGameMode: options?.initialGameMode,
         initialHumanColor: options?.initialHumanColor,
         initialAiDifficulty: options?.initialAiDifficulty,
@@ -94,6 +100,7 @@ describe('useGameModeController Hook', () => {
       resetAuxiliaryCalls,
       lastPgnUpdated,
       lastPlyUpdated,
+      gameLength,
     };
   };
 
@@ -198,6 +205,39 @@ describe('useGameModeController Hook', () => {
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
     expect(controller.aiGameResult?.reason).toBe('draw_agreement');
     expect(controller.aiGameResult?.details).toContain('Maître Zhang');
+  });
+
+  it('judges a draw offer on the last position of the game, not on the move being looked at', () => {
+    // Human is Red, bot is Black. The harness looks at ply 14 of a longer game and
+    // offers an evaluation that would make the bot accept; the evaluation asked for
+    // the last position of the game makes it refuse.
+    const evaluation = (scoreRed: number): EngineEvaluation => ({
+      fen: '',
+      depth: 12,
+      seldepth: 14,
+      nps: 100000,
+      nodes: 50000,
+      timeMs: 500,
+      isSearching: false,
+      score: { type: 'cp', value: scoreRed * 100, scoreRed, formatted: '' },
+      pvUci: [],
+      pvMoves: [],
+    });
+    const getEvaluationUpTo = vi.fn((_ply: number) => evaluation(-2.1));
+
+    const { controller, lastPgnUpdated, gameLength } = renderGameModeControllerHarness({
+      initialGameMode: 'pve',
+      currentPly: 14,
+      currentEvaluation: evaluation(2.5),
+      getEvaluationUpTo,
+    });
+
+    controller.handleOfferDraw();
+
+    expect(gameLength).toBeGreaterThan(14);
+    expect(getEvaluationUpTo).toHaveBeenCalledWith(gameLength);
+    expect(lastPgnUpdated.current).toBeNull();
+    expect(controller.drawOfferNotification).toContain('refuse la nulle');
   });
 
   it('should refuse draw in PvE when the bot is winning and show bot name in notification', () => {

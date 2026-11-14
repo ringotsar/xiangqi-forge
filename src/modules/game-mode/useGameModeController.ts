@@ -53,7 +53,13 @@ export interface UseGameModeControllerOptions {
   readonly setSelectedSquare: (pos: Position | null) => void;
   readonly setIsPlaying: Dispatch<SetStateAction<boolean>>;
   readonly currentEvaluation?: EngineEvaluation | null | undefined;
-  readonly getCurrentEvaluation?: (() => EngineEvaluation | null) | undefined;
+  /**
+   * Source of the computer opponent's judgement of the game, for its draw
+   * decisions: the engine's latest reliable evaluation of the position at `ply`
+   * or of the closest earlier one. Must not depend on what is displayed.
+   * Takes precedence over `currentEvaluation`.
+   */
+  readonly getEvaluationUpTo?: ((ply: number) => EngineEvaluation | null) | undefined;
   readonly onBoardFlipChange?: ((flipped: boolean) => void) | undefined;
   readonly onResetAuxiliaryState?: (() => void) | undefined;
   readonly initialGameMode?: GameMode | undefined;
@@ -140,7 +146,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setSelectedSquare,
     setIsPlaying,
     currentEvaluation,
-    getCurrentEvaluation,
+    getEvaluationUpTo,
     onBoardFlipChange,
     onResetAuxiliaryState,
     initialGameMode,
@@ -319,7 +325,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
         const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
-        const evalObj = getCurrentEvaluation ? getCurrentEvaluation() : (currentEvaluation ?? null);
+        const evalObj = getEvaluationUpTo ? getEvaluationUpTo(mainLine.length) : (currentEvaluation ?? null);
         const scoreRed = evalObj?.score?.scoreRed ?? 0;
         const aiColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
         const aiScorePawns = aiColor === 'red' ? scoreRed : -scoreRed;
@@ -502,7 +508,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       checkClock,
       completeClockMove,
       getRemainingMs,
-      getCurrentEvaluation,
+      getEvaluationUpTo,
       currentEvaluation,
       actualHumanColor,
       t,
@@ -1469,7 +1475,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
     const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
-    const evalObj = getCurrentEvaluation ? getCurrentEvaluation() : (currentEvaluation ?? null);
+    // Judged on the last position of the game, whichever move is being looked at.
+    const evalObj = getEvaluationUpTo ? getEvaluationUpTo(latestPlyRef.current) : (currentEvaluation ?? null);
     const scoreRed = evalObj?.score?.scoreRed ?? 0;
 
     // Determine evaluation from the bot's perspective (scoreRed is expressed in pawns)
@@ -1505,7 +1512,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     isAiThinking,
     currentPly,
     currentEvaluation,
-    getCurrentEvaluation,
+    getEvaluationUpTo,
     handleGameOver,
     checkClock,
     formatDecimal,
