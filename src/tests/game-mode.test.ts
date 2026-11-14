@@ -13,6 +13,7 @@ import {
   hasAiPlayer,
   isHumanTurnInMode,
   isAiTurnInMode,
+  showsAnalysisAids,
   GAME_MODES,
 } from '../modules/game-mode';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
@@ -37,6 +38,20 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       expect(isLiveGame('pve')).toBe(true);
       expect(isLiveGame('pvp')).toBe(true);
       expect(isLiveGame('ai_vs_ai')).toBe(true);
+    });
+
+    it('should show the engine\'s opinion only where no human is playing a game', () => {
+      expect(showsAnalysisAids('analysis')).toBe(true);
+      expect(showsAnalysisAids('ai_vs_ai')).toBe(true);
+      expect(showsAnalysisAids('pve')).toBe(false);
+      expect(showsAnalysisAids('pvp')).toBe(false);
+    });
+
+    it('should keep each mode definition in agreement with its predicate', () => {
+      const modes: GameMode[] = ['analysis', 'pve', 'pvp', 'ai_vs_ai'];
+      for (const mode of modes) {
+        expect(GAME_MODES[mode].showsAnalysisAids, mode).toBe(showsAnalysisAids(mode));
+      }
     });
 
     it('should correctly identify modes with AI involvement', () => {

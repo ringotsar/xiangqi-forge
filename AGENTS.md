@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-14 — `tsc --noEmit` clean, `vitest run` 35 files / 479 tests green,
-> `playwright test` 6 specs / 29 tests green.
+> same commit. Last verified: 2026-11-14 — `tsc --noEmit` clean, `vitest run` 35 files / 481 tests green,
+> `playwright test` 6 specs / 32 tests green.
 
 ## 1. SCOPE
 
@@ -179,6 +179,14 @@ self-check illegality.
 
   All three are covered by `analysis-display.test.tsx`.
 
+* **The engine's opinion is displayed only where no human is playing a game.** The evaluation
+  bar, the best-move arrow and the evaluation graph are rendered when
+  `showsAnalysisAids(gameMode)` is true (`game-mode/types.ts`: `analysis` and `ai_vs_ai`), never
+  in `pve` or `pvp`. Any new element that tells who is winning or which move to play must be
+  gated the same way. Hiding is a display decision only: `useEngineAnalysis` still evaluates
+  positions in those modes, because the game review (`evalCache`) and the bot's draw decisions
+  (`getCurrentEvaluation`) read those evaluations.
+
 ### 5.3 i18n — mandatory
 
 * `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`; default is **`fr`**.
@@ -201,7 +209,9 @@ testid is a breaking change: update the Page Object in the same commit. Specs al
 `board-area`, `evaluation-bar`, `evaluation-graph`, `engine-best-move-arrow` and
 `engine-status-bar` also carry `data-*` attributes (`data-fen`, `data-ply`, `data-score-red`,
 `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) read by
-`XiangqiPage.captureAnalysis()`; treat them as part of the same contract.
+`XiangqiPage.captureAnalysis()`; treat them as part of the same contract. `evaluation-bar`,
+`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `pve` and `pvp`
+(§5.2), and `engine-status-bar` exists in `analysis` only.
 
 ### 5.5 Persistence
 
