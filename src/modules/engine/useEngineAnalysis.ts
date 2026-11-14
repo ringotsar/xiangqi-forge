@@ -5,12 +5,18 @@
  * This hook owns subscription cleanup and evaluation orchestration; engine protocol
  * and worker failure handling remain encapsulated by `EngineService`. Evaluations
  * are filed under the FEN they were computed for, never under the position that
- * happens to be displayed when they arrive.
+ * happens to be displayed when they arrive. Which reports are worth showing is
+ * decided by `analysis-display.ts`; this hook supplies the clock and the storage.
  *
  * @packageDocumentation
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { engineService } from './engine-service';
+import {
+  ANALYSIS_DISPLAY_MAX_WAIT_MS,
+  isWorthDisplaying,
+  mayReplace,
+} from './analysis-display';
 import type { EngineEvaluation, EngineStatus } from './types';
 import type { EngineSettings } from './settings';
 import type { XiangqiGame } from '../xiangqi-core/game';
@@ -36,9 +42,14 @@ export interface EngineAnalysisSession {
   readonly engineStatus: EngineStatus;
   readonly isFallbackActive: boolean;
   /**
-   * Evaluation of the displayed position, or `null` until the engine has reported
-   * on it. Use this for anything that is only meaningful for that exact position,
-   * such as the best-move arrow.
+   * Evaluation of the displayed position, or `null` until the engine has produced
+   * a report worth showing on it (see `isWorthDisplaying`). Use this for anything
+   * that is only meaningful for that exact position, such as the best-move arrow.
+   *
+   * @remarks
+   * Its `isSearching` flag tells whether the engine is working on the displayed
+   * position right now, which the stored report alone cannot tell once shallower
+   * reports of a restarted search are being left out.
    */
   readonly positionEvaluation: EngineEvaluation | null;
   /**
@@ -48,7 +59,8 @@ export interface EngineAnalysisSession {
    * Equals {@link EngineAnalysisSession.positionEvaluation} when it is known.
    * Otherwise the last evaluation shown is held, so the indicators do not snap
    * back to a neutral reading during the short wait for the first engine report
-   * on a new position. A held value therefore describes an earlier position.
+   * on a new position. A held value therefore describes an earlier position,
+   * except for its `isSearching` flag, which always describes the displayed one.
    */
   readonly displayedEvaluation: EngineEvaluation | null;
   /** Evaluations of the main-line positions, keyed by ply. Unanalysed plies are absent. */
@@ -71,6 +83,12 @@ export interface EngineAnalysisSession {
  * displayed again, when moves are undone, and when it recurs at another ply. One
  * entry is kept per distinct position analysed until `clearEvalCache` is called,
  * which the application does whenever a new game is started or loaded.
+ *
+ * Not every engine report is stored. On a newly displayed position, reports below
+ * `ANALYSIS_DISPLAY_MIN_DEPTH` are withheld for at most
+ * `ANALYSIS_DISPLAY_MAX_WAIT_MS`, and a report never replaces a deeper one obtained
+ * with the same engine settings. Every indicator derived from this hook therefore
+ * moves to a settled value instead of following the engine depth by depth.
  */
 export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnalysisSession {
   const {
@@ -90,6 +108,32 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const [engineSettings, setEngineSettings] = useState<EngineSettings>(() =>
     engineService.getSettings()
   );
+  // Position the engine is known to be working on, for the `isSearching` flags
+  const [searchingFen, setSearchingFen] = useState<string | null>(null);
+
+  const displayedFen = currentGame.getFen();
+
+  // Counts engine configurations: evaluations obtained under another count come
+  // from other settings and may be replaced by shallower ones.
+  const settingsEpochRef = useRef(0);
+  const keptEpochByFenRef = useRef<Map<string, number>>(new Map());
+  const keptByFenRef = useRef<Map<string, EngineEvaluation>>(new Map());
+  // Wait for a report worth showing on the displayed position, and the latest
+  // report withheld meanwhile.
+  const displayWaitRef = useRef<{ fen: string; startedAt: number } | null>(null);
+  const withheldRef = useRef<EngineEvaluation | null>(null);
+
+  const keepEvaluation = useCallback((evaluation: EngineEvaluation) => {
+    keptByFenRef.current.set(evaluation.fen, evaluation);
+    keptEpochByFenRef.current.set(evaluation.fen, settingsEpochRef.current);
+    if (withheldRef.current?.fen === evaluation.fen) {
+      withheldRef.current = null;
+    }
+    setEvaluationsByFen((prev) => ({
+      ...prev,
+      [evaluation.fen]: evaluation,
+    }));
+  }, []);
 
   // Initialize the engine and subscribe once to status, evaluation, and settings
   useEffect(() => {
@@ -107,13 +151,27 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 
     // Each evaluation names the position it describes: file it under that FEN
     const unsubEval = engineService.onEvaluation((evaluation) => {
-      setEvaluationsByFen((prev) => ({
-        ...prev,
-        [evaluation.fen]: evaluation,
-      }));
+      const { fen } = evaluation;
+      setSearchingFen((current) => {
+        if (evaluation.isSearching) return fen;
+        return current === fen ? null : current;
+      });
+
+      const sameSettings = keptEpochByFenRef.current.get(fen) === settingsEpochRef.current;
+      if (!mayReplace(evaluation, keptByFenRef.current.get(fen), sameSettings)) {
+        return;
+      }
+
+      const wait = displayWaitRef.current;
+      if (wait?.fen === fen && !isWorthDisplaying(evaluation, Date.now() - wait.startedAt)) {
+        withheldRef.current = evaluation;
+        return;
+      }
+      keepEvaluation(evaluation);
     });
 
     const unsubSettings = engineService.onSettingsChange((settings) => {
+      settingsEpochRef.current += 1;
       setEngineSettings(settings);
     });
 
@@ -123,7 +181,24 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       unsubEval();
       unsubSettings();
     };
-  }, []);
+  }, [keepEvaluation]);
+
+  // Start waiting for a report worth showing whenever another position is
+  // displayed or the engine settings change; when the wait is over, show the
+  // latest report withheld, whatever its depth.
+  useEffect(() => {
+    displayWaitRef.current = { fen: displayedFen, startedAt: Date.now() };
+    withheldRef.current = null;
+
+    const timer = setTimeout(() => {
+      const withheld = withheldRef.current;
+      if (withheld?.fen === displayedFen) {
+        keepEvaluation(withheld);
+      }
+    }, ANALYSIS_DISPLAY_MAX_WAIT_MS);
+
+    return () => clearTimeout(timer);
+  }, [displayedFen, engineSettings, keepEvaluation]);
 
   // Trigger engine evaluation whenever position changes
   useEffect(() => {
@@ -136,17 +211,29 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       return;
     }
     const fen = currentGame.getFen();
+    // Set before the request: a position already analysed to completion is
+    // answered synchronously, and that answer says the engine is idle.
+    setSearchingFen(fen);
     engineService.evaluate(fen);
   }, [currentGame, gameMode, isAiThinking, currentTurn, actualHumanColor]);
 
-  const positionEvaluation = evaluationsByFen[currentGame.getFen()] ?? null;
+  const isSearchingDisplayedFen = searchingFen === displayedFen;
+  const keptPositionEvaluation = evaluationsByFen[displayedFen] ?? null;
+  const positionEvaluation = useMemo(
+    () => withSearchingFlag(keptPositionEvaluation, isSearchingDisplayedFen),
+    [keptPositionEvaluation, isSearchingDisplayedFen]
+  );
 
   // Hold the last evaluation shown while the displayed position has none yet
   const heldEvaluationRef = useRef<EngineEvaluation | null>(null);
-  if (positionEvaluation) {
-    heldEvaluationRef.current = positionEvaluation;
+  if (keptPositionEvaluation) {
+    heldEvaluationRef.current = keptPositionEvaluation;
   }
-  const displayedEvaluation = positionEvaluation ?? heldEvaluationRef.current;
+  const heldEvaluation = heldEvaluationRef.current;
+  const displayedEvaluation = useMemo(
+    () => positionEvaluation ?? withSearchingFlag(heldEvaluation, isSearchingDisplayedFen),
+    [positionEvaluation, heldEvaluation, isSearchingDisplayedFen]
+  );
 
   // Per-ply view of the per-position evaluations, for the move list consumers
   const evalCache = useMemo(() => {
@@ -168,6 +255,9 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 
   const clearEvalCache = useCallback(() => {
     heldEvaluationRef.current = null;
+    keptByFenRef.current.clear();
+    keptEpochByFenRef.current.clear();
+    withheldRef.current = null;
     setEvaluationsByFen({});
   }, []);
 
@@ -191,4 +281,13 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     resetEngineSettings,
     evalHistory,
   };
+}
+
+/** Returns `evaluation` with the given `isSearching` flag, reusing the object when it already matches. */
+function withSearchingFlag(
+  evaluation: EngineEvaluation | null,
+  isSearching: boolean
+): EngineEvaluation | null {
+  if (!evaluation || evaluation.isSearching === isSearching) return evaluation;
+  return { ...evaluation, isSearching };
 }
