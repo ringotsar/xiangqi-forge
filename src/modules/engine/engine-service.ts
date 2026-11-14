@@ -150,6 +150,9 @@ export class EngineService {
   // True while the worker is still running a search whose position is no longer
   // the requested one; its remaining output must not be published as evaluations.
   private workerSearchSuperseded = false;
+  // Engine whose worker runs the in-flight search. It differs from
+  // `activeWorkerEngine` once the user selects another engine mid-search.
+  private workerSearchEngine: LocalEngineType | null = null;
   private nextUciSearchId = 0;
   private activeUciSearch: UciSearchContext | null = null;
   private pendingLocalSearches: Map<LocalEngineType, UciSearchContext[]> = new Map();
@@ -420,6 +423,7 @@ export class EngineService {
     this.beginUciSearch(fen, source);
     this.isCalculating = true;
     this.workerSearchSuperseded = false;
+    this.workerSearchEngine = this.activeWorkerEngine;
     this.workerSearchCompletion = new Promise<void>((resolve) => {
       this.resolveWorkerSearchCompletion = resolve;
     });
@@ -428,8 +432,13 @@ export class EngineService {
   }
 
   private finishWorkerSearch(): void {
-    this.isCalculating = false;
+    // A superseded search ends while its replacement is pending or already running
+    // (possibly on a cloud provider): that request owns the flag from now on.
+    if (!this.workerSearchSuperseded) {
+      this.isCalculating = false;
+    }
     this.workerSearchSuperseded = false;
+    this.workerSearchEngine = null;
     const resolve = this.resolveWorkerSearchCompletion;
     this.resolveWorkerSearchCompletion = null;
     this.workerSearchCompletion = null;
@@ -438,6 +447,47 @@ export class EngineService {
 
   private waitForWorkerSearchCompletion(): Promise<void> {
     return this.workerSearchCompletion ?? Promise.resolve();
+  }
+
+  /**
+   * Asks the worker that runs the in-flight search to stop it.
+   *
+   * @remarks
+   * The command goes to the worker that received the `go`, which is no longer the
+   * active one after an engine switch. That worker stays listened to until its
+   * `bestmove` (see {@link routeWorkerOutput}), which is what releases
+   * {@link waitForWorkerSearchCompletion}.
+   */
+  private stopWorkerSearch(): void {
+    if (!this.workerSearchCompletion) return;
+
+    if (this.workerSearchEngine && !this.useFallback) {
+      this.sendWorkerCommand(this.workerSearchEngine, 'stop');
+    } else {
+      this.sendCommand('stop');
+    }
+    if (this.activeUciSearch) {
+      this.activeUciSearch.stopped = true;
+    }
+  }
+
+  /**
+   * Dispatches one line of UCI output according to the worker that produced it.
+   *
+   * @remarks
+   * The active engine drives the handshake and the analysis. A worker that is no
+   * longer active is still heard while it owns the in-flight search: the service
+   * runs one search at a time and waits for the `bestmove` of the previous one, so
+   * dropping that line would block every later search.
+   */
+  private routeWorkerOutput(engineType: LocalEngineType, line: string): void {
+    if (this.activeWorkerEngine === engineType) {
+      this.logUciHandshakeLine(line, engineType);
+      this.handleUciHandshake(engineType, line);
+      this.handleUciOutput(line, engineType);
+    } else if (this.workerSearchEngine === engineType) {
+      this.handleUciOutput(line, engineType);
+    }
   }
 
   /**
@@ -610,11 +660,7 @@ export class EngineService {
           this.setFallback(true);
           this.setStatus('ready');
         } else if (data.type === 'uci') {
-          if (this.activeWorkerEngine === engineType) {
-            this.logUciHandshakeLine(data.line, engineType);
-            this.handleUciHandshake(engineType, data.line);
-            this.handleUciOutput(data.line, engineType);
-          }
+          this.routeWorkerOutput(engineType, data.line);
         }
       };
 
@@ -804,12 +850,7 @@ export class EngineService {
       this.remoteAbortController = null;
     }
 
-    if (this.workerSearchCompletion) {
-      this.sendCommand('stop');
-      if (this.activeUciSearch) {
-        this.activeUciSearch.stopped = true;
-      }
-    }
+    this.stopWorkerSearch();
   }
 
   private isUciDebugEnabled(): boolean {
@@ -1044,7 +1085,14 @@ export class EngineService {
 
     await this.waitForWorkerSearchCompletion();
     if (requestId !== this.aiMoveRequestId) return { uci: '' };
-    if (this.useFallback || !this.worker) {
+    // The engine may have failed or been replaced during the wait: start over so
+    // that the request waits for whichever engine is selected now.
+    if (
+      this.useFallback ||
+      !this.worker ||
+      !this.activeWorkerEngine ||
+      !this.uciReady.get(this.activeWorkerEngine)
+    ) {
       return this.executeAiMoveRequest(fen, options, requestId);
     }
 
@@ -1061,12 +1109,7 @@ export class EngineService {
         if (resolved) return;
         resolved = true;
         cleanup?.();
-        if (this.workerSearchCompletion) {
-          this.sendCommand('stop');
-          if (this.activeUciSearch) {
-            this.activeUciSearch.stopped = true;
-          }
-        }
+        this.stopWorkerSearch();
         if (requestId === this.aiMoveRequestId) {
           this.isAiMoveActive = false;
         }
