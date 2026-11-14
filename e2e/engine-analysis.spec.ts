@@ -304,6 +304,73 @@ test.describe('Engine analysis with the real engine', () => {
     expect(attributionErrors(back, fens)).toEqual([]);
   });
 
+  /** The engine has analysed the displayed position to the end, whether or not anything shows it. */
+  const hasAnalysedDisplayedPosition = (capture: AnalysisCapture, searches: EngineSearch[]): boolean => {
+    const last = searchesOf(searches, capture.fen).at(-1);
+    return !!last && last.bestMove !== null && last.scoresRed.length > 0;
+  };
+
+  /** Asserts that nothing on screen tells what the engine thinks of the position. */
+  async function expectNoAnalysisAid(capture: AnalysisCapture) {
+    await expect(xiangqi.evaluationBar).toHaveCount(0);
+    await expect(xiangqi.bestMoveArrow).toHaveCount(0);
+    await expect(xiangqi.evaluationGraph).toHaveCount(0);
+    await expect(xiangqi.engineStatusBar).toHaveCount(0);
+    expect(capture.bar).toBeNull();
+    expect(capture.arrow).toBeNull();
+    expect(capture.graph).toEqual([]);
+  }
+
+  test('a game against the computer shows no evaluation bar, best-move arrow or evaluation graph', async ({ page }) => {
+    await expect(xiangqi.evaluationBar).toBeVisible();
+    await expect(xiangqi.evaluationGraph).toBeVisible();
+
+    await xiangqi.selectGameMode('pve');
+    await expectNoAnalysisAid(await xiangqi.captureAnalysis());
+
+    await page.getByTestId('pve-diff-easy').click();
+    await xiangqi.pveStartBtn.click();
+    await xiangqi.playMove(1, 2, 4, 2);
+    await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
+
+    // The engine does have an opinion on the position the player is looking at.
+    const playing = await captureWhen('the position after the computer\'s move is analysed', hasAnalysedDisplayedPosition);
+    expect(playing.ply).toBe(2);
+    await expectNoAnalysisAid(playing);
+
+    // Looking back at an earlier position of the game shows nothing either.
+    await xiangqi.btnPrevMove.click();
+    await expectNoAnalysisAid(await xiangqi.captureAnalysis());
+  });
+
+  test('a two-player game shows no evaluation bar, best-move arrow or evaluation graph', async ({ page }) => {
+    await xiangqi.selectGameMode('pvp');
+    await expectNoAnalysisAid(await xiangqi.captureAnalysis());
+
+    await xiangqi.playMove(1, 2, 4, 2);
+    await expect(page.getByTestId('move-red-1')).toBeVisible();
+
+    const playing = await captureWhen('the position after the first move is analysed', hasAnalysedDisplayedPosition);
+    expect(playing.ply).toBe(1);
+    await expectNoAnalysisAid(playing);
+  });
+
+  test('the evaluation bar, best-move arrow and evaluation graph are back in analysis mode and in a computer-vs-computer game', async () => {
+    await xiangqi.selectGameMode('pve');
+    await expect(xiangqi.evaluationBar).toHaveCount(0);
+
+    await xiangqi.selectGameMode('analysis');
+    const analysed = await captureWhen('analysis of the displayed position is complete', hasFinishedDisplayedPosition);
+    await expect(xiangqi.evaluationBar).toBeVisible();
+    await expect(xiangqi.evaluationGraph).toBeVisible();
+    await expect(xiangqi.bestMoveArrow).toHaveCount(1);
+    expectFinalVerdictDisplayed(analysed);
+
+    await xiangqi.selectGameMode('ai_vs_ai');
+    await expect(xiangqi.evaluationBar).toBeVisible();
+    await expect(xiangqi.evaluationGraph).toBeVisible();
+  });
+
   test('changing engine while the AI is thinking does not stop the AI from playing', async ({ page }) => {
     await xiangqi.selectGameMode('pve');
     // Longest thinking time, so that the engine is changed while the AI is still computing.
