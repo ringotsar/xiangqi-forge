@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 /**
  * Tests what keeps the evaluation display steady: reports too shallow to be shown on a
- * newly displayed position, deeper results that shallower reports must not overwrite,
- * and completed analyses that are not searched a second time.
+ * newly displayed position, intermediate reports left out once a value is shown, deeper
+ * results that shallower reports must not overwrite, and completed analyses that are not
+ * searched a second time. Also tests the reliable reports kept apart from the display for
+ * what is computed from the analysis.
  *
  * @packageDocumentation
  */
@@ -12,7 +14,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ANALYSIS_DISPLAY_MAX_WAIT_MS,
   ANALYSIS_DISPLAY_MIN_DEPTH,
+  ANALYSIS_DISPLAY_REFRESH_MS,
+  isReliable,
   isWorthDisplaying,
+  mayRefresh,
   mayReplace,
 } from '../modules/engine/analysis-display';
 import {
@@ -145,6 +150,50 @@ describe('isWorthDisplaying: reports shown on a newly displayed position', () =>
 
   it('shows the last report of a search whatever its depth', () => {
     expect(isWorthDisplaying(report(1, false), 0)).toBe(true);
+  });
+});
+
+describe('isReliable: reports a computation may rely upon', () => {
+  it('rejects a report below the minimum depth of a search still running', () => {
+    expect(isReliable(report(ANALYSIS_DISPLAY_MIN_DEPTH - 1, true))).toBe(false);
+  });
+
+  it('accepts a report from the minimum depth', () => {
+    expect(isReliable(report(ANALYSIS_DISPLAY_MIN_DEPTH, true))).toBe(true);
+  });
+
+  it('accepts the conclusion of a search whatever its depth', () => {
+    expect(isReliable(report(1, false))).toBe(true);
+  });
+});
+
+describe('mayRefresh: reports allowed to replace the evaluation already shown', () => {
+  const shown = report(ANALYSIS_DISPLAY_MIN_DEPTH, true);
+
+  it('leaves out a deeper report of a search still running', () => {
+    expect(mayRefresh(report(DEEP, true), shown, 0)).toBe(false);
+    expect(mayRefresh(report(DEEP, true), shown, ANALYSIS_DISPLAY_REFRESH_MS - 1)).toBe(false);
+  });
+
+  it('accepts the conclusion of the search at once', () => {
+    expect(mayRefresh(report(DEEP, false), shown, 0)).toBe(true);
+  });
+
+  it('accepts any report once the refresh interval has elapsed', () => {
+    expect(mayRefresh(report(DEEP, true), shown, ANALYSIS_DISPLAY_REFRESH_MS)).toBe(true);
+  });
+
+  it('accepts the first report reaching the minimum depth when the value shown is below it', () => {
+    const shallow = report(SHALLOW, true);
+    expect(mayRefresh(report(ANALYSIS_DISPLAY_MIN_DEPTH - 1, true), shallow, 0)).toBe(false);
+    expect(mayRefresh(report(ANALYSIS_DISPLAY_MIN_DEPTH, true), shallow, 0)).toBe(true);
+  });
+
+  it('keeps the refresh interval longer than the default search time', () => {
+    // With the default settings the reading moves twice: first value, conclusion.
+    expect(ANALYSIS_DISPLAY_REFRESH_MS).toBeGreaterThan(
+      new EngineService().getSettings().searchTimeSeconds * 1000
+    );
   });
 });
 
@@ -460,7 +509,7 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
     expect(analysis.evalHistory.slice(0, 2)).toEqual([0.8, null]);
   });
 
-  it('shows the first report that reaches the minimum depth, then every later one', async () => {
+  it('shows the first report that reaches the minimum depth, then the conclusion of the search', async () => {
     await moveToPlyOne();
     emit(info(SHALLOW, 300, 'a9a8'));
 
@@ -469,9 +518,53 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
     expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.4);
     expect(analysis.displayedEvaluation).toBe(analysis.positionEvaluation);
 
+    // The reports of the following depths are left out.
     emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 1, 45, 'a9a8'));
-    expect(analysis.displayedEvaluation?.score?.scoreRed).toBe(-0.45);
-    expect(analysis.evalHistory.slice(0, 2)).toEqual([0.8, -0.45]);
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 2, 30, 'b9c7'));
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 3, 55, 'b9c7'));
+    expect(analysis.displayedEvaluation?.depth).toBe(ANALYSIS_DISPLAY_MIN_DEPTH);
+    expect(analysis.displayedEvaluation?.score?.scoreRed).toBe(-0.4);
+    expect(analysis.evalHistory.slice(0, 2)).toEqual([0.8, -0.4]);
+
+    emit('bestmove b9c7');
+    expect(analysis.displayedEvaluation).toMatchObject({
+      depth: ANALYSIS_DISPLAY_MIN_DEPTH + 3,
+      bestMove: 'b9c7',
+      isSearching: false,
+    });
+    expect(analysis.evalHistory.slice(0, 2)).toEqual([0.8, -0.55]);
+  });
+
+  it('refreshes the reading of a search that lasts longer than the refresh interval', async () => {
+    await moveToPlyOne();
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH, 40, 'a9a8'));
+
+    await wait(ANALYSIS_DISPLAY_REFRESH_MS - 1);
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 5, 30, 'a9a8'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.4);
+
+    await wait(1);
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 6, 20, 'a9a8'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.2);
+
+    // The interval starts again from the value just shown.
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 7, 10, 'a9a8'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.2);
+  });
+
+  it('makes the latest reliable report the evaluation of a position when it is left', async () => {
+    await moveToPlyOne();
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH, 40, 'a9a8'));
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 3, 55, 'b9c7'));
+    expect(analysis.evalHistory[1]).toBe(-0.4);
+
+    step(() => session.goToPrev());
+
+    expect(analysis.evalHistory[1]).toBe(-0.55);
+    expect(analysis.evalCache[1]?.depth).toBe(ANALYSIS_DISPLAY_MIN_DEPTH + 3);
+    // The reading of the position now displayed is its own, untouched.
+    expect(analysis.displayedEvaluation?.fen).toBe(session.positionFens[0]);
+    expect(analysis.displayedEvaluation?.score?.scoreRed).toBe(0.8);
   });
 
   it('shows the latest shallow report once the maximum wait is over', async () => {
@@ -488,9 +581,16 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
     expect(analysis.positionEvaluation?.depth).toBe(SHALLOW);
     expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.6);
 
-    // From now on the reading follows the engine, shallow or not.
+    // Shown for want of a better one, the shallow value stays until the engine
+    // reaches the minimum depth, and that report stays until the conclusion.
     emit(info(SHALLOW + 1, 50, 'a9a8'));
-    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.5);
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.6);
+
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH, 45, 'a9a8'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.45);
+
+    emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 1, 40, 'a9a8'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.45);
   });
 
   it('does not count the time the engine takes to send its first report', async () => {
@@ -597,8 +697,17 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
     expect(analysis.positionEvaluation?.isSearching).toBe(true);
     expect(analysis.evalHistory[0]).toBe(0.8);
 
+    // As deep as the result shown, but that result was shown too recently.
     emit(info(DEEP, 75, 'h2e2'));
-    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(0.75);
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(0.8);
+
+    // Once it has been on display long enough, a report at least as deep replaces
+    // it; a shallower one still does not.
+    await wait(ANALYSIS_DISPLAY_REFRESH_MS);
+    emit(info(DEEP - 1, 20, 'b0c2'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(0.8);
+    emit(info(DEEP, 72, 'h2e2'));
+    expect(analysis.positionEvaluation?.score?.scoreRed).toBe(0.72);
 
     emit(info(DEEP + 1, 70, 'h2e2'));
     emit('bestmove h2e2');
@@ -653,5 +762,68 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
     expect(analysis.displayedEvaluation?.fen).toBe(session.positionFens[0]);
     expect(analysis.displayedEvaluation?.isSearching).toBe(true);
     expect(analysis.evalCache[0]?.isSearching).toBe(false);
+  });
+
+  describe('reliable reports, read by what is computed from the analysis', () => {
+    it('gives the latest reliable report, including the ones the indicators left out', async () => {
+      await moveToPlyOne();
+      emit(info(ANALYSIS_DISPLAY_MIN_DEPTH, 40, 'a9a8'));
+      emit(info(ANALYSIS_DISPLAY_MIN_DEPTH + 3, 55, 'b9c7'));
+      expect(analysis.positionEvaluation?.score?.scoreRed).toBe(-0.4);
+
+      const evaluations = analysis.getReliableEvaluations();
+      expect(evaluations[0]?.score?.scoreRed).toBe(0.8);
+      expect(evaluations[1]?.depth).toBe(ANALYSIS_DISPLAY_MIN_DEPTH + 3);
+      expect(evaluations[1]?.score?.scoreRed).toBe(-0.55);
+      expect(analysis.getReliableEvaluationUpTo(1)).toBe(evaluations[1]);
+    });
+
+    it('ignores a shallow report, even when the indicators show it for want of a better one', async () => {
+      await moveToPlyOne();
+      emit(info(SHALLOW, 60, 'a9a8'));
+      await wait(ANALYSIS_DISPLAY_MAX_WAIT_MS);
+      expect(analysis.positionEvaluation?.depth).toBe(SHALLOW);
+
+      expect(analysis.getReliableEvaluations()[1]).toBeUndefined();
+      // The closest earlier position with a reliable report answers instead.
+      const fallback = analysis.getReliableEvaluationUpTo(1);
+      expect(fallback?.fen).toBe(session.positionFens[0]);
+      expect(fallback?.score?.scoreRed).toBe(0.8);
+    });
+
+    it('takes the conclusion of a search that ends below the minimum depth', async () => {
+      await moveToPlyOne();
+      emit(info(SHALLOW, 60, 'a9a8'));
+      emit('bestmove a9a8');
+
+      expect(analysis.getReliableEvaluations()[1]).toMatchObject({ depth: SHALLOW, isSearching: false });
+    });
+
+    it('does not let the first reports of a restarted search replace a deeper one', async () => {
+      await moveToPlyOne();
+      step(() => session.goToPrev());
+      emit('bestmove a9a8');
+      await wait(EVALUATION_DEBOUNCE_MS);
+
+      emit(info(ANALYSIS_DISPLAY_MIN_DEPTH, -300, 'b0c2'));
+      expect(analysis.getReliableEvaluationUpTo(0)?.depth).toBe(DEEP);
+      expect(analysis.getReliableEvaluationUpTo(0)?.score?.scoreRed).toBe(0.8);
+    });
+
+    it('answers for the ply asked, whichever position is displayed', async () => {
+      await moveToPlyOne();
+      emit(info(ANALYSIS_DISPLAY_MIN_DEPTH, 40, 'a9a8'));
+
+      expect(analysis.getReliableEvaluationUpTo(0)?.fen).toBe(session.positionFens[0]);
+      // A ply beyond the end of the game is answered with the last position.
+      expect(analysis.getReliableEvaluationUpTo(99)?.fen).toBe(session.positionFens[1]);
+    });
+
+    it('answers nothing once the evaluations have been cleared', async () => {
+      step(() => analysis.clearEvalCache());
+
+      expect(analysis.getReliableEvaluations()).toEqual({});
+      expect(analysis.getReliableEvaluationUpTo(0)).toBeNull();
+    });
   });
 });

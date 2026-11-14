@@ -214,6 +214,39 @@ test.describe('Engine analysis with the real engine', () => {
     expectFinalVerdictDisplayed(settled);
   });
 
+  test('the evaluation bar takes a first value, then the conclusion of the engine, instead of following every depth', async () => {
+    // Most values the bar may take while a position is analysed with the default
+    // settings: one shown for want of a better one when the engine is slow to reach
+    // the minimum depth, the first one from that depth, and the conclusion.
+    const maxReadingsPerPosition = 3;
+
+    // The starting position, analysed while the engine starts, then four more.
+    let settled = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+    const fens = [settled.fen];
+    for (let ply = 1; ply <= 4; ply++) {
+      await xiangqi.btnNextMove.click();
+      settled = await captureWhen(`analysis of position ${ply} is complete`, hasFinishedDisplayedPosition);
+      expectFinalVerdictDisplayed(settled);
+      fens.push(settled.fen);
+    }
+    expect(new Set(fens).size).toBe(fens.length);
+
+    const searches = reconstructSearches(settled.traffic);
+    const changes = await xiangqi.displayChanges();
+    let mostScoresReported = 0;
+    for (const fen of fens) {
+      const readings = changes.filter((change) => change.kind === 'bar' && change.fen === fen);
+      const reports = searchesOf(searches, fen).at(-1)!.scoresRed;
+      mostScoresReported = Math.max(mostScoresReported, new Set(reports).size);
+
+      expect(readings.length, `values taken by the bar for ${fen}`).toBeGreaterThan(0);
+      expect(readings.length, `values taken by the bar for ${fen}`).toBeLessThanOrEqual(maxReadingsPerPosition);
+    }
+
+    // On one position at least, the engine reported more scores than the bar may take.
+    expect(mostScoresReported).toBeGreaterThan(maxReadingsPerPosition);
+  });
+
   test('coming back to a position the engine has finished analysing shows its verdict at once, without a new analysis', async ({ page }) => {
     const first = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
     await xiangqi.btnNextMove.click();

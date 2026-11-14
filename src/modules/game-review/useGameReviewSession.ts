@@ -20,7 +20,12 @@ import {
 /** Options controlling the game review data and evaluation input. */
 export interface UseGameReviewSessionOptions {
   readonly parsedPgn: ParsedPgn;
-  readonly evalCache: Record<number, EngineEvaluation>;
+  /**
+   * Returns the engine evaluations to review the game with, keyed by ply. Called
+   * when a review starts, so that it reads what the engine knows at that moment
+   * rather than what the indicators were showing at the last rendering.
+   */
+  readonly getEvaluations: () => Record<number, EngineEvaluation>;
   readonly setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
   readonly setCurrentPly: (ply: number) => void;
   readonly onReviewStarted?: (() => void) | undefined;
@@ -52,7 +57,7 @@ const NAG_MAP: Record<MoveClassification, string | null> = {
  * Custom hook managing automated game review generation, review modal, and review banner.
  */
 export function useGameReviewSession(options: UseGameReviewSessionOptions): GameReviewSession {
-  const { parsedPgn, evalCache, setParsedPgn, setCurrentPly, onReviewStarted } = options;
+  const { parsedPgn, getEvaluations, setParsedPgn, setCurrentPly, onReviewStarted } = options;
   const { language } = useI18n();
 
   const [gameReviewData, setGameReviewData] = useState<GameReviewData | null>(null);
@@ -70,7 +75,7 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
     // 1. Generate full accuracy and move classification analysis
     const review = generateGameReview(
       parsedPgn.mainLine,
-      evalCache,
+      getEvaluations(),
       parsedPgn.initialFen,
       language
     );
@@ -106,7 +111,7 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
     if (onReviewStarted) {
       onReviewStarted();
     }
-  }, [parsedPgn, evalCache, setParsedPgn, setCurrentPly, onReviewStarted]);
+  }, [parsedPgn, getEvaluations, language, setParsedPgn, setCurrentPly, onReviewStarted]);
 
   const resetGameReview = useCallback(() => {
     setGameReviewData(null);

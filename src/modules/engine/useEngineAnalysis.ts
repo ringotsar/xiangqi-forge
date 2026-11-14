@@ -8,13 +8,21 @@
  * happens to be displayed when they arrive. Which reports are worth showing is
  * decided by `analysis-display.ts`; this hook supplies the clock and the storage.
  *
+ * Two things are kept per position: the evaluation shown by the indicators, which
+ * changes as seldom as possible, and the latest reliable report of the engine,
+ * which is what computations read (`getReliableEvaluations`,
+ * `getReliableEvaluationUpTo`). Nothing that decides or computes may read the
+ * displayed evaluation.
+ *
  * @packageDocumentation
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { engineService } from './engine-service';
 import {
   ANALYSIS_DISPLAY_MAX_WAIT_MS,
+  isReliable,
   isWorthDisplaying,
+  mayRefresh,
   mayReplace,
 } from './analysis-display';
 import type { EngineEvaluation, EngineStatus } from './types';
@@ -63,8 +71,30 @@ export interface EngineAnalysisSession {
    * except for its `isSearching` flag, which always describes the displayed one.
    */
   readonly displayedEvaluation: EngineEvaluation | null;
-  /** Evaluations of the main-line positions, keyed by ply. Unanalysed plies are absent. */
+  /**
+   * Evaluations shown for the main-line positions, keyed by ply. Unanalysed plies
+   * are absent. For display only: see {@link EngineAnalysisSession.getReliableEvaluations}.
+   */
   readonly evalCache: Record<number, EngineEvaluation>;
+  /**
+   * Latest reliable report of the engine on each main-line position, keyed by ply,
+   * whatever the indicators show. Plies without such a report are absent.
+   *
+   * @remarks
+   * Reliable means concluded or deep enough (`isReliable`). This is the input of
+   * the game review. Read when needed: the result is a snapshot, not React state.
+   */
+  readonly getReliableEvaluations: () => Record<number, EngineEvaluation>;
+  /**
+   * Latest reliable report of the engine on the main-line position at `ply` or,
+   * failing that, on the closest earlier position that has one; `null` when the
+   * engine has said nothing reliable about the game so far.
+   *
+   * @remarks
+   * This is what the computer opponent reads to accept or claim a draw. It does
+   * not depend on what is displayed, nor on which position is being looked at.
+   */
+  readonly getReliableEvaluationUpTo: (ply: number) => EngineEvaluation | null;
   readonly clearEvalCache: () => void;
   readonly engineSettings: EngineSettings;
   readonly updateEngineSettings: (settings: EngineSettings) => void;
@@ -84,11 +114,15 @@ export interface EngineAnalysisSession {
  * entry is kept per distinct position analysed until `clearEvalCache` is called,
  * which the application does whenever a new game is started or loaded.
  *
- * Not every engine report is stored. On a newly displayed position, reports below
+ * Not every engine report is shown. On a newly displayed position, reports below
  * `ANALYSIS_DISPLAY_MIN_DEPTH` are withheld for at most
- * `ANALYSIS_DISPLAY_MAX_WAIT_MS` after the engine's first report on it, and a
- * report never replaces a deeper one obtained with the same engine settings. Every indicator derived from this hook therefore
- * moves to a settled value instead of following the engine depth by depth.
+ * `ANALYSIS_DISPLAY_MAX_WAIT_MS` after the engine's first report on it. Once an
+ * evaluation is shown, the next one is the conclusion of the search (`mayRefresh`
+ * lists the two exceptions), and a report never replaces a deeper one obtained
+ * with the same engine settings. Every indicator derived from this hook therefore
+ * moves twice on a position, to a first reliable value and to the final one,
+ * instead of following the engine depth by depth. When a position is left, the
+ * latest reliable report on it becomes its evaluation.
  */
 export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnalysisSession {
   const {
@@ -118,6 +152,14 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const settingsEpochRef = useRef(0);
   const keptEpochByFenRef = useRef<Map<string, number>>(new Map());
   const keptByFenRef = useRef<Map<string, EngineEvaluation>>(new Map());
+  const shownAtByFenRef = useRef<Map<string, number>>(new Map());
+  // Latest reliable report on each position, shown or not, with the settings
+  // count it was obtained under: what computations read.
+  const reliableByFenRef = useRef<Map<string, { evaluation: EngineEvaluation; epoch: number }>>(
+    new Map()
+  );
+  const positionFensRef = useRef(positionFens);
+  positionFensRef.current = positionFens;
   // Wait for a report worth showing on the displayed position: when the engine
   // first reported on it (null until then), the latest report withheld meanwhile,
   // and the timer that ends the wait.
@@ -128,6 +170,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const keepEvaluation = useCallback((evaluation: EngineEvaluation) => {
     keptByFenRef.current.set(evaluation.fen, evaluation);
     keptEpochByFenRef.current.set(evaluation.fen, settingsEpochRef.current);
+    shownAtByFenRef.current.set(evaluation.fen, Date.now());
     if (withheldRef.current?.fen === evaluation.fen) {
       withheldRef.current = null;
     }
@@ -159,8 +202,17 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
         return current === fen ? null : current;
       });
 
-      const sameSettings = keptEpochByFenRef.current.get(fen) === settingsEpochRef.current;
-      if (!mayReplace(evaluation, keptByFenRef.current.get(fen), sameSettings)) {
+      const epoch = settingsEpochRef.current;
+      if (isReliable(evaluation)) {
+        const latest = reliableByFenRef.current.get(fen);
+        if (mayReplace(evaluation, latest?.evaluation, latest?.epoch === epoch)) {
+          reliableByFenRef.current.set(fen, { evaluation, epoch });
+        }
+      }
+
+      const sameSettings = keptEpochByFenRef.current.get(fen) === epoch;
+      const kept = keptByFenRef.current.get(fen);
+      if (!mayReplace(evaluation, kept, sameSettings)) {
         return;
       }
 
@@ -181,6 +233,15 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
         }
         if (!isWorthDisplaying(evaluation, now - wait.firstReportAt)) {
           withheldRef.current = evaluation;
+          return;
+        }
+      }
+
+      // An evaluation is already shown for this position: leave it in place until
+      // the search concludes, so that the indicators do not follow every depth.
+      if (kept && sameSettings) {
+        const shownForMs = Date.now() - (shownAtByFenRef.current.get(fen) ?? 0);
+        if (!mayRefresh(evaluation, kept, shownForMs)) {
           return;
         }
       }
@@ -213,8 +274,19 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
         clearTimeout(displayWaitTimerRef.current);
         displayWaitTimerRef.current = null;
       }
+      // The position is being left: what the engine last found about it, which
+      // the indicators may have left out, becomes its evaluation. Nothing is
+      // done after a settings change, where the report comes from other settings.
+      const latest = reliableByFenRef.current.get(displayedFen);
+      if (
+        latest &&
+        latest.epoch === settingsEpochRef.current &&
+        latest.evaluation !== keptByFenRef.current.get(displayedFen)
+      ) {
+        keepEvaluation(latest.evaluation);
+      }
     };
-  }, [displayedFen, engineSettings]);
+  }, [displayedFen, engineSettings, keepEvaluation]);
 
   // Trigger engine evaluation whenever position changes
   useEffect(() => {
@@ -273,8 +345,33 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     heldEvaluationRef.current = null;
     keptByFenRef.current.clear();
     keptEpochByFenRef.current.clear();
+    shownAtByFenRef.current.clear();
+    reliableByFenRef.current.clear();
     withheldRef.current = null;
     setEvaluationsByFen({});
+  }, []);
+
+  const getReliableEvaluations = useCallback((): Record<number, EngineEvaluation> => {
+    const byPly: Record<number, EngineEvaluation> = {};
+    positionFensRef.current.forEach((fen, ply) => {
+      const latest = reliableByFenRef.current.get(fen);
+      if (latest) {
+        byPly[ply] = latest.evaluation;
+      }
+    });
+    return byPly;
+  }, []);
+
+  const getReliableEvaluationUpTo = useCallback((ply: number): EngineEvaluation | null => {
+    const fens = positionFensRef.current;
+    for (let index = Math.min(ply, fens.length - 1); index >= 0; index -= 1) {
+      const fen = fens[index];
+      const latest = fen === undefined ? undefined : reliableByFenRef.current.get(fen);
+      if (latest) {
+        return latest.evaluation;
+      }
+    }
+    return null;
   }, []);
 
   const updateEngineSettings = useCallback((settings: EngineSettings) => {
@@ -291,6 +388,8 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     positionEvaluation,
     displayedEvaluation,
     evalCache,
+    getReliableEvaluations,
+    getReliableEvaluationUpTo,
     clearEvalCache,
     engineSettings,
     updateEngineSettings,

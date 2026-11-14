@@ -100,7 +100,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     selectedSquare: gameSession.selectedSquare,
     setSelectedSquare: gameSession.setSelectedSquare,
     setIsPlaying: gameSession.setIsPlaying,
-    getCurrentEvaluation: () => engineAnalysis.displayedEvaluation,
+    getEvaluationUpTo: (ply) => engineAnalysis.getReliableEvaluationUpTo(ply),
     onBoardFlipChange: setIsFlipped,
     onResetAuxiliaryState: () => {
       engineAnalysis.clearEvalCache();
@@ -121,7 +121,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   // 4. Automated Game Review Session
   const gameReviewSession = useGameReviewSession({
     parsedPgn: gameSession.parsedPgn,
-    evalCache: engineAnalysis.evalCache,
+    getEvaluations: engineAnalysis.getReliableEvaluations,
     setParsedPgn: gameSession.setParsedPgn,
     setCurrentPly: gameSession.setCurrentPly,
     onReviewStarted: () => {
