@@ -41,6 +41,7 @@ import {
   GAME_MODES,
   InterruptGameModal,
   PlayVsPlayerPanel,
+  showsAnalysisAids,
 } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
 import { Sparkles, Menu } from 'lucide-react';
@@ -151,6 +152,8 @@ const XiangqiForgeAppContent: React.FC = () => {
   const isPve = gameModeController.gameMode === 'pve';
   const isPvp = gameModeController.gameMode === 'pvp';
   const isAiVsAi = gameModeController.gameMode === 'ai_vs_ai';
+  // Evaluation bar, best-move arrow and evaluation graph: not in a game played by a human
+  const showsAids = showsAnalysisAids(gameModeController.gameMode);
   const aiColor = gameModeController.actualHumanColor === 'red' ? 'black' : 'red';
   const aiName = gameModeController.currentBotName;
   const aiElo = gameModeController.currentDiffConfig.elo;
@@ -358,12 +361,14 @@ const XiangqiForgeAppContent: React.FC = () => {
               className="flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
             >
               {/* Dynamic Vertical Eval Bar */}
-              <div className="h-[420px] sm:h-[520px]">
-                <EvaluationBar
-                  evaluation={engineAnalysis.displayedEvaluation}
-                  isFlipped={isFlipped}
-                />
-              </div>
+              {showsAids && (
+                <div className="h-[420px] sm:h-[520px]">
+                  <EvaluationBar
+                    evaluation={engineAnalysis.displayedEvaluation}
+                    isFlipped={isFlipped}
+                  />
+                </div>
+              )}
 
               {/* Responsive Vector Xiangqi Board */}
               <div className="flex-1 max-w-[584px]">
@@ -379,7 +384,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   pieceTheme={currentPieceTheme}
                   showCoordinates={showCoordinates}
                   lastMove={gameSession.lastMove}
-                  pvMove={engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null}
+                  pvMove={showsAids ? engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null : null}
                   isInCheck={gameSession.isInCheck}
                   activeTurn={gameSession.currentTurn}
                   selectedPos={gameSession.selectedSquare}
@@ -498,12 +503,14 @@ const XiangqiForgeAppContent: React.FC = () => {
             )}
 
             {/* Chronological Evaluation Graph */}
-            <EvaluationGraph
-              evaluations={engineAnalysis.evalHistory}
-              currentPly={gameSession.currentPly}
-              totalPlies={gameSession.totalPlies}
-              onSelectPly={gameSession.goToPly}
-            />
+            {showsAids && (
+              <EvaluationGraph
+                evaluations={engineAnalysis.evalHistory}
+                currentPly={gameSession.currentPly}
+                totalPlies={gameSession.totalPlies}
+                onSelectPly={gameSession.goToPly}
+              />
+            )}
 
             {/* Interactive Move List Table */}
             <div className="flex flex-col gap-1.5">

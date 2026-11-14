@@ -19,6 +19,7 @@ export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
     description: 'Revue de parties, navigation libre, importation PGN et étude avec Fairy-Stockfish',
     isLiveGame: false,
     hasAi: false,
+    showsAnalysisAids: true,
   },
   pve: {
     id: 'pve',
@@ -28,6 +29,7 @@ export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
     description: 'Partie en direct contre le moteur Fairy-Stockfish avec difficulté réglable',
     isLiveGame: true,
     hasAi: true,
+    showsAnalysisAids: false,
   },
   pvp: {
     id: 'pvp',
@@ -37,6 +39,7 @@ export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
     description: 'Affrontement à deux joueurs en local sur le même échiquier',
     isLiveGame: true,
     hasAi: false,
+    showsAnalysisAids: false,
   },
   ai_vs_ai: {
     id: 'ai_vs_ai',
@@ -46,5 +49,6 @@ export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
     description: 'Démonstration autonome où deux moteurs Fairy-Stockfish s\'affrontent',
     isLiveGame: true,
     hasAi: true,
+    showsAnalysisAids: true,
   },
 };
