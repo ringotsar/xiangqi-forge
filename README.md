@@ -234,6 +234,10 @@ bun run preview
 npm run preview
 ```
 
+For Cloudflare Pages, set the build environment variable `BUN_VERSION` to `1.4.4`
+in **Settings → Environment variables** for both Production and Preview. The committed
+`bun.lock` uses lockfile version 2, which requires a compatible Bun release.
+
 ### Running Tests
 
 Run the test suite using Vitest:

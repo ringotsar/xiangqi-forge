@@ -38,8 +38,9 @@ There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library 
 or assume them. Class names are composed with template strings. Add a dependency only when the
 task truly needs it, and explain why in the PR.
 
-**Package manager:** Bun is preferred (`bun.lock` is committed); `npm` works identically and is
-what Playwright's `webServer` uses. Scripts are the source of truth (`package.json`).
+**Package manager:** Bun 1.4.4 is preferred (`bun.lock` is committed); `npm` works identically
+and is what Playwright's `webServer` uses. Cloudflare Pages builds must set `BUN_VERSION=1.4.4`
+so the installed Bun can parse the lockfile. Scripts are the source of truth (`package.json`).
 
 > ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test`
 > (or `npm test`).
