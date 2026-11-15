@@ -184,7 +184,6 @@ export const zhCN = {
       title: '自定义 Fairy-Stockfish 难度',
       description: '调整引擎强度和思考时间',
       estimatedStrength: '理论估算棋力',
-      depth: '深度：',
       skillLevel: '技能等级（UCI Skill Level）',
       nodes: '每步计算的局面数（节点）',
       nodesUnlimited: '不限',

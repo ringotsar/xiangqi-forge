@@ -184,7 +184,6 @@ export const ru = {
       title: 'Настраиваемая сложность Fairy-Stockfish',
       description: 'Настройте силу движка и время расчёта',
       estimatedStrength: 'Расчётная сила игры',
-      depth: 'Глубина:',
       skillLevel: 'Уровень мастерства (UCI Skill Level)',
       nodes: 'Позиций на ход (узлы)',
       nodesUnlimited: 'Без ограничения',

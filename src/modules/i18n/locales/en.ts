@@ -184,7 +184,6 @@ export const en = {
       title: 'Custom Fairy-Stockfish Difficulty',
       description: 'Adjust the engine strength and thinking time',
       estimatedStrength: 'Estimated theoretical strength',
-      depth: 'Depth:',
       skillLevel: 'Skill Level (UCI)',
       nodes: 'Positions searched per move (nodes)',
       nodesUnlimited: 'No limit',

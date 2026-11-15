@@ -184,7 +184,6 @@ export const es = {
       title: 'Dificultad personalizada de Fairy-Stockfish',
       description: 'Ajusta la fuerza del motor y el tiempo de cálculo',
       estimatedStrength: 'Fuerza teórica estimada',
-      depth: 'Profundidad:',
       skillLevel: 'Nivel de habilidad (UCI Skill Level)',
       nodes: 'Posiciones calculadas por jugada (nodos)',
       nodesUnlimited: 'Sin límite',
