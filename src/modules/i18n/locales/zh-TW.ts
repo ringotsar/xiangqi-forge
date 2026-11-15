@@ -388,6 +388,11 @@ export const zhTW = {
     black: '黑方',
     noMoves: '尚無記錄著法',
   },
+  gameRecord: {
+    eventVsBot: '與 {bot} 的對局',
+    eventLocal: '本機雙人對局',
+    eventSimulation: 'AI 對 AI 模擬對局',
+  },
   evaluation: {
     title: '局面評估',
     equal: '均勢',
