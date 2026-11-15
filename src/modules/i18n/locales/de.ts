@@ -305,7 +305,7 @@ export const de = {
     toMove: 'Am Zug',
   },
   gameContext: {
-    round: 'Runde',
+    round: 'Runde {round}',
   },
   gameControls: {
     firstMove: 'Erster Zug (Pfeil nach oben)',
