@@ -305,7 +305,7 @@ export const zhCN = {
     toMove: '轮走',
   },
   gameContext: {
-    round: '回合',
+    round: '第{round}轮',
   },
   gameControls: {
     firstMove: '第一步 (上箭头)',

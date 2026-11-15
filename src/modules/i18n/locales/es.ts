@@ -305,7 +305,7 @@ export const es = {
     toMove: 'Turno',
   },
   gameContext: {
-    round: 'Ronda',
+    round: 'Ronda {round}',
   },
   gameControls: {
     firstMove: 'Primer movimiento (Flecha Arriba)',

@@ -305,7 +305,7 @@ export const fr = {
     toMove: 'Au trait',
   },
   gameContext: {
-    round: 'Ronde',
+    round: 'Ronde {round}',
   },
   gameControls: {
     firstMove: 'Premier coup (Flèche Haut)',

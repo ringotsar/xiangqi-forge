@@ -305,7 +305,7 @@ export const ru = {
     toMove: 'Ход',
   },
   gameContext: {
-    round: 'Раунд',
+    round: 'Тур {round}',
   },
   gameControls: {
     firstMove: 'Первый ход (Стрелка вверх)',
