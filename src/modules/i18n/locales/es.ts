@@ -668,60 +668,6 @@ export const es = {
         name: 'Club de Cuero Leonado',
         description: 'Ambiente cálido de cuero leonado envejecido con letras WXF acogedoras.',
       },
-      'classic-wood': {
-        name: 'Madera Tradicional',
-        description:
-          'Tablero de madera cálida con piezas caligráficas grabadas tradicionalmente.',
-        badge: 'Clásico',
-      },
-      'ink-parchment': {
-        name: 'Tinta y Pergamino',
-        description:
-          'Atmósfera refinada de letrado chino, papel antiguo y caligrafía negra profunda.',
-        badge: 'Popular',
-      },
-      'imperial-jade': {
-        name: 'Palacio de Celadón',
-        description:
-          'Entorno imperial de jade verde tierno con piezas de marfil lacado y reflejos dorados.',
-        badge: 'Noble',
-      },
-      'bamboo-garden': {
-        name: 'Jardín de Bambú',
-        description:
-          'Tablero de bambú dorado y piezas claras para una claridad visual óptima.',
-        badge: '',
-      },
-      'red-lacquer': {
-        name: 'Ciudad Prohibida',
-        description:
-          'Suntuosa laca roja cinabrio y oro con piezas imperiales en contraste.',
-        badge: 'Prestigio',
-      },
-      'western-club': {
-        name: 'Club WXF Internacional',
-        description:
-          'Notación oficial WXF en un tablero de torneo moderno, ideal para aprendices occidentales.',
-        badge: 'Oficial WXF',
-      },
-      'slate-minimal': {
-        name: 'Pizarra y Epoxi',
-        description:
-          'Diseño minimalista contemporáneo con tonos de piedra volcánica y suaves contrastes.',
-        badge: 'Moderno',
-      },
-      'chess-icons': {
-        name: 'Xiangqi Híbrido',
-        description:
-          'Piezas representadas con iconos de ajedrez occidental internacional para un reconocimiento rápido.',
-        badge: 'Accesible',
-      },
-      'walnut-deluxe': {
-        name: 'Nogal de Torneo',
-        description:
-          'Tablero de nogal oscuro barnizado con piezas WXF de competición premium.',
-        badge: 'Deluxe',
-      },
       'child-drawing': {
         name: 'Dibujo Infantil',
         description:
@@ -739,9 +685,6 @@ export const es = {
       'ink-parchment': { name: 'Pergamino y Tinta' },
       'imperial-jade': { name: 'Jade Celadón' },
       'red-lacquer': { name: 'Laca Imperial y Oro' },
-      'tournament-green': { name: 'Verde Club de Torneo' },
-      'slate-stone': { name: 'Pizarra Mineral' },
-      'walnut-dark': { name: 'Nogal Oscuro y Boj' },
       'child-drawing-board': { name: 'Dibujo Infantil' },
     },
     pieces: {
@@ -753,11 +696,6 @@ export const es = {
       'modern-flat': { name: 'Piezas modernas minimalistas' },
       'royal-marble': { name: 'Piezas reales de mármol y cuarzo' },
       'traditional-wood': { name: 'Caracteres Grabados en Madera' },
-      'traditional-ink': { name: 'Caligrafía China en Tinta' },
-      'traditional-jade': { name: 'Marfil y Jade' },
-      'western-tokens': { name: 'Fichas Modernas WXF' },
-      'western-chess-icons': { name: 'Símbolos Híbridos de Ajedrez' },
-      'western-wood-wxf': { name: 'Boj WXF de Torneo' },
       'child-drawing-pieces': { name: 'Dibujo Infantil (Ceras)' },
     },
   },

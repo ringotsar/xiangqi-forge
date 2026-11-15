@@ -311,7 +311,7 @@ vert ; plus aucune capture directe d'une const déclarée plus bas dans `App.tsx
 
 # Point 4 — I18n : supprimer les littéraux français et les défauts `t('key', 'fr')`
 
-**Statut : ⬜ Planifié** — **Vagues A et B livrées** (PR dédiées ; vagues C/D à suivre, une PR par vague).
+**Statut : ✅ Livré** — vagues A (#17), B (#18) et C (#20) mergées ; vague D livrée sur cette branche de session (journal ci-dessous). Plan exécuté.
 
 ## Constat
 
@@ -454,13 +454,48 @@ audité `pgn-database.spec.ts` + `pgn-export` : aucun ne lit ce header.
 
 **Vague D — hygiène & documentation**
 
-1. `i18n.test.ts` : étendre (i) « aucune locale ne contient une chaîne vide », (ii) en dev,
-   une clé absente produit `⚠`.
-2. `memorable-games-data.ts` : annoter le module comme **contenu éditorial français**
-   (commentaire + note `AGENTS.md`) ; migration éventuelle vers
-   `annotations: Record<SupportedLanguage, string>` = chantier séparé, non inclus ici.
-3. CI/script artisanal (optionnel) : job `grep` listant les littéraux JSX hors `t()` —
-   informatif.
+**Statut : ✅ Livrée** sur `arena/8dc2bd69-xiangqi-forge` (branche de session ; clôture du Point 4) :
+
+1. `i18n.test.ts` : (i) nouveau test « whole-dictionary audit » — aucune locale ne contient
+   une chaîne vide ou blanche, **aucun leaf du dictionnaire entier** (pas seulement `ui.*`) ;
+   (ii) nouveau describe « Missing translation keys » — clé absente = `⚠<path>` en dev
+   (`vi.stubEnv('DEV', true)`), chemin brut en prod (`DEV=false`), contre le fallback
+   `useI18n()` hors provider (même chemin que l'app : `resolveTranslation`/`reportMissingKey`).
+   **L'audit a révélé** `themeModal.presets.bamboo-garden.badge = ''` (×8 locales) : entrée
+   morte (id hors catalogue `ALL_PRESETS`). Audit complet de `themeModal` : **17 clés mortes**
+   par locale supprimées (presets hors catalogue ×9 — dont `bamboo-garden` —, `boards` hors
+   `BOARD_THEMES` ×3, `pieces` hors `PIECE_THEMES` ×5) ; les 7 assertions `i18n.test.ts`
+   enshrine les mortes (`presets.classic-wood|chess-icons`) reformulées sur les clés vivantes
+   (`chinese-classic`, `western-tournament`) avec les traductions exactes — assertions
+   inchangées en nombre, portant sur du contenu réel. Les entrées `boards`/`pieces` des ids
+   catalogue (et `boards.walnut`, `pieces.chess-icons`) sont conservées.
+2. `memorable-games-data.ts` : en-tête de module documente le caractère **contenu
+   éditorial français, non localisé volontairement** ; note §5.3 dans `AGENTS.md` (avec la
+   règle clé-absente `⚠`/chemin brut + appel au test). Migration per-langue = chantier séparé,
+   toujours hors périmètre.
+3. Script artisanal (optionnel) : **`scripts/check-jsx-literals.mjs`** — scan informatif des
+   textes JSX hors `t()` (heuristique « deux mots »), **toujours exit 0**, documenté dans
+   `scripts/README.md`, `npm run check:jsx-literals`. Aucune CI ajoutée (aucun workflow
+   GitHub Actions dans le repo — seul le check plateforme Cloudflare Workers Builds existe) ;
+   l'option CI reste ouverte si une CI devait être créée un jour. État au moment de la
+   livraison : 4 candidats, dont 3 noms propres de moteurs (ChessDB Cloud, Fairy NNUE,
+   Fairy HCE) et 1 faux positif (`LanguageSelector.tsx:20`, fragment de code).
+
+Vérifié : `tsc --noEmit` clean ; tests i18n **34/34** ; suite complète **751/751** (47 fichiers) ;
+e2e **non rejouée** (aucun sélecteur touché).
+
+**Reste, à arbitrer (hors vague D, pas touché ici)** — le critère DoD « PGN exporté en contexte EN
+sans français » n'est **pas** atteint : `game-records.ts` (`HUMAN_PLAYER_NAME = 'Joueur Humain'`,
+events `Partie vs …`, `Partie Locale (PvP)`, `Simulation IA vs IA`), `pgn-export.ts` (fallback
+Event), `usePgnExport.ts` (fallbacks `Joueur Humain` / `Fairy-Stockfish 14`, filename
+`partie_xiangqi_…`) et `GameOverModal.tsx` (filename `partie_xiangqi_vs_stockfish_…`) émettent
+toujours du français. Des clés dédiées (×8) + mise à jour des asserts de `game-flow`,
+`game-mode-controller`, `lab-mode`, `captured-pieces`, `solo-game` seraient nécessaires ;
+la décision (localiser les headers PGN vs les passer en anglais neutre vs les documenter
+comme français-par-conception) appartient au mainteneur.
+
+**Définition of done « grep `t('…', '…')` vide »** : vérifiée — 0 occurrence dans `src` (le seul
+hit `safe-url.ts` est un `searchParams.set`, pas un appel `t`).
 
 ## Risques & parades
 

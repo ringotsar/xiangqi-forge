@@ -2,8 +2,16 @@
  * Stores the built-in historical and study-game catalog used by the application.
  *
  * @remarks
+ * This module is **editorial content in French**: titles, annotations and historical
+ * commentaries are literary copy, not UI strings, and are deliberately NOT localized
+ * through `TranslationDictionary`. They ship to every user, in every language, as
+ * curated French prose (the catalog documents real historical Chinese games).
+ *
  * This is static client-side content; lookup and filtering belong to `GameDatabase`,
  * and the data is not fetched or modified at runtime.
+ *
+ * A per-language migration (`annotations: Record<SupportedLanguage, string>`) is a
+ * separate chantier and is intentionally out of scope here.
  *
  * @packageDocumentation
  */
