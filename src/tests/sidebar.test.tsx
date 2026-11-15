@@ -16,6 +16,7 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
     onOpenDatabase: vi.fn(),
     onOpenImport: vi.fn(),
     onOpenEngineSettings: vi.fn(),
+    onOpenLicense: vi.fn(),
     isCollapsed: false,
     onToggleCollapse: vi.fn(),
     mobileOpen: false,
@@ -61,13 +62,15 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('Analyse et revue');
     });
 
-    it('should render action buttons for database, import and engine settings', () => {
+    it('should render action buttons for database, import, engine settings and license', () => {
       const html = renderSidebar({ isCollapsed: false });
       expect(html).toContain('data-testid="btn-open-database"');
       expect(html).toContain('data-testid="btn-open-import"');
       expect(html).toContain('data-testid="btn-open-engine-settings"');
+      expect(html).toContain('data-testid="btn-open-license"');
       expect(html).toContain('Bibliothèque');
       expect(html).toContain('Charger PGN');
+      expect(html).toContain('Licence');
     });
 
     it('should provide backward-compatible data-testid="game-mode-toggle" for E2E tests', () => {
@@ -93,6 +96,7 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('data-testid="btn-open-database"');
       expect(html).toContain('data-testid="btn-open-import"');
       expect(html).toContain('data-testid="btn-open-engine-settings"');
+      expect(html).toContain('data-testid="btn-open-license"');
     });
   });
 

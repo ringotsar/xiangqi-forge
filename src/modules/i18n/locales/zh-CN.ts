@@ -69,6 +69,8 @@ export const zhCN = {
       memorableGamesTooltip: '精彩对局库',
       engineSettings: '引擎设置',
       engineSettingsSubtitle: '选择引擎、高级设置',
+      license: '许可证',
+      licenseSubtitle: '源代码与 GPLv3',
       loadPgn: '加载 PGN',
       loadPgnTooltip: '加载 PGN 或粘贴 FEN',
       toggleMode: '切换模式选择器',
@@ -794,5 +796,23 @@ export const zhCN = {
     customIncrement: '每步加秒',
     validateCustom: '确认自定用时',
     customError: '时长：1秒至180分钟。加秒：0至600秒。',
+  },
+  licenseModal: {
+    title: '许可证',
+    close: '关闭',
+    engineGplTitle: 'Fairy-Stockfish 象棋引擎',
+    engineGplBadge: 'GNU GPLv3',
+    engineGplDescription:
+      'Fairy-Stockfish 是基于 GNU 通用公共许可证 v3.0 (GPLv3) 开源的棋力分析引擎。遵循该开源协议，引擎完整的对应源代码、WebAssembly 构建脚本以及神经网络权重均已免费开放下载。',
+    downloadSourceButton: '下载引擎源代码 (ZIP)',
+    downloadTooltip: '包含 C++ 源码、NNUE 权重和编译脚本的完整 ZIP 归档',
+    sourceZipSize: '4.9 MB',
+    repositoryLabel: 'Fairy-Stockfish 官方仓库',
+    repositoryLink: '在 GitHub 上查看',
+    sourceDetails:
+      '该自包含归档包含完整的 C++ 源码树、WebAssembly 补丁、WSL2/Linux 构建脚本以及用于象棋的 NNUE 神经网络。',
+    nnueCredits: '象棋神经网络由 Fairy-Stockfish 与 Stockfish 贡献者提供。',
+    appNotice:
+      'Xiangqi Forge 是一个独立的 Web 前端，通过标准 UCI 文本协议与引擎交互。',
   },
 } satisfies TranslationDictionary;

@@ -6,6 +6,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { EngineSettingsModal } from '../modules/board-ui/EngineSettingsModal';
+import { LicenseModal } from '../modules/board-ui/LicenseModal';
 import { EngineService } from '../modules/engine/engine-service';
 import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '../modules/engine/settings';
 import { LanguageProvider } from '../modules/i18n';
@@ -53,14 +54,24 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
     expect(html).toContain('data-testid="engine-mode-custom-api"');
     expect(html).toContain('data-testid="engine-settings-apply"');
     expect(html).toContain('data-testid="engine-settings-reset"');
-    expect(html).toContain('data-testid="engine-gpl-source-section"');
-    expect(html).toContain('data-testid="download-gpl-zip"');
     expect(html).toContain('data-testid="engine-elo-estimation"');
     expect(html).toContain('data-testid="engine-elo-value"');
     expect(html).toContain('data-testid="engine-elo-category"');
-    expect(html).toContain('href="/engine/fairy-stockfish-nnue-src.zip"');
-    expect(html).not.toContain('fairy-stockfish-nnue-src.tar.xz');
-    expect(html).not.toContain('fairy-stockfish-nnue-src.7z');
+    // GPL source section has moved to LicenseModal to lighten engine settings
+    expect(html).not.toContain('data-testid="engine-gpl-source-section"');
+    expect(html).not.toContain('data-testid="download-gpl-zip"');
+
+    // License modal renders the dedicated GPLv3 source distribution section
+    const licenseHtml = ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <LicenseModal isOpen={true} onClose={vi.fn()} />
+      </LanguageProvider>
+    );
+    expect(licenseHtml).toContain('data-testid="engine-gpl-source-section"');
+    expect(licenseHtml).toContain('data-testid="download-gpl-zip"');
+    expect(licenseHtml).toContain('href="/engine/fairy-stockfish-nnue-src.zip"');
+    expect(licenseHtml).not.toContain('fairy-stockfish-nnue-src.tar.xz');
+    expect(licenseHtml).not.toContain('fairy-stockfish-nnue-src.7z');
   });
 
   it('should render and dynamically update Elo estimation across different engine modes', () => {

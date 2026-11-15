@@ -69,6 +69,8 @@ export const fr = {
       memorableGamesTooltip: 'Bibliothèque de parties mémorables',
       engineSettings: 'Paramètres du moteur',
       engineSettingsSubtitle: 'Choix du moteur, réglages avancés',
+      license: 'Licence',
+      licenseSubtitle: 'Code source & GPLv3',
       loadPgn: 'Charger PGN',
       loadPgnTooltip: 'Charger un PGN ou coller un FEN',
       toggleMode: 'Basculer le sélecteur de mode',
@@ -793,5 +795,23 @@ export const fr = {
     customIncrement: 'Ajout / coup (s)',
     validateCustom: 'Valider la cadence personnalisée',
     customError: 'Durée : de 1 s à 180 min. Incrément : de 0 à 600 s.',
+  },
+  licenseModal: {
+    title: 'Licence',
+    close: 'Fermer',
+    engineGplTitle: 'Moteur d’échecs Fairy-Stockfish',
+    engineGplBadge: 'GNU GPLv3',
+    engineGplDescription:
+      'Fairy-Stockfish est un moteur d’analyse libre sous licence GNU General Public License v3.0 (GPLv3). Conformément aux obligations de la licence, l’intégralité du code source correspondant, les scripts de compilation WebAssembly et les poids neuronaux sont librement mis à disposition.',
+    downloadSourceButton: 'Télécharger le code source du moteur (ZIP)',
+    downloadTooltip: 'Archive ZIP complète avec sources C++, poids NNUE et scripts de compilation',
+    sourceZipSize: '4,9 Mo',
+    repositoryLabel: 'Dépôt officiel Fairy-Stockfish',
+    repositoryLink: 'Consulter sur GitHub',
+    sourceDetails:
+      'Cette archive autonome contient l’ensemble du code source C++, les patchs pour le WebAssembly, les scripts de build pour WSL2/Linux et le réseau de neurones NNUE utilisé pour le Xiangqi.',
+    nnueCredits: 'Réseau neuronal Xiangqi par les contributeurs de Fairy-Stockfish et de Stockfish.',
+    appNotice:
+      'Xiangqi Forge est une interface web indépendante qui communique avec le moteur via le protocole UCI standard.',
   },
 } satisfies TranslationDictionary;

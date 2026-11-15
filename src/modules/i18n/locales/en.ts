@@ -69,6 +69,8 @@ export const en = {
       memorableGamesTooltip: 'Memorable game library',
       engineSettings: 'Engine Settings',
       engineSettingsSubtitle: 'Engine choice, advanced settings',
+      license: 'License',
+      licenseSubtitle: 'Source code & GPLv3',
       loadPgn: 'Load PGN',
       loadPgnTooltip: 'Load PGN or paste FEN',
       toggleMode: 'Toggle mode selector',
@@ -793,5 +795,23 @@ export const en = {
     customIncrement: 'Increment (s)',
     validateCustom: 'Apply Custom Cadence',
     customError: 'Duration: 1 s to 180 min. Increment: 0 to 600 s.',
+  },
+  licenseModal: {
+    title: 'License',
+    close: 'Close',
+    engineGplTitle: 'Fairy-Stockfish Chess Engine',
+    engineGplBadge: 'GNU GPLv3',
+    engineGplDescription:
+      'Fairy-Stockfish is an open-source analysis engine licensed under the GNU General Public License v3.0 (GPLv3). In accordance with the license obligations, the full corresponding source code, WebAssembly build scripts, and neural network weights are freely provided.',
+    downloadSourceButton: 'Download Engine Source Code (ZIP)',
+    downloadTooltip: 'Complete ZIP archive with C++ sources, NNUE weights, and compilation scripts',
+    sourceZipSize: '4.9 MB',
+    repositoryLabel: 'Official Fairy-Stockfish Repository',
+    repositoryLink: 'View on GitHub',
+    sourceDetails:
+      'This self-contained archive includes the complete C++ source tree, WebAssembly compatibility patches, WSL2/Linux build scripts, and the NNUE neural network used for Xiangqi.',
+    nnueCredits: 'Xiangqi neural network by Fairy-Stockfish and Stockfish contributors.',
+    appNotice:
+      'Xiangqi Forge is an independent web interface communicating with the engine via standard UCI protocol.',
   },
 } satisfies TranslationDictionary;
