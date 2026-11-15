@@ -113,7 +113,7 @@ xiangqi-forge/
 │   │   ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
 │   │   ├── board-ui/          # React board rendering, SVG pieces, eval bar, controls
 │   │   ├── game-mode/         # Free play / vs-AI / review mode switching
-│   │   ├── play-vs-ai/        # AI opponent panel, difficulty, PGN export
+│   │   ├── solo-game/         # Bots, their levels, panel of a game against a bot
 │   │   ├── time-control/      # Clocks, time controls & forfeits
 │   │   ├── game-review/       # Move classification & accuracy scoring
 │   │   ├── game-database/     # Historical game library & curated master games
@@ -166,7 +166,7 @@ xiangqi-forge/
     │   ├── game-review/           # Move classification and accuracy report
     │   ├── i18n/                  # LanguageContext, flags, translations (8 languages)
     │   ├── pgn-parser/            # PGN parser, AST, move tree, error handling
-    │   ├── play-vs-ai/            # AI opponent, difficulty, game-over, PGN export
+    │   ├── solo-game/             # Bots, their levels, panel of a game against a bot, game-over
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions

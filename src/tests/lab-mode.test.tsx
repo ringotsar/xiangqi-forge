@@ -17,13 +17,13 @@ import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiang
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import {
-  AI_DIFFICULTY_PRESETS,
-  DEFAULT_AI_CUSTOM_SETTINGS,
-  PlayVsAiPanel,
-  AI_PRESET_LEVELS,
-  type AiCustomSettings,
-  type PlayVsAiPanelProps,
-} from '../modules/play-vs-ai';
+  BOT_LEVEL_PRESETS,
+  DEFAULT_BOT_CUSTOM_SETTINGS,
+  SoloGamePanel,
+  BOT_PRESET_LEVELS,
+  type BotCustomSettings,
+  type SoloGamePanelProps,
+} from '../modules/solo-game';
 import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
 import { LanguageProvider } from '../modules/i18n';
 
@@ -31,8 +31,8 @@ import { LanguageProvider } from '../modules/i18n';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 /** Settings no built-in bot has, so that a request can be told from a bot's. */
-const LAB_SETTINGS: AiCustomSettings = {
-  ...DEFAULT_AI_CUSTOM_SETTINGS,
+const LAB_SETTINGS: BotCustomSettings = {
+  ...DEFAULT_BOT_CUSTOM_SETTINGS,
   nodes: 5000,
   depth: 6,
   movetimeSeconds: 1.5,
@@ -58,14 +58,14 @@ afterEach(() => {
 
 describe('opponentLevelInMode', () => {
   it('plays the custom bot in the laboratory, whichever level was picked among the bots', () => {
-    for (const level of AI_PRESET_LEVELS) {
+    for (const level of BOT_PRESET_LEVELS) {
       expect(opponentLevelInMode('lab', level)).toBe('custom');
     }
   });
 
   it('plays the picked level in every other mode', () => {
-    for (const mode of ['pve', 'ai_vs_ai', 'pvp', 'analysis'] as GameMode[]) {
-      for (const level of AI_PRESET_LEVELS) {
+    for (const mode of ['humanVsBot', 'botVsBot', 'humanVsHumanLocal', 'analysis'] as GameMode[]) {
+      for (const level of BOT_PRESET_LEVELS) {
         expect(opponentLevelInMode(mode, level)).toBe(level);
       }
     }
@@ -80,7 +80,7 @@ describe('a game in the laboratory', () => {
     session = useXiangqiGameSession({ initialPgnString: '' });
     controller = useGameModeController({
       ...session,
-      initialAiDifficulty: 'easy',
+      initialBotLevel: 'easy',
       initialCustomSettings: LAB_SETTINGS,
     });
     return <div />;
@@ -122,8 +122,8 @@ describe('a game in the laboratory', () => {
 
     expect(controller.gameMode).toBe('lab');
     expect(controller.matchStatus).toBe('setup');
-    expect(controller.isPlayVsAiMode).toBe(true);
-    expect(controller.aiDifficulty).toBe('custom');
+    expect(controller.isSoloGame).toBe(true);
+    expect(controller.botLevel).toBe('custom');
     expect(controller.currentBotName).toBe('Sur-Mesure');
     expect(session.parsedPgn.headers).toMatchObject({ Red: 'Joueur Humain', Black: 'Sur-Mesure' });
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
@@ -145,7 +145,7 @@ describe('a game in the laboratory', () => {
 
   it('starts the game in the laboratory and asks the engine with the settings of the custom bot', () => {
     act(() => controller.selectMode('lab'));
-    act(() => controller.startAiGame('black'));
+    act(() => controller.startSoloGame('black'));
 
     expect(controller.gameMode).toBe('lab');
     expect(controller.matchStatus).toBe('playing');
@@ -156,7 +156,7 @@ describe('a game in the laboratory', () => {
 
   it('asks the custom bot for its reply after the person\'s move', () => {
     act(() => controller.selectMode('lab'));
-    act(() => controller.startAiGame('red'));
+    act(() => controller.startSoloGame('red'));
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
 
     playRed();
@@ -166,10 +166,10 @@ describe('a game in the laboratory', () => {
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining(LAB_REQUEST));
   });
 
-  it('takes back the person\'s move and the computer\'s reply together', async () => {
+  it('takes back the person\'s move and the bot\'s reply together', async () => {
     const engine = pendingMove();
     act(() => controller.selectMode('lab'));
-    act(() => controller.startAiGame('red'));
+    act(() => controller.startSoloGame('red'));
     playRed();
     await engine.answer('b8e8');
     expect(session.totalPlies).toBe(2);
@@ -179,30 +179,30 @@ describe('a game in the laboratory', () => {
     expect(session.totalPlies).toBe(0);
   });
 
-  it('gives the computer the win when the person resigns', async () => {
+  it('gives the bot the win when the person resigns', async () => {
     const engine = pendingMove();
     act(() => controller.selectMode('lab'));
-    act(() => controller.startAiGame('red'));
+    act(() => controller.startSoloGame('red'));
     playRed();
     await engine.answer('b8e8');
 
     act(() => controller.handleResign());
 
-    expect(controller.aiGameResult).toMatchObject({ winner: 'ai', reason: 'resignation', resultScore: '0-1' });
+    expect(controller.gameResult).toMatchObject({ winner: 'bot', reason: 'resignation', resultScore: '0-1' });
   });
 
   it('keeps the level picked among the bots for the games played outside the laboratory', () => {
     act(() => controller.selectMode('lab'));
-    expect(controller.aiDifficulty).toBe('custom');
+    expect(controller.botLevel).toBe('custom');
 
-    act(() => controller.selectMode('pve'));
+    act(() => controller.selectMode('humanVsBot'));
 
-    expect(controller.gameMode).toBe('pve');
-    expect(controller.aiDifficulty).toBe('easy');
+    expect(controller.gameMode).toBe('humanVsBot');
+    expect(controller.botLevel).toBe('easy');
     expect(session.parsedPgn.headers).toMatchObject({ Black: 'Novice Li' });
 
-    act(() => controller.startAiGame('black'));
-    const preset = AI_DIFFICULTY_PRESETS.easy;
+    act(() => controller.startSoloGame('black'));
+    const preset = BOT_LEVEL_PRESETS.easy;
     expect(opponentEngine.requestMove).toHaveBeenLastCalledWith(
       expect.objectContaining({ nodes: preset.nodes, depth: preset.depth, multiPv: preset.multiPv, level: preset.skillLevel })
     );
@@ -214,7 +214,7 @@ describe('a game in the laboratory', () => {
     expect(controller.gameMode).toBe('lab');
     expect(controller.matchStatus).toBe('setup');
 
-    act(() => controller.startAiGame('red'));
+    act(() => controller.startSoloGame('red'));
     playRed();
     act(() => controller.handleRestart());
 
@@ -223,17 +223,17 @@ describe('a game in the laboratory', () => {
     expect(session.totalPlies).toBe(0);
   });
 
-  it('opens a new game against the computer in the mode of the last one', () => {
+  it('opens a new game against the bot in the mode of the last one', () => {
     // Before any such game, the bots' mode.
-    act(() => controller.startAiGame('red'));
-    expect(controller.gameMode).toBe('pve');
+    act(() => controller.startSoloGame('red'));
+    expect(controller.gameMode).toBe('humanVsBot');
 
     act(() => controller.selectMode('lab', true));
-    act(() => controller.startAiGame('red'));
+    act(() => controller.startSoloGame('red'));
     act(() => controller.resetModeState());
     expect(controller.gameMode).toBe('analysis');
 
-    act(() => controller.startAiGame('black'));
+    act(() => controller.startSoloGame('black'));
 
     expect(controller.gameMode).toBe('lab');
     expect(opponentEngine.requestMove).toHaveBeenLastCalledWith(expect.objectContaining(LAB_REQUEST));
@@ -241,7 +241,7 @@ describe('a game in the laboratory', () => {
 
   it('asks before leaving a laboratory game in progress', () => {
     act(() => controller.selectMode('lab'));
-    act(() => controller.startAiGame('red'));
+    act(() => controller.startSoloGame('red'));
     playRed();
 
     act(() => controller.selectMode('analysis'));
@@ -251,8 +251,8 @@ describe('a game in the laboratory', () => {
   });
 });
 
-describe('PlayVsAiPanel: the opponent of the laboratory', () => {
-  const baseProps: PlayVsAiPanelProps = {
+describe('SoloGamePanel: the opponent of the laboratory', () => {
+  const baseProps: SoloGamePanelProps = {
     playerSide: 'red',
     onSideChange: () => {},
     difficulty: 'custom',
@@ -263,7 +263,7 @@ describe('PlayVsAiPanel: the opponent of the laboratory', () => {
     onOfferDraw: () => {},
     onStartNewGame: () => {},
     onDownloadPgn: () => {},
-    isAiThinking: false,
+    isBotThinking: false,
     gameInProgress: false,
     drawNotification: null,
     matchStatus: 'setup',
@@ -272,11 +272,11 @@ describe('PlayVsAiPanel: the opponent of the laboratory', () => {
     onConfigureNewGame: () => {},
   };
 
-  function renderPanel(props: Partial<PlayVsAiPanelProps>) {
+  function renderPanel(props: Partial<SoloGamePanelProps>) {
     act(() =>
       root.render(
         <LanguageProvider>
-          <PlayVsAiPanel {...baseProps} {...props} />
+          <SoloGamePanel {...baseProps} {...props} />
         </LanguageProvider>
       )
     );
@@ -289,7 +289,7 @@ describe('PlayVsAiPanel: the opponent of the laboratory', () => {
     renderPanel({ opponentChoice: 'settings' });
 
     expect(host.querySelector('[data-testid="lab-opponent"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid^="pve-diff-"]')).toBeNull();
+    expect(host.querySelector('[data-testid^="solo-level-"]')).toBeNull();
     expect(text('lab-opponent')).toContain('Sur-Mesure');
     // Figures as French writes them: a narrow no-break space groups thousands.
     expect(text('lab-opponent-nodes')).toMatch(/^50\s000$/u);
@@ -315,14 +315,14 @@ describe('PlayVsAiPanel: the opponent of the laboratory', () => {
     expect(onOpenCustomSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the side, time control and start controls of a game against the computer', () => {
+  it('keeps the side, time control and start controls of a game against the bot', () => {
     const onStartNewGame = vi.fn();
     renderPanel({ opponentChoice: 'settings', onStartNewGame });
 
-    for (const testId of ['pve-panel', 'pve-side-red', 'pve-side-random', 'pve-side-black', 'active-time-control']) {
+    for (const testId of ['solo-panel', 'solo-side-red', 'solo-side-random', 'solo-side-black', 'active-time-control']) {
       expect(host.querySelector(`[data-testid="${testId}"]`), testId).not.toBeNull();
     }
-    act(() => host.querySelector<HTMLButtonElement>('[data-testid="pve-start-btn"]')?.click());
+    act(() => host.querySelector<HTMLButtonElement>('[data-testid="solo-start-btn"]')?.click());
     expect(onStartNewGame).toHaveBeenCalledTimes(1);
   });
 
@@ -332,15 +332,15 @@ describe('PlayVsAiPanel: the opponent of the laboratory', () => {
     expect(host.querySelector('[data-testid="lab-opponent"]')).toBeNull();
     expect(host.querySelector('[data-testid="lab-opponent-settings-btn"]')).toBeNull();
     for (const level of ['easy', 'medium', 'hard', 'expert']) {
-      expect(host.querySelector(`[data-testid="pve-diff-${level}"]`), level).not.toBeNull();
+      expect(host.querySelector(`[data-testid="solo-level-${level}"]`), level).not.toBeNull();
     }
   });
 
   it('does not offer to change bot during a laboratory game', () => {
     renderPanel({ opponentChoice: 'settings', matchStatus: 'playing', gameInProgress: true });
-    expect(text('pve-start-btn')).toBe('Nouvelle partie');
+    expect(text('solo-start-btn')).toBe('Nouvelle partie');
 
     renderPanel({ difficulty: 'medium', matchStatus: 'playing', gameInProgress: true });
-    expect(text('pve-start-btn')).toBe('Changer de robot / Nouvelle partie');
+    expect(text('solo-start-btn')).toBe('Changer de robot / Nouvelle partie');
   });
 });

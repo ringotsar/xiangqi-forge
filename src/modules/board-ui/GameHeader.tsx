@@ -13,7 +13,7 @@ import { EngineEvaluation, EngineStatus } from '../engine/types';
 import { EngineSettings, ENGINE_MODELS_INFO, ENGINE_MODES_INFO } from '../engine/settings';
 import { Cpu, Activity, Zap, Award, Settings, Cloud, Laptop, Bot, User, Globe, Brain } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { GameMode, isHumanVsComputerMode } from '../game-mode/types';
+import { GameMode, isSoloMode } from '../game-mode/types';
 
 interface GameHeaderProps {
   metadata: PgnMetadata;
@@ -26,14 +26,14 @@ interface GameHeaderProps {
   showPlayers?: boolean;
   // Game Mode extensions
   gameMode?: GameMode;
-  isVsAiMode?: boolean;
-  aiColor?: 'red' | 'black';
-  aiName?: string;
-  aiElo?: number;
-  isAiThinking?: boolean;
-  aiDifficultyName?: string;
-  aiSkillLevel?: number;
-  aiMovetimeSeconds?: number;
+  isSoloGame?: boolean;
+  botColor?: 'red' | 'black';
+  botName?: string;
+  botElo?: number;
+  isBotThinking?: boolean;
+  botLevelName?: string;
+  botSkillLevel?: number;
+  botMovetimeSeconds?: number;
 }
 
 /** Shows the current game title and header actions. */
@@ -47,14 +47,14 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   showContext = true,
   showPlayers = true,
   gameMode,
-  isVsAiMode = false,
-  aiColor = 'black',
-  aiName = 'Fairy-Stockfish 14 (Robot)',
-  aiElo = 1500,
-  isAiThinking = false,
-  aiDifficultyName = 'Moyen',
-  aiSkillLevel = 10,
-  aiMovetimeSeconds = 2,
+  isSoloGame = false,
+  botColor = 'black',
+  botName = 'Fairy-Stockfish 14 (Robot)',
+  botElo = 1500,
+  isBotThinking = false,
+  botLevelName = 'Moyen',
+  botSkillLevel = 10,
+  botMovetimeSeconds = 2,
 }) => {
   const { t, translations, formatEvaluationScore, formatDecimal } = useI18n();
   const isRedTurn = currentTurn === 'red';
@@ -64,53 +64,53 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   const modelDisplayName = modeInfo?.name ?? localizedModel?.name ?? (modelInfo ? modelInfo.name : 'Fairy-Stockfish HCE');
 
   // Resolved active game mode
-  const activeMode: GameMode = gameMode ?? (isVsAiMode ? 'pve' : 'analysis');
-  const isPve = isHumanVsComputerMode(activeMode);
-  const isPvp = activeMode === 'pvp';
-  const isAiVsAi = activeMode === 'ai_vs_ai';
+  const activeMode: GameMode = gameMode ?? (isSoloGame ? 'humanVsBot' : 'analysis');
+  const isSolo = isSoloMode(activeMode);
+  const isHumanVsHumanLocal = activeMode === 'humanVsHumanLocal';
+  const isBotVsBot = activeMode === 'botVsBot';
 
   // Red Player details
-  const isRedAi = (isPve && aiColor === 'red') || isAiVsAi;
-  const isRedHuman = (isPve && aiColor === 'black') || isPvp;
+  const isRedBot = (isSolo && botColor === 'red') || isBotVsBot;
+  const isRedHuman = (isSolo && botColor === 'black') || isHumanVsHumanLocal;
 
   let redDisplayName = metadata.red;
-  if (isPve) {
-    redDisplayName = aiColor === 'red' ? aiName : 'Joueur Humain';
-  } else if (isPvp) {
+  if (isSolo) {
+    redDisplayName = botColor === 'red' ? botName : 'Joueur Humain';
+  } else if (isHumanVsHumanLocal) {
     redDisplayName = metadata.red && metadata.red !== '?' ? metadata.red : 'Joueur 1 (Rouge)';
-  } else if (isAiVsAi) {
-    redDisplayName = `${aiName} (Rouge)`;
+  } else if (isBotVsBot) {
+    redDisplayName = `${botName} (Rouge)`;
   }
 
   let redSubtitle = metadata.redElo ? `Elo ${metadata.redElo}` : t('gameHeader.redCamp', 'Camp Rouge');
-  if (isPve) {
-    redSubtitle = aiColor === 'red' ? `Elo ${aiElo}` : 'Elo ?';
-  } else if (isPvp) {
+  if (isSolo) {
+    redSubtitle = botColor === 'red' ? `Elo ${botElo}` : 'Elo ?';
+  } else if (isHumanVsHumanLocal) {
     redSubtitle = t('gameHeader.redCamp', 'Camp Rouge');
-  } else if (isAiVsAi) {
-    redSubtitle = `Elo ${aiElo}`;
+  } else if (isBotVsBot) {
+    redSubtitle = `Elo ${botElo}`;
   }
 
   // Black Player details
-  const isBlackAi = (isPve && aiColor === 'black') || isAiVsAi;
-  const isBlackHuman = (isPve && aiColor === 'red') || isPvp;
+  const isBlackBot = (isSolo && botColor === 'black') || isBotVsBot;
+  const isBlackHuman = (isSolo && botColor === 'red') || isHumanVsHumanLocal;
 
   let blackDisplayName = metadata.black;
-  if (isPve) {
-    blackDisplayName = aiColor === 'black' ? aiName : 'Joueur Humain';
-  } else if (isPvp) {
+  if (isSolo) {
+    blackDisplayName = botColor === 'black' ? botName : 'Joueur Humain';
+  } else if (isHumanVsHumanLocal) {
     blackDisplayName = metadata.black && metadata.black !== '?' ? metadata.black : 'Joueur 2 (Noir)';
-  } else if (isAiVsAi) {
-    blackDisplayName = `${aiName} (Noir)`;
+  } else if (isBotVsBot) {
+    blackDisplayName = `${botName} (Noir)`;
   }
 
   let blackSubtitle = metadata.blackElo ? `Elo ${metadata.blackElo}` : t('gameHeader.blackCamp', 'Camp Noir');
-  if (isPve) {
-    blackSubtitle = aiColor === 'black' ? `Elo ${aiElo}` : 'Elo ?';
-  } else if (isPvp) {
+  if (isSolo) {
+    blackSubtitle = botColor === 'black' ? `Elo ${botElo}` : 'Elo ?';
+  } else if (isHumanVsHumanLocal) {
     blackSubtitle = t('gameHeader.blackCamp', 'Camp Noir');
-  } else if (isAiVsAi) {
-    blackSubtitle = `Elo ${aiElo}`;
+  } else if (isBotVsBot) {
+    blackSubtitle = `Elo ${botElo}`;
   }
 
   return (
@@ -147,7 +147,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              {isRedAi ? (
+              {isRedBot ? (
                 <div className="p-1 rounded-md bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 flex-shrink-0">
                   <Bot className="w-4 h-4" />
                 </div>
@@ -168,7 +168,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               </div>
             </div>
             {isRedTurn && (
-              isRedAi && isAiThinking ? (
+              isRedBot && isBotThinking ? (
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
                   <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
                   <span>{t('ui.common.thinking')}</span>
@@ -190,7 +190,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              {isBlackAi ? (
+              {isBlackBot ? (
                 <div className="p-1 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 flex-shrink-0">
                   <Bot className="w-4 h-4" />
                 </div>
@@ -211,7 +211,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
               </div>
             </div>
             {!isRedTurn && (
-              isBlackAi && isAiThinking ? (
+              isBlackBot && isBotThinking ? (
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs">
                   <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
                   <span>{t('ui.common.thinking')}</span>
@@ -265,16 +265,16 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
             </span>
           )}
 
-          {(isPve || isAiVsAi) && (
+          {(isSolo || isBotVsBot) && (
             <>
               <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold text-[10px] border border-amber-200 dark:border-amber-800/60">
-                {t('ui.customDifficulty.aiLevel')} {aiDifficultyName} ({t('ui.common.level')} {aiSkillLevel})
+                {t('ui.customDifficulty.botLevel')} {botLevelName} ({t('ui.common.level')} {botSkillLevel})
               </span>
               <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono font-bold text-[10px] border border-amber-200 dark:border-amber-800/60">
-                {t('ui.common.strength')} {aiElo} Elo
+                {t('ui.common.strength')} {botElo} Elo
               </span>
               <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">
-                {`${t('ui.common.time')} ${formatDecimal(aiMovetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s`}
+                {`${t('ui.common.time')} ${formatDecimal(botMovetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s`}
               </span>
             </>
           )}

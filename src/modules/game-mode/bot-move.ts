@@ -15,8 +15,8 @@
 import { evaluateXiangqiStatic, parseBestmoveLine, runFallbackSearch } from '../engine';
 import type { Move, XiangqiGame } from '../xiangqi-core';
 
-/** A legal move for the computer, and where it came from. */
-export interface ComputerMove {
+/** A legal move for the bot, and where it came from. */
+export interface BotMove {
   /** The move, as the rules engine executes it. */
   readonly move: Move;
   /** The move in UCI notation. */
@@ -55,15 +55,15 @@ function bestStaticMove(position: XiangqiGame): Move | null {
 }
 
 /**
- * Chooses the move the computer plays in `position`.
+ * Chooses the move the bot plays in `position`.
  *
- * @param position The position the computer is to move in. Left unchanged.
+ * @param position The position the bot is to move in. Left unchanged.
  * @param engineUci The move the opponent's engine answered, in UCI notation;
  * may be empty, `(none)` or illegal.
  * @returns The engine's move when it is legal, otherwise a replacement; `null`
  * when the side to move has no legal move.
  */
-export function resolveComputerMove(position: XiangqiGame, engineUci: string): ComputerMove | null {
+export function resolveBotMove(position: XiangqiGame, engineUci: string): BotMove | null {
   const fromEngine = legalMove(position, engineUci);
   if (fromEngine) return { move: fromEngine, uci: engineUci, source: 'engine' };
 
@@ -82,8 +82,8 @@ export function resolveComputerMove(position: XiangqiGame, engineUci: string): C
   return fromStatic ? { move: fromStatic, uci: fromStatic.uci, source: 'static-choice' } : null;
 }
 
-/** What decides how long a move the computer has found is held back. */
-export interface ComputerMovePace {
+/** What decides how long a move the bot has found is held back. */
+export interface BotMovePace {
   /** Shortest time the bot takes over a move, in milliseconds. */
   readonly minMoveDelayMs: number;
   /**
@@ -96,7 +96,7 @@ export interface ComputerMovePace {
 }
 
 /**
- * Time the computer still waits before playing a move its engine has found.
+ * Time the bot still waits before playing a move its engine has found.
  *
  * @remarks
  * The bot's minimum delay runs from the moment it is to move: an answer that
@@ -111,10 +111,10 @@ export interface ComputerMovePace {
  *
  * @example
  * ```ts
- * computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150 }); // 650
+ * botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150 }); // 650
  * ```
  */
-export function computerMoveHoldMs(pace: ComputerMovePace): number {
+export function botMoveHoldMs(pace: BotMovePace): number {
   const target = Math.min(pace.minMoveDelayMs, pace.allowedThinkingMs);
   const wait = target - pace.elapsedMs;
   return wait > 0 ? Math.ceil(wait) : 0;

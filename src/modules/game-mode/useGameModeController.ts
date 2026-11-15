@@ -7,7 +7,7 @@
  * and the requests to the opponent's engine. What a move or a player's action
  * means for the game is decided by pure functions it calls: `game-flow.ts`
  * (recording a move, endings and results), `game-records.ts` (the record of a
- * new game) and `computer-move.ts` (a playable move from the engine's answer).
+ * new game) and `bot-move.ts` (a playable move from the engine's answer).
  *
  * @packageDocumentation
  */
@@ -21,25 +21,25 @@ import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine
 import type { EngineEvaluation } from '../engine/types';
 import {
   type GameMode,
-  type HumanVsComputerMode,
+  type SoloMode,
   type MatchStatus,
   isLiveGame,
   isHumanTurnInMode,
-  isHumanVsComputerMode,
+  isSoloMode,
 } from './index';
 import {
-  type AiDifficultyLevel,
-  type AiPresetLevel,
+  type BotLevel,
+  type BotPresetLevel,
   type PlayerSideChoice,
-  type AiCustomSettings,
+  type BotCustomSettings,
   type BotPersona,
-  DEFAULT_AI_CUSTOM_SETTINGS,
+  DEFAULT_BOT_CUSTOM_SETTINGS,
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
   getBotPersona,
-  type AiGameResult,
+  type GameResult,
   GAME_OVER_MODAL_DELAY_MS,
-} from '../play-vs-ai';
+} from '../solo-game';
 import { audioService } from '../audio';
 import { DEFAULT_TIME_CONTROL, TimeControlSchema, type TimeControl, type ClockSnapshot } from '../time-control/clock';
 import { useGameClock } from '../time-control/useGameClock';
@@ -47,19 +47,19 @@ import { useI18n } from '../i18n';
 import {
   agreedDrawResult,
   claimedDrawResult,
-  computerDrawStance,
+  botDrawStance,
   outcomeAfterMove,
   recordMove,
   resignationResult,
   timeoutResult,
 } from './game-flow';
 import {
-  computerGameRecord,
-  computerVsComputerGameRecord,
+  soloGameRecord,
+  botVsBotGameRecord,
   twoPlayerGameRecord,
   type RecordedBot,
 } from './game-records';
-import { computerMoveHoldMs, resolveComputerMove } from './computer-move';
+import { botMoveHoldMs, resolveBotMove } from './bot-move';
 import { opponentLevelInMode } from './opponent-choice';
 
 /** Current game state and actions required by the mode controller. */
@@ -76,7 +76,7 @@ export interface UseGameModeControllerOptions {
   readonly setIsPlaying: Dispatch<SetStateAction<boolean>>;
   readonly currentEvaluation?: EngineEvaluation | null | undefined;
   /**
-   * Source of the computer opponent's judgement of the game, for its draw
+   * Source of the bot opponent's judgement of the game, for its draw
    * decisions: the engine's latest reliable evaluation of the position at `ply`
    * or of the closest earlier one. Must not depend on what is displayed.
    * Takes precedence over `currentEvaluation`.
@@ -87,8 +87,8 @@ export interface UseGameModeControllerOptions {
   readonly initialGameMode?: GameMode | undefined;
   readonly initialHumanColor?: PieceColor | undefined;
   /** Bot picked when the controller is created; `medium` by default. */
-  readonly initialAiDifficulty?: AiPresetLevel | undefined;
-  readonly initialCustomSettings?: AiCustomSettings | undefined;
+  readonly initialBotLevel?: BotPresetLevel | undefined;
+  readonly initialCustomSettings?: BotCustomSettings | undefined;
 }
 
 /** Mode-switching and game-interruption actions exposed by the controller hook. */
@@ -98,17 +98,17 @@ export interface GameModeController {
   readonly clock: ClockSnapshot;
   readonly gameMode: GameMode;
   readonly setGameMode: Dispatch<SetStateAction<GameMode>>;
-  readonly isPlayVsAiMode: boolean;
+  readonly isSoloGame: boolean;
   readonly playerSideChoice: PlayerSideChoice;
   readonly setPlayerSideChoice: (side: PlayerSideChoice) => void;
   readonly actualHumanColor: PieceColor;
   readonly setActualHumanColor: (color: PieceColor) => void;
   /** Level of the opponent in the mode on screen: `custom` in the laboratory, the picked bot elsewhere. */
-  readonly aiDifficulty: AiDifficultyLevel;
+  readonly botLevel: BotLevel;
   /** Picks one of the built-in bots. The custom bot cannot be picked: it is the laboratory's. */
-  readonly setAiDifficulty: (diff: AiPresetLevel) => void;
-  readonly customAiSettings: AiCustomSettings;
-  readonly setCustomAiSettings: (settings: AiCustomSettings) => void;
+  readonly setBotLevel: (diff: BotPresetLevel) => void;
+  readonly customBotSettings: BotCustomSettings;
+  readonly setCustomBotSettings: (settings: BotCustomSettings) => void;
   readonly currentDiffConfig: ReturnType<typeof getDifficultyConfig>;
   readonly currentBotPersona: BotPersona;
   readonly currentBotName: string;
@@ -116,22 +116,22 @@ export interface GameModeController {
   readonly setIsCustomDifficultyModalOpen: (open: boolean) => void;
   readonly isGameOverModalOpen: boolean;
   readonly setIsGameOverModalOpen: (open: boolean) => void;
-  readonly aiGameResult: AiGameResult | null;
-  readonly setAiGameResult: (result: AiGameResult | null) => void;
-  readonly isAiThinking: boolean;
+  readonly gameResult: GameResult | null;
+  readonly setGameResult: (result: GameResult | null) => void;
+  readonly isBotThinking: boolean;
   readonly drawOfferNotification: string | null;
   readonly setDrawOfferNotification: (notification: string | null) => void;
   readonly clearGameOverModalTimer: () => void;
-  readonly handleGameOver: (result: AiGameResult, delayMs?: number) => void;
-  readonly triggerAiMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
+  readonly handleGameOver: (result: GameResult, delayMs?: number) => void;
+  readonly triggerBotMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
   readonly matchStatus: MatchStatus;
-  readonly isAiGameStarted: boolean;
-  readonly isPvpGameStarted: boolean;
-  readonly setupAiLobby: (target?: HumanVsComputerMode) => void;
-  readonly setupPvpLobby: () => void;
-  readonly startAiGame: (side?: PlayerSideChoice, diff?: AiPresetLevel) => void;
-  readonly startPvpGame: () => void;
-  readonly startAiVsAiGame: () => void;
+  readonly isSoloGameStarted: boolean;
+  readonly isHumanVsHumanLocalGameStarted: boolean;
+  readonly setupSoloLobby: (target?: SoloMode) => void;
+  readonly setupHumanVsHumanLocalLobby: () => void;
+  readonly startSoloGame: (side?: PlayerSideChoice, diff?: BotPresetLevel) => void;
+  readonly startHumanVsHumanLocalGame: () => void;
+  readonly startBotVsBotGame: () => void;
   readonly selectMode: (newMode: GameMode, force?: boolean) => void;
   readonly pendingModeChange: GameMode | null;
   readonly confirmPendingModeChange: () => void;
@@ -150,8 +150,8 @@ export interface GameModeController {
 }
 
 /**
- * Controller hook encapsulating Game Modes ('analysis' | 'pve' | 'pvp' | 'ai_vs_ai' | 'lab'),
- * Fairy-Stockfish AI turns, move execution, permission enforcement, undo, resign, and draw negotiation.
+ * Controller hook encapsulating Game Modes ('analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab'),
+ * Fairy-Stockfish bot turns, move execution, permission enforcement, undo, resign, and draw negotiation.
  */
 /**
  * Coordinates mode changes with active games, confirmations, and game resets.
@@ -182,10 +182,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
   const modeRef = useRef(gameMode);
   modeRef.current = gameMode;
-  // Mode of the last game against the computer: the one a new such game opens in
-  // when it is asked for from a mode where nobody plays the computer.
-  const computerGameModeRef = useRef<HumanVsComputerMode>(
-    isHumanVsComputerMode(gameMode) ? gameMode : 'pve'
+  // Mode of the last game against the bot: the one a new such game opens in
+  // when it is asked for from a mode where nobody plays the bot.
+  const soloModeRef = useRef<SoloMode>(
+    isSoloMode(gameMode) ? gameMode : 'humanVsBot'
   );
   const [matchStatus, setMatchStatus] = useState<MatchStatus>(() => {
     const mode = initialGameMode ?? 'analysis';
@@ -200,8 +200,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const humanColorRef = useRef<PieceColor>('red');
   const latestPlyRef = useRef(currentPly);
   latestPlyRef.current = parsedPgn.mainLine.length;
-  const aiRequestIdRef = useRef(0);
-  const aiInFlightRef = useRef<number | null>(null);
+  const botRequestIdRef = useRef(0);
+  const botInFlightRef = useRef<number | null>(null);
   const [timeControl, setTimeControlState] = useState<TimeControl>({ ...DEFAULT_TIME_CONTROL });
   const timeControlRef = useRef(timeControl);
   const setTimeControl = useCallback((control: TimeControl) => {
@@ -210,7 +210,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setTimeControlState(validated);
   }, []);
   const matchClock = useGameClock((color) => {
-    if (aiGameResultRef.current || !isLiveGame(modeRef.current)) return;
+    if (gameResultRef.current || !isLiveGame(modeRef.current)) return;
     handleGameOver(
       timeoutResult(
         { mode: modeRef.current, humanColor: humanColorRef.current, flagged: color },
@@ -222,9 +222,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const { start: startClock, stop: stopClock, refresh: checkClock, completeMove: completeClockMove,
     undoToPly: undoClockToPly, getRemainingMs } = matchClock;
 
-  const cancelPendingAi = useCallback(() => {
-    aiRequestIdRef.current++;
-    aiInFlightRef.current = null;
+  const cancelPendingBot = useCallback(() => {
+    botRequestIdRef.current++;
+    botInFlightRef.current = null;
     opponentEngine.cancel();
   }, []);
 
@@ -233,23 +233,23 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
   const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(options.initialHumanColor ?? 'red');
   // Level last picked among the bots; the laboratory plays the custom bot whatever it is.
-  const [pickedLevel, setAiDifficulty] = useState<AiPresetLevel>(options.initialAiDifficulty ?? 'medium');
-  const aiDifficulty = opponentLevelInMode(gameMode, pickedLevel);
-  const [customAiSettings, setCustomAiSettings] = useState<AiCustomSettings>(
-    () => options.initialCustomSettings ?? { ...DEFAULT_AI_CUSTOM_SETTINGS }
+  const [pickedLevel, setBotLevel] = useState<BotPresetLevel>(options.initialBotLevel ?? 'medium');
+  const botLevel = opponentLevelInMode(gameMode, pickedLevel);
+  const [customBotSettings, setCustomBotSettings] = useState<BotCustomSettings>(
+    () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS }
   );
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
   const [isGameOverModalOpen, setIsGameOverModalOpen] = useState<boolean>(false);
-  const [aiGameResult, setAiGameResultState] = useState<AiGameResult | null>(null);
-  const aiGameResultRef = useRef<AiGameResult | null>(null);
+  const [gameResult, setGameResultState] = useState<GameResult | null>(null);
+  const gameResultRef = useRef<GameResult | null>(null);
 
-  const setAiGameResult = useCallback((result: AiGameResult | null) => {
-    aiGameResultRef.current = result;
-    setAiGameResultState(result);
+  const setGameResult = useCallback((result: GameResult | null) => {
+    gameResultRef.current = result;
+    setGameResultState(result);
   }, []);
 
-  const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
+  const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
   const [drawOfferNotification, setDrawOfferNotificationState] = useState<string | null>(null);
   const drawOfferNotificationRef = useRef<string | null>(null);
 
@@ -283,32 +283,32 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [clearGameOverModalTimer]);
 
   const currentDiffConfig = useMemo(() => {
-    return getDifficultyConfig(aiDifficulty, customAiSettings, language);
-  }, [aiDifficulty, customAiSettings, language]);
+    return getDifficultyConfig(botLevel, customBotSettings, language);
+  }, [botLevel, customBotSettings, language]);
 
   const currentBotPersona = useMemo(() => {
-    return getBotPersona(aiDifficulty, customAiSettings);
-  }, [aiDifficulty, customAiSettings]);
+    return getBotPersona(botLevel, customBotSettings);
+  }, [botLevel, customBotSettings]);
 
   const currentBotName = useMemo(() => {
-    return t(`playVsAi.bots.${aiDifficulty}.name`, currentBotPersona.name);
-  }, [t, aiDifficulty, currentBotPersona.name]);
+    return t(`soloGame.bots.${botLevel}.name`, currentBotPersona.name);
+  }, [t, botLevel, currentBotPersona.name]);
 
   /**
    * Finalizes match outcome and schedules Game Over popup after delay.
    */
   const handleGameOver = useCallback(
-    (result: AiGameResult, delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
-      if (aiGameResultRef.current) return;
+    (result: GameResult, delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
+      if (gameResultRef.current) return;
       setMatchStatus('ended');
       matchStatusRef.current = 'ended';
       stopClock();
-      cancelPendingAi();
-      setIsAiThinking(false);
+      cancelPendingBot();
+      setIsBotThinking(false);
       setSelectedSquare(null);
       setIsPlaying(false);
       clearGameOverModalTimer();
-      setAiGameResult(result);
+      setGameResult(result);
       setParsedPgn((prev) => ({
         ...prev,
         headers: { ...prev.headers, Result: result.resultScore, Termination: result.details },
@@ -321,10 +321,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       // Auditory cue for game conclusion (victory / defeat)
       if (result.winner === 'human') {
         setTimeout(() => audioService.play('victory'), 250);
-      } else if (result.winner === 'ai') {
+      } else if (result.winner === 'bot') {
         setTimeout(() => audioService.play('defeat'), 250);
       } else if (result.reason === 'checkmate') {
-        // PvP match checkmate finish
+        // local human-vs-human match checkmate finish
         setTimeout(() => audioService.play('victory'), 250);
       }
 
@@ -336,44 +336,44 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         }, delayMs);
       }
     },
-    [clearGameOverModalTimer, setParsedPgn, stopClock, cancelPendingAi, setSelectedSquare, setIsPlaying, setAiGameResult]
+    [clearGameOverModalTimer, setParsedPgn, stopClock, cancelPendingBot, setSelectedSquare, setIsPlaying, setGameResult]
   );
 
   /**
-   * Has the computer play in `gameInstance`: it first claims the draw the
+   * Has the bot play in `gameInstance`: it first claims the draw the
    * 60-move rule allows unless it is clearly ahead, otherwise asks the
    * opponent's engine for a move, plays it and checks whether it ended the game.
    */
-  const triggerAiMove = useCallback(
+  const triggerBotMove = useCallback(
     async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
-      if (aiGameResultRef.current || aiInFlightRef.current !== null || !checkClock()) return;
+      if (gameResultRef.current || botInFlightRef.current !== null || !checkClock()) return;
 
       // The mode may have changed in the same tick as this call (a game that starts).
       const level = opponentLevelInMode(modeRef.current, pickedLevel);
-      const persona = getBotPersona(level, customAiSettings);
-      const botName = t(`playVsAi.bots.${level}.name`, persona.name);
+      const persona = getBotPersona(level, customBotSettings);
+      const botName = t(`soloGame.bots.${level}.name`, persona.name);
 
       // Check if 60-moves rule (自然限着) can be claimed by the bot
       if (gameInstance.canClaim60MovesDraw()) {
         const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
         const evalObj = getEvaluationUpTo ? getEvaluationUpTo(mainLine.length) : (currentEvaluation ?? null);
-        const aiColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
+        const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
 
-        if (computerDrawStance(evalObj, aiColor, thresholdCp).accepts) {
+        if (botDrawStance(evalObj, botColor, thresholdCp).accepts) {
           gameInstance.claim60MovesDraw();
           handleGameOver(
-            claimedDrawResult(isHumanVsComputerMode(modeRef.current) ? botName : null, { totalPlies: mainLine.length })
+            claimedDrawResult(isSoloMode(modeRef.current) ? botName : null, { totalPlies: mainLine.length })
           );
           return;
         }
       }
 
-      const requestId = ++aiRequestIdRef.current;
-      aiInFlightRef.current = requestId;
-      const isCurrentRequest = () => requestId === aiRequestIdRef.current && !aiGameResultRef.current;
-      setIsAiThinking(true);
+      const requestId = ++botRequestIdRef.current;
+      botInFlightRef.current = requestId;
+      const isCurrentRequest = () => requestId === botRequestIdRef.current && !gameResultRef.current;
+      setIsBotThinking(true);
       try {
-        const diffConfig = getDifficultyConfig(level, customAiSettings);
+        const diffConfig = getDifficultyConfig(level, customBotSettings);
         const mover = gameInstance.getTurn();
         // Keep a safety margin for delivering the move before the flag falls.
         const allowedThinkingMs = Math.max(1, Math.min(diffConfig.movetimeMs,
@@ -392,7 +392,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
         // A move found sooner than the bot's pace is held back; the game may be
         // cancelled or lost on time meanwhile.
-        const holdMs = computerMoveHoldMs({
+        const holdMs = botMoveHoldMs({
           minMoveDelayMs: diffConfig.minMoveDelayMs,
           allowedThinkingMs,
           elapsedMs: Date.now() - askedAtMs,
@@ -403,13 +403,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         }
 
         // An empty or illegal answer is replaced, so that the game goes on.
-        const chosen = resolveComputerMove(gameInstance, res.uci);
+        const chosen = resolveBotMove(gameInstance, res.uci);
         if (chosen?.source !== 'engine') {
-          console.warn(`[AI Move] Engine move invalid or empty (${res.uci}), replaced by a fallback move`);
+          console.warn(`[Bot move] Engine move invalid or empty (${res.uci}), replaced by a fallback move`);
           opponentEngine.reportInvalidMove(res.uci, gameInstance.getFen());
         }
         if (!chosen) {
-          setIsAiThinking(false);
+          setIsBotThinking(false);
           return;
         }
 
@@ -418,7 +418,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           move: chosen.move,
           uci: chosen.uci,
           turn: mover,
-          author: 'computer',
+          author: 'bot',
         });
         const plyAfter = newMainLine.length;
         latestPlyRef.current = plyAfter;
@@ -433,24 +433,24 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         const outcome = outcomeAfterMove(nextGame, {
           mode: modeRef.current,
           mover,
-          author: 'computer',
+          author: 'bot',
           humanColor: actualHumanColor,
           botName,
           totalPlies: plyAfter,
         });
         if (outcome) handleGameOver(outcome);
       } catch (err) {
-        console.error('Error during AI move request:', err);
+        console.error('Error during bot move request:', err);
       } finally {
-        if (requestId === aiRequestIdRef.current) {
-          aiInFlightRef.current = null;
-          setIsAiThinking(false);
+        if (requestId === botRequestIdRef.current) {
+          botInFlightRef.current = null;
+          setIsBotThinking(false);
         }
       }
     },
     [
       pickedLevel,
-      customAiSettings,
+      customBotSettings,
       handleGameOver,
       setParsedPgn,
       setCurrentPly,
@@ -465,38 +465,38 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   /**
-   * The computer opponent of a difficulty, as a game record names it.
+   * The bot opponent of a difficulty, as a game record names it.
    */
   const recordedBot = useCallback(
-    (difficulty: AiDifficultyLevel): RecordedBot => {
-      const persona = getBotPersona(difficulty, customAiSettings);
+    (difficulty: BotLevel): RecordedBot => {
+      const persona = getBotPersona(difficulty, customBotSettings);
       return {
-        name: t(`playVsAi.bots.${difficulty}.name`, persona.name),
-        title: t(`playVsAi.bots.${difficulty}.title`, persona.title),
-        elo: getDifficultyConfig(difficulty, customAiSettings).elo,
+        name: t(`soloGame.bots.${difficulty}.name`, persona.name),
+        title: t(`soloGame.bots.${difficulty}.title`, persona.title),
+        elo: getDifficultyConfig(difficulty, customBotSettings).elo,
       };
     },
-    [customAiSettings, t]
+    [customBotSettings, t]
   );
 
   /**
    * Leaves whatever game was on screen and opens a new one in `mode`: pending
-   * computer move cancelled, end-of-game state cleared, clock started when the
+   * bot move cancelled, end-of-game state cleared, clock started when the
    * game starts at once (`playing`) and stopped while it is being set up.
    */
   const beginSession = useCallback(
     (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing') => {
-      cancelPendingAi();
+      cancelPendingBot();
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
-      setIsAiThinking(false);
+      setIsBotThinking(false);
       setSelectedSquare(null);
-      setAiGameResult(null);
+      setGameResult(null);
       setDrawOfferNotification(null);
       setIsPlaying(false);
       setGameMode(mode);
       modeRef.current = mode;
-      if (isHumanVsComputerMode(mode)) computerGameModeRef.current = mode;
+      if (isSoloMode(mode)) soloModeRef.current = mode;
       latestPlyRef.current = 0;
       setMatchStatus(status);
       matchStatusRef.current = status;
@@ -509,10 +509,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       onResetAuxiliaryState?.();
     },
     [
-      cancelPendingAi,
+      cancelPendingBot,
       clearGameOverModalTimer,
       setSelectedSquare,
-      setAiGameResult,
+      setGameResult,
       setDrawOfferNotification,
       setIsPlaying,
       startClock,
@@ -521,21 +521,21 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     ]
   );
 
-  /** The mode a game against the computer opens in when none is named. */
-  const computerGameModeNow = useCallback(
-    (): HumanVsComputerMode =>
-      isHumanVsComputerMode(modeRef.current) ? modeRef.current : computerGameModeRef.current,
+  /** The mode a game against the bot opens in when none is named. */
+  const soloModeNow = useCallback(
+    (): SoloMode =>
+      isSoloMode(modeRef.current) ? modeRef.current : soloModeRef.current,
     []
   );
 
   /**
-   * Starts a game of one human against the computer: in the mode on screen
-   * when a human plays the computer there, otherwise in the mode of the last
-   * such game (`pve` when there was none).
+   * Starts a game of one human against the bot: in the mode on screen
+   * when a human plays the bot there, otherwise in the mode of the last
+   * such game (`humanVsBot` when there was none).
    */
-  const startAiGame = useCallback(
-    (side: PlayerSideChoice = playerSideChoice, diff: AiPresetLevel = pickedLevel) => {
-      const mode = computerGameModeNow();
+  const startSoloGame = useCallback(
+    (side: PlayerSideChoice = playerSideChoice, diff: BotPresetLevel = pickedLevel) => {
+      const mode = soloModeNow();
       beginSession(mode, 'playing');
 
       const chosenColor: PieceColor = side === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : side;
@@ -546,7 +546,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       onBoardFlipChange?.(chosenColor === 'black');
 
       setParsedPgn(
-        computerGameRecord(
+        soloGameRecord(
           { bot: recordedBot(opponentLevelInMode(mode, diff)), humanColor: chosenColor, stage: 'started' },
           { timeControl: timeControlRef.current }
         )
@@ -555,7 +555,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       // If human chose Black, Fairy-Stockfish (Red) moves first!
       if (chosenColor === 'black') {
-        void triggerAiMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
+        void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
       }
     },
     [
@@ -563,7 +563,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       pickedLevel,
       beginSession,
       recordedBot,
-      triggerAiMove,
+      triggerBotMove,
       onBoardFlipChange,
       setParsedPgn,
       setCurrentPly,
@@ -571,12 +571,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   /**
-   * Prepares the lobby of a game against the computer without starting the
+   * Prepares the lobby of a game against the bot without starting the
    * clock or playing a move. Without `target`, the mode is chosen as
-   * `startAiGame` chooses it.
+   * `startSoloGame` chooses it.
    */
-  const setupAiLobby = useCallback((target?: HumanVsComputerMode) => {
-    const mode = target ?? computerGameModeNow();
+  const setupSoloLobby = useCallback((target?: SoloMode) => {
+    const mode = target ?? soloModeNow();
     beginSession(mode, 'setup');
 
     const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
@@ -585,7 +585,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     onBoardFlipChange?.(chosenColor === 'black');
 
     setParsedPgn(
-      computerGameRecord(
+      soloGameRecord(
         { bot: recordedBot(opponentLevelInMode(mode, pickedLevel)), humanColor: chosenColor, stage: 'lobby' },
         { timeControl: timeControlRef.current }
       )
@@ -602,50 +602,50 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   ]);
 
   /**
-   * Prepares the Local 2-Player (PvP) match lobby without starting the clock.
+   * Prepares the local human-vs-human match lobby without starting the clock.
    */
-  const setupPvpLobby = useCallback(() => {
-    beginSession('pvp', 'setup');
+  const setupHumanVsHumanLocalLobby = useCallback(() => {
+    beginSession('humanVsHumanLocal', 'setup');
     onBoardFlipChange?.(false);
     setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current }));
     setCurrentPly(0);
   }, [beginSession, onBoardFlipChange, setParsedPgn, setCurrentPly]);
 
   /**
-   * Start a new Local 2-Player (PvP) match
+   * Start a new local human-vs-human match
    */
-  const startPvpGame = useCallback(() => {
-    beginSession('pvp', 'playing');
+  const startHumanVsHumanLocalGame = useCallback(() => {
+    beginSession('humanVsHumanLocal', 'playing');
     onBoardFlipChange?.(false);
     setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current }));
     setCurrentPly(0);
   }, [beginSession, onBoardFlipChange, setParsedPgn, setCurrentPly]);
 
   /**
-   * Start an autonomous AI vs AI simulation match
+   * Start an autonomous bot-vs-bot simulation match
    */
-  const startAiVsAiGame = useCallback(() => {
-    beginSession('ai_vs_ai', 'playing');
+  const startBotVsBotGame = useCallback(() => {
+    beginSession('botVsBot', 'playing');
     onBoardFlipChange?.(false);
     setParsedPgn(
-      computerVsComputerGameRecord(recordedBot(pickedLevel), { timeControl: timeControlRef.current })
+      botVsBotGameRecord(recordedBot(pickedLevel), { timeControl: timeControlRef.current })
     );
     setCurrentPly(0);
 
-    // Start autonomous play from Red AI
-    void triggerAiMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
+    // Start autonomous play from Red bot
+    void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
   }, [
     pickedLevel,
     beginSession,
     recordedBot,
-    triggerAiMove,
+    triggerBotMove,
     onBoardFlipChange,
     setParsedPgn,
     setCurrentPly,
   ]);
 
   /**
-   * Evaluates if a live game is currently ongoing (PvE, PvP, AI vs AI)
+   * Evaluates if a live game is currently ongoing (human-vs-bot, local human-vs-human, bot-vs-bot)
    * and not yet terminated by checkmate, stalemate, or agreement/resignation.
    */
   const checkIsGameInProgress = useCallback(() => {
@@ -655,7 +655,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     }
     return (
       matchStatusRef.current === 'playing' &&
-      aiGameResultRef.current === null &&
+      gameResultRef.current === null &&
       !currentGame.isCheckmate() &&
       !currentGame.isStalemate()
     );
@@ -669,36 +669,36 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
       setPendingModeChange(null);
-      if (isHumanVsComputerMode(newMode)) {
-        setupAiLobby(newMode);
-      } else if (newMode === 'pvp') {
-        setupPvpLobby();
-      } else if (newMode === 'ai_vs_ai') {
-        startAiVsAiGame();
+      if (isSoloMode(newMode)) {
+        setupSoloLobby(newMode);
+      } else if (newMode === 'humanVsHumanLocal') {
+        setupHumanVsHumanLocalLobby();
+      } else if (newMode === 'botVsBot') {
+        startBotVsBotGame();
       } else {
         // Mode analysis: cleanly stop background tasks and reset match state
-        cancelPendingAi();
+        cancelPendingBot();
         clearGameOverModalTimer();
-        setIsAiThinking(false);
+        setIsBotThinking(false);
         setGameMode('analysis');
         modeRef.current = 'analysis';
         setMatchStatus('idle');
         matchStatusRef.current = 'idle';
         stopClock();
-        setAiGameResult(null);
+        setGameResult(null);
         setIsGameOverModalOpen(false);
         setDrawOfferNotification(null);
       }
     },
     [
-      setupAiLobby,
-      setupPvpLobby,
-      startAiVsAiGame,
-      cancelPendingAi,
+      setupSoloLobby,
+      setupHumanVsHumanLocalLobby,
+      startBotVsBotGame,
+      cancelPendingBot,
       stopClock,
       clearGameOverModalTimer,
       setPendingModeChange,
-      setAiGameResult,
+      setGameResult,
     ]
   );
 
@@ -742,12 +742,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const executeMove = useCallback(
     (from: Position, to: Position, moveRes: Move) => {
       if (isLiveGame(gameMode)) {
-        if (gameMode === 'pvp' && matchStatusRef.current === 'setup') {
+        if (gameMode === 'humanVsHumanLocal' && matchStatusRef.current === 'setup') {
           setMatchStatus('playing');
           matchStatusRef.current = 'playing';
           startClock(timeControlRef.current);
         }
-        if (aiGameResultRef.current || currentPly !== parsedPgn.mainLine.length ||
+        if (gameResultRef.current || currentPly !== parsedPgn.mainLine.length ||
             !completeClockMove(currentTurn)) return;
       }
       const nextGame = currentGame.clone();
@@ -783,9 +783,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         return;
       }
 
-      // Against the computer, its answer is asked for at once.
-      if (isHumanVsComputerMode(gameMode)) {
-        void triggerAiMove(nextGame, newMainLine);
+      // Against the bot, its answer is asked for at once.
+      if (isSoloMode(gameMode)) {
+        void triggerBotMove(nextGame, newMainLine);
       }
     },
     [
@@ -799,7 +799,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       actualHumanColor,
       currentBotName,
       handleGameOver,
-      triggerAiMove,
+      triggerBotMove,
       setParsedPgn,
       setCurrentPly,
       setSelectedSquare,
@@ -811,14 +811,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const handleSquareClick = useCallback(
     (pos: Position) => {
-      // In PvE setup lobby before match start, no moves are allowed
-      if (isHumanVsComputerMode(gameMode) && matchStatusRef.current === 'setup') {
+      // In the lobby of a solo game, before it starts, no moves are allowed
+      if (isSoloMode(gameMode) && matchStatusRef.current === 'setup') {
         return;
       }
 
-      // In Live modes (PvE, PvP, AI vs AI), control move permissions
+      // In Live modes (human-vs-bot, local human-vs-human, bot-vs-bot), control move permissions
       if (isLiveGame(gameMode)) {
-        if (isAiThinking || aiGameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
+        if (isBotThinking || gameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
           return;
         }
         if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
@@ -854,8 +854,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     [
       gameMode,
-      isAiThinking,
-      aiGameResult,
+      isBotThinking,
+      gameResult,
       currentPly,
       parsedPgn.mainLine.length,
       checkClock,
@@ -879,13 +879,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         return;
       }
 
-      // In PvE setup lobby before match start, no moves are allowed
-      if (isHumanVsComputerMode(gameMode) && matchStatusRef.current === 'setup') {
+      // In the lobby of a solo game, before it starts, no moves are allowed
+      if (isSoloMode(gameMode) && matchStatusRef.current === 'setup') {
         return;
       }
 
       if (isLiveGame(gameMode)) {
-        if (isAiThinking || aiGameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
+        if (isBotThinking || gameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
           return;
         }
         if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
@@ -907,8 +907,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     [
       gameMode,
-      isAiThinking,
-      aiGameResult,
+      isBotThinking,
+      gameResult,
       currentPly,
       parsedPgn.mainLine.length,
       checkClock,
@@ -925,19 +925,19 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Undo Move ("Reprendre un coup")
    */
   const handleUndo = useCallback(() => {
-    if (gameMode === 'ai_vs_ai') return;
+    if (gameMode === 'botVsBot') return;
     if (isLiveGame(gameMode)) {
-      if (aiGameResultRef.current || !checkClock() || currentPly === 0 || currentPly !== parsedPgn.mainLine.length) return;
-      const targetPly = isHumanVsComputerMode(gameMode) && !isAiThinking
+      if (gameResultRef.current || !checkClock() || currentPly === 0 || currentPly !== parsedPgn.mainLine.length) return;
+      const targetPly = isSoloMode(gameMode) && !isBotThinking
         ? Math.max(0, currentPly - 2) : currentPly - 1;
       if (!undoClockToPly(targetPly)) return;
       latestPlyRef.current = targetPly;
     }
-    if (isHumanVsComputerMode(gameMode)) {
-      if (isAiThinking) {
-        cancelPendingAi();
-        setIsAiThinking(false);
-        // Undo the human move that triggered the AI search
+    if (isSoloMode(gameMode)) {
+      if (isBotThinking) {
+        cancelPendingBot();
+        setIsBotThinking(false);
+        // Undo the human move that triggered the bot search
         if (parsedPgn.mainLine.length > 0) {
           const newMainLine = parsedPgn.mainLine.slice(0, -1);
           setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
@@ -947,14 +947,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         return;
       }
 
-      // It is human's turn: undo both AI's last move and human's last move (2 plies)
+      // It is human's turn: undo both bot's last move and human's last move (2 plies)
       if (currentPly >= 2) {
         const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 2);
         setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
         setCurrentPly(currentPly - 2);
         setSelectedSquare(null);
         clearGameOverModalTimer();
-        setAiGameResult(null);
+        setGameResult(null);
         setIsGameOverModalOpen(false);
       } else if (currentPly === 1) {
         const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
@@ -962,18 +962,18 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         setCurrentPly(0);
         setSelectedSquare(null);
         clearGameOverModalTimer();
-        setAiGameResult(null);
+        setGameResult(null);
         setIsGameOverModalOpen(false);
       }
-    } else if (gameMode === 'pvp') {
-      // PvP: undo single move
+    } else if (gameMode === 'humanVsHumanLocal') {
+      // local human-vs-human: undo single move
       if (currentPly >= 1) {
         const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
         setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
         setCurrentPly(currentPly - 1);
         setSelectedSquare(null);
         clearGameOverModalTimer();
-        setAiGameResult(null);
+        setGameResult(null);
         setIsGameOverModalOpen(false);
       }
     } else {
@@ -982,12 +982,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     }
   }, [
     gameMode,
-    isAiThinking,
+    isBotThinking,
     currentPly,
     parsedPgn.mainLine,
     checkClock,
     undoClockToPly,
-    cancelPendingAi,
+    cancelPendingBot,
     clearGameOverModalTimer,
     setParsedPgn,
     setCurrentPly,
@@ -1000,31 +1000,31 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const handleRestart = useCallback(() => {
     clearGameOverModalTimer();
     setIsGameOverModalOpen(false);
-    if (isHumanVsComputerMode(gameMode)) {
+    if (isSoloMode(gameMode)) {
       if (matchStatusRef.current === 'setup') {
-        setupAiLobby();
+        setupSoloLobby();
       } else {
-        startAiGame(playerSideChoice, pickedLevel);
+        startSoloGame(playerSideChoice, pickedLevel);
       }
-    } else if (gameMode === 'pvp') {
+    } else if (gameMode === 'humanVsHumanLocal') {
       if (matchStatusRef.current === 'setup') {
-        setupPvpLobby();
+        setupHumanVsHumanLocalLobby();
       } else {
-        startPvpGame();
+        startHumanVsHumanLocalGame();
       }
-    } else if (gameMode === 'ai_vs_ai') {
-      startAiVsAiGame();
+    } else if (gameMode === 'botVsBot') {
+      startBotVsBotGame();
     } else {
       setCurrentPly(0);
       setSelectedSquare(null);
     }
   }, [
     gameMode,
-    startAiGame,
-    setupAiLobby,
-    startPvpGame,
-    setupPvpLobby,
-    startAiVsAiGame,
+    startSoloGame,
+    setupSoloLobby,
+    startHumanVsHumanLocalGame,
+    setupHumanVsHumanLocalLobby,
+    startBotVsBotGame,
     playerSideChoice,
     pickedLevel,
     clearGameOverModalTimer,
@@ -1036,37 +1036,37 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Resign Match ("Abandonner")
    */
   const handleResign = useCallback(() => {
-    if (!isLiveGame(gameMode) || isAiThinking || aiGameResultRef.current || !checkClock()) return;
+    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
     handleGameOver(
       resignationResult(
         { mode: gameMode, humanColor: actualHumanColor, turn: currentTurn },
         { totalPlies: currentPly }
       )
     );
-  }, [gameMode, isAiThinking, actualHumanColor, currentTurn, currentPly, handleGameOver, checkClock]);
+  }, [gameMode, isBotThinking, actualHumanColor, currentTurn, currentPly, handleGameOver, checkClock]);
 
   /**
    * Offer Draw ("Proposer Nulle")
    */
   const handleOfferDraw = useCallback(() => {
-    if (!isLiveGame(gameMode) || isAiThinking || aiGameResultRef.current || !checkClock()) return;
+    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
 
     if (currentPly < 10) {
       setDrawOfferNotification(
-        t('ui.playVsAi.drawOfferTooEarly').replace('{moves}', '10')
+        t('ui.soloGame.drawOfferTooEarly').replace('{moves}', '10')
       );
       setTimeout(() => setDrawOfferNotification(null), 4000);
       return;
     }
 
-    if (gameMode === 'pvp') {
-      // In PvP, mutual agreement
+    if (gameMode === 'humanVsHumanLocal') {
+      // In local human-vs-human, mutual agreement
       handleGameOver(agreedDrawResult(null, { totalPlies: currentPly }));
       return;
     }
 
-    const persona = getBotPersona(aiDifficulty, customAiSettings);
-    const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
+    const persona = getBotPersona(botLevel, customBotSettings);
+    const botName = t(`soloGame.bots.${botLevel}.name`, persona.name);
     const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
     // Judged on the last position of the game, whichever move is being looked at.
@@ -1074,15 +1074,15 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
     // The bot accepts if it is losing or if its advantage is below or equal to its threshold.
     // It only refuses if its advantage strictly exceeds the configured threshold.
-    const aiColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
-    const stance = computerDrawStance(evalObj, aiColor, thresholdCp);
+    const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
+    const stance = botDrawStance(evalObj, botColor, thresholdCp);
 
     if (stance.accepts) {
       handleGameOver(agreedDrawResult(botName, { totalPlies: currentPly }));
     } else {
       const advantageText = formatDecimal(stance.scorePawns, { minDecimals: 2, maxDecimals: 2 });
       setDrawOfferNotification(
-        t('ui.playVsAi.drawRefused')
+        t('ui.soloGame.drawRefused')
           .replace('{bot}', botName)
           .replace('{advantage}', advantageText)
       );
@@ -1090,7 +1090,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     }
   }, [
     gameMode,
-    isAiThinking,
+    isBotThinking,
     currentPly,
     currentEvaluation,
     getEvaluationUpTo,
@@ -1098,8 +1098,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     checkClock,
     formatDecimal,
     t,
-    aiDifficulty,
-    customAiSettings,
+    botLevel,
+    customBotSettings,
     actualHumanColor,
   ]);
 
@@ -1107,21 +1107,21 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Claim 60-moves rule draw (自然限着)
    */
   const handleClaim60MovesDraw = useCallback(() => {
-    if (!isLiveGame(gameMode) || isAiThinking || aiGameResultRef.current || !checkClock()) return;
+    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
     if (!currentGame.canClaim60MovesDraw()) return;
 
     currentGame.claim60MovesDraw();
     handleGameOver(claimedDrawResult(null, { totalPlies: currentPly }));
-  }, [gameMode, isAiThinking, checkClock, currentGame, currentPly, handleGameOver]);
+  }, [gameMode, isBotThinking, checkClock, currentGame, currentPly, handleGameOver]);
 
   /**
    * Resets mode-specific state when switching to analysis or loading external games.
    */
   const resetModeState = useCallback(() => {
-    cancelPendingAi();
+    cancelPendingBot();
     clearGameOverModalTimer();
-    setIsAiThinking(false);
-    setAiGameResult(null);
+    setIsBotThinking(false);
+    setGameResult(null);
     setIsGameOverModalOpen(false);
     setDrawOfferNotification(null);
     setPendingModeChange(null);
@@ -1130,17 +1130,17 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setMatchStatus('idle');
     matchStatusRef.current = 'idle';
     stopClock();
-  }, [clearGameOverModalTimer, setAiGameResult, setPendingModeChange, cancelPendingAi, stopClock]);
+  }, [clearGameOverModalTimer, setGameResult, setPendingModeChange, cancelPendingBot, stopClock]);
 
   // Continue the autonomous match after each committed move, not after display ticks.
   useEffect(() => {
-    if (gameMode === 'ai_vs_ai' && !isAiThinking && !aiGameResultRef.current &&
+    if (gameMode === 'botVsBot' && !isBotThinking && !gameResultRef.current &&
         currentPly === parsedPgn.mainLine.length) {
-      void triggerAiMove(currentGame, parsedPgn.mainLine);
+      void triggerBotMove(currentGame, parsedPgn.mainLine);
     }
-  }, [gameMode, isAiThinking, currentPly, currentGame, parsedPgn.mainLine, triggerAiMove]);
+  }, [gameMode, isBotThinking, currentPly, currentGame, parsedPgn.mainLine, triggerBotMove]);
 
-  useEffect(() => () => { cancelPendingAi(); }, [cancelPendingAi]);
+  useEffect(() => () => { cancelPendingBot(); }, [cancelPendingBot]);
 
   return {
     timeControl,
@@ -1150,30 +1150,30 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       return modeRef.current ?? gameMode;
     },
     setGameMode,
-    get isPlayVsAiMode(): boolean {
-      return isHumanVsComputerMode(modeRef.current ?? gameMode);
+    get isSoloGame(): boolean {
+      return isSoloMode(modeRef.current ?? gameMode);
     },
     get matchStatus(): MatchStatus {
       return matchStatusRef.current ?? matchStatus;
     },
-    get isAiGameStarted(): boolean {
-      return isHumanVsComputerMode(modeRef.current ?? gameMode) && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
+    get isSoloGameStarted(): boolean {
+      return isSoloMode(modeRef.current ?? gameMode) && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
     },
-    get isPvpGameStarted(): boolean {
-      return (modeRef.current ?? gameMode) === 'pvp' && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
+    get isHumanVsHumanLocalGameStarted(): boolean {
+      return (modeRef.current ?? gameMode) === 'humanVsHumanLocal' && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
     },
-    setupAiLobby,
-    setupPvpLobby,
+    setupSoloLobby,
+    setupHumanVsHumanLocalLobby,
     playerSideChoice,
     setPlayerSideChoice,
     actualHumanColor,
     setActualHumanColor,
-    get aiDifficulty(): AiDifficultyLevel {
+    get botLevel(): BotLevel {
       return opponentLevelInMode(modeRef.current ?? gameMode, pickedLevel);
     },
-    setAiDifficulty,
-    customAiSettings,
-    setCustomAiSettings,
+    setBotLevel,
+    customBotSettings,
+    setCustomBotSettings,
     currentDiffConfig,
     currentBotPersona,
     currentBotName,
@@ -1181,21 +1181,21 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsCustomDifficultyModalOpen,
     isGameOverModalOpen,
     setIsGameOverModalOpen,
-    get aiGameResult(): AiGameResult | null {
-      return aiGameResultRef.current;
+    get gameResult(): GameResult | null {
+      return gameResultRef.current;
     },
-    setAiGameResult,
-    isAiThinking,
+    setGameResult,
+    isBotThinking,
     get drawOfferNotification(): string | null {
       return drawOfferNotificationRef.current ?? drawOfferNotification;
     },
     setDrawOfferNotification,
     clearGameOverModalTimer,
     handleGameOver,
-    triggerAiMove,
-    startAiGame,
-    startPvpGame,
-    startAiVsAiGame,
+    triggerBotMove,
+    startSoloGame,
+    startHumanVsHumanLocalGame,
+    startBotVsBotGame,
     selectMode,
     get pendingModeChange(): GameMode | null {
       return pendingModeChangeRef.current ?? pendingModeChange;

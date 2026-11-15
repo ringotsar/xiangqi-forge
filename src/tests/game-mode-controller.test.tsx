@@ -12,7 +12,7 @@ import { useGameModeController, type GameModeController } from '../modules/game-
 import type { GameMode } from '../modules/game-mode/types';
 import type { ParsedPgn } from '../modules/pgn-parser/types';
 import type { EngineEvaluation } from '../modules/engine/types';
-import type { AiPresetLevel, AiCustomSettings } from '../modules/play-vs-ai';
+import type { BotPresetLevel, BotCustomSettings } from '../modules/solo-game';
 import type { PieceColor } from '../modules/xiangqi-core/types';
 
 describe('useGameModeController Hook', () => {
@@ -32,8 +32,8 @@ describe('useGameModeController Hook', () => {
     currentEvaluation?: EngineEvaluation | null;
     getEvaluationUpTo?: (ply: number) => EngineEvaluation | null;
     initialHumanColor?: PieceColor;
-    initialAiDifficulty?: AiPresetLevel;
-    initialCustomSettings?: AiCustomSettings;
+    initialBotLevel?: BotPresetLevel;
+    initialCustomSettings?: BotCustomSettings;
     customGame?: XiangqiGame;
   }): HarnessResult => {
     let capturedController: GameModeController | null = null;
@@ -74,7 +74,7 @@ describe('useGameModeController Hook', () => {
         getEvaluationUpTo: options?.getEvaluationUpTo,
         initialGameMode: options?.initialGameMode,
         initialHumanColor: options?.initialHumanColor,
-        initialAiDifficulty: options?.initialAiDifficulty,
+        initialBotLevel: options?.initialBotLevel,
         initialCustomSettings: options?.initialCustomSettings,
         onBoardFlipChange: (flipped) => {
           flippedStates.push(flipped);
@@ -108,20 +108,20 @@ describe('useGameModeController Hook', () => {
     const { controller } = renderGameModeControllerHarness();
 
     expect(controller.gameMode).toBe('analysis');
-    expect(controller.isPlayVsAiMode).toBe(false);
-    expect(controller.aiDifficulty).toBe('medium');
+    expect(controller.isSoloGame).toBe(false);
+    expect(controller.botLevel).toBe('medium');
     expect(controller.playerSideChoice).toBe('red');
     expect(controller.actualHumanColor).toBe('red');
-    expect(controller.isAiThinking).toBe(false);
-    expect(controller.aiGameResult).toBeNull();
+    expect(controller.isBotThinking).toBe(false);
+    expect(controller.gameResult).toBeNull();
     expect(controller.isGameOverModalOpen).toBe(false);
   });
 
-  it('should configure PvP match properly on startPvpGame', () => {
+  it('should configure local human-vs-human match properly on startHumanVsHumanLocalGame', () => {
     const { controller, resetAuxiliaryCalls, flippedStates, lastPgnUpdated, lastPlyUpdated } =
       renderGameModeControllerHarness();
 
-    controller.startPvpGame();
+    controller.startHumanVsHumanLocalGame();
 
     expect(resetAuxiliaryCalls.count).toBe(1);
     expect(flippedStates).toContain(false);
@@ -131,11 +131,11 @@ describe('useGameModeController Hook', () => {
     expect(lastPlyUpdated.current).toBe(0);
   });
 
-  it('should configure PvE match properly on startAiGame with Black side', () => {
+  it('should configure human-vs-bot match properly on startSoloGame with Black side', () => {
     const { controller, flippedStates, lastPgnUpdated, lastPlyUpdated } =
       renderGameModeControllerHarness();
 
-    controller.startAiGame('black', 'hard');
+    controller.startSoloGame('black', 'hard');
 
     expect(flippedStates).toContain(true); // Flipped board for black side
     expect(lastPgnUpdated.current?.metadata.event).toBe('Partie vs Commandant Chen');
@@ -156,7 +156,7 @@ describe('useGameModeController Hook', () => {
 
   it('should reject early draw offer when currentPly < 10 in live game', () => {
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-      initialGameMode: 'pve',
+      initialGameMode: 'humanVsBot',
       currentPly: 4,
     });
 
@@ -166,9 +166,9 @@ describe('useGameModeController Hook', () => {
     expect(lastPgnUpdated.current).toBeNull();
   });
 
-  it('should accept mutual draw in PvP mode when currentPly >= 10', () => {
+  it('should accept mutual draw in local human-vs-human mode when currentPly >= 10', () => {
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-      initialGameMode: 'pvp',
+      initialGameMode: 'humanVsHumanLocal',
       currentPly: 12,
     });
 
@@ -177,7 +177,7 @@ describe('useGameModeController Hook', () => {
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
   });
 
-  it('should accept draw in PvE when the bot is losing (human advantage, Math.abs removed)', () => {
+  it('should accept draw in human-vs-bot when the bot is losing (human advantage, Math.abs removed)', () => {
     // Human is Red (default), bot is Black.
     // scoreRed = +2.50 means Red is winning, bot is down -250 cp.
     const mockEval: EngineEvaluation = {
@@ -194,7 +194,7 @@ describe('useGameModeController Hook', () => {
     };
 
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-      initialGameMode: 'pve',
+      initialGameMode: 'humanVsBot',
       currentPly: 14,
       currentEvaluation: mockEval,
     });
@@ -203,8 +203,8 @@ describe('useGameModeController Hook', () => {
 
     // The bot is losing, so it must gladly accept the draw!
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
-    expect(controller.aiGameResult?.reason).toBe('draw_agreement');
-    expect(controller.aiGameResult?.details).toContain('Maître Zhang');
+    expect(controller.gameResult?.reason).toBe('draw_agreement');
+    expect(controller.gameResult?.details).toContain('Maître Zhang');
   });
 
   it('judges a draw offer on the last position of the game, not on the move being looked at', () => {
@@ -226,7 +226,7 @@ describe('useGameModeController Hook', () => {
     const getEvaluationUpTo = vi.fn((_ply: number) => evaluation(-2.1));
 
     const { controller, lastPgnUpdated, gameLength } = renderGameModeControllerHarness({
-      initialGameMode: 'pve',
+      initialGameMode: 'humanVsBot',
       currentPly: 14,
       currentEvaluation: evaluation(2.5),
       getEvaluationUpTo,
@@ -240,7 +240,7 @@ describe('useGameModeController Hook', () => {
     expect(controller.drawOfferNotification).toContain('refuse la nulle');
   });
 
-  it('should refuse draw in PvE when the bot is winning and show bot name in notification', () => {
+  it('should refuse draw in human-vs-bot when the bot is winning and show bot name in notification', () => {
     // Human is Red, bot is Black.
     // scoreRed = -2.10 means Black (bot) is winning by +210 cp (above the 120 cp threshold).
     const mockEval: EngineEvaluation = {
@@ -257,7 +257,7 @@ describe('useGameModeController Hook', () => {
     };
 
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-      initialGameMode: 'pve',
+      initialGameMode: 'humanVsBot',
       currentPly: 16,
       currentEvaluation: mockEval,
     });
@@ -288,7 +288,7 @@ describe('useGameModeController Hook', () => {
     };
 
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-      initialGameMode: 'pve',
+      initialGameMode: 'humanVsBot',
       currentPly: 16,
       currentEvaluation: mockEval,
       initialHumanColor: 'black',
@@ -340,12 +340,12 @@ describe('useGameModeController Hook', () => {
 
     // Custom threshold of 250 cp >= 180 cp -> Bot accepts the draw!
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
-    expect(controller.aiGameResult?.details).toContain('Sur-Mesure');
+    expect(controller.gameResult?.details).toContain('Sur-Mesure');
   });
 
-  it('should handle resignation cleanly in PvE mode', () => {
+  it('should handle resignation cleanly in human-vs-bot mode', () => {
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-      initialGameMode: 'pve',
+      initialGameMode: 'humanVsBot',
       currentPly: 8,
     });
 
@@ -355,10 +355,10 @@ describe('useGameModeController Hook', () => {
   });
 
   it('should reset mode state cleanly to analysis', () => {
-    const { controller } = renderGameModeControllerHarness({ initialGameMode: 'pve' });
+    const { controller } = renderGameModeControllerHarness({ initialGameMode: 'humanVsBot' });
 
-    controller.setAiGameResult({
-      winner: 'ai',
+    controller.setGameResult({
+      winner: 'bot',
       reason: 'checkmate',
       resultScore: '0-1',
       details: 'Mat',
@@ -368,8 +368,8 @@ describe('useGameModeController Hook', () => {
 
     controller.resetModeState();
 
-    expect(controller.aiGameResult).toBeNull();
-    expect(controller.isAiThinking).toBe(false);
+    expect(controller.gameResult).toBeNull();
+    expect(controller.isBotThinking).toBe(false);
     expect(controller.isGameOverModalOpen).toBe(false);
   });
 
@@ -379,46 +379,46 @@ describe('useGameModeController Hook', () => {
         initialGameMode: 'analysis',
       });
 
-      controller.selectMode('pve');
+      controller.selectMode('humanVsBot');
 
       expect(controller.pendingModeChange).toBeNull();
-      // PGN was initialized for PvE match
+      // PGN was initialized for human-vs-bot match
       expect(lastPgnUpdated.current?.metadata.event).toBe('Partie vs Maître Zhang');
     });
 
     it('should intercept mode switch and set pendingModeChange when live game is in progress', () => {
       const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-        initialGameMode: 'pve',
+        initialGameMode: 'humanVsBot',
         currentPly: 2,
       });
 
       expect(controller.isGameInProgress).toBe(true);
 
-      // Attempt to switch to PvP
-      controller.selectMode('pvp');
+      // Attempt to switch to local human-vs-human
+      controller.selectMode('humanVsHumanLocal');
 
-      // Should not have started PvP yet
-      expect(controller.pendingModeChange).toBe('pvp');
+      // Should not have started local human-vs-human yet
+      expect(controller.pendingModeChange).toBe('humanVsHumanLocal');
       expect(lastPgnUpdated.current).toBeNull();
     });
 
     it('should do nothing when selecting current mode', () => {
       const { controller } = renderGameModeControllerHarness({
-        initialGameMode: 'pve',
+        initialGameMode: 'humanVsBot',
       });
 
-      controller.selectMode('pve');
+      controller.selectMode('humanVsBot');
 
       expect(controller.pendingModeChange).toBeNull();
     });
 
     it('should apply target mode on confirmPendingModeChange', () => {
       const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-        initialGameMode: 'pve',
+        initialGameMode: 'humanVsBot',
       });
 
-      controller.selectMode('pvp');
-      expect(controller.pendingModeChange).toBe('pvp');
+      controller.selectMode('humanVsHumanLocal');
+      expect(controller.pendingModeChange).toBe('humanVsHumanLocal');
 
       controller.confirmPendingModeChange();
 
@@ -428,11 +428,11 @@ describe('useGameModeController Hook', () => {
 
     it('should discard target mode on cancelPendingModeChange', () => {
       const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-        initialGameMode: 'pve',
+        initialGameMode: 'humanVsBot',
       });
 
-      controller.selectMode('pvp');
-      expect(controller.pendingModeChange).toBe('pvp');
+      controller.selectMode('humanVsHumanLocal');
+      expect(controller.pendingModeChange).toBe('humanVsHumanLocal');
 
       controller.cancelPendingModeChange();
 
@@ -442,11 +442,11 @@ describe('useGameModeController Hook', () => {
 
     it('should switch immediately without confirmation when live game has already ended', () => {
       const { controller } = renderGameModeControllerHarness({
-        initialGameMode: 'pve',
+        initialGameMode: 'humanVsBot',
       });
 
-      controller.setAiGameResult({
-        winner: 'ai',
+      controller.setGameResult({
+        winner: 'bot',
         reason: 'checkmate',
         resultScore: '0-1',
         details: 'Mat',
@@ -459,42 +459,42 @@ describe('useGameModeController Hook', () => {
       controller.selectMode('analysis');
 
       expect(controller.pendingModeChange).toBeNull();
-      expect(controller.aiGameResult).toBeNull();
+      expect(controller.gameResult).toBeNull();
     });
 
-    it('should NOT trigger confirmation when switching mode from PvE lobby before starting the game', () => {
+    it('should NOT trigger confirmation when switching mode from human-vs-bot lobby before starting the game', () => {
       const { controller } = renderGameModeControllerHarness({
         initialGameMode: 'analysis',
       });
 
-      // User selects PvE (bot mode)
-      controller.selectMode('pve');
-      expect(controller.gameMode).toBe('pve');
-      expect(controller.isAiGameStarted).toBe(false);
+      // User selects human-vs-bot (bot mode)
+      controller.selectMode('humanVsBot');
+      expect(controller.gameMode).toBe('humanVsBot');
+      expect(controller.isSoloGameStarted).toBe(false);
       expect(controller.isGameInProgress).toBe(false);
 
-      // User decides to switch to PvP or Analysis before starting
-      controller.selectMode('pvp');
+      // User decides to switch to local human-vs-human or Analysis before starting
+      controller.selectMode('humanVsHumanLocal');
       expect(controller.pendingModeChange).toBeNull();
-      expect(controller.gameMode).toBe('pvp');
+      expect(controller.gameMode).toBe('humanVsHumanLocal');
     });
 
-    it('should trigger confirmation modal when switching mode after PvE game has started', () => {
+    it('should trigger confirmation modal when switching mode after human-vs-bot game has started', () => {
       const { controller } = renderGameModeControllerHarness({
         initialGameMode: 'analysis',
       });
 
-      controller.selectMode('pve');
-      expect(controller.isAiGameStarted).toBe(false);
+      controller.selectMode('humanVsBot');
+      expect(controller.isSoloGameStarted).toBe(false);
 
-      // User starts the PvE game
-      controller.startAiGame();
-      expect(controller.isAiGameStarted).toBe(true);
+      // User starts the human-vs-bot game
+      controller.startSoloGame();
+      expect(controller.isSoloGameStarted).toBe(true);
       expect(controller.isGameInProgress).toBe(true);
 
       // User attempts to switch mode while game is running
-      controller.selectMode('pvp');
-      expect(controller.pendingModeChange).toBe('pvp');
+      controller.selectMode('humanVsHumanLocal');
+      expect(controller.pendingModeChange).toBe('humanVsHumanLocal');
     });
 
     it('should allow player to claim 60-moves draw when 120 half-moves are reached without capture', () => {
@@ -502,7 +502,7 @@ describe('useGameModeController Hook', () => {
       const game120 = new XiangqiGame(fen120);
 
       const { controller } = renderGameModeControllerHarness({
-        initialGameMode: 'pve',
+        initialGameMode: 'humanVsBot',
         customGame: game120,
         currentPly: 120,
       });
@@ -510,10 +510,10 @@ describe('useGameModeController Hook', () => {
       expect(controller.canClaim60MovesDraw).toBe(true);
       controller.handleClaim60MovesDraw();
 
-      expect(controller.aiGameResult).not.toBeNull();
-      expect(controller.aiGameResult?.reason).toBe('rule_60_moves');
-      expect(controller.aiGameResult?.winner).toBe('draw');
-      expect(controller.aiGameResult?.resultScore).toBe('1/2-1/2');
+      expect(controller.gameResult).not.toBeNull();
+      expect(controller.gameResult?.reason).toBe('rule_60_moves');
+      expect(controller.gameResult?.winner).toBe('draw');
+      expect(controller.gameResult?.resultScore).toBe('1/2-1/2');
     });
 
     it('should have the bot auto-claim 60-moves draw when 120 half-moves are reached and bot is losing or equal', async () => {
@@ -534,20 +534,20 @@ describe('useGameModeController Hook', () => {
       };
 
       const { controller } = renderGameModeControllerHarness({
-        initialGameMode: 'pve',
+        initialGameMode: 'humanVsBot',
         initialHumanColor: 'red',
         customGame: game120,
         currentPly: 120,
         currentEvaluation: mockEval,
       });
 
-      // Trigger AI move with game at 120 half-moves
-      await controller.triggerAiMove(game120, []);
+      // Trigger bot move with game at 120 half-moves
+      await controller.triggerBotMove(game120, []);
 
-      expect(controller.aiGameResult).not.toBeNull();
-      expect(controller.aiGameResult?.reason).toBe('rule_60_moves');
-      expect(controller.aiGameResult?.winner).toBe('draw');
-      expect(controller.aiGameResult?.details).toContain('règle des 60 coups');
+      expect(controller.gameResult).not.toBeNull();
+      expect(controller.gameResult?.reason).toBe('rule_60_moves');
+      expect(controller.gameResult?.winner).toBe('draw');
+      expect(controller.gameResult?.details).toContain('règle des 60 coups');
     });
   });
 });

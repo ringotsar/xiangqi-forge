@@ -85,7 +85,7 @@ export interface EngineAnalysisSession {
    * engine has said nothing reliable about the game so far.
    *
    * @remarks
-   * This is what the computer opponent reads to accept or claim a draw. It does
+   * This is what the bot opponent reads to accept or claim a draw. It does
    * not depend on what is displayed, nor on which position is being looked at.
    */
   readonly getReliableEvaluationUpTo: (ply: number) => EngineEvaluation | null;
@@ -275,7 +275,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     };
   }, [displayedFen, engineSettings, keepEvaluation]);
 
-  // Analyse every position displayed, in every game mode. The computer opponent
+  // Analyse every position displayed, in every game mode. The bot opponent
   // chooses its moves with an engine of its own, so the analysis neither waits
   // for it nor is interrupted by it.
   useEffect(() => {

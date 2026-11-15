@@ -1,5 +1,5 @@
 /**
- * Defines built-in AI personas, difficulty presets, and custom defaults.
+ * Defines built-in bot personas, difficulty presets, and custom defaults.
  *
  * @remarks
  * The values configure engine search and draw behavior but do not perform
@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import type { AiDifficultyConfig, AiDifficultyLevel, AiCustomSettings, AiPresetLevel, BotPersona } from './types';
+import type { BotLevelConfig, BotLevel, BotCustomSettings, BotPresetLevel, BotPersona } from './types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
 import type { SupportedLanguage } from '../i18n/types';
 
@@ -19,8 +19,8 @@ import type { SupportedLanguage } from '../i18n/types';
  */
 export const DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP = 120;
 
-/** Persona descriptions and draw policies for each AI difficulty. */
-export const BOT_PERSONAS: Record<AiDifficultyLevel, BotPersona> = {
+/** Persona descriptions and draw policies for each bot difficulty. */
+export const BOT_PERSONAS: Record<BotLevel, BotPersona> = {
   easy: {
     id: 'easy',
     name: 'Novice Li',
@@ -69,12 +69,12 @@ export const BOT_PERSONAS: Record<AiDifficultyLevel, BotPersona> = {
 };
 
 /** The levels of the built-in bots, weakest first, in the order they are offered. */
-export const AI_PRESET_LEVELS: readonly AiPresetLevel[] = ['easy', 'medium', 'hard', 'expert'];
+export const BOT_PRESET_LEVELS: readonly BotPresetLevel[] = ['easy', 'medium', 'hard', 'expert'];
 
 /** Returns a difficulty persona with any custom draw policy applied. */
 export function getBotPersona(
-  difficulty: AiDifficultyLevel,
-  customSettings?: AiCustomSettings
+  difficulty: BotLevel,
+  customSettings?: BotCustomSettings
 ): BotPersona {
   const base = BOT_PERSONAS[difficulty];
   if (difficulty === 'custom' && customSettings?.drawAcceptanceThresholdCp !== undefined) {
@@ -91,7 +91,7 @@ export function getBotPersona(
  *
  * @remarks
  * Each bot is given a node limit, a depth limit, a time limit, a number of lines
- * (`multiPv`) and a choice level (`skillLevel`); `AiDifficultyConfig` says what
+ * (`multiPv`) and a choice level (`skillLevel`); `BotLevelConfig` says what
  * each one does. The node limit is the one meant to be reached: it is what makes
  * a bot as strong on a phone as on a desktop. The time limit is a ceiling for
  * slow devices, and the depth limit a ceiling for positions with few pieces,
@@ -112,11 +112,11 @@ export function getBotPersona(
  *
  * `minMoveDelayMs` is not a strength setting: it is the pace of the bot. The
  * node limits make Novice Li and Maître Zhang find their move in a few
- * hundredths or tenths of a second; without this delay a computer-vs-computer
+ * hundredths or tenths of a second; without this delay a bot-vs-bot
  * game between them is over before it can be watched. Raise it for a bot that
  * should seem to ponder, set it to 0 for a bot that answers as soon as it can.
  */
-export const AI_DIFFICULTY_PRESETS: Record<AiPresetLevel, AiDifficultyConfig> = {
+export const BOT_LEVEL_PRESETS: Record<BotPresetLevel, BotLevelConfig> = {
   easy: {
     id: 'easy',
     name: 'Facile',
@@ -184,15 +184,15 @@ export const GAME_OVER_MODAL_DELAY_MS = 3000;
  * node limit. The steps roughly double, because doubling the nodes adds about
  * one ply of depth.
  */
-export const AI_NODE_LIMIT_STEPS: readonly number[] = [
+export const BOT_NODE_LIMIT_STEPS: readonly number[] = [
   1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 0,
 ];
 
 /**
- * Default search settings of the custom AI difficulty: between Maître Zhang and
+ * Default search settings of the custom bot difficulty: between Maître Zhang and
  * Commandant Chen.
  */
-export const DEFAULT_AI_CUSTOM_SETTINGS: AiCustomSettings = {
+export const DEFAULT_BOT_CUSTOM_SETTINGS: BotCustomSettings = {
   nodes: 50_000,
   depth: 10,
   movetimeSeconds: 2,
@@ -207,15 +207,15 @@ export const DEFAULT_AI_CUSTOM_SETTINGS: AiCustomSettings = {
 
 /** Resolves the selected difficulty to search parameters and localized display data. */
 export function getDifficultyConfig(
-  difficulty: AiDifficultyLevel,
-  customSettings?: AiCustomSettings,
+  difficulty: BotLevel,
+  customSettings?: BotCustomSettings,
   language: SupportedLanguage = 'fr'
-): AiDifficultyConfig {
+): BotLevelConfig {
   if (difficulty !== 'custom') {
-    return AI_DIFFICULTY_PRESETS[difficulty];
+    return BOT_LEVEL_PRESETS[difficulty];
   }
 
-  const s = customSettings || DEFAULT_AI_CUSTOM_SETTINGS;
+  const s = customSettings || DEFAULT_BOT_CUSTOM_SETTINGS;
   // Estimate Elo based on skillLevel and depth
   const estimatedElo = Math.min(2800, Math.max(1000, 1000 + s.skillLevel * 70 + s.depth * 25));
   const formattedMovetime = formatLocalizedDecimal(s.movetimeSeconds, language, {
@@ -223,7 +223,7 @@ export function getDifficultyConfig(
     maxDecimals: 1,
   });
 
-  const config: AiDifficultyConfig = {
+  const config: BotLevelConfig = {
     id: 'custom',
     name: 'Personnalisé',
     nodes: s.nodes,

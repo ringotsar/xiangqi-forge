@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Tests the engine instance that chooses the computer opponent's moves: its own
+ * Tests the engine instance that chooses the bot opponent's moves: its own
  * worker and handshake, the search limits of a request, the choice among the lines
  * the engine reports, one request at a time, the fallback when the engine fails, and its independence
  * from the analysis engine.

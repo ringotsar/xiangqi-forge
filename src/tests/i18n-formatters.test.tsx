@@ -15,7 +15,7 @@ import {
   formatMaterialDiff,
 } from '../modules/i18n/formatters';
 import { computeMaterialAnalysis, formatDiffValue } from '../modules/board-ui/captured-pieces';
-import { getDifficultyConfig } from '../modules/play-vs-ai/constants';
+import { getDifficultyConfig } from '../modules/solo-game/constants';
 import { GameHeader } from '../modules/board-ui/GameHeader';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { useI18n, LanguageProvider } from '../modules/i18n';
@@ -356,7 +356,7 @@ describe('i18n Decimal Separators & Number Formatters', () => {
   });
 
   describe('GameHeader localization', () => {
-    it('should format decimal aiMovetimeSeconds with comma in French and dot in English', () => {
+    it('should format decimal botMovetimeSeconds with comma in French and dot in English', () => {
       const dummyMetadata = {
         event: 'Test Match',
         site: 'Xiangqi Forge',
@@ -375,9 +375,9 @@ describe('i18n Decimal Separators & Number Formatters', () => {
             evaluation={null}
             engineStatus="ready"
             currentTurn="red"
-            gameMode="pve"
-            isVsAiMode={true}
-            aiMovetimeSeconds={2.5}
+            gameMode="humanVsBot"
+            isSoloGame={true}
+            botMovetimeSeconds={2.5}
           />
         </LanguageProvider>
       );
@@ -394,9 +394,9 @@ describe('i18n Decimal Separators & Number Formatters', () => {
             evaluation={null}
             engineStatus="ready"
             currentTurn="red"
-            gameMode="pve"
-            isVsAiMode={true}
-            aiMovetimeSeconds={2.5}
+            gameMode="humanVsBot"
+            isSoloGame={true}
+            botMovetimeSeconds={2.5}
           />
         );
       };

@@ -1,5 +1,5 @@
 /**
- * Defines AI difficulty, persona, player-side, and game-result contracts.
+ * Defines bot difficulty, persona, player-side, and game-result contracts.
  *
  * @remarks
  * These types describe application configuration and outcomes without owning
@@ -10,25 +10,25 @@
 import type { EngineModelId } from '../engine/settings';
 import type { GameTerminationReason } from '../xiangqi-core';
 
-/** Re-exports the game-ending reason type used in AI game results. */
+/** Re-exports the game-ending reason type used in game results. */
 export type { GameTerminationReason };
 
-/** Available AI strength presets, including user-configured settings. */
-export type AiDifficultyLevel = 'easy' | 'medium' | 'hard' | 'expert' | 'custom';
+/** Available bot strength presets, including user-configured settings. */
+export type BotLevel = 'easy' | 'medium' | 'hard' | 'expert' | 'custom';
 
 /**
  * The levels of the built-in bots, weakest first: the ones a player picks from
- * before a game against the computer. The custom level is not one of them; it
+ * before a game against the bot. The custom level is not one of them; it
  * is the opponent of the laboratory.
  */
-export type AiPresetLevel = Exclude<AiDifficultyLevel, 'custom'>;
+export type BotPresetLevel = Exclude<BotLevel, 'custom'>;
 
-/** Side selected for the human player before an AI game. */
+/** Side selected for the human player before a solo game. */
 export type PlayerSideChoice = 'red' | 'black' | 'random';
 
-/** Personality metadata shown for an AI difficulty preset. */
+/** Personality metadata shown for a bot difficulty preset. */
 export interface BotPersona {
-  id: AiDifficultyLevel | string;
+  id: BotLevel | string;
   name: string;
   title: string;
   avatar: string;
@@ -44,7 +44,7 @@ export interface BotPersona {
 }
 
 /**
- * Search settings and display data of a built-in or custom AI difficulty.
+ * Search settings and display data of a built-in or custom bot difficulty.
  *
  * @remarks
  * A bot's strength comes from `nodes`, `depth`, `movetimeMs` and `multiPv`, which
@@ -52,8 +52,8 @@ export interface BotPersona {
  * the application applies to the lines the engine reports. The engine stops at
  * the first of the three limits it reaches.
  */
-export interface AiDifficultyConfig {
-  id: AiDifficultyLevel;
+export interface BotLevelConfig {
+  id: BotLevel;
   name: string;
   /**
    * Maximum number of nodes (positions) the engine examines per move; 0 for no
@@ -95,11 +95,11 @@ export interface AiDifficultyConfig {
 }
 
 /**
- * Settings the player chooses for the custom AI level. `nodes`, `depth`,
+ * Settings the player chooses for the custom bot level. `nodes`, `depth`,
  * `multiPv` and `skillLevel` have the meaning they have in
- * {@link AiDifficultyConfig}.
+ * {@link BotLevelConfig}.
  */
-export interface AiCustomSettings {
+export interface BotCustomSettings {
   nodes: number;
   depth: number;
   /** Maximum thinking time per move, in seconds. */
@@ -114,9 +114,9 @@ export interface AiCustomSettings {
   drawAcceptanceThresholdCp?: number | undefined;
 }
 
-/** Outcome details recorded when a player-versus-AI game ends. */
-export interface AiGameResult {
-  winner: 'human' | 'ai' | 'red' | 'black' | 'draw';
+/** Outcome details recorded when a game ends, in any mode. */
+export interface GameResult {
+  winner: 'human' | 'bot' | 'red' | 'black' | 'draw';
   reason: GameTerminationReason;
   resultScore: '1-0' | '0-1' | '1/2-1/2';
   details: string;

@@ -73,17 +73,17 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
     await expect(flipBtn).toHaveAttribute('data-flipped', 'false');
   });
 
-  test('should show the perspective switch in AI vs AI mode', async ({ page }) => {
-    await xiangqi.selectGameMode('ai_vs_ai');
+  test('should show the perspective switch in bot-vs-bot mode', async ({ page }) => {
+    await xiangqi.selectGameMode('botVsBot');
     await expect(xiangqi.btnFlipBoard).toBeVisible();
   });
 
-  test('should play interactive moves in Local 2-Player (PvP) mode', async ({ page }) => {
-    // Switch to PvP mode
-    await xiangqi.selectGameMode('pvp');
+  test('should play interactive moves in local human-vs-human mode', async ({ page }) => {
+    // Switch to local human-vs-human mode
+    await xiangqi.selectGameMode('humanVsHumanLocal');
     await expect(xiangqi.btnFlipBoard).toBeHidden();
 
-    // In fresh PvP game, Red starts.
+    // In fresh local human-vs-human game, Red starts.
     // Red Central Cannon move: from (col 1, row 2) to (col 4, row 2)
     await xiangqi.playMove(1, 2, 4, 2);
 

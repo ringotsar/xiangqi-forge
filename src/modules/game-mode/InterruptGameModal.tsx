@@ -23,13 +23,13 @@ export interface InterruptGameModalProps {
 
 const getModeIcon = (mode: GameMode, className = 'w-4 h-4'): React.ReactElement => {
   switch (mode) {
-    case 'pve':
+    case 'humanVsBot':
       return <Bot className={className} />;
     case 'analysis':
       return <Sparkles className={className} />;
-    case 'pvp':
+    case 'humanVsHumanLocal':
       return <Users className={className} />;
-    case 'ai_vs_ai':
+    case 'botVsBot':
       return <Swords className={className} />;
     case 'lab':
       return <FlaskConical className={className} />;
@@ -72,9 +72,9 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
   const getModeName = (mode: GameMode): string => {
     switch (mode) {
       case 'analysis': return t('ui.sidebar.modeAnalysis');
-      case 'pve': return t('ui.sidebar.modePve');
-      case 'pvp': return t('ui.sidebar.modePvp');
-      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAi');
+      case 'humanVsBot': return t('ui.sidebar.modeHumanVsBot');
+      case 'humanVsHumanLocal': return t('ui.sidebar.modeHumanVsHumanLocal');
+      case 'botVsBot': return t('ui.sidebar.modeBotVsBot');
       case 'lab': return t('ui.sidebar.modeLab');
     }
   };

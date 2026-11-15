@@ -1,5 +1,5 @@
 /**
- * Tests how the application chooses the computer opponent's move among the lines
+ * Tests how the application chooses the bot opponent's move among the lines
  * its engine reports.
  *
  * @packageDocumentation
@@ -57,7 +57,7 @@ function frequencies(
   return counts;
 }
 
-describe('choice of the computer opponent\'s move', () => {
+describe('choice of the bot opponent\'s move', () => {
   describe('what the engine is asked for', () => {
     it('lets the application choose only below level 20 and among several lines', () => {
       expect(choosesAmongLines(WEAKEST_LEVEL, 2)).toBe(true);
