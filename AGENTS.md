@@ -258,6 +258,15 @@ self-check illegality.
 
 * New UI text after a change is the most commonly missed step in this repo — check it explicitly.
 
+* A missing key never falls back to another language. In development `t()` returns `⚠<path>` (and
+  warns in the console); in production it returns the raw path. Assert both via the provider-free
+  `useI18n()` fallback (see `i18n.test.ts`).
+
+* Editorial French content is allowed only in `game-database/memorable-games-data.ts` (the built-in
+  historical-games catalog), which is documented in the module header and is not UI copy; it is
+  not localized and is not covered by `TranslationDictionary`. Annotating it per language is a
+  separate chantier. Everything else user-visible goes through `t()`.
+
 ### 5.4 E2E selector contract
 
 \~100 `data-testid` attributes are consumed by `e2e/pages/XiangqiPage.ts`. Renaming/removing a

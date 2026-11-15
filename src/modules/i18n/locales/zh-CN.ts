@@ -668,60 +668,6 @@ export const zhCN = {
         name: '棕褐皮革俱乐部',
         description: '复古柔和的棕色皮革氛围，搭配温暖的 WXF 字样。',
       },
-      'classic-wood': {
-        name: '传统实木',
-        description:
-          '温润质感的木质棋盘搭配传统雕刻书法棋子。',
-        badge: '经典',
-      },
-      'ink-parchment': {
-        name: '水墨宣纸',
-        description:
-          '文人雅士风范，古雅宣纸与浓黑水墨书法。',
-        badge: '热门',
-      },
-      'imperial-jade': {
-        name: '青瓷宫廷',
-        description:
-          '典雅青翠玉石棋盘，配以象牙白棋子与金边点缀。',
-        badge: '尊荣',
-      },
-      'bamboo-garden': {
-        name: '清雅竹林',
-        description:
-          '金黄楠竹棋盘与浅色棋子，提供出色的视觉清晰度。',
-        badge: '',
-      },
-      'red-lacquer': {
-        name: '紫禁红漆',
-        description:
-          '华贵朱红金漆，彰显皇家典范。',
-        badge: '典藏',
-      },
-      'western-club': {
-        name: '国际 WXF 俱乐部',
-        description:
-          '现代比赛棋盘配官方 WXF 记谱，适合西方象棋爱好者。',
-        badge: '官方 WXF',
-      },
-      'slate-minimal': {
-        name: '极简板岩',
-        description:
-          '当代极简主义风格，火山岩质感与柔和对比。',
-        badge: '现代',
-      },
-      'chess-icons': {
-        name: '混合象棋',
-        description:
-          '以国际象棋通用图标表示棋子，直观易认。',
-        badge: '易上手',
-      },
-      'walnut-deluxe': {
-        name: '大师胡桃木',
-        description:
-          '深色胡桃木棋盘搭配高级比赛 WXF 棋子。',
-        badge: '奢华',
-      },
       'child-drawing': {
         name: '童趣手绘',
         description:
@@ -739,9 +685,6 @@ export const zhCN = {
       'ink-parchment': { name: '水墨宣纸棋盘' },
       'imperial-jade': { name: '青瓷玉石棋盘' },
       'red-lacquer': { name: '宫廷朱红金漆棋盘' },
-      'tournament-green': { name: '比赛俱乐部绿呢棋盘' },
-      'slate-stone': { name: '矿物板岩棋盘' },
-      'walnut-dark': { name: '深色胡桃木棋盘' },
       'child-drawing-board': { name: '童趣手绘棋盘' },
     },
     pieces: {
@@ -753,11 +696,6 @@ export const zhCN = {
       'modern-flat': { name: '极简现代棋子' },
       'royal-marble': { name: '皇家大理石棋子' },
       'traditional-wood': { name: '实木雕刻汉字棋子' },
-      'traditional-ink': { name: '水墨名家书法棋子' },
-      'traditional-jade': { name: '羊脂白玉棋子' },
-      'western-tokens': { name: '现代 WXF 符号棋子' },
-      'western-chess-icons': { name: '国际象棋混合图标' },
-      'western-wood-wxf': { name: '比赛黄杨木 WXF 棋子' },
       'child-drawing-pieces': { name: '彩色蜡笔涂鸦棋子' },
     },
   },
