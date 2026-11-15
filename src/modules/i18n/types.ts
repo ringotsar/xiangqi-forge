@@ -204,6 +204,11 @@ export interface TranslationDictionary {
       aiLevel: string;
       depth: string;
       skillLevel: string;
+      nodes: string;
+      nodesUnlimited: string;
+      nodesHint: string;
+      candidateLines: string;
+      candidateLinesHint: string;
       searchDepth: string;
       maxThinkingTime: string;
       drawThreshold: string;

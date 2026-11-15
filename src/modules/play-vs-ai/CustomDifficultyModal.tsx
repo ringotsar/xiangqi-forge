@@ -10,7 +10,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, Sliders, Check, RotateCcw } from 'lucide-react';
 import { AiCustomSettings } from './types';
-import { DEFAULT_AI_CUSTOM_SETTINGS, DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP } from './constants';
+import {
+  AI_NODE_LIMIT_STEPS,
+  DEFAULT_AI_CUSTOM_SETTINGS,
+  DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
+} from './constants';
+import { MAX_CANDIDATE_LINES } from '../engine';
 import { ENGINE_MODELS_INFO, EngineModelId } from '../engine/settings';
 import { useI18n } from '../i18n';
 
@@ -21,6 +26,22 @@ interface CustomDifficultyModalProps {
   onSave: (settings: AiCustomSettings) => void;
 }
 
+/**
+ * Position of a node limit on the slider: the step of
+ * {@link AI_NODE_LIMIT_STEPS} closest to it, the last one for "no limit".
+ */
+function nodeLimitStepIndex(nodes: number): number {
+  const lastIndex = AI_NODE_LIMIT_STEPS.length - 1;
+  if (nodes <= 0) return lastIndex;
+  let closest = 0;
+  for (let index = 0; index < lastIndex; index++) {
+    const step = AI_NODE_LIMIT_STEPS[index] ?? 0;
+    const best = AI_NODE_LIMIT_STEPS[closest] ?? 0;
+    if (Math.abs(step - nodes) < Math.abs(best - nodes)) closest = index;
+  }
+  return closest;
+}
+
 /** Edits the engine search limits used by a custom AI difficulty. */
 export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   isOpen,
@@ -28,7 +49,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   currentSettings,
   onSave,
 }) => {
-  const { formatDecimal, t } = useI18n();
+  const { formatDecimal, formatNumber, t } = useI18n();
   const [form, setForm] = useState<AiCustomSettings>({ ...currentSettings });
 
   useEffect(() => {
@@ -142,6 +163,41 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             </div>
           </div>
 
+          {/* Node limit (1 000 to 1 000 000, then no limit) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <label htmlFor="node-limit">{t('ui.customDifficulty.nodes')}</label>
+              <span
+                data-testid="custom-node-limit-value"
+                className="font-mono text-amber-600 dark:text-amber-400 font-bold"
+              >
+                {form.nodes > 0 ? formatNumber(form.nodes) : t('ui.customDifficulty.nodesUnlimited')}
+              </span>
+            </div>
+            <input
+              id="node-limit"
+              type="range"
+              min="0"
+              max={AI_NODE_LIMIT_STEPS.length - 1}
+              step="1"
+              value={nodeLimitStepIndex(form.nodes)}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  nodes: AI_NODE_LIMIT_STEPS[Number.parseInt(e.target.value, 10)] ?? 0,
+                })
+              }
+              className="w-full accent-amber-600 cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-slate-400">
+              <span>{formatNumber(AI_NODE_LIMIT_STEPS[0] ?? 0)}</span>
+              <span>{t('ui.customDifficulty.nodesUnlimited')}</span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {t('ui.customDifficulty.nodesHint')}
+            </p>
+          </div>
+
           {/* Search Depth (1 to 26) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">
@@ -190,6 +246,36 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               <span>{formatDecimal(2.0, { minDecimals: 1, maxDecimals: 1 })}s ({t('ui.customDifficulty.classical')})</span>
               <span>10s ({t('ui.customDifficulty.relaxed')})</span>
             </div>
+          </div>
+
+          {/* Candidate moves (MultiPV) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <label htmlFor="candidate-lines">{t('ui.customDifficulty.candidateLines')}</label>
+              <span
+                data-testid="custom-candidate-lines-value"
+                className="font-mono text-amber-600 dark:text-amber-400 font-bold"
+              >
+                {form.multiPv}
+              </span>
+            </div>
+            <input
+              id="candidate-lines"
+              type="range"
+              min="1"
+              max={MAX_CANDIDATE_LINES}
+              step="1"
+              value={form.multiPv}
+              onChange={(e) => setForm({ ...form, multiPv: Number.parseInt(e.target.value, 10) })}
+              className="w-full accent-amber-600 cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-slate-400">
+              <span>1</span>
+              <span>{MAX_CANDIDATE_LINES}</span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {t('ui.customDifficulty.candidateLinesHint')}
+            </p>
           </div>
 
           {/* Engine Model */}

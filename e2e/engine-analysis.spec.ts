@@ -443,8 +443,8 @@ test.describe('Engine analysis with the real engine', () => {
 
   test('the computer chooses its move on an engine of its own while the analysis follows the game', async ({ page }) => {
     await xiangqi.selectGameMode('pve');
-    // A level below full strength, with a thinking time long enough for the two
-    // searches of the same position to overlap.
+    // A bot that chooses among several lines, and searches long enough for the
+    // two searches of the same position to overlap.
     await page.getByTestId('pve-diff-hard').click();
     await xiangqi.pveStartBtn.click();
 
@@ -463,7 +463,16 @@ test.describe('Engine analysis with the real engine', () => {
     expect(moveSearch.bestMove).not.toBeNull();
     expect(moveSearch.stopped).toBe(false);
 
-    // Below full strength the application chooses among several candidate moves.
+    // The bot's own search settings reached the engine: its node, depth and time
+    // limits, and its two lines.
+    expect(moveSearch.go).toBe('go depth 14 nodes 150000 movetime 3000');
+    const linesAsked = capture.traffic.filter(
+      (entry) =>
+        entry.role === 'opponent' && entry.direction === 'sent' && entry.text.includes('MultiPV')
+    );
+    expect(linesAsked.map((entry) => entry.text)).toEqual(['setoption name MultiPV value 2']);
+
+    // The application chooses among several candidate moves.
     expect(new Set(moveSearch.firstMoves).size).toBeGreaterThan(1);
 
     // The analysis searched the same position meanwhile, on its own worker.
@@ -471,8 +480,8 @@ test.describe('Engine analysis with the real engine', () => {
     expect(analysis, 'analysis of the position the computer is thinking about').toBeDefined();
     expect(analysis!.startedAtMs).toBeLessThan(moveSearch.endedAtMs!);
 
-    // Neither engine is weakened: the level is applied by the application, so the
-    // analysis is never left with a reduced strength.
+    // The engine's own handicap option is never used: the move is chosen by the
+    // application, so the analysis is never left with a reduced strength.
     const weakening = capture.traffic.filter(
       (entry) => entry.direction === 'sent' && entry.text.includes('Skill Level')
     );

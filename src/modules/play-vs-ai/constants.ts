@@ -83,14 +83,39 @@ export function getBotPersona(
   return base;
 }
 
-/** Search configuration and display metadata for built-in AI difficulty levels. */
+/**
+ * Search settings and display data of the four built-in bots.
+ *
+ * @remarks
+ * Each bot is given a node limit, a depth limit, a time limit, a number of lines
+ * (`multiPv`) and a choice level (`skillLevel`); `AiDifficultyConfig` says what
+ * each one does. The node limit is the one meant to be reached: it is what makes
+ * a bot as strong on a phone as on a desktop. The time limit is a ceiling for
+ * slow devices, and the depth limit a ceiling for positions with few pieces,
+ * where the same number of nodes sees much further.
+ *
+ * These values are a first setting, not the result of a calibration. Only the
+ * order of the bots was checked, on the development machine with the HCE build
+ * and one thread: Maître Zhang won 12 games out of 12 against Novice Li,
+ * Commandant Chen 10 out of 10 against Maître Zhang, and Fairy-Stockfish 14 won
+ * 2 games out of 3 against Commandant Chen, the third being unfinished after
+ * 200 plies. The gaps between the first three bots are therefore wide, and the
+ * `elo` figures are only labels. To retune a bot:
+ * - raise `nodes` to make it see further and answer later (about 100 000 to
+ *   200 000 nodes per second and per thread on a desktop);
+ * - raise `multiPv`, or lower `skillLevel`, to make it choose a move other than
+ *   the best more often; with `multiPv` at 1 it always plays the best move
+ *   found.
+ */
 export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>, AiDifficultyConfig> = {
   easy: {
     id: 'easy',
     name: 'Facile',
-    skillLevel: 3,
+    nodes: 2_000,
     depth: 4,
     movetimeMs: 1200,
+    multiPv: 4,
+    skillLevel: 3,
     elo: 1200,
     description: 'Fait des erreurs occasionnelles, idéal pour s’initier aux pièges du Xiangqi.',
     drawAcceptanceThresholdCp: BOT_PERSONAS.easy.drawAcceptanceThresholdCp,
@@ -98,9 +123,11 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
   medium: {
     id: 'medium',
     name: 'Moyen',
-    skillLevel: 10,
+    nodes: 20_000,
     depth: 8,
     movetimeMs: 2000,
+    multiPv: 4,
+    skillLevel: 10,
     elo: 1500,
     description: 'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
     drawAcceptanceThresholdCp: BOT_PERSONAS.medium.drawAcceptanceThresholdCp,
@@ -108,9 +135,11 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
   hard: {
     id: 'hard',
     name: 'Difficile',
-    skillLevel: 15,
+    nodes: 150_000,
     depth: 14,
     movetimeMs: 3000,
+    multiPv: 2,
+    skillLevel: 15,
     elo: 1800,
     description: 'Niveau maître régional : vision tactique aiguisée et calcul en profondeur.',
     drawAcceptanceThresholdCp: BOT_PERSONAS.hard.drawAcceptanceThresholdCp,
@@ -118,9 +147,11 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
   expert: {
     id: 'expert',
     name: 'Expert',
-    skillLevel: 20,
+    nodes: 0,
     depth: 20,
     movetimeMs: 4000,
+    multiPv: 1,
+    skillLevel: 20,
     elo: 2400,
     description: 'Puissance maximale du réseau neuronal Fairy-Stockfish NNUE.',
     drawAcceptanceThresholdCp: BOT_PERSONAS.expert.drawAcceptanceThresholdCp,
@@ -135,11 +166,25 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
  */
 export const GAME_OVER_MODAL_DELAY_MS = 3000;
 
-/** Default search parameters used by the custom AI difficulty. */
+/**
+ * Node limits the custom level offers, weakest first; the last one, 0, means no
+ * node limit. The steps roughly double, because doubling the nodes adds about
+ * one ply of depth.
+ */
+export const AI_NODE_LIMIT_STEPS: readonly number[] = [
+  1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 0,
+];
+
+/**
+ * Default search settings of the custom AI difficulty: between Maître Zhang and
+ * Commandant Chen.
+ */
 export const DEFAULT_AI_CUSTOM_SETTINGS: AiCustomSettings = {
-  skillLevel: 12,
+  nodes: 50_000,
   depth: 10,
   movetimeSeconds: 2,
+  multiPv: 4,
+  skillLevel: 12,
   threads: 2,
   hashSizeMb: 64,
   model: 'stockfish-nnue-full',
@@ -167,9 +212,11 @@ export function getDifficultyConfig(
   const config: AiDifficultyConfig = {
     id: 'custom',
     name: 'Personnalisé',
-    skillLevel: s.skillLevel,
+    nodes: s.nodes,
     depth: s.depth,
     movetimeMs: Math.round(s.movetimeSeconds * 1000),
+    multiPv: s.multiPv,
+    skillLevel: s.skillLevel,
     elo: estimatedElo,
     description: `Paramètres sur mesure (Niveau ${s.skillLevel}, Profondeur ${s.depth}, ${formattedMovetime}s)`,
   };

@@ -361,8 +361,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         const mover = gameInstance.getTurn();
         const res = await opponentEngine.requestMove({
           fen: gameInstance.getFen(),
-          level: diffConfig.skillLevel,
+          nodes: diffConfig.nodes,
           depth: diffConfig.depth,
+          multiPv: diffConfig.multiPv,
+          level: diffConfig.skillLevel,
           // Keep a safety margin for delivering the move before the flag falls.
           movetimeMs: Math.max(1, Math.min(diffConfig.movetimeMs,
             Math.floor(getRemainingMs(mover) * 0.8))),

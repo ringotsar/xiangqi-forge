@@ -32,33 +32,58 @@ import type { ParsedPgn } from '../modules/pgn-parser/types';
 
 describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
   describe('Difficulty Levels & Engine Presets', () => {
-    it('should have all 4 predefined difficulty levels with increasing Skill Level and Elo', () => {
+    it('should have all 4 predefined difficulty levels with increasing search limits, Skill Level and Elo', () => {
       const easy = AI_DIFFICULTY_PRESETS.easy;
       const medium = AI_DIFFICULTY_PRESETS.medium;
       const hard = AI_DIFFICULTY_PRESETS.hard;
       const expert = AI_DIFFICULTY_PRESETS.expert;
 
       expect(easy.name).toBe('Facile');
-      expect(easy.skillLevel).toBe(3);
+      expect(easy.nodes).toBe(2000);
       expect(easy.depth).toBe(4);
+      expect(easy.movetimeMs).toBe(1200);
+      expect(easy.multiPv).toBe(4);
+      expect(easy.skillLevel).toBe(3);
       expect(easy.elo).toBe(1200);
 
       expect(medium.name).toBe('Moyen');
-      expect(medium.skillLevel).toBe(10);
+      expect(medium.nodes).toBe(20_000);
       expect(medium.depth).toBe(8);
+      expect(medium.movetimeMs).toBe(2000);
+      expect(medium.multiPv).toBe(4);
+      expect(medium.skillLevel).toBe(10);
       expect(medium.elo).toBe(1500);
 
       expect(hard.name).toBe('Difficile');
-      expect(hard.skillLevel).toBe(15);
+      expect(hard.nodes).toBe(150_000);
       expect(hard.depth).toBe(14);
+      expect(hard.movetimeMs).toBe(3000);
+      expect(hard.multiPv).toBe(2);
+      expect(hard.skillLevel).toBe(15);
       expect(hard.elo).toBe(1800);
 
       expect(expert.name).toBe('Expert');
-      expect(expert.skillLevel).toBe(20);
+      // Expert has no node limit and plays the engine's best move.
+      expect(expert.nodes).toBe(0);
       expect(expert.depth).toBe(20);
+      expect(expert.movetimeMs).toBe(4000);
+      expect(expert.multiPv).toBe(1);
+      expect(expert.skillLevel).toBe(20);
       expect(expert.elo).toBe(2400);
 
       // Verify strict monotonic progression of strength
+      expect(easy.nodes).toBeLessThan(medium.nodes);
+      expect(medium.nodes).toBeLessThan(hard.nodes);
+      expect(easy.depth).toBeLessThan(medium.depth);
+      expect(medium.depth).toBeLessThan(hard.depth);
+      expect(hard.depth).toBeLessThan(expert.depth);
+      expect(easy.movetimeMs).toBeLessThan(medium.movetimeMs);
+      expect(medium.movetimeMs).toBeLessThan(hard.movetimeMs);
+      expect(hard.movetimeMs).toBeLessThan(expert.movetimeMs);
+      expect(easy.multiPv).toBeGreaterThanOrEqual(medium.multiPv);
+      expect(medium.multiPv).toBeGreaterThanOrEqual(hard.multiPv);
+      expect(hard.multiPv).toBeGreaterThan(expert.multiPv);
+
       expect(easy.skillLevel).toBeLessThan(medium.skillLevel);
       expect(medium.skillLevel).toBeLessThan(hard.skillLevel);
       expect(hard.skillLevel).toBeLessThan(expert.skillLevel);
@@ -70,6 +95,8 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
 
     it('should calculate custom difficulty configuration and dynamic Elo estimate', () => {
       const customConfig = getDifficultyConfig('custom', {
+        nodes: 5000,
+        multiPv: 3,
         skillLevel: 5,
         depth: 6,
         movetimeSeconds: 1.5,
@@ -80,14 +107,18 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
 
       expect(customConfig.id).toBe('custom');
       expect(customConfig.name).toBe('Personnalisé');
-      expect(customConfig.skillLevel).toBe(5);
+      expect(customConfig.nodes).toBe(5000);
       expect(customConfig.depth).toBe(6);
       expect(customConfig.movetimeMs).toBe(1500);
+      expect(customConfig.multiPv).toBe(3);
+      expect(customConfig.skillLevel).toBe(5);
       expect(customConfig.elo).toBe(1000 + 5 * 70 + 6 * 25); // 1500
     });
 
     it('should fallback to DEFAULT_AI_CUSTOM_SETTINGS when no custom settings are provided', () => {
       const config = getDifficultyConfig('custom');
+      expect(config.nodes).toBe(DEFAULT_AI_CUSTOM_SETTINGS.nodes);
+      expect(config.multiPv).toBe(DEFAULT_AI_CUSTOM_SETTINGS.multiPv);
       expect(config.skillLevel).toBe(DEFAULT_AI_CUSTOM_SETTINGS.skillLevel);
       expect(config.depth).toBe(DEFAULT_AI_CUSTOM_SETTINGS.depth);
       expect(config.movetimeMs).toBe(DEFAULT_AI_CUSTOM_SETTINGS.movetimeSeconds * 1000);
@@ -393,8 +424,10 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       const fen = INITIAL_XIANGQI_FEN;
       const res = await opponentEngine.requestMove({
         fen,
-        level: 10,
+        nodes: 0,
         depth: 4,
+        multiPv: 4,
+        level: 10,
         movetimeMs: 200,
         ...resources,
       });
@@ -431,8 +464,10 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     it('should keep the opponent search and the analysis apart', async () => {
       const promise = opponentEngine.requestMove({
         fen: INITIAL_XIANGQI_FEN,
-        level: 5,
+        nodes: 0,
         depth: 3,
+        multiPv: 4,
+        level: 5,
         movetimeMs: 150,
         ...resources,
       });
@@ -468,8 +503,10 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       // Request the opponent's move for Black in this exact position
       const res = await opponentEngine.requestMove({
         fen: fenPly5,
-        level: 10,
+        nodes: 0,
         depth: 4,
+        multiPv: 4,
+        level: 10,
         movetimeMs: 200,
         ...resources,
       });

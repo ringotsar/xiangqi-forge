@@ -1,17 +1,18 @@
 /**
- * Tests the playing levels the application computes for the computer opponent.
+ * Tests how the application chooses the computer opponent's move among the lines
+ * its engine reports.
  *
  * @packageDocumentation
  */
 import { describe, it, expect } from 'vitest';
 import {
   FULL_STRENGTH_LEVEL,
-  HANDICAP_SEARCH_LINES,
+  MAX_CANDIDATE_LINES,
   WEAKEST_LEVEL,
-  choiceDepthForLevel,
+  choosesAmongLines,
+  clampCandidateLines,
   clampLevel,
   pickMoveForLevel,
-  searchLinesForLevel,
   type CandidateMove,
 } from '../modules/engine/opponent-level';
 
@@ -56,20 +57,25 @@ function frequencies(
   return counts;
 }
 
-describe('levels of the computer opponent', () => {
+describe('choice of the computer opponent\'s move', () => {
   describe('what the engine is asked for', () => {
-    it('asks for a single line at full strength and four below it', () => {
-      expect(searchLinesForLevel(FULL_STRENGTH_LEVEL)).toBe(1);
-      for (let level = WEAKEST_LEVEL; level < FULL_STRENGTH_LEVEL; level += 1) {
-        expect(searchLinesForLevel(level)).toBe(HANDICAP_SEARCH_LINES);
-      }
-      expect(HANDICAP_SEARCH_LINES).toBe(4);
+    it('lets the application choose only below level 20 and among several lines', () => {
+      expect(choosesAmongLines(WEAKEST_LEVEL, 2)).toBe(true);
+      expect(choosesAmongLines(FULL_STRENGTH_LEVEL - 1, MAX_CANDIDATE_LINES)).toBe(true);
+
+      expect(choosesAmongLines(FULL_STRENGTH_LEVEL, 4)).toBe(false);
+      expect(choosesAmongLines(WEAKEST_LEVEL, 1)).toBe(false);
+      expect(choosesAmongLines(WEAKEST_LEVEL, 0)).toBe(false);
     });
 
-    it('chooses among the lines of a depth one above the level', () => {
-      expect(choiceDepthForLevel(0)).toBe(1);
-      expect(choiceDepthForLevel(3)).toBe(4);
-      expect(choiceDepthForLevel(15)).toBe(16);
+    it('brings any number of lines into the 1 to 8 range', () => {
+      expect(MAX_CANDIDATE_LINES).toBe(8);
+      expect(clampCandidateLines(-3)).toBe(1);
+      expect(clampCandidateLines(0)).toBe(1);
+      expect(clampCandidateLines(4)).toBe(4);
+      expect(clampCandidateLines(2.6)).toBe(3);
+      expect(clampCandidateLines(500)).toBe(8);
+      expect(clampCandidateLines(Number.NaN)).toBe(1);
     });
 
     it('brings any level into the 0 to 20 range', () => {
