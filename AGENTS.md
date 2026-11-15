@@ -234,7 +234,7 @@ self-check illegality.
 
 * **The engine's opinion is displayed only where no human is playing a game, or where the
   player asked for it.** There are four aids (`ANALYSIS_AIDS`): the evaluation bar, the
-  best-move arrow, the evaluation graph and the engine banner (`GameHeader`: score, depth,
+  best-move arrow, the evaluation graph and the engine banner (`EngineBanner`: score, depth,
   status, lines). `aidsShownInMode(gameMode, labSwitches)` (`game-mode/analysis-aids.ts`, pure)
   is the single place that says which of them a screen shows: the four in `analysis`; bar,
   arrow and graph in `botVsBot`; none in `humanVsBot` and `humanVsHumanLocal`; in `lab`, the ones the player
@@ -368,6 +368,7 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
 | Which bot is played: `easy`, `medium`, `hard`, `expert` or `custom` | **difficulty** | `BotDifficulty`, `botDifficulty`, `BOT_DIFFICULTY_PRESETS`, `opponentDifficultyInMode`, `solo-difficulty-<difficulty>` test ids, `CustomDifficultyModal` |
 | The 0–20 scale saying how often a bot departs from the engine's best move | **skill level** | `skillLevel`, `pickMoveForLevel`, `FULL_STRENGTH_LEVEL` |
 | The result of a game, in any mode | **`GameResult`** | `gameResult` |
+| The box that tells what the analysis engine reports (name, state, depth, lines) | **engine banner** | `EngineBanner`, aid `engineBanner` |
 
 * Do not write `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` for any of
   these. `humanVsBot` never means the pair of solo modes; `solo` never means one of them.
