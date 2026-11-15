@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { GameReviewData, MoveClassification } from './types';
 import { useI18n } from '../i18n';
+import { BLACK_PLAYER_COLOR } from '../board-ui/constants';
 
 interface GameReviewBannerProps {
   review: GameReviewData;
@@ -125,7 +126,7 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
               {redName} : {formatPercentage(review.accuracyRed)}%
             </span>
             <span className="text-slate-300 dark:text-slate-700">|</span>
-            <span className="text-sky-700 dark:text-sky-300 font-bold">
+            <span style={{ color: BLACK_PLAYER_COLOR.hex }} className="font-bold">
               {blackName} : {formatPercentage(review.accuracyBlack)}%
             </span>
           </div>

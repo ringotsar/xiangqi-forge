@@ -12,6 +12,7 @@ import { PgnMoveNode } from '../pgn-parser/types';
 import { PieceStyleMode } from './types';
 import { useI18n } from '../i18n';
 import { X, Tag } from 'lucide-react';
+import { BLACK_PLAYER_COLOR } from './constants';
 
 /** Data and actions required to display and navigate the move list. */
 export interface MoveHistoryTableProps {
@@ -239,9 +240,10 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                     type="button"
                     data-testid={`move-black-${moveNumber}`}
                     onClick={() => onSelectPly(black.ply)}
+                    style={isBlackActive ? BLACK_PLAYER_COLOR.activeStyle : undefined}
                     className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between text-left ${
                       isBlackActive
-                        ? 'bg-sky-100 dark:bg-slate-800 text-sky-900 dark:text-sky-200 font-semibold border border-sky-300 dark:border-sky-600/60 shadow-xs'
+                        ? 'text-slate-900 dark:text-slate-100 font-semibold border shadow-xs'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                     }`}
                   >
@@ -271,7 +273,10 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
 
               {/* Black Comment */}
               {pair.black?.comment && (
-                <div className="mx-10 my-0.5 px-2 py-1 rounded bg-sky-50 dark:bg-slate-950/60 border-l-2 border-sky-500 dark:border-sky-600/80 text-xs text-sky-800 dark:text-sky-200/90 italic">
+                <div
+                  style={BLACK_PLAYER_COLOR.commentStyle}
+                  className="mx-10 my-0.5 px-2 py-1 rounded border-l-2 text-xs text-slate-800 dark:text-slate-200/90 italic"
+                >
                   {pair.black.comment}
                 </div>
               )}
