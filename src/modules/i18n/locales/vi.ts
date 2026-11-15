@@ -289,12 +289,7 @@ export const vi = {
     themeSystem: 'Hệ thống',
     selectTheme: 'Chọn giao diện',
   },
-  gameHeader: {
-    round: 'Vòng',
-    redCamp: 'Bên Đỏ',
-    blackCamp: 'Bên Đen',
-    toMove: 'Lượt đi',
-    local: 'Cục bộ',
+  engineBanner: {
     remote: 'Đám mây',
     calculating: 'Đang tính toán...',
     idle: 'Chờ',
@@ -303,6 +298,14 @@ export const vi = {
     altLines: 'Các biến phân tích phụ',
     bestLine: 'Biến tối ưu (PV):',
     configureEngine: 'Cấu hình thông số động cơ Stockfish',
+  },
+  playerRow: {
+    redCamp: 'Bên Đỏ',
+    blackCamp: 'Bên Đen',
+    toMove: 'Lượt đi',
+  },
+  gameContext: {
+    round: 'Vòng',
   },
   gameControls: {
     firstMove: 'Nước đầu tiên (Mũi tên lên)',

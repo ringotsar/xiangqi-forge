@@ -289,12 +289,7 @@ export const zhCN = {
     themeSystem: '跟随系统',
     selectTheme: '选择主题',
   },
-  gameHeader: {
-    round: '回合',
-    redCamp: '红方',
-    blackCamp: '黑方',
-    toMove: '轮走',
-    local: '本地',
+  engineBanner: {
     remote: '云端',
     calculating: '正在计算...',
     idle: '待机',
@@ -303,6 +298,14 @@ export const zhCN = {
     altLines: '备选分析线',
     bestLine: '最佳路径 (PV):',
     configureEngine: '配置 Stockfish 引擎参数',
+  },
+  playerRow: {
+    redCamp: '红方',
+    blackCamp: '黑方',
+    toMove: '轮走',
+  },
+  gameContext: {
+    round: '回合',
   },
   gameControls: {
     firstMove: '第一步 (上箭头)',

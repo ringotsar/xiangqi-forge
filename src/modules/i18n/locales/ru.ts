@@ -289,12 +289,7 @@ export const ru = {
     themeSystem: 'Системная',
     selectTheme: 'Выбрать тему',
   },
-  gameHeader: {
-    round: 'Раунд',
-    redCamp: 'Красные',
-    blackCamp: 'Чёрные',
-    toMove: 'Ход',
-    local: 'Локально',
+  engineBanner: {
     remote: 'Облако',
     calculating: 'Вычисление...',
     idle: 'Ожидание',
@@ -303,6 +298,14 @@ export const ru = {
     altLines: 'Альтернативные варианты',
     bestLine: 'Лучшая линия (PV):',
     configureEngine: 'Настроить параметры движка Stockfish',
+  },
+  playerRow: {
+    redCamp: 'Красные',
+    blackCamp: 'Чёрные',
+    toMove: 'Ход',
+  },
+  gameContext: {
+    round: 'Раунд',
   },
   gameControls: {
     firstMove: 'Первый ход (Стрелка вверх)',

@@ -299,12 +299,7 @@ export interface TranslationDictionary {
     themeSystem: string;
     selectTheme: string;
   };
-  gameHeader: {
-    round: string;
-    redCamp: string;
-    blackCamp: string;
-    toMove: string;
-    local: string;
+  engineBanner: {
     remote: string;
     calculating: string;
     idle: string;
@@ -313,6 +308,14 @@ export interface TranslationDictionary {
     altLines: string;
     bestLine: string;
     configureEngine: string;
+  };
+  playerRow: {
+    redCamp: string;
+    blackCamp: string;
+    toMove: string;
+  };
+  gameContext: {
+    round: string;
   };
   gameControls: {
     firstMove: string;

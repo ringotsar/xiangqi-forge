@@ -50,7 +50,7 @@ export const GameContextBar: React.FC<GameContextBarProps> = ({
         )}
         {hasRound && (
           <span className="text-slate-500 dark:text-slate-400">
-            ({t('gameHeader.round', 'Ronde')} {metadata.round})
+            ({t('gameContext.round', 'Ronde')} {metadata.round})
           </span>
         )}
       </div>

@@ -289,12 +289,7 @@ export const es = {
     themeSystem: 'Sistema',
     selectTheme: 'Seleccionar tema',
   },
-  gameHeader: {
-    round: 'Ronda',
-    redCamp: 'Bando Rojo',
-    blackCamp: 'Bando Negro',
-    toMove: 'Turno',
-    local: 'Local',
+  engineBanner: {
     remote: 'Nube remota',
     calculating: 'Calculando...',
     idle: 'En espera',
@@ -303,6 +298,14 @@ export const es = {
     altLines: 'Líneas de análisis alternativas',
     bestLine: 'Mejor línea (PV):',
     configureEngine: 'Configurar parámetros del motor Stockfish',
+  },
+  playerRow: {
+    redCamp: 'Bando Rojo',
+    blackCamp: 'Bando Negro',
+    toMove: 'Turno',
+  },
+  gameContext: {
+    round: 'Ronda',
   },
   gameControls: {
     firstMove: 'Primer movimiento (Flecha Arriba)',
