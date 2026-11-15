@@ -127,7 +127,7 @@ xiangqi-forge/
 ```
 
 - **Frontend Core**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) (Strict mode: `strict: true`, `exactOptionalPropertyTypes: true`, `noUnusedLocals`/`noUnusedParameters`)
-- **Build Tool**: [Vite 6](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
+- **Build Tool**: [Vite 8](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
 - **CSS & UI**: [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) icons
 - **Schema Validation**: [Zod](https://zod.dev/) for validating engine parameters and application configs
 - **Testing**: [Vitest 5](https://vitest.dev/) (v5.1.0)
@@ -143,7 +143,9 @@ xiangqi-forge/
 ├── package.json                   # Dependencies and npm/bun scripts
 ├── tsconfig.json                  # Strict TypeScript configuration
 ├── vite.config.ts                 # Vite bundler configuration
-├── tailwind.config.js             # Tailwind design tokens & font settings
+├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
+├── sonar-project.properties       # SonarQube analysis scope (sources/tests, engine excluded)
+├── docs/                          # Design docs & improvement plans
 ├── public/
 │   ├── favicon.png                # App icon
 │   └── engine/
@@ -170,7 +172,7 @@ xiangqi-forge/
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
-    └── tests/                     # 42 Vitest suites (727 tests) covering all modules
+    └── tests/                     # Vitest suites covering all modules
 ```
 
 ---
@@ -239,6 +241,16 @@ For Cloudflare Pages, set the build environment variable `BUN_VERSION` to `1.4.4
 in **Settings → Environment variables** for both Production and Preview. The committed
 `bun.lock` uses lockfile version 2, which requires a compatible Bun release.
 
+> **Building or running from an archive without `.git`** (or with git unavailable) is
+> supported: the dev server prints a `[vite] Git metadata unavailable` warning and starts
+> normally, with the commit badge in the dev footer simply left empty. This does not
+> affect production builds, which never call git.
+>
+> The package declares `packageManager: bun@1.4.4` and `engines: { node: >=18 }`;
+> production assets are served with `Cross-Origin-Opener-Policy: same-origin` and
+> `Cross-Origin-Embedder-Policy: require-corp` (required for the threaded WASM engine) —
+> set both by `public/_headers` on Cloudflare and by `vite.config.ts` for `dev`/`preview`.
+
 ### Running Tests
 
 Run the test suite using Vitest:
@@ -257,7 +269,7 @@ npm run test:watch
 
 > `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
 
-All 727 unit and integration tests (42 suites) verify:
+The Vitest unit and integration suites verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations
