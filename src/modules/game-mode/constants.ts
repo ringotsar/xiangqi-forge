@@ -51,4 +51,14 @@ export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
     hasAi: true,
     showsAnalysisAids: true,
   },
+  lab: {
+    id: 'lab',
+    nameKey: 'gameMode.lab',
+    defaultName: 'Laboratoire',
+    badgeLabel: 'Labo',
+    description: 'Partie contre un adversaire dont on règle soi-même la recherche',
+    isLiveGame: true,
+    hasAi: true,
+    showsAnalysisAids: false,
+  },
 };

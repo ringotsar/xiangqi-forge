@@ -20,6 +20,7 @@ import {
   Sparkles,
   X,
   Layers,
+  FlaskConical,
 } from 'lucide-react';
 import { GameMode } from '../game-mode/types';
 import { useI18n } from '../i18n';
@@ -125,6 +126,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       activeBg: 'bg-purple-500/10 border-purple-500/30',
       badge: t('ui.sidebar.modeAiVsAiBadge'),
       badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300',
+    },
+    {
+      id: 'lab' as GameMode,
+      title: t('ui.sidebar.modeLab'),
+      subtitle: t('ui.sidebar.modeLabSubtitle'),
+      icon: FlaskConical,
+      activeColor: 'bg-teal-600 text-white ring-2 ring-teal-300 dark:ring-teal-400',
+      activeText: 'text-teal-600 dark:text-teal-400',
+      activeBg: 'bg-teal-500/10 border-teal-500/30',
+      badge: t('ui.sidebar.modeLabBadge'),
+      badgeColor: 'bg-teal-100 text-teal-800 dark:bg-teal-950/80 dark:text-teal-300',
     },
   ];
 

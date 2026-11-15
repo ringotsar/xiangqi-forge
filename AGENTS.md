@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 38 files / 669 tests green,
-> `playwright test` 6 specs / 34 tests green.
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 39 files / 692 tests green,
+> `playwright test` 7 specs / 35 tests green.
 
 ## 1. SCOPE
 
@@ -83,7 +83,7 @@ src/
     ├── pgn-parser/               # PGN tokenizer → move tree → notation
     ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
     ├── board-ui/                 # Board SVG, pieces, eval bar/graph, controls, modals, themes
-    ├── game-mode/                # Free play vs AI vs review; switching/interrupt flow; course of a game
+    ├── game-mode/                # The five modes (§5.8); switching/interrupt flow; course of a game
     ├── play-vs-ai/               # AI opponent panel, difficulty, personas & game-over modal
     ├── time-control/             # Clocks, time-control schema, forfeit handling
     ├── game-review/              # Move classification & accuracy scoring
@@ -131,7 +131,7 @@ self-check illegality.
 
 * **Two engine instances, one job each.** `engineService` analyses positions for the display,
   the game review and the bot's draw decisions; `opponentEngine` chooses the computer's moves
-  in `pve` and `ai_vs_ai`. Each owns its workers (the opponent's are created with
+  in `pve`, `lab` and `ai_vs_ai`. Each owns its workers (the opponent's are created with
   `&role=opponent`, which the worker script ignores and the e2e recorder reads), its options
   and its search queue, so neither stops, delays or reconfigures the other:
   * never route a computer's move through `EngineService`, nor an analysis through
@@ -235,7 +235,7 @@ self-check illegality.
 * **The engine's opinion is displayed only where no human is playing a game.** The evaluation
   bar, the best-move arrow and the evaluation graph are rendered when
   `showsAnalysisAids(gameMode)` is true (`game-mode/types.ts`: `analysis` and `ai_vs_ai`), never
-  in `pve` or `pvp`. Any new element that tells who is winning or which move to play must be
+  in `pve`, `lab` or `pvp`. Any new element that tells who is winning or which move to play must be
   gated the same way. Hiding is a display decision only: `useEngineAnalysis` evaluates the
   displayed position in every mode, including while the computer is choosing its move, because
   the game review and the bot's draw decisions read the engine's reports (previous rule).
@@ -263,8 +263,8 @@ testid is a breaking change: update the Page Object in the same commit. Specs al
 `engine-status-bar` also carry `data-*` attributes (`data-fen`, `data-ply`, `data-score-red`,
 `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) read by
 `XiangqiPage.captureAnalysis()`; treat them as part of the same contract. `evaluation-bar`,
-`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `pve` and `pvp`
-(§5.2), and `engine-status-bar` exists in `analysis` only.
+`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `pve`, `lab` and
+`pvp` (§5.2), and `engine-status-bar` exists in `analysis` only.
 
 ### 5.5 Persistence
 
@@ -307,6 +307,27 @@ Add an ending, a result or a header there, never inline in the hook, and never b
 `AiGameResult` by hand. The `details` of a result and the names in a record are still French
 sentences: they are written to the PGN file and shown in the end-of-game window. Covered by
 `game-flow.test.tsx`.
+
+### 5.8 Game modes
+
+`GameMode` (`game-mode/types.ts`) has five values: `analysis`, `pve`, `pvp`, `ai_vs_ai` and
+`lab` (the laboratory). Adding one means a `GAME_MODES` entry, the two turn `switch`es, the
+sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode*` strings.
+
+* **One human against the computer is two modes, one game.** `pve` and `lab` unfold the same
+  way (one colour each, the computer answers every move, results told as `human` / `ai`, undo
+  by pairs of moves, lobby before the game). Anything about the course of such a game tests
+  `isHumanVsComputerMode(mode)`, never `mode === 'pve'`. `startAiGame` and `setupAiLobby` stay
+  in whichever of the two is on screen; called from another mode, they open the one of the last
+  such game.
+* **They differ by the opponent.** `opponentLevelInMode` (`game-mode/opponent-choice.ts`, pure)
+  is the single place that says which bot a mode plays: the custom bot in `lab`, the level the
+  player picked among the bots everywhere else (`ai_vs_ai` included). The controller keeps the
+  picked level while the laboratory is on screen. `PlayVsAiPanel` is the panel of both:
+  `opponentChoice="levels"` offers the bots, `"settings"` shows the custom bot with its search
+  settings and the button that opens `CustomDifficultyModal`.
+
+Covered by `lab-mode.test.tsx`, `game-mode.test.ts` and `e2e/laboratory.spec.ts`.
 
 ## 6. TESTING CONVENTIONS
 

@@ -13,7 +13,7 @@ import { EngineEvaluation, EngineStatus } from '../engine/types';
 import { EngineSettings, ENGINE_MODELS_INFO, ENGINE_MODES_INFO } from '../engine/settings';
 import { Cpu, Activity, Zap, Award, Settings, Cloud, Laptop, Bot, User, Globe, Brain } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { GameMode } from '../game-mode/types';
+import { GameMode, isHumanVsComputerMode } from '../game-mode/types';
 
 interface GameHeaderProps {
   metadata: PgnMetadata;
@@ -65,7 +65,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
 
   // Resolved active game mode
   const activeMode: GameMode = gameMode ?? (isVsAiMode ? 'pve' : 'analysis');
-  const isPve = activeMode === 'pve';
+  const isPve = isHumanVsComputerMode(activeMode);
   const isPvp = activeMode === 'pvp';
   const isAiVsAi = activeMode === 'ai_vs_ai';
 

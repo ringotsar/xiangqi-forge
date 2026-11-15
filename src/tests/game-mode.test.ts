@@ -10,6 +10,8 @@ import {
   isPveMode,
   isPvpMode,
   isAiVsAiMode,
+  isLabMode,
+  isHumanVsComputerMode,
   hasAiPlayer,
   isHumanTurnInMode,
   isAiTurnInMode,
@@ -21,8 +23,9 @@ import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 
 describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
   describe('Mode Definitions & Metadata', () => {
-    it('should define all 4 required modes with metadata', () => {
-      const modes: GameMode[] = ['analysis', 'pve', 'pvp', 'ai_vs_ai'];
+    it('should define all 5 required modes with metadata', () => {
+      const modes: GameMode[] = ['analysis', 'pve', 'pvp', 'ai_vs_ai', 'lab'];
+      expect(Object.keys(GAME_MODES).sort()).toEqual([...modes].sort());
       for (const m of modes) {
         const def = GAME_MODES[m];
         expect(def).toBeDefined();
@@ -38,6 +41,7 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       expect(isLiveGame('pve')).toBe(true);
       expect(isLiveGame('pvp')).toBe(true);
       expect(isLiveGame('ai_vs_ai')).toBe(true);
+      expect(isLiveGame('lab')).toBe(true);
     });
 
     it('should show the engine\'s opinion only where no human is playing a game', () => {
@@ -45,12 +49,15 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       expect(showsAnalysisAids('ai_vs_ai')).toBe(true);
       expect(showsAnalysisAids('pve')).toBe(false);
       expect(showsAnalysisAids('pvp')).toBe(false);
+      expect(showsAnalysisAids('lab')).toBe(false);
     });
 
     it('should keep each mode definition in agreement with its predicate', () => {
-      const modes: GameMode[] = ['analysis', 'pve', 'pvp', 'ai_vs_ai'];
+      const modes: GameMode[] = ['analysis', 'pve', 'pvp', 'ai_vs_ai', 'lab'];
       for (const mode of modes) {
         expect(GAME_MODES[mode].showsAnalysisAids, mode).toBe(showsAnalysisAids(mode));
+        expect(GAME_MODES[mode].isLiveGame, mode).toBe(isLiveGame(mode));
+        expect(GAME_MODES[mode].hasAi, mode).toBe(hasAiPlayer(mode));
       }
     });
 
@@ -63,6 +70,19 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       expect(isPveMode('pve')).toBe(true);
       expect(isPvpMode('pvp')).toBe(true);
       expect(isAiVsAiMode('ai_vs_ai')).toBe(true);
+    });
+
+    it('should count the laboratory as a game of one human against the computer, apart from the bots\' mode', () => {
+      expect(hasAiPlayer('lab')).toBe(true);
+      expect(isLabMode('lab')).toBe(true);
+      expect(isLabMode('pve')).toBe(false);
+      expect(isPveMode('lab')).toBe(false);
+
+      expect(isHumanVsComputerMode('pve')).toBe(true);
+      expect(isHumanVsComputerMode('lab')).toBe(true);
+      expect(isHumanVsComputerMode('pvp')).toBe(false);
+      expect(isHumanVsComputerMode('ai_vs_ai')).toBe(false);
+      expect(isHumanVsComputerMode('analysis')).toBe(false);
     });
   });
 
@@ -93,6 +113,17 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       expect(isHumanTurnInMode('pve', 'black', 'black')).toBe(true);
       expect(isAiTurnInMode('pve', 'red', 'black')).toBe(true);
       expect(isAiTurnInMode('pve', 'black', 'black')).toBe(false);
+    });
+
+    it('should restrict human moves to the player side in the laboratory, as in PvE', () => {
+      for (const turn of ['red', 'black'] as const) {
+        for (const human of ['red', 'black'] as const) {
+          expect(isHumanTurnInMode('lab', turn, human)).toBe(isHumanTurnInMode('pve', turn, human));
+          expect(isAiTurnInMode('lab', turn, human)).toBe(isAiTurnInMode('pve', turn, human));
+          expect(isHumanTurnInMode('lab', turn, human)).toBe(turn === human);
+          expect(isAiTurnInMode('lab', turn, human)).toBe(turn !== human);
+        }
+      }
     });
 
     it('should assign all moves to AI in AI vs AI simulation mode', () => {

@@ -176,7 +176,7 @@ describe('outcomeAfterMove', () => {
     const move = firstMove(game);
     game.makeMove(move.from, move.to);
 
-    for (const mode of ['pve', 'pvp', 'ai_vs_ai', 'analysis'] as const) {
+    for (const mode of ['pve', 'pvp', 'ai_vs_ai', 'analysis', 'lab'] as const) {
       expect(outcomeAfterMove(game, context({ mode }))).toBeNull();
     }
   });
@@ -237,6 +237,26 @@ describe('outcomeAfterMove', () => {
         resultScore: '0-1',
         details: 'Pat / Blocage (困毙) infligé par Novice Li : défaite du joueur bloqué',
       });
+    });
+  });
+
+  describe('in the laboratory', () => {
+    it('states every ending as a game against the computer states it', () => {
+      const cases: Array<[XiangqiGame, Partial<MoveContext>]> = [
+        [play('red', 'checkmate').after, { mover: 'red', humanColor: 'red' }],
+        [play('black', 'checkmate').after, { mover: 'black', author: 'computer', humanColor: 'red' }],
+        [play('red', 'stalemate').after, { mover: 'red', humanColor: 'red' }],
+        [play('black', 'stalemate').after, { mover: 'black', author: 'computer', humanColor: 'red' }],
+      ];
+
+      for (const [position, overrides] of cases) {
+        const inLab = outcomeAfterMove(position, context({ ...overrides, mode: 'lab' }));
+        expect(inLab).not.toBeNull();
+        expect(inLab).toEqual(outcomeAfterMove(position, context({ ...overrides, mode: 'pve' })));
+      }
+      expect(
+        outcomeAfterMove(play('red', 'checkmate').after, context({ mode: 'lab', mover: 'red', humanColor: 'red' }))
+      ).toMatchObject({ winner: 'human', details: 'Échec et mat infligé par le Joueur Humain' });
     });
   });
 
@@ -365,6 +385,24 @@ describe('results of a player\'s action', () => {
     expect(resignationResult({ mode: 'pve', humanColor: 'black', turn: 'black' }, context)).toMatchObject({
       winner: 'ai',
       resultScore: '1-0',
+    });
+  });
+
+  it('tells a resignation and a loss on time in the laboratory as against the computer', () => {
+    expect(resignationResult({ mode: 'lab', humanColor: 'red', turn: 'black' }, context)).toEqual(
+      resignationResult({ mode: 'pve', humanColor: 'red', turn: 'black' }, context)
+    );
+    expect(resignationResult({ mode: 'lab', humanColor: 'red', turn: 'black' }, context)).toMatchObject({
+      winner: 'ai',
+      details: 'Abandon du Joueur Humain',
+    });
+    expect(timeoutResult({ mode: 'lab', humanColor: 'black', flagged: 'black' }, context)).toMatchObject({
+      winner: 'ai',
+      resultScore: '1-0',
+    });
+    expect(timeoutResult({ mode: 'lab', humanColor: 'black', flagged: 'red' }, context)).toMatchObject({
+      winner: 'human',
+      resultScore: '0-1',
     });
   });
 
