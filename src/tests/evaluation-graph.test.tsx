@@ -202,8 +202,88 @@ describe('EvaluationGraph Component', () => {
         );
       });
 
-      expect(onSelectPly).toHaveBeenCalled();
+      expect(onSelectPly).toHaveBeenCalledWith(2);
     }
+  });
+
+  it('accurately navigates to plies regardless of rendered container width', () => {
+    const onSelectPly = vi.fn();
+    renderGraph({
+      evaluations: [0.5, -0.5, 0.2, -0.2, 0.1],
+      currentPly: 0,
+      totalPlies: 4,
+      onSelectPly,
+    });
+
+    const svg = host.querySelector('svg');
+    expect(svg).not.toBeNull();
+    if (!svg) return;
+
+    // Simulate rendered width of 500px with non-zero left offset
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      top: 50,
+      width: 500,
+      height: 64,
+      bottom: 114,
+      right: 600,
+      x: 100,
+      y: 50,
+      toJSON: () => {},
+    });
+
+    // Clicking at start of graph (svgX = 12) -> clientX = 100 + (12 / 360) * 500
+    act(() => {
+      svg.dispatchEvent(
+        new MouseEvent('click', {
+          clientX: 100 + (12 / 360) * 500,
+          clientY: 80,
+          bubbles: true,
+        })
+      );
+    });
+    expect(onSelectPly).toHaveBeenLastCalledWith(0);
+
+    // Clicking at end of graph (svgX = 348) -> clientX = 100 + (348 / 360) * 500
+    act(() => {
+      svg.dispatchEvent(
+        new MouseEvent('click', {
+          clientX: 100 + (348 / 360) * 500,
+          clientY: 80,
+          bubbles: true,
+        })
+      );
+    });
+    expect(onSelectPly).toHaveBeenLastCalledWith(4);
+
+    // Clicking at exact midpoint (ply 2 of 4) -> clientX = 100 + (180 / 360) * 500 = 350
+    act(() => {
+      svg.dispatchEvent(
+        new MouseEvent('click', {
+          clientX: 350,
+          clientY: 80,
+          bubbles: true,
+        })
+      );
+    });
+    expect(onSelectPly).toHaveBeenLastCalledWith(2);
+  });
+
+  it('does not apply preserveAspectRatio="none" to prevent circle and stroke distortion', () => {
+    renderGraph({
+      evaluations: [0.5, -0.5],
+      currentPly: 1,
+      totalPlies: 1,
+    });
+
+    const svg = host.querySelector('svg');
+    expect(svg).not.toBeNull();
+    // preserveAspectRatio must not be "none" to preserve circle geometry and stroke ratios
+    expect(svg?.getAttribute('preserveAspectRatio')).not.toBe('none');
+
+    // The dashed indicator line uses vector-effect="non-scaling-stroke"
+    const dashedLine = svg?.querySelector('line[stroke-dasharray="2 2"]');
+    expect(dashedLine?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
   });
 
   it('clamps mate scores to the graph extremities without distortion', () => {
