@@ -51,9 +51,6 @@ export interface TranslationDictionary {
       appInterrupted: string;
       reloadApp: string;
       resetData: string;
-      strength: string;
-      time: string;
-      level: string;
     };
     app: {
       review: string;
@@ -209,7 +206,6 @@ export interface TranslationDictionary {
       title: string;
       description: string;
       estimatedStrength: string;
-      botSkillLevel: string;
       depth: string;
       skillLevel: string;
       nodes: string;

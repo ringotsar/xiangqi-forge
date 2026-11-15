@@ -29,9 +29,6 @@ export const es = {
       appInterrupted: 'La aplicación ha sufrido una interrupción.',
       reloadApp: 'Recargar la aplicación',
       resetData: 'Restablecer los datos',
-      strength: 'Fuerza:',
-      time: 'Tiempo:',
-      level: 'Nivel',
     },
     app: {
       review: 'Revisión de partida',
@@ -187,7 +184,6 @@ export const es = {
       title: 'Dificultad personalizada de Fairy-Stockfish',
       description: 'Ajusta la fuerza del motor y el tiempo de cálculo',
       estimatedStrength: 'Fuerza teórica estimada',
-      botSkillLevel: 'Nivel de IA:',
       depth: 'Profundidad:',
       skillLevel: 'Nivel de habilidad (UCI Skill Level)',
       nodes: 'Posiciones calculadas por jugada (nodos)',

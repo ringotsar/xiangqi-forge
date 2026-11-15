@@ -29,9 +29,6 @@ export const zhTW = {
       appInterrupted: '應用程式執行中斷。',
       reloadApp: '重新載入應用程式',
       resetData: '重設資料',
-      strength: '棋力：',
-      time: '用時：',
-      level: '等級',
     },
     app: {
       review: '對局覆盤',
@@ -187,7 +184,6 @@ export const zhTW = {
       title: '自訂 Fairy-Stockfish 難度',
       description: '調整引擎強度和思考時間',
       estimatedStrength: '理論估算棋力',
-      botSkillLevel: 'AI 等級：',
       depth: '深度：',
       skillLevel: '技能等級（UCI Skill Level）',
       nodes: '每步計算的局面數（節點）',

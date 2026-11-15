@@ -29,9 +29,6 @@ export const vi = {
       appInterrupted: 'Ứng dụng gặp sự cố gián đoạn.',
       reloadApp: 'Tải lại ứng dụng',
       resetData: 'Đặt lại dữ liệu',
-      strength: 'Sức mạnh:',
-      time: 'Thời gian:',
-      level: 'Cấp độ',
     },
     app: {
       review: 'Xem lại ván cờ',
@@ -187,7 +184,6 @@ export const vi = {
       title: 'Độ khó Fairy-Stockfish tùy chỉnh',
       description: 'Điều chỉnh sức mạnh engine và thời gian tính toán',
       estimatedStrength: 'Sức mạnh lý thuyết ước tính',
-      botSkillLevel: 'Cấp độ AI:',
       depth: 'Độ sâu:',
       skillLevel: 'Cấp độ kỹ năng (UCI Skill Level)',
       nodes: 'Số thế cờ tính mỗi nước (nút)',
