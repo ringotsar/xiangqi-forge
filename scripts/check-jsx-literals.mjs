@@ -30,10 +30,19 @@ const collect = (dir, out = []) => {
   return out;
 };
 
-// JSX text: letters and punctuation sitting between '>' and '<', possibly spanning lines.
-const JSX_TEXT = />([^<>{}][^<>{}]*[A-Za-zÀ-ÿ][^<>{}]*)</g;
-// A "suspicious" string: contains a space between two letters (i.e. real words).
-const LOOKS_LIKE_COPY = /[A-Za-zÀ-ÖØ-öø-ÿ]{2,}\s+[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/;
+// JSX text: any run of characters sitting between '>' and '<' that contains no
+// braces (expression containers) and no tag brackets. Kept trivially linear:
+// the copy heuristic runs on the captured text with plain string operations.
+const JSX_TEXT = />([^<>{}]+)</g;
+// A word of at least two letters (accented included). Used per whitespace-split
+// token — no repetition ambiguity, nothing catastrophic for the backtracker.
+const WORD = /^[A-Za-zÀ-ÖØ-öø-ÿ]{2,}$/;
+
+/** True when the text contains at least two « words » — i.e. it reads like copy. */
+const looksLikeCopy = (text) =>
+  text
+    .split(/\s+/)
+    .filter((token) => WORD.test(token.replace(/^[«(]+/, '').replace(/[»).,:;!?…]+$/, ''))).length >= 2;
 
 const findings = [];
 for (const file of collect(SCAN_DIR)) {
@@ -43,7 +52,7 @@ for (const file of collect(SCAN_DIR)) {
     const line = lines[n];
     for (const match of line.matchAll(JSX_TEXT)) {
       const text = match[1].trim();
-      if (LOOKS_LIKE_COPY.test(text)) {
+      if (looksLikeCopy(text)) {
         findings.push({ file: relative(ROOT, file), line: n + 1, text });
       }
     }
