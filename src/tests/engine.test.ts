@@ -45,6 +45,18 @@ describe('Engine Parser & Service Integration', () => {
     expect(mateBlack.type).toBe('mate');
     expect(mateBlack.formatted).toBe('-M2');
     expect(mateBlack.scoreRed).toBeLessThan(-9000);
+
+    // Black to move and already mated (mate 0) -> Red won, positive for Red
+    const matedBlack = formatEngineScore('mate', 0, 'black');
+    expect(matedBlack.type).toBe('mate');
+    expect(matedBlack.formatted).toBe('M0');
+    expect(matedBlack.scoreRed).toBe(10000);
+
+    // Red to move and already mated (mate 0) -> Black won, negative for Red
+    const matedRed = formatEngineScore('mate', 0, 'red');
+    expect(matedRed.type).toBe('mate');
+    expect(matedRed.formatted).toBe('-M0');
+    expect(matedRed.scoreRed).toBe(-10000);
   });
 
   it('should parse UCI bestmove and ponder', () => {
@@ -73,6 +85,27 @@ describe('Engine Parser & Service Integration', () => {
 
     expect(infoOutput).toContain('info depth');
     expect(bestMoveOutput).toContain('bestmove');
+  });
+
+  it('should report score mate 0 and positive advantage for Red when Black is checkmated', () => {
+    // Terminal position: Black King has no moves and is in check (Red delivered checkmate)
+    const checkmateFen = '3k4R/4P4/9/9/9/9/9/9/9/5K3 b - - 0 1';
+    let infoOutput = '';
+    let bestMoveOutput = '';
+
+    runFallbackSearch(
+      checkmateFen,
+      (line) => { infoOutput = line; },
+      (line) => { bestMoveOutput = line; }
+    );
+
+    expect(infoOutput).toBe('info depth 1 score mate 0');
+    expect(bestMoveOutput).toBe('bestmove (none)');
+
+    const parsed = parseUciInfoLine(infoOutput, checkmateFen, 'black');
+    expect(parsed?.score?.type).toBe('mate');
+    expect(parsed?.score?.scoreRed).toBe(10000);
+    expect(parsed?.score?.formatted).toBe('M0');
   });
 
   it('should cancel running calculation when stop() is called during rapid navigation', () => {
