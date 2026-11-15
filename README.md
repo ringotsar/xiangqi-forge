@@ -119,7 +119,7 @@ xiangqi-forge/
 │   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest suites (557 unit & integration tests, 37 files)
+│   └── tests/                 # Vitest suites (602 unit & integration tests, 38 files)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -169,7 +169,7 @@ xiangqi-forge/
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
-    └── tests/                     # 37 Vitest suites (557 tests) covering all modules
+    └── tests/                     # 38 Vitest suites (602 tests) covering all modules
 ```
 
 ---
@@ -256,7 +256,7 @@ npm run test:watch
 
 > `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
 
-All 557 unit and integration tests (37 suites) verify:
+All 602 unit and integration tests (38 suites) verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations

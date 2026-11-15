@@ -3,7 +3,11 @@
  *
  * @remarks
  * This hook is the stateful boundary between mode-specific UI and the game
- * session; it does not implement the rules engine.
+ * session; it does not implement the rules engine. It owns the state, the clock
+ * and the requests to the opponent's engine. What a move or a player's action
+ * means for the game is decided by pure functions it calls: `game-flow.ts`
+ * (recording a move, endings and results), `game-records.ts` (the record of a
+ * new game) and `computer-move.ts` (a playable move from the engine's answer).
  *
  * @packageDocumentation
  */
@@ -15,8 +19,6 @@ import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
 import { engineService } from '../engine/engine-service';
 import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
 import type { EngineEvaluation } from '../engine/types';
-import { runFallbackSearch, evaluateXiangqiStatic } from '../engine/fallback-evaluator';
-import { parseBestmoveLine } from '../engine/parser';
 import {
   type GameMode,
   type MatchStatus,
@@ -36,10 +38,25 @@ import {
   GAME_OVER_MODAL_DELAY_MS,
 } from '../play-vs-ai';
 import { audioService } from '../audio';
-import { GameTermination, GameTerminationReason } from '../xiangqi-core/termination';
-import { DEFAULT_TIME_CONTROL, TimeControlSchema, toPgnTimeControl, type TimeControl, type ClockSnapshot } from '../time-control/clock';
+import { DEFAULT_TIME_CONTROL, TimeControlSchema, type TimeControl, type ClockSnapshot } from '../time-control/clock';
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
+import {
+  agreedDrawResult,
+  claimedDrawResult,
+  computerDrawStance,
+  outcomeAfterMove,
+  recordMove,
+  resignationResult,
+  timeoutResult,
+} from './game-flow';
+import {
+  computerGameRecord,
+  computerVsComputerGameRecord,
+  twoPlayerGameRecord,
+  type RecordedBot,
+} from './game-records';
+import { resolveComputerMove } from './computer-move';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -182,18 +199,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, []);
   const matchClock = useGameClock((color) => {
     if (aiGameResultRef.current || !isLiveGame(modeRef.current)) return;
-    const termination = GameTermination.timeout(color);
-    const winner = modeRef.current === 'pve'
-      ? (color === humanColorRef.current ? 'ai' : 'human')
-      : (termination.winner ?? 'draw');
-    handleGameOver({
-      winner,
-      reason: 'timeout',
-      resultScore: termination.score as '1-0' | '0-1',
-      details: termination.description,
-      totalPlies: latestPlyRef.current,
-      date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-    }, 0);
+    handleGameOver(
+      timeoutResult(
+        { mode: modeRef.current, humanColor: humanColorRef.current, flagged: color },
+        { totalPlies: latestPlyRef.current }
+      ),
+      0
+    );
   });
   const { start: startClock, stop: stopClock, refresh: checkClock, completeMove: completeClockMove,
     undoToPly: undoClockToPly, getRemainingMs } = matchClock;
@@ -314,37 +326,28 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   /**
-   * Triggers Fairy-Stockfish to search and play a move.
+   * Has the computer play in `gameInstance`: it first claims the draw the
+   * 60-move rule allows unless it is clearly ahead, otherwise asks the
+   * opponent's engine for a move, plays it and checks whether it ended the game.
    */
   const triggerAiMove = useCallback(
     async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
       if (aiGameResultRef.current || aiInFlightRef.current !== null || !checkClock()) return;
 
+      const persona = getBotPersona(aiDifficulty, customAiSettings);
+      const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
+
       // Check if 60-moves rule (自然限着) can be claimed by the bot
       if (gameInstance.canClaim60MovesDraw()) {
-        const persona = getBotPersona(aiDifficulty, customAiSettings);
-        const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
         const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
-
         const evalObj = getEvaluationUpTo ? getEvaluationUpTo(mainLine.length) : (currentEvaluation ?? null);
-        const scoreRed = evalObj?.score?.scoreRed ?? 0;
         const aiColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
-        const aiScorePawns = aiColor === 'red' ? scoreRed : -scoreRed;
-        const aiScoreCp = Math.round(aiScorePawns * 100);
 
-        if (aiScoreCp <= thresholdCp) {
+        if (computerDrawStance(evalObj, aiColor, thresholdCp).accepts) {
           gameInstance.claim60MovesDraw();
-          const gameOverRes: AiGameResult = {
-            winner: 'draw',
-            reason: 'rule_60_moves',
-            resultScore: '1/2-1/2',
-            details: modeRef.current === 'pve'
-              ? `Partie nulle revendiquée par ${botName} (règle des 60 coups / 自然限着)`
-              : 'Partie nulle revendiquée par la règle des 60 coups (自然限着)',
-            totalPlies: mainLine.length,
-            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          };
-          handleGameOver(gameOverRes);
+          handleGameOver(
+            claimedDrawResult(modeRef.current === 'pve' ? botName : null, { totalPlies: mainLine.length })
+          );
           return;
         }
       }
@@ -355,144 +358,55 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setIsAiThinking(true);
       try {
         const diffConfig = getDifficultyConfig(aiDifficulty, customAiSettings);
+        const mover = gameInstance.getTurn();
         const res = await opponentEngine.requestMove({
           fen: gameInstance.getFen(),
           level: diffConfig.skillLevel,
           depth: diffConfig.depth,
           // Keep a safety margin for delivering the move before the flag falls.
           movetimeMs: Math.max(1, Math.min(diffConfig.movetimeMs,
-            Math.floor(getRemainingMs(gameInstance.getTurn()) * 0.8))),
+            Math.floor(getRemainingMs(mover) * 0.8))),
           ...opponentResourcesFrom(engineService.getSettings()),
         });
         if (!isCurrentRequest() || !checkClock()) return;
 
-        let uciToPlay = res.uci;
-        let moveRes = uciToPlay && uciToPlay !== '(none)'
-          ? gameInstance.clone().makeUciMove(uciToPlay)
-          : null;
-
-        // Fallback 1: if engine move is invalid or (none), run fallback search
-        if (!moveRes) {
-          console.warn(`[AI Move] Engine move invalid or empty (${uciToPlay}), running fallback search`);
-          opponentEngine.reportInvalidMove(uciToPlay, gameInstance.getFen());
-          await new Promise<void>((resolveFallback) => {
-            runFallbackSearch(
-              gameInstance.getFen(),
-              () => {},
-              (bestLine) => {
-                const parsed = parseBestmoveLine(bestLine);
-                if (parsed?.bestMove) {
-                  uciToPlay = parsed.bestMove;
-                  moveRes = gameInstance.clone().makeUciMove(uciToPlay);
-                }
-                resolveFallback();
-              }
-            );
-          });
+        // An empty or illegal answer is replaced, so that the game goes on.
+        const chosen = resolveComputerMove(gameInstance, res.uci);
+        if (chosen?.source !== 'engine') {
+          console.warn(`[AI Move] Engine move invalid or empty (${res.uci}), replaced by a fallback move`);
+          opponentEngine.reportInvalidMove(res.uci, gameInstance.getFen());
         }
-
-        if (!isCurrentRequest() || !checkClock()) return;
-
-        // Fallback 2: if fallback search gave no move, pick best legal move statically
-        if (!moveRes) {
-          const legalMoves = gameInstance.getLegalMoves();
-          if (legalMoves.length === 0) {
-            setIsAiThinking(false);
-            return;
-          }
-          let bestVal = -Infinity;
-          let chosen = legalMoves[0];
-          for (const m of legalMoves) {
-            const clone = gameInstance.clone();
-            const executed = clone.makeMove(m.from, m.to);
-            if (executed) {
-              const val = evaluateXiangqiStatic(clone);
-              const score = gameInstance.getTurn() === 'black' ? -val : val;
-              if (score > bestVal) {
-                bestVal = score;
-                chosen = m;
-              }
-            }
-          }
-          if (chosen) {
-            moveRes = gameInstance.clone().makeMove(chosen.from, chosen.to);
-            uciToPlay = moveRes?.uci ?? '';
-          }
-        }
-
-        if (!moveRes) {
+        if (!chosen) {
           setIsAiThinking(false);
           return;
         }
 
-        if (!isCurrentRequest() || !completeClockMove(gameInstance.getTurn())) return;
-        const plyAfter = mainLine.length + 1;
+        if (!completeClockMove(mover)) return;
+        const { mainLine: newMainLine } = recordMove(mainLine, {
+          move: chosen.move,
+          uci: chosen.uci,
+          turn: mover,
+          author: 'computer',
+        });
+        const plyAfter = newMainLine.length;
         latestPlyRef.current = plyAfter;
-        const lastNode = mainLine[mainLine.length - 1];
-        const newNode: PgnMoveNode = {
-          id: `ai_${Date.now()}_${plyAfter}`,
-          ply: plyAfter,
-          moveNumber: Math.floor((plyAfter - 1) / 2) + 1,
-          turn: gameInstance.getTurn(),
-          rawMove: uciToPlay,
-          move: moveRes,
-          nags: [],
-          parentId: mainLine.length > 0 ? (lastNode?.id ?? null) : null,
-          children: [],
-        };
-
-        const newMainLine = [...mainLine, newNode];
         setParsedPgn((prev) => ({
           ...prev,
           mainLine: newMainLine,
         }));
         setCurrentPly(plyAfter);
 
-        // Check for checkmate or stalemate
         const nextGame = gameInstance.clone();
-        nextGame.makeMove(moveRes.from, moveRes.to);
-        const botPersona = getBotPersona(aiDifficulty, customAiSettings);
-        const botName = t(`playVsAi.bots.${aiDifficulty}.name`, botPersona.name);
-        if (nextGame.isCheckmate()) {
-          const resultScore: '1-0' | '0-1' = gameInstance.getTurn() === 'red' ? '1-0' : '0-1';
-          const gameOverRes: AiGameResult = {
-            winner: modeRef.current === 'pve' ? 'ai' : gameInstance.getTurn(),
-            reason: 'checkmate',
-            resultScore,
-            details: modeRef.current === 'pve'
-              ? `Échec et mat infligé par ${botName}`
-              : 'Échec et mat',
-            totalPlies: plyAfter,
-            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          };
-          handleGameOver(gameOverRes);
-        } else if (nextGame.isStalemate()) {
-          const resultScore: '1-0' | '0-1' = gameInstance.getTurn() === 'red' ? '1-0' : '0-1';
-          const gameOverRes: AiGameResult = {
-            winner: modeRef.current === 'pve' ? 'ai' : gameInstance.getTurn(),
-            reason: 'stalemate',
-            resultScore,
-            details: modeRef.current === 'pve'
-              ? `Pat / Blocage (困毙) infligé par ${botName} : défaite du joueur bloqué`
-              : 'Pat / Blocage (困毙) : défaite du joueur bloqué',
-            totalPlies: plyAfter,
-            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          };
-          handleGameOver(gameOverRes);
-        } else {
-          const term = nextGame.getTermination();
-          if (term && term.reason === GameTerminationReason.RULE_60_MOVES) {
-            const gameOverRes: AiGameResult = {
-              winner: 'draw',
-              reason: 'rule_60_moves',
-              resultScore: '1/2-1/2',
-              details: 'Partie nulle automatique (limite obligatoire des 80 coups sans prise)',
-              totalPlies: plyAfter,
-              date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-            };
-            handleGameOver(gameOverRes);
-          }
-        }
+        nextGame.makeMove(chosen.move.from, chosen.move.to);
+        const outcome = outcomeAfterMove(nextGame, {
+          mode: modeRef.current,
+          mover,
+          author: 'computer',
+          humanColor: actualHumanColor,
+          botName,
+          totalPlies: plyAfter,
+        });
+        if (outcome) handleGameOver(outcome);
       } catch (err) {
         console.error('Error during AI move request:', err);
       } finally {
@@ -519,10 +433,27 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   /**
-   * Start a new match vs Fairy-Stockfish (PvE)
+   * The computer opponent of a difficulty, as a game record names it.
    */
-  const startAiGame = useCallback(
-    (side: PlayerSideChoice = playerSideChoice, diff: AiDifficultyLevel = aiDifficulty) => {
+  const recordedBot = useCallback(
+    (difficulty: AiDifficultyLevel): RecordedBot => {
+      const persona = getBotPersona(difficulty, customAiSettings);
+      return {
+        name: t(`playVsAi.bots.${difficulty}.name`, persona.name),
+        title: t(`playVsAi.bots.${difficulty}.title`, persona.title),
+        elo: getDifficultyConfig(difficulty, customAiSettings).elo,
+      };
+    },
+    [customAiSettings, t]
+  );
+
+  /**
+   * Leaves whatever game was on screen and opens a new one in `mode`: pending
+   * computer move cancelled, end-of-game state cleared, clock started when the
+   * game starts at once (`playing`) and stopped while it is being set up.
+   */
+  const beginSession = useCallback(
+    (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing') => {
       cancelPendingAi();
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
@@ -531,107 +462,65 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setAiGameResult(null);
       setDrawOfferNotification(null);
       setIsPlaying(false);
-      setGameMode('pve');
-      modeRef.current = 'pve';
+      setGameMode(mode);
+      modeRef.current = mode;
       latestPlyRef.current = 0;
-      setMatchStatus('playing');
-      matchStatusRef.current = 'playing';
-      startClock(timeControlRef.current);
+      setMatchStatus(status);
+      matchStatusRef.current = status;
+      if (status === 'playing') {
+        startClock(timeControlRef.current);
+      } else {
+        stopClock();
+      }
 
       onResetAuxiliaryState?.();
+    },
+    [
+      cancelPendingAi,
+      clearGameOverModalTimer,
+      setSelectedSquare,
+      setAiGameResult,
+      setDrawOfferNotification,
+      setIsPlaying,
+      startClock,
+      stopClock,
+      onResetAuxiliaryState,
+    ]
+  );
 
-      let chosenColor: PieceColor = 'red';
-      if (side === 'random') {
-        chosenColor = Math.random() < 0.5 ? 'red' : 'black';
-      } else {
-        chosenColor = side;
-      }
+  /**
+   * Start a new match vs Fairy-Stockfish (PvE)
+   */
+  const startAiGame = useCallback(
+    (side: PlayerSideChoice = playerSideChoice, diff: AiDifficultyLevel = aiDifficulty) => {
+      beginSession('pve', 'playing');
+
+      const chosenColor: PieceColor = side === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : side;
       setActualHumanColor(chosenColor);
       humanColorRef.current = chosenColor;
 
       // Perspective flip: if human is Black, flip board so player is at the bottom
       onBoardFlipChange?.(chosenColor === 'black');
 
-      const freshGame = new XiangqiGame(INITIAL_XIANGQI_FEN);
-      const diffCfg = getDifficultyConfig(diff, customAiSettings);
-      const persona = getBotPersona(diff, customAiSettings);
-      const botName = t(`playVsAi.bots.${diff}.name`, persona.name);
-      const botTitle = t(`playVsAi.bots.${diff}.title`, persona.title);
-
-      const isRedBot = chosenColor === 'black';
-      const isBlackBot = chosenColor === 'red';
-      const redPlayerName = isRedBot ? botName : 'Joueur Humain';
-      const blackPlayerName = isBlackBot ? botName : 'Joueur Humain';
-      const redElo = isRedBot ? String(diffCfg.elo) : undefined;
-      const blackElo = isBlackBot ? String(diffCfg.elo) : undefined;
-
-      const newParsedPgn: ParsedPgn = {
-        headers: {
-          Event: `Partie vs ${botName}`,
-          Site: 'Xiangqi Forge',
-          Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          Round: '?',
-          Red: redPlayerName,
-          Black: blackPlayerName,
-          Result: '*',
-          RedType: isRedBot ? 'program' : 'human',
-          BlackType: isBlackBot ? 'program' : 'human',
-          ...(isRedBot && redElo !== undefined
-            ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle, RedElo: redElo }
-            : isRedBot
-            ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle }
-            : {}),
-          ...(isBlackBot && blackElo !== undefined
-            ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle, BlackElo: blackElo }
-            : isBlackBot
-            ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle }
-            : {}),
-          TimeControl: toPgnTimeControl(timeControlRef.current),
-        },
-        metadata: {
-          event: `Partie vs ${botName}`,
-          site: 'Xiangqi Forge',
-          date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          round: '?',
-          red: redPlayerName,
-          black: blackPlayerName,
-          result: '*',
-          variant: 'xiangqi',
-          redType: isRedBot ? 'program' : 'human',
-          whiteType: isRedBot ? 'program' : 'human',
-          blackType: isBlackBot ? 'program' : 'human',
-          ...(redElo ? { redElo } : {}),
-          ...(blackElo ? { blackElo } : {}),
-          ...(isRedBot ? { redEngine: 'Fairy-Stockfish 14', whiteEngine: 'Fairy-Stockfish 14', redTitle: botTitle, whiteTitle: botTitle } : {}),
-          ...(isBlackBot ? { blackEngine: 'Fairy-Stockfish 14', blackTitle: botTitle } : {}),
-        },
-        rootMoves: [],
-        allNodes: new Map(),
-        mainLine: [],
-        initialFen: INITIAL_XIANGQI_FEN,
-        errors: [],
-        warnings: [],
-      };
-
-      setParsedPgn(newParsedPgn);
+      setParsedPgn(
+        computerGameRecord(
+          { bot: recordedBot(diff), humanColor: chosenColor, stage: 'started' },
+          { timeControl: timeControlRef.current }
+        )
+      );
       setCurrentPly(0);
 
       // If human chose Black, Fairy-Stockfish (Red) moves first!
       if (chosenColor === 'black') {
-        void triggerAiMove(freshGame, []);
+        void triggerAiMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
       }
     },
     [
       playerSideChoice,
       aiDifficulty,
-      customAiSettings,
-      startClock,
-      cancelPendingAi,
+      beginSession,
+      recordedBot,
       triggerAiMove,
-      clearGameOverModalTimer,
-      setSelectedSquare,
-      setIsPlaying,
-      onResetAuxiliaryState,
       onBoardFlipChange,
       setParsedPgn,
       setCurrentPly,
@@ -642,338 +531,69 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * Prepares the PvE match lobby without immediately launching the game clock or moves.
    */
   const setupAiLobby = useCallback(() => {
-    cancelPendingAi();
-    clearGameOverModalTimer();
-    setIsGameOverModalOpen(false);
-    setIsAiThinking(false);
-    setSelectedSquare(null);
-    setAiGameResult(null);
-    setDrawOfferNotification(null);
-    setIsPlaying(false);
-    setGameMode('pve');
-    modeRef.current = 'pve';
-    latestPlyRef.current = 0;
-    setMatchStatus('setup');
-    matchStatusRef.current = 'setup';
-    stopClock();
-
-    onResetAuxiliaryState?.();
-
-    const diffCfg = getDifficultyConfig(aiDifficulty, customAiSettings);
-    const persona = getBotPersona(aiDifficulty, customAiSettings);
-    const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
-    const botTitle = t(`playVsAi.bots.${aiDifficulty}.title`, persona.title);
+    beginSession('pve', 'setup');
 
     const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
     setActualHumanColor(chosenColor);
     humanColorRef.current = chosenColor;
-    onBoardFlipChange?.(playerSideChoice === 'black');
+    onBoardFlipChange?.(chosenColor === 'black');
 
-    const isRedBot = playerSideChoice === 'black';
-    const isBlackBot = playerSideChoice !== 'black';
-    const redPlayerName = isRedBot ? botName : 'Joueur Humain';
-    const blackPlayerName = isBlackBot ? botName : 'Joueur Humain';
-    const redElo = isRedBot ? String(diffCfg.elo) : undefined;
-    const blackElo = isBlackBot ? String(diffCfg.elo) : undefined;
-
-    const newParsedPgn: ParsedPgn = {
-      headers: {
-        Event: `Partie vs ${botName}`,
-        Site: 'Xiangqi Forge Web',
-        Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        Round: '?',
-        Red: redPlayerName,
-        Black: blackPlayerName,
-        RedType: isRedBot ? 'program' : 'human',
-        BlackType: isBlackBot ? 'program' : 'human',
-        ...(isRedBot && redElo !== undefined
-          ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle, RedElo: redElo }
-          : isRedBot
-          ? { RedEngine: 'Fairy-Stockfish 14', RedTitle: botTitle }
-          : {}),
-        ...(isBlackBot && blackElo !== undefined
-          ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle, BlackElo: blackElo }
-          : isBlackBot
-          ? { BlackEngine: 'Fairy-Stockfish 14', BlackTitle: botTitle }
-          : {}),
-        FEN: INITIAL_XIANGQI_FEN,
-        TimeControl: toPgnTimeControl(timeControlRef.current),
-      },
-      metadata: {
-        event: `Partie vs ${botName}`,
-        site: 'Xiangqi Forge Web',
-        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        round: '?',
-        red: redPlayerName,
-        black: blackPlayerName,
-        result: '*',
-        variant: 'xiangqi',
-        redType: isRedBot ? 'program' : 'human',
-        whiteType: isRedBot ? 'program' : 'human',
-        blackType: isBlackBot ? 'program' : 'human',
-        ...(redElo ? { redElo } : {}),
-        ...(blackElo ? { blackElo } : {}),
-        ...(isRedBot ? { redEngine: 'Fairy-Stockfish 14', whiteEngine: 'Fairy-Stockfish 14', redTitle: botTitle, whiteTitle: botTitle } : {}),
-        ...(isBlackBot ? { blackEngine: 'Fairy-Stockfish 14', blackTitle: botTitle } : {}),
-        fen: INITIAL_XIANGQI_FEN,
-      },
-      rootMoves: [],
-      allNodes: new Map(),
-      mainLine: [],
-      initialFen: INITIAL_XIANGQI_FEN,
-      errors: [],
-      warnings: [],
-    };
-
-    setParsedPgn(newParsedPgn);
+    setParsedPgn(
+      computerGameRecord(
+        { bot: recordedBot(aiDifficulty), humanColor: chosenColor, stage: 'lobby' },
+        { timeControl: timeControlRef.current }
+      )
+    );
     setCurrentPly(0);
   }, [
-    cancelPendingAi,
-    clearGameOverModalTimer,
+    beginSession,
+    recordedBot,
     aiDifficulty,
-    customAiSettings,
     playerSideChoice,
-    onResetAuxiliaryState,
     onBoardFlipChange,
     setParsedPgn,
     setCurrentPly,
-    setSelectedSquare,
-    setIsPlaying,
-    stopClock,
   ]);
 
   /**
    * Prepares the Local 2-Player (PvP) match lobby without starting the clock.
    */
   const setupPvpLobby = useCallback(() => {
-    cancelPendingAi();
-    clearGameOverModalTimer();
-    setIsGameOverModalOpen(false);
-    setIsAiThinking(false);
-    setSelectedSquare(null);
-    setAiGameResult(null);
-    setDrawOfferNotification(null);
-    setIsPlaying(false);
+    beginSession('pvp', 'setup');
     onBoardFlipChange?.(false);
-    setGameMode('pvp');
-    modeRef.current = 'pvp';
-    latestPlyRef.current = 0;
-    setMatchStatus('setup');
-    matchStatusRef.current = 'setup';
-    stopClock();
-
-    onResetAuxiliaryState?.();
-
-    const newParsedPgn: ParsedPgn = {
-      headers: {
-        Event: 'Partie Locale (PvP)',
-        Site: 'Xiangqi Forge',
-        Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        Round: '1',
-        Red: 'Joueur 1 (Rouge)',
-        Black: 'Joueur 2 (Noir)',
-        Result: '*',
-        RedType: 'human',
-        BlackType: 'human',
-        TimeControl: toPgnTimeControl(timeControlRef.current),
-      },
-      metadata: {
-        event: 'Partie Locale (PvP)',
-        site: 'Xiangqi Forge',
-        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        round: '1',
-        red: 'Joueur 1 (Rouge)',
-        black: 'Joueur 2 (Noir)',
-        result: '*',
-        variant: 'xiangqi',
-        redType: 'human',
-        whiteType: 'human',
-        blackType: 'human',
-      },
-      rootMoves: [],
-      allNodes: new Map(),
-      mainLine: [],
-      initialFen: INITIAL_XIANGQI_FEN,
-      errors: [],
-      warnings: [],
-    };
-
-    setParsedPgn(newParsedPgn);
+    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current }));
     setCurrentPly(0);
-  }, [
-    stopClock,
-    cancelPendingAi,
-    clearGameOverModalTimer,
-    setSelectedSquare,
-    setIsPlaying,
-    onBoardFlipChange,
-    onResetAuxiliaryState,
-    setParsedPgn,
-    setCurrentPly,
-  ]);
+  }, [beginSession, onBoardFlipChange, setParsedPgn, setCurrentPly]);
 
   /**
    * Start a new Local 2-Player (PvP) match
    */
   const startPvpGame = useCallback(() => {
-    cancelPendingAi();
-    clearGameOverModalTimer();
-    setIsGameOverModalOpen(false);
-    setIsAiThinking(false);
-    setSelectedSquare(null);
-    setAiGameResult(null);
-    setDrawOfferNotification(null);
-    setIsPlaying(false);
+    beginSession('pvp', 'playing');
     onBoardFlipChange?.(false);
-    setGameMode('pvp');
-    modeRef.current = 'pvp';
-    latestPlyRef.current = 0;
-    setMatchStatus('playing');
-    matchStatusRef.current = 'playing';
-    startClock(timeControlRef.current);
-
-    onResetAuxiliaryState?.();
-
-    const newParsedPgn: ParsedPgn = {
-      headers: {
-        Event: 'Partie Locale (PvP)',
-        Site: 'Xiangqi Forge',
-        Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        Round: '1',
-        Red: 'Joueur 1 (Rouge)',
-        Black: 'Joueur 2 (Noir)',
-        Result: '*',
-        RedType: 'human',
-        BlackType: 'human',
-        TimeControl: toPgnTimeControl(timeControlRef.current),
-      },
-      metadata: {
-        event: 'Partie Locale (PvP)',
-        site: 'Xiangqi Forge',
-        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        round: '1',
-        red: 'Joueur 1 (Rouge)',
-        black: 'Joueur 2 (Noir)',
-        result: '*',
-        variant: 'xiangqi',
-        redType: 'human',
-        whiteType: 'human',
-        blackType: 'human',
-      },
-      rootMoves: [],
-      allNodes: new Map(),
-      mainLine: [],
-      initialFen: INITIAL_XIANGQI_FEN,
-      errors: [],
-      warnings: [],
-    };
-
-    setParsedPgn(newParsedPgn);
+    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current }));
     setCurrentPly(0);
-  }, [
-    startClock,
-    cancelPendingAi,
-    clearGameOverModalTimer,
-    setSelectedSquare,
-    setIsPlaying,
-    onBoardFlipChange,
-    onResetAuxiliaryState,
-    setParsedPgn,
-    setCurrentPly,
-  ]);
+  }, [beginSession, onBoardFlipChange, setParsedPgn, setCurrentPly]);
 
   /**
    * Start an autonomous AI vs AI simulation match
    */
   const startAiVsAiGame = useCallback(() => {
-    cancelPendingAi();
-    clearGameOverModalTimer();
-    setIsGameOverModalOpen(false);
-    setIsAiThinking(false);
-    setSelectedSquare(null);
-    setAiGameResult(null);
-    setDrawOfferNotification(null);
-    setIsPlaying(false);
+    beginSession('ai_vs_ai', 'playing');
     onBoardFlipChange?.(false);
-    setGameMode('ai_vs_ai');
-    modeRef.current = 'ai_vs_ai';
-    latestPlyRef.current = 0;
-    setMatchStatus('playing');
-    matchStatusRef.current = 'playing';
-    startClock(timeControlRef.current);
-
-    onResetAuxiliaryState?.();
-
-    const diffCfg = getDifficultyConfig(aiDifficulty, customAiSettings);
-    const persona = getBotPersona(aiDifficulty, customAiSettings);
-    const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
-    const botTitle = t(`playVsAi.bots.${aiDifficulty}.title`, persona.title);
-    const newParsedPgn: ParsedPgn = {
-      headers: {
-        Event: 'Simulation IA vs IA',
-        Site: 'Xiangqi Forge',
-        Date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        Round: '1',
-        Red: `${botName} (Rouge)`,
-        Black: `${botName} (Noir)`,
-        Result: '*',
-        WhiteType: 'program',
-        RedType: 'program',
-        BlackType: 'program',
-        RedEngine: 'Fairy-Stockfish 14',
-        BlackEngine: 'Fairy-Stockfish 14',
-        RedTitle: botTitle,
-        BlackTitle: botTitle,
-        RedElo: String(diffCfg.elo),
-        BlackElo: String(diffCfg.elo),
-        TimeControl: toPgnTimeControl(timeControlRef.current),
-      },
-      metadata: {
-        event: 'Simulation IA vs IA',
-        site: 'Xiangqi Forge',
-        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-        round: '1',
-        red: `${botName} (Rouge)`,
-        black: `${botName} (Noir)`,
-        result: '*',
-        variant: 'xiangqi',
-        redType: 'program',
-        whiteType: 'program',
-        blackType: 'program',
-        redEngine: 'Fairy-Stockfish 14',
-        whiteEngine: 'Fairy-Stockfish 14',
-        blackEngine: 'Fairy-Stockfish 14',
-        redTitle: botTitle,
-        whiteTitle: botTitle,
-        blackTitle: botTitle,
-        redElo: String(diffCfg.elo),
-        blackElo: String(diffCfg.elo),
-      },
-      rootMoves: [],
-      allNodes: new Map(),
-      mainLine: [],
-      initialFen: INITIAL_XIANGQI_FEN,
-      errors: [],
-      warnings: [],
-    };
-
-    const freshGame = new XiangqiGame(INITIAL_XIANGQI_FEN);
-    setParsedPgn(newParsedPgn);
+    setParsedPgn(
+      computerVsComputerGameRecord(recordedBot(aiDifficulty), { timeControl: timeControlRef.current })
+    );
     setCurrentPly(0);
 
     // Start autonomous play from Red AI
-    void triggerAiMove(freshGame, []);
+    void triggerAiMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
   }, [
     aiDifficulty,
-    customAiSettings,
-    startClock,
-    cancelPendingAi,
+    beginSession,
+    recordedBot,
     triggerAiMove,
-    clearGameOverModalTimer,
-    setSelectedSquare,
-    setIsPlaying,
     onBoardFlipChange,
-    onResetAuxiliaryState,
     setParsedPgn,
     setCurrentPly,
   ]);
@@ -1084,26 +704,18 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         if (aiGameResultRef.current || currentPly !== parsedPgn.mainLine.length ||
             !completeClockMove(currentTurn)) return;
       }
-      const uciMove = moveRes.uci;
       const nextGame = currentGame.clone();
       nextGame.makeMove(from, to);
 
       const plyAfter = currentPly + 1;
       latestPlyRef.current = plyAfter;
-      const lastNode = currentPly > 0 ? parsedPgn.mainLine[currentPly - 1] : undefined;
-      const newNode: PgnMoveNode = {
-        id: `custom_${Date.now()}_${plyAfter}`,
-        ply: plyAfter,
-        moveNumber: Math.floor(currentPly / 2) + 1,
-        turn: currentTurn,
-        rawMove: uciMove,
+      // Playing from an earlier position replaces the moves that followed it.
+      const { mainLine: newMainLine } = recordMove(parsedPgn.mainLine.slice(0, currentPly), {
         move: moveRes,
-        nags: [],
-        parentId: lastNode ? lastNode.id : null,
-        children: [],
-      };
-
-      const newMainLine = [...parsedPgn.mainLine.slice(0, currentPly), newNode];
+        uci: moveRes.uci,
+        turn: currentTurn,
+        author: 'human',
+      });
       setParsedPgn({
         ...parsedPgn,
         mainLine: newMainLine,
@@ -1111,67 +723,18 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setCurrentPly(plyAfter);
       setSelectedSquare(null);
 
-      // Check for checkmate or stalemate
-      if (nextGame.isCheckmate()) {
-        if (isLiveGame(gameMode)) {
-          let resultScore: '1-0' | '0-1';
-          let winnerDesc: string;
-          if (gameMode === 'pve') {
-            resultScore = actualHumanColor === 'red' ? '1-0' : '0-1';
-            winnerDesc = 'Échec et mat infligé par le Joueur Humain';
-          } else {
-            resultScore = currentTurn === 'red' ? '1-0' : '0-1';
-            winnerDesc = `Échec et mat ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
-          }
-          const gameOverRes: AiGameResult = {
-            winner: gameMode === 'pve' ? 'human' : currentTurn,
-            reason: 'checkmate',
-            resultScore,
-            details: winnerDesc,
-            totalPlies: plyAfter,
-            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          };
-          handleGameOver(gameOverRes);
-        }
+      // A move that ends the game is only a game result where a game is being played.
+      const outcome = outcomeAfterMove(nextGame, {
+        mode: gameMode,
+        mover: currentTurn,
+        author: 'human',
+        humanColor: actualHumanColor,
+        botName: currentBotName,
+        totalPlies: plyAfter,
+      });
+      if (outcome) {
+        if (isLiveGame(gameMode)) handleGameOver(outcome);
         return;
-      } else if (nextGame.isStalemate()) {
-        if (isLiveGame(gameMode)) {
-          let resultScore: '1-0' | '0-1';
-          let winnerDesc: string;
-          if (gameMode === 'pve') {
-            resultScore = actualHumanColor === 'red' ? '1-0' : '0-1';
-            winnerDesc = 'Pat / Blocage (困毙) infligé par le Joueur Humain';
-          } else {
-            resultScore = currentTurn === 'red' ? '1-0' : '0-1';
-            winnerDesc = `Pat / Blocage (困毙) ! Victoire des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
-          }
-          const gameOverRes: AiGameResult = {
-            winner: gameMode === 'pve' ? 'human' : currentTurn,
-            reason: 'stalemate',
-            resultScore,
-            details: winnerDesc,
-            totalPlies: plyAfter,
-            date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-          };
-          handleGameOver(gameOverRes);
-        }
-        return;
-      } else {
-        const term = nextGame.getTermination();
-        if (term && term.reason === GameTerminationReason.RULE_60_MOVES) {
-          if (isLiveGame(gameMode)) {
-            const gameOverRes: AiGameResult = {
-              winner: 'draw',
-              reason: 'rule_60_moves',
-              resultScore: '1/2-1/2',
-              details: 'Partie nulle automatique (limite obligatoire des 80 coups sans prise)',
-              totalPlies: plyAfter,
-              date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-            };
-            handleGameOver(gameOverRes);
-          }
-          return;
-        }
       }
 
       // If in Play vs AI mode, trigger the computer's response!
@@ -1185,8 +748,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       currentTurn,
       parsedPgn,
       completeClockMove,
+      startClock,
       gameMode,
       actualHumanColor,
+      currentBotName,
       handleGameOver,
       triggerAiMove,
       setParsedPgn,
@@ -1426,24 +991,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const handleResign = useCallback(() => {
     if (!isLiveGame(gameMode) || isAiThinking || aiGameResultRef.current || !checkClock()) return;
-    let resultScore: '1-0' | '0-1';
-    let details: string;
-    if (gameMode === 'pve') {
-      resultScore = actualHumanColor === 'red' ? '0-1' : '1-0';
-      details = 'Abandon du Joueur Humain';
-    } else {
-      resultScore = currentTurn === 'red' ? '0-1' : '1-0';
-      details = `Abandon des ${currentTurn === 'red' ? 'Rouges' : 'Noirs'}`;
-    }
-    const res: AiGameResult = {
-      winner: gameMode === 'pve' ? 'ai' : (currentTurn === 'red' ? 'black' : 'red'),
-      reason: 'resignation',
-      resultScore,
-      details,
-      totalPlies: currentPly,
-      date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-    };
-    handleGameOver(res);
+    handleGameOver(
+      resignationResult(
+        { mode: gameMode, humanColor: actualHumanColor, turn: currentTurn },
+        { totalPlies: currentPly }
+      )
+    );
   }, [gameMode, isAiThinking, actualHumanColor, currentTurn, currentPly, handleGameOver, checkClock]);
 
   /**
@@ -1462,15 +1015,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
     if (gameMode === 'pvp') {
       // In PvP, mutual agreement
-      const res: AiGameResult = {
-        winner: 'draw',
-        reason: 'draw_agreement',
-        resultScore: '1/2-1/2',
-        details: 'Accord mutuel de nulle entre les joueurs',
-        totalPlies: currentPly,
-        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-      };
-      handleGameOver(res);
+      handleGameOver(agreedDrawResult(null, { totalPlies: currentPly }));
       return;
     }
 
@@ -1480,29 +1025,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
     // Judged on the last position of the game, whichever move is being looked at.
     const evalObj = getEvaluationUpTo ? getEvaluationUpTo(latestPlyRef.current) : (currentEvaluation ?? null);
-    const scoreRed = evalObj?.score?.scoreRed ?? 0;
 
-    // Determine evaluation from the bot's perspective (scoreRed is expressed in pawns)
-    const aiColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
-    const aiScorePawns = aiColor === 'red' ? scoreRed : -scoreRed;
-    const aiScoreCp = Math.round(aiScorePawns * 100);
-
-    // The bot accepts if it is losing (aiScoreCp <= 0) or if its advantage is below or equal to its threshold.
+    // The bot accepts if it is losing or if its advantage is below or equal to its threshold.
     // It only refuses if its advantage strictly exceeds the configured threshold.
-    const botRefuses = aiScoreCp > thresholdCp;
+    const aiColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
+    const stance = computerDrawStance(evalObj, aiColor, thresholdCp);
 
-    if (!botRefuses) {
-      const res: AiGameResult = {
-        winner: 'draw',
-        reason: 'draw_agreement',
-        resultScore: '1/2-1/2',
-        details: `Accord mutuel de nulle avec ${botName}`,
-        totalPlies: currentPly,
-        date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-      };
-      handleGameOver(res);
+    if (stance.accepts) {
+      handleGameOver(agreedDrawResult(botName, { totalPlies: currentPly }));
     } else {
-      const advantageText = formatDecimal(aiScorePawns, { minDecimals: 2, maxDecimals: 2 });
+      const advantageText = formatDecimal(stance.scorePawns, { minDecimals: 2, maxDecimals: 2 });
       setDrawOfferNotification(
         t('ui.playVsAi.drawRefused')
           .replace('{bot}', botName)
@@ -1533,15 +1065,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     if (!currentGame.canClaim60MovesDraw()) return;
 
     currentGame.claim60MovesDraw();
-    const res: AiGameResult = {
-      winner: 'draw',
-      reason: 'rule_60_moves',
-      resultScore: '1/2-1/2',
-      details: 'Partie nulle revendiquée par la règle des 60 coups (自然限着)',
-      totalPlies: currentPly,
-      date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
-    };
-    handleGameOver(res);
+    handleGameOver(claimedDrawResult(null, { totalPlies: currentPly }));
   }, [gameMode, isAiThinking, checkClock, currentGame, currentPly, handleGameOver]);
 
   /**
