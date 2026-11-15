@@ -193,9 +193,9 @@ const XiangqiForgeAppContent: React.FC = () => {
     if (!isSolo) return undefined;
     const persona = gameModeController.currentBotPersona;
     const diffCfg = gameModeController.currentDiffConfig;
-    const title = t(`soloGame.bots.${gameModeController.botLevel}.title`, persona.title);
+    const title = t(`soloGame.bots.${gameModeController.botDifficulty}.title`, persona.title);
     const desc = t(
-      `soloGame.bots.${gameModeController.botLevel}.description`,
+      `soloGame.bots.${gameModeController.botDifficulty}.description`,
       persona.description ?? diffCfg.description
     );
     const depthLabel = t('gameHeader.depth', 'Profondeur').replace(':', '').trim();
@@ -208,7 +208,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     isSolo,
     gameModeController.currentBotPersona,
     gameModeController.currentDiffConfig,
-    gameModeController.botLevel,
+    gameModeController.botDifficulty,
     t,
   ]);
 
@@ -426,7 +426,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             {/* Solo game (human-vs-bot, laboratory): setup and game controls panel */}
             {gameModeController.isSoloGame && (
               <SoloGamePanel
-                opponentChoice={isLab ? 'settings' : 'levels'}
+                opponentChoice={isLab ? 'settings' : 'difficulties'}
                 playerSide={gameModeController.playerSideChoice}
                 onSideChange={(side) => {
                   gameModeController.setPlayerSideChoice(side);
@@ -436,9 +436,9 @@ const XiangqiForgeAppContent: React.FC = () => {
                     setIsFlipped(false);
                   }
                 }}
-                difficulty={gameModeController.botLevel}
+                difficulty={gameModeController.botDifficulty}
                 onDifficultyChange={(diff) => {
-                  gameModeController.setBotLevel(diff);
+                  gameModeController.setBotDifficulty(diff);
                 }}
                 customSettings={gameModeController.customBotSettings}
                 onOpenCustomSettings={() => gameModeController.setIsCustomDifficultyModalOpen(true)}

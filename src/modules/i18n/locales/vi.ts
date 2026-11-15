@@ -187,7 +187,7 @@ export const vi = {
       title: 'Độ khó Fairy-Stockfish tùy chỉnh',
       description: 'Điều chỉnh sức mạnh engine và thời gian tính toán',
       estimatedStrength: 'Sức mạnh lý thuyết ước tính',
-      botLevel: 'Cấp độ AI:',
+      botDifficulty: 'Cấp độ AI:',
       depth: 'Độ sâu:',
       skillLevel: 'Cấp độ kỹ năng (UCI Skill Level)',
       nodes: 'Số thế cờ tính mỗi nước (nút)',

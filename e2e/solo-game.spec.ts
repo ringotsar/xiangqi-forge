@@ -21,8 +21,8 @@ test.describe('Human vs bot E2E', () => {
     await expect(xiangqi.soloPanel).toBeVisible();
 
     // Four bots to pick from; the custom bot and its settings are the laboratory's
-    await expect(page.locator('[data-testid^="solo-level-"]')).toHaveCount(4);
-    await expect(page.getByTestId('solo-level-custom')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="solo-difficulty-"]')).toHaveCount(4);
+    await expect(page.getByTestId('solo-difficulty-custom')).toHaveCount(0);
     await expect(page.getByTestId('lab-opponent-settings-btn')).toHaveCount(0);
 
     // Select Red side
@@ -30,7 +30,7 @@ test.describe('Human vs bot E2E', () => {
     await redSideBtn.click();
 
     // Select Easy difficulty
-    const easyDiffBtn = page.getByTestId('solo-level-easy');
+    const easyDiffBtn = page.getByTestId('solo-difficulty-easy');
     await easyDiffBtn.click();
     await expect(easyDiffBtn).toHaveClass(/bg-amber-500/);
 
@@ -72,7 +72,7 @@ test.describe('Human vs bot E2E', () => {
     await xiangqi.selectGameMode('humanVsBot');
 
     // Select Easy difficulty for fastest search response
-    const easyDiffBtn = page.getByTestId('solo-level-easy');
+    const easyDiffBtn = page.getByTestId('solo-difficulty-easy');
     await easyDiffBtn.click();
 
     // Start game

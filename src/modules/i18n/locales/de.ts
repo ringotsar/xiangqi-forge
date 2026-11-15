@@ -187,7 +187,7 @@ export const de = {
       title: 'Benutzerdefinierter Fairy-Stockfish-Schwierigkeitsgrad',
       description: 'Engine-Stärke und Bedenkzeit anpassen',
       estimatedStrength: 'Geschätzte theoretische Spielstärke',
-      botLevel: 'KI-Stufe:',
+      botDifficulty: 'KI-Stufe:',
       depth: 'Tiefe:',
       skillLevel: 'Spielstärke (UCI Skill Level)',
       nodes: 'Berechnete Stellungen pro Zug (Knoten)',
