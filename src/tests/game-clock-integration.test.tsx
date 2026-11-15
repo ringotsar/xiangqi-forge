@@ -332,7 +332,7 @@ describe('what the computer is asked to search with', () => {
     }
   );
 
-  it('asks the opponent\'s engine with the limits the player set for the custom bot', () => {
+  it('asks the opponent\'s engine with the limits the player set for the custom bot of the laboratory', () => {
     act(() =>
       controller.setCustomAiSettings({
         ...DEFAULT_AI_CUSTOM_SETTINGS,
@@ -344,7 +344,7 @@ describe('what the computer is asked to search with', () => {
         skillLevel: 7,
       })
     );
-    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.selectMode('lab'));
     act(() => controller.startAiGame('black'));
 
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(
@@ -405,7 +405,7 @@ describe('pace of the computer', () => {
   it('plays at once the move of a bot without a minimum delay', async () => {
     const engine = pendingMove();
     act(() => controller.setCustomAiSettings({ ...DEFAULT_AI_CUSTOM_SETTINGS, minMoveDelaySeconds: 0 }));
-    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.selectMode('lab'));
     act(() => controller.startAiGame('black'));
 
     await engine.answer('b3e3');
@@ -418,7 +418,7 @@ describe('pace of the computer', () => {
     act(() =>
       controller.setCustomAiSettings({ ...DEFAULT_AI_CUSTOM_SETTINGS, movetimeSeconds: 5, minMoveDelaySeconds: 2.5 })
     );
-    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.selectMode('lab'));
     act(() => controller.startAiGame('black'));
     await engine.answer('b3e3');
 
@@ -434,7 +434,7 @@ describe('pace of the computer', () => {
     act(() =>
       controller.setCustomAiSettings({ ...DEFAULT_AI_CUSTOM_SETTINGS, movetimeSeconds: 1, minMoveDelaySeconds: 3 })
     );
-    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.selectMode('lab'));
     act(() => controller.startAiGame('black'));
     await engine.answer('b3e3');
 

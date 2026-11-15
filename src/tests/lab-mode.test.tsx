@@ -20,8 +20,8 @@ import {
   AI_DIFFICULTY_PRESETS,
   DEFAULT_AI_CUSTOM_SETTINGS,
   PlayVsAiPanel,
+  AI_PRESET_LEVELS,
   type AiCustomSettings,
-  type AiDifficultyLevel,
   type PlayVsAiPanelProps,
 } from '../modules/play-vs-ai';
 import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
@@ -57,17 +57,15 @@ afterEach(() => {
 });
 
 describe('opponentLevelInMode', () => {
-  const levels: AiDifficultyLevel[] = ['easy', 'medium', 'hard', 'expert', 'custom'];
-
   it('plays the custom bot in the laboratory, whichever level was picked among the bots', () => {
-    for (const level of levels) {
+    for (const level of AI_PRESET_LEVELS) {
       expect(opponentLevelInMode('lab', level)).toBe('custom');
     }
   });
 
   it('plays the picked level in every other mode', () => {
     for (const mode of ['pve', 'ai_vs_ai', 'pvp', 'analysis'] as GameMode[]) {
-      for (const level of levels) {
+      for (const level of AI_PRESET_LEVELS) {
         expect(opponentLevelInMode(mode, level)).toBe(level);
       }
     }

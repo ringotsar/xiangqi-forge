@@ -718,7 +718,6 @@ export const es = {
     claimDraw60: 'Reclamar tablas (60 jugadas)',
     claimDrawTooltip: '60 jugadas completas (120 medios movimientos) sin capturas (自然限着)',
     restart: 'Nueva partida',
-    customSettingsLink: 'Modificar ajustes personalizados',
     fallbackAlertTitle: 'Motor de respaldo de emergencia activo (~500 Elo)',
     fallbackAlertDesc: 'Fairy-Stockfish WASM no se pudo inicializar (SharedArrayBuffer deshabilitado o faltan encabezados de seguridad). Los movimientos se calculan mediante el evaluador heurístico de 1 jugada.',
     bots: {

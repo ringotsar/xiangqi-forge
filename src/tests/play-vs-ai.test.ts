@@ -756,7 +756,6 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(html).toContain('data-testid="pve-diff-medium"');
       expect(html).toContain('data-testid="pve-diff-hard"');
       expect(html).toContain('data-testid="pve-diff-expert"');
-      expect(html).toContain('data-testid="pve-diff-custom"');
       expect(html).toContain('data-testid="pve-side-red"');
       expect(html).toContain('data-testid="pve-side-random"');
       expect(html).toContain('data-testid="pve-side-black"');
@@ -766,6 +765,19 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       // Resign & Draw are disabled in lobby
       expect(html).toContain('data-testid="pve-resign-btn"');
       expect(html).toContain('data-testid="pve-draw-btn"');
+    });
+
+    it('offers the four bots and nothing to adjust: the custom bot belongs to the laboratory', () => {
+      const html = ReactDOMServer.renderToString(React.createElement(PlayVsAiPanel, baseProps));
+
+      expect(html.match(/data-testid="pve-diff-[a-z]+"/g)).toEqual([
+        'data-testid="pve-diff-easy"',
+        'data-testid="pve-diff-medium"',
+        'data-testid="pve-diff-hard"',
+        'data-testid="pve-diff-expert"',
+      ]);
+      expect(html).not.toContain('data-testid="lab-opponent');
+      expect(html).not.toContain(BOT_PERSONAS.custom.name);
     });
 
     it('should render active game view without time-control selection during live play', () => {

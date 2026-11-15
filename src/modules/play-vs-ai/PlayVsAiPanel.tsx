@@ -23,8 +23,8 @@ import {
   AlertTriangle,
   FlaskConical,
 } from 'lucide-react';
-import { AiDifficultyLevel, PlayerSideChoice, AiCustomSettings } from './types';
-import { getDifficultyConfig, BOT_PERSONAS } from './constants';
+import { AiDifficultyLevel, AiPresetLevel, PlayerSideChoice, AiCustomSettings } from './types';
+import { getDifficultyConfig, AI_PRESET_LEVELS, BOT_PERSONAS } from './constants';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
@@ -35,9 +35,9 @@ import { useI18n } from '../i18n';
 import type { MatchStatus } from '../game-mode/types';
 
 /**
- * How the opponent is chosen in the panel: `levels` offers the bots of the
- * built-in levels, `settings` shows the custom bot with its search settings
- * and the button that opens them (the laboratory).
+ * How the opponent is chosen in the panel: `levels` offers the four built-in
+ * bots and nothing to adjust, `settings` shows the custom bot with its search
+ * settings and the button that opens them (the laboratory).
  */
 export type OpponentChoice = 'levels' | 'settings';
 
@@ -47,9 +47,12 @@ export interface PlayVsAiPanelProps {
   opponentChoice?: OpponentChoice | undefined;
   playerSide: PlayerSideChoice;
   onSideChange: (side: PlayerSideChoice) => void;
+  /** Level of the opponent shown: one of the bots, or `custom` in the laboratory. */
   difficulty: AiDifficultyLevel;
-  onDifficultyChange: (diff: AiDifficultyLevel) => void;
+  /** Called with the bot the player picks; only the built-in bots can be picked. */
+  onDifficultyChange: (diff: AiPresetLevel) => void;
   customSettings: AiCustomSettings;
+  /** Opens the settings of the custom bot; only the laboratory offers it. */
   onOpenCustomSettings: () => void;
   onResign: () => void;
   onOfferDraw: () => void;
@@ -165,13 +168,6 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
       </div>
     </div>
   ) : null;
-
-  const handleDifficultyClick = (diff: AiDifficultyLevel) => {
-    onDifficultyChange(diff);
-    if (diff === 'custom') {
-      onOpenCustomSettings();
-    }
-  };
 
   const handleCadenceChange = (id: TimeControl['id']) => {
     setCustomError('');
@@ -294,8 +290,8 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-5 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-[11px]">
-              {(['easy', 'medium', 'hard', 'expert', 'custom'] as AiDifficultyLevel[]).map((level) => {
+            <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-[11px]">
+              {AI_PRESET_LEVELS.map((level) => {
                 const isSelected = difficulty === level;
                 const p = BOT_PERSONAS[level];
                 const levelName = t(`playVsAi.bots.${level}.name`, p.name);
@@ -306,13 +302,13 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
                     key={level}
                     type="button"
                     data-testid={`pve-diff-${level}`}
-                    onClick={() => handleDifficultyClick(level)}
+                    onClick={() => onDifficultyChange(level)}
                     className={`py-2 px-1 rounded-lg font-bold flex flex-col items-center gap-0.5 transition-all truncate ${
                       isSelected
                         ? 'bg-amber-500 text-slate-950 shadow-sm shadow-amber-950/20 font-black'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
                     }`}
-                    title={level === 'custom' ? levelDesc : `${levelName} (${levelTitle}) - ${levelDesc}`}
+                    title={`${levelName} (${levelTitle}) - ${levelDesc}`}
                   >
                     <span className="text-base leading-none select-none">{p.avatar}</span>
                     <span className="truncate w-full text-center text-[10px]">
@@ -346,16 +342,6 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed pt-0.5">
                 {currentBotDesc}
               </p>
-              {difficulty === 'custom' && (
-                <button
-                  type="button"
-                  onClick={onOpenCustomSettings}
-                  className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 font-semibold pt-1"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>{t('playVsAi.customSettingsLink', 'Modifier les réglages du niveau Personnalisé')}</span>
-                </button>
-              )}
 
               {fallbackAlert}
             </div>
