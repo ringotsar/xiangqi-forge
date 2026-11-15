@@ -73,6 +73,10 @@ export const vi = {
       toggleMode: 'Chuyển bộ chọn chế độ',
       devVersion: 'Phiên bản phát triển',
       devChanges: '+ thay đổi',
+      gameModes: 'Chế độ chơi',
+      tools: 'Dữ liệu & công cụ',
+      expand: 'Mở rộng thanh bên',
+      collapse: 'Thu gọn thanh bên',
     },
     timeControl: {
       ariaLabel: 'Thời gian và đồng hồ',

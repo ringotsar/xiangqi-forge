@@ -94,7 +94,7 @@ export const EvaluationBar: React.FC<EvaluationBarProps> = ({
               ? 'text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950/40 border border-red-300 dark:border-red-800/30'
               : 'text-sky-800 dark:text-sky-300 bg-sky-100 dark:bg-slate-900 border border-sky-300 dark:border-slate-700'
           }`}
-          title={t('evaluation.advantageTooltip', 'Avantage calculé par Fairy-Stockfish')}
+          title={t('evaluation.advantageTooltip')}
         >
           {scoreText}
         </span>

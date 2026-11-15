@@ -73,6 +73,10 @@ export const en = {
       toggleMode: 'Toggle mode selector',
       devVersion: 'Dev version',
       devChanges: '+ changes',
+      gameModes: 'Game Modes',
+      tools: 'Data & Tools',
+      expand: 'Expand the sidebar',
+      collapse: 'Collapse the sidebar',
     },
     timeControl: {
       ariaLabel: 'Time control and clocks',

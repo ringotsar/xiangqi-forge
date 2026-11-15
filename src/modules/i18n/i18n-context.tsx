@@ -70,6 +70,36 @@ function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null;
 }
 
+/**
+ * Reports a missing translation key. In development the returned marker
+ * (⚠path) makes the gap visible in the UI and the console warning points at
+ * the exact path; in production the raw path is returned (there is no silent
+ * French fallback — a missing key is a bug, not a language).
+ */
+function reportMissingKey(path: string): string {
+  if (import.meta.env.DEV) {
+    console.warn('[i18n] missing key: %s', path);
+    return `⚠${path}`;
+  }
+  return path;
+}
+
+/** Resolves a dot-notation path against a translation dictionary. */
+function resolveTranslation(translations: unknown, path: string): string {
+  const keys = path.split('.');
+  let current: unknown = translations;
+
+  for (const k of keys) {
+    if (isRecord(current) && k in current) {
+      current = current[k];
+    } else {
+      return reportMissingKey(path);
+    }
+  }
+
+  return typeof current === 'string' ? current : reportMissingKey(path);
+}
+
 /** Reads and validates the stored language, falling back to French when unavailable. */
 export function loadStoredLanguage(): SupportedLanguage {
   try {
@@ -100,7 +130,7 @@ export interface I18nContextValue {
   currentLanguageInfo: LanguageInfo;
   availableLanguages: LanguageInfo[];
   translations: TranslationDictionary;
-  t: (path: string, fallback?: string) => string;
+  t: (path: string) => string;
   decimalSeparator: string;
   formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
   formatDecimal: (value: number, options?: DecimalFormatOptions) => string;
@@ -146,24 +176,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const t = useCallback(
-    (path: string, fallback?: string): string => {
-      const keys = path.split('.');
-      let current: unknown = translations;
-
-      for (const k of keys) {
-        if (isRecord(current) && k in current) {
-          current = current[k];
-        } else {
-          return fallback ?? path;
-        }
-      }
-
-      if (typeof current === 'string') {
-        return current;
-      }
-
-      return fallback ?? path;
-    },
+    (path: string): string => resolveTranslation(translations, path),
     [translations]
   );
 
@@ -244,18 +257,7 @@ export const useI18n = (): I18nContextValue => {
       currentLanguageInfo: SUPPORTED_LANGUAGES_INFO[DEFAULT_LANGUAGE],
       availableLanguages: Object.values(SUPPORTED_LANGUAGES_INFO),
       translations: fallbackTranslations,
-      t: (path: string, fallback?: string): string => {
-        const keys = path.split('.');
-        let current: unknown = fallbackTranslations;
-        for (const k of keys) {
-          if (isRecord(current) && k in current) {
-            current = current[k];
-          } else {
-            return fallback ?? path;
-          }
-        }
-        return typeof current === 'string' ? current : (fallback ?? path);
-      },
+      t: (path: string): string => resolveTranslation(fallbackTranslations, path),
       decimalSeparator: getDecimalSeparator(DEFAULT_LANGUAGE),
       formatNumber: (value: number, options?: Intl.NumberFormatOptions): string =>
         formatLocalizedNumber(value, DEFAULT_LANGUAGE, options),

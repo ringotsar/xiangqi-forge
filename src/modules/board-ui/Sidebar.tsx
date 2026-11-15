@@ -200,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggleCollapse}
-            title={isCollapsed ? t('sidebar.expand', 'Agrandir le menu latéral') : t('sidebar.collapse', 'Réduire le menu latéral')}
+            title={isCollapsed ? t('ui.sidebar.expand') : t('ui.sidebar.collapse')}
             className="hidden lg:flex w-7 h-7 rounded-lg items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             {isCollapsed ? (
@@ -229,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex flex-col gap-1" ref={popoverRef}>
             {!isCollapsed ? (
               <div className="relative px-2 py-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <span>{t('sidebar.gameModes', 'Modes de jeu')}</span>
+                <span>{t('ui.sidebar.gameModes')}</span>
                 {/* Backwards compatibility toggle anchor for e2e tests */}
                 <button
                   type="button"
@@ -253,7 +253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       ? 'bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
-                  title={t('sidebar.gameModes', 'Modes de jeu')}
+                  title={t('ui.sidebar.gameModes')}
                 >
                   <Layers className="w-5 h-5" />
                 </button>
@@ -381,7 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex flex-col gap-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
             {!isCollapsed && (
               <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t('sidebar.tools', 'Données & Outils')}
+                {t('ui.sidebar.tools')}
               </div>
             )}
 

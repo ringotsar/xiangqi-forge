@@ -73,6 +73,10 @@ export const zhCN = {
       toggleMode: '切换模式选择器',
       devVersion: '开发版本',
       devChanges: '+ 未提交更改',
+      gameModes: '游戏模式',
+      tools: '数据与工具',
+      expand: '展开侧边栏',
+      collapse: '收起侧边栏',
     },
     timeControl: {
       ariaLabel: '用时设置与棋钟',

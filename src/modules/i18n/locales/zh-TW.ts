@@ -73,6 +73,10 @@ export const zhTW = {
       toggleMode: '切換模式選擇器',
       devVersion: '開發版本',
       devChanges: '+ 未提交變更',
+      gameModes: '遊戲模式',
+      tools: '資料與工具',
+      expand: '展開側邊欄',
+      collapse: '收起側邊欄',
     },
     timeControl: {
       ariaLabel: '用時設定與棋鐘',
