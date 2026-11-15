@@ -311,7 +311,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setGameResult(result);
       setParsedPgn((prev) => ({
         ...prev,
-        headers: { ...prev.headers, Result: result.resultScore, Termination: result.details },
+        headers: { ...prev.headers, Result: result.resultScore, Termination: result.terminationCode },
         metadata: {
           ...prev.metadata,
           result: result.resultScore,
@@ -435,7 +435,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           mover,
           author: 'bot',
           humanColor: actualHumanColor,
-          botName,
           totalPlies: plyAfter,
         });
         if (outcome) handleGameOver(outcome);
@@ -774,7 +773,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         mover: currentTurn,
         author: 'human',
         humanColor: actualHumanColor,
-        botName: currentBotName,
         totalPlies: plyAfter,
       });
       if (outcome) {

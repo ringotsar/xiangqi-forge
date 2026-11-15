@@ -48,7 +48,7 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
     const resultStr = gameResult
       ? gameResult.resultScore
       : (parsedPgn.metadata.result as '1-0' | '0-1' | '1/2-1/2' | '*');
-    const termination = gameResult ? gameResult.details : parsedPgn.headers['Termination'];
+    const termination = gameResult ? gameResult.terminationCode : parsedPgn.headers['Termination'];
 
     const eventName =
       gameMode === 'humanVsBot'

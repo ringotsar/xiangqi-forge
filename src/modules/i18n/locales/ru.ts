@@ -251,6 +251,18 @@ export const ru = {
       moveCount: '{moves} ходов ({plies} полуходов)',
       reviewTitle: 'Обзор партии и режим анализа',
       reviewTooltip: 'Запустить полный обзор и перейти к анализу с движком',
+      reasons: {
+        checkmate: 'Мат',
+        stalemate: 'Пат / Блок (困毙)',
+        timeout: 'Время вышло',
+        resignation: 'Сдача',
+        draw_agreed: 'Ничья по соглашению',
+        draw_agreed_bot: 'Ничья по соглашению с {player}',
+        draw_claim_60: 'Ничья по заявлению (правило 60 ходов)',
+        draw_claim_60_bot: 'Ничья по заявлению {player} (правило 60 ходов)',
+        draw_auto_80: 'Автоматическая ничья (80 ходов без взятия)',
+        repetition: 'Ничья по повторению',
+      },
     },
     lab: {
       title: 'Лаборатория',

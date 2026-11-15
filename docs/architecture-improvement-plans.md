@@ -403,20 +403,38 @@ masquant une clé manquante.
 
 **Vague C — `GameResult.details` → codes structurés**
 
-1. `game-mode/types.ts` : étendre `GameResult` avec `terminationCode: string` (valeurs stables,
-   ex. `'checkmate' | 'stalemate' | 'timeout' | 'resignation' | 'draw_agreed' | 'draw_claim_60' | 'draw_auto_80' | 'repetition'`)
-   et `terminationParams?: Record<string, string>` (ex. `{ player: name }`).
-2. `game-flow.ts` : `details` disparaît comme phrase ; les constructeurs posent
-   `terminationCode` (+ params). `useGameModeController` et `usePgnExport` écrivent
-   `Termination: result.terminationCode` dans le PGN.
-3. `GameOverModal` : affiche `t('gameOver.reason.' + terminationCode)` (nouvelle section
-   i18n × 8 langues) ; le PGN et le review utilisent le code.
-4. **Tests (plus forts, pas affaiblis)** : `game-flow.test.tsx`, `game-mode-controller.test.tsx`,
-   `game-clock-integration.test.tsx`, `solo-game.test.ts` assertent désormais
-   `terminationCode` et `resultScore` (stables, internationaux) au lieu des phrases.
-   Les assertions portent toujours sur la *règle*, jamais sur le rendu d'une langue.
-5. `AGENTS.md` §5.7 : remplacer la note « details are French sentences » par la nouvelle
-   règle (codes stables + i18n à l'affichage).
+**Statut : ✅ Livrée** sur `arena/ecc587f2-xiangqi-forge` (branche de session ; vagues B livrée en amont) :
+
+1. `solo-game/types.ts` : `GameResult.details` (phrase française) **supprimé** ; nouvelle
+   constante `TerminationCode` (`checkmate | stalemate | timeout | resignation | draw_agreed |
+   draw_claim_60 | draw_auto_80 | repetition`) posée en `terminationCode: TerminationCode`, plus
+   `terminationParams?: Record<string, string>` (`player` = nom affiché du bot, uniquement pour
+   `draw_agreed` / `draw_claim_60` revendiquée ou acceptée par lui). `reason` inchangé (porte
+   `data-reason`, GameOverModal et le review).
+2. `game-flow.ts` : les constructeurs posent le code (+ params) ; `colourName` et le `botName`
+   de `MoveContext` supprimés (inutiles sans phrases) ; `useGameModeController` et `usePgnExport`
+   écrivent `Termination: <code>` ; l'import de PGN relit le header tel quel (orthogonal).
+3. `GameOverModal` : badge rendu via `ui.gameOver.reasons.<code>` (× 8 langues ; variantes
+   `*_bot` avec `{player}` pour les deux nulles "personnelles") ; selecteurs `data-winner` /
+   `data-reason` inchangés (E2E préservés). Section `reasons` ajoutée dans `TranslationDictionary`
+   (compile-time × 8 locales) — pas une section top-level `gameOver.*` (convention maison = `ui.*`).
+4. Tests : `game-flow.test.tsx`, `game-mode-controller.test.tsx`, `game-clock-integration.test.tsx`,
+   `solo-game.test.ts` assertent désormais `terminationCode` (+ `terminationParams?.player`) et
+   `resultScore` ; les asserts PGN `[Termination …]` portent le code. Nouveau
+   `game-over-modal.test.tsx` (4 tests) vérifie que le badge vient des clés i18n, avec/sans le
+   nom du bot — les règles sont testées, jamais le rendu d'une langue précise au-delà du fr
+   par défaut. Aucune assertion affaiblie ou supprimée.
+5. `AGENTS.md` §5.7 : note « details are French sentences » remplacée par la règle codes + i18n.
+
+6. `xiangqi-core/termination.ts` : champ `description` (phrases françaises remontant à l'origine du
+   repo ; **aucun consommateur** — audité par grep ; aucune assertion dans `game-termination.test.ts`)
+   supprimé de `GameTermination` et de `GameTerminationParams` ; `chineseDescription` conservé
+   (terme chinois du domaine, asserté par les tests existants). Le commentaire « user-facing
+   localization belongs to higher layers » est désormais vrai.
+
+Vérifié : `tsc --noEmit` clean ; **747/747** tests verts (47 fichiers) ; e2e **non rejouée**.
+Risque résiduel documenté : le header PGN `Termination` change de contenu (code, pas phrase) —
+audité `pgn-database.spec.ts` + `pgn-export` : aucun ne lit ce header.
 
 **Vague D — hygiène & documentation**
 

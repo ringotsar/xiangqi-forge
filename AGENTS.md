@@ -310,8 +310,12 @@ value:
   replacement, so that a game never stops on an empty or illegal answer.
 
 Add an ending, a result or a header there, never inline in the hook, and never build an
-`GameResult` by hand. The `details` of a result and the names in a record are still French
-sentences: they are written to the PGN file and shown in the end-of-game window. Covered by
+`GameResult` by hand. A result carries a stable machine `terminationCode` (one of the
+`TerminationCode` values: `checkmate`, `stalemate`, `timeout`, `resignation`, `draw_agreed`,
+`draw_claim_60`, `draw_auto_80`, `repetition`) and optional `terminationParams` (`player`, the
+bot display name, for a draw it claimed or accepted) — never a pre-rendered sentence. The code is
+written to the PGN `Termination` header and used as the key into `ui.gameOver.reasons.*` when the
+end-of-game window renders it; `data-reason` selectors keep the domain `reason`. Covered by
 `game-flow.test.tsx`.
 
 ### 5.8 Game modes
