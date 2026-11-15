@@ -206,7 +206,6 @@ export interface TranslationDictionary {
       title: string;
       description: string;
       estimatedStrength: string;
-      depth: string;
       skillLevel: string;
       nodes: string;
       nodesUnlimited: string;

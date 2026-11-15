@@ -481,14 +481,10 @@ const XiangqiForgeAppContent: React.FC = () => {
                 It describes that engine only, never the opponent, so it is given no game mode. */}
             {aids.engineBanner && (
               <GameHeader
-                metadata={gameSession.parsedPgn.metadata}
                 evaluation={engineAnalysis.displayedEvaluation}
                 engineStatus={engineAnalysis.engineStatus}
-                currentTurn={gameSession.currentTurn}
                 settings={engineAnalysis.engineSettings}
                 onOpenSettings={() => setIsSettingsModalOpen(true)}
-                showContext={false}
-                showPlayers={false}
               />
             )}
 

@@ -121,17 +121,12 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
         </div>
 
         {/* Dynamic Estimated Force Badge */}
-        <div className="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wide">
-              {t('ui.customDifficulty.estimatedStrength')}
-            </div>
-            <div className="text-xl font-extrabold text-amber-700 dark:text-amber-400 font-mono">
-              ~{calculatedElo} Elo
-            </div>
+        <div className="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border border-amber-200 dark:border-amber-800/50">
+          <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wide">
+            {t('ui.customDifficulty.estimatedStrength')}
           </div>
-          <div className="text-right text-xs text-amber-900/80 dark:text-amber-300/80 font-medium">
-            <div>{t('ui.customDifficulty.depth')} {form.depth} {t('engineModal.depth.unit')}</div>
+          <div className="text-xl font-extrabold text-amber-700 dark:text-amber-400 font-mono">
+            ~{calculatedElo} Elo
           </div>
         </div>
 

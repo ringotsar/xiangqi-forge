@@ -184,7 +184,6 @@ export const fr = {
       title: 'Difficulté personnalisée Fairy-Stockfish',
       description: 'Ajustez le niveau de force et le temps de calcul du robot',
       estimatedStrength: 'Force théorique estimée',
-      depth: 'Profondeur :',
       skillLevel: 'Niveau de compétence (Skill Level UCI)',
       nodes: 'Positions calculées par coup (nœuds)',
       nodesUnlimited: 'Sans limite',
