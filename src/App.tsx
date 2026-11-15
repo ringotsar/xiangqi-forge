@@ -458,10 +458,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 onResign={gameModeController.handleResign}
                 onOfferDraw={gameModeController.handleOfferDraw}
                 onStartNewGame={() =>
-                  gameModeController.startAiGame(
-                    gameModeController.playerSideChoice,
-                    gameModeController.aiDifficulty
-                  )
+                  gameModeController.startAiGame(gameModeController.playerSideChoice)
                 }
                 onConfigureNewGame={gameModeController.setupAiLobby}
                 onDownloadPgn={handleDownloadPgn}
@@ -573,10 +570,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             gameModeController.clearGameOverModalTimer();
             gameModeController.setIsGameOverModalOpen(false);
             if (isPve) {
-              gameModeController.startAiGame(
-                gameModeController.playerSideChoice,
-                gameModeController.aiDifficulty
-              );
+              gameModeController.startAiGame(gameModeController.playerSideChoice);
             } else if (gameModeController.gameMode === 'pvp') {
               gameModeController.startPvpGame();
             } else if (gameModeController.gameMode === 'ai_vs_ai') {
@@ -610,10 +604,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           }}
           onRestart={() => {
             gameReviewSession.setIsGameReviewModalOpen(false);
-            gameModeController.startAiGame(
-              gameModeController.playerSideChoice,
-              gameModeController.aiDifficulty
-            );
+            gameModeController.startAiGame(gameModeController.playerSideChoice);
           }}
           onDownloadPgn={handleDownloadPgn}
         />

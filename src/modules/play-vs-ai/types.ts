@@ -16,6 +16,13 @@ export type { GameTerminationReason };
 /** Available AI strength presets, including user-configured settings. */
 export type AiDifficultyLevel = 'easy' | 'medium' | 'hard' | 'expert' | 'custom';
 
+/**
+ * The levels of the built-in bots, weakest first: the ones a player picks from
+ * before a game against the computer. The custom level is not one of them; it
+ * is the opponent of the laboratory.
+ */
+export type AiPresetLevel = Exclude<AiDifficultyLevel, 'custom'>;
+
 /** Side selected for the human player before an AI game. */
 export type PlayerSideChoice = 'red' | 'black' | 'random';
 

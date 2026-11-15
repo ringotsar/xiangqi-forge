@@ -12,7 +12,7 @@ import { useGameModeController, type GameModeController } from '../modules/game-
 import type { GameMode } from '../modules/game-mode/types';
 import type { ParsedPgn } from '../modules/pgn-parser/types';
 import type { EngineEvaluation } from '../modules/engine/types';
-import type { AiDifficultyLevel, AiCustomSettings } from '../modules/play-vs-ai';
+import type { AiPresetLevel, AiCustomSettings } from '../modules/play-vs-ai';
 import type { PieceColor } from '../modules/xiangqi-core/types';
 
 describe('useGameModeController Hook', () => {
@@ -32,7 +32,7 @@ describe('useGameModeController Hook', () => {
     currentEvaluation?: EngineEvaluation | null;
     getEvaluationUpTo?: (ply: number) => EngineEvaluation | null;
     initialHumanColor?: PieceColor;
-    initialAiDifficulty?: AiDifficultyLevel;
+    initialAiDifficulty?: AiPresetLevel;
     initialCustomSettings?: AiCustomSettings;
     customGame?: XiangqiGame;
   }): HarnessResult => {
@@ -301,7 +301,7 @@ describe('useGameModeController Hook', () => {
     expect(controller.drawOfferNotification).toContain('Maître Zhang refuse la nulle');
   });
 
-  it('should respect custom draw acceptance threshold in custom difficulty', () => {
+  it('should respect the draw acceptance threshold of the custom bot in the laboratory', () => {
     // Human is Red, bot is Black.
     // scoreRed = -1.80 means Black (bot) is winning by +180 cp.
     // Standard threshold is 120 cp (would refuse), but custom threshold is set to 250 cp.
@@ -319,10 +319,9 @@ describe('useGameModeController Hook', () => {
     };
 
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
-      initialGameMode: 'pve',
+      initialGameMode: 'lab',
       currentPly: 16,
       currentEvaluation: mockEval,
-      initialAiDifficulty: 'custom',
       initialCustomSettings: {
         nodes: 0,
         multiPv: 4,

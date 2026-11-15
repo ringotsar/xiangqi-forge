@@ -20,6 +20,11 @@ test.describe('Play vs AI (PvE) E2E', () => {
     await xiangqi.selectGameMode('pve');
     await expect(xiangqi.pvePanel).toBeVisible();
 
+    // Four bots to pick from; the custom bot and its settings are the laboratory's
+    await expect(page.locator('[data-testid^="pve-diff-"]')).toHaveCount(4);
+    await expect(page.getByTestId('pve-diff-custom')).toHaveCount(0);
+    await expect(page.getByTestId('lab-opponent-settings-btn')).toHaveCount(0);
+
     // Select Red side
     const redSideBtn = page.getByTestId('pve-side-red');
     await redSideBtn.click();

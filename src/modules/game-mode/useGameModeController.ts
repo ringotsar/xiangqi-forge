@@ -29,6 +29,7 @@ import {
 } from './index';
 import {
   type AiDifficultyLevel,
+  type AiPresetLevel,
   type PlayerSideChoice,
   type AiCustomSettings,
   type BotPersona,
@@ -85,7 +86,8 @@ export interface UseGameModeControllerOptions {
   readonly onResetAuxiliaryState?: (() => void) | undefined;
   readonly initialGameMode?: GameMode | undefined;
   readonly initialHumanColor?: PieceColor | undefined;
-  readonly initialAiDifficulty?: AiDifficultyLevel | undefined;
+  /** Bot picked when the controller is created; `medium` by default. */
+  readonly initialAiDifficulty?: AiPresetLevel | undefined;
   readonly initialCustomSettings?: AiCustomSettings | undefined;
 }
 
@@ -101,8 +103,10 @@ export interface GameModeController {
   readonly setPlayerSideChoice: (side: PlayerSideChoice) => void;
   readonly actualHumanColor: PieceColor;
   readonly setActualHumanColor: (color: PieceColor) => void;
+  /** Level of the opponent in the mode on screen: `custom` in the laboratory, the picked bot elsewhere. */
   readonly aiDifficulty: AiDifficultyLevel;
-  readonly setAiDifficulty: (diff: AiDifficultyLevel) => void;
+  /** Picks one of the built-in bots. The custom bot cannot be picked: it is the laboratory's. */
+  readonly setAiDifficulty: (diff: AiPresetLevel) => void;
   readonly customAiSettings: AiCustomSettings;
   readonly setCustomAiSettings: (settings: AiCustomSettings) => void;
   readonly currentDiffConfig: ReturnType<typeof getDifficultyConfig>;
@@ -125,7 +129,7 @@ export interface GameModeController {
   readonly isPvpGameStarted: boolean;
   readonly setupAiLobby: (target?: HumanVsComputerMode) => void;
   readonly setupPvpLobby: () => void;
-  readonly startAiGame: (side?: PlayerSideChoice, diff?: AiDifficultyLevel) => void;
+  readonly startAiGame: (side?: PlayerSideChoice, diff?: AiPresetLevel) => void;
   readonly startPvpGame: () => void;
   readonly startAiVsAiGame: () => void;
   readonly selectMode: (newMode: GameMode, force?: boolean) => void;
@@ -229,7 +233,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
   const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(options.initialHumanColor ?? 'red');
   // Level last picked among the bots; the laboratory plays the custom bot whatever it is.
-  const [pickedLevel, setAiDifficulty] = useState<AiDifficultyLevel>(options.initialAiDifficulty ?? 'medium');
+  const [pickedLevel, setAiDifficulty] = useState<AiPresetLevel>(options.initialAiDifficulty ?? 'medium');
   const aiDifficulty = opponentLevelInMode(gameMode, pickedLevel);
   const [customAiSettings, setCustomAiSettings] = useState<AiCustomSettings>(
     () => options.initialCustomSettings ?? { ...DEFAULT_AI_CUSTOM_SETTINGS }
@@ -530,7 +534,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * such game (`pve` when there was none).
    */
   const startAiGame = useCallback(
-    (side: PlayerSideChoice = playerSideChoice, diff: AiDifficultyLevel = pickedLevel) => {
+    (side: PlayerSideChoice = playerSideChoice, diff: AiPresetLevel = pickedLevel) => {
       const mode = computerGameModeNow();
       beginSession(mode, 'playing');
 

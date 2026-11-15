@@ -27,7 +27,12 @@ test.describe('Laboratory E2E', () => {
     await expect(page.getByTestId('lab-opponent-multiPv')).toHaveText('4');
     await expect(page.getByTestId('lab-opponent-skillLevel')).toHaveText('12 / 20');
     await expect(page.getByTestId('pve-diff-easy')).toHaveCount(0);
-    await expect(page.getByTestId('lab-opponent-settings-btn')).toBeVisible();
+
+    // Its settings open from here
+    await page.getByTestId('lab-opponent-settings-btn').click();
+    await expect(page.getByTestId('custom-difficulty-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('custom-difficulty-modal')).toHaveCount(0);
 
     // Nothing can be played before the game is started
     await xiangqi.playMove(1, 2, 4, 2);
