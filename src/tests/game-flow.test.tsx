@@ -165,7 +165,6 @@ describe('outcomeAfterMove', () => {
     mover: 'red',
     author: 'human',
     humanColor: 'red',
-    botName: 'Novice Li',
     totalPlies: 41,
     now: NOW,
     ...overrides,
@@ -190,7 +189,7 @@ describe('outcomeAfterMove', () => {
         winner: 'human',
         reason: 'checkmate',
         resultScore: '1-0',
-        details: 'Échec et mat infligé par le Joueur Humain',
+        terminationCode: 'checkmate',
         totalPlies: 41,
         date: TODAY,
       });
@@ -211,7 +210,7 @@ describe('outcomeAfterMove', () => {
         winner: 'bot',
         reason: 'checkmate',
         resultScore: '0-1',
-        details: 'Échec et mat infligé par Novice Li',
+        terminationCode: 'checkmate',
         totalPlies: 41,
         date: TODAY,
       });
@@ -229,13 +228,13 @@ describe('outcomeAfterMove', () => {
         winner: 'human',
         reason: 'stalemate',
         resultScore: '1-0',
-        details: 'Pat / Blocage (困毙) infligé par le Joueur Humain',
+        terminationCode: 'stalemate',
       });
       expect(byBot).toMatchObject({
         winner: 'bot',
         reason: 'stalemate',
         resultScore: '0-1',
-        details: 'Pat / Blocage (困毙) infligé par Novice Li : défaite du joueur bloqué',
+        terminationCode: 'stalemate',
       });
     });
   });
@@ -256,7 +255,7 @@ describe('outcomeAfterMove', () => {
       }
       expect(
         outcomeAfterMove(play('red', 'checkmate').after, context({ mode: 'lab', mover: 'red', humanColor: 'red' }))
-      ).toMatchObject({ winner: 'human', details: 'Échec et mat infligé par le Joueur Humain' });
+      ).toMatchObject({ winner: 'human', terminationCode: 'checkmate' });
     });
   });
 
@@ -266,12 +265,12 @@ describe('outcomeAfterMove', () => {
         winner: 'red',
         reason: 'checkmate',
         resultScore: '1-0',
-        details: 'Échec et mat ! Victoire des Rouges',
+        terminationCode: 'checkmate',
       });
       expect(outcomeAfterMove(play('black', 'checkmate').after, context({ mode: 'humanVsHumanLocal', mover: 'black' }))).toMatchObject({
         winner: 'black',
         resultScore: '0-1',
-        details: 'Échec et mat ! Victoire des Noirs',
+        terminationCode: 'checkmate',
       });
     });
 
@@ -280,7 +279,7 @@ describe('outcomeAfterMove', () => {
         winner: 'black',
         reason: 'stalemate',
         resultScore: '0-1',
-        details: 'Pat / Blocage (困毙) ! Victoire des Noirs',
+        terminationCode: 'stalemate',
       });
     });
 
@@ -294,12 +293,12 @@ describe('outcomeAfterMove', () => {
         context({ mode: 'botVsBot', mover: 'red', author: 'bot' })
       );
 
-      expect(mate).toMatchObject({ winner: 'black', reason: 'checkmate', resultScore: '0-1', details: 'Échec et mat' });
+      expect(mate).toMatchObject({ winner: 'black', reason: 'checkmate', resultScore: '0-1', terminationCode: 'checkmate' });
       expect(stalemate).toMatchObject({
         winner: 'red',
         reason: 'stalemate',
         resultScore: '1-0',
-        details: 'Pat / Blocage (困毙) : défaite du joueur bloqué',
+        terminationCode: 'stalemate',
       });
     });
   });
@@ -309,7 +308,7 @@ describe('outcomeAfterMove', () => {
       winner: 'draw',
       reason: 'rule_60_moves',
       resultScore: '1/2-1/2',
-      details: 'Partie nulle automatique (limite obligatoire des 80 coups sans prise)',
+      terminationCode: 'draw_auto_80',
       totalPlies: 41,
       date: TODAY,
     };
@@ -352,13 +351,12 @@ describe('results of a player\'s action', () => {
       winner: 'draw',
       reason: 'rule_60_moves',
       resultScore: '1/2-1/2',
-      details: 'Partie nulle revendiquée par la règle des 60 coups (自然限着)',
+      terminationCode: 'draw_claim_60',
       totalPlies: 30,
       date: TODAY,
     });
-    expect(claimedDrawResult('Maître Zhang', context).details).toBe(
-      'Partie nulle revendiquée par Maître Zhang (règle des 60 coups / 自然限着)'
-    );
+    expect(claimedDrawResult('Maître Zhang', context).terminationCode).toBe('draw_claim_60');
+    expect(claimedDrawResult('Maître Zhang', context).terminationParams?.player).toBe('Maître Zhang');
   });
 
   it('states an agreed draw, naming the bot when it accepted', () => {
@@ -366,11 +364,12 @@ describe('results of a player\'s action', () => {
       winner: 'draw',
       reason: 'draw_agreement',
       resultScore: '1/2-1/2',
-      details: 'Accord mutuel de nulle entre les joueurs',
+      terminationCode: 'draw_agreed',
       totalPlies: 30,
       date: TODAY,
     });
-    expect(agreedDrawResult('Maître Zhang', context).details).toBe('Accord mutuel de nulle avec Maître Zhang');
+    expect(agreedDrawResult('Maître Zhang', context).terminationCode).toBe('draw_agreed');
+    expect(agreedDrawResult('Maître Zhang', context).terminationParams?.player).toBe('Maître Zhang');
   });
 
   it('gives the bot the win when the person resigns, whoever is to move', () => {
@@ -378,7 +377,7 @@ describe('results of a player\'s action', () => {
       winner: 'bot',
       reason: 'resignation',
       resultScore: '0-1',
-      details: 'Abandon du Joueur Humain',
+      terminationCode: 'resignation',
       totalPlies: 30,
       date: TODAY,
     });
@@ -394,7 +393,7 @@ describe('results of a player\'s action', () => {
     );
     expect(resignationResult({ mode: 'lab', humanColor: 'red', turn: 'black' }, context)).toMatchObject({
       winner: 'bot',
-      details: 'Abandon du Joueur Humain',
+      terminationCode: 'resignation',
     });
     expect(timeoutResult({ mode: 'lab', humanColor: 'black', flagged: 'black' }, context)).toMatchObject({
       winner: 'bot',
@@ -410,12 +409,12 @@ describe('results of a player\'s action', () => {
     expect(resignationResult({ mode: 'humanVsHumanLocal', humanColor: 'red', turn: 'red' }, context)).toMatchObject({
       winner: 'black',
       resultScore: '0-1',
-      details: 'Abandon des Rouges',
+      terminationCode: 'resignation',
     });
     expect(resignationResult({ mode: 'humanVsHumanLocal', humanColor: 'red', turn: 'black' }, context)).toMatchObject({
       winner: 'red',
       resultScore: '1-0',
-      details: 'Abandon des Noirs',
+      terminationCode: 'resignation',
     });
   });
 
@@ -424,7 +423,7 @@ describe('results of a player\'s action', () => {
       winner: 'black',
       reason: 'timeout',
       resultScore: '0-1',
-      details: 'Victoire au temps des Noirs',
+      terminationCode: 'timeout',
       totalPlies: 30,
       date: TODAY,
     });
@@ -779,12 +778,12 @@ describe('useGameModeController: a move that ends the game', () => {
       winner: 'human',
       reason: 'checkmate',
       resultScore: '1-0',
-      details: 'Échec et mat infligé par le Joueur Humain',
+      terminationCode: 'checkmate',
       totalPlies: 1,
       date: TODAY,
     });
     expect(controller.matchStatus).toBe('ended');
-    expect(record()?.headers).toMatchObject({ Result: '1-0', Termination: 'Échec et mat infligé par le Joueur Humain' });
+    expect(record()?.headers).toMatchObject({ Result: '1-0', Termination: 'checkmate' });
     expect(record()?.mainLine.map((node) => node.rawMove)).toEqual([move.uci]);
     expect(requestMove).not.toHaveBeenCalled();
   });
@@ -815,7 +814,7 @@ describe('useGameModeController: a move that ends the game', () => {
       winner: 'red',
       reason: 'stalemate',
       resultScore: '1-0',
-      details: 'Pat / Blocage (困毙) ! Victoire des Rouges',
+      terminationCode: 'stalemate',
       totalPlies: 1,
     });
   });
@@ -844,7 +843,7 @@ describe('useGameModeController: a move that ends the game', () => {
       winner: 'bot',
       reason: 'checkmate',
       resultScore: '1-0',
-      details: 'Échec et mat infligé par Novice Li',
+      terminationCode: 'checkmate',
       totalPlies: 1,
       date: TODAY,
     });
@@ -864,7 +863,7 @@ describe('useGameModeController: a move that ends the game', () => {
     expect(controller.gameResult).toMatchObject({
       winner: 'draw',
       reason: 'rule_60_moves',
-      details: 'Partie nulle automatique (limite obligatoire des 80 coups sans prise)',
+      terminationCode: 'draw_auto_80',
       totalPlies: 1,
     });
   });
@@ -880,7 +879,7 @@ describe('useGameModeController: a move that ends the game', () => {
     expect(controller.gameResult).toMatchObject({
       winner: 'draw',
       reason: 'rule_60_moves',
-      details: 'Partie nulle revendiquée par Novice Li (règle des 60 coups / 自然限着)',
+      terminationCode: 'draw_claim_60',
       totalPlies: 0,
     });
     expect(requestMove).not.toHaveBeenCalled();

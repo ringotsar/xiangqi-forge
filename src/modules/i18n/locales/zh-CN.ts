@@ -251,6 +251,18 @@ export const zhCN = {
       moveCount: '{moves} 着（{plies} 个半回合）',
       reviewTitle: '对局复盘与分析模式',
       reviewTooltip: '开始完整复盘并切换到引擎分析模式',
+      reasons: {
+        checkmate: '将死',
+        stalemate: '困毙',
+        timeout: '超时',
+        resignation: '认输',
+        draw_agreed: '协议和棋',
+        draw_agreed_bot: '与 {player} 协议和棋',
+        draw_claim_60: '依据自然限着的和棋',
+        draw_claim_60_bot: '{player} 依据自然限着要求和棋',
+        draw_auto_80: '80 回合无吃子自动和棋',
+        repetition: '长将和棋',
+      },
     },
     lab: {
       title: '实验室',

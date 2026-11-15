@@ -251,6 +251,18 @@ export const vi = {
       moveCount: '{moves} nước ({plies} nửa nước)',
       reviewTitle: 'Xem lại và phân tích ván cờ',
       reviewTooltip: 'Bắt đầu xem lại toàn bộ và chuyển sang phân tích bằng engine',
+      reasons: {
+        checkmate: 'Chiếu hết',
+        stalemate: 'Bí nước (困毙)',
+        timeout: 'Hết giờ',
+        resignation: 'Đầu hàng',
+        draw_agreed: 'Hòa theo thỏa thuận',
+        draw_agreed_bot: 'Hòa theo thỏa thuận với {player}',
+        draw_claim_60: 'Hòa theo yêu cầu (luật 60 nước)',
+        draw_claim_60_bot: '{player} yêu cầu hòa (luật 60 nước)',
+        draw_auto_80: 'Hòa tự động (80 nước không ăn quân)',
+        repetition: 'Hòa do lặp lại',
+      },
     },
     lab: {
       title: 'Phòng thí nghiệm',

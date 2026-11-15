@@ -204,7 +204,8 @@ describe('useGameModeController Hook', () => {
     // The bot is losing, so it must gladly accept the draw!
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
     expect(controller.gameResult?.reason).toBe('draw_agreement');
-    expect(controller.gameResult?.details).toContain('Maître Zhang');
+    expect(controller.gameResult?.terminationParams?.player).toBe('Maître Zhang');
+    expect(controller.gameResult?.terminationCode).toBe('draw_agreed');
   });
 
   it('judges a draw offer on the last position of the game, not on the move being looked at', () => {
@@ -340,7 +341,8 @@ describe('useGameModeController Hook', () => {
 
     // Custom threshold of 250 cp >= 180 cp -> Bot accepts the draw!
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
-    expect(controller.gameResult?.details).toContain('Sur-Mesure');
+    expect(controller.gameResult?.terminationParams?.player).toBe('Sur-Mesure');
+    expect(controller.gameResult?.terminationCode).toBe('draw_agreed');
   });
 
   it('should handle resignation cleanly in human-vs-bot mode', () => {
@@ -361,7 +363,7 @@ describe('useGameModeController Hook', () => {
       winner: 'bot',
       reason: 'checkmate',
       resultScore: '0-1',
-      details: 'Mat',
+      terminationCode: 'checkmate',
       totalPlies: 20,
       date: '2026.11.08',
     });
@@ -449,7 +451,7 @@ describe('useGameModeController Hook', () => {
         winner: 'bot',
         reason: 'checkmate',
         resultScore: '0-1',
-        details: 'Mat',
+        terminationCode: 'checkmate',
         totalPlies: 10,
         date: '2026.11.08',
       });
@@ -547,7 +549,7 @@ describe('useGameModeController Hook', () => {
       expect(controller.gameResult).not.toBeNull();
       expect(controller.gameResult?.reason).toBe('rule_60_moves');
       expect(controller.gameResult?.winner).toBe('draw');
-      expect(controller.gameResult?.details).toContain('règle des 60 coups');
+      expect(controller.gameResult?.terminationCode).toBe('draw_claim_60');
     });
   });
 });

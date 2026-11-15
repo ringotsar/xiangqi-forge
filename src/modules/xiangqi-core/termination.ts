@@ -36,7 +36,6 @@ export interface GameTerminationParams {
   loser: PieceColor | null;
   isCheck: boolean;
   score: '1-0' | '0-1' | '1/2-1/2' | '*';
-  description: string;
   chineseDescription: string;
 }
 
@@ -51,7 +50,6 @@ export class GameTermination {
   public readonly loser: PieceColor | null;
   public readonly isCheck: boolean;
   public readonly score: '1-0' | '0-1' | '1/2-1/2' | '*';
-  public readonly description: string;
   public readonly chineseDescription: string;
 
   constructor(params: GameTerminationParams) {
@@ -60,7 +58,6 @@ export class GameTermination {
     this.loser = params.loser;
     this.isCheck = params.isCheck;
     this.score = params.score;
-    this.description = params.description;
     this.chineseDescription = params.chineseDescription;
   }
 
@@ -88,7 +85,6 @@ export class GameTermination {
       loser,
       isCheck: true,
       score,
-      description: `Échec et mat (绝杀) : victoire des ${winner === 'red' ? 'Rouges' : 'Noirs'}`,
       chineseDescription: '绝杀',
     });
   }
@@ -109,7 +105,6 @@ export class GameTermination {
       loser,
       isCheck: false,
       score,
-      description: `Pat / Blocage (困毙) : les ${loser === 'red' ? 'Rouges' : 'Noirs'} n'ont aucun coup légal et perdent la partie`,
       chineseDescription: '困毙',
     });
   }
@@ -124,7 +119,6 @@ export class GameTermination {
       loser: null,
       isCheck: false,
       score: '1/2-1/2',
-      description: 'Partie nulle par la règle des 60 coups (120 demi-coups sans prise)',
       chineseDescription: '自然限着和棋',
     });
   }
@@ -143,7 +137,6 @@ export class GameTermination {
       loser,
       isCheck: false,
       score,
-      description: `Abandon des ${resigningColor === 'red' ? 'Rouges' : 'Noirs'} (认输)`,
       chineseDescription: '认输',
     });
   }
@@ -158,7 +151,6 @@ export class GameTermination {
       loser: null,
       isCheck: false,
       score: '1/2-1/2',
-      description: 'Partie nulle par accord mutuel (协议和棋)',
       chineseDescription: '协议和棋',
     });
   }
@@ -174,7 +166,6 @@ export class GameTermination {
         loser: null,
         isCheck: false,
         score: '1/2-1/2',
-        description: 'Partie nulle par répétition mutuelle',
         chineseDescription: '不变作和',
       });
     }
@@ -188,7 +179,6 @@ export class GameTermination {
       loser: loserColor,
       isCheck: false,
       score,
-      description: `Défaite par violation des règles de répétition (échec/chasse perpétuelle)`,
       chineseDescription: '长将/长捉违规判负',
     });
   }
@@ -207,7 +197,6 @@ export class GameTermination {
       loser,
       isCheck: false,
       score,
-      description: `Victoire au temps des ${winner === 'red' ? 'Rouges' : 'Noirs'}`,
       chineseDescription: '超时判负',
     });
   }

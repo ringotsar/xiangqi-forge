@@ -8,9 +8,10 @@
  * clock and the engine, and calls these functions to decide what a move or an
  * action of a player means for the game.
  *
- * The `details` of a result are written to the `Termination` header of the game
- * record and shown in the end-of-game window. They are French sentences, as
- * they were before being gathered here.
+ * A result carries a stable, language-independent `terminationCode` (and
+ * optional `terminationParams`, e.g. the bot that claimed a draw). The code is
+ * written to the `Termination` header of the game record and localized with
+ * `ui.gameOver.reasons.*` when the end-of-game window is rendered.
  *
  * @packageDocumentation
  */
@@ -95,15 +96,11 @@ export interface MoveContext {
   readonly author: MoveAuthor;
   /** Colour of the human player in a game against the bot. */
   readonly humanColor: PieceColor;
-  /** Name of the bot opponent, as displayed. */
-  readonly botName: string;
   /** Number of moves of the game, the one just played included. */
   readonly totalPlies: number;
   /** Instant of the result; the current one by default. */
   readonly now?: Date | undefined;
 }
-
-const colourName = (color: PieceColor): string => (color === 'red' ? 'Rouges' : 'Noirs');
 
 const scoreForWinner = (winner: PieceColor): '1-0' | '0-1' => (winner === 'red' ? '1-0' : '0-1');
 
@@ -123,47 +120,29 @@ const scoreForWinner = (winner: PieceColor): '1-0' | '0-1' => (winner === 'red' 
  * @returns The result of the game, or `null` when the game goes on.
  */
 export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): GameResult | null {
-  const { mode, mover, author, humanColor, botName, totalPlies } = context;
+  const { mode, mover, author, humanColor, totalPlies } = context;
   const date = pgnDate(context.now);
   const versusBot = isSoloMode(mode);
 
-  const decisive = (reason: 'checkmate' | 'stalemate', details: string): GameResult => ({
+  const decisive = (
+    reason: 'checkmate' | 'stalemate',
+    terminationCode: 'checkmate' | 'stalemate'
+  ): GameResult => ({
     winner: versusBot ? (author === 'bot' ? 'bot' : 'human') : mover,
     reason,
     // A person only moves the pieces of their own colour against the bot.
     resultScore: scoreForWinner(versusBot && author === 'human' ? humanColor : mover),
-    details,
+    terminationCode,
     totalPlies,
     date,
   });
 
   if (position.isCheckmate()) {
-    if (author === 'bot') {
-      return decisive('checkmate', versusBot ? `Échec et mat infligé par ${botName}` : 'Échec et mat');
-    }
-    return decisive(
-      'checkmate',
-      versusBot
-        ? 'Échec et mat infligé par le Joueur Humain'
-        : `Échec et mat ! Victoire des ${colourName(mover)}`
-    );
+    return decisive('checkmate', 'checkmate');
   }
 
   if (position.isStalemate()) {
-    if (author === 'bot') {
-      return decisive(
-        'stalemate',
-        versusBot
-          ? `Pat / Blocage (困毙) infligé par ${botName} : défaite du joueur bloqué`
-          : 'Pat / Blocage (困毙) : défaite du joueur bloqué'
-      );
-    }
-    return decisive(
-      'stalemate',
-      versusBot
-        ? 'Pat / Blocage (困毙) infligé par le Joueur Humain'
-        : `Pat / Blocage (困毙) ! Victoire des ${colourName(mover)}`
-    );
+    return decisive('stalemate', 'stalemate');
   }
 
   if (position.getTermination()?.reason === GameTerminationReason.RULE_60_MOVES) {
@@ -171,7 +150,7 @@ export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): G
       winner: 'draw',
       reason: 'rule_60_moves',
       resultScore: '1/2-1/2',
-      details: 'Partie nulle automatique (limite obligatoire des 80 coups sans prise)',
+      terminationCode: 'draw_auto_80',
       totalPlies,
       date,
     };
@@ -234,9 +213,8 @@ export function claimedDrawResult(claimant: string | null, context: ResultContex
     winner: 'draw',
     reason: 'rule_60_moves',
     resultScore: '1/2-1/2',
-    details: claimant === null
-      ? 'Partie nulle revendiquée par la règle des 60 coups (自然限着)'
-      : `Partie nulle revendiquée par ${claimant} (règle des 60 coups / 自然限着)`,
+    terminationCode: 'draw_claim_60',
+    ...(claimant !== null ? { terminationParams: { player: claimant } } : {}),
     totalPlies: context.totalPlies,
     date: pgnDate(context.now),
   };
@@ -255,9 +233,8 @@ export function agreedDrawResult(botName: string | null, context: ResultContext)
     winner: 'draw',
     reason: 'draw_agreement',
     resultScore: '1/2-1/2',
-    details: botName === null
-      ? 'Accord mutuel de nulle entre les joueurs'
-      : `Accord mutuel de nulle avec ${botName}`,
+    terminationCode: 'draw_agreed',
+    ...(botName !== null ? { terminationParams: { player: botName } } : {}),
     totalPlies: context.totalPlies,
     date: pgnDate(context.now),
   };
@@ -282,7 +259,7 @@ export function resignationResult(
     winner: versusBot ? 'bot' : winner,
     reason: 'resignation',
     resultScore: scoreForWinner(winner),
-    details: versusBot ? 'Abandon du Joueur Humain' : `Abandon des ${colourName(resigning)}`,
+    terminationCode: 'resignation',
     totalPlies: context.totalPlies,
     date: pgnDate(context.now),
   };
@@ -308,7 +285,7 @@ export function timeoutResult(
     winner,
     reason: 'timeout',
     resultScore: termination.score as '1-0' | '0-1',
-    details: termination.description,
+    terminationCode: 'timeout',
     totalPlies: context.totalPlies,
     date: pgnDate(context.now),
   };

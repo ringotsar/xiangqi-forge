@@ -251,6 +251,18 @@ export const en = {
       moveCount: '{moves} moves ({plies} half-moves)',
       reviewTitle: 'Game Review & Analysis Mode',
       reviewTooltip: 'Start the full game review and switch to engine analysis mode',
+      reasons: {
+        checkmate: 'Checkmate',
+        stalemate: 'Stalemate (困毙)',
+        timeout: 'Out of time',
+        resignation: 'Resignation',
+        draw_agreed: 'Draw by mutual agreement',
+        draw_agreed_bot: 'Draw by mutual agreement with {player}',
+        draw_claim_60: 'Draw claimed (sixty-move rule)',
+        draw_claim_60_bot: 'Draw claimed by {player} (sixty-move rule)',
+        draw_auto_80: 'Automatic draw (eighty moves without capture)',
+        repetition: 'Draw by repetition',
+      },
     },
     lab: {
       title: 'Laboratory',

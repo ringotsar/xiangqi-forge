@@ -93,7 +93,7 @@ describe('Game clock lifecycle', () => {
     expect(controller.clock.remainingMs).toEqual({ red: 0, black: 1000 });
     expect(pgnText).toContain('[TimeControl "1+0"]');
     expect(pgnText).toContain('[Result "0-1"]');
-    expect(pgnText).toContain('[Termination "Victoire au temps des Noirs"]');
+    expect(pgnText).toContain('[Termination "timeout"]');
     playRed();
     act(() => controller.handleUndo());
     await advance(3000);
@@ -281,10 +281,10 @@ describe('Game clock lifecycle', () => {
   it('freezes clocks for every non-timeout result and never overwrites the first result', async () => {
     act(() => controller.startHumanVsHumanLocalGame());
     await advance(500);
-    act(() => controller.handleGameOver({ winner: 'red', reason: 'checkmate', resultScore: '1-0', details: 'Mat', totalPlies: 0, date: '2026.11.09' }, 0));
+    act(() => controller.handleGameOver({ winner: 'red', reason: 'checkmate', resultScore: '1-0', terminationCode: 'checkmate', totalPlies: 0, date: '2026.11.09' }, 0));
     const stopped = controller.clock.remainingMs;
     await advance(900000);
-    act(() => controller.handleGameOver({ winner: 'black', reason: 'timeout', resultScore: '0-1', details: 'Temps', totalPlies: 0, date: '2026.11.09' }, 0));
+    act(() => controller.handleGameOver({ winner: 'black', reason: 'timeout', resultScore: '0-1', terminationCode: 'timeout', totalPlies: 0, date: '2026.11.09' }, 0));
     expect(controller.gameResult?.reason).toBe('checkmate');
     expect(controller.clock.activeColor).toBeNull();
     expect(controller.clock.remainingMs).toEqual(stopped);

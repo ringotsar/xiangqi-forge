@@ -251,6 +251,18 @@ export const zhTW = {
       moveCount: '{moves} 着（{plies} 個半回合）',
       reviewTitle: '對局覆盤與分析模式',
       reviewTooltip: '開始完整覆盤並切換至引擎分析模式',
+      reasons: {
+        checkmate: '將死',
+        stalemate: '困斃',
+        timeout: '超時',
+        resignation: '認輸',
+        draw_agreed: '協議和棋',
+        draw_agreed_bot: '與 {player} 協議和棋',
+        draw_claim_60: '依據自然限著的和棋',
+        draw_claim_60_bot: '{player} 依據自然限著要求和棋',
+        draw_auto_80: '80 回合無吃子自動和棋',
+        repetition: '長將和棋',
+      },
     },
     lab: {
       title: '實驗室',

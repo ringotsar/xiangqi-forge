@@ -251,6 +251,18 @@ export const de = {
       moveCount: '{moves} Züge ({plies} Halbzüge)',
       reviewTitle: 'Partieanalyse & Analysemodus',
       reviewTooltip: 'Vollständige Partieanalyse starten und zur Engine-Analyse wechseln',
+      reasons: {
+        checkmate: 'Schachmatt',
+        stalemate: 'Patt / Blockade (困毙)',
+        timeout: 'Zeit abgelaufen',
+        resignation: 'Aufgegeben',
+        draw_agreed: 'Remis durch Vereinbarung',
+        draw_agreed_bot: 'Remis durch Vereinbarung mit {player}',
+        draw_claim_60: 'Remis durch Antrag (Sechzig-Züge-Regel)',
+        draw_claim_60_bot: 'Remis durch {player} (Sechzig-Züge-Regel)',
+        draw_auto_80: 'Automatisches Remis (80 Züge ohne Schlagzug)',
+        repetition: 'Remis durch Wiederholung',
+      },
     },
     lab: {
       title: 'Labor',
