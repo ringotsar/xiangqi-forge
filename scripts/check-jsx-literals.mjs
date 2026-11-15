@@ -37,12 +37,20 @@ const JSX_TEXT = />([^<>{}]+)</g;
 // A word of at least two letters (accented included). Used per whitespace-split
 // token — no repetition ambiguity, nothing catastrophic for the backtracker.
 const WORD = /^[A-Za-zÀ-ÖØ-öø-ÿ]{2,}$/;
+const EDGE_PUNCT = new Set(['«', '(', '»', ')', '.', ',', ':', ';', '!', '?', '…']);
+
+/** Strips leading and trailing punctuation from a token (plain string walk, no regex). */
+const stripEdges = (token) => {
+  let start = 0;
+  let end = token.length;
+  while (start < end && EDGE_PUNCT.has(token[start])) start += 1;
+  while (end > start && EDGE_PUNCT.has(token[end - 1])) end -= 1;
+  return token.slice(start, end);
+};
 
 /** True when the text contains at least two « words » — i.e. it reads like copy. */
 const looksLikeCopy = (text) =>
-  text
-    .split(/\s+/)
-    .filter((token) => WORD.test(token.replace(/^[«(]+/, '').replace(/[»).,:;!?…]+$/, ''))).length >= 2;
+  text.split(/\s+/).filter((token) => WORD.test(stripEdges(token))).length >= 2;
 
 const findings = [];
 for (const file of collect(SCAN_DIR)) {
