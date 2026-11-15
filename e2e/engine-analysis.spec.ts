@@ -355,20 +355,20 @@ test.describe('Engine analysis with the real engine', () => {
     expect(capture.graph).toEqual([]);
   }
 
-  test('a game against the computer shows no evaluation bar, best-move arrow or evaluation graph', async ({ page }) => {
+  test('a game against the bot shows no evaluation bar, best-move arrow or evaluation graph', async ({ page }) => {
     await expect(xiangqi.evaluationBar).toBeVisible();
     await expect(xiangqi.evaluationGraph).toBeVisible();
 
-    await xiangqi.selectGameMode('pve');
+    await xiangqi.selectGameMode('humanVsBot');
     await expectNoAnalysisAid(await xiangqi.captureAnalysis());
 
-    await page.getByTestId('pve-diff-easy').click();
-    await xiangqi.pveStartBtn.click();
+    await page.getByTestId('solo-level-easy').click();
+    await xiangqi.soloStartBtn.click();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
 
     // The engine does have an opinion on the position the player is looking at.
-    const playing = await captureWhen('the position after the computer\'s move is analysed', hasAnalysedDisplayedPosition);
+    const playing = await captureWhen('the position after the bot\'s move is analysed', hasAnalysedDisplayedPosition);
     expect(playing.ply).toBe(2);
     await expectNoAnalysisAid(playing);
 
@@ -378,7 +378,7 @@ test.describe('Engine analysis with the real engine', () => {
   });
 
   test('a two-player game shows no evaluation bar, best-move arrow or evaluation graph', async ({ page }) => {
-    await xiangqi.selectGameMode('pvp');
+    await xiangqi.selectGameMode('humanVsHumanLocal');
     await expectNoAnalysisAid(await xiangqi.captureAnalysis());
 
     await xiangqi.playMove(1, 2, 4, 2);
@@ -389,8 +389,8 @@ test.describe('Engine analysis with the real engine', () => {
     await expectNoAnalysisAid(playing);
   });
 
-  test('the evaluation bar, best-move arrow and evaluation graph are back in analysis mode and in a computer-vs-computer game', async () => {
-    await xiangqi.selectGameMode('pve');
+  test('the evaluation bar, best-move arrow and evaluation graph are back in analysis mode and in a bot-vs-bot game', async () => {
+    await xiangqi.selectGameMode('humanVsBot');
     await expect(xiangqi.evaluationBar).toHaveCount(0);
 
     await xiangqi.selectGameMode('analysis');
@@ -400,22 +400,22 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(xiangqi.bestMoveArrow).toHaveCount(1);
     expectFinalVerdictDisplayed(analysed);
 
-    await xiangqi.selectGameMode('ai_vs_ai');
+    await xiangqi.selectGameMode('botVsBot');
     await expect(xiangqi.evaluationBar).toBeVisible();
     await expect(xiangqi.evaluationGraph).toBeVisible();
   });
 
-  test('changing engine while the AI is thinking does not stop the AI from playing', async ({ page }) => {
-    await xiangqi.selectGameMode('pve');
-    // Longest thinking time, so that the engine is changed while the AI is still computing.
-    await page.getByTestId('pve-diff-expert').click();
-    await xiangqi.pveStartBtn.click();
+  test('changing engine while the bot is thinking does not stop the bot from playing', async ({ page }) => {
+    await xiangqi.selectGameMode('humanVsBot');
+    // Longest thinking time, so that the engine is changed while the bot is still computing.
+    await page.getByTestId('solo-level-expert').click();
+    await xiangqi.soloStartBtn.click();
 
-    // Red central cannon; the AI (Black) starts thinking.
+    // Red central cannon; the bot (Black) starts thinking.
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-red-1')).toBeVisible();
     const fenAfterFirstMove = await xiangqi.displayedFen();
-    await captureWhen('the AI search has started', (_capture, searches) =>
+    await captureWhen('the bot search has started', (_capture, searches) =>
       opponentSearchesOf(searches, fenAfterFirstMove).some((search) => search.scoresRed.length > 0)
     );
 
@@ -423,30 +423,30 @@ test.describe('Engine analysis with the real engine', () => {
 
     // The move being computed is finished by the engine that started it, uninterrupted.
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
-    const afterAiMove = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
-    const firstAiSearches = opponentSearchesOf(afterAiMove, fenAfterFirstMove);
-    expect(firstAiSearches.map((search) => search.engine)).toEqual(['hce']);
-    expect(firstAiSearches[0]?.bestMove).not.toBeNull();
-    expect(firstAiSearches[0]?.stopped).toBe(false);
+    const afterBotMove = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
+    const firstBotSearches = opponentSearchesOf(afterBotMove, fenAfterFirstMove);
+    expect(firstBotSearches.map((search) => search.engine)).toEqual(['hce']);
+    expect(firstBotSearches[0]?.bestMove).not.toBeNull();
+    expect(firstBotSearches[0]?.stopped).toBe(false);
 
-    // Red advances its left edge pawn; the AI must answer again, now with the new engine.
+    // Red advances its left edge pawn; the bot must answer again, now with the new engine.
     await xiangqi.playMove(0, 3, 0, 4);
     await expect(page.getByTestId('move-red-2')).toBeVisible();
     const fenAfterSecondMove = await xiangqi.displayedFen();
     await expect(page.getByTestId('move-black-2')).toBeVisible({ timeout: 25_000 });
 
     const searches = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
-    const secondAiSearches = opponentSearchesOf(searches, fenAfterSecondMove);
-    expect(secondAiSearches.map((search) => search.engine)).toEqual(['nnue']);
-    expect(secondAiSearches[0]?.bestMove).not.toBeNull();
+    const secondBotSearches = opponentSearchesOf(searches, fenAfterSecondMove);
+    expect(secondBotSearches.map((search) => search.engine)).toEqual(['nnue']);
+    expect(secondBotSearches[0]?.bestMove).not.toBeNull();
   });
 
-  test('the computer chooses its move on an engine of its own while the analysis follows the game', async ({ page }) => {
-    await xiangqi.selectGameMode('pve');
+  test('the bot chooses its move on an engine of its own while the analysis follows the game', async ({ page }) => {
+    await xiangqi.selectGameMode('humanVsBot');
     // A bot that chooses among several lines, and searches long enough for the
     // two searches of the same position to overlap.
-    await page.getByTestId('pve-diff-hard').click();
-    await xiangqi.pveStartBtn.click();
+    await page.getByTestId('solo-level-hard').click();
+    await xiangqi.soloStartBtn.click();
 
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-red-1')).toBeVisible();
@@ -477,7 +477,7 @@ test.describe('Engine analysis with the real engine', () => {
 
     // The analysis searched the same position meanwhile, on its own worker.
     const analysis = searchesOf(searches, fenAfterFirstMove)[0];
-    expect(analysis, 'analysis of the position the computer is thinking about').toBeDefined();
+    expect(analysis, 'analysis of the position the bot is thinking about').toBeDefined();
     expect(analysis!.startedAtMs).toBeLessThan(moveSearch.endedAtMs!);
 
     // The engine's own handicap option is never used: the move is chosen by the
@@ -487,7 +487,7 @@ test.describe('Engine analysis with the real engine', () => {
     );
     expect(weakening).toEqual([]);
 
-    // The opponent's engine is only ever asked about positions where the computer is to move.
+    // The opponent's engine is only ever asked about positions where the bot is to move.
     const opponentFens = searches.filter((search) => search.role === 'opponent').map((search) => search.fen);
     expect(opponentFens).toEqual([fenAfterFirstMove]);
   });

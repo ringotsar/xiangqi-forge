@@ -18,7 +18,7 @@ test.describe('Laboratory E2E', () => {
   test('should open on the custom bot and its settings, then play a game against it', async ({ page }) => {
     await xiangqi.selectGameMode('lab');
     await expect(page.getByTestId('sidebar-mode-lab')).toBeVisible();
-    await expect(xiangqi.pvePanel).toBeVisible();
+    await expect(xiangqi.soloPanel).toBeVisible();
 
     // The opponent is the custom bot, with its settings; no bot to pick from
     const opponent = page.getByTestId('lab-opponent');
@@ -26,7 +26,7 @@ test.describe('Laboratory E2E', () => {
     await expect(opponent).toContainText('Sur-Mesure');
     await expect(page.getByTestId('lab-opponent-multiPv')).toHaveText('4');
     await expect(page.getByTestId('lab-opponent-skillLevel')).toHaveText('12 / 20');
-    await expect(page.getByTestId('pve-diff-easy')).toHaveCount(0);
+    await expect(page.getByTestId('solo-level-easy')).toHaveCount(0);
 
     // Its settings open from here
     await page.getByTestId('lab-opponent-settings-btn').click();
@@ -38,7 +38,7 @@ test.describe('Laboratory E2E', () => {
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
 
-    await xiangqi.pveStartBtn.click();
+    await xiangqi.soloStartBtn.click();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-red-1')).toBeVisible();
 
@@ -85,7 +85,7 @@ test.describe('Laboratory E2E', () => {
     // All four together, and they stay during the game
     for (const aid of names) await switchOf(aid).click();
     for (const aid of names) await expect(aids[aid]).toHaveCount(1);
-    await xiangqi.pveStartBtn.click();
+    await xiangqi.soloStartBtn.click();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
     await expect(xiangqi.evaluationBar).toBeVisible();
@@ -106,8 +106,8 @@ test.describe('Laboratory E2E', () => {
     await expect(xiangqi.evaluationBar).toHaveCount(1);
     await expect(xiangqi.engineStatusBar).toHaveCount(1);
 
-    await xiangqi.selectGameMode('pve');
-    await expect(page.getByTestId('pve-diff-easy')).toBeVisible();
+    await xiangqi.selectGameMode('humanVsBot');
+    await expect(page.getByTestId('solo-level-easy')).toBeVisible();
     await expect(page.getByTestId('lab-analysis')).toHaveCount(0);
     await expect(xiangqi.evaluationBar).toHaveCount(0);
     await expect(xiangqi.engineStatusBar).toHaveCount(0);

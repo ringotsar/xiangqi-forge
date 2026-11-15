@@ -1,11 +1,11 @@
 /**
- * Runs the engine instance that chooses the computer opponent's moves.
+ * Runs the engine instance that chooses the bot opponent's moves.
  *
  * @remarks
  * The opponent has an engine of its own, in its own Web Worker, separate from the
  * one {@link EngineService} uses to analyse positions. Nothing set here reaches
  * the analysis engine and nothing set there reaches this one, so the two jobs can
- * run at the same time: choosing the computer's move, and computing what the
+ * run at the same time: choosing the bot's move, and computing what the
  * evaluation bar shows.
  *
  * A bot's strength is set by the limits of each request: nodes, depth, thinking
@@ -38,7 +38,7 @@ import { uciDebugLog } from './uci-debug-log';
  * move is chosen by the built-in fallback evaluator; the next request tries to
  * load the engine again. Lowering it makes slow connections fall back while the
  * 13 MB NNUE build is still downloading; raising it lengthens the wait before the
- * computer's first move when the engine cannot load at all.
+ * bot's first move when the engine cannot load at all.
  */
 export const OPPONENT_ENGINE_LOAD_TIMEOUT_MS = 10_000;
 
@@ -61,11 +61,11 @@ export const OPPONENT_SEARCH_MIN_TIMEOUT_MS = 2500;
 /**
  * Delay, in milliseconds, before the fallback evaluator starts: it computes on
  * the main thread, and this leaves the interface one frame to show that the
- * computer is thinking.
+ * bot is thinking.
  */
 const FALLBACK_START_DELAY_MS = 30;
 
-/** What the computer opponent needs to know to choose a move. */
+/** What the bot opponent needs to know to choose a move. */
 export interface OpponentMoveRequest {
   /** Position to play from. */
   readonly fen: string;
@@ -188,7 +188,7 @@ function turnOf(fen: string): PieceColor {
 }
 
 /**
- * Engine instance dedicated to the computer opponent.
+ * Engine instance dedicated to the bot opponent.
  *
  * @remarks
  * At most one worker is kept, for the engine build of the latest request, and
@@ -228,7 +228,7 @@ export class OpponentEngine {
 
   /**
    * Starts loading an engine build ahead of the first move request, so that the
-   * computer's first move does not wait for the download.
+   * bot's first move does not wait for the download.
    *
    * @param engine Engine build the next requests will use. A worker loaded for
    * another build is discarded.

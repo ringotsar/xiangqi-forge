@@ -181,7 +181,7 @@ export interface BoardToolbarProps {
   onUndo?: (() => void) | undefined;
   onRestart?: (() => void) | undefined;
   canUndo?: boolean | undefined;
-  isVsAiMode?: boolean | undefined;
+  isSoloGame?: boolean | undefined;
   gameMode?: GameMode | undefined;
   className?: string | undefined;
 }
@@ -197,7 +197,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   onUndo,
   onRestart,
   canUndo = true,
-  isVsAiMode,
+  isSoloGame,
   gameMode,
   className = '',
 }) => {
@@ -205,10 +205,10 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
   const { soundEnabled, toggleSound } = useXiangqiAudio();
   const [localSpeed, setLocalSpeed] = useState<number>(playbackSpeed);
-  const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isVsAiMode);
+  const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isSoloGame);
   const canFlipBoard = gameMode
-    ? gameMode === 'analysis' || gameMode === 'ai_vs_ai'
-    : !isVsAiMode;
+    ? gameMode === 'analysis' || gameMode === 'botVsBot'
+    : !isSoloGame;
 
   useEffect(() => {
     setLocalSpeed(playbackSpeed);
@@ -429,7 +429,7 @@ export interface GameControlsProps {
   onUndo?: (() => void) | undefined;
   onRestart?: (() => void) | undefined;
   canUndo?: boolean | undefined;
-  isVsAiMode?: boolean | undefined;
+  isSoloGame?: boolean | undefined;
   gameMode?: GameMode | undefined;
 }
 
@@ -451,7 +451,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
   onUndo,
   onRestart,
   canUndo = true,
-  isVsAiMode,
+  isSoloGame,
   gameMode,
 }) => {
   return (
@@ -475,7 +475,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         onUndo={onUndo}
         onRestart={onRestart}
         canUndo={canUndo}
-        isVsAiMode={isVsAiMode}
+        isSoloGame={isSoloGame}
         gameMode={gameMode}
       />
     </div>

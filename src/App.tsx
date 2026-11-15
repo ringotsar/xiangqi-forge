@@ -33,16 +33,16 @@ import {
 } from './modules/board-ui/board-theme-context';
 import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
 import {
-  PlayVsAiPanel,
+  SoloGamePanel,
   GameOverModal,
   CustomDifficultyModal,
-} from './modules/play-vs-ai';
+} from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
 import {
   GAME_MODES,
   InterruptGameModal,
-  PlayVsPlayerPanel,
-  isHumanVsComputerMode,
+  HumanVsHumanLocalPanel,
+  isSoloMode,
   aidsShownInMode,
   withAidSwitched,
   LAB_AIDS_AT_START,
@@ -97,7 +97,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   // 1. Core Xiangqi Game Session (PGN data, ply position, piece selection, navigation & playback)
   const gameSession = useXiangqiGameSession();
 
-  // 2. Game Mode & Match Controller (analysis, PvE vs AI, PvP local, AI vs AI simulation)
+  // 2. Game Mode & Match Controller (analysis, human-vs-bot, laboratory, local human-vs-human, bot-vs-bot)
   const gameModeController = useGameModeController({
     currentGame: gameSession.currentGame,
     currentPly: gameSession.currentPly,
@@ -141,7 +141,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     parsedPgn: gameSession.parsedPgn,
     currentPly: gameSession.currentPly,
     gameMode: gameModeController.gameMode,
-    aiGameResult: gameModeController.aiGameResult,
+    gameResult: gameModeController.gameResult,
   });
 
   // Handle loading new PGN from database or paste
@@ -154,48 +154,48 @@ const XiangqiForgeAppContent: React.FC = () => {
   };
 
   // Player display details for the board peripheral compartments
-  // One human against the computer: `pve` and the laboratory
-  const isPve = isHumanVsComputerMode(gameModeController.gameMode);
+  // One human against the bot: `humanVsBot` and the laboratory
+  const isSolo = isSoloMode(gameModeController.gameMode);
   const isLab = gameModeController.gameMode === 'lab';
-  const isPvp = gameModeController.gameMode === 'pvp';
-  const isAiVsAi = gameModeController.gameMode === 'ai_vs_ai';
+  const isHumanVsHumanLocal = gameModeController.gameMode === 'humanVsHumanLocal';
+  const isBotVsBot = gameModeController.gameMode === 'botVsBot';
   // What the analysis engine thinks, on screen: none in a game played by a human,
   // the player's own switches in the laboratory
   const aids = aidsShownInMode(gameModeController.gameMode, labAids);
-  const aiColor = gameModeController.actualHumanColor === 'red' ? 'black' : 'red';
-  const aiName = gameModeController.currentBotName;
-  const aiElo = gameModeController.currentDiffConfig.elo;
+  const botColor = gameModeController.actualHumanColor === 'red' ? 'black' : 'red';
+  const botName = gameModeController.currentBotName;
+  const botElo = gameModeController.currentDiffConfig.elo;
 
-  const isRedAi = (isPve && aiColor === 'red') || isAiVsAi;
-  const isBlackAi = (isPve && aiColor === 'black') || isAiVsAi;
+  const isRedBot = (isSolo && botColor === 'red') || isBotVsBot;
+  const isBlackBot = (isSolo && botColor === 'black') || isBotVsBot;
 
-  const redDisplayName = isPve
-    ? (aiColor === 'red' ? aiName : 'Joueur Humain')
-    : isPvp
+  const redDisplayName = isSolo
+    ? (botColor === 'red' ? botName : 'Joueur Humain')
+    : isHumanVsHumanLocal
     ? (gameSession.parsedPgn.metadata.red && gameSession.parsedPgn.metadata.red !== '?'
         ? gameSession.parsedPgn.metadata.red
         : 'Joueur 1 (Rouge)')
-    : isAiVsAi
-    ? `${aiName} (Rouge)`
+    : isBotVsBot
+    ? `${botName} (Rouge)`
     : gameSession.parsedPgn.metadata.red || 'Camp Rouge';
 
-  const blackDisplayName = isPve
-    ? (aiColor === 'black' ? aiName : 'Joueur Humain')
-    : isPvp
+  const blackDisplayName = isSolo
+    ? (botColor === 'black' ? botName : 'Joueur Humain')
+    : isHumanVsHumanLocal
     ? (gameSession.parsedPgn.metadata.black && gameSession.parsedPgn.metadata.black !== '?'
         ? gameSession.parsedPgn.metadata.black
         : 'Joueur 2 (Noir)')
-    : isAiVsAi
-    ? `${aiName} (Noir)`
+    : isBotVsBot
+    ? `${botName} (Noir)`
     : gameSession.parsedPgn.metadata.black || 'Camp Noir';
 
   const botInfo = useMemo(() => {
-    if (!isPve) return undefined;
+    if (!isSolo) return undefined;
     const persona = gameModeController.currentBotPersona;
     const diffCfg = gameModeController.currentDiffConfig;
-    const title = t(`playVsAi.bots.${gameModeController.aiDifficulty}.title`, persona.title);
+    const title = t(`soloGame.bots.${gameModeController.botLevel}.title`, persona.title);
     const desc = t(
-      `playVsAi.bots.${gameModeController.aiDifficulty}.description`,
+      `soloGame.bots.${gameModeController.botLevel}.description`,
       persona.description ?? diffCfg.description
     );
     const depthLabel = t('gameHeader.depth', 'Profondeur').replace(':', '').trim();
@@ -205,56 +205,56 @@ const XiangqiForgeAppContent: React.FC = () => {
       description: desc ? `${meta}\n${desc}` : meta,
     };
   }, [
-    isPve,
+    isSolo,
     gameModeController.currentBotPersona,
     gameModeController.currentDiffConfig,
-    gameModeController.aiDifficulty,
+    gameModeController.botLevel,
     t,
   ]);
 
   const redPlayer = useMemo(
     () => ({
       name: redDisplayName,
-      avatar: isPve && aiColor === 'red' ? gameModeController.currentBotPersona.avatar : undefined,
-      elo: isPve && aiColor === 'red' ? aiElo : gameSession.parsedPgn.metadata.redElo,
-      subtitle: isPve && aiColor === 'red' ? botInfo?.title : undefined,
-      description: isPve && aiColor === 'red' ? botInfo?.description : undefined,
-      isAi: isRedAi,
-      isThinking: isRedAi && gameModeController.isAiThinking,
+      avatar: isSolo && botColor === 'red' ? gameModeController.currentBotPersona.avatar : undefined,
+      elo: isSolo && botColor === 'red' ? botElo : gameSession.parsedPgn.metadata.redElo,
+      subtitle: isSolo && botColor === 'red' ? botInfo?.title : undefined,
+      description: isSolo && botColor === 'red' ? botInfo?.description : undefined,
+      isBot: isRedBot,
+      isThinking: isRedBot && gameModeController.isBotThinking,
     }),
     [
       redDisplayName,
-      isPve,
-      aiColor,
+      isSolo,
+      botColor,
       gameModeController.currentBotPersona.avatar,
-      aiElo,
+      botElo,
       gameSession.parsedPgn.metadata.redElo,
       botInfo,
-      isRedAi,
-      gameModeController.isAiThinking,
+      isRedBot,
+      gameModeController.isBotThinking,
     ]
   );
 
   const blackPlayer = useMemo(
     () => ({
       name: blackDisplayName,
-      avatar: isPve && aiColor === 'black' ? gameModeController.currentBotPersona.avatar : undefined,
-      elo: isPve && aiColor === 'black' ? aiElo : gameSession.parsedPgn.metadata.blackElo,
-      subtitle: isPve && aiColor === 'black' ? botInfo?.title : undefined,
-      description: isPve && aiColor === 'black' ? botInfo?.description : undefined,
-      isAi: isBlackAi,
-      isThinking: isBlackAi && gameModeController.isAiThinking,
+      avatar: isSolo && botColor === 'black' ? gameModeController.currentBotPersona.avatar : undefined,
+      elo: isSolo && botColor === 'black' ? botElo : gameSession.parsedPgn.metadata.blackElo,
+      subtitle: isSolo && botColor === 'black' ? botInfo?.title : undefined,
+      description: isSolo && botColor === 'black' ? botInfo?.description : undefined,
+      isBot: isBlackBot,
+      isThinking: isBlackBot && gameModeController.isBotThinking,
     }),
     [
       blackDisplayName,
-      isPve,
-      aiColor,
+      isSolo,
+      botColor,
       gameModeController.currentBotPersona.avatar,
-      aiElo,
+      botElo,
       gameSession.parsedPgn.metadata.blackElo,
       botInfo,
-      isBlackAi,
-      gameModeController.isAiThinking,
+      isBlackBot,
+      gameModeController.isBotThinking,
     ]
   );
 
@@ -342,8 +342,8 @@ const XiangqiForgeAppContent: React.FC = () => {
         <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
           <section className="lg:col-span-7 flex flex-col gap-3">
-            {/* Game Context Header (Event, Site, Round, Date, Result) - hidden against the computer */}
-            {!isPve && (
+            {/* Game Context Header (Event, Site, Round, Date, Result) - hidden against the bot */}
+            {!isSolo && (
               <GameContextBar metadata={gameSession.parsedPgn.metadata} />
             )}
 
@@ -418,14 +418,14 @@ const XiangqiForgeAppContent: React.FC = () => {
               styleMode={styleMode}
               onUndo={gameModeController.handleUndo}
               onRestart={gameModeController.handleRestart}
-              canUndo={gameSession.currentPly > 0 && gameSession.currentPly === gameSession.totalPlies && !gameModeController.isAiThinking && gameModeController.gameMode !== 'ai_vs_ai' && gameModeController.aiGameResult === null}
+              canUndo={gameSession.currentPly > 0 && gameSession.currentPly === gameSession.totalPlies && !gameModeController.isBotThinking && gameModeController.gameMode !== 'botVsBot' && gameModeController.gameResult === null}
               gameMode={gameModeController.gameMode}
-              isVsAiMode={gameModeController.isPlayVsAiMode}
+              isSoloGame={gameModeController.isSoloGame}
             />
 
-            {/* Dedicated Play vs AI Configuration & Game Controls Panel */}
-            {gameModeController.isPlayVsAiMode && (
-              <PlayVsAiPanel
+            {/* Solo game (human-vs-bot, laboratory): setup and game controls panel */}
+            {gameModeController.isSoloGame && (
+              <SoloGamePanel
                 opponentChoice={isLab ? 'settings' : 'levels'}
                 playerSide={gameModeController.playerSideChoice}
                 onSideChange={(side) => {
@@ -436,27 +436,27 @@ const XiangqiForgeAppContent: React.FC = () => {
                     setIsFlipped(false);
                   }
                 }}
-                difficulty={gameModeController.aiDifficulty}
+                difficulty={gameModeController.botLevel}
                 onDifficultyChange={(diff) => {
-                  gameModeController.setAiDifficulty(diff);
+                  gameModeController.setBotLevel(diff);
                 }}
-                customSettings={gameModeController.customAiSettings}
+                customSettings={gameModeController.customBotSettings}
                 onOpenCustomSettings={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
                 onResign={gameModeController.handleResign}
                 onOfferDraw={gameModeController.handleOfferDraw}
                 onStartNewGame={() =>
-                  gameModeController.startAiGame(gameModeController.playerSideChoice)
+                  gameModeController.startSoloGame(gameModeController.playerSideChoice)
                 }
-                onConfigureNewGame={gameModeController.setupAiLobby}
+                onConfigureNewGame={gameModeController.setupSoloLobby}
                 onDownloadPgn={handleDownloadPgn}
-                isAiThinking={gameModeController.isAiThinking}
+                isBotThinking={gameModeController.isBotThinking}
                 gameInProgress={
-                  gameModeController.isAiGameStarted &&
+                  gameModeController.isSoloGameStarted &&
                   gameSession.parsedPgn.mainLine.length > 0 &&
-                  gameModeController.aiGameResult === null
+                  gameModeController.gameResult === null
                 }
                 drawNotification={gameModeController.drawOfferNotification}
-                hasEndedGame={gameModeController.aiGameResult !== null}
+                hasEndedGame={gameModeController.gameResult !== null}
                 onStartGameReview={gameReviewSession.startGameReview}
                 matchStatus={gameModeController.matchStatus}
                 timeControl={gameModeController.timeControl}
@@ -492,20 +492,20 @@ const XiangqiForgeAppContent: React.FC = () => {
               />
             )}
 
-            {/* Dedicated Play vs Player (PvP) Configuration & Game Controls Panel */}
-            {gameModeController.gameMode === 'pvp' && (
-              <PlayVsPlayerPanel
+            {/* Dedicated Local human-vs-human Configuration & Game Controls Panel */}
+            {gameModeController.gameMode === 'humanVsHumanLocal' && (
+              <HumanVsHumanLocalPanel
                 matchStatus={gameModeController.matchStatus}
                 timeControl={gameModeController.timeControl}
                 onTimeControlChange={gameModeController.setTimeControl}
-                onStartGame={gameModeController.startPvpGame}
+                onStartGame={gameModeController.startHumanVsHumanLocalGame}
                 onResign={gameModeController.handleResign}
                 onOfferDraw={gameModeController.handleOfferDraw}
                 onDownloadPgn={handleDownloadPgn}
                 currentTurn={gameSession.currentTurn}
                 currentPly={gameSession.currentPly}
                 drawNotification={gameModeController.drawOfferNotification}
-                onConfigureNewGame={gameModeController.setupPvpLobby}
+                onConfigureNewGame={gameModeController.setupHumanVsHumanLocalLobby}
                 canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
                 onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
               />
@@ -569,24 +569,24 @@ const XiangqiForgeAppContent: React.FC = () => {
       </div>
 
       {/* Game Over Modal with direct PGN download */}
-      {gameModeController.aiGameResult && (
+      {gameModeController.gameResult && (
         <GameOverModal
           isOpen={gameModeController.isGameOverModalOpen}
           onClose={() => {
             gameModeController.clearGameOverModalTimer();
             gameModeController.setIsGameOverModalOpen(false);
           }}
-          result={gameModeController.aiGameResult}
+          result={gameModeController.gameResult}
           pgnText={currentPgnText}
           onRestart={() => {
             gameModeController.clearGameOverModalTimer();
             gameModeController.setIsGameOverModalOpen(false);
-            if (isPve) {
-              gameModeController.startAiGame(gameModeController.playerSideChoice);
-            } else if (gameModeController.gameMode === 'pvp') {
-              gameModeController.startPvpGame();
-            } else if (gameModeController.gameMode === 'ai_vs_ai') {
-              gameModeController.startAiVsAiGame();
+            if (isSolo) {
+              gameModeController.startSoloGame(gameModeController.playerSideChoice);
+            } else if (gameModeController.gameMode === 'humanVsHumanLocal') {
+              gameModeController.startHumanVsHumanLocalGame();
+            } else if (gameModeController.gameMode === 'botVsBot') {
+              gameModeController.startBotVsBotGame();
             }
           }}
           onAnalyze={() => {
@@ -616,7 +616,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           }}
           onRestart={() => {
             gameReviewSession.setIsGameReviewModalOpen(false);
-            gameModeController.startAiGame(gameModeController.playerSideChoice);
+            gameModeController.startSoloGame(gameModeController.playerSideChoice);
           }}
           onDownloadPgn={handleDownloadPgn}
         />
@@ -626,9 +626,9 @@ const XiangqiForgeAppContent: React.FC = () => {
       <CustomDifficultyModal
         isOpen={gameModeController.isCustomDifficultyModalOpen}
         onClose={() => gameModeController.setIsCustomDifficultyModalOpen(false)}
-        currentSettings={gameModeController.customAiSettings}
+        currentSettings={gameModeController.customBotSettings}
         onSave={(newSettings) => {
-          gameModeController.setCustomAiSettings(newSettings);
+          gameModeController.setCustomBotSettings(newSettings);
         }}
       />
 

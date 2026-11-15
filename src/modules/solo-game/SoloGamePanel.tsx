@@ -1,5 +1,5 @@
 /**
- * Provides AI opponent, side, and time-control setup for a new game.
+ * Provides bot opponent, side, and time-control setup for a new game.
  *
  * @remarks
  * This panel collects setup choices; engine behavior and match lifecycle are
@@ -23,8 +23,8 @@ import {
   AlertTriangle,
   FlaskConical,
 } from 'lucide-react';
-import { AiDifficultyLevel, AiPresetLevel, PlayerSideChoice, AiCustomSettings } from './types';
-import { getDifficultyConfig, AI_PRESET_LEVELS, BOT_PERSONAS } from './constants';
+import { BotLevel, BotPresetLevel, PlayerSideChoice, BotCustomSettings } from './types';
+import { getDifficultyConfig, BOT_PRESET_LEVELS, BOT_PERSONAS } from './constants';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
@@ -41,24 +41,24 @@ import type { MatchStatus } from '../game-mode/types';
  */
 export type OpponentChoice = 'levels' | 'settings';
 
-/** Player, difficulty, and game-start settings for an AI match. */
-export interface PlayVsAiPanelProps {
+/** Player, difficulty, and game-start settings for a bot match. */
+export interface SoloGamePanelProps {
   /** Defaults to `levels`. */
   opponentChoice?: OpponentChoice | undefined;
   playerSide: PlayerSideChoice;
   onSideChange: (side: PlayerSideChoice) => void;
   /** Level of the opponent shown: one of the bots, or `custom` in the laboratory. */
-  difficulty: AiDifficultyLevel;
+  difficulty: BotLevel;
   /** Called with the bot the player picks; only the built-in bots can be picked. */
-  onDifficultyChange: (diff: AiPresetLevel) => void;
-  customSettings: AiCustomSettings;
+  onDifficultyChange: (diff: BotPresetLevel) => void;
+  customSettings: BotCustomSettings;
   /** Opens the settings of the custom bot; only the laboratory offers it. */
   onOpenCustomSettings: () => void;
   onResign: () => void;
   onOfferDraw: () => void;
   onStartNewGame: () => void;
   onDownloadPgn: () => void;
-  isAiThinking: boolean;
+  isBotThinking: boolean;
   gameInProgress: boolean;
   drawNotification: string | null;
   hasEndedGame?: boolean | undefined;
@@ -73,8 +73,8 @@ export interface PlayVsAiPanelProps {
   isFallbackActive?: boolean | undefined;
 }
 
-/** Configures the AI opponent and starts a player-versus-AI game. */
-export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
+/** Configures the bot opponent and starts a solo game. */
+export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
   opponentChoice = 'levels',
   playerSide,
   onSideChange,
@@ -86,7 +86,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   onOfferDraw,
   onStartNewGame,
   onDownloadPgn,
-  isAiThinking,
+  isBotThinking,
   gameInProgress,
   drawNotification,
   hasEndedGame = false,
@@ -108,10 +108,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   const diffConfig = getDifficultyConfig(difficulty, customSettings, language);
   const persona = BOT_PERSONAS[difficulty];
 
-  const currentBotName = t(`playVsAi.bots.${difficulty}.name`, persona.name);
-  const currentBotTitle = t(`playVsAi.bots.${difficulty}.title`, persona.title);
+  const currentBotName = t(`soloGame.bots.${difficulty}.name`, persona.name);
+  const currentBotTitle = t(`soloGame.bots.${difficulty}.title`, persona.title);
   const currentBotDesc = t(
-    `playVsAi.bots.${difficulty}.description`,
+    `soloGame.bots.${difficulty}.description`,
     persona.description ?? diffConfig.description
   );
 
@@ -154,16 +154,16 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   const fallbackAlert = isFallbackActive ? (
     <div
       role="alert"
-      data-testid="pve-fallback-alert"
+      data-testid="solo-fallback-alert"
       className="mt-1 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2 animate-in fade-in"
     >
       <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
       <div className="flex flex-col gap-0.5">
         <span className="font-bold">
-          {t('playVsAi.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
+          {t('soloGame.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
         </span>
         <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
-          {t('playVsAi.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
+          {t('soloGame.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
         </span>
       </div>
     </div>
@@ -208,7 +208,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   if (isSetup) {
     return (
       <div
-        data-testid="pve-panel"
+        data-testid="solo-panel"
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-md dark:shadow-xl flex flex-col gap-4 text-slate-800 dark:text-slate-100 transition-colors"
       >
         {/* Lobby Header */}
@@ -219,15 +219,15 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {opponentIsSet ? t('ui.lab.title') : t('playVsAi.title', 'Jouer contre un robot')}
+                {opponentIsSet ? t('ui.lab.title') : t('soloGame.title', 'Jouer contre un robot')}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {opponentIsSet ? t('ui.lab.subtitle') : t('playVsAi.botSelectionTitle', 'Sélectionner un robot')}
+                {opponentIsSet ? t('ui.lab.subtitle') : t('soloGame.botSelectionTitle', 'Sélectionner un robot')}
               </p>
             </div>
           </div>
           <button
-            data-testid="pve-download-pgn-btn"
+            data-testid="solo-download-pgn-btn"
             onClick={onDownloadPgn}
             disabled={true}
             className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 disabled:opacity-30 disabled:pointer-events-none transition-colors"
@@ -284,24 +284,24 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-              <span>{t('playVsAi.botSelectionTitle', 'Sélectionner un robot')}</span>
+              <span>{t('soloGame.botSelectionTitle', 'Sélectionner un robot')}</span>
               <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400 font-bold">
                 ~{diffConfig.elo} Elo
               </span>
             </div>
 
             <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-[11px]">
-              {AI_PRESET_LEVELS.map((level) => {
+              {BOT_PRESET_LEVELS.map((level) => {
                 const isSelected = difficulty === level;
                 const p = BOT_PERSONAS[level];
-                const levelName = t(`playVsAi.bots.${level}.name`, p.name);
-                const levelTitle = t(`playVsAi.bots.${level}.title`, p.title);
-                const levelDesc = t(`playVsAi.bots.${level}.description`, p.description ?? '');
+                const levelName = t(`soloGame.bots.${level}.name`, p.name);
+                const levelTitle = t(`soloGame.bots.${level}.title`, p.title);
+                const levelDesc = t(`soloGame.bots.${level}.description`, p.description ?? '');
                 return (
                   <button
                     key={level}
                     type="button"
-                    data-testid={`pve-diff-${level}`}
+                    data-testid={`solo-level-${level}`}
                     onClick={() => onDifficultyChange(level)}
                     className={`py-2 px-1 rounded-lg font-bold flex flex-col items-center gap-0.5 transition-all truncate ${
                       isSelected
@@ -351,11 +351,11 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         {/* 2. Side Choice */}
         <div className="space-y-1.5">
           <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-            {t('playVsAi.chooseSide', 'Choisir son camp')}
+            {t('soloGame.chooseSide', 'Choisir son camp')}
           </div>
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80">
             <button
-              data-testid="pve-side-red"
+              data-testid="solo-side-red"
               type="button"
               onClick={() => onSideChange('red')}
               className={`py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
@@ -365,11 +365,11 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               }`}
             >
               <span className="w-2.5 h-2.5 rounded-full bg-red-200 border border-white" />
-              <span>{t('playVsAi.sideRed', 'Rouge')}</span>
+              <span>{t('soloGame.sideRed', 'Rouge')}</span>
             </button>
 
             <button
-              data-testid="pve-side-random"
+              data-testid="solo-side-random"
               type="button"
               onClick={() => onSideChange('random')}
               className={`py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
@@ -379,11 +379,11 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               }`}
             >
               <span className="text-sm">🎲</span>
-              <span>{t('playVsAi.sideRandom', 'Aléatoire')}</span>
+              <span>{t('soloGame.sideRandom', 'Aléatoire')}</span>
             </button>
 
             <button
-              data-testid="pve-side-black"
+              data-testid="solo-side-black"
               type="button"
               onClick={() => onSideChange('black')}
               className={`py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
@@ -393,7 +393,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               }`}
             >
               <span className="w-2.5 h-2.5 rounded-full bg-slate-400 border border-white" />
-              <span>{t('playVsAi.sideBlack', 'Noir')}</span>
+              <span>{t('soloGame.sideBlack', 'Noir')}</span>
             </button>
           </div>
         </div>
@@ -403,7 +403,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-1.5">
               <Clock3 className="w-3.5 h-3.5 text-amber-500" />
-              <label htmlFor="time-control">{t('playVsAi.timeControlTitle', 'Cadence de jeu')}</label>
+              <label htmlFor="time-control">{t('soloGame.timeControlTitle', 'Cadence de jeu')}</label>
             </div>
             <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
               {describeLocalizedControl(timeControl, t)}
@@ -462,20 +462,20 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
 
         {/* 4. Large Action Start Button (Jouer) */}
         <button
-          data-testid="pve-start-btn"
+          data-testid="solo-start-btn"
           type="button"
           onClick={onStartNewGame}
           className="w-full py-3.5 px-4 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white shadow-lg shadow-emerald-950/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
         >
           <Play className="w-5 h-5 fill-white" />
-          <span>{t('playVsAi.startGame', 'Démarrer la partie')}</span>
+          <span>{t('soloGame.startGame', 'Démarrer la partie')}</span>
         </button>
 
         {/* Emergency Actions for testid contract preservation while disabled */}
         <div className="hidden" aria-hidden="true">
-          <button data-testid="pve-resign-btn" type="button" disabled={true} onClick={onResign} />
-          <button data-testid="pve-draw-btn" type="button" disabled={true} onClick={onOfferDraw} />
-          <button data-testid="pve-claim-draw-60-btn" type="button" disabled={true} onClick={onClaim60MovesDraw} />
+          <button data-testid="solo-resign-btn" type="button" disabled={true} onClick={onResign} />
+          <button data-testid="solo-draw-btn" type="button" disabled={true} onClick={onOfferDraw} />
+          <button data-testid="solo-claim-draw-60-btn" type="button" disabled={true} onClick={onClaim60MovesDraw} />
         </div>
       </div>
     );
@@ -486,13 +486,13 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
   // -------------------------------------------------------------
   return (
     <div
-      data-testid="pve-panel"
+      data-testid="solo-panel"
       className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-md dark:shadow-xl flex flex-col gap-3.5 text-slate-800 dark:text-slate-100 transition-colors"
     >
       {/* Match Status & PGN Export Bar */}
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
         <div className="flex items-center gap-2">
-          {isAiThinking ? (
+          {isBotThinking ? (
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-2xs">
               <Cpu className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
               <span>{t('ui.common.thinking')}</span>
@@ -500,12 +500,12 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           ) : (
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{playerSide === 'red' ? t('ui.playVsAi.playingRed') : playerSide === 'black' ? t('ui.playVsAi.playingBlack') : t('ui.playVsAi.randomSide')}</span>
+              <span>{playerSide === 'red' ? t('ui.soloGame.playingRed') : playerSide === 'black' ? t('ui.soloGame.playingBlack') : t('ui.soloGame.randomSide')}</span>
             </span>
           )}
         </div>
         <button
-          data-testid="pve-download-pgn-btn"
+          data-testid="solo-download-pgn-btn"
           onClick={onDownloadPgn}
           disabled={!gameInProgress && !isEnded}
           className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none transition-colors"
@@ -520,16 +520,16 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
       {isFallbackActive && (
         <div
           role="alert"
-          data-testid="pve-fallback-alert-ingame"
+          data-testid="solo-fallback-alert-ingame"
           className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2 animate-in fade-in"
         >
           <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="flex flex-col gap-0.5">
             <span className="font-bold">
-              {t('playVsAi.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
+              {t('soloGame.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
             </span>
             <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
-              {t('playVsAi.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
+              {t('soloGame.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
             </span>
           </div>
         </div>
@@ -548,10 +548,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-amber-500" />
-              <span>{t('ui.playVsAi.gameFinished')}</span>
+              <span>{t('ui.soloGame.gameFinished')}</span>
             </span>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              {t('ui.playVsAi.analysisAvailable')}
+              {t('ui.soloGame.analysisAvailable')}
             </span>
           </div>
 
@@ -560,10 +560,10 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               type="button"
               onClick={onStartGameReview}
               className="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white shadow-md shadow-blue-950/20 flex items-center justify-center gap-2 transition-all active:scale-95"
-              title={t('ui.playVsAi.startReviewTitle')}
+              title={t('ui.soloGame.startReviewTitle')}
             >
               <Sparkles className="w-4 h-4 text-amber-300" />
-              <span>{t('ui.playVsAi.startReview')}</span>
+              <span>{t('ui.soloGame.startReview')}</span>
             </button>
           )}
 
@@ -582,7 +582,7 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
               className="py-2 px-2.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-colors shadow-xs"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>{t('playVsAi.restart', 'Nouvelle partie')}</span>
+              <span>{t('soloGame.restart', 'Nouvelle partie')}</span>
             </button>
           </div>
         </div>
@@ -593,49 +593,49 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
         {/* Revendiquer la nulle (60 coups sans prise - 自然限着) */}
         {canClaim60MovesDraw && onClaim60MovesDraw && (
           <button
-            data-testid="pve-claim-draw-60-btn"
+            data-testid="solo-claim-draw-60-btn"
             type="button"
             onClick={onClaim60MovesDraw}
-            disabled={!gameInProgress || isAiThinking}
+            disabled={!gameInProgress || isBotThinking}
             className="w-full py-2.5 px-3 rounded-xl font-black text-xs bg-amber-500 hover:bg-amber-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-slate-950 shadow-md shadow-amber-950/30 flex items-center justify-center gap-1.5 transition-all"
-            title={t('playVsAi.claimDrawTooltip', '60 coups complets (120 demi-coups) sans capture (自然限着)')}
+            title={t('soloGame.claimDrawTooltip', '60 coups complets (120 demi-coups) sans capture (自然限着)')}
           >
             <Scale className="w-4 h-4 text-slate-950" />
-            <span>{t('playVsAi.claimDraw60', 'Revendiquer la nulle (60 coups)')}</span>
+            <span>{t('soloGame.claimDraw60', 'Revendiquer la nulle (60 coups)')}</span>
           </button>
         )}
 
         <div className="grid grid-cols-2 gap-2">
           {/* Abandonner (Red) */}
           <button
-            data-testid="pve-resign-btn"
+            data-testid="solo-resign-btn"
             type="button"
             onClick={onResign}
-            disabled={!gameInProgress || isAiThinking}
+            disabled={!gameInProgress || isBotThinking}
             className="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-red-600 hover:bg-red-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-red-950/30 flex items-center justify-center gap-1.5 transition-all"
-            title={t('ui.playVsAi.forfeitTitle')}
+            title={t('ui.soloGame.forfeitTitle')}
           >
             <Flag className="w-4 h-4 fill-white" />
-            <span>{t('playVsAi.resign', 'Abandonner')}</span>
+            <span>{t('soloGame.resign', 'Abandonner')}</span>
           </button>
 
           {/* Proposer Nulle (Blue) */}
           <button
-            data-testid="pve-draw-btn"
+            data-testid="solo-draw-btn"
             type="button"
             onClick={onOfferDraw}
-            disabled={!gameInProgress || isAiThinking}
+            disabled={!gameInProgress || isBotThinking}
             className="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-sky-600 hover:bg-sky-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-sky-950/30 flex items-center justify-center gap-1.5 transition-all"
             title={`Proposer une partie nulle à ${currentBotName}`}
           >
             <Handshake className="w-4 h-4" />
-            <span>{t('playVsAi.offerDraw', 'Proposer Nulle')}</span>
+            <span>{t('soloGame.offerDraw', 'Proposer Nulle')}</span>
           </button>
         </div>
 
         {/* Change bot / Setup new match button */}
         <button
-          data-testid="pve-start-btn"
+          data-testid="solo-start-btn"
           type="button"
           onClick={onConfigureNewGame}
           className="w-full py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors shadow-xs"
@@ -643,8 +643,8 @@ export const PlayVsAiPanel: React.FC<PlayVsAiPanelProps> = ({
           <RefreshCw className="w-3.5 h-3.5 text-amber-500" />
           <span>
             {opponentIsSet
-              ? t('playVsAi.restart', 'Nouvelle partie')
-              : `${t('playVsAi.changeBot', 'Changer de robot')} / ${t('playVsAi.restart', 'Nouvelle partie')}`}
+              ? t('soloGame.restart', 'Nouvelle partie')
+              : `${t('soloGame.changeBot', 'Changer de robot')} / ${t('soloGame.restart', 'Nouvelle partie')}`}
           </span>
         </button>
       </div>

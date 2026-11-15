@@ -4,7 +4,7 @@
  * @remarks
  * This is the engine boundary for position analysis: worker messaging, network
  * requests, settings, and failure fallback live here; UI components consume its
- * typed events and methods. The computer opponent's moves are chosen by a
+ * typed events and methods. The bot opponent's moves are chosen by a
  * separate engine instance, in `opponent-engine.ts`.
  *
  * @packageDocumentation

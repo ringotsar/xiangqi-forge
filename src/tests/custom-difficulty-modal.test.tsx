@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 /**
- * Tests custom AI settings dialog interactions and locale-aware numeric input.
+ * Tests custom bot settings dialog interactions and locale-aware numeric input.
  *
  * @packageDocumentation
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CustomDifficultyModal } from '../modules/play-vs-ai/CustomDifficultyModal';
-import { AI_NODE_LIMIT_STEPS, DEFAULT_AI_CUSTOM_SETTINGS } from '../modules/play-vs-ai/constants';
+import { CustomDifficultyModal } from '../modules/solo-game/CustomDifficultyModal';
+import { BOT_NODE_LIMIT_STEPS, DEFAULT_BOT_CUSTOM_SETTINGS } from '../modules/solo-game/constants';
 import { MAX_CANDIDATE_LINES } from '../modules/engine/opponent-level';
 import { LanguageProvider, TRANSLATIONS, useI18n } from '../modules/i18n';
-import type { AiCustomSettings } from '../modules/play-vs-ai/types';
+import type { BotCustomSettings } from '../modules/solo-game/types';
 import type { SupportedLanguage } from '../modules/i18n/types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -20,7 +20,7 @@ describe('CustomDifficultyModal Component', () => {
   let root: Root;
   let host: HTMLDivElement;
 
-  const defaultSettings: AiCustomSettings = {
+  const defaultSettings: BotCustomSettings = {
     nodes: 0,
     multiPv: 4,
     skillLevel: 20,
@@ -57,8 +57,8 @@ describe('CustomDifficultyModal Component', () => {
   const renderModal = async (props: {
     isOpen?: boolean;
     onClose?: () => void;
-    onSave?: (settings: AiCustomSettings) => void;
-    currentSettings?: AiCustomSettings;
+    onSave?: (settings: BotCustomSettings) => void;
+    currentSettings?: BotCustomSettings;
     language?: SupportedLanguage;
   } = {}) => {
     const {
@@ -247,7 +247,7 @@ describe('CustomDifficultyModal Component', () => {
       expect(shown('custom-node-limit-value')).toMatch(/^20\s000$/);
       expect(shown('custom-candidate-lines-value')).toBe('3');
       expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
-        String(AI_NODE_LIMIT_STEPS.indexOf(20_000))
+        String(BOT_NODE_LIMIT_STEPS.indexOf(20_000))
       );
       expect(host.querySelector<HTMLInputElement>('#candidate-lines')?.value).toBe('3');
     });
@@ -257,7 +257,7 @@ describe('CustomDifficultyModal Component', () => {
 
       expect(shown('custom-node-limit-value')).toBe(TRANSLATIONS.fr.ui.customDifficulty.nodesUnlimited);
       expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
-        String(AI_NODE_LIMIT_STEPS.length - 1)
+        String(BOT_NODE_LIMIT_STEPS.length - 1)
       );
     });
 
@@ -266,13 +266,13 @@ describe('CustomDifficultyModal Component', () => {
 
       // 150 000 is as far from 100 000 as from 200 000: the lower step is kept.
       expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
-        String(AI_NODE_LIMIT_STEPS.indexOf(100_000))
+        String(BOT_NODE_LIMIT_STEPS.indexOf(100_000))
       );
       // The value itself is shown and saved unchanged until the slider is moved.
       expect(shown('custom-node-limit-value')).toMatch(/^150\s000$/);
     });
 
-    it.each(AI_NODE_LIMIT_STEPS.map((nodes, index) => [index, nodes] as const))(
+    it.each(BOT_NODE_LIMIT_STEPS.map((nodes, index) => [index, nodes] as const))(
       'saves step %d of the node slider as %d nodes',
       async (index, nodes) => {
         const onSave = vi.fn();
@@ -314,9 +314,9 @@ describe('CustomDifficultyModal Component', () => {
       await clickButton(TRANSLATIONS.fr.ui.customDifficulty.reset);
       await clickButton('Appliquer');
 
-      expect(onSave).toHaveBeenCalledWith(DEFAULT_AI_CUSTOM_SETTINGS);
-      expect(DEFAULT_AI_CUSTOM_SETTINGS.nodes).toBe(50_000);
-      expect(DEFAULT_AI_CUSTOM_SETTINGS.multiPv).toBe(4);
+      expect(onSave).toHaveBeenCalledWith(DEFAULT_BOT_CUSTOM_SETTINGS);
+      expect(DEFAULT_BOT_CUSTOM_SETTINGS.nodes).toBe(50_000);
+      expect(DEFAULT_BOT_CUSTOM_SETTINGS.multiPv).toBe(4);
     });
 
     it('shows the minimum delay of the current settings with the decimal separator of the language', async () => {

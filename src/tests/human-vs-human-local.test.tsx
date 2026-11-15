@@ -5,12 +5,12 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
-import { PlayVsPlayerPanel, type PlayVsPlayerPanelProps } from '../modules/game-mode/PlayVsPlayerPanel';
+import { HumanVsHumanLocalPanel, type HumanVsHumanLocalPanelProps } from '../modules/game-mode/HumanVsHumanLocalPanel';
 import { TIME_CONTROLS } from '../modules/time-control/clock';
 import { LanguageProvider } from '../modules/i18n';
 
-describe('PlayVsPlayerPanel Component', () => {
-  const defaultProps: PlayVsPlayerPanelProps = {
+describe('HumanVsHumanLocalPanel Component', () => {
+  const defaultProps: HumanVsHumanLocalPanelProps = {
     matchStatus: 'setup',
     timeControl: TIME_CONTROLS[2]!, // 10 min + 5 s (Rapide)
     onTimeControlChange: vi.fn(),
@@ -24,10 +24,10 @@ describe('PlayVsPlayerPanel Component', () => {
     onConfigureNewGame: vi.fn(),
   };
 
-  const renderPanel = (overrideProps: Partial<PlayVsPlayerPanelProps> = {}) => {
+  const renderPanel = (overrideProps: Partial<HumanVsHumanLocalPanelProps> = {}) => {
     return ReactDOMServer.renderToString(
       <LanguageProvider>
-        <PlayVsPlayerPanel {...defaultProps} {...overrideProps} />
+        <HumanVsHumanLocalPanel {...defaultProps} {...overrideProps} />
       </LanguageProvider>
     );
   };
@@ -35,12 +35,12 @@ describe('PlayVsPlayerPanel Component', () => {
   describe('Pre-game setup lobby (matchStatus === "setup")', () => {
     it('renders lobby header, cadence selector and start button', () => {
       const html = renderPanel({ matchStatus: 'setup' });
-      expect(html).toContain('data-testid="pvp-panel"');
+      expect(html).toContain('data-testid="human-vs-human-local-panel"');
       expect(html).toContain('Partie locale (2 Joueurs)');
       expect(html).toContain('aria-label="Cadence de la prochaine partie"');
       expect(html).toContain('data-testid="active-time-control"');
       expect(html).toContain('Rapide · 10 min + 5 s');
-      expect(html).toContain('data-testid="pvp-start-btn"');
+      expect(html).toContain('data-testid="human-vs-human-local-start-btn"');
       expect(html).toContain('Démarrer la partie');
     });
 
@@ -61,7 +61,7 @@ describe('PlayVsPlayerPanel Component', () => {
 
       // Crucial requirement: no cadence selection form during the match
       expect(html).not.toContain('aria-label="Cadence de la prochaine partie"');
-      expect(html).not.toContain('data-testid="pvp-start-btn"');
+      expect(html).not.toContain('data-testid="human-vs-human-local-start-btn"');
     });
 
     it('displays Black turn correctly', () => {

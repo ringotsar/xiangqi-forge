@@ -13,7 +13,7 @@ import type { Page } from '@playwright/test';
  * interface displays can be checked against it.
  *
  * The application runs two engine instances, each in its own worker: one analyses
- * the displayed position, the other chooses the computer's moves. Every entry and
+ * the displayed position, the other chooses the bot's moves. Every entry and
  * every search says which of the two it belongs to.
  */
 
@@ -21,7 +21,7 @@ export type EngineName = 'hce' | 'nnue';
 
 /**
  * Which engine instance a worker serves: `analysis` feeds the evaluation bar, the
- * best-move arrow and the evaluation graph; `opponent` chooses the computer's
+ * best-move arrow and the evaluation graph; `opponent` chooses the bot's
  * moves and feeds nothing that is displayed.
  */
 export type EngineRole = 'analysis' | 'opponent';
@@ -316,14 +316,14 @@ export function attributionErrors(capture: AnalysisCapture, fens: string[]): str
 
 /**
  * Searches of `fen` by the analysis instance, the only one whose results may be
- * displayed. Searches made to choose the computer's move are left out: see
+ * displayed. Searches made to choose the bot's move are left out: see
  * `opponentSearchesOf`.
  */
 export function searchesOf(searches: EngineSearch[], fen: string): EngineSearch[] {
   return searches.filter((search) => search.role === 'analysis' && search.fen === fen);
 }
 
-/** Searches of `fen` made by the opponent's instance to choose the computer's move. */
+/** Searches of `fen` made by the opponent's instance to choose the bot's move. */
 export function opponentSearchesOf(searches: EngineSearch[], fen: string): EngineSearch[] {
   return searches.filter((search) => search.role === 'opponent' && search.fen === fen);
 }

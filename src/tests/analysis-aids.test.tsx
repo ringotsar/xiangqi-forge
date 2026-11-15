@@ -42,7 +42,7 @@ describe('aidsShownInMode', () => {
   });
 
   it('shows no aid in a game played by a human, whatever the switches of the laboratory', () => {
-    for (const mode of ['pve', 'pvp'] as const) {
+    for (const mode of ['humanVsBot', 'humanVsHumanLocal'] as const) {
       expect(aidsShownInMode(mode, ALL_ON)).toEqual(ALL_OFF);
     }
   });
@@ -51,9 +51,9 @@ describe('aidsShownInMode', () => {
     expect(aidsShownInMode('analysis', ALL_OFF)).toEqual(ALL_ON);
   });
 
-  it('shows the bar, the arrow and the graph in a computer-vs-computer game, not the banner', () => {
-    expect(aidsShownInMode('ai_vs_ai', ALL_OFF)).toEqual({ ...ALL_ON, engineBanner: false });
-    expect(aidsShownInMode('ai_vs_ai', ALL_ON)).toEqual({ ...ALL_ON, engineBanner: false });
+  it('shows the bar, the arrow and the graph in a bot-vs-bot game, not the banner', () => {
+    expect(aidsShownInMode('botVsBot', ALL_OFF)).toEqual({ ...ALL_ON, engineBanner: false });
+    expect(aidsShownInMode('botVsBot', ALL_ON)).toEqual({ ...ALL_ON, engineBanner: false });
   });
 
   it.each(ANALYSIS_AIDS)('shows the %s in the laboratory when its switch is on, and only then', (aid) => {
@@ -66,13 +66,13 @@ describe('aidsShownInMode', () => {
     expect(aidsShownInMode('lab', allButThisOne)[aid]).toBe(false);
   });
 
-  it('starts the laboratory with every aid off, like any game against the computer', () => {
+  it('starts the laboratory with every aid off, like any game against the bot', () => {
     expect(LAB_AIDS_AT_START).toEqual(ALL_OFF);
-    expect(aidsShownInMode('lab', LAB_AIDS_AT_START)).toEqual(aidsShownInMode('pve', LAB_AIDS_AT_START));
+    expect(aidsShownInMode('lab', LAB_AIDS_AT_START)).toEqual(aidsShownInMode('humanVsBot', LAB_AIDS_AT_START));
   });
 
   it('answers for every mode', () => {
-    const modes: GameMode[] = ['analysis', 'pve', 'pvp', 'ai_vs_ai', 'lab'];
+    const modes: GameMode[] = ['analysis', 'humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'lab'];
     for (const mode of modes) {
       expect(Object.keys(aidsShownInMode(mode, ALL_ON)).sort()).toEqual([...ANALYSIS_AIDS].sort());
     }

@@ -63,7 +63,7 @@ export const ANALYSIS_DISPLAY_MAX_WAIT_MS = 1000;
  * @returns `false` for the first, shallow reports of a search still running.
  * @remarks
  * Anything computed from the analysis rather than displayed (a decision of the
- * computer opponent, the game review) must read reliable reports only.
+ * bot opponent, the game review) must read reliable reports only.
  */
 export function isReliable(evaluation: EngineEvaluation): boolean {
   return !evaluation.isSearching || evaluation.depth >= ANALYSIS_DISPLAY_MIN_DEPTH;

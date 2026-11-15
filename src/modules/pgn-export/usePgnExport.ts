@@ -10,7 +10,7 @@
 import { useMemo, useCallback } from 'react';
 import type { ParsedPgn } from '../pgn-parser';
 import type { GameMode } from '../game-mode';
-import type { AiGameResult } from '../play-vs-ai';
+import type { GameResult } from '../solo-game';
 import { exportXiangqiPgn, downloadPgnFile } from './pgn-export';
 
 /** Inputs used to compose a PGN export for the current game. */
@@ -18,7 +18,7 @@ export interface UsePgnExportOptions {
   readonly parsedPgn: ParsedPgn;
   readonly currentPly?: number | undefined;
   readonly gameMode: GameMode;
-  readonly aiGameResult: AiGameResult | null;
+  readonly gameResult: GameResult | null;
 }
 
 /** PGN text and download action returned by {@link usePgnExport}. */
@@ -30,13 +30,13 @@ export interface PgnExportSession {
 /**
  * Builds a PGN document from the parsed main line and exposes a download action.
  *
- * @param options Parsed game, mode, and optional AI result.
+ * @param options Parsed game, mode, and the result of the game when it has ended.
  * @returns Formatted PGN text and a browser download callback.
  * @remarks
  * The complete main line is exported regardless of the currently displayed ply.
  */
 export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
-  const { parsedPgn, gameMode, aiGameResult } = options;
+  const { parsedPgn, gameMode, gameResult } = options;
 
   const currentPgnText = useMemo(() => {
     // Export full game mainline moves.
@@ -45,17 +45,17 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
     // or truncated if the user navigated back in the move history.
     const nodesToExport = parsedPgn.mainLine;
     const pgnMoves = nodesToExport.map((n) => n.move);
-    const resultStr = aiGameResult
-      ? aiGameResult.resultScore
+    const resultStr = gameResult
+      ? gameResult.resultScore
       : (parsedPgn.metadata.result as '1-0' | '0-1' | '1/2-1/2' | '*');
-    const termination = aiGameResult ? aiGameResult.details : parsedPgn.headers['Termination'];
+    const termination = gameResult ? gameResult.details : parsedPgn.headers['Termination'];
 
     const eventName =
-      gameMode === 'pve'
+      gameMode === 'humanVsBot'
         ? parsedPgn.metadata.event || 'Partie vs Fairy-Stockfish'
-        : gameMode === 'pvp'
+        : gameMode === 'humanVsHumanLocal'
         ? 'Partie Locale (PvP)'
-        : gameMode === 'ai_vs_ai'
+        : gameMode === 'botVsBot'
         ? 'Simulation IA vs IA'
         : parsedPgn.metadata.event || 'Partie vs Fairy-Stockfish';
 
@@ -101,7 +101,7 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
       annotatedNodes: nodesToExport,
       notationType: 'wxf',
     });
-  }, [parsedPgn, gameMode, aiGameResult]);
+  }, [parsedPgn, gameMode, gameResult]);
 
   const handleDownloadPgn = useCallback(() => {
     const filename = `partie_xiangqi_${gameMode}_${new Date().toISOString().slice(0, 10)}.pgn`;

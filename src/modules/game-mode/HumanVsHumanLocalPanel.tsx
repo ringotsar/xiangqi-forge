@@ -1,5 +1,5 @@
 /**
- * Configures local player details and time control before a PvP game.
+ * Configures local player details and time control before a local human-vs-human game.
  *
  * @remarks
  * The panel owns only setup form state; the application coordinates game
@@ -28,7 +28,7 @@ import type { PieceColor } from '../xiangqi-core/types';
 import type { MatchStatus } from './types';
 
 /** Player names and actions for a local player-versus-player game. */
-export interface PlayVsPlayerPanelProps {
+export interface HumanVsHumanLocalPanelProps {
   readonly matchStatus?: MatchStatus | undefined;
   readonly isGameStarted?: boolean | undefined;
   readonly timeControl: TimeControl;
@@ -47,7 +47,7 @@ export interface PlayVsPlayerPanelProps {
 }
 
 /** Configures the two local players before starting a game. */
-export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
+export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
   matchStatus,
   isGameStarted,
   timeControl,
@@ -108,7 +108,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
       Number(customSeconds) < 0 ||
       Number(customSeconds) > 59
     ) {
-      setCustomError(t('playVsPlayer.customError', 'Durée : de 1 s à 180 min. Incrément : de 0 à 600 s.'));
+      setCustomError(t('humanVsHumanLocal.customError', 'Durée : de 1 s à 180 min. Incrément : de 0 à 600 s.'));
       return;
     }
 
@@ -122,7 +122,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
   if (isSetup) {
     return (
       <div
-        data-testid="pvp-panel"
+        data-testid="human-vs-human-local-panel"
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-md dark:shadow-xl flex flex-col gap-4 text-slate-800 dark:text-slate-100 transition-colors"
       >
         {/* Lobby Header */}
@@ -133,10 +133,10 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {t('playVsPlayer.title', 'Partie locale (2 Joueurs)')}
+                {t('humanVsHumanLocal.title', 'Partie locale (2 Joueurs)')}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {t('playVsPlayer.subtitle', 'Deux joueurs sur le même écran')}
+                {t('humanVsHumanLocal.subtitle', 'Deux joueurs sur le même écran')}
               </p>
             </div>
           </div>
@@ -147,7 +147,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-1.5">
               <Clock3 className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
-              <label htmlFor="time-control">{t('playVsPlayer.timeControlTitle', 'Cadence de jeu')}</label>
+              <label htmlFor="time-control">{t('humanVsHumanLocal.timeControlTitle', 'Cadence de jeu')}</label>
             </div>
             <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
               {describeLocalizedControl(timeControl, t)}
@@ -173,9 +173,9 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'custom-minutes', label: t('playVsPlayer.customMinutes', 'Minutes'), value: customMinutes, set: setCustomMinutes, max: 180 },
-                  { id: 'custom-seconds', label: t('playVsPlayer.customSeconds', 'Secondes'), value: customSeconds, set: setCustomSeconds, max: 59 },
-                  { id: 'custom-increment', label: t('playVsPlayer.customIncrement', 'Ajout (s)'), value: customIncrement, set: setCustomIncrement, max: 600 },
+                  { id: 'custom-minutes', label: t('humanVsHumanLocal.customMinutes', 'Minutes'), value: customMinutes, set: setCustomMinutes, max: 180 },
+                  { id: 'custom-seconds', label: t('humanVsHumanLocal.customSeconds', 'Secondes'), value: customSeconds, set: setCustomSeconds, max: 59 },
+                  { id: 'custom-increment', label: t('humanVsHumanLocal.customIncrement', 'Ajout (s)'), value: customIncrement, set: setCustomIncrement, max: 600 },
                 ].map((field) => (
                   <label key={field.id} htmlFor={field.id} className="text-[11px] flex flex-col gap-1">
                     <span>{field.label}</span>
@@ -197,7 +197,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
                 type="submit"
                 className="rounded-lg bg-slate-800 dark:bg-slate-700 text-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-700 dark:hover:bg-slate-600 transition-colors"
               >
-                {t('playVsPlayer.validateCustom', 'Valider la cadence personnalisée')}
+                {t('humanVsHumanLocal.validateCustom', 'Valider la cadence personnalisée')}
               </button>
               {customError && <p role="alert" className="text-xs text-red-600">{customError}</p>}
             </form>
@@ -210,23 +210,23 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
 
         {/* Start Game Action Button */}
         <button
-          data-testid="pvp-start-btn"
+          data-testid="human-vs-human-local-start-btn"
           type="button"
           onClick={onStartGame}
           className="w-full py-2.5 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white shadow-md shadow-red-950/20 active:scale-98 transition-all flex items-center justify-center gap-2"
         >
-          <span>{t('playVsPlayer.startGame', 'Démarrer la partie')}</span>
+          <span>{t('humanVsHumanLocal.startGame', 'Démarrer la partie')}</span>
         </button>
       </div>
     );
   }
 
   // -------------------------------------------------------------
-  // 2. IN-GAME VIEW (During active PvP match)
+  // 2. IN-GAME VIEW (During active local human-vs-human match)
   // -------------------------------------------------------------
   return (
     <div
-      data-testid="pvp-panel"
+      data-testid="human-vs-human-local-panel"
       className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-md dark:shadow-xl flex flex-col gap-3.5 text-slate-800 dark:text-slate-100 transition-colors"
     >
       {/* Header during live game */}
@@ -234,11 +234,11 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
         <div className="flex items-center gap-2">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {t('playVsPlayer.inGameTitle', 'Partie locale en cours')}
+            {t('humanVsHumanLocal.inGameTitle', 'Partie locale en cours')}
           </h2>
         </div>
         <button
-          data-testid="pvp-download-pgn-btn"
+          data-testid="human-vs-human-local-download-pgn-btn"
           onClick={onDownloadPgn}
           disabled={currentPly === 0 && !hasEndedGame}
           className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none transition-colors"
@@ -261,8 +261,8 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           />
           <span className="font-extrabold text-slate-900 dark:text-white leading-tight">
             {currentTurn === 'red'
-              ? t('playVsPlayer.turnRed', 'Au trait : Joueur 1 (Rouge)')
-              : t('playVsPlayer.turnBlack', 'Au trait : Joueur 2 (Noir)')}
+              ? t('humanVsHumanLocal.turnRed', 'Au trait : Joueur 1 (Rouge)')
+              : t('humanVsHumanLocal.turnBlack', 'Au trait : Joueur 2 (Noir)')}
           </span>
         </div>
         <span className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -280,15 +280,15 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
       {/* Revendiquer la nulle (60 coups sans prise - 自然限着) */}
       {canClaim60MovesDraw && onClaim60MovesDraw && (
         <button
-          data-testid="pvp-claim-draw-60-btn"
+          data-testid="human-vs-human-local-claim-draw-60-btn"
           type="button"
           onClick={onClaim60MovesDraw}
           disabled={hasEndedGame}
           className="w-full py-2.5 px-3 rounded-xl font-black text-xs bg-amber-500 hover:bg-amber-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-slate-950 shadow-md shadow-amber-950/30 flex items-center justify-center gap-1.5 transition-all"
-          title={t('playVsPlayer.claimDrawTooltip', '60 coups complets (120 demi-coups) sans capture (自然限着)')}
+          title={t('humanVsHumanLocal.claimDrawTooltip', '60 coups complets (120 demi-coups) sans capture (自然限着)')}
         >
           <Scale className="w-4 h-4 text-slate-950" />
-          <span>{t('playVsPlayer.claimDraw60', 'Revendiquer la nulle (60 coups)')}</span>
+          <span>{t('humanVsHumanLocal.claimDraw60', 'Revendiquer la nulle (60 coups)')}</span>
         </button>
       )}
 
@@ -301,7 +301,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           className="py-2 px-3 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:pointer-events-none"
         >
           <Flag className="w-3.5 h-3.5" />
-          <span>{t('playVsPlayer.resign', 'Abandonner')}</span>
+          <span>{t('humanVsHumanLocal.resign', 'Abandonner')}</span>
         </button>
 
         <button
@@ -311,7 +311,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           className="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:pointer-events-none"
         >
           <Handshake className="w-3.5 h-3.5" />
-          <span>{t('playVsPlayer.offerDraw', 'Proposer Nulle')}</span>
+          <span>{t('humanVsHumanLocal.offerDraw', 'Proposer Nulle')}</span>
         </button>
       </div>
 
@@ -323,7 +323,7 @@ export const PlayVsPlayerPanel: React.FC<PlayVsPlayerPanelProps> = ({
           className="w-full py-2 px-3 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>{t('playVsPlayer.newGame', 'Nouvelle partie')}</span>
+          <span>{t('humanVsHumanLocal.newGame', 'Nouvelle partie')}</span>
         </button>
       )}
     </div>

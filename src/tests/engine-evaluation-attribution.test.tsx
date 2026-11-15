@@ -14,7 +14,7 @@ import {
   EVALUATION_DEBOUNCE_MS,
 } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
-import { AI_DIFFICULTY_PRESETS } from '../modules/play-vs-ai/constants';
+import { BOT_LEVEL_PRESETS } from '../modules/solo-game/constants';
 import type { EngineEvaluation } from '../modules/engine/types';
 import {
   useEngineAnalysis,
@@ -388,7 +388,7 @@ describe('useEngineAnalysis: evaluations follow their position', () => {
   });
 });
 
-describe('useEngineAnalysis: live game against the AI', () => {
+describe('useEngineAnalysis: live game against the bot', () => {
   let session: XiangqiGameSession;
   let controller: GameModeController;
   let analysis: EngineAnalysisSession;
@@ -431,15 +431,15 @@ describe('useEngineAnalysis: live game against the AI', () => {
     opponentEngine.terminate();
   });
 
-  it('keeps the search of the computer\'s move out of the evaluation of the displayed position', async () => {
+  it('keeps the search of the bot\'s move out of the evaluation of the displayed position', async () => {
     // The human plays Red: the analysis engine searches ply 0.
-    act(() => controller.startAiGame('red', 'medium'));
+    act(() => controller.startSoloGame('red', 'medium'));
     await wait(EVALUATION_DEBOUNCE_MS);
     emit(info(30, 'h2e2'));
     expect(analysis.evalHistory).toEqual([0.3]);
     expect(MockWorker.opponent()).toBeUndefined();
 
-    // The human moves the cannon to the centre; the computer starts thinking on ply 1.
+    // The human moves the cannon to the centre; the bot starts thinking on ply 1.
     act(() => controller.handleSquareClick({ col: 1, row: 2 }));
     act(() => controller.handleSquareClick({ col: 4, row: 2 }));
     expect(session.currentPly).toBe(1);
@@ -454,7 +454,7 @@ describe('useEngineAnalysis: live game against the AI', () => {
     expect(opponent?.searchedFens()).toEqual([session.positionFens[1]]);
 
     // The analysis of ply 0 reports once more, then acknowledges `stop`: the
-    // analysis engine moves on to ply 1 while the computer is still thinking.
+    // analysis engine moves on to ply 1 while the bot is still thinking.
     emit(info(35, 'h2e2'));
     emit('bestmove h2e2');
     await wait(EVALUATION_DEBOUNCE_MS);
@@ -472,10 +472,10 @@ describe('useEngineAnalysis: live game against the AI', () => {
     expect(analysis.positionEvaluation?.fen).toBe(session.positionFens[1]);
     expect(analysis.evalHistory).toEqual([0.3, 0.2]);
 
-    // The computer plays once its minimum delay has passed: ply 2 is displayed
+    // The bot plays once its minimum delay has passed: ply 2 is displayed
     // and has no evaluation yet.
     act(() => opponent?.emit('bestmove h9g7'));
-    await wait(AI_DIFFICULTY_PRESETS.medium.minMoveDelayMs);
+    await wait(BOT_LEVEL_PRESETS.medium.minMoveDelayMs);
     expect(session.currentPly).toBe(2);
     expect(analysis.positionEvaluation).toBeNull();
     expect(analysis.evalHistory).toEqual([0.3, 0.2, null]);
