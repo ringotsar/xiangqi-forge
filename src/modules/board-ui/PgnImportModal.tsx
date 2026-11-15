@@ -24,8 +24,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { gameDatabase, GameEntry, GameCategory } from '../game-database';
-import { SAMPLE_GAMES } from './sample-games';
+import { gameDatabase, SAMPLE_GAMES, type GameEntry, type GameCategory } from '../game-database';
 import { useI18n } from '../i18n';
 
 interface PgnImportModalProps {

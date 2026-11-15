@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parsePgn, tokenizePgn } from '../modules/pgn-parser/parser';
-import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
+import { SAMPLE_GAMES } from '../modules/game-database';
 
 describe('PGN Parser Xiangqi', () => {
   it('should tokenize PGN tags, moves, comments and variations accurately', () => {

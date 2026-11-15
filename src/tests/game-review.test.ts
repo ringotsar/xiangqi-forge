@@ -12,7 +12,7 @@ import {
   CLASSIFICATION_TO_GLYPH,
 } from '../modules/game-review';
 import { parsePgn } from '../modules/pgn-parser/parser';
-import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
+import { SAMPLE_GAMES } from '../modules/game-database';
 import { EngineEvaluation } from '../modules/engine/types';
 
 describe('Game Review & Analysis System', () => {

@@ -6,8 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { gameDatabase } from '../modules/game-database';
-import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
+import { gameDatabase, SAMPLE_GAMES } from '../modules/game-database';
 import { parsePgn } from '../modules/pgn-parser/parser';
 import { PgnImportModal } from '../modules/board-ui/PgnImportModal';
 

@@ -87,7 +87,7 @@ src/
     ├── solo-game/                # Bots, their difficulties & personas, panel of a solo game, game-over modal
     ├── time-control/             # Clocks, time-control schema, forfeit handling
     ├── game-review/              # Move classification & accuracy scoring
-    ├── game-database/            # Curated historical games + lookup/search
+    ├── game-database/            # Curated historical games, lookup/search & sample games adapter
     ├── audio/                    # Procedural Web Audio SFX (no audio assets)
     ├── i18n/                     # Language provider + typed dictionaries (8 languages)
     └── theme/                    # Light/dark mode context
@@ -398,6 +398,10 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
 
 * Prefer behavioural assertions over snapshots, and assert the *rules* (e.g. "red may not leave
   its own general in check") over implementation details.
+
+* Architecture boundaries: `src/tests/module-boundaries.test.ts` scans `xiangqi-core`, `engine`,
+  and `pgn-parser` to ensure pure modules never import UI or higher-level modules (`board-ui`,
+  `game-mode`, `solo-game`, etc.).
 
 * E2E: drive the app through `XiangqiPage` locators; never add CSS-path selectors. Keep specs
   independent so `fullyParallel` stays safe (they already avoid shared mutable state).

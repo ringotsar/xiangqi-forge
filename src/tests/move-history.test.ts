@@ -6,7 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { parsePgn } from '../modules/pgn-parser/parser';
-import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
+import { SAMPLE_GAMES } from '../modules/game-database';
 import {
   MoveHistoryTable,
   getNagInfo,

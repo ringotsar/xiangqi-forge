@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
-import { SAMPLE_GAMES } from '../modules/board-ui/sample-games';
+import { SAMPLE_GAMES } from '../modules/game-database';
 
 describe('useXiangqiGameSession Hook', () => {
   const renderSessionHook = (
