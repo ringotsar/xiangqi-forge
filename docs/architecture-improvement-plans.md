@@ -494,3 +494,33 @@ reste aligné `bun.lock`, `bun run test`/`build` en CI) :
 
 `package-lock.json` généré par l'installation npm n'est pas conservé (le dépôt utilise
 `bun.lock`).
+
+# Point 6
+Pas de CI. Aucun .github/workflows : les commandes de « definition of done » ne sont imposées par rien. Une CI (tsc + vitest + playwright chromium, éventuellement Sonar, config présente) bloquerait les régressions.
+
+# Point 7
+URL de deploy hook Cloudflare commitée dans package.json (deploy:prod). Quiconque lit le repo peut déclencher des déploiements → passer par une variable d'environnement/secret.
+
+# Point 8
+Polices Google Fonts externes dans index.html : pour une app vendue « 100% hors-ligne » en HCE, c'est une dépendance réseau et une fuite de vie privée. Auto-héberger via @fontsource-*. Et public/_headers (COOP/COEP) n'ajoute pas de CSP — une Content-Security-Policy (default-src 'self' + connect-src chessdb.cn) compléterait le dispositif.
+
+# Point 9
+Persistance localStorage dispersée (≥ 51 accès, 2 namespaces xiangqi_* / xiangqi-forge_*, try/catch réécrits partout) : centraliser dans un storage.ts unique avec lecture validée Zod + migration versionnée des clés.
+
+# Point 10
+safe-url.ts incomplet (point déjà noté dans AGENTS.md) : la garde ne couvre que 169.254.* ; étendre à RFC1918, ::ffff:169.254.169.254, 0.0.0.0, loopback IPv6 — avec tests.
+
+# Point 11
+Pas de code-splitting : memorable-games-data (~36 Ko), 8 locaux (~270 Ko), modales lourdes (EngineSettingsModal 48 Ko, ThemeSelector 38 Ko) sont chargés d'emblée ; React.lazy + import dynamique des locales allégeraient fortement le premier rendu.
+
+# Point 12
+Cache d'analyses complétées purement en mémoire (2 000 entrées) — un miroir IndexedDB rendrait l'app instantanée au rechargement.
+
+# Point 13
+CachedGameSnapshots reconstruit un XiangqiGame cloné par ply à chaque édition du PGN — OK en pratique, mais une mise à jour incrémentale scalerait mieux sur les très longues parties.
+
+# Point 14
+Accessibilité : le plateau est du SVG cliquable sans véritable navigation clavier — transverse et mériterait un traitement.
+
+# Point 15
+GameResult.details et tests assertant des chaînes françaises : fragiles à toute future évolution i18n.
