@@ -95,6 +95,10 @@ export interface TranslationDictionary {
       toggleMode: string;
       devVersion: string;
       devChanges: string;
+      gameModes: string;
+      tools: string;
+      expand: string;
+      collapse: string;
     };
     timeControl: {
       ariaLabel: string;

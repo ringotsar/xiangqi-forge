@@ -73,6 +73,10 @@ export const fr = {
       toggleMode: 'Basculer le sélecteur de mode',
       devVersion: 'Version dev',
       devChanges: '+ modifs',
+      gameModes: 'Modes de jeu',
+      tools: 'Données & Outils',
+      expand: 'Agrandir le menu latéral',
+      collapse: 'Réduire le menu latéral',
     },
     timeControl: {
       ariaLabel: 'Cadence et pendules',

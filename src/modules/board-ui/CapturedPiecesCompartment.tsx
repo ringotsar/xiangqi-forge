@@ -218,8 +218,8 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
   const { t, language } = useI18n();
   const isRed = camp === 'red';
   const fallbackCampLabel = isRed
-    ? t('playerRow.redCamp', 'Camp Rouge')
-    : t('playerRow.blackCamp', 'Camp Noir');
+    ? t('playerRow.redCamp')
+    : t('playerRow.blackCamp');
 
   const displayName = player?.name && player.name !== '?' ? player.name : fallbackCampLabel;
   const eloDisplay = player?.elo && player.elo !== '?' ? `(${player.elo})` : undefined;
@@ -291,7 +291,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             {isActiveTurn && (
               <span
                 className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 animate-pulse ring-1 ring-white dark:ring-slate-900"
-                title={!clock ? t('playerRow.toMove', 'Au trait') : undefined}
+                title={!clock ? t('playerRow.toMove') : undefined}
               />
             )}
           </div>
@@ -355,7 +355,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
               data-testid={`active-turn-badge-${camp}`}
               className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 animate-pulse flex-shrink-0"
             >
-              {t('playerRow.toMove', 'Au trait')}
+              {t('playerRow.toMove')}
             </span>
           ) : null
         )}

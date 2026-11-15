@@ -168,7 +168,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
               : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/40 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
-          <span>{t('moveHistory.startPos', 'Position de départ')}</span>
+          <span>{t('moveHistory.startPos')}</span>
           <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">ply 0</span>
         </button>
 

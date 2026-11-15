@@ -73,6 +73,10 @@ export const de = {
       toggleMode: 'Modusauswahl umschalten',
       devVersion: 'Dev-Version',
       devChanges: '+ Änderungen',
+      gameModes: 'Spielmodi',
+      tools: 'Daten & Werkzeuge',
+      expand: 'Seitenleiste vergrößern',
+      collapse: 'Seitenleiste verkleinern',
     },
     timeControl: {
       ariaLabel: 'Bedenkzeit und Uhren',

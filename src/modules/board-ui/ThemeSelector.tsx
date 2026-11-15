@@ -108,27 +108,27 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   }, [isPopoverOpen, closePopover]);
 
   const getPresetName = (preset: { id: string; name: string }) =>
-    t(`themeModal.presets.${preset.id}.name`, preset.name);
+    t(`themeModal.presets.${preset.id}.name`);
 
   const getPresetDesc = (preset: { id: string; description: string }) =>
-    t(`themeModal.presets.${preset.id}.description`, preset.description);
+    t(`themeModal.presets.${preset.id}.description`);
 
   const getPresetBadge = (preset: { id: string; badge?: string }) =>
-    preset.badge ? t(`themeModal.presets.${preset.id}.badge`, preset.badge) : undefined;
+    preset.badge ? t(`themeModal.presets.${preset.id}.badge`) : undefined;
 
   const getBoardName = (board: { id: string; name: string }) =>
-    t(`themeModal.boards.${board.id}.name`, board.name);
+    t(`themeModal.boards.${board.id}.name`);
 
   const getPieceName = (piece: { id: string; name: string }) =>
-    t(`themeModal.pieces.${piece.id}.name`, piece.name);
+    t(`themeModal.pieces.${piece.id}.name`);
 
   const currentPreset = themeState.presetId ? getPreset(themeState.presetId) : null;
   const currentLabel =
     themeState.category === 'personalized'
-      ? t('themeModal.personalized', 'Personnalisé')
+      ? t('themeModal.personalized')
       : currentPreset
       ? getPresetName(currentPreset)
-      : t('themeModal.chinese', 'Chinois');
+      : t('themeModal.chinese');
 
   const boardThemesList = Object.values(BOARD_THEMES);
   const pieceThemesList = Object.values(PIECE_THEMES);
@@ -156,8 +156,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
           onClick={togglePopover}
           aria-haspopup="dialog"
           aria-expanded={isPopoverOpen}
-          aria-label={t('themeModal.selectTheme', 'Choisir le thème du plateau et des pièces')}
-          title={`${t('gameControls.themeLabel', 'Thème')} : ${currentLabel}`}
+          aria-label={t('themeModal.selectTheme')}
+          title={`${t('gameControls.themeLabel')} : ${currentLabel}`}
           className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
             isPopoverOpen
               ? 'bg-red-50 dark:bg-red-950/70 border-red-500 text-red-700 dark:text-red-200 ring-2 ring-red-500/30'
@@ -191,7 +191,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             ref={popoverRef}
             role="dialog"
             aria-modal="true"
-            aria-label={t('themeModal.dialogAria', 'Thème du plateau et des pièces')}
+            aria-label={t('themeModal.dialogAria')}
             className="fixed inset-x-3 top-16 md:inset-auto md:right-8 md:top-16 md:w-[680px] lg:w-[740px] max-h-[85vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl dark:shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
           >
             {/* Header */}
@@ -202,15 +202,14 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <span>{t('themeModal.title', 'Thèmes & Apparence')}</span>
+                    <span>{t('themeModal.title')}</span>
                     <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                       Xiangqi
                     </span>
                   </h2>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {t(
-                      'themeModal.subtitle',
-                      'Modifiez l’apparence du plateau et le style des pièces de jeu'
+                      'themeModal.subtitle'
                     )}
                   </p>
                 </div>
@@ -220,7 +219,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 type="button"
                 onClick={closePopover}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-                aria-label={t('themeModal.close', 'Fermer')}
+                aria-label={t('themeModal.close')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -240,7 +239,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   }`}
                 >
                   <span className="text-sm">🇨🇳</span>
-                  <span>{t('themeModal.chineseCategory', 'Chinois')}</span>
+                  <span>{t('themeModal.chineseCategory')}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                     {CHINESE_PRESETS.length}
                   </span>
@@ -257,7 +256,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   }`}
                 >
                   <span className="text-sm">🌐</span>
-                  <span>{t('themeModal.westernCategory', 'Occidental')}</span>
+                  <span>{t('themeModal.westernCategory')}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                     {WESTERN_PRESETS.length}
                   </span>
@@ -274,7 +273,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   }`}
                 >
                   <span className="text-sm">🎨</span>
-                  <span>{t('themeModal.fantasyCategory', 'Fantaisie')}</span>
+                  <span>{t('themeModal.fantasyCategory')}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                     {FANTASY_PRESETS.length}
                   </span>
@@ -291,7 +290,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>{t('themeModal.personalizedCategory', 'Personnalisé')}</span>
+                  <span>{t('themeModal.personalizedCategory')}</span>
                 </button>
               </div>
             </div>
@@ -303,8 +302,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 <div className="space-y-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t(
-                      'themeModal.chineseHelp',
-                      'Ensembles harmonieux inspirés de l’esthétique classique et des cours impériales chinoises.'
+                      'themeModal.chineseHelp'
                     )}
                   </p>
 
@@ -383,8 +381,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 <div className="space-y-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t(
-                      'themeModal.westernHelp',
-                      'Thèmes occidentaux adaptés à la notation internationale WXF, aux icônes illustrées et aux échiquiers de club.'
+                      'themeModal.westernHelp'
                     )}
                   </p>
 
@@ -463,8 +460,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 <div className="space-y-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t(
-                      'themeModal.fantasyHelp',
-                      'Thèmes créatifs et univers fantastiques : découvrez une interprétation artistique inédite et ludique du Xiangqi.'
+                      'themeModal.fantasyHelp'
                     )}
                   </p>
 
@@ -545,8 +541,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
                     <p className="text-xs text-amber-900 dark:text-amber-200 leading-snug">
                       {t(
-                        'themeModal.personalizedHelp',
-                        'Composez librement votre ensemble : choisissez un thème pour le plateau et un thème distinct pour les pièces.'
+                        'themeModal.personalizedHelp'
                       )}
                     </p>
                   </div>
@@ -557,7 +552,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
                         <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                           <Layers className="w-3.5 h-3.5 text-amber-500" />
-                          <span>{t('themeModal.boardTheme', '1. Thème du plateau')}</span>
+                          <span>{t('themeModal.boardTheme')}</span>
                         </h4>
                         <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
                           {getBoardName(currentBoardTheme)}
@@ -593,10 +588,10 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                   </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {board.category === 'chinese'
-                                      ? t('themeModal.styleChinese', 'Style Chinois')
+                                      ? t('themeModal.styleChinese')
                                       : board.category === 'western'
-                                      ? t('themeModal.styleWestern', 'Style Occidental')
-                                      : t('themeModal.styleFantasy', 'Style Fantaisie')}
+                                      ? t('themeModal.styleWestern')
+                                      : t('themeModal.styleFantasy')}
                                   </div>
                                 </div>
                               </div>
@@ -617,7 +612,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
                         <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                           <Compass className="w-3.5 h-3.5 text-red-500" />
-                          <span>{t('themeModal.pieceTheme', '2. Thème des pièces')}</span>
+                          <span>{t('themeModal.pieceTheme')}</span>
                         </h4>
                         <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
                           {getPieceName(currentPieceTheme)}
@@ -652,12 +647,12 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                   </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {piece.styleMode === 'traditional'
-                                      ? t('themeModal.traditionalChars', 'Caractères Chinois')
+                                      ? t('themeModal.traditionalChars')
                                       : piece.styleMode === 'western'
-                                      ? t('themeModal.wxfNotation', 'Notation WXF')
+                                      ? t('themeModal.wxfNotation')
                                       : piece.iconSet === 'child-drawing'
-                                      ? t('themeModal.childDrawing', "Dessin d'Enfant")
-                                      : t('themeModal.chessIcons', 'Icônes Échecs')}
+                                      ? t('themeModal.childDrawing')
+                                      : t('themeModal.chessIcons')}
                                   </div>
                                 </div>
                               </div>
@@ -688,17 +683,17 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 <div className="text-xs">
                   <div className="font-semibold text-slate-800 dark:text-slate-200">
                     {themeState.category === 'personalized'
-                      ? t('themeModal.personalizedActive', 'Configuration personnalisée active')
+                      ? t('themeModal.personalizedActive')
                       : currentPreset
                       ? getPresetName(currentPreset)
                       : ''}
                   </div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {t('themeModal.boardLabel', 'Plateau')} :{' '}
+                    {t('themeModal.boardLabel')} :{' '}
                     <span className="font-medium text-slate-700 dark:text-slate-300">
                       {getBoardName(currentBoardTheme)}
                     </span>{' '}
-                    • {t('themeModal.piecesLabel', 'Pièces')} :{' '}
+                    • {t('themeModal.piecesLabel')} :{' '}
                     <span className="font-medium text-slate-700 dark:text-slate-300">
                       {getPieceName(currentPieceTheme)}
                     </span>
@@ -719,8 +714,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   }`}
                   title={
                     showCoordinates
-                      ? t('gameControls.hideCoordinates', 'Masquer les coordonnées')
-                      : t('gameControls.showCoordinates', 'Afficher les coordonnées')
+                      ? t('gameControls.hideCoordinates')
+                      : t('gameControls.showCoordinates')
                   }
                 >
                   <span
@@ -733,7 +728,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   htmlFor="theme-coordinates-toggle"
                   className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 select-none cursor-pointer"
                 >
-                  {t('themeModal.showCoordinates', 'Numéros ligne/colonne')}
+                  {t('themeModal.showCoordinates')}
                 </label>
               </div>
 
@@ -742,7 +737,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 onClick={closePopover}
                 className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-all shadow-md shadow-red-900/30"
               >
-                {t('themeModal.done', 'Appliquer & Fermer')}
+                {t('themeModal.done')}
               </button>
             </div>
           </div>

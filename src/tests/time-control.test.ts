@@ -23,8 +23,8 @@ describe('Fischer time controls', () => {
   });
 
   it('uses the localized preset name in the cadence description', () => {
-    const description = describeLocalizedControl(TIME_CONTROLS[2]!, (path, fallback) =>
-      path === 'ui.timeControl.presets.rapid' ? 'Schnellschach' : fallback ?? path
+    const description = describeLocalizedControl(TIME_CONTROLS[2]!, (path) =>
+      path === 'ui.timeControl.presets.rapid' ? 'Schnellschach' : path
     );
 
     expect(description).toBe('Schnellschach · 10 min + 5 s');

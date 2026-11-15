@@ -73,6 +73,10 @@ export const ru = {
       toggleMode: 'Переключить выбор режима',
       devVersion: 'Версия для разработки',
       devChanges: '+ изменения',
+      gameModes: 'Режимы игры',
+      tools: 'Данные и инструменты',
+      expand: 'Развернуть боковую панель',
+      collapse: 'Свернуть боковую панель',
     },
     timeControl: {
       ariaLabel: 'Контроль времени и часы',

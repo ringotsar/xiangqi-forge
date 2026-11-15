@@ -295,7 +295,7 @@ vert ; plus aucune capture directe d'une const déclarée plus bas dans `App.tsx
 
 # Point 4 — I18n : supprimer les littéraux français et les défauts `t('key', 'fr')`
 
-**Statut : ⬜ Planifié**
+**Statut : ⬜ Planifié** — **Vague A livrée** sur `arena/d5a55ea7-xiangqi-forge` (PR dédiée ; vagues B/C/D à suivre, une PR par vague).
 
 ## Constat
 
@@ -329,11 +329,27 @@ masquant une clé manquante.
 
 **Vague A — interdire les défauts silencieux**
 
-1. `i18n-context.tsx` : signature `t: (path: string) => string` (suppression de `fallback`).
-   Clé absente : en dev (`import.meta.env.DEV`) `console.warn('[i18n] missing key: %s', path)`
-   et retourner `⚠${path}` ; en prod retourner `path`.
-2. Retrait mécanique du 2e argument sur les 141 sites (script + `tsc` pour validation).
-3. (Optionnel, suivi) typer `path` en union de clés dot-notation dérivée de
+**Statut : ✅ Livrée** sur `arena/d5a55ea7-xiangqi-forge` (compte réel mesuré par AST :
+**178** appels `t()` à ≥2 arguments, pas 141) :
+
+1. `i18n-context.tsx` : signature `t: (path: string) => string` ; clé absente → en dev
+   `console.warn('[i18n] missing key: %s', path)` + retour `⚠${path}` ; en prod retour `path`
+   (factorisé dans `resolveTranslation`, partagé par le provider et le contexte isolé des
+   tests). Aucun littéral français ne peut plus masquer une clé absente.
+2. **171** retraits mécaniques du 2e argument (codemod AST TypeScript, `t(<string literal>,
+   <…>)` → `t(<string literal>)`) ; **1** appel imbriqué absorbé par son enveloppant ;
+   **6** sites (`Sidebar.tsx` ×5, `GameModeSelector.tsx` ×1) pointaient vers un top-level
+   `sidebar.*` **inexistant** — le français s'affichait dans les 8 langues depuis toujours.
+   Corrigés vers les clés existantes de `ui.sidebar` + **4 clés ajoutées** (`gameModes`,
+   `tools`, `expand`, `collapse`) dans `TranslationDictionary` et les 8 locales.
+   `describeLocalizedControl` (`time-control/clock.ts`) et son test alignés sur `(path) => string`.
+3. Vérifié : `tsc --noEmit` clean ; **730/730** tests verts ; **0** clé manquante sur les
+   17 templates dynamiques (`soloGame.bots.*`, `themeModal.presets|boards|pieces.*`,
+   `ui.lab.aids.*`) — couvertes dans les 8 locales ; **0** appel `t()` à ≥2 arguments restant.
+   `loadStoredBoardPieceTheme` valide désormais `presetId` contre le catalogue `ALL_PRESETS`
+   (même patron que `boardThemeId`/`pieceThemeId`) pour qu'un id obsolète persisté ne clé
+   jamais une entrée `themeModal.presets.<id>.*` absente.
+4. (Optionnel, non fait) typer `path` en union de clés dot-notation dérivée de
    `TranslationDictionary` → typo = erreur de compilation.
 
 **Vague B — littéraux non passés à `t()`**
