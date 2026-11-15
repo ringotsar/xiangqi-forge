@@ -668,60 +668,6 @@ export const fr = {
         name: 'Club Cuir Fauve',
         description: 'Ambiance feutrée en cuir fauve patiné avec lettrage WXF chaleureux.',
       },
-      'classic-wood': {
-        name: 'Bois Traditionnel',
-        description:
-          'Échiquier bois chaleureux avec pièces gravées calligraphiques traditionnelles.',
-        badge: 'Classique',
-      },
-      'ink-parchment': {
-        name: 'Encre & Parchemin',
-        description:
-          'Atmosphère lettrée chinoise épurée, papier ancien et calligraphie noire profonde.',
-        badge: 'Populaire',
-      },
-      'imperial-jade': {
-        name: 'Palais Céladon',
-        description:
-          'Écrin de jade impérial vert tendre et pièces d’ivoire laqué aux reflets dorés.',
-        badge: 'Noble',
-      },
-      'bamboo-garden': {
-        name: 'Jardin de Bambou',
-        description:
-          'Tablette de bambou doré et pièces claires pour une clarté de lecture optimale.',
-        badge: '',
-      },
-      'red-lacquer': {
-        name: 'Cité Interdite',
-        description:
-          'Somptueuse laque rouge cinnabre et or avec pièces impériales contrastées.',
-        badge: 'Prestige',
-      },
-      'western-club': {
-        name: 'Club International WXF',
-        description:
-          'Notation officielle WXF sur échiquier de tournoi moderne, idéal pour l’apprentissage occidental.',
-        badge: 'Officiel WXF',
-      },
-      'slate-minimal': {
-        name: 'Ardoise & Époxy',
-        description:
-          'Design contemporain minimaliste aux tons pierre volcanique et contrastes doux.',
-        badge: 'Moderne',
-      },
-      'chess-icons': {
-        name: 'Xiangqi Hybride',
-        description:
-          'Pièces représentées par les icônes internationales de jeu d’échecs occidentaux.',
-        badge: 'Accessible',
-      },
-      'walnut-deluxe': {
-        name: 'Noyer de Tournoi',
-        description:
-          'Plateau noyer verni sombre avec pièces WXF haut de gamme de compétition.',
-        badge: 'Luxe',
-      },
       'child-drawing': {
         name: "Dessin d'Enfant",
         description:
@@ -739,9 +685,6 @@ export const fr = {
       'ink-parchment': { name: 'Parchemin & Encre' },
       'imperial-jade': { name: 'Jade Céladon' },
       'red-lacquer': { name: 'Laque Impériale & Or' },
-      'tournament-green': { name: 'Vert Club de Tournoi' },
-      'slate-stone': { name: 'Ardoise Minérale' },
-      'walnut-dark': { name: 'Noyer Sombre & Buis' },
       'child-drawing-board': { name: "Dessin d'Enfant" },
     },
     pieces: {
@@ -753,11 +696,6 @@ export const fr = {
       'modern-flat': { name: 'Moderne minimaliste' },
       'royal-marble': { name: 'Marbre & quartz Grand Maître' },
       'traditional-wood': { name: 'Caractères Bois Gravé' },
-      'traditional-ink': { name: 'Encre de Chine Calligraphique' },
-      'traditional-jade': { name: 'Ivoire & Jade' },
-      'western-tokens': { name: 'Jetons WXF Modernes' },
-      'western-chess-icons': { name: 'Symboles Échecs Hybrides' },
-      'western-wood-wxf': { name: 'Buis de Tournoi WXF' },
       'child-drawing-pieces': { name: "Dessin d'Enfant (Crayons)" },
     },
   },

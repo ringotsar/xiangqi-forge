@@ -668,60 +668,6 @@ export const vi = {
         name: 'Câu lạc bộ da nâu',
         description: 'Không gian da nâu patina ấm áp cùng ký hiệu WXF thân thiện.',
       },
-      'classic-wood': {
-        name: 'Gỗ truyền thống',
-        description:
-          'Bàn cờ gỗ ấm áp với quân cờ khắc chữ thư pháp truyền thống.',
-        badge: 'Kinh điển',
-      },
-      'ink-parchment': {
-        name: 'Mực tàu & Giấy điệp',
-        description:
-          'Không gian thư pháp trang nhã, giấy cổ và nét mực đen tuyền.',
-        badge: 'Ưa chuộng',
-      },
-      'imperial-jade': {
-        name: 'Ngọc bích Hoàng cung',
-        description:
-          'Khung ngọc bích thanh tao với quân cờ sơn ngà điểm vàng.',
-        badge: 'Cao quý',
-      },
-      'bamboo-garden': {
-        name: 'Vườn trúc',
-        description:
-          'Bàn cờ tre vàng sáng và quân cờ thanh thoát tạo độ rõ nét tối đa.',
-        badge: '',
-      },
-      'red-lacquer': {
-        name: 'Sơn mài Tử Cấm Thành',
-        description:
-          'Sơn mài đỏ chu sa lộng lẫy và viền vàng vương giả.',
-        badge: 'Đẳng cấp',
-      },
-      'western-club': {
-        name: 'Câu lạc bộ WXF Quốc tế',
-        description:
-          'Ký hiệu WXF chính thức trên bàn cờ thi đấu hiện đại, lý tưởng cho người mới học.',
-        badge: 'Chuẩn WXF',
-      },
-      'slate-minimal': {
-        name: 'Đá phiến tối giản',
-        description:
-          'Thiết kế tối giản hiện đại với tông đá núi lửa và độ tương phản dịu mắt.',
-        badge: 'Hiện đại',
-      },
-      'chess-icons': {
-        name: 'Cờ tướng lai Cờ vua',
-        description:
-          'Quân cờ được biểu thị bằng biểu tượng cờ vua phương Tây giúp nhận biết nhanh chóng.',
-        badge: 'Dễ nhận biết',
-      },
-      'walnut-deluxe': {
-        name: 'Gỗ óc chó thi đấu',
-        description:
-          'Bàn cờ gỗ óc chó đánh vecni sẫm màu với quân cờ WXF cao cấp.',
-        badge: 'Sang trọng',
-      },
       'child-drawing': {
         name: 'Nét vẽ trẻ thơ',
         description:
@@ -739,9 +685,6 @@ export const vi = {
       'ink-parchment': { name: 'Giấy cổ & Mực nho' },
       'imperial-jade': { name: 'Ngọc bích Cung đình' },
       'red-lacquer': { name: 'Sơn mài Chu sa & Vàng' },
-      'tournament-green': { name: 'Xanh nỉ Thi đấu' },
-      'slate-stone': { name: 'Đá phiến khoáng' },
-      'walnut-dark': { name: 'Gỗ óc chó sẫm' },
       'child-drawing-board': { name: 'Tranh vẽ trẻ thơ' },
     },
     pieces: {
@@ -753,11 +696,6 @@ export const vi = {
       'modern-flat': { name: 'Quân cờ tối giản hiện đại' },
       'royal-marble': { name: 'Quân cờ cẩm thạch & Thạch anh Hoàng gia' },
       'traditional-wood': { name: 'Chữ Hán khắc gỗ' },
-      'traditional-ink': { name: 'Thư pháp Mực tàu' },
-      'traditional-jade': { name: 'Ngà voi & Ngọc bích' },
-      'western-tokens': { name: 'Ký hiệu WXF Hiện đại' },
-      'western-chess-icons': { name: 'Biểu tượng Cờ vua lai' },
-      'western-wood-wxf': { name: 'Gỗ hoàng dương WXF Thi đấu' },
       'child-drawing-pieces': { name: 'Bút sáp màu Trẻ thơ' },
     },
   },

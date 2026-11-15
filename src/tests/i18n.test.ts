@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import {
@@ -17,6 +17,7 @@ import {
   loadStoredLanguage,
   saveStoredLanguage,
   LanguageProvider,
+  useI18n,
 } from '../modules/i18n';
 import { LanguageSelector } from '../modules/board-ui/LanguageSelector';
 import { ThemeSelector } from '../modules/board-ui/ThemeSelector';
@@ -374,9 +375,9 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(deTheme.done).toBe('Anwenden & Schließen');
       expect(deTheme.showCoordinates).toBe('Zeilen-/Spaltennummern');
 
-      expect(deTheme.presets['classic-wood'].name).toBe('Traditionelles Holz');
+      expect(deTheme.presets['chinese-classic'].name).toBe('Dynastische Klassik');
       expect(deTheme.presets['child-drawing'].name).toBe('Kinderzeichnung');
-      expect(deTheme.presets['chess-icons'].name).toBe('Hybrid-Xiangqi');
+      expect(deTheme.presets['western-tournament'].name).toBe('Internationales WXF-Turnier');
 
       expect(deTheme.boards['classic-wood'].name).toBe('Klassisches Holz');
       expect(deTheme.boards['child-drawing-board'].name).toBe('Kinderzeichnung');
@@ -416,7 +417,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(zhTW.pgnModal.samples.wangVsZhengTitle).toBe('王天一 對 鄭惟桐');
       expect(zhTW.engineModal.depth.title).toBe('搜尋深度 (Search Depth)');
       expect(zhTW.themeModal.styleChinese).toBe('傳統中國風');
-      expect(zhTW.themeModal.presets['classic-wood'].name).toBe('經典實木');
+      expect(zhTW.themeModal.presets['chinese-classic'].name).toBe('王朝經典');
     });
 
     it('should provide full Simplified Chinese (zh-CN) translations', () => {
@@ -432,7 +433,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(zhCN.pgnModal.samples.wangVsZhengTitle).toBe('王天一 对 郑惟桐');
       expect(zhCN.engineModal.depth.title).toBe('计算深度 (Search Depth)');
       expect(zhCN.themeModal.styleChinese).toBe('中国传统风格');
-      expect(zhCN.themeModal.presets['classic-wood'].name).toBe('传统实木');
+      expect(zhCN.themeModal.presets['chinese-classic'].name).toBe('王朝经典');
     });
 
     it('should provide full Vietnamese (vi) translations', () => {
@@ -448,7 +449,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(vi.pgnModal.samples.wangVsZhengTitle).toBe('Vương Thiên Nhất vs Trịnh Duy Đồng');
       expect(vi.engineModal.depth.title).toBe('Độ sâu tính toán (Search Depth)');
       expect(vi.themeModal.styleChinese).toBe('Phong cách Á Đông');
-      expect(vi.themeModal.presets['classic-wood'].name).toBe('Gỗ truyền thống');
+      expect(vi.themeModal.presets['chinese-classic'].name).toBe('Cổ điển Triều đại');
     });
 
     it('should provide full Spanish (es) translations', () => {
@@ -464,7 +465,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(es.pgnModal.samples.wangVsZhengTitle).toBe('Wang Tianyi contra Zheng Weitong');
       expect(es.engineModal.depth.title).toBe('Profundidad de cálculo (Search Depth)');
       expect(es.themeModal.styleChinese).toBe('Estilo Chino');
-      expect(es.themeModal.presets['classic-wood'].name).toBe('Madera Tradicional');
+      expect(es.themeModal.presets['chinese-classic'].name).toBe('Clásico Dinástico');
     });
 
     it('should provide full Russian (ru) translations', () => {
@@ -480,7 +481,69 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(ru.pgnModal.samples.wangVsZhengTitle).toBe('Ван Тяньи против Чжэн Вэйтуна');
       expect(ru.engineModal.depth.title).toBe('Глубина поиска (Search Depth)');
       expect(ru.themeModal.styleChinese).toBe('Китайский стиль');
-      expect(ru.themeModal.presets['classic-wood'].name).toBe('Традиционное дерево');
+      expect(ru.themeModal.presets['chinese-classic'].name).toBe('Династическая классика');
+    });
+  });
+
+  describe('Whole-dictionary audit', () => {
+    it('no locale contains an empty or whitespace-only string anywhere', () => {
+      const collectEmptyLeaves = (value: unknown, path: string, out: string[]): void => {
+        if (value !== null && typeof value === 'object') {
+          for (const [key, child] of Object.entries(value)) {
+            collectEmptyLeaves(child, path ? `${path}.${key}` : key, out);
+          }
+          return;
+        }
+        if (typeof value !== 'string' || value.trim().length === 0) {
+          out.push(path);
+        }
+      };
+
+      for (const [lang, dict] of Object.entries(TRANSLATIONS)) {
+        const emptyLeaves: string[] = [];
+        collectEmptyLeaves(dict, '', emptyLeaves);
+        expect(emptyLeaves, `${lang}: ${emptyLeaves.join(', ')}`).toEqual([]);
+      }
+    });
+  });
+
+  describe('Missing translation keys', () => {
+    // Outside any provider, useI18n falls back to a `t` backed by the French
+    // dictionary, routed through the same resolveTranslation/reportMissingKey
+    // as the app — so it exercises the real missing-key path end to end.
+    const readFallbackT = (): ((path: string) => string) => {
+      let fallbackT: ((path: string) => string) | undefined;
+      const Probe = (): null => {
+        fallbackT = useI18n().t;
+        return null;
+      };
+      ReactDOMServer.renderToString(React.createElement(Probe));
+      return fallbackT!;
+    };
+
+    it('resolves an existing key through the fallback', () => {
+      const t = readFallbackT();
+      expect(t('ui.gameOver.score')).toBe(TRANSLATIONS.fr.ui.gameOver.score);
+    });
+
+    it('marks a missing key with ⚠ in development', () => {
+      vi.stubEnv('DEV', true);
+      try {
+        const t = readFallbackT();
+        expect(t('ui.thisKey.doesNotExist')).toBe('⚠ui.thisKey.doesNotExist');
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('returns the raw path in production, never a silent French fallback', () => {
+      vi.stubEnv('DEV', false);
+      try {
+        const t = readFallbackT();
+        expect(t('ui.thisKey.doesNotExist')).toBe('ui.thisKey.doesNotExist');
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
   });
 

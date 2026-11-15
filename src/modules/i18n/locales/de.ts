@@ -669,60 +669,6 @@ export const de = {
         name: 'Klub in Fauveleder',
         description: 'Warme, patinierte Fauveleder-Atmosphäre mit freundlicher WXF-Beschriftung.',
       },
-      'classic-wood': {
-        name: 'Traditionelles Holz',
-        description:
-          'Warmes Holz-Schachbrett mit traditionell gravierten Kalligraphie-Figuren.',
-        badge: 'Klassisch',
-      },
-      'ink-parchment': {
-        name: 'Tusche & Pergament',
-        description:
-          'Gelehrten-Atmosphäre auf antikem Reispapier mit tiefschwarzer Tuschekalligraphie.',
-        badge: 'Beliebt',
-      },
-      'imperial-jade': {
-        name: 'Seladon-Palast',
-        description:
-          'Kaiserliches Jadegrün mit elfenbeinfarben lackierten Figuren und goldenen Akzenten.',
-        badge: 'Edel',
-      },
-      'bamboo-garden': {
-        name: 'Bambusgarten',
-        description:
-          'Goldenes Bambusbrett mit hellen Figuren für optimale Lesbarkeit der Züge.',
-        badge: '',
-      },
-      'red-lacquer': {
-        name: 'Verbotene Stadt',
-        description:
-          'Prachtvoller zinnoberroter Lack mit Goldverzierungen und kontrastreichen kaiserlichen Figuren.',
-        badge: 'Prestige',
-      },
-      'western-club': {
-        name: 'Internationaler WXF-Club',
-        description:
-          'Offizielle WXF-Notation auf modernem Turnierbrett, ideal für westliche Spieler.',
-        badge: 'Offiziell WXF',
-      },
-      'slate-minimal': {
-        name: 'Schiefer & Epoxid',
-        description:
-          'Zeitgenössisches minimalistisches Design in Vulkansteintönen und sanften Kontrasten.',
-        badge: 'Modern',
-      },
-      'chess-icons': {
-        name: 'Hybrid-Xiangqi',
-        description:
-          'Figuren mit vertrauten westlichen Schachsymbolen für schnelles Erkennen.',
-        badge: 'Zugänglich',
-      },
-      'walnut-deluxe': {
-        name: 'Turnier-Walnuss',
-        description:
-          'Dunkel lackiertes Walnussbrett mit erstklassigen WXF-Wettkampffiguren.',
-        badge: 'Luxus',
-      },
       'child-drawing': {
         name: 'Kinderzeichnung',
         description:
@@ -740,9 +686,6 @@ export const de = {
       'ink-parchment': { name: 'Pergament & Tusche' },
       'imperial-jade': { name: 'Seladon-Jade' },
       'red-lacquer': { name: 'Kaiserlack & Gold' },
-      'tournament-green': { name: 'Turnier-Grün' },
-      'slate-stone': { name: 'Mineralschiefer' },
-      'walnut-dark': { name: 'Dunkelwalnuss & Buchsbaum' },
       'child-drawing-board': { name: 'Kinderzeichnung' },
     },
     pieces: {
@@ -754,11 +697,6 @@ export const de = {
       'modern-flat': { name: 'Moderne minimalistische Figuren' },
       'royal-marble': { name: 'Königliche Marmor- und Quarzfiguren' },
       'traditional-wood': { name: 'Gravierte Holz-Schriftzeichen' },
-      'traditional-ink': { name: 'Chinesische Tusch-Kalligraphie' },
-      'traditional-jade': { name: 'Elfenbein & Jade' },
-      'western-tokens': { name: 'Moderne WXF-Spielsteine' },
-      'western-chess-icons': { name: 'Hybride Schachsymbole' },
-      'western-wood-wxf': { name: 'WXF-Turnier-Buchsbaum' },
       'child-drawing-pieces': { name: 'Kinderzeichnung (Buntstifte)' },
     },
   },

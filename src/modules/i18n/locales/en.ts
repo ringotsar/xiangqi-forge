@@ -668,60 +668,6 @@ export const en = {
         name: 'Tawny Leather Club',
         description: 'Warm, timeworn tawny leather atmosphere with welcoming WXF lettering.',
       },
-      'classic-wood': {
-        name: 'Traditional Wood',
-        description:
-          'Warm wooden chessboard with traditionally engraved calligraphic pieces.',
-        badge: 'Classic',
-      },
-      'ink-parchment': {
-        name: 'Ink & Parchment',
-        description:
-          'Refined Chinese scholar atmosphere, antique paper and deep black calligraphy.',
-        badge: 'Popular',
-      },
-      'imperial-jade': {
-        name: 'Celadon Palace',
-        description:
-          'Imperial tender green jade setting with lacquered ivory pieces and golden highlights.',
-        badge: 'Noble',
-      },
-      'bamboo-garden': {
-        name: 'Bamboo Garden',
-        description:
-          'Golden bamboo board and light pieces for optimal visual clarity.',
-        badge: '',
-      },
-      'red-lacquer': {
-        name: 'Forbidden City',
-        description:
-          'Sumptuous cinnabar red and gold lacquer with contrasting imperial pieces.',
-        badge: 'Prestige',
-      },
-      'western-club': {
-        name: 'International WXF Club',
-        description:
-          'Official WXF notation on a modern tournament board, ideal for Western learners.',
-        badge: 'Official WXF',
-      },
-      'slate-minimal': {
-        name: 'Slate & Epoxy',
-        description:
-          'Contemporary minimalist design with volcanic stone tones and soft contrasts.',
-        badge: 'Modern',
-      },
-      'chess-icons': {
-        name: 'Hybrid Xiangqi',
-        description:
-          'Pieces represented by international Western chess icons for quick recognition.',
-        badge: 'Accessible',
-      },
-      'walnut-deluxe': {
-        name: 'Tournament Walnut',
-        description:
-          'Dark varnished walnut board with premium competition WXF pieces.',
-        badge: 'Deluxe',
-      },
       'child-drawing': {
         name: "Child's Drawing",
         description:
@@ -739,9 +685,6 @@ export const en = {
       'ink-parchment': { name: 'Parchment & Ink' },
       'imperial-jade': { name: 'Celadon Jade' },
       'red-lacquer': { name: 'Imperial Lacquer & Gold' },
-      'tournament-green': { name: 'Tournament Club Green' },
-      'slate-stone': { name: 'Mineral Slate' },
-      'walnut-dark': { name: 'Dark Walnut & Boxwood' },
       'child-drawing-board': { name: "Child's Drawing" },
     },
     pieces: {
@@ -753,11 +696,6 @@ export const en = {
       'modern-flat': { name: 'Modern Minimalist Pieces' },
       'royal-marble': { name: 'Royal Marble & Quartz Pieces' },
       'traditional-wood': { name: 'Engraved Wood Characters' },
-      'traditional-ink': { name: 'Calligraphic Chinese Ink' },
-      'traditional-jade': { name: 'Ivory & Jade' },
-      'western-tokens': { name: 'Modern WXF Tokens' },
-      'western-chess-icons': { name: 'Hybrid Chess Symbols' },
-      'western-wood-wxf': { name: 'Tournament Boxwood WXF' },
       'child-drawing-pieces': { name: "Child's Drawing (Crayons)" },
     },
   },
