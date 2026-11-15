@@ -5,9 +5,18 @@
  * This top-level component connects module hooks and UI surfaces; game rules,
  * engine protocols, and domain parsing remain within their respective modules.
  *
+ * The session graph is acyclic at declaration time:
+ * `gameSession` → `engineAnalysis` → `gameModeController` → `gameReviewSession`
+ * → `usePgnExport`. The one mutually dependent pair (game mode controller ↔
+ * game review session) is wired through `reviewResetRef`/`modeResetRef`,
+ * populated in a `useEffect` once both hooks exist; they only fire on user
+ * action (load PGN / start review), never during render. Cross-session
+ * references must always capture a value declared earlier in this component,
+ * or go through those refs.
+ *
  * @packageDocumentation
  */
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useXiangqiGameSession } from './modules/xiangqi-core/useXiangqiGameSession';
 import { useGameModeController } from './modules/game-mode/useGameModeController';
 import { useEngineAnalysis } from './modules/engine/useEngineAnalysis';
@@ -94,10 +103,24 @@ const XiangqiForgeAppContent: React.FC = () => {
 
   const handleFlip = useCallback(() => setIsFlipped((f) => !f), []);
 
+  // Cross-session reset callbacks, one per direction of the game-mode ↔
+  // game-review pair. Populated in a `useEffect` below, once both hooks
+  // exist; they only fire on user action (load PGN, start review), never
+  // during render. Created here, before either session, so hook order stays
+  // stable and no const is captured before its declaration.
+  const reviewResetRef = useRef<() => void>(() => {});
+  const modeResetRef = useRef<() => void>(() => {});
+
   // 1. Core Xiangqi Game Session (PGN data, ply position, piece selection, navigation & playback)
   const gameSession = useXiangqiGameSession();
 
-  // 2. Game Mode & Match Controller (analysis, human-vs-bot, laboratory, local human-vs-human, bot-vs-bot)
+  // 2. Engine Analysis & Evaluation Session (depends on the game session only)
+  const engineAnalysis = useEngineAnalysis({
+    currentGame: gameSession.currentGame,
+    positionFens: gameSession.positionFens,
+  });
+
+  // 3. Game Mode & Match Controller (analysis, human-vs-bot, laboratory, local human-vs-human, bot-vs-bot)
   const gameModeController = useGameModeController({
     currentGame: gameSession.currentGame,
     currentPly: gameSession.currentPly,
@@ -113,14 +136,8 @@ const XiangqiForgeAppContent: React.FC = () => {
     onBoardFlipChange: setIsFlipped,
     onResetAuxiliaryState: () => {
       engineAnalysis.clearEvalCache();
-      gameReviewSession.resetGameReview();
+      reviewResetRef.current();
     },
-  });
-
-  // 3. Engine Analysis & Evaluation Session
-  const engineAnalysis = useEngineAnalysis({
-    currentGame: gameSession.currentGame,
-    positionFens: gameSession.positionFens,
   });
 
   // 4. Automated Game Review Session
@@ -130,10 +147,21 @@ const XiangqiForgeAppContent: React.FC = () => {
     setParsedPgn: gameSession.setParsedPgn,
     setCurrentPly: gameSession.setCurrentPly,
     onReviewStarted: () => {
+      modeResetRef.current();
+    },
+  });
+
+  // Populate the cross-session callbacks now that both hooks exist. Runs
+  // after every render; assignments are idempotent and fire no state update,
+  // so this cannot loop. Until the first commit completes, the refs hold
+  // no-op callbacks and are never invoked (user actions only).
+  useEffect(() => {
+    reviewResetRef.current = gameReviewSession.resetGameReview;
+    modeResetRef.current = () => {
       gameModeController.clearGameOverModalTimer();
       gameModeController.setIsGameOverModalOpen(false);
       gameModeController.resetModeState();
-    },
+    };
   });
 
   // 5. Formatted PGN Export & Download Session
