@@ -293,7 +293,7 @@ export const en = {
     captured: {
       emptyCaptured: 'No captures',
       emptyEliminated: 'No losses',
-      advantageText: '{diff} ({camp})',
+      advantageText: '{diff} for {camp}',
       clockAria: 'Time remaining',
       pieceCount: 'Pieces: {count}',
     },
