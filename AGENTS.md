@@ -5,7 +5,7 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-14 — `tsc --noEmit` clean, `vitest run` 35 files / 498 tests green,
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 36 files / 515 tests green,
 > `playwright test` 6 specs / 33 tests green.
 
 ## 1. SCOPE
@@ -182,6 +182,12 @@ self-check illegality.
 
 * An AI move lowers `Skill Level` on the engine it uses; the next analysis restores full
   strength first (`restoreFullStrength`), once, while the engine is idle.
+
+* **Playing levels are computed by the application** in `opponent-level.ts` (pure, random
+  source injected): the engine reports its best lines (`searchLinesForLevel`) and
+  `pickMoveForLevel` chooses the move played among them, with the formula Fairy-Stockfish uses
+  for its own `Skill Level`. A level must never depend on an option only one engine has.
+  Covered by `opponent-level.test.ts`.
 
   All three are covered by `analysis-display.test.tsx`.
 
