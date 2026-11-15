@@ -268,7 +268,7 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
           {(isSolo || isBotVsBot) && (
             <>
               <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold text-[10px] border border-amber-200 dark:border-amber-800/60">
-                {t('ui.customDifficulty.botDifficulty')} {botDifficultyName} ({t('ui.common.level')} {botSkillLevel})
+                {t('ui.customDifficulty.botSkillLevel')} {botDifficultyName} ({t('ui.common.level')} {botSkillLevel})
               </span>
               <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono font-bold text-[10px] border border-amber-200 dark:border-amber-800/60">
                 {t('ui.common.strength')} {botElo} Elo

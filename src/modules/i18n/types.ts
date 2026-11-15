@@ -209,7 +209,7 @@ export interface TranslationDictionary {
       title: string;
       description: string;
       estimatedStrength: string;
-      botDifficulty: string;
+      botSkillLevel: string;
       depth: string;
       skillLevel: string;
       nodes: string;
