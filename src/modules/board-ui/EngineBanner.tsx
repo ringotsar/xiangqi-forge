@@ -16,7 +16,7 @@ import { EngineSettings, ENGINE_MODELS_INFO, ENGINE_MODES_INFO } from '../engine
 import { Cpu, Activity, Zap, Settings, Cloud, Laptop, Globe, Brain } from 'lucide-react';
 import { useI18n } from '../i18n';
 
-interface GameHeaderProps {
+interface EngineBannerProps {
   /** Evaluation of the displayed position; `null` before the first report. */
   evaluation: EngineEvaluation | null;
   engineStatus: EngineStatus;
@@ -27,7 +27,7 @@ interface GameHeaderProps {
 }
 
 /** Shows the analysis engine's name, state, search figures and best lines. */
-export const GameHeader: React.FC<GameHeaderProps> = ({
+export const EngineBanner: React.FC<EngineBannerProps> = ({
   evaluation,
   engineStatus,
   settings,
