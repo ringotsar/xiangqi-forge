@@ -495,6 +495,17 @@ reste aligné `bun.lock`, `bun run test`/`build` en CI) :
 `package-lock.json` généré par l'installation npm n'est pas conservé (le dépôt utilise
 `bun.lock`).
 
+**Addendum du 2026-11-15 (correction de la PR #14)** : la promesse « badges corrigés »
+ci-dessus n'était pas tenue par la PR #14 telle que fusionnée — l'édition des badges
+s'est perdue en session sans échec d'outil, le diff de la PR ne la contenait pas, et le
+message de merge sur `main` la revendiquait à tort. Constaté le même jour via la fusion
+(badges `5.7.3`/`6.1.0`/`3.4.17`/`1.65.0`/`3.24.2` encore sur `main`), corrigé sur la
+branche `arena/3208c715-xiangqi-forge` avec les compteurs restants défigés (README:123,
+« Run the 7 E2E specs ») et `AGENTS.md` (§2 stack Vite 8 / TypeScript 5, ligne
+« Last verified » sans compte figé). Leçons consignées ici par honnêteté de journal :
+(1) relire le bloc concerné après toute édition en lot, (2) vérifier `git diff` final
+contre chaque revendication de la PR avant de l'ouvrir.
+
 # Point 6
 Pas de CI. Aucun .github/workflows : les commandes de « definition of done » ne sont imposées par rien. Une CI (tsc + vitest + playwright chromium, éventuellement Sonar, config présente) bloquerait les régressions.
 

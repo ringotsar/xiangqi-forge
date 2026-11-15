@@ -1,12 +1,12 @@
 # Xiangqi Forge (象棋分析器)
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7.3-blue?logo=typescript)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue?logo=typescript)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18.3.1-61dafb?logo=react)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.1.0-646cff?logo=vite)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4.17-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-8.3.7-646cff?logo=vite)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4.3.5-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
 [![Vitest](https://img.shields.io/badge/Vitest-5.1.0-yellow?logo=vitest)](https://vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright-1.65.0-45ba4b?logo=playwright)](https://playwright.dev/)
-[![Zod](https://img.shields.io/badge/Zod-3.24.2-3068b7?logo=zod)](https://zod.dev/)
+[![Playwright](https://img.shields.io/badge/Playwright-1.65.1-45ba4b?logo=playwright)](https://playwright.dev/)
+[![Zod](https://img.shields.io/badge/Zod-4.6.7-3068b7?logo=zod)](https://zod.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.4-fbf0df?logo=bun)](https://bun.sh/)
 
 **Xiangqi Forge** is a high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—all running entirely on the client side with zero server dependency.
@@ -120,7 +120,7 @@ xiangqi-forge/
 │   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest suites (729 unit & integration tests, 43 files)
+│   └── tests/                 # Vitest suites (unit & integration tests)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -283,7 +283,7 @@ End-to-end tests use Playwright (Chromium) and start their own Vite server on po
 # One-time browser download
 bunx playwright install chromium
 
-# Run the 7 E2E specs
+# Run the Playwright E2E specs
 bun run test:e2e      # or: npm run test:e2e
 bun run test:e2e:ui   # interactive UI mode
 ```

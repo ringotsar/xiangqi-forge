@@ -5,7 +5,7 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 42 files / 727 tests green,
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` green,
 > `vite build` OK (prod bundle drops `console`). Playwright e2e not re-run for the build-config-only change.
 
 ## 1. SCOPE
@@ -26,8 +26,8 @@ WASM Stockfish engine and the optional cloud analysis calls.
 
 | Concern | Choice | 
 | ----- | ----- | 
-| Build / dev server | Vite 6 + `@vitejs/plugin-react`; SPA (`index.html` → `src/main.tsx`) | 
-| UI | React 18, function components + hooks, TypeScript 5.7 (strict; see §8) | 
+| Build / dev server | Vite 8 + `@vitejs/plugin-react`; SPA (`index.html` → `src/main.tsx`) | 
+| UI | React 18, function components + hooks, TypeScript 5 (strict; see §8) | 
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons | 
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
