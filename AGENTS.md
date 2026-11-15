@@ -383,6 +383,22 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
   moves (as opposed to `engineService`, the analysis engine), and `supercomputer` is a strength
   category of the Elo estimate.
 
+### 5.10 Session wiring — `App.tsx`
+
+`App.tsx` declares its sessions in dependency order: `gameSession` → `engineAnalysis` →
+`gameModeController` → `gameReviewSession` → `usePgnExport`. No hook may capture a `const`
+declared later in the file — a closure over a later declaration compiles, but any reordering
+turns it into a runtime `ReferenceError`.
+
+The one mutually dependent pair (`gameModeController` ↔ `gameReviewSession`) goes through
+`reviewResetRef` / `modeResetRef`: created before either session, populated in a `useEffect`
+that runs after both exist, and invoked only on user action (load PGN, start a review) —
+never during render. When adding a session or a cross-session callback, follow the same
+pattern: declare in dependency order, wire the back-edge through a ref populated in an
+effect, and never reference a hook before its declaration. Covered by
+`src/tests/app-wiring.test.tsx` (mounts the real `App`, loads a different game through the
+import dialog).
+
 ## 6. TESTING CONVENTIONS
 
 * Location: `src/tests/<area>.test.ts(x)`. One suite per module concern; name it after behaviour
