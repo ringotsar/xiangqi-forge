@@ -29,9 +29,6 @@ export const ru = {
       appInterrupted: 'Работа приложения была прервана.',
       reloadApp: 'Перезагрузить приложение',
       resetData: 'Сбросить данные',
-      strength: 'Сила:',
-      time: 'Время:',
-      level: 'Уровень',
     },
     app: {
       review: 'Обзор партии',
@@ -187,7 +184,6 @@ export const ru = {
       title: 'Настраиваемая сложность Fairy-Stockfish',
       description: 'Настройте силу движка и время расчёта',
       estimatedStrength: 'Расчётная сила игры',
-      botSkillLevel: 'Уровень ИИ:',
       depth: 'Глубина:',
       skillLevel: 'Уровень мастерства (UCI Skill Level)',
       nodes: 'Позиций на ход (узлы)',

@@ -131,7 +131,6 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             </div>
           </div>
           <div className="text-right text-xs text-amber-900/80 dark:text-amber-300/80 font-medium">
-            <div>{t('ui.customDifficulty.botSkillLevel')} {form.skillLevel} / 20</div>
             <div>{t('ui.customDifficulty.depth')} {form.depth} {t('engineModal.depth.unit')}</div>
           </div>
         </div>

@@ -16,7 +16,6 @@ import {
 } from '../modules/i18n/formatters';
 import { computeMaterialAnalysis, formatDiffValue } from '../modules/board-ui/captured-pieces';
 import { getDifficultyConfig } from '../modules/solo-game/constants';
-import { GameHeader } from '../modules/board-ui/GameHeader';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { useI18n, LanguageProvider } from '../modules/i18n';
 import React from 'react';
@@ -352,61 +351,6 @@ describe('i18n Decimal Separators & Number Formatters', () => {
         const config = getDifficultyConfig('custom', customSettings, lang);
         expect(config.description).toContain('1.5s');
       }
-    });
-  });
-
-  describe('GameHeader localization', () => {
-    it('should format decimal botMovetimeSeconds with comma in French and dot in English', () => {
-      const dummyMetadata = {
-        event: 'Test Match',
-        site: 'Xiangqi Forge',
-        date: '2026.11.09',
-        round: '1',
-        red: 'Humain',
-        black: 'Fairy-Stockfish',
-        result: '*',
-        variant: 'xiangqi',
-      };
-
-      const htmlFr = ReactDOMServer.renderToString(
-        <LanguageProvider>
-          <GameHeader
-            metadata={dummyMetadata}
-            evaluation={null}
-            engineStatus="ready"
-            currentTurn="red"
-            gameMode="humanVsBot"
-            isSoloGame={true}
-            botMovetimeSeconds={2.5}
-          />
-        </LanguageProvider>
-      );
-      expect(htmlFr).toContain('Temps : 2,5s');
-
-      const LangSetter: React.FC = () => {
-        const { setLanguage } = useI18n();
-        React.useEffect(() => {
-          setLanguage('en');
-        }, [setLanguage]);
-        return (
-          <GameHeader
-            metadata={dummyMetadata}
-            evaluation={null}
-            engineStatus="ready"
-            currentTurn="red"
-            gameMode="humanVsBot"
-            isSoloGame={true}
-            botMovetimeSeconds={2.5}
-          />
-        );
-      };
-
-      const htmlEn = ReactDOMServer.renderToString(
-        <LanguageProvider>
-          <LangSetter />
-        </LanguageProvider>
-      );
-      expect(htmlEn).toContain('Temps : 2,5s'); // initial render in LanguageProvider is default 'fr'
     });
   });
 });
