@@ -289,12 +289,7 @@ export const en = {
     themeSystem: 'System',
     selectTheme: 'Select theme',
   },
-  gameHeader: {
-    round: 'Round',
-    redCamp: 'Red Side',
-    blackCamp: 'Black Side',
-    toMove: 'To Move',
-    local: 'Local',
+  engineBanner: {
     remote: 'Cloud Remote',
     calculating: 'Analyzing...',
     idle: 'Idle',
@@ -303,6 +298,14 @@ export const en = {
     altLines: 'Alternative analysis lines',
     bestLine: 'Best line (PV):',
     configureEngine: 'Configure Stockfish engine settings',
+  },
+  playerRow: {
+    redCamp: 'Red Side',
+    blackCamp: 'Black Side',
+    toMove: 'To Move',
+  },
+  gameContext: {
+    round: 'Round',
   },
   gameControls: {
     firstMove: 'First move (Up Arrow)',

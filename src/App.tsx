@@ -198,7 +198,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       `soloGame.bots.${gameModeController.botDifficulty}.description`,
       persona.description ?? diffCfg.description
     );
-    const depthLabel = t('gameHeader.depth', 'Profondeur').replace(':', '').trim();
+    const depthLabel = t('engineBanner.depth', 'Profondeur').replace(':', '').trim();
     const meta = `~${diffCfg.elo} Elo · ${depthLabel} ${diffCfg.depth}`;
     return {
       title,
