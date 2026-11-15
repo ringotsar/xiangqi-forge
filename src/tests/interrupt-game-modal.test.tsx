@@ -68,4 +68,14 @@ describe('InterruptGameModal Component', () => {
     });
     expect(html).toContain('Duel d’ordinateurs');
   });
+
+  it('should name the laboratory as the mode left and as the mode entered', () => {
+    const leaving = renderModal({ isOpen: true, currentMode: 'lab', targetMode: 'pve' });
+    const entering = renderModal({ isOpen: true, currentMode: 'pvp', targetMode: 'lab' });
+
+    expect(leaving).toContain('Laboratoire');
+    expect(leaving).toContain('Jouer contre l’ordinateur');
+    expect(entering).toContain('Laboratoire');
+    expect(entering).toContain('Deux joueurs (PvP)');
+  });
 });

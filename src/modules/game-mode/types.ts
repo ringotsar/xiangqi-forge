@@ -15,9 +15,13 @@ import { PieceColor } from '../xiangqi-core/types';
  * - 'pve': Player vs Fairy-Stockfish AI
  * - 'pvp': Local 2-player pass-and-play on the same board
  * - 'ai_vs_ai': Autonomous AI vs AI engine match
+ * - 'lab': Player vs an opponent whose search settings the player chooses
  */
 /** Supported application modes for playing or reviewing Xiangqi games. */
-export type GameMode = 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai';
+export type GameMode = 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai' | 'lab';
+
+/** The modes in which one human plays against the computer. */
+export type HumanVsComputerMode = 'pve' | 'lab';
 
 /**
  * Mutually exclusive match lifecycle states (Finite State Machine):
@@ -81,9 +85,32 @@ export function showsAnalysisAids(mode: GameMode): boolean {
 /**
  * Returns true if the mode is Player vs AI (PvE)
  */
-/** Reports whether the mode is human versus AI. */
+/** Reports whether the mode is the one played against a bot of a fixed level. */
 export function isPveMode(mode: GameMode): boolean {
   return mode === 'pve';
+}
+
+/** Reports whether the mode is the laboratory. */
+export function isLabMode(mode: GameMode): boolean {
+  return mode === 'lab';
+}
+
+/**
+ * Reports whether one human plays against the computer in this mode.
+ *
+ * @remarks
+ * `pve` and `lab` are the same game: the human has one colour, the computer the
+ * other, and the result is told from the human's side. They differ in how the
+ * opponent is chosen and in what the screen shows, not in how a game unfolds.
+ *
+ * @example
+ * ```ts
+ * isHumanVsComputerMode('lab'); // true
+ * isHumanVsComputerMode('ai_vs_ai'); // false
+ * ```
+ */
+export function isHumanVsComputerMode(mode: GameMode): mode is HumanVsComputerMode {
+  return mode === 'pve' || mode === 'lab';
 }
 
 /**
@@ -107,7 +134,7 @@ export function isAiVsAiMode(mode: GameMode): boolean {
  */
 /** Reports whether the mode includes at least one AI player. */
 export function hasAiPlayer(mode: GameMode): boolean {
-  return mode === 'pve' || mode === 'ai_vs_ai';
+  return isHumanVsComputerMode(mode) || mode === 'ai_vs_ai';
 }
 
 /**
@@ -124,6 +151,7 @@ export function isHumanTurnInMode(
     case 'pvp':
       return true;
     case 'pve':
+    case 'lab':
       return currentTurn === humanColor;
     case 'ai_vs_ai':
       return false;
@@ -144,6 +172,7 @@ export function isAiTurnInMode(
     case 'pvp':
       return false;
     case 'pve':
+    case 'lab':
       return currentTurn !== humanColor;
     case 'ai_vs_ai':
       return true;

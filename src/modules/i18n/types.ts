@@ -82,6 +82,11 @@ export interface TranslationDictionary {
       modeAiVsAiSubtitle: string;
       modeAiVsAiDescription: string;
       modeAiVsAiBadge: string;
+      modeLab: string;
+      modeLabShort: string;
+      modeLabSubtitle: string;
+      modeLabDescription: string;
+      modeLabBadge: string;
       memorableGames: string;
       memorableGamesTooltip: string;
       engineSettings: string;
@@ -263,6 +268,12 @@ export interface TranslationDictionary {
       moveCount: string;
       reviewTitle: string;
       reviewTooltip: string;
+    };
+    lab: {
+      title: string;
+      subtitle: string;
+      opponentTitle: string;
+      opponentSettings: string;
     };
   };
   languageName: string;

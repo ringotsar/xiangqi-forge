@@ -116,7 +116,7 @@ export class XiangqiPage {
   /**
    * Switches game mode via the header dropdown.
    */
-  async selectGameMode(mode: 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai') {
+  async selectGameMode(mode: 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai' | 'lab') {
     await this.gameModeToggle.click();
     const option = this.page.getByTestId(`game-mode-option-${mode}`);
     await expect(option).toBeVisible();

@@ -54,7 +54,7 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 ### ⏱️ Time Controls & Time Forfeits
 - **Fischer presets**: Bullet **1 min + 1 s**, Blitz **3 min + 2 s**, Rapid **10 min + 5 s**, Classical **20 min + 5 s**, Tournament **45 min + 10 s**.
 - **Custom control**: 1 second to 180 minutes per player, with a 0–600 second increment credited after each legal move.
-- **Live modes**: Separate Red/Black clocks in PvE, local PvP and AI vs AI. Red's clock starts immediately when a new match launches; analysis is untimed.
+- **Live modes**: Separate Red/Black clocks in PvE, the Laboratory, local PvP and AI vs AI. Red's clock starts immediately when a new match launches; analysis is untimed.
 - **Deadline-based accounting**: Background tabs and delayed timer callbacks do not pause the game. A move at or after zero is rejected, even if its increment would otherwise add time.
 - **Timeout handling**: Stop both clocks, cancel pending AI moves, declare the opposing camp the winner, and export the result, termination and standard PGN `TimeControl` tag.
 - **Next-game settings**: Changing the selected cadence never changes an ongoing match. Restart to apply it. Undo restores the corresponding clock snapshot; completed games cannot be revived by undo.
@@ -119,7 +119,7 @@ xiangqi-forge/
 │   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest suites (669 unit & integration tests, 38 files)
+│   └── tests/                 # Vitest suites (692 unit & integration tests, 39 files)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -169,7 +169,7 @@ xiangqi-forge/
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
-    └── tests/                     # 38 Vitest suites (669 tests) covering all modules
+    └── tests/                     # 39 Vitest suites (692 tests) covering all modules
 ```
 
 ---
@@ -256,7 +256,7 @@ npm run test:watch
 
 > `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
 
-All 669 unit and integration tests (38 suites) verify:
+All 692 unit and integration tests (39 suites) verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations
@@ -270,7 +270,7 @@ End-to-end tests use Playwright (Chromium) and start their own Vite server on po
 # One-time browser download
 bunx playwright install chromium
 
-# Run the 6 E2E specs
+# Run the 7 E2E specs
 bun run test:e2e      # or: npm run test:e2e
 bun run test:e2e:ui   # interactive UI mode
 ```
