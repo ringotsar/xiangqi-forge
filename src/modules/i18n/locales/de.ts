@@ -289,12 +289,7 @@ export const de = {
     themeSystem: 'System',
     selectTheme: 'Design wählen',
   },
-  gameHeader: {
-    round: 'Runde',
-    redCamp: 'Rote Seite',
-    blackCamp: 'Schwarze Seite',
-    toMove: 'Am Zug',
-    local: 'Lokal',
+  engineBanner: {
     remote: 'Cloud Remote',
     calculating: 'Berechnung läuft...',
     idle: 'Bereit',
@@ -303,6 +298,14 @@ export const de = {
     altLines: 'Alternative Analyselinien',
     bestLine: 'Beste Linie (PV):',
     configureEngine: 'Stockfish-Engine konfigurieren',
+  },
+  playerRow: {
+    redCamp: 'Rote Seite',
+    blackCamp: 'Schwarze Seite',
+    toMove: 'Am Zug',
+  },
+  gameContext: {
+    round: 'Runde',
   },
   gameControls: {
     firstMove: 'Erster Zug (Pfeil nach oben)',

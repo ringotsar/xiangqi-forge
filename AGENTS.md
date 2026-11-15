@@ -368,7 +368,9 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
 | Which bot is played: `easy`, `medium`, `hard`, `expert` or `custom` | **difficulty** | `BotDifficulty`, `botDifficulty`, `BOT_DIFFICULTY_PRESETS`, `opponentDifficultyInMode`, `solo-difficulty-<difficulty>` test ids, `CustomDifficultyModal` |
 | The 0–20 scale saying how often a bot departs from the engine's best move | **skill level** | `skillLevel`, `pickMoveForLevel`, `FULL_STRENGTH_LEVEL` |
 | The result of a game, in any mode | **`GameResult`** | `gameResult` |
-| The box that tells what the analysis engine reports (name, state, depth, lines) | **engine banner** | `EngineBanner`, aid `engineBanner` |
+| The box that tells what the analysis engine reports (name, state, depth, lines) | **engine banner** | `EngineBanner`, aid `engineBanner`, translations `engineBanner.*` |
+| The bar of one player above or below the board (name, captures, clock, turn) | **player row** | translations `playerRow.*` |
+| The line above the board that names the event, site, round and date | **game context** | `GameContextBar`, translations `gameContext.*` |
 
 * Do not write `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` for any of
   these. `humanVsBot` never means the pair of solo modes; `solo` never means one of them.

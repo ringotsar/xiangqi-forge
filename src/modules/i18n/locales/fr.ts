@@ -289,12 +289,7 @@ export const fr = {
     themeSystem: 'Système',
     selectTheme: 'Choisir le thème',
   },
-  gameHeader: {
-    round: 'Ronde',
-    redCamp: 'Camp Rouge',
-    blackCamp: 'Camp Noir',
-    toMove: 'Au trait',
-    local: 'Local',
+  engineBanner: {
     remote: 'Distant Cloud',
     calculating: 'Calcul en cours...',
     idle: 'En attente',
@@ -303,6 +298,14 @@ export const fr = {
     altLines: "Lignes d'analyse alternatives",
     bestLine: 'Meilleure ligne (PV):',
     configureEngine: 'Configurer les paramètres du moteur Stockfish',
+  },
+  playerRow: {
+    redCamp: 'Camp Rouge',
+    blackCamp: 'Camp Noir',
+    toMove: 'Au trait',
+  },
+  gameContext: {
+    round: 'Ronde',
   },
   gameControls: {
     firstMove: 'Premier coup (Flèche Haut)',

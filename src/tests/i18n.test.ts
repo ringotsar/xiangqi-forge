@@ -169,22 +169,23 @@ describe('Internationalization (i18n) & Language Selection', () => {
       }
     });
 
-    it('should have all gameHeader keys present in fr, en, and de', () => {
+    it('should have all engineBanner, playerRow and gameContext keys present in fr, en, and de', () => {
       for (const lang of languages) {
-        const gh = TRANSLATIONS[lang].gameHeader;
-        expect(gh.round).toBeTruthy();
-        expect(gh.redCamp).toBeTruthy();
-        expect(gh.blackCamp).toBeTruthy();
-        expect(gh.toMove).toBeTruthy();
-        expect(gh.local).toBeTruthy();
-        expect(gh.remote).toBeTruthy();
-        expect(gh.calculating).toBeTruthy();
-        expect(gh.idle).toBeTruthy();
-        expect(gh.depth).toBeTruthy();
-        expect(gh.nps).toBeTruthy();
-        expect(gh.altLines).toBeTruthy();
-        expect(gh.bestLine).toBeTruthy();
-        expect(gh.configureEngine).toBeTruthy();
+        const context = TRANSLATIONS[lang].gameContext;
+        expect(context.round).toBeTruthy();
+        const row = TRANSLATIONS[lang].playerRow;
+        expect(row.redCamp).toBeTruthy();
+        expect(row.blackCamp).toBeTruthy();
+        expect(row.toMove).toBeTruthy();
+        const banner = TRANSLATIONS[lang].engineBanner;
+        expect(banner.remote).toBeTruthy();
+        expect(banner.calculating).toBeTruthy();
+        expect(banner.idle).toBeTruthy();
+        expect(banner.depth).toBeTruthy();
+        expect(banner.nps).toBeTruthy();
+        expect(banner.altLines).toBeTruthy();
+        expect(banner.bestLine).toBeTruthy();
+        expect(banner.configureEngine).toBeTruthy();
       }
     });
 
@@ -387,8 +388,8 @@ describe('Internationalization (i18n) & Language Selection', () => {
       const zhTW = TRANSLATIONS['zh-TW'];
       expect(zhTW.languageName).toBe('繁體中文');
       expect(zhTW.header.engineSettings).toBe('引擎設定');
-      expect(zhTW.gameHeader.redCamp).toBe('紅方');
-      expect(zhTW.gameHeader.blackCamp).toBe('黑方');
+      expect(zhTW.playerRow.redCamp).toBe('紅方');
+      expect(zhTW.playerRow.blackCamp).toBe('黑方');
       expect(zhTW.gameControls.flipBoard).toBe('旋轉棋盤 (F)');
       expect(zhTW.evaluation.equal).toBe('均勢');
       expect(zhTW.evaluation.redAdvantage).toBe('紅優');
@@ -403,8 +404,8 @@ describe('Internationalization (i18n) & Language Selection', () => {
       const zhCN = TRANSLATIONS['zh-CN'];
       expect(zhCN.languageName).toBe('简体中文');
       expect(zhCN.header.engineSettings).toBe('引擎设置');
-      expect(zhCN.gameHeader.redCamp).toBe('红方');
-      expect(zhCN.gameHeader.blackCamp).toBe('黑方');
+      expect(zhCN.playerRow.redCamp).toBe('红方');
+      expect(zhCN.playerRow.blackCamp).toBe('黑方');
       expect(zhCN.gameControls.flipBoard).toBe('翻转棋盘 (F)');
       expect(zhCN.evaluation.equal).toBe('均势');
       expect(zhCN.evaluation.redAdvantage).toBe('红优');
@@ -419,8 +420,8 @@ describe('Internationalization (i18n) & Language Selection', () => {
       const vi = TRANSLATIONS.vi;
       expect(vi.languageName).toBe('Tiếng Việt');
       expect(vi.header.engineSettings).toBe('Cài đặt động cơ');
-      expect(vi.gameHeader.redCamp).toBe('Bên Đỏ');
-      expect(vi.gameHeader.blackCamp).toBe('Bên Đen');
+      expect(vi.playerRow.redCamp).toBe('Bên Đỏ');
+      expect(vi.playerRow.blackCamp).toBe('Bên Đen');
       expect(vi.gameControls.flipBoard).toBe('Xoay bàn cờ (F)');
       expect(vi.evaluation.equal).toBe('Cân bằng');
       expect(vi.evaluation.redAdvantage).toBe('Đỏ ưu thế');
@@ -435,8 +436,8 @@ describe('Internationalization (i18n) & Language Selection', () => {
       const es = TRANSLATIONS.es;
       expect(es.languageName).toBe('Español');
       expect(es.header.engineSettings).toBe('Ajustes del motor');
-      expect(es.gameHeader.redCamp).toBe('Bando Rojo');
-      expect(es.gameHeader.blackCamp).toBe('Bando Negro');
+      expect(es.playerRow.redCamp).toBe('Bando Rojo');
+      expect(es.playerRow.blackCamp).toBe('Bando Negro');
       expect(es.gameControls.flipBoard).toBe('Girar tablero (F)');
       expect(es.evaluation.equal).toBe('Igualdad');
       expect(es.evaluation.redAdvantage).toBe('Ventaja Roja');
@@ -451,8 +452,8 @@ describe('Internationalization (i18n) & Language Selection', () => {
       const ru = TRANSLATIONS.ru;
       expect(ru.languageName).toBe('Русский');
       expect(ru.header.engineSettings).toBe('Настройки движка');
-      expect(ru.gameHeader.redCamp).toBe('Красные');
-      expect(ru.gameHeader.blackCamp).toBe('Чёрные');
+      expect(ru.playerRow.redCamp).toBe('Красные');
+      expect(ru.playerRow.blackCamp).toBe('Чёрные');
       expect(ru.gameControls.flipBoard).toBe('Перевернуть доску (F)');
       expect(ru.evaluation.equal).toBe('Равенство');
       expect(ru.evaluation.redAdvantage).toBe('Перевес Красных');
