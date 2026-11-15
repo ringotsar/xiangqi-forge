@@ -6,7 +6,7 @@ Working rules for AI agents (and humans) changing this codebase.
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
 > same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 42 files / 727 tests green,
-> `playwright test` 7 specs / 38 tests green.
+> `vite build` OK (prod bundle drops `console`). Playwright e2e not re-run for the build-config-only change.
 
 ## 1. SCOPE
 
@@ -469,8 +469,8 @@ regexes into this doc — the code and its tests are the contract.
   Named exports and per-module barrels throughout; `App.tsx` is the only default export.
   Match the file you touch.
 
-* Imports use **relative paths** (`../modules/...`). The `@/*` alias exists in config but is
-  unused — don't start a second convention mid-codebase.
+* Imports use **relative paths** (`../modules/...`). No path alias is configured (a former
+  `@/*` alias was removed) — don't introduce one.
 
 * Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
   don't copy the habit). Identifiers, keys, and API/type names are English. French is only the

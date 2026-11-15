@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'path';
 
-function getGitExecutablePath(): string {
+function getGitExecutablePath(): string | null {
   const executableName = process.platform === 'win32' ? 'git.exe' : 'git';
   const executablePath = (process.env.PATH ?? '')
     .split(path.delimiter)
@@ -14,11 +14,7 @@ function getGitExecutablePath(): string {
     .map((directory) => path.resolve(directory, executableName))
     .find(existsSync);
 
-  if (!executablePath) {
-    throw new Error('Git executable was not found in PATH.');
-  }
-
-  return executablePath;
+  return executablePath ?? null;
 }
 
 function getGitCommitMetadata(gitExecutablePath: string): { hash: string; timestamp: string } {
@@ -39,21 +35,36 @@ function getGitCommitMetadata(gitExecutablePath: string): { hash: string; timest
   };
 }
 
+/** Commit metadata shown in the dev footer; empty when git is unavailable (e.g. archive builds). */
+const EMPTY_APP_VERSION = { hash: '', timestamp: '', hasUncommittedChanges: false } as const;
+
 function getDevelopmentMetadata(): {
   hash: string;
   timestamp: string;
   hasUncommittedChanges: boolean;
 } {
-  const gitExecutablePath = getGitExecutablePath();
+  try {
+    const gitExecutablePath = getGitExecutablePath();
 
-  return {
-    ...getGitCommitMetadata(gitExecutablePath),
-    hasUncommittedChanges: execFileSync(
-      gitExecutablePath,
-      ['status', '--porcelain', '--untracked-files=normal'],
-      { encoding: 'utf8' },
-    ).trim().length > 0,
-  };
+    if (!gitExecutablePath) {
+      throw new Error('Git executable was not found in PATH.');
+    }
+
+    return {
+      ...getGitCommitMetadata(gitExecutablePath),
+      hasUncommittedChanges: execFileSync(
+        gitExecutablePath,
+        ['status', '--porcelain', '--untracked-files=normal'],
+        { encoding: 'utf8' },
+      ).trim().length > 0,
+    };
+  } catch (error) {
+    console.warn(
+      '[vite] Git metadata unavailable — running without commit info:',
+      error instanceof Error ? error.message : error,
+    );
+    return EMPTY_APP_VERSION;
+  }
 }
 
 // https://vitejs.dev/config/
@@ -68,11 +79,6 @@ export default defineConfig(({ command }) => {
       __APP_COMMIT__: JSON.stringify(appVersion.hash),
       __APP_COMMIT_TIMESTAMP__: JSON.stringify(appVersion.timestamp),
       __APP_HAS_UNCOMMITTED_CHANGES__: JSON.stringify(appVersion.hasUncommittedChanges),
-    },
-    resolve: {
-      alias: {
-        '@': path.resolve(import.meta.dirname, './src'),
-      },
     },
     worker: {
       format: 'es',
@@ -99,7 +105,7 @@ export default defineConfig(({ command }) => {
           },
           minify: process.env.NODE_ENV === 'production' ? {
             compress: {
-              dropConsole: false,
+              dropConsole: true,
               dropDebugger: true,
             },
           } : false,
