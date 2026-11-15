@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 40 files / 711 tests green,
-> `playwright test` 7 specs / 37 tests green.
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 41 files / 718 tests green,
+> `playwright test` 7 specs / 38 tests green.
 
 ## 1. SCOPE
 
@@ -340,9 +340,15 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
 * **The laboratory has an analysis side.** `LabAnalysisPanel` names the analysis engine, opens
   its settings (the same `EngineSettingsModal` as everywhere) and holds the four switches. It
   stays on screen before, during and after the game.
+* **The engine settings dialog asks for the engine, nothing else.** `EngineSettingsModal` pins
+  the choice of the engine (`engine-choice`, `engine-mode-<mode>`). Every other setting
+  (`engine-setting-multipv|depth|search-time|threads|hash`) and the strength estimate
+  (`engine-elo-*`) sit in the `<details data-testid="engine-advanced-settings">` below, folded
+  each time the dialog opens; they stay in the DOM while folded, so assert visibility, not
+  presence. A new search setting goes inside that fold. The licence section stays outside.
 
-Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`, `game-mode.test.ts` and
-`e2e/laboratory.spec.ts`.
+Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`, `engine-settings-modal.test.tsx`,
+`game-mode.test.ts` and `e2e/laboratory.spec.ts`.
 
 ## 6. TESTING CONVENTIONS
 

@@ -90,6 +90,7 @@ export interface TranslationDictionary {
       memorableGames: string;
       memorableGamesTooltip: string;
       engineSettings: string;
+      engineSettingsSubtitle: string;
       loadPgn: string;
       loadPgnTooltip: string;
       toggleMode: string;
@@ -401,6 +402,10 @@ export interface TranslationDictionary {
     resetButton: string;
     cancelButton: string;
     applyButton: string;
+    advanced: {
+      title: string;
+      summary: string;
+    };
     eloEstimation: {
       title: string;
       badge: string;

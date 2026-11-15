@@ -68,6 +68,7 @@ export const zhCN = {
       memorableGames: '对局库',
       memorableGamesTooltip: '精彩对局库',
       engineSettings: '引擎设置',
+      engineSettingsSubtitle: '选择引擎、高级设置',
       loadPgn: '加载 PGN',
       loadPgnTooltip: '加载 PGN 或粘贴 FEN',
       toggleMode: '切换模式选择器',
@@ -392,6 +393,10 @@ export const zhCN = {
     resetButton: '重置为默认值',
     cancelButton: '取消',
     applyButton: '应用设置',
+    advanced: {
+      title: '高级设置',
+      summary: '分析变化数量、深度、思考时间、处理器核心数和内存',
+    },
     eloEstimation: {
       title: '引擎预估棋力',
       badge: '动态估算',
@@ -477,7 +482,7 @@ export const zhCN = {
       chessDbNote:
         '直接查询免费的 chessdb.cn 公共接口。包含数亿个预先计算的高精度局面，对本地 CPU 零负担。',
       localPerformanceHint:
-        '以下设置 (CPU 核心数、Hash 内存) 用于微调本地引擎的计算性能。',
+        '高级设置（CPU 核心数、Hash 内存）用于微调本地引擎的计算性能。',
       cloudPerformanceHint:
         '在云端模式下，所有计算均由远程专用服务器执行。',
       notApplicableCloud: '在云端模式下不适用',

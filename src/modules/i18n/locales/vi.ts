@@ -68,6 +68,7 @@ export const vi = {
       memorableGames: 'Thư viện ván cờ',
       memorableGamesTooltip: 'Thư viện các ván cờ đáng nhớ',
       engineSettings: 'Cài đặt engine',
+      engineSettingsSubtitle: 'Chọn engine, cài đặt nâng cao',
       loadPgn: 'Tải PGN',
       loadPgnTooltip: 'Tải PGN hoặc dán FEN',
       toggleMode: 'Chuyển bộ chọn chế độ',
@@ -392,6 +393,10 @@ export const vi = {
     resetButton: 'Đặt lại về giá trị mặc định',
     cancelButton: 'Hủy bỏ',
     applyButton: 'Áp dụng cài đặt',
+    advanced: {
+      title: 'Cài đặt nâng cao',
+      summary: 'Số phương án phân tích, độ sâu, thời gian suy nghĩ, số nhân bộ xử lý và bộ nhớ',
+    },
     eloEstimation: {
       title: 'Trình độ dự tính của động cơ',
       badge: 'Ước tính động',
@@ -477,7 +482,7 @@ export const vi = {
       chessDbNote:
         'Truy vấn trực tiếp API công cộng miễn phí chessdb.cn. Hàng triệu thế cờ đã tính sẵn mà không tốn CPU thiết bị.',
       localPerformanceHint:
-        'Các cài đặt bên dưới (Số luồng CPU, Bộ nhớ Hash) dùng để tinh chỉnh hiệu suất động cơ cục bộ.',
+        'Cài đặt nâng cao (số luồng CPU, bộ nhớ Hash) dùng để tinh chỉnh hiệu suất động cơ cục bộ.',
       cloudPerformanceHint:
         'Ở chế độ đám mây, các phép tính được thực hiện từ xa trên các máy chủ chuyên dụng.',
       notApplicableCloud: 'Không áp dụng ở chế độ Đám mây',
