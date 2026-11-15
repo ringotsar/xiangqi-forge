@@ -20,6 +20,7 @@ import {
 } from '../modules/i18n';
 import { LanguageSelector } from '../modules/board-ui/LanguageSelector';
 import { ThemeSelector } from '../modules/board-ui/ThemeSelector';
+import { GameContextBar } from '../modules/board-ui/GameContextBar';
 import { BoardPieceThemeContext, BoardPieceThemeContextValue } from '../modules/board-ui/board-theme-context';
 import { DEFAULT_THEME_STATE, BOARD_THEMES, PIECE_THEMES } from '../modules/board-ui/themes';
 
@@ -394,6 +395,12 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(TRANSLATIONS.ru.gameContext.round.replace('{round}', '3')).toBe('Тур 3');
       expect(TRANSLATIONS['zh-CN'].gameContext.round.replace('{round}', '3')).toBe('第3轮');
       expect(TRANSLATIONS['zh-TW'].gameContext.round.replace('{round}', '3')).toBe('第3輪');
+    });
+
+    it('shows the round of a game above the board, in brackets', () => {
+      const metadata = { event: 'Open', site: 'Paris', date: '2026.11.15', round: '3', red: 'A', black: 'B', result: '*', variant: 'xiangqi' };
+      const html = ReactDOMServer.renderToString(React.createElement(GameContextBar, { metadata }));
+      expect(html).toContain('(Ronde 3)');
     });
 
     it('should provide full Traditional Chinese (zh-TW) translations', () => {
