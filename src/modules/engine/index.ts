@@ -14,4 +14,5 @@ export * from './engine-service';
 export * from './settings';
 export * from './elo-estimator';
 export * from './analysis-display';
+export * from './opponent-level';
 export * from './useEngineAnalysis';
