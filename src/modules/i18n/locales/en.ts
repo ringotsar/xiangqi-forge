@@ -68,6 +68,7 @@ export const en = {
       memorableGames: 'Game Library',
       memorableGamesTooltip: 'Memorable game library',
       engineSettings: 'Engine Settings',
+      engineSettingsSubtitle: 'Engine choice, advanced settings',
       loadPgn: 'Load PGN',
       loadPgnTooltip: 'Load PGN or paste FEN',
       toggleMode: 'Toggle mode selector',
@@ -392,6 +393,10 @@ export const en = {
     resetButton: 'Reset to default values',
     cancelButton: 'Cancel',
     applyButton: 'Apply Settings',
+    advanced: {
+      title: 'Advanced settings',
+      summary: 'Number of analysis lines, depth, thinking time, processor cores and memory',
+    },
     eloEstimation: {
       title: 'Estimated Engine Strength',
       badge: 'Dynamic Estimation',
@@ -477,7 +482,7 @@ export const en = {
       chessDbNote:
         'Directly queries the free public chessdb.cn API. Millions of pre-calculated positions with zero device CPU load.',
       localPerformanceHint:
-        'The settings below (CPU Threads, Hash RAM) fine-tune your local engine performance.',
+        'The advanced settings (CPU threads, hash memory) fine-tune your local engine performance.',
       cloudPerformanceHint:
         'In cloud mode, calculations are executed remotely by dedicated servers.',
       notApplicableCloud: 'Not applicable in Cloud mode',

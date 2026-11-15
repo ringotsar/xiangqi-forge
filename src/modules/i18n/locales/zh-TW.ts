@@ -68,6 +68,7 @@ export const zhTW = {
       memorableGames: '對局庫',
       memorableGamesTooltip: '精彩對局庫',
       engineSettings: '引擎設定',
+      engineSettingsSubtitle: '選擇引擎、進階設定',
       loadPgn: '載入 PGN',
       loadPgnTooltip: '載入 PGN 或貼上 FEN',
       toggleMode: '切換模式選擇器',
@@ -392,6 +393,10 @@ export const zhTW = {
     resetButton: '重設為預設值',
     cancelButton: '取消',
     applyButton: '套用設定',
+    advanced: {
+      title: '進階設定',
+      summary: '分析變化數量、深度、思考時間、處理器核心數和記憶體',
+    },
     eloEstimation: {
       title: '引擎預估棋力',
       badge: '動態估算',
@@ -477,7 +482,7 @@ export const zhTW = {
       chessDbNote:
         '直接查詢免費的 chessdb.cn 公共 API。數億個預先計算的精準局面，對本機 CPU 零負擔。',
       localPerformanceHint:
-        '以下設定 (CPU 核心數、Hash 記憶體) 僅微調本地運算引擎之效能。',
+        '進階設定（CPU 核心數、Hash 記憶體）用於微調本地運算引擎之效能。',
       cloudPerformanceHint:
         '在雲端模式下，所有評估皆由遠端伺服器運算完成。',
       notApplicableCloud: '在雲端模式下不適用',

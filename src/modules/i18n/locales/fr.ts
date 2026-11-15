@@ -68,6 +68,7 @@ export const fr = {
       memorableGames: 'Bibliothèque de parties',
       memorableGamesTooltip: 'Bibliothèque de parties mémorables',
       engineSettings: 'Paramètres du moteur',
+      engineSettingsSubtitle: 'Choix du moteur, réglages avancés',
       loadPgn: 'Charger PGN',
       loadPgnTooltip: 'Charger un PGN ou coller un FEN',
       toggleMode: 'Basculer le sélecteur de mode',
@@ -392,6 +393,10 @@ export const fr = {
     resetButton: 'Remise à zéro aux valeurs par défaut',
     cancelButton: 'Annuler',
     applyButton: 'Appliquer les paramètres',
+    advanced: {
+      title: 'Réglages avancés',
+      summary: 'Nombre de lignes d’analyse, profondeur, temps de réflexion, cœurs du processeur et mémoire',
+    },
     eloEstimation: {
       title: 'Niveau estimé du moteur',
       badge: 'Estimation dynamique',
@@ -477,7 +482,7 @@ export const fr = {
       chessDbNote:
         'Interroge l’API publique gratuite chessdb.cn. Des millions d’ouvertures et finales pré-calculées sans consommer de CPU.',
       localPerformanceHint:
-        'Les réglages ci-dessous (Cœurs, Hash) optimisent les performances du moteur local.',
+        'Les réglages avancés (cœurs, mémoire) ajustent les performances du moteur local.',
       cloudPerformanceHint:
         'En mode Cloud, l’analyse est traitée à distance par les serveurs dédiés.',
       notApplicableCloud: 'Non applicable en mode Cloud',

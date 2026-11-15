@@ -118,8 +118,36 @@ test.describe('Laboratory E2E', () => {
     await expect(xiangqi.evaluationBar).toHaveCount(1);
     await expect(xiangqi.engineStatusBar).toHaveCount(1);
 
-    // The analysis settings open from the laboratory
+  });
+
+  test('should open the analysis settings on the engine choice, the other settings folded', async ({ page }) => {
+    const folded = ['multipv', 'depth', 'search-time', 'threads', 'hash'].map((name) =>
+      page.getByTestId(`engine-setting-${name}`)
+    );
+
+    await xiangqi.selectGameMode('lab');
     await page.getByTestId('lab-analysis-settings-btn').click();
-    await expect(page.getByTestId('engine-settings-apply')).toBeVisible();
+
+    // The four engines to choose from, and nothing else to set
+    for (const mode of ['fairy-hce', 'fairy-nnue', 'chessdb', 'custom-api']) {
+      await expect(page.getByTestId(`engine-mode-${mode}`)).toBeVisible();
+    }
+    for (const setting of folded) await expect(setting).toBeHidden();
+    await expect(page.getByTestId('engine-elo-estimation')).toBeHidden();
+
+    // The others are one click away
+    await page.getByTestId('engine-advanced-settings-toggle').click();
+    for (const setting of folded) await expect(setting).toBeVisible();
+    await expect(page.getByTestId('engine-elo-estimation')).toBeVisible();
+
+    // Choosing an engine is enough: the laboratory then names it
+    await page.getByTestId('engine-mode-fairy-nnue').click();
+    await xiangqi.btnApplyEngineSettings.click();
+    await expect(page.getByTestId('lab-analysis-engine')).toHaveText('Fairy-Stockfish NNUE');
+
+    // Same dialog from the sidebar, folded again
+    await xiangqi.btnOpenEngineSettings.click();
+    await expect(page.getByTestId('engine-mode-fairy-nnue')).toBeVisible();
+    for (const setting of folded) await expect(setting).toBeHidden();
   });
 });
