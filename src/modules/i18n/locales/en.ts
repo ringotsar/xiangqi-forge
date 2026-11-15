@@ -34,6 +34,7 @@ export const en = {
       review: 'Game review',
       reviewTitle: 'Start game review',
       reviewTooltip: 'Automatically analyze every move and calculate annotation glyphs (!!, !, ?!, ?, ??)',
+      matchTitle: 'Xiangqi game',
     },
     sidebar: {
       selectMode: 'Select mode',
@@ -183,6 +184,8 @@ export const en = {
       loadGame: 'Load this game',
       red: 'Red',
       black: 'Black',
+      modernMasters: 'Modern elite',
+      noResults: 'No games found for this search',
     },
     customDifficulty: {
       title: 'Custom Fairy-Stockfish Difficulty',
@@ -277,6 +280,23 @@ export const en = {
         },
       },
     },
+    pieces: {
+      king: 'General',
+      advisor: 'Advisor',
+      elephant: 'Elephant',
+      horse: 'Horse',
+      chariot: 'Chariot',
+      cannon: 'Cannon',
+      soldier: 'Soldier',
+      tooltip: '{count}× {piece} ({camp}) — {value} pts',
+    },
+    captured: {
+      emptyCaptured: 'No captures',
+      emptyEliminated: 'No losses',
+      advantageText: '{diff} ({camp})',
+      clockAria: 'Time remaining',
+      pieceCount: 'Pieces: {count}',
+    },
   },
   languageName: 'English',
   header: {
@@ -307,6 +327,9 @@ export const en = {
     redCamp: 'Red Side',
     blackCamp: 'Black Side',
     toMove: 'To Move',
+    human: 'Human player',
+    localRed: 'Player 1 (Red)',
+    localBlack: 'Player 2 (Black)',
   },
   gameContext: {
     round: 'Round {round}',
@@ -364,6 +387,8 @@ export const en = {
     moveLabel: 'Move',
   },
   pgnModal: {
+    databaseBadge: 'Database',
+    databaseSubtitle: 'Browse the 10 memorable historic games or import a custom PGN file',
     title: 'Load Xiangqi Game',
     description: 'Paste Xiangqi PGN text or drag & drop a .pgn file below.',
     dropzone: 'Drag and drop a PGN file or click to browse',
@@ -745,6 +770,7 @@ export const en = {
     changeBot: 'Change Bot',
     resign: 'Resign',
     offerDraw: 'Offer Draw',
+    offerDrawTooltip: 'Offer a draw to {bot}',
     claimDraw60: 'Claim Draw (60 moves)',
     claimDrawTooltip: '60 full moves (120 half-moves) without capture (自然限着)',
     restart: 'New Game',

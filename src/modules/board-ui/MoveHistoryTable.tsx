@@ -35,7 +35,7 @@ export function getNagColorClass(nagStr: string): string {
 }
 
 /** Resolves a move annotation glyph to its color and localized description. */
-export function getNagInfo(nagStr: string, translate?: (path: string) => string): {
+export function getNagInfo(nagStr: string, translate: (path: string) => string): {
   color: string;
   bg: string;
   border: string;
@@ -46,7 +46,7 @@ export function getNagInfo(nagStr: string, translate?: (path: string) => string)
       color: 'text-red-700 dark:text-red-300 font-black',
       bg: 'bg-red-100 dark:bg-red-950/80',
       border: 'border-red-300 dark:border-red-700',
-      title: translate?.('ui.review.blunderGlyphTooltip') ?? '?? (Gaffe) : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions)',
+      title: translate('ui.review.blunderGlyphTooltip'),
     };
   }
   if (nagStr.includes('?!')) {
@@ -54,7 +54,7 @@ export function getNagInfo(nagStr: string, translate?: (path: string) => string)
       color: 'text-amber-700 dark:text-amber-300 font-bold',
       bg: 'bg-amber-100 dark:bg-amber-950/80',
       border: 'border-amber-300 dark:border-amber-700',
-      title: translate?.('ui.review.inaccuracyGlyphTooltip') ?? '?! (Imprécision / douteux) : perte d\'environ 30 à 90 centipions',
+      title: translate('ui.review.inaccuracyGlyphTooltip'),
     };
   }
   if (nagStr.includes('!?')) {
@@ -62,7 +62,7 @@ export function getNagInfo(nagStr: string, translate?: (path: string) => string)
       color: 'text-blue-700 dark:text-blue-300 font-bold',
       bg: 'bg-blue-100 dark:bg-blue-950/80',
       border: 'border-blue-300 dark:border-blue-700',
-      title: translate?.('ui.review.interesting') ?? '!? (Intéressant) : coup créatif avec complications',
+      title: translate('ui.review.interesting'),
     };
   }
   if (nagStr.includes('?')) {
@@ -70,7 +70,7 @@ export function getNagInfo(nagStr: string, translate?: (path: string) => string)
       color: 'text-orange-700 dark:text-orange-300 font-bold',
       bg: 'bg-orange-100 dark:bg-orange-950/80',
       border: 'border-orange-300 dark:border-orange-700',
-      title: translate?.('ui.review.mistakeGlyphTooltip') ?? '? (Erreur) : perte typique d\'environ 90 à 200 centipions',
+      title: translate('ui.review.mistakeGlyphTooltip'),
     };
   }
   if (nagStr.includes('!!')) {
@@ -78,7 +78,7 @@ export function getNagInfo(nagStr: string, translate?: (path: string) => string)
       color: 'text-cyan-700 dark:text-cyan-300 font-black',
       bg: 'bg-cyan-100 dark:bg-cyan-950/80',
       border: 'border-cyan-300 dark:border-cyan-700',
-      title: translate?.('ui.review.brilliantGlyphTooltip') ?? '!! (Brillant) : coup exceptionnel retournant la situation de façon décisive',
+      title: translate('ui.review.brilliantGlyphTooltip'),
     };
   }
   if (nagStr.includes('!') || nagStr.includes('★')) {
@@ -86,7 +86,7 @@ export function getNagInfo(nagStr: string, translate?: (path: string) => string)
       color: 'text-emerald-700 dark:text-emerald-300 font-black',
       bg: 'bg-emerald-100 dark:bg-emerald-950/80',
       border: 'border-emerald-300 dark:border-emerald-700',
-      title: translate?.('ui.review.bestGlyphTooltip') ?? '! (Meilleur coup / coup précis) : conservation quasi parfaite de l\'évaluation avec un écart significatif sur le deuxième meilleur coup',
+      title: translate('ui.review.bestGlyphTooltip'),
     };
   }
   return {

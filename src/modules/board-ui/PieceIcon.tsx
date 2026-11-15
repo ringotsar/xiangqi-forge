@@ -19,17 +19,6 @@ export interface PieceIconProps {
   pieceColor?: 'red' | 'black' | undefined;
 }
 
-/** Accessible labels used for piece icons. */
-export const ICON_PIECE_LABELS: Record<PieceType, string> = {
-  k: 'ROI',
-  a: 'GARDE',
-  e: 'ÉLÉPHANT',
-  h: 'CHEVAL',
-  r: 'CHAR',
-  c: 'CANON',
-  p: 'SOLDAT',
-};
-
 /**
  * Child Drawing Icon Set:
  * Authentic, handcrafted naive child illustrations inspired directly by

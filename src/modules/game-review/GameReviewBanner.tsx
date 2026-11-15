@@ -28,8 +28,8 @@ interface GameReviewBannerProps {
   onSelectPly: (ply: number) => void;
   onOpenFullSummary: () => void;
   onDismiss?: () => void;
-  redName?: string;
-  blackName?: string;
+  redName: string;
+  blackName: string;
 }
 
 /** Summarizes the active review and navigates to critical moments. */
@@ -40,8 +40,8 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
   onSelectPly,
   onOpenFullSummary,
   onDismiss,
-  redName = 'Joueur Humain',
-  blackName = 'Fairy-Stockfish',
+  redName,
+  blackName,
 }) => {
   const { formatPercentage, t } = useI18n();
   const currentMove = review.reviewedMoves.find((m) => m.ply === currentPly);

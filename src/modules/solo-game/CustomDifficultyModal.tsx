@@ -16,7 +16,7 @@ import {
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
 } from './constants';
 import { MAX_CANDIDATE_LINES } from '../engine';
-import { ENGINE_MODELS_INFO, EngineModelId } from '../engine/settings';
+import { EngineModelId } from '../engine/settings';
 import { useI18n } from '../i18n';
 
 interface CustomDifficultyModalProps {
@@ -49,7 +49,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   currentSettings,
   onSave,
 }) => {
-  const { formatDecimal, formatNumber, t } = useI18n();
+  const { formatDecimal, formatNumber, t, translations } = useI18n();
   const [form, setForm] = useState<BotCustomSettings>({ ...currentSettings });
 
   useEffect(() => {
@@ -316,7 +316,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             >
               {(['stockfish-nnue-full', 'stockfish-nnue-light', 'stockfish-classic-hce'] as EngineModelId[]).map(
                 (modelId) => {
-                  const info = ENGINE_MODELS_INFO[modelId];
+                  const info = translations.engineModal.model.models[modelId];
                   const isSelected = form.model === modelId;
                   return (
                     <button

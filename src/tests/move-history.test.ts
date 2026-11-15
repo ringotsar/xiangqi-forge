@@ -35,39 +35,39 @@ describe('MoveHistoryTable Non-Disruptive Navigation & Scroll Containment', () =
   });
 
   it('should format and distinguish annotation glyphs correctly without prefix collision', () => {
-    // 1. ?? (Gaffe)
-    const blunderInfo = getNagInfo('??');
-    expect(blunderInfo.title).toContain('Gaffe');
-    expect(blunderInfo.title).toContain('200 à 300 centipions');
+    // Assertions pin the exact i18n key each glyph resolves to, never the
+    // phrasing of a particular language.
+    const marker = (path: string) => `[${path}]`;
+
+    // 1. ?? (blunder glyph)
+    const blunderInfo = getNagInfo('??', marker);
+    expect(blunderInfo.title).toBe('[ui.review.blunderGlyphTooltip]');
     expect(getNagColorClass('??')).toContain('text-red-600');
 
-    // 2. ? (Erreur)
-    const mistakeInfo = getNagInfo('?');
-    expect(mistakeInfo.title).toContain('Erreur');
-    expect(mistakeInfo.title).toContain('90 à 200 centipions');
+    // 2. ? (mistake glyph)
+    const mistakeInfo = getNagInfo('?', marker);
+    expect(mistakeInfo.title).toBe('[ui.review.mistakeGlyphTooltip]');
     expect(getNagColorClass('?')).toContain('text-orange-500');
 
-    // 3. ?! (Imprécision / douteux) - must not be misidentified as '?'
-    const inaccuracyInfo = getNagInfo('?!');
-    expect(inaccuracyInfo.title).toContain('Imprécision');
-    expect(inaccuracyInfo.title).toContain('30 à 90 centipions');
+    // 3. ?! (inaccuracy) - must not be misidentified as '?'
+    const inaccuracyInfo = getNagInfo('?!', marker);
+    expect(inaccuracyInfo.title).toBe('[ui.review.inaccuracyGlyphTooltip]');
     expect(getNagColorClass('?!')).toContain('text-amber-500');
     expect(getNagColorClass('?!')).not.toBe(getNagColorClass('?'));
 
-    // 4. ! (Meilleur coup / coup précis)
-    const bestInfo = getNagInfo('!');
-    expect(bestInfo.title).toContain('Meilleur coup');
-    expect(bestInfo.title).toContain('deuxième meilleur coup');
+    // 4. ! (best move)
+    const bestInfo = getNagInfo('!', marker);
+    expect(bestInfo.title).toBe('[ui.review.bestGlyphTooltip]');
     expect(getNagColorClass('!')).toContain('text-emerald-500');
 
-    // 5. !! (Brillant)
-    const brilliantInfo = getNagInfo('!!');
-    expect(brilliantInfo.title).toContain('Brillant');
+    // 5. !! (brilliant)
+    const brilliantInfo = getNagInfo('!!', marker);
+    expect(brilliantInfo.title).toBe('[ui.review.brilliantGlyphTooltip]');
     expect(getNagColorClass('!!')).toContain('text-cyan-500');
 
-    // 6. !? (Intéressant)
-    const interestingInfo = getNagInfo('!?');
-    expect(interestingInfo.title).toContain('Intéressant');
+    // 6. !? (interesting)
+    const interestingInfo = getNagInfo('!?', marker);
+    expect(interestingInfo.title).toBe('[ui.review.interesting]');
     expect(getNagColorClass('!?')).toContain('text-blue-500');
   });
 

@@ -194,7 +194,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
       Number(customSeconds) < 0 ||
       Number(customSeconds) > 59
     ) {
-      setCustomError('Durée : de 1 s à 180 min. Incrément : de 0 à 600 s.');
+      setCustomError(t('ui.timeControl.validationError'));
       return;
     }
     onTimeControlChange(result.data);
@@ -625,7 +625,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
             onClick={onOfferDraw}
             disabled={!gameInProgress || isBotThinking}
             className="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-sky-600 hover:bg-sky-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-sky-950/30 flex items-center justify-center gap-1.5 transition-all"
-            title={`Proposer une partie nulle à ${currentBotName}`}
+            title={t('soloGame.offerDrawTooltip').replace('{bot}', currentBotName)}
           >
             <Handshake className="w-4 h-4" />
             <span>{t('soloGame.offerDraw')}</span>

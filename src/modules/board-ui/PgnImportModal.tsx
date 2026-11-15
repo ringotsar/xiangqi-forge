@@ -192,11 +192,11 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>{t('pgnModal.title')}</span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 font-semibold border border-red-200 dark:border-red-800">
-                  Base de données
+                  {t('pgnModal.databaseBadge')}
                 </span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-                Explorez les 10 parties historiques mémorables ou importez un fichier PGN personnalisé
+                {t('pgnModal.databaseSubtitle')}
               </p>
             </div>
           </div>
@@ -361,7 +361,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                         : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                     }`}
                   >
-                    Élite moderne
+                    {t('ui.database.modernMasters')}
                   </button>
                 </div>
               </div>
@@ -370,7 +370,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
               <div className="flex-1 overflow-y-auto p-2 space-y-1.5 max-h-[500px]">
                 {filteredGames.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-xs">
-                    Aucune partie trouvée pour cette recherche
+                    {t('ui.database.noResults')}
                   </div>
                 ) : (
                   filteredGames.map((game) => {

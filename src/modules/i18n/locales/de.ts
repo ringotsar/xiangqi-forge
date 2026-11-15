@@ -34,6 +34,7 @@ export const de = {
       review: 'Partieanalyse',
       reviewTitle: 'Partieanalyse starten',
       reviewTooltip: 'Alle Züge automatisch analysieren und Bewertungszeichen berechnen (!!, !, ?!, ?, ??)',
+      matchTitle: 'Xiangqi-Partie',
     },
     sidebar: {
       selectMode: 'Modus auswählen',
@@ -183,6 +184,8 @@ export const de = {
       loadGame: 'Diese Partie laden',
       red: 'Rot',
       black: 'Schwarz',
+      modernMasters: 'Moderne Elite',
+      noResults: 'Keine Partien für diese Suche gefunden',
     },
     customDifficulty: {
       title: 'Benutzerdefinierter Fairy-Stockfish-Schwierigkeitsgrad',
@@ -277,6 +280,23 @@ export const de = {
         },
       },
     },
+    pieces: {
+      king: 'General',
+      advisor: 'Berater',
+      elephant: 'Elefant',
+      horse: 'Pferd',
+      chariot: 'Wagen',
+      cannon: 'Kanone',
+      soldier: 'Soldat',
+      tooltip: '{count}× {piece} ({camp}) — {value} Pkt.',
+    },
+    captured: {
+      emptyCaptured: 'Keine Schläge',
+      emptyEliminated: 'Keine Verluste',
+      advantageText: '{diff} ({camp})',
+      clockAria: 'Restzeit',
+      pieceCount: 'Figuren: {count}',
+    },
   },
   languageName: 'Deutsch',
   header: {
@@ -307,6 +327,9 @@ export const de = {
     redCamp: 'Rote Seite',
     blackCamp: 'Schwarze Seite',
     toMove: 'Am Zug',
+    human: 'Mensch',
+    localRed: 'Spieler 1 (Rot)',
+    localBlack: 'Spieler 2 (Schwarz)',
   },
   gameContext: {
     round: 'Runde {round}',
@@ -365,6 +388,8 @@ export const de = {
     moveLabel: 'Zug',
   },
   pgnModal: {
+    databaseBadge: 'Datenbank',
+    databaseSubtitle: 'Durchsuche die 10 denkwürdigen Partien oder importiere eine eigene PGN-Datei',
     title: 'Xiangqi-Partie laden',
     description: 'Fügen Sie Xiangqi-PGN-Text ein oder ziehen Sie eine .pgn-Datei hierher.',
     dropzone: 'PGN-Datei hier ablegen oder zum Durchsuchen klicken',
@@ -746,6 +771,7 @@ export const de = {
     changeBot: 'Bot wechseln',
     resign: 'Aufgeben',
     offerDraw: 'Remis anbieten',
+    offerDrawTooltip: '{bot} ein Remis anbieten',
     claimDraw60: 'Remis reklamieren (60 Züge)',
     claimDrawTooltip: '60 volle Züge (120 Halbzüge) ohne Schlagzug (自然限着)',
     restart: 'Neues Spiel',

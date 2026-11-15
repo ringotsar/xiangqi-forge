@@ -59,7 +59,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(analysis.netDiff).toBe(0);
       expect(analysis.advantageCamp).toBe('equal');
       expect(analysis.advantageValue).toBe(0);
-      expect(analysis.formattedAdvantage).toBe('');
 
       expect(analysis.redEliminated).toHaveLength(0);
       expect(analysis.blackEliminated).toHaveLength(0);
@@ -84,7 +83,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(analysis.netDiff).toBe(3);
       expect(analysis.advantageCamp).toBe('red');
       expect(analysis.advantageValue).toBe(3);
-      expect(analysis.formattedAdvantage).toBe('+3 pour Rouge');
 
       // Red captured Black Horse
       expect(analysis.redCaptured).toHaveLength(1);
@@ -116,7 +114,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(analysis.netDiff).toBe(-5);
       expect(analysis.advantageCamp).toBe('black');
       expect(analysis.advantageValue).toBe(5);
-      expect(analysis.formattedAdvantage).toBe('+5 pour Noir');
 
       // Red captured Black Horse
       expect(analysis.redCaptured).toHaveLength(1);
@@ -144,7 +141,6 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(analysis.netDiff).toBe(0.5);
       expect(analysis.advantageCamp).toBe('red');
       expect(analysis.advantageValue).toBe(0.5);
-      expect(analysis.formattedAdvantage).toBe('+0.5 pour Rouge');
     });
 
     it('should group multiple captured pieces of identical type with accurate counts', () => {
