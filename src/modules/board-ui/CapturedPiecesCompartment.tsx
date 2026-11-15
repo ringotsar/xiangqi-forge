@@ -369,7 +369,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             data-testid={`clock-${camp}`}
             data-active={clock.active}
             data-flagged={clock.flagged}
-            title={player?.isBot && player?.isThinking ? t('ui.common.thinking') : undefined}
+            title={isActiveTurn && player?.isBot && player?.isThinking ? t('ui.common.thinking') : undefined}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
               clock.active
                 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
@@ -380,7 +380,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
                 : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
             } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
           >
-            {player?.isBot && player?.isThinking ? (
+            {isActiveTurn && player?.isBot && player?.isThinking ? (
               <Cpu
                 className="w-3.5 h-3.5 text-amber-500 animate-spin flex-shrink-0"
                 aria-label={t('ui.common.thinking')}
@@ -397,7 +397,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             >
               {formatClockTime(clock.remainingMs)}
             </span>
-            {player?.isBot && player?.isThinking && (
+            {isActiveTurn && player?.isBot && player?.isThinking && (
               <span className="sr-only">{t('ui.common.thinking')}</span>
             )}
           </div>
