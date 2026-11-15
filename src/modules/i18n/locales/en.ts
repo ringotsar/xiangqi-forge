@@ -305,7 +305,7 @@ export const en = {
     toMove: 'To Move',
   },
   gameContext: {
-    round: 'Round',
+    round: 'Round {round}',
   },
   gameControls: {
     firstMove: 'First move (Up Arrow)',

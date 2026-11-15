@@ -384,6 +384,18 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(deTheme.pieces['child-drawing-pieces'].name).toBe('Kinderzeichnung (Buntstifte)');
     });
 
+    it('names a tournament round with the word of each language, around the round number', () => {
+      const allLangs: SupportedLanguage[] = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
+      for (const lang of allLangs) {
+        const pattern = TRANSLATIONS[lang].gameContext.round;
+        expect(pattern.split('{round}'), lang).toHaveLength(2);
+      }
+      expect(TRANSLATIONS.fr.gameContext.round.replace('{round}', '3')).toBe('Ronde 3');
+      expect(TRANSLATIONS.ru.gameContext.round.replace('{round}', '3')).toBe('Тур 3');
+      expect(TRANSLATIONS['zh-CN'].gameContext.round.replace('{round}', '3')).toBe('第3轮');
+      expect(TRANSLATIONS['zh-TW'].gameContext.round.replace('{round}', '3')).toBe('第3輪');
+    });
+
     it('should provide full Traditional Chinese (zh-TW) translations', () => {
       const zhTW = TRANSLATIONS['zh-TW'];
       expect(zhTW.languageName).toBe('繁體中文');

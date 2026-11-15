@@ -315,6 +315,7 @@ export interface TranslationDictionary {
     toMove: string;
   };
   gameContext: {
+    /** Round of a tournament, as a pattern: `{round}` stands for its number. */
     round: string;
   };
   gameControls: {

@@ -305,7 +305,7 @@ export const vi = {
     toMove: 'Lượt đi',
   },
   gameContext: {
-    round: 'Vòng',
+    round: 'Vòng {round}',
   },
   gameControls: {
     firstMove: 'Nước đầu tiên (Mũi tên lên)',
