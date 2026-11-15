@@ -344,20 +344,23 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         </div>
 
         {/* Active turn badge: shown in untimed modes (!clock), omitted when clock decrements */}
-        {isActiveTurn && (
+        {isActiveTurn && !clock && (
           player?.isBot && player?.isThinking ? (
-            <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs flex-shrink-0">
+            <span
+              data-testid={`active-turn-badge-${camp}`}
+              className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs flex-shrink-0"
+            >
               <Cpu className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400" />
               <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
             </span>
-          ) : !clock ? (
+          ) : (
             <span
               data-testid={`active-turn-badge-${camp}`}
               className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 animate-pulse flex-shrink-0"
             >
               {t('playerRow.toMove')}
             </span>
-          ) : null
+          )
         )}
 
         {/* Clock Timer */}
@@ -366,6 +369,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             data-testid={`clock-${camp}`}
             data-active={clock.active}
             data-flagged={clock.flagged}
+            title={player?.isBot && player?.isThinking ? t('ui.common.thinking') : undefined}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
               clock.active
                 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
@@ -376,7 +380,16 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
                 : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
             } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
           >
-            <Clock3 className={`w-3.5 h-3.5 ${clock.active ? 'text-amber-500 animate-pulse' : 'text-slate-400'}`} />
+            {player?.isBot && player?.isThinking ? (
+              <Cpu
+                className="w-3.5 h-3.5 text-amber-500 animate-spin flex-shrink-0"
+                aria-label={t('ui.common.thinking')}
+              />
+            ) : (
+              <Clock3
+                className={`w-3.5 h-3.5 ${clock.active ? 'text-amber-500 animate-pulse' : 'text-slate-400'}`}
+              />
+            )}
             <span
               role="timer"
               aria-label={`Temps restant des ${camp.toLowerCase() === 'red' ? 'rouges' : 'noirs'}`}
@@ -384,6 +397,9 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             >
               {formatClockTime(clock.remainingMs)}
             </span>
+            {player?.isBot && player?.isThinking && (
+              <span className="sr-only">{t('ui.common.thinking')}</span>
+            )}
           </div>
         )}
       </div>
