@@ -34,6 +34,7 @@ export const ru = {
       review: 'Обзор партии',
       reviewTitle: 'Начать обзор партии',
       reviewTooltip: 'Автоматически анализировать все ходы и вычислять знаки оценки (!!, !, ?!, ?, ??)',
+      matchTitle: 'Партия в сянци',
     },
     sidebar: {
       selectMode: 'Выбрать режим',
@@ -183,6 +184,8 @@ export const ru = {
       loadGame: 'Загрузить эту партию',
       red: 'Красные',
       black: 'Чёрные',
+      modernMasters: 'Современная элита',
+      noResults: 'Ничего не найдено по этому запросу',
     },
     customDifficulty: {
       title: 'Настраиваемая сложность Fairy-Stockfish',
@@ -277,6 +280,23 @@ export const ru = {
         },
       },
     },
+    pieces: {
+      king: 'Генерал',
+      advisor: 'Советник',
+      elephant: 'Слон',
+      horse: 'Конь',
+      chariot: 'Колесница',
+      cannon: 'Пушка',
+      soldier: 'Пешка',
+      tooltip: '{count}× {piece} ({camp}) — {value} оч.',
+    },
+    captured: {
+      emptyCaptured: 'Нет взятий',
+      emptyEliminated: 'Нет потерь',
+      advantageText: '{diff} ({camp})',
+      clockAria: 'Осталось времени',
+      pieceCount: 'Фигуры: {count}',
+    },
   },
   languageName: 'Русский',
   header: {
@@ -307,6 +327,9 @@ export const ru = {
     redCamp: 'Красные',
     blackCamp: 'Чёрные',
     toMove: 'Ход',
+    human: 'Человек',
+    localRed: 'Игрок 1 (Красные)',
+    localBlack: 'Игрок 2 (Чёрные)',
   },
   gameContext: {
     round: 'Тур {round}',
@@ -364,6 +387,8 @@ export const ru = {
     moveLabel: 'Ход',
   },
   pgnModal: {
+    databaseBadge: 'База партий',
+    databaseSubtitle: 'Изучай 10 памятных исторических партий или загрузи свой PGN-файл',
     title: 'Загрузить партию сянци',
     description: 'Вставьте текст PGN сянци или перетащите файл .pgn ниже.',
     dropzone: 'Перетащите файл PGN или нажмите для выбора',
@@ -746,6 +771,7 @@ export const ru = {
     changeBot: 'Сменить бота',
     resign: 'Сдаться',
     offerDraw: 'Предложить ничью',
+    offerDrawTooltip: 'Предложить {bot} ничью',
     claimDraw60: 'Требовать ничью (60 ходов)',
     claimDrawTooltip: '60 полных ходов (120 полуходов) без взятий (自然限着)',
     restart: 'Новая игра',

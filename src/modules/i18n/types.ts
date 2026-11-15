@@ -56,6 +56,7 @@ export interface TranslationDictionary {
       review: string;
       reviewTitle: string;
       reviewTooltip: string;
+      matchTitle: string;
     };
     sidebar: {
       selectMode: string;
@@ -205,6 +206,8 @@ export interface TranslationDictionary {
       loadGame: string;
       red: string;
       black: string;
+      modernMasters: string;
+      noResults: string;
     };
     customDifficulty: {
       title: string;
@@ -287,6 +290,23 @@ export interface TranslationDictionary {
         engineBanner: { label: string; hint: string };
       };
     };
+    pieces: {
+      king: string;
+      advisor: string;
+      elephant: string;
+      horse: string;
+      chariot: string;
+      cannon: string;
+      soldier: string;
+      tooltip: string;
+    };
+    captured: {
+      emptyCaptured: string;
+      emptyEliminated: string;
+      advantageText: string;
+      clockAria: string;
+      pieceCount: string;
+    };
   };
   languageName: string;
   header: {
@@ -317,6 +337,9 @@ export interface TranslationDictionary {
     redCamp: string;
     blackCamp: string;
     toMove: string;
+    human: string;
+    localRed: string;
+    localBlack: string;
   };
   gameContext: {
     /** Round of a tournament, as a pattern: `{round}` stands for its number. */
@@ -376,6 +399,8 @@ export interface TranslationDictionary {
   };
   pgnModal: {
     title: string;
+    databaseBadge: string;
+    databaseSubtitle: string;
     description: string;
     dropzone: string;
     dropzoneActive: string;
@@ -593,6 +618,7 @@ export interface TranslationDictionary {
     changeBot: string;
     resign: string;
     offerDraw: string;
+    offerDrawTooltip: string;
     claimDraw60: string;
     claimDrawTooltip: string;
     restart: string;

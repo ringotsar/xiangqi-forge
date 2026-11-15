@@ -25,7 +25,7 @@ export const GameContextBar: React.FC<GameContextBarProps> = ({
 }) => {
   const { t } = useI18n();
 
-  const eventName = metadata.event && metadata.event !== '?' ? metadata.event : 'Partie de Xiangqi';
+  const eventName = metadata.event && metadata.event !== '?' ? metadata.event : t('ui.app.matchTitle');
   const hasSite = metadata.site && metadata.site !== '?';
   const hasRound = metadata.round && metadata.round !== '?';
   const hasDate = metadata.date && metadata.date !== '????.??.??';

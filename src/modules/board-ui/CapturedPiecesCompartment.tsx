@@ -17,14 +17,15 @@ import { useI18n } from '../i18n/i18n-context';
 import { Bot, Cpu, Clock3, Info } from 'lucide-react';
 import { formatClockTime } from '../time-control/clock';
 
-const FRENCH_PIECE_NAMES: Record<PieceType, string> = {
-  k: 'Général / Roi',
-  r: 'Char / Tour',
-  c: 'Canon',
-  h: 'Cavalier',
-  e: 'Éléphant',
-  a: 'Conseiller / Garde',
-  p: 'Soldat / Pion',
+/** Maps piece types to their `ui.pieces.*` i18n key suffix. */
+const PIECE_NAME_KEYS: Record<PieceType, string> = {
+  k: 'king',
+  r: 'chariot',
+  c: 'cannon',
+  h: 'horse',
+  e: 'elephant',
+  a: 'advisor',
+  p: 'soldier',
 };
 
 interface MiniPieceTokenProps {
@@ -39,6 +40,7 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
   pieceTheme,
   styleMode: propStyleMode,
 }) => {
+  const { t, formatNumber } = useI18n();
   const isRed = group.color === 'red';
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
   const char =
@@ -70,8 +72,11 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
     ? '#dc2626'
     : '#0f172a';
 
-  const frenchName = FRENCH_PIECE_NAMES[group.type];
-  const tooltip = `${group.count}x ${frenchName} (${isRed ? 'Rouge' : 'Noir'}) — Valeur : ${group.value} pt${group.value > 1 ? 's' : ''}`;
+  const tooltip = t('ui.pieces.tooltip')
+    .replace('{count}', String(group.count))
+    .replace('{piece}', t(`ui.pieces.${PIECE_NAME_KEYS[group.type]}`))
+    .replace('{camp}', isRed ? t('moveHistory.red') : t('moveHistory.black'))
+    .replace('{value}', formatNumber(group.value));
 
   return (
     <div
@@ -191,7 +196,6 @@ export interface CapturedPiecesCompartmentProps {
   pieces: CapturedPieceGroup[];
   hasAdvantage: boolean;
   advantageValue: number;
-  formattedAdvantage?: string | undefined;
   materialTotal?: number | undefined;
   displayMode?: 'captured' | 'eliminated' | undefined;
   onToggleDisplayMode?: (() => void) | undefined;
@@ -209,7 +213,6 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
   pieces,
   hasAdvantage,
   advantageValue,
-  formattedAdvantage,
   displayMode = 'captured',
   pieceTheme,
   styleMode,
@@ -227,24 +230,11 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
   const totalPiecesCount = pieces.reduce((sum, g) => sum + g.count, 0);
 
   const emptyText =
-    displayMode === 'captured'
-      ? language === 'fr'
-        ? 'Aucune prise'
-        : language === 'de'
-        ? 'Keine Schläge'
-        : 'No captures'
-      : language === 'fr'
-      ? 'Aucune éliminée'
-      : language === 'de'
-      ? 'Keine Verluste'
-      : 'No losses';
+    displayMode === 'captured' ? t('ui.captured.emptyCaptured') : t('ui.captured.emptyEliminated');
 
-  const defaultAdvantageText =
-    language === 'fr'
-      ? `${formatDiffValue(advantageValue, language)} pour ${isRed ? 'Rouge' : 'Noir'}`
-      : language === 'de'
-      ? `${formatDiffValue(advantageValue, language)} für ${isRed ? 'Rot' : 'Schwarz'}`
-      : `${formatDiffValue(advantageValue, language)} for ${isRed ? 'Red' : 'Black'}`;
+  const advantageText = t('ui.captured.advantageText')
+    .replace('{diff}', formatDiffValue(advantageValue, language))
+    .replace('{camp}', isRed ? t('moveHistory.red') : t('moveHistory.black'));
 
   return (
     <div
@@ -275,7 +265,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
                 ? 'bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800'
                 : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
             }`}
-            title="IA Fairy-Stockfish"
+            title="Fairy-Stockfish"
           >
             <Bot className="w-3.5 h-3.5" />
           </div>
@@ -392,7 +382,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             )}
             <span
               role="timer"
-              aria-label={`Temps restant des ${camp.toLowerCase() === 'red' ? 'rouges' : 'noirs'}`}
+              aria-label={`${displayName} — ${t('ui.captured.clockAria')}`}
               aria-live="off"
             >
               {formatClockTime(clock.remainingMs)}
@@ -430,7 +420,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         {hasAdvantage && advantageValue > 0 ? (
           <div
             data-testid={`material-diff-${camp}`}
-            title={formattedAdvantage ?? defaultAdvantageText}
+            title={advantageText}
             className={`flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-xs tracking-tight shadow-sm border ${
               isRed
                 ? 'bg-red-500/15 text-red-600 dark:bg-red-500/25 dark:text-red-300 border-red-500/30'
@@ -441,7 +431,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           </div>
         ) : totalPiecesCount > 0 ? (
           <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-            {totalPiecesCount} {totalPiecesCount > 1 ? 'pcs' : 'pc'}
+            {t('ui.captured.pieceCount').replace('{count}', String(totalPiecesCount))}
           </span>
         ) : null}
       </div>

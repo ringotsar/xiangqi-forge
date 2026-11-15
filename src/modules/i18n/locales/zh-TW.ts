@@ -34,6 +34,7 @@ export const zhTW = {
       review: '對局覆盤',
       reviewTitle: '開始對局覆盤',
       reviewTooltip: '自動分析所有著法並計算註釋符號（!!、!、?!、?、??）',
+      matchTitle: '中國象棋對局',
     },
     sidebar: {
       selectMode: '選擇模式',
@@ -183,6 +184,8 @@ export const zhTW = {
       loadGame: '載入此對局',
       red: '紅方',
       black: '黑方',
+      modernMasters: '現代精英',
+      noResults: '未找到符合條件的對局',
     },
     customDifficulty: {
       title: '自訂 Fairy-Stockfish 難度',
@@ -277,6 +280,23 @@ export const zhTW = {
         },
       },
     },
+    pieces: {
+      king: '將',
+      advisor: '士',
+      elephant: '象',
+      horse: '馬',
+      chariot: '車',
+      cannon: '炮',
+      soldier: '兵',
+      tooltip: '{count}× {piece}（{camp}）— {value} 分',
+    },
+    captured: {
+      emptyCaptured: '暫無吃子',
+      emptyEliminated: '暫無損失',
+      advantageText: '{diff} ({camp})',
+      clockAria: '剩餘時間',
+      pieceCount: '棋子：{count}',
+    },
   },
   languageName: '繁體中文',
   header: {
@@ -307,6 +327,9 @@ export const zhTW = {
     redCamp: '紅方',
     blackCamp: '黑方',
     toMove: '輪走',
+    human: '人類玩家',
+    localRed: '玩家 1（紅方）',
+    localBlack: '玩家 2（黑方）',
   },
   gameContext: {
     round: '第{round}輪',
@@ -364,6 +387,8 @@ export const zhTW = {
     moveLabel: '步數',
   },
   pgnModal: {
+    databaseBadge: '資料庫',
+    databaseSubtitle: '瀏覽 10 盤經典歷史對局，或匯入自訂 PGN 檔案',
     title: '載入象棋棋譜',
     description: '在下方貼上 Xiangqi PGN 文字或拖放 .pgn 檔案。',
     dropzone: '拖放 PGN 檔案至此，或點擊瀏覽選取',
@@ -746,6 +771,7 @@ export const zhTW = {
     changeBot: '更換機器人',
     resign: '認輸',
     offerDraw: '提和',
+    offerDrawTooltip: '向 {bot} 提和',
     claimDraw60: '提出和棋（自然限著60回合）',
     claimDrawTooltip: '雙方連續60回合（120步）無吃子，可判為和棋（自然限著）',
     restart: '新對局',

@@ -5,27 +5,31 @@
  */
 import { describe, it, expect } from 'vitest';
 import React from 'react';
-import { ICON_PIECE_LABELS, PieceIcon, ChildDrawingPieceIcon } from '../modules/board-ui/PieceIcon';
+import { PieceIcon, ChildDrawingPieceIcon } from '../modules/board-ui/PieceIcon';
 import { PieceType } from '../modules/xiangqi-core/types';
 import { PieceStyleMode } from '../modules/board-ui/types';
+import { TRANSLATIONS } from '../modules/i18n/translations';
 
 describe('Piece Theme & Icons', () => {
-  it('should have French icon labels defined for all 7 Xiangqi piece types', () => {
-    const requiredPieceTypes: PieceType[] = ['k', 'a', 'e', 'h', 'r', 'c', 'p'];
+  it('should have localized piece names for all 7 Xiangqi piece types in every locale', () => {
+    // The same keys feed the captured-pieces tooltip (`ui.pieces.*`).
+    const keyByType: Record<PieceType, 'king' | 'advisor' | 'elephant' | 'horse' | 'chariot' | 'cannon' | 'soldier'> = {
+      k: 'king',
+      a: 'advisor',
+      e: 'elephant',
+      h: 'horse',
+      r: 'chariot',
+      c: 'cannon',
+      p: 'soldier',
+    };
 
-    for (const type of requiredPieceTypes) {
-      expect(ICON_PIECE_LABELS[type]).toBeDefined();
-      expect(typeof ICON_PIECE_LABELS[type]).toBe('string');
-      expect(ICON_PIECE_LABELS[type].length).toBeGreaterThan(0);
+    for (const [lang, dictionary] of Object.entries(TRANSLATIONS)) {
+      for (const type of Object.keys(keyByType) as PieceType[]) {
+        const value = dictionary.ui.pieces[keyByType[type]];
+        expect(typeof value, `${lang} ui.pieces.${keyByType[type]}`).toBe('string');
+        expect(value.length, `${lang} ui.pieces.${keyByType[type]}`).toBeGreaterThan(0);
+      }
     }
-
-    expect(ICON_PIECE_LABELS['e']).toBe('ÉLÉPHANT');
-    expect(ICON_PIECE_LABELS['h']).toBe('CHEVAL');
-    expect(ICON_PIECE_LABELS['r']).toBe('CHAR');
-    expect(ICON_PIECE_LABELS['c']).toBe('CANON');
-    expect(ICON_PIECE_LABELS['k']).toBe('ROI');
-    expect(ICON_PIECE_LABELS['a']).toBe('GARDE');
-    expect(ICON_PIECE_LABELS['p']).toBe('SOLDAT');
   });
 
   it('should support traditional, western and icons modes', () => {

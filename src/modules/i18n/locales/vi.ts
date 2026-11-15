@@ -34,6 +34,7 @@ export const vi = {
       review: 'Xem lại ván cờ',
       reviewTitle: 'Bắt đầu xem lại ván cờ',
       reviewTooltip: 'Tự động phân tích mọi nước đi và tính ký hiệu chú giải (!!, !, ?!, ?, ??)',
+      matchTitle: 'Ván cờ tướng',
     },
     sidebar: {
       selectMode: 'Chọn chế độ',
@@ -183,6 +184,8 @@ export const vi = {
       loadGame: 'Tải ván cờ này',
       red: 'Đỏ',
       black: 'Đen',
+      modernMasters: 'Đỉnh cao hiện đại',
+      noResults: 'Không tìm thấy ván đấu nào cho tìm kiếm này',
     },
     customDifficulty: {
       title: 'Độ khó Fairy-Stockfish tùy chỉnh',
@@ -277,6 +280,23 @@ export const vi = {
         },
       },
     },
+    pieces: {
+      king: 'Tướng',
+      advisor: 'Sĩ',
+      elephant: 'Tượng',
+      horse: 'Mã',
+      chariot: 'Xe',
+      cannon: 'Pháo',
+      soldier: 'Tốt',
+      tooltip: '{count}× {piece} ({camp}) — {value} điểm',
+    },
+    captured: {
+      emptyCaptured: 'Chưa bắt quân nào',
+      emptyEliminated: 'Chưa mất quân nào',
+      advantageText: '{diff} ({camp})',
+      clockAria: 'Thời gian còn lại',
+      pieceCount: 'Quân: {count}',
+    },
   },
   languageName: 'Tiếng Việt',
   header: {
@@ -307,6 +327,9 @@ export const vi = {
     redCamp: 'Bên Đỏ',
     blackCamp: 'Bên Đen',
     toMove: 'Lượt đi',
+    human: 'Người chơi',
+    localRed: 'Người chơi 1 (Đỏ)',
+    localBlack: 'Người chơi 2 (Đen)',
   },
   gameContext: {
     round: 'Vòng {round}',
@@ -364,6 +387,8 @@ export const vi = {
     moveLabel: 'Nước',
   },
   pgnModal: {
+    databaseBadge: 'Cơ sở dữ liệu',
+    databaseSubtitle: 'Khám phá 10 ván đấu lịch sử đáng nhớ hoặc nhập tệp PGN tuỳ chỉnh',
     title: 'Tải ván cờ tướng',
     description: 'Dán văn bản PGN cờ tướng hoặc kéo thả tệp .pgn vào bên dưới.',
     dropzone: 'Kéo và thả tệp PGN hoặc nhấp để duyệt',
@@ -746,6 +771,7 @@ export const vi = {
     changeBot: 'Đổi đối thủ',
     resign: 'Xin thua',
     offerDraw: 'Cầu hòa',
+    offerDrawTooltip: 'Đề nghị hòa với {bot}',
     claimDraw60: 'Yêu cầu hòa cờ (60 nước)',
     claimDrawTooltip: '60 nước đi đầy đủ (120 nước đơn) không có quân nào bị bắt (Tự nhiên hạn trước)',
     restart: 'Ván cờ mới',
