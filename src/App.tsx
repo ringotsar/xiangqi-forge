@@ -246,7 +246,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       subtitle: isSolo && botColor === 'red' ? botInfo?.title : undefined,
       description: isSolo && botColor === 'red' ? botInfo?.description : undefined,
       isBot: isRedBot,
-      isThinking: isRedBot && gameModeController.isBotThinking,
+      isThinking: isRedBot && gameSession.currentTurn === 'red' && gameModeController.isBotThinking,
     }),
     [
       redDisplayName,
@@ -257,6 +257,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       gameSession.parsedPgn.metadata.redElo,
       botInfo,
       isRedBot,
+      gameSession.currentTurn,
       gameModeController.isBotThinking,
     ]
   );
@@ -269,7 +270,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       subtitle: isSolo && botColor === 'black' ? botInfo?.title : undefined,
       description: isSolo && botColor === 'black' ? botInfo?.description : undefined,
       isBot: isBlackBot,
-      isThinking: isBlackBot && gameModeController.isBotThinking,
+      isThinking: isBlackBot && gameSession.currentTurn === 'black' && gameModeController.isBotThinking,
     }),
     [
       blackDisplayName,
@@ -280,6 +281,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       gameSession.parsedPgn.metadata.blackElo,
       botInfo,
       isBlackBot,
+      gameSession.currentTurn,
       gameModeController.isBotThinking,
     ]
   );
