@@ -274,6 +274,16 @@ export interface TranslationDictionary {
       subtitle: string;
       opponentTitle: string;
       opponentSettings: string;
+      analysisTitle: string;
+      analysisEngine: string;
+      analysisSettings: string;
+      aidsTitle: string;
+      aids: {
+        evaluationBar: { label: string; hint: string };
+        bestMoveArrow: { label: string; hint: string };
+        evaluationGraph: { label: string; hint: string };
+        engineBanner: { label: string; hint: string };
+      };
     };
   };
   languageName: string;

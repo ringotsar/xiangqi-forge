@@ -252,6 +252,28 @@ export const zhCN = {
       subtitle: '先设定对手，再开始对局',
       opponentTitle: '对手',
       opponentSettings: '设定对手',
+      analysisTitle: '分析',
+      analysisEngine: '分析引擎：',
+      analysisSettings: '设定分析',
+      aidsTitle: '屏幕辅助',
+      aids: {
+        evaluationBar: {
+          label: '评估条',
+          hint: '在棋盘旁显示哪一方占优。',
+        },
+        bestMoveArrow: {
+          label: '最佳着法箭头',
+          hint: '在棋盘上画出分析引擎认为最佳的着法。',
+        },
+        evaluationGraph: {
+          label: '评估曲线图',
+          hint: '显示开局以来每一步的优势变化。',
+        },
+        engineBanner: {
+          label: '引擎信息栏',
+          hint: '显示分数、已达到的深度、分析引擎的状态以及它考虑的变化。',
+        },
+      },
     },
   },
   languageName: '简体中文',

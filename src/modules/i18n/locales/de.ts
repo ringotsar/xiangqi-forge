@@ -252,6 +252,28 @@ export const de = {
       subtitle: 'Gegner einstellen, dann spielen',
       opponentTitle: 'Gegner',
       opponentSettings: 'Gegner einstellen',
+      analysisTitle: 'Analyse',
+      analysisEngine: 'Analyse-Engine:',
+      analysisSettings: 'Analyse einstellen',
+      aidsTitle: 'Hilfen auf dem Bildschirm',
+      aids: {
+        evaluationBar: {
+          label: 'Bewertungsleiste',
+          hint: 'Zeigt neben dem Brett, welche Seite im Vorteil ist.',
+        },
+        bestMoveArrow: {
+          label: 'Pfeil für den besten Zug',
+          hint: 'Zeichnet den Zug auf das Brett, den die Analyse-Engine für den besten hält.',
+        },
+        evaluationGraph: {
+          label: 'Bewertungsdiagramm',
+          hint: 'Zeichnet den Vorteil Zug für Zug seit Beginn der Partie nach.',
+        },
+        engineBanner: {
+          label: 'Engine-Leiste',
+          hint: 'Zeigt die Bewertung in Zahlen, die erreichte Tiefe, den Zustand der Analyse-Engine und die Varianten, die sie erwägt.',
+        },
+      },
     },
   },
   languageName: 'Deutsch',

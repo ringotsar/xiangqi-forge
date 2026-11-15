@@ -252,6 +252,28 @@ export const zhTW = {
       subtitle: '先設定對手，再開始對局',
       opponentTitle: '對手',
       opponentSettings: '設定對手',
+      analysisTitle: '分析',
+      analysisEngine: '分析引擎：',
+      analysisSettings: '設定分析',
+      aidsTitle: '螢幕輔助',
+      aids: {
+        evaluationBar: {
+          label: '評估條',
+          hint: '在棋盤旁顯示哪一方佔優。',
+        },
+        bestMoveArrow: {
+          label: '最佳著法箭頭',
+          hint: '在棋盤上畫出分析引擎認為最佳的著法。',
+        },
+        evaluationGraph: {
+          label: '評估曲線圖',
+          hint: '顯示開局以來每一步的優勢變化。',
+        },
+        engineBanner: {
+          label: '引擎資訊列',
+          hint: '顯示分數、已達到的深度、分析引擎的狀態以及它考慮的變化。',
+        },
+      },
     },
   },
   languageName: '繁體中文',

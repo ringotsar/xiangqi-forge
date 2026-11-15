@@ -252,6 +252,28 @@ export const fr = {
       subtitle: 'Réglez l’adversaire, puis jouez',
       opponentTitle: 'Adversaire',
       opponentSettings: 'Régler l’adversaire',
+      analysisTitle: 'Analyse',
+      analysisEngine: 'Moteur d’analyse :',
+      analysisSettings: 'Régler l’analyse',
+      aidsTitle: 'Aides à l’écran',
+      aids: {
+        evaluationBar: {
+          label: 'Barre d’évaluation',
+          hint: 'Indique, à côté du plateau, quel camp a l’avantage.',
+        },
+        bestMoveArrow: {
+          label: 'Flèche du meilleur coup',
+          hint: 'Trace sur le plateau le coup que le moteur d’analyse juge le meilleur.',
+        },
+        evaluationGraph: {
+          label: 'Graphique d’évaluation',
+          hint: 'Retrace l’avantage coup après coup depuis le début de la partie.',
+        },
+        engineBanner: {
+          label: 'Bandeau du moteur',
+          hint: 'Affiche le score chiffré, la profondeur atteinte, l’état du moteur d’analyse et les suites qu’il envisage.',
+        },
+      },
     },
   },
   languageName: 'Français',

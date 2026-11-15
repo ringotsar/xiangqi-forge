@@ -82,6 +82,7 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 - **Dark & Light Mode**: Instant switching with system preference detection and `localStorage` persistence.
 
 ### 📊 Game Analysis & Navigation
+- **Laboratory**: Play against an opponent whose search settings you set yourself, and switch each analysis aid on or off (evaluation bar, best-move arrow, evaluation graph, engine banner).
 - **Dynamic Evaluation Bar**: Vertical real-time gauge displaying the positional advantage of Red vs. Black.
 - **Chronological Evaluation Graph**: Interactive sparkline of the entire match; click any turn to instantly jump to that position.
 - **Interactive Move History Table**: Detailed ply-by-ply move record with turn indicators and auto-scrolling.
@@ -119,7 +120,7 @@ xiangqi-forge/
 │   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest suites (693 unit & integration tests, 39 files)
+│   └── tests/                 # Vitest suites (711 unit & integration tests, 40 files)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -169,7 +170,7 @@ xiangqi-forge/
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
-    └── tests/                     # 39 Vitest suites (693 tests) covering all modules
+    └── tests/                     # 40 Vitest suites (711 tests) covering all modules
 ```
 
 ---
@@ -256,7 +257,7 @@ npm run test:watch
 
 > `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
 
-All 693 unit and integration tests (39 suites) verify:
+All 711 unit and integration tests (40 suites) verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations
