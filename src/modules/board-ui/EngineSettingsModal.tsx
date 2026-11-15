@@ -521,7 +521,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 step={1}
                 value={draft.multiPv}
                 onChange={(e) => setDraft({ ...draft, multiPv: Number.parseInt(e.target.value, 10) })}
-                className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-red-600 dark:accent-red-500"
+                style={{
+                  background: `linear-gradient(to right, #dc2626 0%, #dc2626 ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
+                }}
+                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-red-600 dark:accent-red-500"
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -581,11 +584,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 step={2}
                 value={draft.depth}
                 onChange={(e) => setDraft({ ...draft, depth: Number.parseInt(e.target.value, 10) })}
-                className={`flex-1 h-2 rounded-lg appearance-none ${
-                  isDepthDisabled
-                    ? 'bg-slate-200/60 dark:bg-slate-800/60 cursor-not-allowed'
-                    : 'bg-slate-200 dark:bg-slate-800 cursor-pointer accent-emerald-600 dark:accent-emerald-500'
-                }`}
+                style={{
+                  background: `linear-gradient(to right, #059669 0%, #059669 ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
+                }}
+                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -663,11 +665,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 onChange={(e) =>
                   setDraft({ ...draft, searchTimeSeconds: Number.parseInt(e.target.value, 10) })
                 }
-                className={`flex-1 h-2 rounded-lg appearance-none ${
-                  isSearchTimeDisabled
-                    ? 'bg-slate-200/60 dark:bg-slate-800/60 cursor-not-allowed'
-                    : 'bg-slate-200 dark:bg-slate-800 cursor-pointer accent-amber-600 dark:accent-amber-500'
-                }`}
+                style={{
+                  background: `linear-gradient(to right, #d97706 0%, #d97706 ${(draft.searchTimeSeconds / 30) * 100}%, var(--slider-track, #e2e8f0) ${(draft.searchTimeSeconds / 30) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
+                }}
+                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-amber-600 dark:accent-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -752,11 +753,18 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     threads: Math.min(Number.parseInt(e.target.value, 10), maxThreads),
                   })
                 }
-                className={`flex-1 h-2 rounded-lg appearance-none ${
-                  isThreadsDisabled
-                    ? 'bg-slate-200/60 dark:bg-slate-800/60 cursor-not-allowed'
-                    : 'bg-slate-200 dark:bg-slate-800 cursor-pointer accent-sky-600 dark:accent-sky-500'
-                }`}
+                style={{
+                  background: `linear-gradient(to right, #0284c7 0%, #0284c7 ${
+                    maxThreads > 1
+                      ? ((Math.min(draft.threads, maxThreads) - 1) / (maxThreads - 1)) * 100
+                      : 0
+                  }%, var(--slider-track, #e2e8f0) ${
+                    maxThreads > 1
+                      ? ((Math.min(draft.threads, maxThreads) - 1) / (maxThreads - 1)) * 100
+                      : 0
+                  }%, var(--slider-track, #e2e8f0) 100%)`,
+                }}
+                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-sky-600 dark:accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">

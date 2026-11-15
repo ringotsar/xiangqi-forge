@@ -92,3 +92,12 @@
 .xiangqi-piece-moving {
   z-index: 50;
 }
+
+:root {
+  --slider-track: #e2e8f0;
+}
+
+.dark {
+  --slider-track: #1e293b;
+}
+
