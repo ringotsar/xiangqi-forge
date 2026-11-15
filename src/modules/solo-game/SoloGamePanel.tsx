@@ -108,11 +108,10 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
   const diffConfig = getDifficultyConfig(difficulty, customSettings, language);
   const persona = BOT_PERSONAS[difficulty];
 
-  const currentBotName = t(`soloGame.bots.${difficulty}.name`, persona.name);
-  const currentBotTitle = t(`soloGame.bots.${difficulty}.title`, persona.title);
+  const currentBotName = t(`soloGame.bots.${difficulty}.name`);
+  const currentBotTitle = t(`soloGame.bots.${difficulty}.title`);
   const currentBotDesc = t(
-    `soloGame.bots.${difficulty}.description`,
-    persona.description ?? diffConfig.description
+    `soloGame.bots.${difficulty}.description`
   );
 
   // Custom cadence form state
@@ -160,10 +159,10 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
       <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
       <div className="flex flex-col gap-0.5">
         <span className="font-bold">
-          {t('soloGame.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
+          {t('soloGame.fallbackAlertTitle')}
         </span>
         <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
-          {t('soloGame.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
+          {t('soloGame.fallbackAlertDesc')}
         </span>
       </div>
     </div>
@@ -219,10 +218,10 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {opponentIsSet ? t('ui.lab.title') : t('soloGame.title', 'Jouer contre un robot')}
+                {opponentIsSet ? t('ui.lab.title') : t('soloGame.title')}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {opponentIsSet ? t('ui.lab.subtitle') : t('soloGame.botSelectionTitle', 'Sélectionner un robot')}
+                {opponentIsSet ? t('ui.lab.subtitle') : t('soloGame.botSelectionTitle')}
               </p>
             </div>
           </div>
@@ -284,7 +283,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-              <span>{t('soloGame.botSelectionTitle', 'Sélectionner un robot')}</span>
+              <span>{t('soloGame.botSelectionTitle')}</span>
               <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400 font-bold">
                 ~{diffConfig.elo} Elo
               </span>
@@ -294,9 +293,9 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
               {BOT_PRESET_DIFFICULTIES.map((preset) => {
                 const isSelected = difficulty === preset;
                 const p = BOT_PERSONAS[preset];
-                const botName = t(`soloGame.bots.${preset}.name`, p.name);
-                const botTitle = t(`soloGame.bots.${preset}.title`, p.title);
-                const botDescription = t(`soloGame.bots.${preset}.description`, p.description ?? '');
+                const botName = t(`soloGame.bots.${preset}.name`);
+                const botTitle = t(`soloGame.bots.${preset}.title`);
+                const botDescription = t(`soloGame.bots.${preset}.description`);
                 return (
                   <button
                     key={preset}
@@ -351,7 +350,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
         {/* 2. Side Choice */}
         <div className="space-y-1.5">
           <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-            {t('soloGame.chooseSide', 'Choisir son camp')}
+            {t('soloGame.chooseSide')}
           </div>
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80">
             <button
@@ -365,7 +364,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
               }`}
             >
               <span className="w-2.5 h-2.5 rounded-full bg-red-200 border border-white" />
-              <span>{t('soloGame.sideRed', 'Rouge')}</span>
+              <span>{t('soloGame.sideRed')}</span>
             </button>
 
             <button
@@ -379,7 +378,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
               }`}
             >
               <span className="text-sm">🎲</span>
-              <span>{t('soloGame.sideRandom', 'Aléatoire')}</span>
+              <span>{t('soloGame.sideRandom')}</span>
             </button>
 
             <button
@@ -393,7 +392,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
               }`}
             >
               <span className="w-2.5 h-2.5 rounded-full bg-slate-400 border border-white" />
-              <span>{t('soloGame.sideBlack', 'Noir')}</span>
+              <span>{t('soloGame.sideBlack')}</span>
             </button>
           </div>
         </div>
@@ -403,7 +402,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-1.5">
               <Clock3 className="w-3.5 h-3.5 text-amber-500" />
-              <label htmlFor="time-control">{t('soloGame.timeControlTitle', 'Cadence de jeu')}</label>
+              <label htmlFor="time-control">{t('soloGame.timeControlTitle')}</label>
             </div>
             <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
               {describeLocalizedControl(timeControl, t)}
@@ -468,7 +467,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
           className="w-full py-3.5 px-4 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white shadow-lg shadow-emerald-950/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
         >
           <Play className="w-5 h-5 fill-white" />
-          <span>{t('soloGame.startGame', 'Démarrer la partie')}</span>
+          <span>{t('soloGame.startGame')}</span>
         </button>
 
         {/* Emergency Actions for testid contract preservation while disabled */}
@@ -526,10 +525,10 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
           <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="flex flex-col gap-0.5">
             <span className="font-bold">
-              {t('soloGame.fallbackAlertTitle', 'Moteur de secours actif (~500 Elo)')}
+              {t('soloGame.fallbackAlertTitle')}
             </span>
             <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
-              {t('soloGame.fallbackAlertDesc', 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.')}
+              {t('soloGame.fallbackAlertDesc')}
             </span>
           </div>
         </div>
@@ -582,7 +581,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
               className="py-2 px-2.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1.5 transition-colors shadow-xs"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>{t('soloGame.restart', 'Nouvelle partie')}</span>
+              <span>{t('soloGame.restart')}</span>
             </button>
           </div>
         </div>
@@ -598,10 +597,10 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
             onClick={onClaim60MovesDraw}
             disabled={!gameInProgress || isBotThinking}
             className="w-full py-2.5 px-3 rounded-xl font-black text-xs bg-amber-500 hover:bg-amber-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-slate-950 shadow-md shadow-amber-950/30 flex items-center justify-center gap-1.5 transition-all"
-            title={t('soloGame.claimDrawTooltip', '60 coups complets (120 demi-coups) sans capture (自然限着)')}
+            title={t('soloGame.claimDrawTooltip')}
           >
             <Scale className="w-4 h-4 text-slate-950" />
-            <span>{t('soloGame.claimDraw60', 'Revendiquer la nulle (60 coups)')}</span>
+            <span>{t('soloGame.claimDraw60')}</span>
           </button>
         )}
 
@@ -616,7 +615,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
             title={t('ui.soloGame.forfeitTitle')}
           >
             <Flag className="w-4 h-4 fill-white" />
-            <span>{t('soloGame.resign', 'Abandonner')}</span>
+            <span>{t('soloGame.resign')}</span>
           </button>
 
           {/* Proposer Nulle (Blue) */}
@@ -629,7 +628,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
             title={`Proposer une partie nulle à ${currentBotName}`}
           >
             <Handshake className="w-4 h-4" />
-            <span>{t('soloGame.offerDraw', 'Proposer Nulle')}</span>
+            <span>{t('soloGame.offerDraw')}</span>
           </button>
         </div>
 
@@ -643,8 +642,8 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
           <RefreshCw className="w-3.5 h-3.5 text-amber-500" />
           <span>
             {opponentIsSet
-              ? t('soloGame.restart', 'Nouvelle partie')
-              : `${t('soloGame.changeBot', 'Changer de robot')} / ${t('soloGame.restart', 'Nouvelle partie')}`}
+              ? t('soloGame.restart')
+              : `${t('soloGame.changeBot')} / ${t('soloGame.restart')}`}
           </span>
         </button>
       </div>

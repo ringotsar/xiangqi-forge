@@ -29,12 +29,12 @@ export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean 
   const getLabel = (mode: ThemeMode): string => {
     switch (mode) {
       case 'light':
-        return t('header.themeLight', 'Clair');
+        return t('header.themeLight');
       case 'dark':
-        return t('header.themeDark', 'Sombre');
+        return t('header.themeDark');
       case 'system':
       default:
-        return t('header.themeSystem', 'Système');
+        return t('header.themeSystem');
     }
   };
 
@@ -43,15 +43,15 @@ export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean 
       <button
         type="button"
         onClick={cycleTheme}
-        title={`${t('header.theme', 'Mode d’affichage')} : ${getLabel(theme)}`}
-        aria-label={`${t('header.theme', 'Mode d’affichage')} : ${getLabel(theme)}`}
+        title={`${t('header.theme')} : ${getLabel(theme)}`}
+        aria-label={`${t('header.theme')} : ${getLabel(theme)}`}
         className={`w-full px-2.5 py-2 rounded-xl text-xs font-medium flex items-center justify-between bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/70 transition-colors shadow-2xs ${className}`}
       >
         <span className="flex items-center gap-2">
           {theme === 'light' && <Sun className="w-4 h-4 text-amber-500 shrink-0" />}
           {theme === 'dark' && <Moon className="w-4 h-4 text-indigo-400 shrink-0" />}
           {theme === 'system' && <Laptop className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />}
-          <span className="truncate">{t('header.theme', 'Thème')}</span>
+          <span className="truncate">{t('header.theme')}</span>
         </span>
         <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
           {getLabel(theme)}
@@ -64,8 +64,8 @@ export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean 
     <button
       type="button"
       onClick={cycleTheme}
-      title={`${t('header.theme', 'Mode d’affichage')} : ${getLabel(theme)}`}
-      aria-label={`${t('header.theme', 'Mode d’affichage')} : ${getLabel(theme)}`}
+      title={`${t('header.theme')} : ${getLabel(theme)}`}
+      aria-label={`${t('header.theme')} : ${getLabel(theme)}`}
       className={`w-8 h-8 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm flex items-center justify-center shrink-0 ${className}`}
     >
       {theme === 'light' && <Sun className="w-4 h-4 text-amber-500" />}

@@ -108,7 +108,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
       Number(customSeconds) < 0 ||
       Number(customSeconds) > 59
     ) {
-      setCustomError(t('humanVsHumanLocal.customError', 'Durée : de 1 s à 180 min. Incrément : de 0 à 600 s.'));
+      setCustomError(t('humanVsHumanLocal.customError'));
       return;
     }
 
@@ -133,10 +133,10 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {t('humanVsHumanLocal.title', 'Partie locale (2 Joueurs)')}
+                {t('humanVsHumanLocal.title')}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {t('humanVsHumanLocal.subtitle', 'Deux joueurs sur le même écran')}
+                {t('humanVsHumanLocal.subtitle')}
               </p>
             </div>
           </div>
@@ -147,7 +147,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-1.5">
               <Clock3 className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
-              <label htmlFor="time-control">{t('humanVsHumanLocal.timeControlTitle', 'Cadence de jeu')}</label>
+              <label htmlFor="time-control">{t('humanVsHumanLocal.timeControlTitle')}</label>
             </div>
             <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
               {describeLocalizedControl(timeControl, t)}
@@ -173,9 +173,9 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'custom-minutes', label: t('humanVsHumanLocal.customMinutes', 'Minutes'), value: customMinutes, set: setCustomMinutes, max: 180 },
-                  { id: 'custom-seconds', label: t('humanVsHumanLocal.customSeconds', 'Secondes'), value: customSeconds, set: setCustomSeconds, max: 59 },
-                  { id: 'custom-increment', label: t('humanVsHumanLocal.customIncrement', 'Ajout (s)'), value: customIncrement, set: setCustomIncrement, max: 600 },
+                  { id: 'custom-minutes', label: t('humanVsHumanLocal.customMinutes'), value: customMinutes, set: setCustomMinutes, max: 180 },
+                  { id: 'custom-seconds', label: t('humanVsHumanLocal.customSeconds'), value: customSeconds, set: setCustomSeconds, max: 59 },
+                  { id: 'custom-increment', label: t('humanVsHumanLocal.customIncrement'), value: customIncrement, set: setCustomIncrement, max: 600 },
                 ].map((field) => (
                   <label key={field.id} htmlFor={field.id} className="text-[11px] flex flex-col gap-1">
                     <span>{field.label}</span>
@@ -197,7 +197,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
                 type="submit"
                 className="rounded-lg bg-slate-800 dark:bg-slate-700 text-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-700 dark:hover:bg-slate-600 transition-colors"
               >
-                {t('humanVsHumanLocal.validateCustom', 'Valider la cadence personnalisée')}
+                {t('humanVsHumanLocal.validateCustom')}
               </button>
               {customError && <p role="alert" className="text-xs text-red-600">{customError}</p>}
             </form>
@@ -215,7 +215,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
           onClick={onStartGame}
           className="w-full py-2.5 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-red-600 hover:bg-red-500 text-white shadow-md shadow-red-950/20 active:scale-98 transition-all flex items-center justify-center gap-2"
         >
-          <span>{t('humanVsHumanLocal.startGame', 'Démarrer la partie')}</span>
+          <span>{t('humanVsHumanLocal.startGame')}</span>
         </button>
       </div>
     );
@@ -234,7 +234,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
         <div className="flex items-center gap-2">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {t('humanVsHumanLocal.inGameTitle', 'Partie locale en cours')}
+            {t('humanVsHumanLocal.inGameTitle')}
           </h2>
         </div>
         <button
@@ -261,8 +261,8 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
           />
           <span className="font-extrabold text-slate-900 dark:text-white leading-tight">
             {currentTurn === 'red'
-              ? t('humanVsHumanLocal.turnRed', 'Au trait : Joueur 1 (Rouge)')
-              : t('humanVsHumanLocal.turnBlack', 'Au trait : Joueur 2 (Noir)')}
+              ? t('humanVsHumanLocal.turnRed')
+              : t('humanVsHumanLocal.turnBlack')}
           </span>
         </div>
         <span className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -285,10 +285,10 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
           onClick={onClaim60MovesDraw}
           disabled={hasEndedGame}
           className="w-full py-2.5 px-3 rounded-xl font-black text-xs bg-amber-500 hover:bg-amber-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-slate-950 shadow-md shadow-amber-950/30 flex items-center justify-center gap-1.5 transition-all"
-          title={t('humanVsHumanLocal.claimDrawTooltip', '60 coups complets (120 demi-coups) sans capture (自然限着)')}
+          title={t('humanVsHumanLocal.claimDrawTooltip')}
         >
           <Scale className="w-4 h-4 text-slate-950" />
-          <span>{t('humanVsHumanLocal.claimDraw60', 'Revendiquer la nulle (60 coups)')}</span>
+          <span>{t('humanVsHumanLocal.claimDraw60')}</span>
         </button>
       )}
 
@@ -301,7 +301,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
           className="py-2 px-3 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:pointer-events-none"
         >
           <Flag className="w-3.5 h-3.5" />
-          <span>{t('humanVsHumanLocal.resign', 'Abandonner')}</span>
+          <span>{t('humanVsHumanLocal.resign')}</span>
         </button>
 
         <button
@@ -311,7 +311,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
           className="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:pointer-events-none"
         >
           <Handshake className="w-3.5 h-3.5" />
-          <span>{t('humanVsHumanLocal.offerDraw', 'Proposer Nulle')}</span>
+          <span>{t('humanVsHumanLocal.offerDraw')}</span>
         </button>
       </div>
 
@@ -323,7 +323,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
           className="w-full py-2 px-3 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>{t('humanVsHumanLocal.newGame', 'Nouvelle partie')}</span>
+          <span>{t('humanVsHumanLocal.newGame')}</span>
         </button>
       )}
     </div>

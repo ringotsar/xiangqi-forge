@@ -219,14 +219,12 @@ const XiangqiForgeAppContent: React.FC = () => {
 
   const botInfo = useMemo(() => {
     if (!isSolo) return undefined;
-    const persona = gameModeController.currentBotPersona;
     const diffCfg = gameModeController.currentDiffConfig;
-    const title = t(`soloGame.bots.${gameModeController.botDifficulty}.title`, persona.title);
+    const title = t(`soloGame.bots.${gameModeController.botDifficulty}.title`);
     const desc = t(
-      `soloGame.bots.${gameModeController.botDifficulty}.description`,
-      persona.description ?? diffCfg.description
+      `soloGame.bots.${gameModeController.botDifficulty}.description`
     );
-    const depthLabel = t('engineBanner.depth', 'Profondeur').replace(':', '').trim();
+    const depthLabel = t('engineBanner.depth').replace(':', '').trim();
     const meta = `~${diffCfg.elo} Elo · ${depthLabel} ${diffCfg.depth}`;
     return {
       title,
@@ -549,7 +547,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between px-1 text-xs text-slate-600 dark:text-slate-400 font-semibold">
                 <div className="flex items-center gap-2">
-                  <span>{t('moveHistory.title', 'Tableau des coups')}</span>
+                  <span>{t('moveHistory.title')}</span>
                   {gameSession.totalPlies > 0 && (
                     <button
                       onClick={gameReviewSession.startGameReview}
@@ -564,7 +562,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   )}
                 </div>
                 <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-                  {gameSession.totalPlies} {t('moveHistory.halfMoves', 'demi-coups')}
+                  {gameSession.totalPlies} {t('moveHistory.halfMoves')}
                 </span>
               </div>
 

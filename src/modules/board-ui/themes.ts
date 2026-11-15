@@ -639,7 +639,13 @@ export function loadStoredBoardPieceTheme(): BoardPieceThemeState {
     ) {
       return {
         category: parsed.category,
-        presetId: typeof parsed.presetId === 'string' ? parsed.presetId : null,
+        // Preset ids are validated against the built-in catalog, the same way
+        // boardThemeId/pieceThemeId are: an unknown persisted id would key a
+        // missing `themeModal.presets.<id>.*` translation entry.
+        presetId:
+          typeof parsed.presetId === 'string' && ALL_PRESETS.some((p) => p.id === parsed.presetId)
+            ? parsed.presetId
+            : null,
         boardThemeId: parsed.boardThemeId,
         pieceThemeId: parsed.pieceThemeId,
       };

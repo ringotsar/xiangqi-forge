@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { PieceStyleMode } from './types';
 import { useBoardPieceTheme } from './board-theme-context';
-import { getPreset } from './themes';
 import { useI18n } from '../i18n';
 import { GameMode } from '../game-mode';
 import { useXiangqiAudio } from '../audio';
@@ -107,7 +106,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         data-testid="btn-first-move"
         onClick={onFirst}
         disabled={currentPly <= 0}
-        title={t('gameControls.firstMove', 'Premier coup (Flèche Haut)')}
+        title={t('gameControls.firstMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
         <ChevronFirst className="w-4 h-4" />
@@ -118,7 +117,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         data-testid="btn-prev-move"
         onClick={onPrev}
         disabled={currentPly <= 0}
-        title={t('gameControls.prevMove', 'Coup précédent (Flèche Gauche)')}
+        title={t('gameControls.prevMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
         <ChevronLeft className="w-4 h-4" />
@@ -130,8 +129,8 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         onClick={onTogglePlay}
         title={
           isPlaying
-            ? t('gameControls.pause', 'Pause (Espace)')
-            : t('gameControls.play', 'Lecture automatique (Espace)')
+            ? t('gameControls.pause')
+            : t('gameControls.play')
         }
         className={`flex-1 max-w-[64px] h-8 rounded-lg transition-colors font-semibold flex items-center justify-center gap-1.5 ${
           isPlaying
@@ -147,7 +146,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         data-testid="btn-next-move"
         onClick={onNext}
         disabled={currentPly >= totalPlies}
-        title={t('gameControls.nextMove', 'Coup suivant (Flèche Droite)')}
+        title={t('gameControls.nextMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
         <ChevronRight className="w-4 h-4" />
@@ -158,7 +157,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         data-testid="btn-last-move"
         onClick={onLast}
         disabled={currentPly >= totalPlies}
-        title={t('gameControls.lastMove', 'Dernier coup (Flèche Bas)')}
+        title={t('gameControls.lastMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
         <ChevronLast className="w-4 h-4" />
@@ -257,12 +256,12 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
             if (onSpeedChange) onSpeedChange(val);
           }}
           className="h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 focus:outline-none focus:ring-1 focus:ring-red-500 font-medium shrink-0"
-          title={t('gameControls.speedTooltip', 'Vitesse du défilement automatique')}
+          title={t('gameControls.speedTooltip')}
         >
-          <option value="600">{t('gameControls.speedFast', '0,6s (Rapide)')}</option>
-          <option value="1200">{t('gameControls.speedNormal', '1,2s (Normal)')}</option>
-          <option value="2000">{t('gameControls.speedSlow', '2,0s (Lent)')}</option>
-          <option value="3000">{t('gameControls.speedAnalysis', '3,0s (Analyse)')}</option>
+          <option value="600">{t('gameControls.speedFast')}</option>
+          <option value="1200">{t('gameControls.speedNormal')}</option>
+          <option value="2000">{t('gameControls.speedSlow')}</option>
+          <option value="3000">{t('gameControls.speedAnalysis')}</option>
         </select>
 
         {/* Flip Board View — available only when no human is playing. */}
@@ -273,7 +272,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
             data-view={isFlipped ? 'black' : 'red'}
             data-flipped={isFlipped ? 'true' : 'false'}
             onClick={onFlip}
-            title={t('gameControls.flipTooltip', 'Inverser le plateau (Raccourci: F)')}
+            title={t('gameControls.flipTooltip')}
             className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
               isFlipped
                 ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-600/70 text-amber-800 dark:text-amber-300'
@@ -287,8 +286,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
             />
             <span className="truncate">
               {isFlipped
-                ? t('gameControls.flipViewBlack', 'Vue Noir')
-                : t('gameControls.flipViewRed', 'Vue Rouge')}
+                ? t('gameControls.flipViewBlack')
+                : t('gameControls.flipViewRed')}
             </span>
           </button>
         )}
@@ -300,8 +299,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           onClick={toggleCoordinates}
           title={
             showCoordinates
-              ? t('gameControls.hideCoordinates', 'Masquer les coordonnées (lignes/colonnes)')
-              : t('gameControls.showCoordinates', 'Afficher les coordonnées (lignes/colonnes)')
+              ? t('gameControls.hideCoordinates')
+              : t('gameControls.showCoordinates')
           }
           className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
             showCoordinates
@@ -310,7 +309,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           }`}
         >
           <Hash className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
-          <span className="truncate">{t('gameControls.coordinatesLabel', 'Coordonnées')}</span>
+          <span className="truncate">{t('gameControls.coordinatesLabel')}</span>
         </button>
 
         {/* Toggle Sound (Mute / Unmute) */}
@@ -321,8 +320,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           onClick={toggleSound}
           title={
             soundEnabled
-              ? t('gameControls.soundEnabled', 'Sons activés (Cliquer pour couper le son)')
-              : t('gameControls.soundMuted', 'Sons coupés (Cliquer pour activer le son)')
+              ? t('gameControls.soundEnabled')
+              : t('gameControls.soundMuted')
           }
           className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
             soundEnabled
@@ -337,8 +336,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           )}
           <span className="truncate">
             {soundEnabled
-              ? t('gameControls.soundOn', 'Son')
-              : t('gameControls.soundOff', 'Muet')}
+              ? t('gameControls.soundOn')
+              : t('gameControls.soundOff')}
           </span>
         </button>
 
@@ -347,26 +346,24 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           type="button"
           onClick={handleOpenTheme}
           title={t(
-            'gameControls.themeTooltip',
-            'Changer le thème du plateau et des pièces (Chinois, Occidental, Fantaisie, Personnalisé)'
+            'gameControls.themeTooltip'
           )}
           className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors group shrink-0"
         >
           <Palette className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400 group-hover:scale-110 transition-transform" />
           <span className="truncate max-w-[150px]">
-            {t('gameControls.themeLabel', 'Thème')} :{' '}
+            {t('gameControls.themeLabel')} :{' '}
             {themeState?.category === 'personalized'
-              ? t('themeModal.personalized', 'Personnalisé')
+              ? t('themeModal.personalized')
               : themeState?.presetId
               ? t(
-                  `themeModal.presets.${themeState.presetId}.name`,
-                  getPreset(themeState.presetId)?.name ?? t('gameControls.themeChinese', 'Chinois')
+                  `themeModal.presets.${themeState.presetId}.name`
                 )
               : styleMode === 'traditional'
-              ? t('gameControls.themeChinese', 'Chinois')
+              ? t('gameControls.themeChinese')
               : styleMode === 'western'
-              ? t('gameControls.themeWxf', 'WXF')
-              : t('gameControls.themeIcons', 'Icônes')}
+              ? t('gameControls.themeWxf')
+              : t('gameControls.themeIcons')}
           </span>
         </button>
       </div>

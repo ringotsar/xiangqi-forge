@@ -100,7 +100,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
           data-testid="interrupt-game-close-btn"
           onClick={onCancel}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          title={t('interruptModal.cancelButton', 'Continuer la partie')}
+          title={t('interruptModal.cancelButton')}
           aria-label={t('ui.common.close')}
         >
           <X className="w-5 h-5" />
@@ -117,7 +117,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
             data-testid="interrupt-game-title"
             className="text-xl font-black mt-3 tracking-tight text-slate-900 dark:text-white"
           >
-            {t('interruptModal.title', 'Interrompre la partie en cours ?')}
+            {t('interruptModal.title')}
           </h2>
 
           <p
@@ -125,8 +125,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
             className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed"
           >
             {t(
-              'interruptModal.description',
-              'Une partie est actuellement en cours. Si vous changez de mode de jeu, la partie actuelle sera interrompue et votre progression sera perdue.'
+              'interruptModal.description'
             )}
           </p>
         </div>
@@ -177,7 +176,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
             onClick={onCancel}
             className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-[0.99]"
           >
-            {t('interruptModal.cancelButton', 'Continuer la partie')}
+            {t('interruptModal.cancelButton')}
           </button>
 
           <button
@@ -186,7 +185,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
             onClick={onConfirm}
             className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-600/30 transition-all active:scale-[0.99] flex items-center justify-center gap-1.5"
           >
-            <span>{t('interruptModal.confirmButton', 'Interrompre et changer')}</span>
+            <span>{t('interruptModal.confirmButton')}</span>
           </button>
         </div>
       </div>

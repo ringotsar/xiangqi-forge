@@ -73,6 +73,10 @@ export const es = {
       toggleMode: 'Alternar selector de modo',
       devVersion: 'Versión de desarrollo',
       devChanges: '+ cambios',
+      gameModes: 'Modos de juego',
+      tools: 'Datos y herramientas',
+      expand: 'Ampliar la barra lateral',
+      collapse: 'Contraer la barra lateral',
     },
     timeControl: {
       ariaLabel: 'Control de tiempo y relojes',

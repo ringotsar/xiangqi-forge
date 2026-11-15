@@ -291,7 +291,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [botDifficulty, customBotSettings]);
 
   const currentBotName = useMemo(() => {
-    return t(`soloGame.bots.${botDifficulty}.name`, currentBotPersona.name);
+    return t(`soloGame.bots.${botDifficulty}.name`);
   }, [t, botDifficulty, currentBotPersona.name]);
 
   /**
@@ -351,7 +351,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       // The mode may have changed in the same tick as this call (a game that starts).
       const difficulty = opponentDifficultyInMode(modeRef.current, pickedDifficulty);
       const persona = getBotPersona(difficulty, customBotSettings);
-      const botName = t(`soloGame.bots.${difficulty}.name`, persona.name);
+      const botName = t(`soloGame.bots.${difficulty}.name`);
 
       // Check if 60-moves rule (自然限着) can be claimed by the bot
       if (gameInstance.canClaim60MovesDraw()) {
@@ -469,10 +469,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const recordedBot = useCallback(
     (difficulty: BotDifficulty): RecordedBot => {
-      const persona = getBotPersona(difficulty, customBotSettings);
       return {
-        name: t(`soloGame.bots.${difficulty}.name`, persona.name),
-        title: t(`soloGame.bots.${difficulty}.title`, persona.title),
+        name: t(`soloGame.bots.${difficulty}.name`),
+        title: t(`soloGame.bots.${difficulty}.title`),
         elo: getDifficultyConfig(difficulty, customBotSettings).elo,
       };
     },
@@ -1066,7 +1065,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     }
 
     const persona = getBotPersona(botDifficulty, customBotSettings);
-    const botName = t(`soloGame.bots.${botDifficulty}.name`, persona.name);
+    const botName = t(`soloGame.bots.${botDifficulty}.name`);
     const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
     // Judged on the last position of the game, whichever move is being looked at.
