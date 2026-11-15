@@ -13,6 +13,7 @@ import {
   engineService,
   EVALUATION_DEBOUNCE_MS,
 } from '../modules/engine/engine-service';
+import { opponentEngine } from '../modules/engine/opponent-engine';
 import type { EngineEvaluation } from '../modules/engine/types';
 import {
   useEngineAnalysis,
@@ -40,8 +41,13 @@ class MockWorker {
   postMessage = vi.fn<(message: { command: string }) => void>();
   terminate = vi.fn();
 
-  constructor(_url: string) {
+  constructor(readonly url: string) {
     MockWorker.instances.push(this);
+  }
+
+  /** The worker of the opponent's engine instance, once the application created it. */
+  static opponent(): MockWorker | undefined {
+    return MockWorker.instances.find((instance) => instance.url.includes('role=opponent'));
   }
 
   /** Completes the WASM load and the UCI handshake. */
@@ -222,24 +228,6 @@ describe('EngineService: output of a search replaced by a newer request', () => 
     expect(engine.getCurrentEvaluation()?.score?.scoreRed).toBe(0.8);
     expect(engine.getCurrentEvaluation()?.isSearching).toBe(true);
   });
-
-  it('lets a cancelled AI request settle when its search is replaced', async () => {
-    worker.emit('bestmove h2e2');
-    const request = engine.requestAiMove(FEN_B, { skillLevel: 10, depth: 4, movetimeMs: 200 });
-    await advance(0);
-    expect(worker.searchedFens()).toEqual([FEN_A, FEN_B]);
-    published.length = 0;
-
-    engine.cancelAiMove();
-    // FEN_C rather than FEN_A: the analysis of FEN_A ran to completion above, so
-    // requesting it again would publish its result once more (see
-    // analysis-display.test.tsx) and hide what this test is about.
-    engine.evaluate(FEN_C);
-    worker.emit('bestmove a9a8');
-
-    await expect(request).resolves.toMatchObject({ uci: 'a9a8' });
-    expect(published).toEqual([]);
-  });
 });
 
 describe('EngineService: remote answer for a position that is no longer requested', () => {
@@ -296,10 +284,6 @@ describe('useEngineAnalysis: evaluations follow their position', () => {
     analysis = useEngineAnalysis({
       currentGame: session.currentGame,
       positionFens: session.positionFens,
-      gameMode: 'analysis',
-      isAiThinking: false,
-      currentTurn: session.currentTurn,
-      actualHumanColor: 'red',
     });
     return <div />;
   }
@@ -420,10 +404,6 @@ describe('useEngineAnalysis: live game against the AI', () => {
     analysis = useEngineAnalysis({
       currentGame: session.currentGame,
       positionFens: session.positionFens,
-      gameMode: controller.gameMode,
-      isAiThinking: controller.isAiThinking,
-      currentTurn: session.currentTurn,
-      actualHumanColor: controller.actualHumanColor,
     });
     return <div />;
   }
@@ -447,38 +427,59 @@ describe('useEngineAnalysis: live game against the AI', () => {
     host.remove();
     engineService.evaluate(UNRELATED_FEN);
     engineService.terminate();
+    opponentEngine.terminate();
   });
 
-  it('files the background analysis and the AI search under their own positions', async () => {
-    // The human plays Red: the engine analyses ply 0 in the background.
+  it('keeps the search of the computer\'s move out of the evaluation of the displayed position', async () => {
+    // The human plays Red: the analysis engine searches ply 0.
     act(() => controller.startAiGame('red', 'medium'));
     await wait(EVALUATION_DEBOUNCE_MS);
     emit(info(30, 'h2e2'));
     expect(analysis.evalHistory).toEqual([0.3]);
+    expect(MockWorker.opponent()).toBeUndefined();
 
-    // The human moves the cannon to the centre; the AI starts thinking on ply 1.
+    // The human moves the cannon to the centre; the computer starts thinking on ply 1.
     act(() => controller.handleSquareClick({ col: 1, row: 2 }));
     act(() => controller.handleSquareClick({ col: 4, row: 2 }));
     expect(session.currentPly).toBe(1);
     expect(analysis.positionEvaluation).toBeNull();
 
-    // The background analysis of ply 0 reports once more, then acknowledges `stop`.
+    // The move is searched on a worker of its own, which the analysis never uses.
+    const opponent = MockWorker.opponent();
+    expect(opponent).toBeDefined();
+    expect(opponent).not.toBe(worker);
+    act(() => opponent?.becomeReady());
+    await wait(0);
+    expect(opponent?.searchedFens()).toEqual([session.positionFens[1]]);
+
+    // The analysis of ply 0 reports once more, then acknowledges `stop`: the
+    // analysis engine moves on to ply 1 while the computer is still thinking.
     emit(info(35, 'h2e2'));
     emit('bestmove h2e2');
-    await wait(0);
-    expect(analysis.evalHistory).toEqual([0.3, null]);
+    await wait(EVALUATION_DEBOUNCE_MS);
     expect(worker.searchedFens()).toEqual([session.positionFens[0], session.positionFens[1]]);
+    expect(analysis.evalHistory).toEqual([0.3, null]);
 
-    // The AI's own search reports on ply 1, where Black is to move.
+    // What the opponent's engine reports about ply 1 never reaches the display.
+    act(() => opponent?.emit(info(-900, 'h9g7')));
+    await wait(0);
+    expect(analysis.positionEvaluation).toBeNull();
+    expect(analysis.evalHistory).toEqual([0.3, null]);
+
+    // The analysis engine reports on ply 1, where Black is to move.
     emit(info(-20, 'h9g7'));
     expect(analysis.positionEvaluation?.fen).toBe(session.positionFens[1]);
     expect(analysis.evalHistory).toEqual([0.3, 0.2]);
 
-    // The AI plays: ply 2 is displayed and has no evaluation yet.
-    emit('bestmove h9g7');
+    // The computer plays: ply 2 is displayed and has no evaluation yet.
+    act(() => opponent?.emit('bestmove h9g7'));
     await wait(0);
     expect(session.currentPly).toBe(2);
     expect(analysis.positionEvaluation).toBeNull();
     expect(analysis.evalHistory).toEqual([0.3, 0.2, null]);
+
+    // Neither engine was handed the other's settings or position.
+    expect(worker.commands().some((command) => command.includes('Skill Level'))).toBe(false);
+    expect(opponent?.searchedFens()).toEqual([session.positionFens[1]]);
   });
 });

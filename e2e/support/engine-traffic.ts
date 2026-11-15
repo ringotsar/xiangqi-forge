@@ -11,12 +11,24 @@ import type { Page } from '@playwright/test';
  * engine Web Workers. The real engine keeps running: the recording is what lets a
  * test know what the engine actually said about which position, so that what the
  * interface displays can be checked against it.
+ *
+ * The application runs two engine instances, each in its own worker: one analyses
+ * the displayed position, the other chooses the computer's moves. Every entry and
+ * every search says which of the two it belongs to.
  */
 
 export type EngineName = 'hce' | 'nnue';
 
+/**
+ * Which engine instance a worker serves: `analysis` feeds the evaluation bar, the
+ * best-move arrow and the evaluation graph; `opponent` chooses the computer's
+ * moves and feeds nothing that is displayed.
+ */
+export type EngineRole = 'analysis' | 'opponent';
+
 export interface TrafficEntry {
   engine: EngineName;
+  role: EngineRole;
   direction: 'sent' | 'received';
   text: string;
   /** Instant of the message, in milliseconds since the page was loaded. */
@@ -26,8 +38,13 @@ export interface TrafficEntry {
 /** One `go` handed to an engine, with everything it answered until `bestmove`. */
 export interface EngineSearch {
   engine: EngineName;
+  role: EngineRole;
   fen: string;
   go: string;
+  /** Instant the `go` was sent. */
+  startedAtMs: number;
+  /** Instant of the `bestmove`; `null` while the search is still running. */
+  endedAtMs: number | null;
   /** Scores of the `info` lines, converted to Red's perspective, in pawns. */
   scoresRed: number[];
   /** Search depth of each of those `info` lines, in the same order as `scoresRed`. */
@@ -68,14 +85,16 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
     window.Worker = class RecordedWorker extends NativeWorker {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
-        const engine = new URL(String(url), window.location.href).searchParams.get('engine');
+        const parameters = new URL(String(url), window.location.href).searchParams;
+        const engine = parameters.get('engine');
         if (engine !== 'hce' && engine !== 'nnue') return;
+        const role = parameters.get('role') === 'opponent' ? 'opponent' : 'analysis';
 
         const post = this.postMessage.bind(this) as (message: unknown) => void;
         this.postMessage = (message: unknown) => {
           const command = (message as { command?: unknown } | null)?.command;
           if (typeof command === 'string') {
-            traffic.push({ engine, direction: 'sent', text: command, atMs: performance.now() });
+            traffic.push({ engine, role, direction: 'sent', text: command, atMs: performance.now() });
           }
           post(message);
         };
@@ -88,7 +107,7 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
           if (data?.type !== 'uci' || typeof data.line !== 'string') return;
           const line = data.line;
           if (line.startsWith('bestmove ')) {
-            traffic.push({ engine, direction: 'received', text: line, atMs: performance.now() });
+            traffic.push({ engine, role, direction: 'received', text: line, atMs: performance.now() });
           } else if (line.startsWith('info ') && line.includes(' score ')) {
             const pvMarker = ' pv ';
             const pvIndex = line.indexOf(pvMarker);
@@ -98,7 +117,7 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
                 : `${line.slice(0, pvIndex + pvMarker.length)}${line
                     .slice(pvIndex + pvMarker.length)
                     .split(' ', 1)[0] ?? ''}`;
-            traffic.push({ engine, direction: 'received', text, atMs: performance.now() });
+            traffic.push({ engine, role, direction: 'received', text, atMs: performance.now() });
           }
         });
       }
@@ -186,32 +205,41 @@ function scoreForRed(line: string, fen: string): number | null {
  * Rebuilds the list of searches from the recorded traffic.
  *
  * UCI output carries no position identifier: a line belongs to the search opened by
- * the last `go` sent to that engine, until its `bestmove`. This only holds if no
- * `go` is sent while a search is open, which is checked here.
+ * the last `go` sent to that worker, until its `bestmove`. This only holds if no
+ * `go` is sent while a search is open, which is checked here. The analysis and the
+ * opponent's instance each have their own worker, so a search of one may run while
+ * a search of the other is open.
+ *
+ * The list holds the searches of both instances; `searchesOf` and
+ * `opponentSearchesOf` separate them.
  */
 export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
   const searches: EngineSearch[] = [];
-  const open = new Map<EngineName, EngineSearch>();
-  const position = new Map<EngineName, string>();
+  const open = new Map<string, EngineSearch>();
+  const position = new Map<string, string>();
 
   for (const entry of traffic) {
-    const current = open.get(entry.engine);
+    const worker = `${entry.role} ${entry.engine}`;
+    const current = open.get(worker);
 
     if (entry.direction === 'sent') {
       if (entry.text.startsWith('position fen ')) {
-        position.set(entry.engine, entry.text.slice('position fen '.length));
+        position.set(worker, entry.text.slice('position fen '.length));
       } else if (entry.text.startsWith('go')) {
         if (current) {
           throw new Error(
-            `"${entry.text}" was sent to ${entry.engine} while its search of ${current.fen} was still running`
+            `"${entry.text}" was sent to ${worker} while its search of ${current.fen} was still running`
           );
         }
-        const fen = position.get(entry.engine);
-        if (!fen) throw new Error(`"${entry.text}" was sent to ${entry.engine} without a position`);
+        const fen = position.get(worker);
+        if (!fen) throw new Error(`"${entry.text}" was sent to ${worker} without a position`);
         const search: EngineSearch = {
           engine: entry.engine,
+          role: entry.role,
           fen,
           go: entry.text,
+          startedAtMs: entry.atMs,
+          endedAtMs: null,
           scoresRed: [],
           depths: [],
           firstReportAtMs: null,
@@ -220,7 +248,7 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
           stopped: false,
         };
         searches.push(search);
-        open.set(entry.engine, search);
+        open.set(worker, search);
       } else if (entry.text === 'stop' && current) {
         current.stopped = true;
       }
@@ -239,7 +267,8 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
       if (pv?.[1]) current.firstMoves.push(pv[1]);
     } else if (entry.text.startsWith('bestmove ')) {
       current.bestMove = entry.text.split(/\s+/)[1] ?? '';
-      open.delete(entry.engine);
+      current.endedAtMs = entry.atMs;
+      open.delete(worker);
     }
   }
 
@@ -249,7 +278,8 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
 /**
  * Lists everything in a capture that the engine did not say about the position it
  * is displayed for. An empty list means every number and every arrow on screen can
- * be traced back to an analysis of the right position.
+ * be traced back to an analysis of the right position. Only the analysis instance
+ * counts: a value that only the opponent's instance reported is an error.
  *
  * @param fens Position of each ply of the game, as returned by
  * `XiangqiPage.collectPositionFens`.
@@ -284,11 +314,21 @@ export function attributionErrors(capture: AnalysisCapture, fens: string[]): str
   return errors;
 }
 
+/**
+ * Searches of `fen` by the analysis instance, the only one whose results may be
+ * displayed. Searches made to choose the computer's move are left out: see
+ * `opponentSearchesOf`.
+ */
 export function searchesOf(searches: EngineSearch[], fen: string): EngineSearch[] {
-  return searches.filter((search) => search.fen === fen);
+  return searches.filter((search) => search.role === 'analysis' && search.fen === fen);
 }
 
-/** True when the engine reported `scoreRed` at some point while searching `fen`. */
+/** Searches of `fen` made by the opponent's instance to choose the computer's move. */
+export function opponentSearchesOf(searches: EngineSearch[], fen: string): EngineSearch[] {
+  return searches.filter((search) => search.role === 'opponent' && search.fen === fen);
+}
+
+/** True when the analysis instance reported `scoreRed` at some point while searching `fen`. */
 export function wasReportedFor(searches: EngineSearch[], fen: string, scoreRed: number): boolean {
   return searchesOf(searches, fen).some((search) =>
     search.scoresRed.some((score) => Math.abs(score - scoreRed) < 1e-9)
