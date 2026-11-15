@@ -189,6 +189,8 @@ export const zhCN = {
       candidateLinesHint: '设为 1 时，电脑总是走找到的最佳着法。设为多个时，电脑会根据技能等级在其中选择。',
       searchDepth: '搜索深度（Search Depth）',
       maxThinkingTime: '每步最大思考时间',
+      minMoveDelay: '走棋前的最短等待时间',
+      minMoveDelayHint: '即使已经找到着法，电脑也至少等待这段时间才走棋。等待时间不会超过最长思考时间。',
       drawThreshold: '接受和棋阈值',
       beginner: '初学者',
       club: '俱乐部',

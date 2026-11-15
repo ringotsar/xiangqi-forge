@@ -248,6 +248,38 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             </div>
           </div>
 
+          {/* Minimum delay before a move (0s to 5s) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <label htmlFor="min-move-delay">{t('ui.customDifficulty.minMoveDelay')}</label>
+              <span
+                data-testid="custom-min-move-delay-value"
+                className="font-mono text-amber-600 dark:text-amber-400 font-bold"
+              >
+                {formatDecimal(form.minMoveDelaySeconds, { minDecimals: 0, maxDecimals: 1 })}s
+              </span>
+            </div>
+            <input
+              id="min-move-delay"
+              type="range"
+              min="0"
+              max="5"
+              step="0.1"
+              value={form.minMoveDelaySeconds}
+              onChange={(e) =>
+                setForm({ ...form, minMoveDelaySeconds: Number.parseFloat(e.target.value) })
+              }
+              className="w-full accent-amber-600 cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-slate-400">
+              <span>0s</span>
+              <span>5s</span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {t('ui.customDifficulty.minMoveDelayHint')}
+            </p>
+          </div>
+
           {/* Candidate moves (MultiPV) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">

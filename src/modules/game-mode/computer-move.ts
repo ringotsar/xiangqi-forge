@@ -7,7 +7,8 @@
  * against the rules and replaced when needed: first by the move of the
  * fallback evaluator, then by the legal move that leaves the best position.
  * Pure and synchronous; `useGameModeController` asks the engine and plays the
- * move.
+ * move. This module also says how long a move found early is held back, so
+ * that each bot plays at its own pace.
  *
  * @packageDocumentation
  */
@@ -79,4 +80,42 @@ export function resolveComputerMove(position: XiangqiGame, engineUci: string): C
 
   const fromStatic = bestStaticMove(position);
   return fromStatic ? { move: fromStatic, uci: fromStatic.uci, source: 'static-choice' } : null;
+}
+
+/** What decides how long a move the computer has found is held back. */
+export interface ComputerMovePace {
+  /** Shortest time the bot takes over a move, in milliseconds. */
+  readonly minMoveDelayMs: number;
+  /**
+   * Thinking time the engine was allowed for this move, in milliseconds, after
+   * the clock was taken into account.
+   */
+  readonly allowedThinkingMs: number;
+  /** Time the engine took to answer, in milliseconds. */
+  readonly elapsedMs: number;
+}
+
+/**
+ * Time the computer still waits before playing a move its engine has found.
+ *
+ * @remarks
+ * The bot's minimum delay runs from the moment it is to move: an answer that
+ * took longer is played at once. The wait is capped by the thinking time the
+ * move was allowed, which already leaves a margin before the flag falls, so the
+ * pace of a bot never costs it a game on time.
+ *
+ * @param pace The bot's minimum delay, the thinking time allowed and the time
+ * already spent.
+ * @returns The remaining wait in milliseconds; 0 when the move can be played
+ * now.
+ *
+ * @example
+ * ```ts
+ * computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150 }); // 650
+ * ```
+ */
+export function computerMoveHoldMs(pace: ComputerMovePace): number {
+  const target = Math.min(pace.minMoveDelayMs, pace.allowedThinkingMs);
+  const wait = target - pace.elapsedMs;
+  return wait > 0 ? Math.ceil(wait) : 0;
 }

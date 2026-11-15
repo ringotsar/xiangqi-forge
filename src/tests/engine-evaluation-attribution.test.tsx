@@ -14,6 +14,7 @@ import {
   EVALUATION_DEBOUNCE_MS,
 } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
+import { AI_DIFFICULTY_PRESETS } from '../modules/play-vs-ai/constants';
 import type { EngineEvaluation } from '../modules/engine/types';
 import {
   useEngineAnalysis,
@@ -471,9 +472,10 @@ describe('useEngineAnalysis: live game against the AI', () => {
     expect(analysis.positionEvaluation?.fen).toBe(session.positionFens[1]);
     expect(analysis.evalHistory).toEqual([0.3, 0.2]);
 
-    // The computer plays: ply 2 is displayed and has no evaluation yet.
+    // The computer plays once its minimum delay has passed: ply 2 is displayed
+    // and has no evaluation yet.
     act(() => opponent?.emit('bestmove h9g7'));
-    await wait(0);
+    await wait(AI_DIFFICULTY_PRESETS.medium.minMoveDelayMs);
     expect(session.currentPly).toBe(2);
     expect(analysis.positionEvaluation).toBeNull();
     expect(analysis.evalHistory).toEqual([0.3, 0.2, null]);

@@ -42,6 +42,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(easy.nodes).toBe(2000);
       expect(easy.depth).toBe(4);
       expect(easy.movetimeMs).toBe(1200);
+      expect(easy.minMoveDelayMs).toBe(600);
       expect(easy.multiPv).toBe(4);
       expect(easy.skillLevel).toBe(3);
       expect(easy.elo).toBe(1200);
@@ -50,6 +51,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(medium.nodes).toBe(20_000);
       expect(medium.depth).toBe(8);
       expect(medium.movetimeMs).toBe(2000);
+      expect(medium.minMoveDelayMs).toBe(800);
       expect(medium.multiPv).toBe(4);
       expect(medium.skillLevel).toBe(10);
       expect(medium.elo).toBe(1500);
@@ -58,6 +60,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(hard.nodes).toBe(150_000);
       expect(hard.depth).toBe(14);
       expect(hard.movetimeMs).toBe(3000);
+      expect(hard.minMoveDelayMs).toBe(1000);
       expect(hard.multiPv).toBe(2);
       expect(hard.skillLevel).toBe(15);
       expect(hard.elo).toBe(1800);
@@ -67,9 +70,15 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(expert.nodes).toBe(0);
       expect(expert.depth).toBe(20);
       expect(expert.movetimeMs).toBe(4000);
+      expect(expert.minMoveDelayMs).toBe(1000);
       expect(expert.multiPv).toBe(1);
       expect(expert.skillLevel).toBe(20);
       expect(expert.elo).toBe(2400);
+
+      // A bot's minimum delay leaves room for its search: it is below its maximum thinking time.
+      for (const preset of [easy, medium, hard, expert]) {
+        expect(preset.minMoveDelayMs).toBeLessThan(preset.movetimeMs);
+      }
 
       // Verify strict monotonic progression of strength
       expect(easy.nodes).toBeLessThan(medium.nodes);
@@ -100,6 +109,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
         skillLevel: 5,
         depth: 6,
         movetimeSeconds: 1.5,
+        minMoveDelaySeconds: 0.7,
         threads: 2,
         hashSizeMb: 64,
         model: 'stockfish-nnue-full',
@@ -110,6 +120,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(customConfig.nodes).toBe(5000);
       expect(customConfig.depth).toBe(6);
       expect(customConfig.movetimeMs).toBe(1500);
+      expect(customConfig.minMoveDelayMs).toBe(700);
       expect(customConfig.multiPv).toBe(3);
       expect(customConfig.skillLevel).toBe(5);
       expect(customConfig.elo).toBe(1000 + 5 * 70 + 6 * 25); // 1500
@@ -118,6 +129,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     it('should fallback to DEFAULT_AI_CUSTOM_SETTINGS when no custom settings are provided', () => {
       const config = getDifficultyConfig('custom');
       expect(config.nodes).toBe(DEFAULT_AI_CUSTOM_SETTINGS.nodes);
+      expect(config.minMoveDelayMs).toBe(DEFAULT_AI_CUSTOM_SETTINGS.minMoveDelaySeconds * 1000);
       expect(config.multiPv).toBe(DEFAULT_AI_CUSTOM_SETTINGS.multiPv);
       expect(config.skillLevel).toBe(DEFAULT_AI_CUSTOM_SETTINGS.skillLevel);
       expect(config.depth).toBe(DEFAULT_AI_CUSTOM_SETTINGS.depth);

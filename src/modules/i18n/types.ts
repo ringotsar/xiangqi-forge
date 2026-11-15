@@ -211,6 +211,8 @@ export interface TranslationDictionary {
       candidateLinesHint: string;
       searchDepth: string;
       maxThinkingTime: string;
+      minMoveDelay: string;
+      minMoveDelayHint: string;
       drawThreshold: string;
       beginner: string;
       club: string;

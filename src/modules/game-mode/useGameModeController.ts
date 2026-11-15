@@ -56,7 +56,7 @@ import {
   twoPlayerGameRecord,
   type RecordedBot,
 } from './game-records';
-import { resolveComputerMove } from './computer-move';
+import { computerMoveHoldMs, resolveComputerMove } from './computer-move';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -359,18 +359,32 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       try {
         const diffConfig = getDifficultyConfig(aiDifficulty, customAiSettings);
         const mover = gameInstance.getTurn();
+        // Keep a safety margin for delivering the move before the flag falls.
+        const allowedThinkingMs = Math.max(1, Math.min(diffConfig.movetimeMs,
+          Math.floor(getRemainingMs(mover) * 0.8)));
+        const askedAtMs = Date.now();
         const res = await opponentEngine.requestMove({
           fen: gameInstance.getFen(),
           nodes: diffConfig.nodes,
           depth: diffConfig.depth,
           multiPv: diffConfig.multiPv,
           level: diffConfig.skillLevel,
-          // Keep a safety margin for delivering the move before the flag falls.
-          movetimeMs: Math.max(1, Math.min(diffConfig.movetimeMs,
-            Math.floor(getRemainingMs(mover) * 0.8))),
+          movetimeMs: allowedThinkingMs,
           ...opponentResourcesFrom(engineService.getSettings()),
         });
         if (!isCurrentRequest() || !checkClock()) return;
+
+        // A move found sooner than the bot's pace is held back; the game may be
+        // cancelled or lost on time meanwhile.
+        const holdMs = computerMoveHoldMs({
+          minMoveDelayMs: diffConfig.minMoveDelayMs,
+          allowedThinkingMs,
+          elapsedMs: Date.now() - askedAtMs,
+        });
+        if (holdMs > 0) {
+          await new Promise<void>((resolve) => { setTimeout(resolve, holdMs); });
+          if (!isCurrentRequest() || !checkClock()) return;
+        }
 
         // An empty or illegal answer is replaced, so that the game goes on.
         const chosen = resolveComputerMove(gameInstance, res.uci);
