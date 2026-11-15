@@ -252,6 +252,28 @@ export const es = {
       subtitle: 'Ajuste el rival y juegue',
       opponentTitle: 'Rival',
       opponentSettings: 'Ajustar el rival',
+      analysisTitle: 'Análisis',
+      analysisEngine: 'Motor de análisis:',
+      analysisSettings: 'Ajustar el análisis',
+      aidsTitle: 'Ayudas en pantalla',
+      aids: {
+        evaluationBar: {
+          label: 'Barra de evaluación',
+          hint: 'Indica, junto al tablero, qué bando lleva ventaja.',
+        },
+        bestMoveArrow: {
+          label: 'Flecha de la mejor jugada',
+          hint: 'Dibuja en el tablero la jugada que el motor de análisis considera la mejor.',
+        },
+        evaluationGraph: {
+          label: 'Gráfico de evaluación',
+          hint: 'Recorre la ventaja jugada tras jugada desde el inicio de la partida.',
+        },
+        engineBanner: {
+          label: 'Banda del motor',
+          hint: 'Muestra la puntuación en cifras, la profundidad alcanzada, el estado del motor de análisis y las líneas que considera.',
+        },
+      },
     },
   },
   languageName: 'Español',

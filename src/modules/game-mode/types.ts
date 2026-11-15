@@ -63,14 +63,18 @@ export function isLiveGame(mode: GameMode): boolean {
 }
 
 /**
- * Reports whether a mode displays what the engine thinks of the position: the
- * evaluation bar, the best-move arrow and the evaluation graph.
+ * Reports whether a mode displays, without being asked, what the engine thinks
+ * of the position: the evaluation bar, the best-move arrow and the evaluation
+ * graph.
  *
  * @remarks
  * A game played by a human gets none of them, whoever the opponent is: they tell
  * the player who is winning and which move to play. Hiding them does not stop the
  * engine: positions are still evaluated in the background, which is what the
  * end-of-game review and the bot's draw decisions rely on.
+ *
+ * The laboratory answers `false` here and lets the player switch each aid on:
+ * what a screen shows is decided by `aidsShownInMode` (`analysis-aids.ts`).
  *
  * @example
  * ```ts

@@ -252,6 +252,28 @@ export const en = {
       subtitle: 'Set the opponent, then play',
       opponentTitle: 'Opponent',
       opponentSettings: 'Set the opponent',
+      analysisTitle: 'Analysis',
+      analysisEngine: 'Analysis engine:',
+      analysisSettings: 'Set the analysis',
+      aidsTitle: 'On-screen aids',
+      aids: {
+        evaluationBar: {
+          label: 'Evaluation bar',
+          hint: 'Shows, beside the board, which side is ahead.',
+        },
+        bestMoveArrow: {
+          label: 'Best-move arrow',
+          hint: 'Draws on the board the move the analysis engine rates best.',
+        },
+        evaluationGraph: {
+          label: 'Evaluation graph',
+          hint: 'Traces the advantage move after move since the start of the game.',
+        },
+        engineBanner: {
+          label: 'Engine banner',
+          hint: 'Shows the score in figures, the depth reached, the status of the analysis engine and the lines it considers.',
+        },
+      },
     },
   },
   languageName: 'English',
