@@ -293,7 +293,7 @@ export const vi = {
     captured: {
       emptyCaptured: 'Chưa bắt quân nào',
       emptyEliminated: 'Chưa mất quân nào',
-      advantageText: '{diff} ({camp})',
+      advantageText: '{diff} cho {camp}',
       clockAria: 'Thời gian còn lại',
       pieceCount: 'Quân: {count}',
     },
