@@ -8,6 +8,8 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CustomDifficultyModal } from '../modules/play-vs-ai/CustomDifficultyModal';
+import { AI_NODE_LIMIT_STEPS, DEFAULT_AI_CUSTOM_SETTINGS } from '../modules/play-vs-ai/constants';
+import { MAX_CANDIDATE_LINES } from '../modules/engine/opponent-level';
 import { LanguageProvider, TRANSLATIONS, useI18n } from '../modules/i18n';
 import type { AiCustomSettings } from '../modules/play-vs-ai/types';
 import type { SupportedLanguage } from '../modules/i18n/types';
@@ -19,6 +21,8 @@ describe('CustomDifficultyModal Component', () => {
   let host: HTMLDivElement;
 
   const defaultSettings: AiCustomSettings = {
+    nodes: 0,
+    multiPv: 4,
     skillLevel: 20,
     depth: 11,
     movetimeSeconds: 2.5,
@@ -205,5 +209,123 @@ describe('CustomDifficultyModal Component', () => {
 
     expect(onSave).toHaveBeenCalledWith(defaultSettings);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  describe('search limits of the custom bot', () => {
+    /** Moves a slider to `value`, as a player dragging it would. */
+    const moveSlider = async (id: string, value: number) => {
+      const input = host.querySelector<HTMLInputElement>(`#${id}`);
+      if (!input) throw new Error(`no slider #${id}`);
+      const setValue = Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(input) as object,
+        'value'
+      )?.set;
+      await act(async () => {
+        setValue?.call(input, String(value));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+
+    const clickButton = async (label: string) => {
+      const button = Array.from(host.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(label)
+      );
+      if (!button) throw new Error(`no button "${label}"`);
+      await act(async () => {
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    };
+
+    const shown = (testId: string) =>
+      host.querySelector(`[data-testid="${testId}"]`)?.textContent;
+
+    it('shows the node limit and the number of candidate moves of the current settings', async () => {
+      await renderModal({ currentSettings: { ...defaultSettings, nodes: 20_000, multiPv: 3 } });
+
+      // French groups thousands with a narrow no-break space.
+      expect(shown('custom-node-limit-value')).toMatch(/^20\s000$/);
+      expect(shown('custom-candidate-lines-value')).toBe('3');
+      expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
+        String(AI_NODE_LIMIT_STEPS.indexOf(20_000))
+      );
+      expect(host.querySelector<HTMLInputElement>('#candidate-lines')?.value).toBe('3');
+    });
+
+    it('shows a node limit of 0 as no limit, at the far end of the slider', async () => {
+      await renderModal({ currentSettings: { ...defaultSettings, nodes: 0 } });
+
+      expect(shown('custom-node-limit-value')).toBe(TRANSLATIONS.fr.ui.customDifficulty.nodesUnlimited);
+      expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
+        String(AI_NODE_LIMIT_STEPS.length - 1)
+      );
+    });
+
+    it('places a node limit that is not one of the steps on the closest step', async () => {
+      await renderModal({ currentSettings: { ...defaultSettings, nodes: 150_000 } });
+
+      // 150 000 is as far from 100 000 as from 200 000: the lower step is kept.
+      expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
+        String(AI_NODE_LIMIT_STEPS.indexOf(100_000))
+      );
+      // The value itself is shown and saved unchanged until the slider is moved.
+      expect(shown('custom-node-limit-value')).toMatch(/^150\s000$/);
+    });
+
+    it.each(AI_NODE_LIMIT_STEPS.map((nodes, index) => [index, nodes] as const))(
+      'saves step %d of the node slider as %d nodes',
+      async (index, nodes) => {
+        const onSave = vi.fn();
+        // Starts from a value the slider has to change.
+        const start = nodes === 5000 ? 10_000 : 5000;
+        await renderModal({ onSave, currentSettings: { ...defaultSettings, nodes: start } });
+
+        await moveSlider('node-limit', index);
+        await clickButton('Appliquer');
+
+        expect(onSave).toHaveBeenCalledWith({ ...defaultSettings, nodes });
+      }
+    );
+
+    it('saves the number of candidate moves chosen on its slider', async () => {
+      const onSave = vi.fn();
+      await renderModal({ onSave });
+
+      await moveSlider('candidate-lines', 1);
+      expect(shown('custom-candidate-lines-value')).toBe('1');
+      await clickButton('Appliquer');
+
+      expect(onSave).toHaveBeenCalledWith({ ...defaultSettings, multiPv: 1 });
+    });
+
+    it('offers 1 to 8 candidate moves', async () => {
+      await renderModal();
+
+      const slider = host.querySelector<HTMLInputElement>('#candidate-lines');
+      expect(slider?.min).toBe('1');
+      expect(slider?.max).toBe(String(MAX_CANDIDATE_LINES));
+      expect(MAX_CANDIDATE_LINES).toBe(8);
+    });
+
+    it('restores the default node limit and number of candidate moves on reset', async () => {
+      const onSave = vi.fn();
+      await renderModal({ onSave, currentSettings: { ...defaultSettings, nodes: 1000, multiPv: 8 } });
+
+      await clickButton(TRANSLATIONS.fr.ui.customDifficulty.reset);
+      await clickButton('Appliquer');
+
+      expect(onSave).toHaveBeenCalledWith(DEFAULT_AI_CUSTOM_SETTINGS);
+      expect(DEFAULT_AI_CUSTOM_SETTINGS.nodes).toBe(50_000);
+      expect(DEFAULT_AI_CUSTOM_SETTINGS.multiPv).toBe(4);
+    });
+
+    it.each(Object.keys(TRANSLATIONS) as SupportedLanguage[])('explains both settings in %s', async (language) => {
+      await renderModal({ language });
+      const strings = TRANSLATIONS[language].ui.customDifficulty;
+
+      expect(host.querySelector('label[for="node-limit"]')?.textContent).toBe(strings.nodes);
+      expect(host.querySelector('label[for="candidate-lines"]')?.textContent).toBe(strings.candidateLines);
+      expect(host.textContent).toContain(strings.nodesHint);
+      expect(host.textContent).toContain(strings.candidateLinesHint);
+    });
   });
 });

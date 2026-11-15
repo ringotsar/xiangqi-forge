@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Tests the engine instance that chooses the computer opponent's moves: its own
- * worker and handshake, the playing levels applied to the lines the engine reports,
- * one request at a time, the fallback when the engine fails, and its independence
+ * worker and handshake, the search limits of a request, the choice among the lines
+ * the engine reports, one request at a time, the fallback when the engine fails, and its independence
  * from the analysis engine.
  *
  * @packageDocumentation
@@ -103,14 +103,19 @@ const [FEN_A, FEN_B] = buildPositions(2) as [string, string];
 const line = (depth: number, multipv: number, cp: number, move: string): string =>
   `info depth ${depth} seldepth ${depth + 2} multipv ${multipv} score cp ${cp} nodes 1000 nps 100000 time 10 pv ${move} a10a9`;
 
-/** A request at level 10, four plies deep, for 200 ms, on the HCE build. */
+/**
+ * A request four plies deep, for 200 ms, without a node limit, choosing among
+ * four lines at level 10, on the HCE build.
+ */
 function request(overrides: Partial<OpponentMoveRequest> = {}): OpponentMoveRequest {
   return {
     fen: FEN_A,
     engine: 'hce',
-    level: 10,
+    nodes: 0,
     depth: 4,
     movetimeMs: 200,
+    multiPv: 4,
+    level: 10,
     threads: 2,
     hashSizeMb: 64,
     ...overrides,
@@ -216,7 +221,7 @@ describe('OpponentEngine: its own engine instance', () => {
     expect(worker.commands()).toContain('setoption name Use NNUE value true');
   });
 
-  it('never lowers the strength of the engine itself', async () => {
+  it('never sends the engine its own Skill Level option', async () => {
     for (const level of [0, 3, 10, 15, 20]) {
       const { worker, move } = await startSearch({ level });
       worker.emit('bestmove h3e3');
@@ -225,14 +230,14 @@ describe('OpponentEngine: its own engine instance', () => {
     }
   });
 
-  it('asks for four lines below level 20 and for one at level 20', async () => {
-    const { worker, move } = await startSearch({ level: 19 });
+  it('asks the engine for the number of lines of the request', async () => {
+    const { worker, move } = await startSearch({ multiPv: 4, level: 20 });
     expect(worker.commands()).toContain('setoption name MultiPV value 4');
     worker.emit('bestmove h3e3');
     await move;
     worker.postMessage.mockClear();
 
-    const next = opponent.requestMove(request({ level: 20 }));
+    const next = opponent.requestMove(request({ multiPv: 1, level: 3 }));
     await advance(0);
     expect(worker.commands()).toEqual([
       'setoption name MultiPV value 1',
@@ -241,6 +246,16 @@ describe('OpponentEngine: its own engine instance', () => {
     ]);
     worker.emit('bestmove h3e3');
     await next;
+  });
+
+  it.each([
+    [0, 1],
+    [2, 2],
+    [50, 8],
+  ])('keeps the number of lines within 1 to 8: %d becomes %d', async (requested, sent) => {
+    const { worker } = await startSearch({ multiPv: requested });
+
+    expect(worker.commands()).toContain(`setoption name MultiPV value ${sent}`);
   });
 
   it('sends an option again only when its value changes', async () => {
@@ -273,6 +288,10 @@ describe('OpponentEngine: its own engine instance', () => {
     [{ depth: 8, movetimeMs: 0 }, 'go depth 8'],
     [{ depth: 0, movetimeMs: 1500 }, 'go movetime 1500'],
     [{ depth: 0, movetimeMs: 100 }, 'go movetime 500'],
+    [{ depth: 8, nodes: 20_000, movetimeMs: 1000 }, 'go depth 8 nodes 20000 movetime 1000'],
+    [{ depth: 0, nodes: 5000, movetimeMs: 300 }, 'go nodes 5000 movetime 300'],
+    [{ depth: 0, nodes: 5000, movetimeMs: 0 }, 'go nodes 5000'],
+    [{ depth: 0, nodes: 0, movetimeMs: 0 }, 'go movetime 500'],
   ])('limits the search as requested: %o', async (limits, expected) => {
     const { worker } = await startSearch(limits);
 
@@ -290,13 +309,27 @@ describe('OpponentEngine: its own engine instance', () => {
   });
 });
 
-describe('OpponentEngine: playing levels applied by the application', () => {
+describe('OpponentEngine: the move chosen among the lines the engine reports', () => {
   it('plays the engine\'s best move at level 20', async () => {
-    const { worker, move } = await startSearch({ level: 20 });
-    worker.emit(line(4, 1, 30, 'h3e3'));
-    worker.emit('bestmove h3e3 ponder h8e8');
+    // The draws that make level 3 choose the second line, below.
+    opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
+    const { worker, move } = await startSearch({ level: 20, multiPv: 4 });
+    worker.emit(line(4, 1, 100, 'h3e3'));
+    worker.emit(line(4, 2, 80, 'b1c3'));
+    // The engine names a move that is in neither line: it is the one played.
+    worker.emit('bestmove c4c5 ponder h8e8');
 
-    await expect(move).resolves.toEqual({ uci: 'h3e3' });
+    await expect(move).resolves.toEqual({ uci: 'c4c5' });
+  });
+
+  it('plays the engine\'s best move when a single line is asked for, whatever the level', async () => {
+    opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
+    const { worker, move } = await startSearch({ level: 3, multiPv: 1 });
+    worker.emit(line(4, 1, 100, 'h3e3'));
+    worker.emit(line(4, 2, 80, 'b1c3'));
+    worker.emit('bestmove c4c5');
+
+    await expect(move).resolves.toEqual({ uci: 'c4c5' });
   });
 
   it('chooses among the lines the engine reported, not the engine\'s best move', async () => {
@@ -312,10 +345,9 @@ describe('OpponentEngine: playing levels applied by the application', () => {
     await expect(move).resolves.toEqual({ uci: 'b1c3' });
   });
 
-  it('chooses among the lines of depth level + 1 even when the search goes deeper', async () => {
+  it('chooses among the lines of the deepest depth, not among earlier ones', async () => {
     opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
     const { worker, move } = await startSearch({ level: 3, depth: 6 });
-    // Depth 4 is where level 3 makes its choice.
     worker.emit(line(4, 1, 100, 'h3e3'));
     worker.emit(line(4, 2, 80, 'b1c3'));
     worker.emit(line(4, 3, 60, 'h1g3'));
@@ -329,13 +361,13 @@ describe('OpponentEngine: playing levels applied by the application', () => {
     }
     worker.emit('bestmove c4c5');
 
-    await expect(move).resolves.toEqual({ uci: 'b1c3' });
+    await expect(move).resolves.toEqual({ uci: 'g4g5' });
   });
 
-  it('chooses among the last lines when the search ends before that depth', async () => {
-    opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
-    // Level 15 chooses at depth 16; the search stops at depth 3.
-    const { worker, move } = await startSearch({ level: 15, depth: 3 });
+  it('chooses among as many lines as the engine reports', async () => {
+    // Two lines, and draws that favour the second one.
+    opponent = new OpponentEngine({ random: sequence(0, 0.999) });
+    const { worker, move } = await startSearch({ level: 15, depth: 3, multiPv: 2 });
     for (const depth of [1, 2, 3]) {
       worker.emit(line(depth, 1, 30 + depth, 'h3e3'));
       worker.emit(line(depth, 2, 28 + depth, depth === 3 ? 'b1c3' : 'h1g3'));
@@ -345,16 +377,33 @@ describe('OpponentEngine: playing levels applied by the application', () => {
     await expect(move).resolves.toEqual({ uci: 'b1c3' });
   });
 
-  it('does not wait for every line to be searched again at a depth cut short', async () => {
+  it('chooses among the lines of the last depth completed when a limit cuts the next one short', async () => {
     opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
-    const { worker, move } = await startSearch({ level: 3, depth: 6 });
+    const { worker, move } = await startSearch({ level: 3, depth: 6, nodes: 5000 });
     worker.emit(line(4, 1, 100, 'h3e3'));
     worker.emit(line(4, 2, 80, 'b1c3'));
-    // Time runs out during depth 5: only the first line was searched again.
+    worker.emit(line(4, 3, 60, 'h1g3'));
+    worker.emit(line(4, 4, 0, 'a4a5'));
+    // The node limit is reached during depth 5: only two lines were searched
+    // again, and the engine reports them next to the two older ones.
     worker.emit(line(5, 1, 100, 'c4c5'));
+    worker.emit(line(5, 2, 80, 'g4g5'));
+    worker.emit(line(4, 3, 60, 'h1g3'));
+    worker.emit(line(4, 4, 0, 'a4a5'));
     worker.emit('bestmove c4c5');
 
-    // The choice was made on the complete depth 4.
+    // The second line of depth 4, not the second line of the mixed report.
+    await expect(move).resolves.toEqual({ uci: 'b1c3' });
+  });
+
+  it('chooses among the exact lines when a bound hides one of them', async () => {
+    opponent = new OpponentEngine({ random: sequence(0, 0.999) });
+    const { worker, move } = await startSearch({ level: 3, depth: 6, multiPv: 2 });
+    // A bound hides the first line: the only exact report is the second line.
+    worker.emit(line(1, 1, 100, 'h3e3').replace(' nodes', ' upperbound nodes'));
+    worker.emit(line(1, 2, 80, 'b1c3'));
+    worker.emit('bestmove h3e3');
+
     await expect(move).resolves.toEqual({ uci: 'b1c3' });
   });
 

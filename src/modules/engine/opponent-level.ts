@@ -1,38 +1,42 @@
 /**
- * Computes the playing levels of the computer opponent inside the application.
+ * Chooses the move the computer opponent plays among the lines its engine
+ * reports.
  *
  * @remarks
- * A level is not an engine option here. The engine always searches at full
- * strength and reports its best lines; the application then chooses, among those
- * lines, the move that is actually played. Any UCI engine that supports `MultiPV`
- * can therefore be given the same levels, including engines that have no
- * handicap option of their own.
+ * A bot's strength comes from four engine settings, set per bot in
+ * `play-vs-ai/constants.ts`: the number of nodes the engine may search, its
+ * maximum depth, its maximum thinking time, and the number of lines it reports
+ * (`MultiPV`). The first three decide how far the engine sees. The fourth only
+ * matters together with this module: an engine that reports several lines still
+ * names the first one as its move, so when a bot asks for more than one line the
+ * application chooses among them here, and the bot's choice level says how often
+ * and how far it departs from the best one.
  *
  * The choice reproduces the rule Fairy-Stockfish applies for its own
- * `Skill Level` option (`Skill::pick_best` in its `search.cpp`), so a level means
- * what it meant when the engine applied it. This module is pure: it holds no
- * state and reads no clock, and the random source is a parameter.
+ * `Skill Level` option (`Skill::pick_best` in its `search.cpp`). That option is
+ * never sent to the engine, so the rule works with any UCI engine that supports
+ * `MultiPV`. This module is pure: it holds no state and reads no clock, and the
+ * random source is a parameter.
  *
  * @packageDocumentation
  */
 
-/** Level at which the opponent plays the engine's best move, without any handicap. */
+/** Choice level at which the opponent plays the engine's best move. */
 export const FULL_STRENGTH_LEVEL = 20;
 
-/** Lowest level: the widest and most frequent departures from the best move. */
+/** Lowest choice level: the widest and most frequent departures from the best move. */
 export const WEAKEST_LEVEL = 0;
 
 /**
- * Number of lines the engine is asked for (`MultiPV`) when the level is below
- * {@link FULL_STRENGTH_LEVEL}.
+ * Largest number of lines (`MultiPV`) a bot may ask its engine for.
  *
  * @remarks
- * Four is the figure Fairy-Stockfish uses internally when its `Skill Level` is
- * lowered. Raising it lets weak levels reach worse moves and slows the search
- * down, since every extra line is searched in full; lowering it makes all
- * handicapped levels stronger.
+ * Every extra line is searched in full, so the same number of nodes reaches a
+ * smaller depth, and a low choice level can reach worse moves. Eight is a
+ * ceiling chosen for this application, not an engine limit; Fairy-Stockfish
+ * itself uses four lines when its `Skill Level` is lowered.
  */
-export const HANDICAP_SEARCH_LINES = 4;
+export const MAX_CANDIDATE_LINES = 8;
 
 /**
  * Value of a pawn in the engine's internal middlegame scale (`PawnValueMg`).
@@ -72,7 +76,7 @@ export interface CandidateMove {
 /**
  * Brings a level into the supported range.
  *
- * @param level Requested level; fractions are rounded.
+ * @param level Requested choice level; fractions are rounded.
  * @returns An integer between {@link WEAKEST_LEVEL} and {@link FULL_STRENGTH_LEVEL}.
  * A value that is not a number counts as full strength.
  */
@@ -82,29 +86,28 @@ export function clampLevel(level: number): number {
 }
 
 /**
- * Number of lines the engine must report for the application to apply a level.
+ * Brings a number of lines into the supported range.
  *
- * @param level Playing level, 0 to 20.
- * @returns `1` at full strength, {@link HANDICAP_SEARCH_LINES} below it.
+ * @param lines Requested number of lines; fractions are rounded.
+ * @returns An integer between 1 and {@link MAX_CANDIDATE_LINES}. A value that is
+ * not a number counts as 1.
  */
-export function searchLinesForLevel(level: number): number {
-  return clampLevel(level) >= FULL_STRENGTH_LEVEL ? 1 : HANDICAP_SEARCH_LINES;
+export function clampCandidateLines(lines: number): number {
+  if (Number.isNaN(lines)) return 1;
+  return Math.max(1, Math.min(MAX_CANDIDATE_LINES, Math.round(lines)));
 }
 
 /**
- * Search depth whose lines a handicapped level chooses from.
+ * Tells whether the application chooses the move, or the engine's own best move
+ * is played.
  *
- * @remarks
- * A weak level does not only choose a worse move among the best ones, it also
- * chooses early: the lines it looks at are those of a shallow search, even when
- * the engine is allowed to search deeper. When the search ends before reaching
- * this depth, the lines of the last depth reached are used instead.
- *
- * @param level Playing level, 0 to 20.
- * @returns The depth, in plies: one more than the level.
+ * @param level Choice level, 0 to 20.
+ * @param lines Number of lines the engine reports.
+ * @returns `true` when there is more than one line to choose from and the level
+ * is below {@link FULL_STRENGTH_LEVEL}.
  */
-export function choiceDepthForLevel(level: number): number {
-  return clampLevel(level) + 1;
+export function choosesAmongLines(level: number, lines: number): boolean {
+  return clampCandidateLines(lines) > 1 && clampLevel(level) < FULL_STRENGTH_LEVEL;
 }
 
 /** Converts a UCI score to the engine's internal scale. */
@@ -117,7 +120,7 @@ function toEngineValue(score: CandidateScore): number {
 }
 
 /**
- * Chooses the move the opponent plays at a given level.
+ * Chooses the move the opponent plays at a given choice level.
  *
  * @remarks
  * Each candidate receives a bonus made of two terms, both larger at weaker
@@ -130,7 +133,7 @@ function toEngineValue(score: CandidateScore): number {
  *
  * @param candidates Lines reported by the engine for the position. Their order
  * does not matter.
- * @param level Playing level, 0 to 20. At {@link FULL_STRENGTH_LEVEL} the best
+ * @param level Choice level, 0 to 20. At {@link FULL_STRENGTH_LEVEL} the best
  * candidate is returned.
  * @param random Source of random numbers in `[0, 1)`; `Math.random` by default.
  * @returns The chosen move in UCI notation, or `null` when there is no candidate.

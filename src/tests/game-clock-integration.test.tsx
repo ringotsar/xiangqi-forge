@@ -13,6 +13,7 @@ import { usePgnExport } from '../modules/pgn-export';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';
+import { AI_DIFFICULTY_PRESETS, DEFAULT_AI_CUSTOM_SETTINGS } from '../modules/play-vs-ai/constants';
 
 // React requires this flag for client-rendered act() tests.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -306,4 +307,45 @@ describe('Game clock lifecycle', () => {
     expect(controller.clock.activeColor).toBe('red');
   });
 
+});
+
+describe('what the computer is asked to search with', () => {
+  it.each(['easy', 'medium', 'hard', 'expert'] as const)(
+    'asks the opponent\'s engine with the search limits of the %s bot',
+    (difficulty) => {
+      const preset = AI_DIFFICULTY_PRESETS[difficulty];
+      act(() => controller.setAiDifficulty(difficulty));
+      act(() => controller.startAiGame('black'));
+
+      expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
+      expect(opponentEngine.requestMove).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nodes: preset.nodes,
+          depth: preset.depth,
+          movetimeMs: preset.movetimeMs,
+          multiPv: preset.multiPv,
+          level: preset.skillLevel,
+        })
+      );
+    }
+  );
+
+  it('asks the opponent\'s engine with the limits the player set for the custom bot', () => {
+    act(() =>
+      controller.setCustomAiSettings({
+        ...DEFAULT_AI_CUSTOM_SETTINGS,
+        nodes: 5000,
+        depth: 6,
+        movetimeSeconds: 1.5,
+        multiPv: 3,
+        skillLevel: 7,
+      })
+    );
+    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.startAiGame('black'));
+
+    expect(opponentEngine.requestMove).toHaveBeenCalledWith(
+      expect.objectContaining({ nodes: 5000, depth: 6, movetimeMs: 1500, multiPv: 3, level: 7 })
+    );
+  });
 });
