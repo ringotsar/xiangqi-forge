@@ -12,6 +12,8 @@ import type { ParsedPgn } from '../pgn-parser';
 import type { GameMode } from '../game-mode';
 import type { GameResult } from '../solo-game';
 import { exportXiangqiPgn, downloadPgnFile } from './pgn-export';
+import { BOT_ENGINE_NAME } from '../game-mode/game-records';
+import { useI18n } from '../i18n';
 
 /** Inputs used to compose a PGN export for the current game. */
 export interface UsePgnExportOptions {
@@ -37,6 +39,7 @@ export interface PgnExportSession {
  */
 export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
   const { parsedPgn, gameMode, gameResult } = options;
+  const { t } = useI18n();
 
   const currentPgnText = useMemo(() => {
     // Export full game mainline moves.
@@ -50,14 +53,15 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
       : (parsedPgn.metadata.result as '1-0' | '0-1' | '1/2-1/2' | '*');
     const termination = gameResult ? gameResult.terminationCode : parsedPgn.headers['Termination'];
 
+    const eventVsBot = t('gameRecord.eventVsBot').replace('{bot}', BOT_ENGINE_NAME);
     const eventName =
       gameMode === 'humanVsBot'
-        ? parsedPgn.metadata.event || 'Partie vs Fairy-Stockfish'
+        ? parsedPgn.metadata.event || eventVsBot
         : gameMode === 'humanVsHumanLocal'
-        ? 'Partie Locale (PvP)'
+        ? parsedPgn.metadata.event || t('gameRecord.eventLocal')
         : gameMode === 'botVsBot'
-        ? 'Simulation IA vs IA'
-        : parsedPgn.metadata.event || 'Partie vs Fairy-Stockfish';
+        ? parsedPgn.metadata.event || t('gameRecord.eventSimulation')
+        : parsedPgn.metadata.event || eventVsBot;
 
     const redType =
       parsedPgn.headers['RedType'] ||
@@ -83,8 +87,8 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
       site: 'Xiangqi Forge',
       date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
       round: '1',
-      redPlayer: parsedPgn.metadata.red || 'Joueur Humain',
-      blackPlayer: parsedPgn.metadata.black || 'Fairy-Stockfish 14',
+      redPlayer: parsedPgn.metadata.red || t('playerRow.human'),
+      blackPlayer: parsedPgn.metadata.black || BOT_ENGINE_NAME,
       redElo: parsedPgn.metadata.redElo,
       blackElo: parsedPgn.metadata.blackElo,
       redType,
@@ -101,10 +105,10 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
       annotatedNodes: nodesToExport,
       notationType: 'wxf',
     });
-  }, [parsedPgn, gameMode, gameResult]);
+  }, [parsedPgn, gameMode, gameResult, t]);
 
   const handleDownloadPgn = useCallback(() => {
-    const filename = `partie_xiangqi_${gameMode}_${new Date().toISOString().slice(0, 10)}.pgn`;
+    const filename = `xiangqi_${gameMode}_${new Date().toISOString().slice(0, 10)}.pgn`;
     downloadPgnFile(filename, currentPgnText);
   }, [gameMode, currentPgnText]);
 

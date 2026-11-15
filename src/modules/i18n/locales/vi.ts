@@ -388,6 +388,11 @@ export const vi = {
     black: 'Đen',
     noMoves: 'Chưa có nước đi nào',
   },
+  gameRecord: {
+    eventVsBot: 'Ván cờ với {bot}',
+    eventLocal: 'Ván cờ cùng máy (PvP)',
+    eventSimulation: 'Mô phỏng Máy đấu Máy',
+  },
   evaluation: {
     title: 'Đánh giá thế cờ',
     equal: 'Cân bằng',

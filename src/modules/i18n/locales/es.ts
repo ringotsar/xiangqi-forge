@@ -388,6 +388,11 @@ export const es = {
     black: 'Negras',
     noMoves: 'No hay movimientos registrados',
   },
+  gameRecord: {
+    eventVsBot: 'Partida vs {bot}',
+    eventLocal: 'Partida local (PvP)',
+    eventSimulation: 'Simulación IA vs IA',
+  },
   evaluation: {
     title: 'Evaluación',
     equal: 'Igualdad',

@@ -58,6 +58,7 @@ import {
   botVsBotGameRecord,
   twoPlayerGameRecord,
   type RecordedBot,
+  type RecordLabels,
 } from './game-records';
 import { botMoveHoldMs, resolveBotMove } from './bot-move';
 import { opponentDifficultyInMode } from './opponent-choice';
@@ -478,6 +479,21 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   /**
+   * Localized strings to embed in a game record, for the pure builders in
+   * `game-records.ts` (which take no language themselves).
+   */
+  const recordLabels = useCallback((): RecordLabels => ({
+    humanName: t('playerRow.human'),
+    localRedName: t('playerRow.localRed'),
+    localBlackName: t('playerRow.localBlack'),
+    eventVsBot: t('gameRecord.eventVsBot'),
+    eventLocal: t('gameRecord.eventLocal'),
+    eventSimulation: t('gameRecord.eventSimulation'),
+    sideRed: t('moveHistory.red'),
+    sideBlack: t('moveHistory.black'),
+  }), [t]);
+
+  /**
    * Leaves whatever game was on screen and opens a new one in `mode`: pending
    * bot move cancelled, end-of-game state cleared, clock started when the
    * game starts at once (`playing`) and stopped while it is being set up.
@@ -546,7 +562,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setParsedPgn(
         soloGameRecord(
           { bot: recordedBot(opponentDifficultyInMode(mode, diff)), humanColor: chosenColor, stage: 'started' },
-          { timeControl: timeControlRef.current }
+          { timeControl: timeControlRef.current, labels: recordLabels() }
         )
       );
       setCurrentPly(0);
@@ -561,6 +577,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       pickedDifficulty,
       beginSession,
       recordedBot,
+      recordLabels,
       triggerBotMove,
       onBoardFlipChange,
       setParsedPgn,
@@ -585,13 +602,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setParsedPgn(
       soloGameRecord(
         { bot: recordedBot(opponentDifficultyInMode(mode, pickedDifficulty)), humanColor: chosenColor, stage: 'lobby' },
-        { timeControl: timeControlRef.current }
+        { timeControl: timeControlRef.current, labels: recordLabels() }
       )
     );
     setCurrentPly(0);
   }, [
     beginSession,
     recordedBot,
+    recordLabels,
     pickedDifficulty,
     playerSideChoice,
     onBoardFlipChange,
@@ -605,9 +623,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const setupHumanVsHumanLocalLobby = useCallback(() => {
     beginSession('humanVsHumanLocal', 'setup');
     onBoardFlipChange?.(false);
-    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current }));
+    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }));
     setCurrentPly(0);
-  }, [beginSession, onBoardFlipChange, setParsedPgn, setCurrentPly]);
+  }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly]);
 
   /**
    * Start a new local human-vs-human match
@@ -615,9 +633,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const startHumanVsHumanLocalGame = useCallback(() => {
     beginSession('humanVsHumanLocal', 'playing');
     onBoardFlipChange?.(false);
-    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current }));
+    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }));
     setCurrentPly(0);
-  }, [beginSession, onBoardFlipChange, setParsedPgn, setCurrentPly]);
+  }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly]);
 
   /**
    * Start an autonomous bot-vs-bot simulation match
@@ -626,7 +644,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     beginSession('botVsBot', 'playing');
     onBoardFlipChange?.(false);
     setParsedPgn(
-      botVsBotGameRecord(recordedBot(pickedDifficulty), { timeControl: timeControlRef.current })
+      botVsBotGameRecord(recordedBot(pickedDifficulty), { timeControl: timeControlRef.current, labels: recordLabels() })
     );
     setCurrentPly(0);
 
@@ -636,6 +654,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     pickedDifficulty,
     beginSession,
     recordedBot,
+    recordLabels,
     triggerBotMove,
     onBoardFlipChange,
     setParsedPgn,
