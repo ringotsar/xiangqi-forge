@@ -198,24 +198,24 @@ const XiangqiForgeAppContent: React.FC = () => {
   const isBlackBot = (isSolo && botColor === 'black') || isBotVsBot;
 
   const redDisplayName = isSolo
-    ? (botColor === 'red' ? botName : 'Joueur Humain')
+    ? (botColor === 'red' ? botName : t('playerRow.human'))
     : isHumanVsHumanLocal
     ? (gameSession.parsedPgn.metadata.red && gameSession.parsedPgn.metadata.red !== '?'
         ? gameSession.parsedPgn.metadata.red
-        : 'Joueur 1 (Rouge)')
+        : t('playerRow.localRed'))
     : isBotVsBot
-    ? `${botName} (Rouge)`
-    : gameSession.parsedPgn.metadata.red || 'Camp Rouge';
+    ? `${botName} (${t('moveHistory.red')})`
+    : gameSession.parsedPgn.metadata.red || t('playerRow.redCamp');
 
   const blackDisplayName = isSolo
-    ? (botColor === 'black' ? botName : 'Joueur Humain')
+    ? (botColor === 'black' ? botName : t('playerRow.human'))
     : isHumanVsHumanLocal
     ? (gameSession.parsedPgn.metadata.black && gameSession.parsedPgn.metadata.black !== '?'
         ? gameSession.parsedPgn.metadata.black
-        : 'Joueur 2 (Noir)')
+        : t('playerRow.localBlack'))
     : isBotVsBot
-    ? `${botName} (Noir)`
-    : gameSession.parsedPgn.metadata.black || 'Camp Noir';
+    ? `${botName} (${t('moveHistory.black')})`
+    : gameSession.parsedPgn.metadata.black || t('playerRow.blackCamp');
 
   const botInfo = useMemo(() => {
     if (!isSolo) return undefined;
@@ -386,8 +386,8 @@ const XiangqiForgeAppContent: React.FC = () => {
                   onSelectPly={gameSession.goToPly}
                   onOpenFullSummary={() => gameReviewSession.setIsGameReviewModalOpen(true)}
                   onDismiss={() => gameReviewSession.setIsGameReviewBannerVisible(false)}
-                  redName={gameSession.parsedPgn.metadata.red || 'Rouge'}
-                  blackName={gameSession.parsedPgn.metadata.black || 'Noir'}
+                  redName={redDisplayName}
+                  blackName={blackDisplayName}
                 />
               )}
 
@@ -628,8 +628,8 @@ const XiangqiForgeAppContent: React.FC = () => {
           isOpen={gameReviewSession.isGameReviewModalOpen}
           onClose={() => gameReviewSession.setIsGameReviewModalOpen(false)}
           review={gameReviewSession.gameReviewData}
-          redName={gameSession.parsedPgn.metadata.red || 'Rouge'}
-          blackName={gameSession.parsedPgn.metadata.black || 'Noir'}
+          redName={redDisplayName}
+          blackName={blackDisplayName}
           onSelectPly={(ply) => {
             gameSession.goToPly(ply);
             gameReviewSession.setIsGameReviewModalOpen(false);

@@ -295,7 +295,7 @@ vert ; plus aucune capture directe d'une const déclarée plus bas dans `App.tsx
 
 # Point 4 — I18n : supprimer les littéraux français et les défauts `t('key', 'fr')`
 
-**Statut : ⬜ Planifié** — **Vague A livrée** sur `arena/d5a55ea7-xiangqi-forge` (PR dédiée ; vagues B/C/D à suivre, une PR par vague).
+**Statut : ⬜ Planifié** — **Vagues A et B livrées** (PR dédiées ; vagues C/D à suivre, une PR par vague).
 
 ## Constat
 
@@ -354,12 +354,52 @@ masquant une clé manquante.
 
 **Vague B — littéraux non passés à `t()`**
 
-1. `App.tsx:173-190` : réutiliser `playerRow.redCamp/blackCamp` existants ou ajouter
-   `ui.player.fallbackHuman`, `ui.player.redCampFallback`, `ui.player.blackCampFallback`
-   dans `i18n/types.ts` + **les 8 locales**.
-2. `GameReviewBanner` / `GameReviewModal` : supprimer les default props français (props
-   requises ou `undefined`) ; le parent (`App.tsx`) passe des noms déjà localisés.
-3. Balayer le JSX restant : `grep -rn -E "'[^']*(Joueur|Camp|Rouge|Noir|Échec|nulle|Pat)[^']*'" src --include=*.tsx`.
+**Statut : ✅ Livrée** sur `arena/739d46a1-xiangqi-forge` (branche de session ; vagues C/D à suivre) :
+
+1. `App.tsx` : noms d'affichage 100 % `t()` (`playerRow.human/localRed/localBlack/redCamp/blackCamp`,
+   `moveHistory.red/black`) ; les call sites GameReviewBanner/Modal passent les noms localisés
+   (plus aucun `|| 'Rouge'` / `|| 'Noir'`).
+2. `GameReviewBanner` / `GameReviewModal` : default props français supprimés, props devenues
+   requises ; le parent passe des noms déjà localisés.
+3. Balayage JSX : `grep -rn -E "'[^']*(Joueur|Camp|Rouge|Noir|Échec|nulle|Pat)[^']*'" src --include=*.tsx`
+   → **0 hit** hors tests (les asserts français restants dans `game-flow.test.tsx`,
+   `game-clock-integration.test.tsx` enshrine `GameResult.details` → prérogative de la vague C).
+   Au-delà du grep du plan, les littéraux utilisateur hors `t()` trouvés et corrigés :
+   - `CapturedPiecesCompartment` : `FRENCH_PIECE_NAMES` + tooltip → clés `ui.pieces.*` (× 8 locales) ;
+     ternaries fr/de/en d'état vide → `ui.captured.emptyCaptured/emptyEliminated` ; texte d'avantage
+     construit via `ui.captured.advantageText` + `formatDiffValue` (plus de phrase pré-formatée côté
+     module) ; aria-label d'horloge localisé ; « pc/pcs » → `ui.captured.pieceCount`.
+   - `captured-pieces.ts` : champ **`formattedAdvantage` supprimé** de `MaterialAnalysis` ;
+     `computeMaterialAnalysis(board)` à un seul argument (l'avantage est rendu en données :
+     `advantageCamp`/`advantageValue` — la phrase est construite à la frontière UI).
+   - `MoveHistoryTable.getNagInfo` : paramètre `translate` **requis**, fallback français supprimés ;
+     `piece-theme.test.ts` : `ICON_PIECE_LABELS` (français) supprimée, le test assert désormais
+     `ui.pieces.*` dans les 8 locales ; `move-history.test.ts` assert les **clés** i18n
+     (translate factice), jamais le français.
+   - `PgnImportModal` : 4 littéraux → `pgnModal.databaseBadge/databaseSubtitle`, `ui.database.modernMasters/noResults`.
+   - `GameContextBar` : fallback `'Partie de Xiangqi'` → `ui.app.matchTitle`.
+   - `flags.tsx` : titres par défaut (fr/de/ru/en) supprimés — flags décoratifs (`aria-hidden`),
+     nommés uniquement via la prop `title` (les labels voisins nomment le choix de langue).
+   - `EngineBanner` : nom du mode via `translations.engineModal.modes` (custom-api affichait
+     « API Personnalisée » partout, et le nom de mode écrasait le nom de modèle localisé).
+   - `CustomDifficultyModal` : nom/badge de modèle via `translations.engineModal.model.models[*]`
+     (au lieu des `ENGINE_MODELS_INFO` français).
+   - `SoloGamePanel` : erreur de cadence personnalisée → `t('ui.timeControl.validationError')` ;
+     title du bouton nulle → `soloGame.offerDrawTooltip` (`{bot}`).
+   - Nouvelles clés (× 8 locales) : `ui.app.matchTitle`, `ui.database.modernMasters/noResults`,
+     `ui.pieces.*` (+`tooltip`), `ui.captured.*` (+`pieceCount`), `playerRow.human/localRed/localBlack`,
+     `pgnModal.databaseBadge/databaseSubtitle`, `soloGame.offerDrawTooltip`. Placeholders
+     simple-accolade `.replace()` (style maison).
+4. Vérifié : `tsc --noEmit` clean ; **730/730** tests verts (44 fichiers ; assertions inchangées
+   en nombre, reformulées, jamais affaiblies) ; e2e **non rejouée** ici.
+5. Observé, volontairement hors vague B (à documenter/traiter ailleurs) : littéraux français dans
+   `engine/settings.ts` (`ENGINE_MODES_INFO`/`ENGINE_MODELS_INFO`, aujourd'hui morts côté UI —
+   tests uniquement), `theme-context.tsx` `THEME_OPTIONS` (export mort, français enshrine par un
+   test), `time-control/clock.ts` `TIME_CONTROL_LABELS`/`describeControl` (morts),
+   `game-database.getCategories()` (aucun appelant), noms de thèmes `themes.ts` (rendus via `t()`),
+   `pgn-parser` (messages d'erreur français remontés à `PgnImportModal` — relève d'un travail de
+   codes structurés type vague C), `BOT_PERSONAS` (rendus via `t()` ; noms propres enshrine par
+   tests), `termination.ts` (détails français → vague C), `memorable-games-data.ts` (éditorial → vague D).
 
 **Vague C — `GameResult.details` → codes structurés**
 

@@ -34,6 +34,7 @@ export const fr = {
       review: 'Revue de partie',
       reviewTitle: 'Lancer la revue de partie',
       reviewTooltip: "Analyser automatiquement tous les coups et calculer les glyphes d'annotation (!!, !, ?!, ?, ??)",
+      matchTitle: 'Partie de Xiangqi',
     },
     sidebar: {
       selectMode: 'Sélectionner le mode',
@@ -183,6 +184,8 @@ export const fr = {
       loadGame: 'Charger cette partie',
       red: 'Rouges',
       black: 'Noirs',
+      modernMasters: 'Élite moderne',
+      noResults: 'Aucune partie trouvée pour cette recherche',
     },
     customDifficulty: {
       title: 'Difficulté personnalisée Fairy-Stockfish',
@@ -277,6 +280,23 @@ export const fr = {
         },
       },
     },
+    pieces: {
+      king: 'Général',
+      advisor: 'Conseiller',
+      elephant: 'Éléphant',
+      horse: 'Cavalier',
+      chariot: 'Char',
+      cannon: 'Canon',
+      soldier: 'Soldat',
+      tooltip: '{count}× {piece} ({camp}) — {value} pt',
+    },
+    captured: {
+      emptyCaptured: 'Aucune prise',
+      emptyEliminated: 'Aucune éliminée',
+      advantageText: '{diff} ({camp})',
+      clockAria: 'Temps restant',
+      pieceCount: 'Pièces : {count}',
+    },
   },
   languageName: 'Français',
   header: {
@@ -307,6 +327,9 @@ export const fr = {
     redCamp: 'Camp Rouge',
     blackCamp: 'Camp Noir',
     toMove: 'Au trait',
+    human: 'Joueur Humain',
+    localRed: 'Joueur 1 (Rouge)',
+    localBlack: 'Joueur 2 (Noir)',
   },
   gameContext: {
     round: 'Ronde {round}',
@@ -364,6 +387,8 @@ export const fr = {
     moveLabel: 'Coup',
   },
   pgnModal: {
+    databaseBadge: 'Base de données',
+    databaseSubtitle: 'Explorez les 10 parties historiques mémorables ou importez un fichier PGN personnalisé',
     title: 'Charger une partie de Xiangqi',
     description: 'Collez un texte PGN au format Xiangqi ou glissez-déposez un fichier .pgn ci-dessous.',
     dropzone: 'Glissez-déposez un fichier PGN ou cliquez pour parcourir',
@@ -745,6 +770,7 @@ export const fr = {
     changeBot: 'Changer de robot',
     resign: 'Abandonner',
     offerDraw: 'Proposer Nulle',
+    offerDrawTooltip: 'Proposer une partie nulle à {bot}',
     claimDraw60: 'Revendiquer la nulle (60 coups)',
     claimDrawTooltip: '60 coups complets (120 demi-coups) sans capture (自然限着)',
     restart: 'Nouvelle partie',

@@ -28,8 +28,8 @@ interface GameReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   review: GameReviewData;
-  redName?: string;
-  blackName?: string;
+  redName: string;
+  blackName: string;
   onSelectPly: (ply: number) => void;
   onEnterFreeAnalysis: () => void;
   onRestart: () => void;
@@ -41,8 +41,8 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
   isOpen,
   onClose,
   review,
-  redName = 'Camp Rouge',
-  blackName = 'Camp Noir',
+  redName,
+  blackName,
   onSelectPly,
   onEnterFreeAnalysis,
   onRestart,

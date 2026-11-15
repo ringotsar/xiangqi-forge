@@ -34,6 +34,7 @@ export const es = {
       review: 'Revisión de partida',
       reviewTitle: 'Iniciar revisión de partida',
       reviewTooltip: 'Analizar automáticamente todas las jugadas y calcular los símbolos de anotación (!!, !, ?!, ?, ??)',
+      matchTitle: 'Partida de Xiangqi',
     },
     sidebar: {
       selectMode: 'Seleccionar modo',
@@ -183,6 +184,8 @@ export const es = {
       loadGame: 'Cargar esta partida',
       red: 'Rojos',
       black: 'Negros',
+      modernMasters: 'Élite moderna',
+      noResults: 'Ninguna partida encontrada para esta búsqueda',
     },
     customDifficulty: {
       title: 'Dificultad personalizada de Fairy-Stockfish',
@@ -277,6 +280,23 @@ export const es = {
         },
       },
     },
+    pieces: {
+      king: 'General',
+      advisor: 'Consejero',
+      elephant: 'Elefante',
+      horse: 'Caballo',
+      chariot: 'Carro',
+      cannon: 'Cañón',
+      soldier: 'Soldado',
+      tooltip: '{count}× {piece} ({camp}) — {value} pt',
+    },
+    captured: {
+      emptyCaptured: 'Ninguna captura',
+      emptyEliminated: 'Ninguna pérdida',
+      advantageText: '{diff} ({camp})',
+      clockAria: 'Tiempo restante',
+      pieceCount: 'Piezas: {count}',
+    },
   },
   languageName: 'Español',
   header: {
@@ -307,6 +327,9 @@ export const es = {
     redCamp: 'Bando Rojo',
     blackCamp: 'Bando Negro',
     toMove: 'Turno',
+    human: 'Jugador humano',
+    localRed: 'Jugador 1 (Rojo)',
+    localBlack: 'Jugador 2 (Negro)',
   },
   gameContext: {
     round: 'Ronda {round}',
@@ -364,6 +387,8 @@ export const es = {
     moveLabel: 'Movimiento',
   },
   pgnModal: {
+    databaseBadge: 'Base de datos',
+    databaseSubtitle: 'Explora las 10 partidas históricas memorables o importa un archivo PGN personalizado',
     title: 'Cargar partida de Xiangqi',
     description: 'Pega un texto PGN de Xiangqi o arrastra y suelta un archivo .pgn a continuación.',
     dropzone: 'Arrastra y suelta un archivo PGN o haz clic para explorar',
@@ -746,6 +771,7 @@ export const es = {
     changeBot: 'Cambiar bot',
     resign: 'Rendirse',
     offerDraw: 'Ofrecer tablas',
+    offerDrawTooltip: 'Ofrecer tablas a {bot}',
     claimDraw60: 'Reclamar tablas (60 jugadas)',
     claimDrawTooltip: '60 jugadas completas (120 medios movimientos) sin capturas (自然限着)',
     restart: 'Nueva partida',

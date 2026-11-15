@@ -197,8 +197,8 @@ describe('i18n Decimal Separators & Number Formatters', () => {
     });
   });
 
-  describe('computeMaterialAnalysis localization', () => {
-    it('should localize formattedAdvantage with comma in French when language is passed', () => {
+  describe('computeMaterialAnalysis advantage reporting', () => {
+    it('reports the advantage camp and value as data, never as a preformatted phrase', () => {
       const game = new XiangqiGame();
       const board = game.getBoard().map((row) => (row ? [...row] : []));
 
@@ -206,15 +206,13 @@ describe('i18n Decimal Separators & Number Formatters', () => {
       board[7]![1] = null;
       board[0]![1] = null;
 
-      const analysisFr = computeMaterialAnalysis(board, 'fr');
-      expect(analysisFr.netDiff).toBe(0.5);
-      expect(analysisFr.formattedAdvantage).toBe('+0,5 pour Rouge');
-
-      const analysisEn = computeMaterialAnalysis(board, 'en');
-      expect(analysisEn.formattedAdvantage).toBe('+0.5 pour Rouge');
-
-      const analysisDefault = computeMaterialAnalysis(board);
-      expect(analysisDefault.formattedAdvantage).toBe('+0.5 pour Rouge');
+      const analysis = computeMaterialAnalysis(board);
+      expect(analysis.netDiff).toBe(0.5);
+      expect(analysis.advantageCamp).toBe('red');
+      expect(analysis.advantageValue).toBe(0.5);
+      // No preformatted language phrase leaks out of the analysis module;
+      // camp labels and decimal separators are rendered at the UI boundary.
+      expect('formattedAdvantage' in analysis).toBe(false);
     });
   });
 

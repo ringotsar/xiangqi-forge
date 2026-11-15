@@ -12,21 +12,24 @@ import { SupportedLanguage } from './types';
 
 interface FlagProps {
   className?: string | undefined;
+  /**
+   * Accessible name for the flag. When omitted, the flag is decorative and
+   * hidden from assistive technology (the surrounding label names the choice).
+   */
   title?: string | undefined;
 }
 
 /** Renders the French flag as an accessible SVG icon. */
 export const FlagFrance: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'Drapeau français',
+  title,
 }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     {/* Blue stripe */}
     <rect width="10" height="20" fill="#002654" />
     {/* White stripe */}
@@ -39,15 +42,14 @@ export const FlagFrance: React.FC<FlagProps> = ({
 /** Renders the United Kingdom flag as an accessible SVG icon. */
 export const FlagUK: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'English / UK flag',
+  title,
 }) => (
   <svg
     viewBox="0 0 60 40"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     <clipPath id="uk-flag-clip">
       <rect width="60" height="40" rx="2" />
     </clipPath>
@@ -73,15 +75,14 @@ export const FlagUK: React.FC<FlagProps> = ({
 /** Renders the German flag as an accessible SVG icon. */
 export const FlagGermany: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'Deutsche Flagge',
+  title,
 }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     {/* Black stripe */}
     <rect width="30" height="6.67" fill="#000000" />
     {/* Red stripe */}
@@ -94,15 +95,14 @@ export const FlagGermany: React.FC<FlagProps> = ({
 /** Renders the Taiwan flag as an accessible SVG icon. */
 export const FlagTaiwan: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'Traditional Chinese / Taiwan flag',
+  title,
 }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     {/* Red field */}
     <rect width="30" height="20" fill="#FE0000" />
     {/* Blue canton */}
@@ -127,15 +127,14 @@ export const FlagTaiwan: React.FC<FlagProps> = ({
 /** Renders the Chinese flag as an accessible SVG icon. */
 export const FlagChina: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'Simplified Chinese / China flag',
+  title,
 }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     {/* Red field */}
     <rect width="30" height="20" fill="#DE2910" />
     {/* Main large 5-pointed star at (5, 5) */}
@@ -174,15 +173,14 @@ export const FlagChina: React.FC<FlagProps> = ({
 /** Renders the Vietnamese flag as an accessible SVG icon. */
 export const FlagVietnam: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'Vietnamese flag',
+  title,
 }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     {/* Red field */}
     <rect width="30" height="20" fill="#DA251D" />
     {/* Large centered gold star */}
@@ -196,15 +194,14 @@ export const FlagVietnam: React.FC<FlagProps> = ({
 /** Renders the Spanish flag as an accessible SVG icon. */
 export const FlagSpain: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'Spanish flag',
+  title,
 }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     {/* Red top band */}
     <rect width="30" height="5" fill="#AA151B" />
     {/* Yellow middle band */}
@@ -224,15 +221,14 @@ export const FlagSpain: React.FC<FlagProps> = ({
 /** Renders the Russian flag as an accessible SVG icon. */
 export const FlagRussia: React.FC<FlagProps> = ({
   className = 'w-5 h-3.5',
-  title = 'Российский флаг',
+  title,
 }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
-    role="img"
-    aria-label={title}
+    {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
   >
-    <title>{title}</title>
+    {title ? <title>{title}</title> : null}
     {/* White stripe */}
     <rect width="30" height="6.67" fill="#FFFFFF" />
     {/* Blue stripe */}

@@ -18,7 +18,6 @@ import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { computeMaterialAnalysis } from './captured-pieces';
 import { CapturedPiecesCompartment, PlayerDetails, CompartmentClockProps } from './CapturedPiecesCompartment';
 import { audioService } from '../audio';
-import { useI18n } from '../i18n';
 
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
@@ -365,7 +364,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   onPieceDrop,
   showCapturedPieces = true,
 }) => {
-  const { language } = useI18n();
   const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
   // Perspective flip tracking & animation
   const hasMountedRef = useRef<boolean>(false);
@@ -854,8 +852,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
 
   // Material & captured pieces analysis
   const materialAnalysis = useMemo(() => {
-    return computeMaterialAnalysis(board, language);
-  }, [board, language]);
+    return computeMaterialAnalysis(board);
+  }, [board]);
 
   const topCamp: 'red' | 'black' = isFlipped ? 'red' : 'black';
   const bottomCamp: 'red' | 'black' = isFlipped ? 'black' : 'red';
@@ -893,7 +891,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           pieces={topPieces}
           hasAdvantage={topHasAdvantage}
           advantageValue={materialAnalysis.advantageValue}
-          formattedAdvantage={materialAnalysis.formattedAdvantage}
           materialTotal={
             topCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
           }
@@ -1966,7 +1963,6 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           pieces={bottomPieces}
           hasAdvantage={bottomHasAdvantage}
           advantageValue={materialAnalysis.advantageValue}
-          formattedAdvantage={materialAnalysis.formattedAdvantage}
           materialTotal={
             bottomCamp === 'red' ? materialAnalysis.redMaterial : materialAnalysis.blackMaterial
           }

@@ -12,7 +12,7 @@
  */
 import React from 'react';
 import { EngineEvaluation, EngineStatus } from '../engine/types';
-import { EngineSettings, ENGINE_MODELS_INFO, ENGINE_MODES_INFO } from '../engine/settings';
+import { EngineSettings } from '../engine/settings';
 import { Cpu, Activity, Zap, Settings, Cloud, Laptop, Globe, Brain } from 'lucide-react';
 import { useI18n } from '../i18n';
 
@@ -34,10 +34,16 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
   onOpenSettings,
 }) => {
   const { t, translations, formatEvaluationScore } = useI18n();
-  const modeInfo = settings?.engineMode ? ENGINE_MODES_INFO[settings.engineMode] : null;
-  const modelInfo = settings?.model ? ENGINE_MODELS_INFO[settings.model] : null;
+  const modes = translations.engineModal.modes;
+  const modeNames: Record<string, string> = {
+    'fairy-hce': modes.fairyHceTitle,
+    'fairy-nnue': modes.fairyNnueTitle,
+    chessdb: modes.chessDbTitle,
+    'custom-api': modes.customApiTitle,
+  };
+  const modeName = settings?.engineMode ? modeNames[settings.engineMode] : undefined;
   const localizedModel = settings?.model ? translations.engineModal.model.models[settings.model] : null;
-  const modelDisplayName = modeInfo?.name ?? localizedModel?.name ?? (modelInfo ? modelInfo.name : 'Fairy-Stockfish HCE');
+  const modelDisplayName = modeName ?? localizedModel?.name ?? 'Fairy-Stockfish';
 
   return (
     <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-md dark:shadow-lg flex flex-col gap-2.5 transition-colors">

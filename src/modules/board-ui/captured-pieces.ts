@@ -65,8 +65,6 @@ export interface MaterialAnalysis {
   netDiff: number;
   advantageCamp: 'red' | 'black' | 'equal';
   advantageValue: number;
-  /** Formatted string, e.g. "+3 pour Rouge", "+5 pour Noir", or "" */
-  formattedAdvantage: string;
 }
 
 /**
@@ -85,10 +83,7 @@ export function formatDiffValue(val: number, language?: SupportedLanguage): stri
 /**
  * Computes the full material analysis, eliminated and captured pieces for both camps
  */
-export function computeMaterialAnalysis(
-  board: (Piece | null)[][],
-  language?: SupportedLanguage
-): MaterialAnalysis {
+export function computeMaterialAnalysis(board: (Piece | null)[][]): MaterialAnalysis {
   const redAliveCounts: Record<PieceType, number> = { k: 0, r: 0, c: 0, h: 0, e: 0, a: 0, p: 0 };
   const blackAliveCounts: Record<PieceType, number> = { k: 0, r: 0, c: 0, h: 0, e: 0, a: 0, p: 0 };
 
@@ -159,16 +154,13 @@ export function computeMaterialAnalysis(
 
   let advantageCamp: 'red' | 'black' | 'equal' = 'equal';
   let advantageValue = 0;
-  let formattedAdvantage = '';
 
   if (netDiff > 0) {
     advantageCamp = 'red';
     advantageValue = netDiff;
-    formattedAdvantage = `${formatDiffValue(netDiff, language)} pour Rouge`;
   } else if (netDiff < 0) {
     advantageCamp = 'black';
     advantageValue = Math.abs(netDiff);
-    formattedAdvantage = `${formatDiffValue(Math.abs(netDiff), language)} pour Noir`;
   }
 
   return {
@@ -183,6 +175,5 @@ export function computeMaterialAnalysis(
     netDiff,
     advantageCamp,
     advantageValue,
-    formattedAdvantage,
   };
 }
