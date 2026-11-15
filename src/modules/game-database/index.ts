@@ -10,3 +10,4 @@
 export * from './types';
 export * from './memorable-games-data';
 export * from './game-database';
+export * from './sample-games';

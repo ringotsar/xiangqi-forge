@@ -12,7 +12,7 @@ import { XiangqiGame } from './game';
 import { parsePgn } from '../pgn-parser/parser';
 import type { ParsedPgn } from '../pgn-parser/types';
 import type { Position, PieceColor, Piece } from './types';
-import { SAMPLE_GAMES } from '../board-ui/sample-games';
+import { SAMPLE_GAMES } from '../game-database';
 import { audioService } from '../audio';
 
 /** Initial content and playback defaults for {@link useXiangqiGameSession}. */

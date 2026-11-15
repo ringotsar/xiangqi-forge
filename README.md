@@ -116,11 +116,11 @@ xiangqi-forge/
 │   │   ├── solo-game/         # Bots, their difficulties, panel of a game against a bot
 │   │   ├── time-control/      # Clocks, time controls & forfeits
 │   │   ├── game-review/       # Move classification & accuracy scoring
-│   │   ├── game-database/     # Historical game library & curated master games
+│   │   ├── game-database/     # Historical game library, master games & sample games adapter
 │   │   ├── audio/             # Procedural Web Audio sound effects
 │   │   ├── i18n/              # Multi-language provider & translation dictionaries
 │   │   └── theme/             # Dark/Light mode & custom palette contexts
-│   └── tests/                 # Vitest suites (727 unit & integration tests, 42 files)
+│   └── tests/                 # Vitest suites (729 unit & integration tests, 43 files)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
