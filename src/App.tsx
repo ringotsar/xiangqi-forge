@@ -42,7 +42,11 @@ import {
   InterruptGameModal,
   PlayVsPlayerPanel,
   isHumanVsComputerMode,
-  showsAnalysisAids,
+  aidsShownInMode,
+  withAidSwitched,
+  LAB_AIDS_AT_START,
+  LabAnalysisPanel,
+  type AnalysisAidSwitches,
 } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
 import { Sparkles, Menu } from 'lucide-react';
@@ -62,6 +66,8 @@ const XiangqiForgeAppContent: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [modalInitialTab, setModalInitialTab] = useState<'database' | 'import'>('database');
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
+  // The laboratory's switches, one per analysis aid; kept for the session, whatever the mode on screen
+  const [labAids, setLabAids] = useState<AnalysisAidSwitches>(LAB_AIDS_AT_START);
 
   // Sidebar Layout State (collapsible and mobile-responsive)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -151,8 +157,9 @@ const XiangqiForgeAppContent: React.FC = () => {
   const isLab = gameModeController.gameMode === 'lab';
   const isPvp = gameModeController.gameMode === 'pvp';
   const isAiVsAi = gameModeController.gameMode === 'ai_vs_ai';
-  // Evaluation bar, best-move arrow and evaluation graph: not in a game played by a human
-  const showsAids = showsAnalysisAids(gameModeController.gameMode);
+  // What the analysis engine thinks, on screen: none in a game played by a human,
+  // the player's own switches in the laboratory
+  const aids = aidsShownInMode(gameModeController.gameMode, labAids);
   const aiColor = gameModeController.actualHumanColor === 'red' ? 'black' : 'red';
   const aiName = gameModeController.currentBotName;
   const aiElo = gameModeController.currentDiffConfig.elo;
@@ -360,7 +367,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               className="flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
             >
               {/* Dynamic Vertical Eval Bar */}
-              {showsAids && (
+              {aids.evaluationBar && (
                 <div className="h-[420px] sm:h-[520px]">
                   <EvaluationBar
                     evaluation={engineAnalysis.displayedEvaluation}
@@ -383,7 +390,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   pieceTheme={currentPieceTheme}
                   showCoordinates={showCoordinates}
                   lastMove={gameSession.lastMove}
-                  pvMove={showsAids ? engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null : null}
+                  pvMove={aids.bestMoveArrow ? engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null : null}
                   isInCheck={gameSession.isInCheck}
                   activeTurn={gameSession.currentTurn}
                   selectedPos={gameSession.selectedSquare}
@@ -412,29 +419,6 @@ const XiangqiForgeAppContent: React.FC = () => {
               gameMode={gameModeController.gameMode}
               isVsAiMode={gameModeController.isPlayVsAiMode}
             />
-
-            {/* Game Metadata & Live Engine Indicator Header (rendered in Analysis mode only) */}
-            {gameModeController.gameMode === 'analysis' && (
-              <GameHeader
-                metadata={gameSession.parsedPgn.metadata}
-                evaluation={engineAnalysis.displayedEvaluation}
-                engineStatus={engineAnalysis.engineStatus}
-                currentTurn={gameSession.currentTurn}
-                settings={engineAnalysis.engineSettings}
-                onOpenSettings={() => setIsSettingsModalOpen(true)}
-                showContext={false}
-                showPlayers={false}
-                gameMode={gameModeController.gameMode}
-                isVsAiMode={gameModeController.isPlayVsAiMode}
-                aiColor={gameModeController.actualHumanColor === 'red' ? 'black' : 'red'}
-                aiName={gameModeController.currentBotName}
-                aiElo={gameModeController.currentDiffConfig.elo}
-                isAiThinking={gameModeController.isAiThinking}
-                aiDifficultyName={gameModeController.currentDiffConfig.name}
-                aiSkillLevel={gameModeController.currentDiffConfig.skillLevel}
-                aiMovetimeSeconds={gameModeController.currentDiffConfig.movetimeMs / 1000}
-              />
-            )}
 
             {/* Dedicated Play vs AI Configuration & Game Controls Panel */}
             {gameModeController.isPlayVsAiMode && (
@@ -480,6 +464,31 @@ const XiangqiForgeAppContent: React.FC = () => {
               />
             )}
 
+            {/* Laboratory: the analysis engine and one switch per aid */}
+            {isLab && (
+              <LabAnalysisPanel
+                engineMode={engineAnalysis.engineSettings.engineMode}
+                onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
+                aids={labAids}
+                onAidChange={(aid, on) => setLabAids((current) => withAidSwitched(current, aid, on))}
+              />
+            )}
+
+            {/* Engine banner: what the analysis engine reports about the position on the board.
+                It describes that engine only, never the opponent, so it is given no game mode. */}
+            {aids.engineBanner && (
+              <GameHeader
+                metadata={gameSession.parsedPgn.metadata}
+                evaluation={engineAnalysis.displayedEvaluation}
+                engineStatus={engineAnalysis.engineStatus}
+                currentTurn={gameSession.currentTurn}
+                settings={engineAnalysis.engineSettings}
+                onOpenSettings={() => setIsSettingsModalOpen(true)}
+                showContext={false}
+                showPlayers={false}
+              />
+            )}
+
             {/* Dedicated Play vs Player (PvP) Configuration & Game Controls Panel */}
             {gameModeController.gameMode === 'pvp' && (
               <PlayVsPlayerPanel
@@ -500,7 +509,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             )}
 
             {/* Chronological Evaluation Graph */}
-            {showsAids && (
+            {aids.evaluationGraph && (
               <EvaluationGraph
                 evaluations={engineAnalysis.evalHistory}
                 currentPly={gameSession.currentPly}

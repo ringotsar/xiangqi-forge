@@ -50,4 +50,76 @@ test.describe('Laboratory E2E', () => {
     await expect(page.getByTestId('interrupt-game-modal')).toBeVisible();
     await expect(page.getByTestId('interrupt-game-modal')).toContainText('Laboratoire');
   });
+
+  test('should show each analysis aid when its switch is on, and only then', async ({ page }) => {
+    const aids = {
+      evaluationBar: xiangqi.evaluationBar,
+      bestMoveArrow: xiangqi.bestMoveArrow,
+      evaluationGraph: xiangqi.evaluationGraph,
+      engineBanner: xiangqi.engineStatusBar,
+    };
+    const names = Object.keys(aids) as (keyof typeof aids)[];
+    const switchOf = (aid: keyof typeof aids) => page.getByTestId(`lab-aid-${aid}`);
+
+    await xiangqi.selectGameMode('lab');
+    await expect(page.getByTestId('lab-analysis')).toBeVisible();
+
+    // Every aid is off to begin with
+    for (const aid of names) {
+      await expect(switchOf(aid)).toHaveAttribute('aria-checked', 'false');
+      await expect(aids[aid]).toHaveCount(0);
+    }
+
+    // One at a time: the aid switched on shows, the others do not
+    for (const aid of names) {
+      await switchOf(aid).click();
+      await expect(switchOf(aid)).toHaveAttribute('aria-checked', 'true');
+      await expect(aids[aid]).toHaveCount(1);
+      for (const other of names.filter((name) => name !== aid)) {
+        await expect(aids[other]).toHaveCount(0);
+      }
+      await switchOf(aid).click();
+      await expect(aids[aid]).toHaveCount(0);
+    }
+
+    // All four together, and they stay during the game
+    for (const aid of names) await switchOf(aid).click();
+    for (const aid of names) await expect(aids[aid]).toHaveCount(1);
+    await xiangqi.pveStartBtn.click();
+    await xiangqi.playMove(1, 2, 4, 2);
+    await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
+    await expect(xiangqi.evaluationBar).toBeVisible();
+    await expect(xiangqi.evaluationGraph).toBeVisible();
+    await expect(xiangqi.engineStatusBar).toBeVisible();
+    await expect(switchOf('evaluationBar')).toBeVisible();
+
+    // An aid can be turned off while playing
+    await switchOf('evaluationBar').click();
+    await expect(xiangqi.evaluationBar).toHaveCount(0);
+    await expect(xiangqi.evaluationGraph).toBeVisible();
+  });
+
+  test('should keep the aids out of a game against one of the bots, and find the switches as they were left', async ({ page }) => {
+    await xiangqi.selectGameMode('lab');
+    await page.getByTestId('lab-aid-evaluationBar').click();
+    await page.getByTestId('lab-aid-engineBanner').click();
+    await expect(xiangqi.evaluationBar).toHaveCount(1);
+    await expect(xiangqi.engineStatusBar).toHaveCount(1);
+
+    await xiangqi.selectGameMode('pve');
+    await expect(page.getByTestId('pve-diff-easy')).toBeVisible();
+    await expect(page.getByTestId('lab-analysis')).toHaveCount(0);
+    await expect(xiangqi.evaluationBar).toHaveCount(0);
+    await expect(xiangqi.engineStatusBar).toHaveCount(0);
+
+    await xiangqi.selectGameMode('lab');
+    await expect(page.getByTestId('lab-aid-evaluationBar')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('lab-aid-bestMoveArrow')).toHaveAttribute('aria-checked', 'false');
+    await expect(xiangqi.evaluationBar).toHaveCount(1);
+    await expect(xiangqi.engineStatusBar).toHaveCount(1);
+
+    // The analysis settings open from the laboratory
+    await page.getByTestId('lab-analysis-settings-btn').click();
+    await expect(page.getByTestId('engine-settings-apply')).toBeVisible();
+  });
 });

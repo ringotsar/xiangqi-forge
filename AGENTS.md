@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 39 files / 693 tests green,
-> `playwright test` 7 specs / 35 tests green.
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 40 files / 711 tests green,
+> `playwright test` 7 specs / 37 tests green.
 
 ## 1. SCOPE
 
@@ -232,11 +232,16 @@ self-check illegality.
   display by `useEngineAnalysis` (`getReliableEvaluationUpTo`, `getReliableEvaluations`). The
   bot is given the last position of the game, not the one being looked at.
 
-* **The engine's opinion is displayed only where no human is playing a game.** The evaluation
-  bar, the best-move arrow and the evaluation graph are rendered when
-  `showsAnalysisAids(gameMode)` is true (`game-mode/types.ts`: `analysis` and `ai_vs_ai`), never
-  in `pve`, `lab` or `pvp`. Any new element that tells who is winning or which move to play must be
-  gated the same way. Hiding is a display decision only: `useEngineAnalysis` evaluates the
+* **The engine's opinion is displayed only where no human is playing a game, or where the
+  player asked for it.** There are four aids (`ANALYSIS_AIDS`): the evaluation bar, the
+  best-move arrow, the evaluation graph and the engine banner (`GameHeader`: score, depth,
+  status, lines). `aidsShownInMode(gameMode, labSwitches)` (`game-mode/analysis-aids.ts`, pure)
+  is the single place that says which of them a screen shows: the four in `analysis`; bar,
+  arrow and graph in `ai_vs_ai`; none in `pve` and `pvp`; in `lab`, the ones the player
+  switched on in `LabAnalysisPanel` (all off when the application starts; the switches live in
+  `App.tsx` for the session and are not stored). Any new element that tells who is winning or
+  which move to play must be gated the same way, and get its switch. The banner describes the
+  analysis engine, never the opponent. Hiding is a display decision only: `useEngineAnalysis` evaluates the
   displayed position in every mode, including while the computer is choosing its move, because
   the game review and the bot's draw decisions read the engine's reports (previous rule).
 
@@ -263,8 +268,9 @@ testid is a breaking change: update the Page Object in the same commit. Specs al
 `engine-status-bar` also carry `data-*` attributes (`data-fen`, `data-ply`, `data-score-red`,
 `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) read by
 `XiangqiPage.captureAnalysis()`; treat them as part of the same contract. `evaluation-bar`,
-`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `pve`, `lab` and
-`pvp` (§5.2), and `engine-status-bar` exists in `analysis` only.
+`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `pve` and `pvp`
+(§5.2), `engine-status-bar` is absent there and in `ai_vs_ai`, and in `lab` each of the four
+is present exactly when its switch `lab-aid-<aid>` (`role="switch"`, `aria-checked`) is on.
 
 ### 5.5 Persistence
 
@@ -331,7 +337,12 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
   cannot be picked, so the types refuse `setAiDifficulty('custom')`. `pve` shows no setting of
   the opponent: do not add one there, add it to the laboratory.
 
-Covered by `lab-mode.test.tsx`, `game-mode.test.ts` and `e2e/laboratory.spec.ts`.
+* **The laboratory has an analysis side.** `LabAnalysisPanel` names the analysis engine, opens
+  its settings (the same `EngineSettingsModal` as everywhere) and holds the four switches. It
+  stays on screen before, during and after the game.
+
+Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`, `game-mode.test.ts` and
+`e2e/laboratory.spec.ts`.
 
 ## 6. TESTING CONVENTIONS
 

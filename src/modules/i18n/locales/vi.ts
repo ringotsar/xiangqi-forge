@@ -252,6 +252,28 @@ export const vi = {
       subtitle: 'Thiết lập đối thủ rồi bắt đầu chơi',
       opponentTitle: 'Đối thủ',
       opponentSettings: 'Thiết lập đối thủ',
+      analysisTitle: 'Phân tích',
+      analysisEngine: 'Động cơ phân tích:',
+      analysisSettings: 'Thiết lập phân tích',
+      aidsTitle: 'Trợ giúp trên màn hình',
+      aids: {
+        evaluationBar: {
+          label: 'Thanh đánh giá',
+          hint: 'Cho biết, bên cạnh bàn cờ, bên nào đang có lợi thế.',
+        },
+        bestMoveArrow: {
+          label: 'Mũi tên nước đi tốt nhất',
+          hint: 'Vẽ trên bàn cờ nước đi mà động cơ phân tích cho là tốt nhất.',
+        },
+        evaluationGraph: {
+          label: 'Biểu đồ đánh giá',
+          hint: 'Cho thấy lợi thế thay đổi qua từng nước từ đầu ván.',
+        },
+        engineBanner: {
+          label: 'Dải thông tin động cơ',
+          hint: 'Hiển thị điểm số, độ sâu đạt được, trạng thái của động cơ phân tích và các phương án nó xem xét.',
+        },
+      },
     },
   },
   languageName: 'Tiếng Việt',
