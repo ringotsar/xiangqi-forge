@@ -106,6 +106,12 @@ export function getBotPersona(
  * - raise `multiPv`, or lower `skillLevel`, to make it choose a move other than
  *   the best more often; with `multiPv` at 1 it always plays the best move
  *   found.
+ *
+ * `minMoveDelayMs` is not a strength setting: it is the pace of the bot. The
+ * node limits make Novice Li and Maître Zhang find their move in a few
+ * hundredths or tenths of a second; without this delay a computer-vs-computer
+ * game between them is over before it can be watched. Raise it for a bot that
+ * should seem to ponder, set it to 0 for a bot that answers as soon as it can.
  */
 export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>, AiDifficultyConfig> = {
   easy: {
@@ -114,6 +120,7 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
     nodes: 2_000,
     depth: 4,
     movetimeMs: 1200,
+    minMoveDelayMs: 600,
     multiPv: 4,
     skillLevel: 3,
     elo: 1200,
@@ -126,6 +133,7 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
     nodes: 20_000,
     depth: 8,
     movetimeMs: 2000,
+    minMoveDelayMs: 800,
     multiPv: 4,
     skillLevel: 10,
     elo: 1500,
@@ -138,6 +146,7 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
     nodes: 150_000,
     depth: 14,
     movetimeMs: 3000,
+    minMoveDelayMs: 1000,
     multiPv: 2,
     skillLevel: 15,
     elo: 1800,
@@ -150,6 +159,7 @@ export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>,
     nodes: 0,
     depth: 20,
     movetimeMs: 4000,
+    minMoveDelayMs: 1000,
     multiPv: 1,
     skillLevel: 20,
     elo: 2400,
@@ -183,6 +193,7 @@ export const DEFAULT_AI_CUSTOM_SETTINGS: AiCustomSettings = {
   nodes: 50_000,
   depth: 10,
   movetimeSeconds: 2,
+  minMoveDelaySeconds: 0.8,
   multiPv: 4,
   skillLevel: 12,
   threads: 2,
@@ -215,6 +226,7 @@ export function getDifficultyConfig(
     nodes: s.nodes,
     depth: s.depth,
     movetimeMs: Math.round(s.movetimeSeconds * 1000),
+    minMoveDelayMs: Math.round(s.minMoveDelaySeconds * 1000),
     multiPv: s.multiPv,
     skillLevel: s.skillLevel,
     elo: estimatedElo,

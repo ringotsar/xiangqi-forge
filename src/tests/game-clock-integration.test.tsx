@@ -214,10 +214,11 @@ describe('Game clock lifecycle', () => {
     let resolveMove!: (move: { uci: string }) => void;
     vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
     act(() => controller.startAiGame('black'));
-    await advance(500);
+    // The engine answers after the bot's minimum delay: the move is played at once.
+    await advance(1500);
     await act(async () => { resolveMove({ uci: 'b3e3' }); });
     expect(session.totalPlies).toBe(1);
-    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 60500, black: 60000 } });
+    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 59500, black: 60000 } });
     await advance(1000);
     expect(controller.clock.remainingMs.black).toBe(59000);
   });
@@ -249,12 +250,13 @@ describe('Game clock lifecycle', () => {
     vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
     choose(TIME_CONTROLS[0]!);
     act(() => controller.startAiVsAiGame());
-    await advance(300);
+    // The engine answers after the bot's minimum delay: the move is played at once.
+    await advance(1300);
     await act(async () => { resolveMove({ uci: 'b3e3' }); });
     expect(session.totalPlies).toBe(1);
     expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
     expect(controller.clock.activeColor).toBe('black');
-    expect(controller.clock.remainingMs.red).toBe(60700);
+    expect(controller.clock.remainingMs.red).toBe(59700);
     await advance(1000);
     expect(controller.clock.remainingMs.black).toBe(59000);
   });
@@ -337,6 +339,7 @@ describe('what the computer is asked to search with', () => {
         nodes: 5000,
         depth: 6,
         movetimeSeconds: 1.5,
+        minMoveDelaySeconds: 0,
         multiPv: 3,
         skillLevel: 7,
       })
@@ -347,5 +350,162 @@ describe('what the computer is asked to search with', () => {
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(
       expect.objectContaining({ nodes: 5000, depth: 6, movetimeMs: 1500, multiPv: 3, level: 7 })
     );
+  });
+});
+
+describe('pace of the computer', () => {
+  /** A request the test answers when it chooses to. */
+  function pendingMove(): { answer: (uci: string) => Promise<void> } {
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(opponentEngine.requestMove).mockImplementation(
+      () => new Promise((resolve) => { resolveMove = resolve; })
+    );
+    return { answer: (uci) => act(async () => { resolveMove({ uci }); }) };
+  }
+
+  it('holds a move found early until the bot\'s minimum delay has passed, on the bot\'s clock', async () => {
+    const engine = pendingMove();
+    choose(TIME_CONTROLS[0]!);
+    // Maître Zhang, the default bot, takes at least 800 ms over a move.
+    expect(AI_DIFFICULTY_PRESETS.medium.minMoveDelayMs).toBe(800);
+    act(() => controller.startAiGame('black'));
+
+    await advance(100);
+    await engine.answer('b3e3');
+    expect(session.totalPlies).toBe(0);
+    expect(controller.isAiThinking).toBe(true);
+
+    await advance(699);
+    expect(session.totalPlies).toBe(0);
+    expect(controller.clock.activeColor).toBe('red');
+
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+    expect(controller.isAiThinking).toBe(false);
+    // One minute, plus the one-second increment, minus the 800 ms of the delay.
+    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 60200, black: 60000 } });
+  });
+
+  it.each(['easy', 'medium', 'hard', 'expert'] as const)(
+    'makes the %s bot wait for its own minimum delay',
+    async (difficulty) => {
+      const delay = AI_DIFFICULTY_PRESETS[difficulty].minMoveDelayMs;
+      const engine = pendingMove();
+      act(() => controller.setAiDifficulty(difficulty));
+      act(() => controller.startAiGame('black'));
+      await engine.answer('b3e3');
+
+      await advance(delay - 1);
+      expect(session.totalPlies).toBe(0);
+      await advance(1);
+      expect(session.totalPlies).toBe(1);
+    }
+  );
+
+  it('plays at once the move of a bot without a minimum delay', async () => {
+    const engine = pendingMove();
+    act(() => controller.setCustomAiSettings({ ...DEFAULT_AI_CUSTOM_SETTINGS, minMoveDelaySeconds: 0 }));
+    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.startAiGame('black'));
+
+    await engine.answer('b3e3');
+
+    expect(session.totalPlies).toBe(1);
+  });
+
+  it('applies the minimum delay the player set for the custom bot', async () => {
+    const engine = pendingMove();
+    act(() =>
+      controller.setCustomAiSettings({ ...DEFAULT_AI_CUSTOM_SETTINGS, movetimeSeconds: 5, minMoveDelaySeconds: 2.5 })
+    );
+    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.startAiGame('black'));
+    await engine.answer('b3e3');
+
+    await advance(2499);
+    expect(session.totalPlies).toBe(0);
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+  });
+
+  it('never waits longer than the bot\'s maximum thinking time', async () => {
+    const engine = pendingMove();
+    // A minimum of 3 s with a maximum of 1 s: the maximum wins.
+    act(() =>
+      controller.setCustomAiSettings({ ...DEFAULT_AI_CUSTOM_SETTINGS, movetimeSeconds: 1, minMoveDelaySeconds: 3 })
+    );
+    act(() => controller.setAiDifficulty('custom'));
+    act(() => controller.startAiGame('black'));
+    await engine.answer('b3e3');
+
+    await advance(999);
+    expect(session.totalPlies).toBe(0);
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+  });
+
+  it('shortens the delay when little time is left, so that the bot does not lose on time by waiting', async () => {
+    const engine = pendingMove();
+    // One second on the clock: the move is allowed 800 ms, less than the 1 s of the bot.
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    act(() => controller.setAiDifficulty('hard'));
+    act(() => controller.startAiGame('black'));
+    expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining({ movetimeMs: 800 }));
+
+    await advance(100);
+    await engine.answer('b3e3');
+    await advance(699);
+    expect(session.totalPlies).toBe(0);
+    await advance(1);
+
+    expect(session.totalPlies).toBe(1);
+    expect(controller.aiGameResult).toBeNull();
+    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 200 } });
+  });
+
+  it('does not play a move held back when the game was replaced meanwhile', async () => {
+    const engine = pendingMove();
+    act(() => controller.startAiGame('black'));
+    await engine.answer('b3e3');
+    await advance(300);
+
+    act(() => controller.startPvpGame());
+    await advance(5000);
+
+    expect(controller.gameMode).toBe('pvp');
+    expect(session.totalPlies).toBe(0);
+  });
+
+  it('counts a move held back as the computer thinking: a resignation waits for the move', async () => {
+    const engine = pendingMove();
+    act(() => controller.startAiGame('black'));
+    await engine.answer('b3e3');
+    await advance(300);
+
+    // As during the search itself, the person cannot resign before the computer has played.
+    act(() => controller.handleResign());
+    expect(controller.aiGameResult).toBeNull();
+
+    await advance(500);
+    expect(session.totalPlies).toBe(1);
+    act(() => controller.handleResign());
+    expect(controller.aiGameResult?.reason).toBe('resignation');
+  });
+
+  it('paces both sides of a computer-vs-computer game', async () => {
+    vi.mocked(opponentEngine.requestMove)
+      .mockResolvedValueOnce({ uci: 'b3e3' })
+      .mockResolvedValueOnce({ uci: 'b8e8' });
+    act(() => controller.startAiVsAiGame());
+
+    await advance(799);
+    expect(session.totalPlies).toBe(0);
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+
+    await advance(799);
+    expect(session.totalPlies).toBe(1);
+    await advance(1);
+    expect(session.totalPlies).toBe(2);
   });
 });

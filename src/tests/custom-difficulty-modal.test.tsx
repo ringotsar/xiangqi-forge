@@ -26,6 +26,7 @@ describe('CustomDifficultyModal Component', () => {
     skillLevel: 20,
     depth: 11,
     movetimeSeconds: 2.5,
+    minMoveDelaySeconds: 0,
     threads: 2,
     hashSizeMb: 64,
     model: 'stockfish-nnue-full',
@@ -316,6 +317,44 @@ describe('CustomDifficultyModal Component', () => {
       expect(onSave).toHaveBeenCalledWith(DEFAULT_AI_CUSTOM_SETTINGS);
       expect(DEFAULT_AI_CUSTOM_SETTINGS.nodes).toBe(50_000);
       expect(DEFAULT_AI_CUSTOM_SETTINGS.multiPv).toBe(4);
+    });
+
+    it('shows the minimum delay of the current settings with the decimal separator of the language', async () => {
+      await renderModal({ currentSettings: { ...defaultSettings, minMoveDelaySeconds: 0.8 }, language: 'fr' });
+      expect(shown('custom-min-move-delay-value')).toBe('0,8s');
+      expect(host.querySelector<HTMLInputElement>('#min-move-delay')?.value).toBe('0.8');
+    });
+
+    it('saves the minimum delay chosen on its slider, from 0 to 5 seconds', async () => {
+      const onSave = vi.fn();
+      await renderModal({ onSave });
+      const slider = host.querySelector<HTMLInputElement>('#min-move-delay');
+      expect(slider?.min).toBe('0');
+      expect(slider?.max).toBe('5');
+
+      await moveSlider('min-move-delay', 1.5);
+      expect(shown('custom-min-move-delay-value')).toBe('1,5s');
+      await clickButton('Appliquer');
+
+      expect(onSave).toHaveBeenCalledWith({ ...defaultSettings, minMoveDelaySeconds: 1.5 });
+    });
+
+    it('restores the default minimum delay on reset', async () => {
+      const onSave = vi.fn();
+      await renderModal({ onSave, currentSettings: { ...defaultSettings, minMoveDelaySeconds: 4 } });
+
+      await clickButton(TRANSLATIONS.fr.ui.customDifficulty.reset);
+      await clickButton('Appliquer');
+
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ minMoveDelaySeconds: 0.8 }));
+    });
+
+    it.each(Object.keys(TRANSLATIONS) as SupportedLanguage[])('explains the minimum delay in %s', async (language) => {
+      await renderModal({ language });
+      const strings = TRANSLATIONS[language].ui.customDifficulty;
+
+      expect(host.querySelector('label[for="min-move-delay"]')?.textContent).toBe(strings.minMoveDelay);
+      expect(host.textContent).toContain(strings.minMoveDelayHint);
     });
 
     it.each(Object.keys(TRANSLATIONS) as SupportedLanguage[])('explains both settings in %s', async (language) => {

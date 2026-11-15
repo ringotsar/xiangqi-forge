@@ -189,6 +189,8 @@ export const en = {
       candidateLinesHint: 'With 1, the bot always plays the best move found. With more, it chooses among them according to the skill level.',
       searchDepth: 'Search Depth',
       maxThinkingTime: 'Maximum thinking time per move',
+      minMoveDelay: 'Minimum delay before a move',
+      minMoveDelayHint: 'The bot waits at least this long before playing, even when it has already found its move. The delay never exceeds the maximum thinking time.',
       drawThreshold: 'Draw acceptance threshold',
       beginner: 'Beginner',
       club: 'Club',

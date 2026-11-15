@@ -189,6 +189,8 @@ export const fr = {
       candidateLinesHint: 'Avec 1, le robot joue toujours le meilleur coup trouvé. Avec plusieurs, il choisit parmi eux selon le niveau de compétence.',
       searchDepth: 'Profondeur de calcul (Search Depth)',
       maxThinkingTime: 'Temps maximum de réflexion par coup',
+      minMoveDelay: 'Délai minimum avant de jouer',
+      minMoveDelayHint: 'Le robot attend au moins ce délai avant de jouer, même s’il a déjà trouvé son coup. Ce délai ne dépasse jamais le temps maximum de réflexion.',
       drawThreshold: 'Seuil d’acceptation de la nulle',
       beginner: 'Débutant',
       club: 'Club',

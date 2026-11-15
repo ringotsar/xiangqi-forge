@@ -189,6 +189,8 @@ export const zhTW = {
       candidateLinesHint: '設為 1 時，電腦總是走找到的最佳著法。設為多個時，電腦會依技能等級在其中選擇。',
       searchDepth: '搜尋深度（Search Depth）',
       maxThinkingTime: '每步最大思考時間',
+      minMoveDelay: '走棋前的最短等待時間',
+      minMoveDelayHint: '即使已經找到著法，電腦也至少等待這段時間才走棋。等待時間不會超過最長思考時間。',
       drawThreshold: '接受和棋閾值',
       beginner: '初學者',
       club: '俱樂部',

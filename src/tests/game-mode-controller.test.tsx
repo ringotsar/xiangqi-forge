@@ -329,6 +329,7 @@ describe('useGameModeController Hook', () => {
         skillLevel: 10,
         depth: 8,
         movetimeSeconds: 2,
+        minMoveDelaySeconds: 0,
         threads: 2,
         hashSizeMb: 64,
         model: 'stockfish-nnue-full',
