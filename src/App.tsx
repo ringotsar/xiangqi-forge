@@ -17,7 +17,7 @@ import { EvaluationBar } from './modules/board-ui/EvaluationBar';
 import { EvaluationGraph } from './modules/board-ui/EvaluationGraph';
 import { MoveHistoryTable } from './modules/board-ui/MoveHistoryTable';
 import { PlaybackControls, BoardToolbar } from './modules/board-ui/GameControls';
-import { GameHeader } from './modules/board-ui/GameHeader';
+import { EngineBanner } from './modules/board-ui/EngineBanner';
 import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
 import { EngineSettingsModal } from './modules/board-ui/EngineSettingsModal';
@@ -478,9 +478,9 @@ const XiangqiForgeAppContent: React.FC = () => {
             )}
 
             {/* Engine banner: what the analysis engine reports about the position on the board.
-                It describes that engine only, never the opponent, so it is given no game mode. */}
+                It describes that engine only, never the game, its players or the bot. */}
             {aids.engineBanner && (
-              <GameHeader
+              <EngineBanner
                 evaluation={engineAnalysis.displayedEvaluation}
                 engineStatus={engineAnalysis.engineStatus}
                 settings={engineAnalysis.engineSettings}
