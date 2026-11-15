@@ -1,4 +1,4 @@
-/**
+                                                                                 /**
  * Exposes the curated game collection, data contracts, and query service.
  *
  * @remarks
