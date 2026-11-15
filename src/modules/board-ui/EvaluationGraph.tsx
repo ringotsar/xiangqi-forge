@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 
 interface EvaluationGraphProps {
@@ -34,9 +34,43 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
 }) => {
   const { t } = useI18n();
   const height = 70;
-  const width = 360;
   const paddingX = 12;
   const paddingY = 8;
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(360);
+  const width = containerWidth;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = (): void => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0) {
+        setContainerWidth(Math.round(rect.width));
+      }
+    };
+
+    updateSize();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (entry) {
+          const w = entry.contentRect.width;
+          if (w > 0) {
+            setContainerWidth(Math.round(w));
+          }
+        }
+      });
+      ro.observe(el);
+      return (): void => {
+        ro.disconnect();
+      };
+    }
+    return undefined;
+  }, []);
 
   // Max clamp score in pawns (e.g. +/- 6.0 pawns)
   const maxCap = 6.0;
@@ -122,17 +156,32 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
         </span>
       </div>
 
-      <div className="relative w-full overflow-hidden cursor-crosshair">
+      <div ref={containerRef} className="relative w-full overflow-hidden cursor-crosshair">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-16 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 transition-colors"
+          className="w-full h-[70px] rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 transition-colors"
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
+            if (rect.width <= 0) return;
+
+            // Map click client X to SVG viewBox coordinate space
             const clickX = e.clientX - rect.left;
-            const ratio = (clickX - paddingX) / (width - paddingX * 2);
+            const svgX = (clickX / rect.width) * width;
+
+            // Determine proportion along the active horizontal plotting range [paddingX, width - paddingX]
+            const usableWidth = width - paddingX * 2;
+            const ratio = usableWidth > 0 ? (svgX - paddingX) / usableWidth : 0;
+            const clampedRatio = Math.max(0, Math.min(1, ratio));
+
             const effectivePlies = Math.max(totalPlies, evaluations.length - 1);
-            const targetPly = Math.round(Math.max(0, Math.min(effectivePlies, ratio * effectivePlies)));
-            onSelectPly(targetPly);
+            if (effectivePlies <= 0) {
+              onSelectPly(0);
+              return;
+            }
+
+            const targetPly = Math.round(clampedRatio * effectivePlies);
+            const clampedPly = Math.max(0, Math.min(totalPlies, targetPly));
+            onSelectPly(clampedPly);
           }}
         >
           <defs>
@@ -153,6 +202,7 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
             className="stroke-slate-300 dark:stroke-slate-600"
             strokeWidth="1"
             strokeDasharray="3 3"
+            vectorEffect="non-scaling-stroke"
           />
 
           {/* Area Fill */}
@@ -170,6 +220,7 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
               strokeWidth="1.75"
               strokeLinejoin="round"
               strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
             />
           ))}
 
@@ -200,6 +251,7 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
             className="dark:stroke-sky-400"
             strokeWidth="2"
             strokeDasharray="2 2"
+            vectorEffect="non-scaling-stroke"
           />
           {currentPoint !== null && (
             <circle
