@@ -31,9 +31,6 @@ interface GameHeaderProps {
   botName?: string;
   botElo?: number;
   isBotThinking?: boolean;
-  botDifficultyName?: string;
-  botSkillLevel?: number;
-  botMovetimeSeconds?: number;
 }
 
 /** Shows the current game title and header actions. */
@@ -52,11 +49,8 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
   botName = 'Fairy-Stockfish 14 (Robot)',
   botElo = 1500,
   isBotThinking = false,
-  botDifficultyName = 'Moyen',
-  botSkillLevel = 10,
-  botMovetimeSeconds = 2,
 }) => {
-  const { t, translations, formatEvaluationScore, formatDecimal } = useI18n();
+  const { t, translations, formatEvaluationScore } = useI18n();
   const isRedTurn = currentTurn === 'red';
   const modeInfo = settings?.engineMode ? ENGINE_MODES_INFO[settings.engineMode] : null;
   const modelInfo = settings?.model ? ENGINE_MODELS_INFO[settings.model] : null;
@@ -263,20 +257,6 @@ export const GameHeader: React.FC<GameHeaderProps> = ({
                 </>
               )}
             </span>
-          )}
-
-          {(isSolo || isBotVsBot) && (
-            <>
-              <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold text-[10px] border border-amber-200 dark:border-amber-800/60">
-                {t('ui.customDifficulty.botSkillLevel')} {botDifficultyName} ({t('ui.common.level')} {botSkillLevel})
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono font-bold text-[10px] border border-amber-200 dark:border-amber-800/60">
-                {t('ui.common.strength')} {botElo} Elo
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">
-                {`${t('ui.common.time')} ${formatDecimal(botMovetimeSeconds, { minDecimals: 0, maxDecimals: 1 })}s`}
-              </span>
-            </>
           )}
 
           <span className="text-slate-400 dark:text-slate-500">•</span>

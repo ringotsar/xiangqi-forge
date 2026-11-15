@@ -29,9 +29,6 @@ export const de = {
       appInterrupted: 'Die Anwendung wurde unterbrochen.',
       reloadApp: 'Anwendung neu laden',
       resetData: 'Daten zurücksetzen',
-      strength: 'Stärke:',
-      time: 'Zeit:',
-      level: 'Stufe',
     },
     app: {
       review: 'Partieanalyse',
@@ -187,7 +184,6 @@ export const de = {
       title: 'Benutzerdefinierter Fairy-Stockfish-Schwierigkeitsgrad',
       description: 'Engine-Stärke und Bedenkzeit anpassen',
       estimatedStrength: 'Geschätzte theoretische Spielstärke',
-      botSkillLevel: 'KI-Stufe:',
       depth: 'Tiefe:',
       skillLevel: 'Spielstärke (UCI Skill Level)',
       nodes: 'Berechnete Stellungen pro Zug (Knoten)',
