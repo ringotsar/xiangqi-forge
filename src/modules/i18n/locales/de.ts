@@ -68,6 +68,7 @@ export const de = {
       memorableGames: 'Partiebibliothek',
       memorableGamesTooltip: 'Bibliothek denkwürdiger Partien',
       engineSettings: 'Engine-Einstellungen',
+      engineSettingsSubtitle: 'Engine-Auswahl, erweiterte Einstellungen',
       loadPgn: 'PGN laden',
       loadPgnTooltip: 'PGN laden oder FEN einfügen',
       toggleMode: 'Modusauswahl umschalten',
@@ -393,6 +394,10 @@ export const de = {
     resetButton: 'Auf Standardwerte zurücksetzen',
     cancelButton: 'Abbrechen',
     applyButton: 'Einstellungen anwenden',
+    advanced: {
+      title: 'Erweiterte Einstellungen',
+      summary: 'Anzahl der Analysevarianten, Tiefe, Bedenkzeit, Prozessorkerne und Speicher',
+    },
     eloEstimation: {
       title: 'Geschätzte Spielstärke der Engine',
       badge: 'Dynamische Schätzung',
@@ -478,7 +483,7 @@ export const de = {
       chessDbNote:
         'Fragt direkt die kostenlose öffentliche chessdb.cn-API ab. Millionen vorberechneter Stellungen ohne lokale CPU-Last.',
       localPerformanceHint:
-        'Die folgenden Einstellungen (Kerne, Hash-Speicher) optimieren die lokale Engine-Leistung.',
+        'Die erweiterten Einstellungen (Kerne, Hash-Speicher) optimieren die lokale Engine-Leistung.',
       cloudPerformanceHint:
         'Im Cloud-Modus wird die Berechnung remote von dedizierten Servern ausgeführt.',
       notApplicableCloud: 'Im Cloud-Modus nicht zutreffend',

@@ -5,6 +5,12 @@
  * The modal edits typed settings through callbacks; worker lifecycle and URL
  * validation remain owned by the engine module.
  *
+ * On opening, the dialog shows the choice of the engine and nothing else to
+ * set. The other settings (number of lines, depth, search time, threads, hash)
+ * and the strength estimate that follows them are folded under "advanced
+ * settings", and folded again each time the dialog is opened. The analysis
+ * mode and the laboratory open this same dialog.
+ *
  * @packageDocumentation
  */
 import React, { useState, useEffect } from 'react';
@@ -24,6 +30,7 @@ import {
   Download,
   Code2,
   Award,
+  ChevronDown,
 } from 'lucide-react';
 import {
   EngineSettings,
@@ -224,7 +231,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
     >
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 transition-colors">
         {/* ============================================================ */}
-        {/* PINNED TOP CONTAINER (Header, Mode selection, ELO estimate)   */}
+        {/* PINNED TOP CONTAINER (Header, choice of the engine)           */}
         {/* (Non-scrollable, kept permanently visible during adjustments) */}
         {/* ============================================================ */}
         <div className="shrink-0 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
@@ -260,10 +267,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
             </div>
           )}
 
-          {/* Pinned Engine Mode & Dynamic ELO Estimation Area */}
+          {/* Pinned choice of the engine */}
           <div className="p-3.5 sm:p-4 space-y-2.5">
             {/* 1. CHOIX DU MOTEUR D'ANALYSE */}
-            <section className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-3 sm:p-3.5 space-y-2.5">
+            <section data-testid="engine-choice" className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-3 sm:p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Brain className="w-4 h-4 text-pink-600 dark:text-pink-400" />
@@ -439,405 +446,434 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               )}
             </section>
 
-            {/* Dynamic ELO Estimation Card (Pointed by green arrow, outside scrollable area) */}
-            <div
-              data-testid="engine-elo-estimation"
-              className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-3 sm:p-3.5 space-y-2 shadow-sm"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${eloColorTheme.iconBg}`}
-                  >
-                    <Award className={`w-4 h-4 ${eloColorTheme.iconColor}`} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-semibold text-slate-900 dark:text-slate-200">
-                        {m.eloEstimation.title}
-                      </span>
-                      <span
-                        data-testid="engine-elo-category"
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${eloColorTheme.categoryBadge}`}
-                      >
-                        {categoryLabel}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {eloEstimation.isCloud ? m.eloEstimation.cloudEstimate : m.eloEstimation.hint}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <div
-                    data-testid="engine-elo-value"
-                    className={`text-lg sm:text-xl font-mono font-black tracking-tight ${eloColorTheme.valueText}`}
-                  >
-                    {eloEstimation.isCloud ? `${eloEstimation.elo}+` : `~${eloEstimation.elo}`}{' '}
-                    <span className="text-xs font-sans font-bold text-slate-500 dark:text-slate-400">
-                      ELO
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Progress Bar / Gauge */}
-              <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${eloColorTheme.progressBar}`}
-                  style={{ width: `${eloEstimation.progressPercent}%` }}
-                />
-              </div>
-            </div>
           </div>
         </div>
 
-        {/* Scrollable Form Content (MultiPV, Depth, Search Time, Threads, Hash, GPL) */}
+        {/* Scrollable content: the advanced settings, folded, then the engine's licence */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-slate-800 dark:text-slate-200 text-sm">
-          {/* ============================================================ */}
-          {/* 2. MultiPV (Nombre de lignes d'analyse)                       */}
-          {/* ============================================================ */}
-          <section className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-red-600 dark:text-red-400" />
-                <span className="font-semibold text-slate-900 dark:text-slate-200">
-                  {m.multiPv.title}
+          {/* Everything but the choice of the engine. Folded each time the dialog opens:
+              choosing the engine is all the dialog asks for. */}
+          <details
+            data-testid="engine-advanced-settings"
+            className="group rounded-xl border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/60"
+          >
+            <summary
+              data-testid="engine-advanced-settings-toggle"
+              className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <Sliders className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-slate-900 dark:text-slate-200">{m.advanced.title}</span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    {m.advanced.summary}
+                  </span>
                 </span>
-              </div>
-              <span className="px-2.5 py-1 rounded-md bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-800/80 text-xs font-mono font-bold text-red-700 dark:text-red-300">
-                {draft.multiPv} {draft.multiPv > 1 ? m.multiPv.badgeMultiple : m.multiPv.badgeOne}
               </span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {m.multiPv.description}
-            </p>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={1}
-                max={5}
-                step={1}
-                value={draft.multiPv}
-                onChange={(e) => setDraft({ ...draft, multiPv: Number.parseInt(e.target.value, 10) })}
-                style={{
-                  background: `linear-gradient(to right, #dc2626 0%, #dc2626 ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
-                }}
-                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-red-600 dark:accent-red-500"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {[1, 2, 3, 4, 5].map((val) => (
-                <button
-                  key={`multipv_${val}`}
-                  type="button"
-                  onClick={() => setDraft({ ...draft, multiPv: val })}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                    draft.multiPv === val
-                      ? 'bg-red-600 text-white shadow-sm shadow-red-900/30 font-semibold'
-                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
-                  }`}
-                >
-                  {val} {val === 1 ? m.multiPv.recommended : m.multiPv.linesUnit}
-                </button>
-              ))}
-            </div>
-          </section>
+              <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="p-3 sm:p-4 space-y-5 border-t border-slate-200 dark:border-slate-800/80">
+              {/* Estimated strength: it follows the settings below, so it sits with them */}
+              <div
+                data-testid="engine-elo-estimation"
+                className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-3 sm:p-3.5 space-y-2 shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${eloColorTheme.iconBg}`}
+                    >
+                      <Award className={`w-4 h-4 ${eloColorTheme.iconColor}`} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-slate-200">
+                          {m.eloEstimation.title}
+                        </span>
+                        <span
+                          data-testid="engine-elo-category"
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${eloColorTheme.categoryBadge}`}
+                        >
+                          {categoryLabel}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {eloEstimation.isCloud ? m.eloEstimation.cloudEstimate : m.eloEstimation.hint}
+                      </p>
+                    </div>
+                  </div>
 
-          {/* ============================================================ */}
-          {/* 3. Profondeur de calcul (Search Depth)                        */}
-          {/* ============================================================ */}
-          <section
-            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
-              isDepthDisabled
-                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
-                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Gauge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-semibold text-slate-900 dark:text-slate-200">
-                  {m.depth.title}
-                </span>
-              </div>
-              {isDepthDisabled ? (
-                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
-                  {m.modes.notApplicableCloud}
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">
-                  {draft.depth === 0 ? m.depth.unlimited : `${draft.depth} ${m.depth.unit}`}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {m.depth.description}
-            </p>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                disabled={isDepthDisabled}
-                min={0}
-                max={36}
-                step={2}
-                value={draft.depth}
-                onChange={(e) => setDraft({ ...draft, depth: Number.parseInt(e.target.value, 10) })}
-                style={{
-                  background: `linear-gradient(to right, #059669 0%, #059669 ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
-                }}
-                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {[
-                { label: m.depth.unlimited.replace(' (∞)', ''), value: 0 },
-                { label: `14 ${m.depth.unit}`, value: 14 },
-                { label: m.depth.defaultLabel, value: 18 },
-                { label: `22 ${m.depth.unit}`, value: 22 },
-                { label: `26 ${m.depth.unit}`, value: 26 },
-                { label: `30 ${m.depth.unit}`, value: 30 },
-              ].map((opt) => (
-                <button
-                  key={`depth_${opt.value}`}
-                  type="button"
-                  disabled={isDepthDisabled}
-                  onClick={() => setDraft({ ...draft, depth: opt.value })}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                    isDepthDisabled
-                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
-                      : draft.depth === opt.value
-                      ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
-                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </section>
+                  <div className="text-right shrink-0">
+                    <div
+                      data-testid="engine-elo-value"
+                      className={`text-lg sm:text-xl font-mono font-black tracking-tight ${eloColorTheme.valueText}`}
+                    >
+                      {eloEstimation.isCloud ? `${eloEstimation.elo}+` : `~${eloEstimation.elo}`}{' '}
+                      <span className="text-xs font-sans font-bold text-slate-500 dark:text-slate-400">
+                        ELO
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
-          {/* ============================================================ */}
-          {/* 4. Temps de réflexion par coup (Search Time)                 */}
-          {/* ============================================================ */}
-          <section
-            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
-              isSearchTimeDisabled
-                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
-                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span className="font-semibold text-slate-900 dark:text-slate-200">
-                  {m.searchTime.title}
-                </span>
+                {/* Progress Bar / Gauge */}
+                <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${eloColorTheme.progressBar}`}
+                    style={{ width: `${eloEstimation.progressPercent}%` }}
+                  />
+                </div>
               </div>
-              {isSearchTimeDisabled ? (
-                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
-                  {m.modes.notApplicableCloud}
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
-                  {draft.searchTimeSeconds === 0
-                    ? m.searchTime.infinite
-                    : `${draft.searchTimeSeconds} ${
-                        draft.searchTimeSeconds > 1
-                          ? m.searchTime.unitMultiple
-                          : m.searchTime.unitOne
+
+              {/* ============================================================ */}
+              {/* 2. MultiPV (Nombre de lignes d'analyse)                       */}
+              {/* ============================================================ */}
+              <section data-testid="engine-setting-multipv" className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-red-600 dark:text-red-400" />
+                    <span className="font-semibold text-slate-900 dark:text-slate-200">
+                      {m.multiPv.title}
+                    </span>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-md bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-800/80 text-xs font-mono font-bold text-red-700 dark:text-red-300">
+                    {draft.multiPv} {draft.multiPv > 1 ? m.multiPv.badgeMultiple : m.multiPv.badgeOne}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {m.multiPv.description}
+                </p>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={1}
+                    max={5}
+                    step={1}
+                    value={draft.multiPv}
+                    onChange={(e) => setDraft({ ...draft, multiPv: Number.parseInt(e.target.value, 10) })}
+                    style={{
+                      background: `linear-gradient(to right, #dc2626 0%, #dc2626 ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
+                    }}
+                    className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-red-600 dark:accent-red-500"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[1, 2, 3, 4, 5].map((val) => (
+                    <button
+                      key={`multipv_${val}`}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, multiPv: val })}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                        draft.multiPv === val
+                          ? 'bg-red-600 text-white shadow-sm shadow-red-900/30 font-semibold'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                       }`}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {m.searchTime.description}
-            </p>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                disabled={isSearchTimeDisabled}
-                min={0}
-                max={30}
-                step={1}
-                value={draft.searchTimeSeconds}
-                onChange={(e) =>
-                  setDraft({ ...draft, searchTimeSeconds: Number.parseInt(e.target.value, 10) })
-                }
-                style={{
-                  background: `linear-gradient(to right, #d97706 0%, #d97706 ${(draft.searchTimeSeconds / 30) * 100}%, var(--slider-track, #e2e8f0) ${(draft.searchTimeSeconds / 30) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
-                }}
-                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-amber-600 dark:accent-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {[
-                { label: `${m.searchTime.infinite.replace(' (∞)', '')} (0s)`, value: 0 },
-                { label: m.searchTime.fastLabel, value: 2 },
-                { label: m.searchTime.defaultLabel, value: 4 },
-                { label: '8s', value: 8 },
-                { label: m.searchTime.deepLabel, value: 12 },
-                { label: '20s', value: 20 },
-              ].map((opt) => (
-                <button
-                  key={`time_${opt.value}`}
-                  type="button"
-                  disabled={isSearchTimeDisabled}
-                  onClick={() => setDraft({ ...draft, searchTimeSeconds: opt.value })}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                    isSearchTimeDisabled
-                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
-                      : draft.searchTimeSeconds === opt.value
-                      ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
-                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </section>
+                    >
+                      {val} {val === 1 ? m.multiPv.recommended : m.multiPv.linesUnit}
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-          {/* ============================================================ */}
-          {/* 5. Cœurs CPU (Threads) - Max borné par le matériel hôte      */}
-          {/* ============================================================ */}
-          <section
-            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
-              isThreadsDisabled
-                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
-                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                <span className="font-semibold text-slate-900 dark:text-slate-200">
-                  {m.threads.title}
-                </span>
-              </div>
-              {isThreadsDisabled ? (
-                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
-                  {m.modes.notApplicableCloud}
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-md bg-sky-100 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/80 text-xs font-mono font-bold text-sky-800 dark:text-sky-300">
-                  {Math.min(draft.threads, maxThreads)}{' '}
-                  {draft.threads > 1 ? m.threads.badgeMultiple : m.threads.badgeOne}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {m.threads.description}
-            </p>
-            <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-              <span>
-                {m.threads.detectedHost}{' '}
-                <strong className="text-slate-800 dark:text-slate-200">
-                  {hardwareCores} {m.threads.logicalCores} (max)
-                </strong>
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                disabled={isThreadsDisabled}
-                min={1}
-                max={maxThreads}
-                step={1}
-                value={Math.min(draft.threads, maxThreads)}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    threads: Math.min(Number.parseInt(e.target.value, 10), maxThreads),
-                  })
-                }
-                style={{
-                  background: `linear-gradient(to right, #0284c7 0%, #0284c7 ${
-                    maxThreads > 1
-                      ? ((Math.min(draft.threads, maxThreads) - 1) / (maxThreads - 1)) * 100
-                      : 0
-                  }%, var(--slider-track, #e2e8f0) ${
-                    maxThreads > 1
-                      ? ((Math.min(draft.threads, maxThreads) - 1) / (maxThreads - 1)) * 100
-                      : 0
-                  }%, var(--slider-track, #e2e8f0) 100%)`,
-                }}
-                className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-sky-600 dark:accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {threadPresets.map((num) => (
-                <button
-                  key={`thread_${num}`}
-                  type="button"
-                  disabled={isThreadsDisabled}
-                  onClick={() => setDraft({ ...draft, threads: num })}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                    isThreadsDisabled
-                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
-                      : Math.min(draft.threads, maxThreads) === num
-                      ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
-                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
-                  }`}
-                >
-                  {num} {num === 1 ? m.threads.unitOne : m.threads.unitMultiple}
-                </button>
-              ))}
-            </div>
-          </section>
+              {/* ============================================================ */}
+              {/* 3. Profondeur de calcul (Search Depth)                        */}
+              {/* ============================================================ */}
+              <section
+                data-testid="engine-setting-depth"
+                className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+                  isDepthDisabled
+                    ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                    : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Gauge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="font-semibold text-slate-900 dark:text-slate-200">
+                      {m.depth.title}
+                    </span>
+                  </div>
+                  {isDepthDisabled ? (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                      {m.modes.notApplicableCloud}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300">
+                      {draft.depth === 0 ? m.depth.unlimited : `${draft.depth} ${m.depth.unit}`}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {m.depth.description}
+                </p>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    disabled={isDepthDisabled}
+                    min={0}
+                    max={36}
+                    step={2}
+                    value={draft.depth}
+                    onChange={(e) => setDraft({ ...draft, depth: Number.parseInt(e.target.value, 10) })}
+                    style={{
+                      background: `linear-gradient(to right, #059669 0%, #059669 ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
+                    }}
+                    className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    { label: m.depth.unlimited.replace(' (∞)', ''), value: 0 },
+                    { label: `14 ${m.depth.unit}`, value: 14 },
+                    { label: m.depth.defaultLabel, value: 18 },
+                    { label: `22 ${m.depth.unit}`, value: 22 },
+                    { label: `26 ${m.depth.unit}`, value: 26 },
+                    { label: `30 ${m.depth.unit}`, value: 30 },
+                  ].map((opt) => (
+                    <button
+                      key={`depth_${opt.value}`}
+                      type="button"
+                      disabled={isDepthDisabled}
+                      onClick={() => setDraft({ ...draft, depth: opt.value })}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                        isDepthDisabled
+                          ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                          : draft.depth === opt.value
+                          ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-          {/* ============================================================ */}
-          {/* 6. Mémoire allouée / table de hachage (Hash Size)             */}
-          {/* ============================================================ */}
-          <section
-            className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
-              isHashDisabled
-                ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
-                : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                <span className="font-semibold text-slate-900 dark:text-slate-200">
-                  {m.hash.title}
-                </span>
-              </div>
-              {isHashDisabled ? (
-                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
-                  {m.modes.notApplicableCloud}
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-md bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/80 text-xs font-mono font-bold text-purple-800 dark:text-purple-300">
-                  {draft.hashSizeMb} {m.hash.unit}
-                </span>
-              )}
+              {/* ============================================================ */}
+              {/* 4. Temps de réflexion par coup (Search Time)                 */}
+              {/* ============================================================ */}
+              <section
+                data-testid="engine-setting-search-time"
+                className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+                  isSearchTimeDisabled
+                    ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                    : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    <span className="font-semibold text-slate-900 dark:text-slate-200">
+                      {m.searchTime.title}
+                    </span>
+                  </div>
+                  {isSearchTimeDisabled ? (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                      {m.modes.notApplicableCloud}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
+                      {draft.searchTimeSeconds === 0
+                        ? m.searchTime.infinite
+                        : `${draft.searchTimeSeconds} ${
+                            draft.searchTimeSeconds > 1
+                              ? m.searchTime.unitMultiple
+                              : m.searchTime.unitOne
+                          }`}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {m.searchTime.description}
+                </p>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    disabled={isSearchTimeDisabled}
+                    min={0}
+                    max={30}
+                    step={1}
+                    value={draft.searchTimeSeconds}
+                    onChange={(e) =>
+                      setDraft({ ...draft, searchTimeSeconds: Number.parseInt(e.target.value, 10) })
+                    }
+                    style={{
+                      background: `linear-gradient(to right, #d97706 0%, #d97706 ${(draft.searchTimeSeconds / 30) * 100}%, var(--slider-track, #e2e8f0) ${(draft.searchTimeSeconds / 30) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
+                    }}
+                    className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-amber-600 dark:accent-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    { label: `${m.searchTime.infinite.replace(' (∞)', '')} (0s)`, value: 0 },
+                    { label: m.searchTime.fastLabel, value: 2 },
+                    { label: m.searchTime.defaultLabel, value: 4 },
+                    { label: '8s', value: 8 },
+                    { label: m.searchTime.deepLabel, value: 12 },
+                    { label: '20s', value: 20 },
+                  ].map((opt) => (
+                    <button
+                      key={`time_${opt.value}`}
+                      type="button"
+                      disabled={isSearchTimeDisabled}
+                      onClick={() => setDraft({ ...draft, searchTimeSeconds: opt.value })}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                        isSearchTimeDisabled
+                          ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                          : draft.searchTimeSeconds === opt.value
+                          ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* ============================================================ */}
+              {/* 5. Cœurs CPU (Threads) - Max borné par le matériel hôte      */}
+              {/* ============================================================ */}
+              <section
+                data-testid="engine-setting-threads"
+                className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+                  isThreadsDisabled
+                    ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                    : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Cpu className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                    <span className="font-semibold text-slate-900 dark:text-slate-200">
+                      {m.threads.title}
+                    </span>
+                  </div>
+                  {isThreadsDisabled ? (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                      {m.modes.notApplicableCloud}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-md bg-sky-100 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/80 text-xs font-mono font-bold text-sky-800 dark:text-sky-300">
+                      {Math.min(draft.threads, maxThreads)}{' '}
+                      {draft.threads > 1 ? m.threads.badgeMultiple : m.threads.badgeOne}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {m.threads.description}
+                </p>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                  <span>
+                    {m.threads.detectedHost}{' '}
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {hardwareCores} {m.threads.logicalCores} (max)
+                    </strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    disabled={isThreadsDisabled}
+                    min={1}
+                    max={maxThreads}
+                    step={1}
+                    value={Math.min(draft.threads, maxThreads)}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        threads: Math.min(Number.parseInt(e.target.value, 10), maxThreads),
+                      })
+                    }
+                    style={{
+                      background: `linear-gradient(to right, #0284c7 0%, #0284c7 ${
+                        maxThreads > 1
+                          ? ((Math.min(draft.threads, maxThreads) - 1) / (maxThreads - 1)) * 100
+                          : 0
+                      }%, var(--slider-track, #e2e8f0) ${
+                        maxThreads > 1
+                          ? ((Math.min(draft.threads, maxThreads) - 1) / (maxThreads - 1)) * 100
+                          : 0
+                      }%, var(--slider-track, #e2e8f0) 100%)`,
+                    }}
+                    className="flex-1 h-2 rounded-lg appearance-none cursor-pointer accent-sky-600 dark:accent-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {threadPresets.map((num) => (
+                    <button
+                      key={`thread_${num}`}
+                      type="button"
+                      disabled={isThreadsDisabled}
+                      onClick={() => setDraft({ ...draft, threads: num })}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                        isThreadsDisabled
+                          ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                          : Math.min(draft.threads, maxThreads) === num
+                          ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                      }`}
+                    >
+                      {num} {num === 1 ? m.threads.unitOne : m.threads.unitMultiple}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* ============================================================ */}
+              {/* 6. Mémoire allouée / table de hachage (Hash Size)             */}
+              {/* ============================================================ */}
+              <section
+                data-testid="engine-setting-hash"
+                className={`border rounded-xl p-4 space-y-3 transition-opacity duration-200 ${
+                  isHashDisabled
+                    ? 'bg-slate-100/60 dark:bg-slate-950/20 border-slate-200/60 dark:border-slate-800/40 opacity-50'
+                    : 'bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <HardDrive className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                    <span className="font-semibold text-slate-900 dark:text-slate-200">
+                      {m.hash.title}
+                    </span>
+                  </div>
+                  {isHashDisabled ? (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+                      {m.modes.notApplicableCloud}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-md bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/80 text-xs font-mono font-bold text-purple-800 dark:text-purple-300">
+                      {draft.hashSizeMb} {m.hash.unit}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {m.hash.description}
+                </p>
+                <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 pt-1">
+                  {HASH_SIZE_PRESETS.map((mb) => (
+                    <button
+                      key={`hash_${mb}`}
+                      type="button"
+                      disabled={isHashDisabled}
+                      onClick={() => setDraft({ ...draft, hashSizeMb: mb })}
+                      className={`py-1.5 px-1 text-center rounded text-xs font-mono font-semibold transition-colors ${
+                        isHashDisabled
+                          ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                          : draft.hashSizeMb === mb
+                          ? 'bg-purple-600 text-white shadow-sm shadow-purple-900/30'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                      }`}
+                    >
+                      {mb} {m.hash.unit}
+                    </button>
+                  ))}
+                </div>
+              </section>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {m.hash.description}
-            </p>
-            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 pt-1">
-              {HASH_SIZE_PRESETS.map((mb) => (
-                <button
-                  key={`hash_${mb}`}
-                  type="button"
-                  disabled={isHashDisabled}
-                  onClick={() => setDraft({ ...draft, hashSizeMb: mb })}
-                  className={`py-1.5 px-1 text-center rounded text-xs font-mono font-semibold transition-colors ${
-                    isHashDisabled
-                      ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
-                      : draft.hashSizeMb === mb
-                      ? 'bg-purple-600 text-white shadow-sm shadow-purple-900/30'
-                      : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
-                  }`}
-                >
-                  {mb} {m.hash.unit}
-                </button>
-              ))}
-            </div>
-          </section>
+          </details>
 
           {/* ============================================================ */}
           {/* 7. Code Source du Moteur & Licence Libre (GNU GPLv3)         */}

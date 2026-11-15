@@ -68,6 +68,7 @@ export const ru = {
       memorableGames: 'Библиотека партий',
       memorableGamesTooltip: 'Библиотека памятных партий',
       engineSettings: 'Настройки движка',
+      engineSettingsSubtitle: 'Выбор движка, доп. настройки',
       loadPgn: 'Загрузить PGN',
       loadPgnTooltip: 'Загрузить PGN или вставить FEN',
       toggleMode: 'Переключить выбор режима',
@@ -392,6 +393,10 @@ export const ru = {
     resetButton: 'Сбросить по умолчанию',
     cancelButton: 'Отмена',
     applyButton: 'Применить настройки',
+    advanced: {
+      title: 'Дополнительные настройки',
+      summary: 'Число вариантов анализа, глубина, время на ход, ядра процессора и память',
+    },
     eloEstimation: {
       title: 'Ориентировочная сила движка',
       badge: 'Динамическая оценка',
@@ -477,7 +482,7 @@ export const ru = {
       chessDbNote:
         'Прямой запрос к бесплатному API chessdb.cn. Миллионы готовых позиций без нагрузки на процессор.',
       localPerformanceHint:
-        'Параметры ниже (потоки CPU, память Hash) настраивают локальный движок.',
+        'Дополнительные настройки (потоки CPU, память Hash) настраивают локальный движок.',
       cloudPerformanceHint:
         'В облачном режиме вычисления выполняются удаленными серверами.',
       notApplicableCloud: 'Не применимо в облачном режиме',

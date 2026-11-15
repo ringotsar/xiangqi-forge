@@ -499,7 +499,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.engineSettings')}</div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                    Threads, Hash, Variantes
+                    {t('ui.sidebar.engineSettingsSubtitle')}
                   </div>
                 </div>
               </button>

@@ -68,6 +68,7 @@ export const es = {
       memorableGames: 'Biblioteca de partidas',
       memorableGamesTooltip: 'Biblioteca de partidas memorables',
       engineSettings: 'Ajustes del motor',
+      engineSettingsSubtitle: 'Elección del motor, ajustes avanzados',
       loadPgn: 'Cargar PGN',
       loadPgnTooltip: 'Cargar PGN o pegar FEN',
       toggleMode: 'Alternar selector de modo',
@@ -392,6 +393,10 @@ export const es = {
     resetButton: 'Restablecer a valores predeterminados',
     cancelButton: 'Cancelar',
     applyButton: 'Aplicar ajustes',
+    advanced: {
+      title: 'Ajustes avanzados',
+      summary: 'Número de líneas de análisis, profundidad, tiempo de reflexión, núcleos del procesador y memoria',
+    },
     eloEstimation: {
       title: 'Nivel estimado del motor',
       badge: 'Estimación dinámica',
@@ -477,7 +482,7 @@ export const es = {
       chessDbNote:
         'Consulta directamente la API pública gratuita de chessdb.cn. Millones de posiciones precálculadas con cero carga de CPU local.',
       localPerformanceHint:
-        'Los siguientes ajustes (hilos CPU, memoria Hash) afinan el rendimiento del motor local.',
+        'Los ajustes avanzados (hilos CPU, memoria Hash) afinan el rendimiento del motor local.',
       cloudPerformanceHint:
         'En modo nube, los cálculos son ejecutados remotamente por servidores dedicados.',
       notApplicableCloud: 'No aplicable en modo Nube',
