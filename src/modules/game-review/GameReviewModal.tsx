@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { GameReviewData, MoveClassification } from './types';
 import { useI18n } from '../i18n';
+import { BLACK_PLAYER_COLOR } from '../board-ui/constants';
 
 interface GameReviewModalProps {
   isOpen: boolean;
@@ -179,8 +180,14 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
           </div>
 
           {/* Black Player Accuracy */}
-          <div className="p-3.5 rounded-2xl bg-gradient-to-b from-sky-50 to-white dark:from-sky-950/30 dark:to-slate-900 border border-sky-200 dark:border-sky-900/40 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-sky-800 dark:text-sky-300 truncate max-w-full">
+          <div
+            style={{
+              background: `linear-gradient(to bottom, ${BLACK_PLAYER_COLOR.rgba(0.15)}, transparent)`,
+              borderColor: BLACK_PLAYER_COLOR.rgba(0.4),
+            }}
+            className="p-3.5 rounded-2xl border flex flex-col items-center text-center shadow-xs"
+          >
+            <span style={{ color: BLACK_PLAYER_COLOR.hex }} className="text-[11px] font-bold truncate max-w-full">
               {blackName}
             </span>
             <div className={`text-3xl font-black my-1 font-mono ${getAccuracyColor(review.accuracyBlack).split(' ')[0]}`}>
@@ -197,7 +204,7 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
           <div className="flex items-center justify-between pb-1.5 font-bold text-[11px] text-slate-400 uppercase tracking-wider">
             <span className="text-red-600 dark:text-red-400 font-bold">{redName}</span>
             <span>{t('ui.review.moveQuality')}</span>
-            <span className="text-sky-600 dark:text-sky-400 font-bold">{blackName}</span>
+            <span style={{ color: BLACK_PLAYER_COLOR.hex }} className="font-bold">{blackName}</span>
           </div>
 
           {rows.map((row) => {

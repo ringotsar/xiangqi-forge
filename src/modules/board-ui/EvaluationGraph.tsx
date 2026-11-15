@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
+import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR, EVALUATION_GRAPH_GRADIENT } from './constants';
 
 interface EvaluationGraphProps {
   /** Centipawns / 100 for each ply (0 = start, 1..n moves). Unevaluated positions are null. */
@@ -185,13 +186,25 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
           }}
         >
           <defs>
-            <linearGradient id="evalAreaGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(220, 38, 38, 0.4)" />
-              <stop offset="50%" stopColor="rgba(220, 38, 38, 0.05)" />
-              <stop offset="50%" stopColor="rgba(59, 130, 246, 0.05)" />
-              <stop offset="100%" stopColor="rgba(59, 130, 246, 0.4)" />
+            <linearGradient
+              id="evalAreaGradient"
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="0"
+              x2="0"
+              y2={height}
+            >
+              <stop offset="0%" stopColor={RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.maxOpacity)} />
+              <stop offset="50%" stopColor={RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.minOpacity)} />
+              <stop offset="50%" stopColor={BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.minOpacity)} />
+              <stop offset="100%" stopColor={BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.maxOpacity)} />
             </linearGradient>
           </defs>
+
+          {/* Area Fill */}
+          {paths.map((p, i) => (
+            <path key={`area-${i}`} d={p.areaPath} fill="url(#evalAreaGradient)" />
+          ))}
 
           {/* Zero Axis */}
           <line
@@ -204,11 +217,6 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
             strokeDasharray="3 3"
             vectorEffect="non-scaling-stroke"
           />
-
-          {/* Area Fill */}
-          {paths.map((p, i) => (
-            <path key={`area-${i}`} d={p.areaPath} fill="url(#evalAreaGradient)" />
-          ))}
 
           {/* Line */}
           {paths.map((p, i) => (
@@ -247,8 +255,8 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
             y1={2}
             x2={currentIndicatorX}
             y2={height - 2}
-            stroke="#0284c7"
-            className="dark:stroke-sky-400"
+            stroke={BLACK_PLAYER_COLOR.hex}
+            className="dark:opacity-90"
             strokeWidth="2"
             strokeDasharray="2 2"
             vectorEffect="non-scaling-stroke"
@@ -258,8 +266,8 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
               cx={currentIndicatorX}
               cy={currentPoint.y}
               r="3.5"
-              fill="#0284c7"
-              className="dark:fill-sky-400 stroke-white dark:stroke-slate-900"
+              fill={BLACK_PLAYER_COLOR.hex}
+              className="stroke-white dark:stroke-slate-900"
               strokeWidth="1.5"
             />
           )}

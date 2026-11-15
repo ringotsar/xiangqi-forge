@@ -8,6 +8,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EvaluationGraph } from '../modules/board-ui/EvaluationGraph';
+import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR, EVALUATION_GRAPH_GRADIENT } from '../modules/board-ui/constants';
 import { LanguageProvider } from '../modules/i18n';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -299,5 +300,33 @@ describe('EvaluationGraph Component', () => {
     );
     expect(indicatorCircle).toBeDefined();
     expect(Number(indicatorCircle?.getAttribute('cy'))).toBe(8);
+  });
+
+  it('uses userSpaceOnUse for evalAreaGradient to avoid color bleeding across the zero axis', () => {
+    renderGraph({
+      evaluations: [1.0, 2.0],
+      currentPly: 1,
+      totalPlies: 1,
+    });
+
+    const gradient = host.querySelector('#evalAreaGradient');
+    expect(gradient).not.toBeNull();
+    expect(gradient?.getAttribute('gradientUnits')).toBe('userSpaceOnUse');
+    expect(gradient?.getAttribute('y1')).toBe('0');
+    expect(gradient?.getAttribute('y2')).toBe('70');
+
+    // The gradient uses static constants for base and peak opacity
+    const stops = gradient?.querySelectorAll('stop');
+    expect(stops?.length).toBe(4);
+    const midStops = Array.from(stops ?? []).filter((s) => s.getAttribute('offset') === '50%');
+    expect(midStops.length).toBe(2);
+    expect(midStops[0]?.getAttribute('stop-color')).toBe(RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.minOpacity));
+    expect(midStops[1]?.getAttribute('stop-color')).toBe(BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.minOpacity));
+
+    const firstStop = stops?.[0];
+    expect(firstStop?.getAttribute('stop-color')).toBe(RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.maxOpacity));
+
+    const lastStop = stops?.[3];
+    expect(lastStop?.getAttribute('stop-color')).toBe(BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.maxOpacity));
   });
 });
