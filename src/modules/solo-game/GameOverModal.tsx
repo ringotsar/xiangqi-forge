@@ -1,5 +1,5 @@
 /**
- * Presents the outcome of an AI match and its follow-up actions.
+ * Presents the outcome of a bot match and its follow-up actions.
  *
  * @remarks
  * Result calculation and game transitions are supplied by the owning session;
@@ -9,21 +9,21 @@
  */
 import React, { useEffect } from 'react';
 import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
-import type { AiGameResult } from './types';
+import type { GameResult } from './types';
 import { downloadPgnFile } from '../pgn-export';
 import { useI18n } from '../i18n';
 
 interface GameOverModalProps {
   isOpen: boolean;
   onClose: () => void;
-  result: AiGameResult;
+  result: GameResult;
   pgnText: string;
   onRestart: () => void;
   onAnalyze: () => void;
   onStartGameReview?: () => void;
 }
 
-/** Presents a completed AI game and its result-specific actions. */
+/** Presents a finished game and the actions its result allows. */
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   isOpen,
   onClose,

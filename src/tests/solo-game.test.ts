@@ -1,5 +1,5 @@
 /**
- * Tests AI difficulty configuration, player-side selection, and game-over flows.
+ * Tests bot difficulty configuration, player-side selection, and game-over flows.
  *
  * @packageDocumentation
  */
@@ -7,16 +7,16 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import {
-  AI_DIFFICULTY_PRESETS,
-  DEFAULT_AI_CUSTOM_SETTINGS,
+  BOT_LEVEL_PRESETS,
+  DEFAULT_BOT_CUSTOM_SETTINGS,
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   BOT_PERSONAS,
   getDifficultyConfig,
   getBotPersona,
-  AiDifficultyLevel,
+  BotLevel,
   GAME_OVER_MODAL_DELAY_MS,
-  PlayVsAiPanel,
-} from '../modules/play-vs-ai';
+  SoloGamePanel,
+} from '../modules/solo-game';
 import {
   exportXiangqiPgn,
   downloadPgnFile,
@@ -33,10 +33,10 @@ import type { ParsedPgn } from '../modules/pgn-parser/types';
 describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
   describe('Difficulty Levels & Engine Presets', () => {
     it('should have all 4 predefined difficulty levels with increasing search limits, Skill Level and Elo', () => {
-      const easy = AI_DIFFICULTY_PRESETS.easy;
-      const medium = AI_DIFFICULTY_PRESETS.medium;
-      const hard = AI_DIFFICULTY_PRESETS.hard;
-      const expert = AI_DIFFICULTY_PRESETS.expert;
+      const easy = BOT_LEVEL_PRESETS.easy;
+      const medium = BOT_LEVEL_PRESETS.medium;
+      const hard = BOT_LEVEL_PRESETS.hard;
+      const expert = BOT_LEVEL_PRESETS.expert;
 
       expect(easy.name).toBe('Facile');
       expect(easy.nodes).toBe(2000);
@@ -126,21 +126,21 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(customConfig.elo).toBe(1000 + 5 * 70 + 6 * 25); // 1500
     });
 
-    it('should fallback to DEFAULT_AI_CUSTOM_SETTINGS when no custom settings are provided', () => {
+    it('should fallback to DEFAULT_BOT_CUSTOM_SETTINGS when no custom settings are provided', () => {
       const config = getDifficultyConfig('custom');
-      expect(config.nodes).toBe(DEFAULT_AI_CUSTOM_SETTINGS.nodes);
-      expect(config.minMoveDelayMs).toBe(DEFAULT_AI_CUSTOM_SETTINGS.minMoveDelaySeconds * 1000);
-      expect(config.multiPv).toBe(DEFAULT_AI_CUSTOM_SETTINGS.multiPv);
-      expect(config.skillLevel).toBe(DEFAULT_AI_CUSTOM_SETTINGS.skillLevel);
-      expect(config.depth).toBe(DEFAULT_AI_CUSTOM_SETTINGS.depth);
-      expect(config.movetimeMs).toBe(DEFAULT_AI_CUSTOM_SETTINGS.movetimeSeconds * 1000);
+      expect(config.nodes).toBe(DEFAULT_BOT_CUSTOM_SETTINGS.nodes);
+      expect(config.minMoveDelayMs).toBe(DEFAULT_BOT_CUSTOM_SETTINGS.minMoveDelaySeconds * 1000);
+      expect(config.multiPv).toBe(DEFAULT_BOT_CUSTOM_SETTINGS.multiPv);
+      expect(config.skillLevel).toBe(DEFAULT_BOT_CUSTOM_SETTINGS.skillLevel);
+      expect(config.depth).toBe(DEFAULT_BOT_CUSTOM_SETTINGS.depth);
+      expect(config.movetimeMs).toBe(DEFAULT_BOT_CUSTOM_SETTINGS.movetimeSeconds * 1000);
     });
 
     it('should retrieve presets with getDifficultyConfig for non-custom levels', () => {
-      const levels: (Exclude<AiDifficultyLevel, 'custom'>)[] = ['easy', 'medium', 'hard', 'expert'];
+      const levels: (Exclude<BotLevel, 'custom'>)[] = ['easy', 'medium', 'hard', 'expert'];
       for (const lvl of levels) {
         const cfg = getDifficultyConfig(lvl);
-        expect(cfg).toEqual(AI_DIFFICULTY_PRESETS[lvl]);
+        expect(cfg).toEqual(BOT_LEVEL_PRESETS[lvl]);
       }
     });
 
@@ -154,7 +154,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP).toBe(120);
 
       const customPersona = getBotPersona('custom', {
-        ...DEFAULT_AI_CUSTOM_SETTINGS,
+        ...DEFAULT_BOT_CUSTOM_SETTINGS,
         drawAcceptanceThresholdCp: 200,
       });
       expect(customPersona.drawAcceptanceThresholdCp).toBe(200);
@@ -322,7 +322,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
           parsedPgn,
           currentPly: 0, // In Game Review, currentPly is explicitly set to 0
           gameMode: 'analysis',
-          aiGameResult: {
+          gameResult: {
             winner: 'human',
             reason: 'checkmate',
             resultScore: '1-0',
@@ -347,7 +347,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(reparsed.mainLine).toHaveLength(3);
     });
 
-    it('should export PvE match with bot persona name, RedType, BlackType, BlackEngine, BlackTitle, and BlackElo', () => {
+    it('should export human-vs-bot match with bot persona name, RedType, BlackType, BlackEngine, BlackTitle, and BlackElo', () => {
       const game = new XiangqiGame();
       const m1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!; // C8=5
 
@@ -392,7 +392,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(parsed.metadata.blackElo).toBe('1500');
     });
 
-    it('should export PvE match with bot playing Red side with RedEngine and RedTitle', () => {
+    it('should export human-vs-bot match with bot playing Red side with RedEngine and RedTitle', () => {
       const pgn = exportXiangqiPgn({
         event: 'Partie vs Fairy-Stockfish',
         site: 'Xiangqi Forge',
@@ -540,7 +540,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       const game = new XiangqiGame();
       const m1 = game.makeMove({ col: 1, row: 2 }, { col: 4, row: 2 })!;
 
-      // If human was Red and resigned, result is 0-1 (Black/AI wins)
+      // If human was Red and resigned, result is 0-1 (Black/bot wins)
       const pgn = exportXiangqiPgn({
         redPlayer: 'Joueur Humain',
         blackPlayer: 'Fairy-Stockfish 14 (Robot)',
@@ -721,19 +721,19 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     });
   });
 
-  describe('PlayVsAiPanel UI Modes (Lobby vs In-Game)', () => {
+  describe('SoloGamePanel UI Modes (Lobby vs In-Game)', () => {
     const baseProps = {
       playerSide: 'red' as const,
       onSideChange: vi.fn(),
       difficulty: 'medium' as const,
       onDifficultyChange: vi.fn(),
-      customSettings: DEFAULT_AI_CUSTOM_SETTINGS,
+      customSettings: DEFAULT_BOT_CUSTOM_SETTINGS,
       onOpenCustomSettings: vi.fn(),
       onResign: vi.fn(),
       onOfferDraw: vi.fn(),
       onStartNewGame: vi.fn(),
       onDownloadPgn: vi.fn(),
-      isAiThinking: false,
+      isBotThinking: false,
       gameInProgress: false,
       drawNotification: null,
       hasEndedGame: false,
@@ -745,36 +745,36 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
 
     it('should render bot lobby with selection cards, side choices, time control and start button', () => {
       const html = ReactDOMServer.renderToString(
-        React.createElement(PlayVsAiPanel, {
+        React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: false,
         })
       );
 
-      expect(html).toContain('data-testid="pve-panel"');
-      expect(html).toContain('data-testid="pve-diff-easy"');
-      expect(html).toContain('data-testid="pve-diff-medium"');
-      expect(html).toContain('data-testid="pve-diff-hard"');
-      expect(html).toContain('data-testid="pve-diff-expert"');
-      expect(html).toContain('data-testid="pve-side-red"');
-      expect(html).toContain('data-testid="pve-side-random"');
-      expect(html).toContain('data-testid="pve-side-black"');
-      expect(html).toContain('data-testid="pve-start-btn"');
+      expect(html).toContain('data-testid="solo-panel"');
+      expect(html).toContain('data-testid="solo-level-easy"');
+      expect(html).toContain('data-testid="solo-level-medium"');
+      expect(html).toContain('data-testid="solo-level-hard"');
+      expect(html).toContain('data-testid="solo-level-expert"');
+      expect(html).toContain('data-testid="solo-side-red"');
+      expect(html).toContain('data-testid="solo-side-random"');
+      expect(html).toContain('data-testid="solo-side-black"');
+      expect(html).toContain('data-testid="solo-start-btn"');
       expect(html).toContain('data-testid="active-time-control"');
       expect(html).toContain('id="time-control"');
       // Resign & Draw are disabled in lobby
-      expect(html).toContain('data-testid="pve-resign-btn"');
-      expect(html).toContain('data-testid="pve-draw-btn"');
+      expect(html).toContain('data-testid="solo-resign-btn"');
+      expect(html).toContain('data-testid="solo-draw-btn"');
     });
 
     it('offers the four bots and nothing to adjust: the custom bot belongs to the laboratory', () => {
-      const html = ReactDOMServer.renderToString(React.createElement(PlayVsAiPanel, baseProps));
+      const html = ReactDOMServer.renderToString(React.createElement(SoloGamePanel, baseProps));
 
-      expect(html.match(/data-testid="pve-diff-[a-z]+"/g)).toEqual([
-        'data-testid="pve-diff-easy"',
-        'data-testid="pve-diff-medium"',
-        'data-testid="pve-diff-hard"',
-        'data-testid="pve-diff-expert"',
+      expect(html.match(/data-testid="solo-level-[a-z]+"/g)).toEqual([
+        'data-testid="solo-level-easy"',
+        'data-testid="solo-level-medium"',
+        'data-testid="solo-level-hard"',
+        'data-testid="solo-level-expert"',
       ]);
       expect(html).not.toContain('data-testid="lab-opponent');
       expect(html).not.toContain(BOT_PERSONAS.custom.name);
@@ -782,55 +782,55 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
 
     it('should render active game view without time-control selection during live play', () => {
       const html = ReactDOMServer.renderToString(
-        React.createElement(PlayVsAiPanel, {
+        React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: true,
           gameInProgress: true,
         })
       );
 
-      expect(html).toContain('data-testid="pve-panel"');
+      expect(html).toContain('data-testid="solo-panel"');
       // Time control select is removed during the game
       expect(html).not.toContain('id="time-control"');
       // In-game actions are visible and active
-      expect(html).toContain('data-testid="pve-resign-btn"');
-      expect(html).toContain('data-testid="pve-draw-btn"');
-      expect(html).toContain('data-testid="pve-download-pgn-btn"');
+      expect(html).toContain('data-testid="solo-resign-btn"');
+      expect(html).toContain('data-testid="solo-draw-btn"');
+      expect(html).toContain('data-testid="solo-download-pgn-btn"');
     });
 
     it('should display explicit fallback engine warning alert when isFallbackActive is true', () => {
       // In lobby mode
       const lobbyHtml = ReactDOMServer.renderToString(
-        React.createElement(PlayVsAiPanel, {
+        React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: false,
           isFallbackActive: true,
         })
       );
-      expect(lobbyHtml).toContain('data-testid="pve-fallback-alert"');
+      expect(lobbyHtml).toContain('data-testid="solo-fallback-alert"');
       expect(lobbyHtml).toContain('Moteur de secours actif');
 
       // In game mode
       const inGameHtml = ReactDOMServer.renderToString(
-        React.createElement(PlayVsAiPanel, {
+        React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: true,
           gameInProgress: true,
           isFallbackActive: true,
         })
       );
-      expect(inGameHtml).toContain('data-testid="pve-fallback-alert-ingame"');
+      expect(inGameHtml).toContain('data-testid="solo-fallback-alert-ingame"');
       expect(inGameHtml).toContain('Moteur de secours actif');
 
       // Normal mode without fallback
       const normalHtml = ReactDOMServer.renderToString(
-        React.createElement(PlayVsAiPanel, {
+        React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: false,
           isFallbackActive: false,
         })
       );
-      expect(normalHtml).not.toContain('data-testid="pve-fallback-alert"');
+      expect(normalHtml).not.toContain('data-testid="solo-fallback-alert"');
     });
   });
 

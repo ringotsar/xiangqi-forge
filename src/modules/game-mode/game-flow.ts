@@ -23,8 +23,8 @@ import {
 } from '../xiangqi-core';
 import type { PgnMoveNode } from '../pgn-parser';
 import type { EngineEvaluation } from '../engine';
-import type { AiGameResult } from '../play-vs-ai';
-import { isHumanVsComputerMode, type GameMode } from './types';
+import type { GameResult } from '../solo-game';
+import { isSoloMode, type GameMode } from './types';
 
 /**
  * Date of a game as PGN writes it, `YYYY.MM.DD`, in UTC.
@@ -36,8 +36,8 @@ export function pgnDate(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10).replaceAll('-', '.');
 }
 
-/** Who chose a move: a person at the board, or the computer opponent. */
-export type MoveAuthor = 'human' | 'computer';
+/** Who chose a move: a person at the board, or the bot opponent. */
+export type MoveAuthor = 'human' | 'bot';
 
 /** A move to add at the end of a game. */
 export interface MoveToRecord {
@@ -72,7 +72,7 @@ export function recordMove(line: readonly PgnMoveNode[], played: MoveToRecord, n
   const ply = line.length + 1;
   const previous = line.at(-1);
   const node: PgnMoveNode = {
-    id: `${played.author === 'computer' ? 'ai' : 'custom'}_${nowMs}_${ply}`,
+    id: `${played.author === 'bot' ? 'bot' : 'custom'}_${nowMs}_${ply}`,
     ply,
     moveNumber: Math.floor((ply - 1) / 2) + 1,
     turn: played.turn,
@@ -87,15 +87,15 @@ export function recordMove(line: readonly PgnMoveNode[], played: MoveToRecord, n
 
 /** The facts of a game needed to state how a move ended it. */
 export interface MoveContext {
-  /** Mode of the game. Outside a game against the computer (`pve`, `lab`) the result names the colours. */
+  /** Mode of the game. Outside a game against the bot (`humanVsBot`, `lab`) the result names the colours. */
   readonly mode: GameMode;
   /** Side that just moved. */
   readonly mover: PieceColor;
   /** Who chose the move. */
   readonly author: MoveAuthor;
-  /** Colour of the human player in a game against the computer. */
+  /** Colour of the human player in a game against the bot. */
   readonly humanColor: PieceColor;
-  /** Name of the computer opponent, as displayed. */
+  /** Name of the bot opponent, as displayed. */
   readonly botName: string;
   /** Number of moves of the game, the one just played included. */
   readonly totalPlies: number;
@@ -115,52 +115,52 @@ const scoreForWinner = (winner: PieceColor): '1-0' | '0-1' => (winner === 'red' 
  * (a loss for the side that cannot move, in Xiangqi) and the mandatory draw
  * after 80 moves without a capture. They are checked in that order.
  *
- * The result is stated from the mode's point of view: against the computer (`pve`, `lab`) the winner is
- * `human` or `ai`; in the other modes it is a colour.
+ * The result is stated from the mode's point of view: against the bot (`humanVsBot`, `lab`) the winner is
+ * `human` or `bot`; in the other modes it is a colour.
  *
  * @param position The position after the move.
  * @param context Who moved, and in which game.
  * @returns The result of the game, or `null` when the game goes on.
  */
-export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): AiGameResult | null {
+export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): GameResult | null {
   const { mode, mover, author, humanColor, botName, totalPlies } = context;
   const date = pgnDate(context.now);
-  const versusComputer = isHumanVsComputerMode(mode);
+  const versusBot = isSoloMode(mode);
 
-  const decisive = (reason: 'checkmate' | 'stalemate', details: string): AiGameResult => ({
-    winner: versusComputer ? (author === 'computer' ? 'ai' : 'human') : mover,
+  const decisive = (reason: 'checkmate' | 'stalemate', details: string): GameResult => ({
+    winner: versusBot ? (author === 'bot' ? 'bot' : 'human') : mover,
     reason,
-    // A person only moves the pieces of their own colour against the computer.
-    resultScore: scoreForWinner(versusComputer && author === 'human' ? humanColor : mover),
+    // A person only moves the pieces of their own colour against the bot.
+    resultScore: scoreForWinner(versusBot && author === 'human' ? humanColor : mover),
     details,
     totalPlies,
     date,
   });
 
   if (position.isCheckmate()) {
-    if (author === 'computer') {
-      return decisive('checkmate', versusComputer ? `Échec et mat infligé par ${botName}` : 'Échec et mat');
+    if (author === 'bot') {
+      return decisive('checkmate', versusBot ? `Échec et mat infligé par ${botName}` : 'Échec et mat');
     }
     return decisive(
       'checkmate',
-      versusComputer
+      versusBot
         ? 'Échec et mat infligé par le Joueur Humain'
         : `Échec et mat ! Victoire des ${colourName(mover)}`
     );
   }
 
   if (position.isStalemate()) {
-    if (author === 'computer') {
+    if (author === 'bot') {
       return decisive(
         'stalemate',
-        versusComputer
+        versusBot
           ? `Pat / Blocage (困毙) infligé par ${botName} : défaite du joueur bloqué`
           : 'Pat / Blocage (困毙) : défaite du joueur bloqué'
       );
     }
     return decisive(
       'stalemate',
-      versusComputer
+      versusBot
         ? 'Pat / Blocage (困毙) infligé par le Joueur Humain'
         : `Pat / Blocage (困毙) ! Victoire des ${colourName(mover)}`
     );
@@ -180,34 +180,34 @@ export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): A
   return null;
 }
 
-/** What the computer opponent thinks of a draw. */
+/** What the bot opponent thinks of a draw. */
 export interface DrawStance {
-  /** The computer's advantage in centipawns; negative when it is behind. */
+  /** The bot's advantage in centipawns; negative when it is behind. */
   readonly scoreCp: number;
   /** The same advantage in pawns. */
   readonly scorePawns: number;
-  /** True when the computer takes a draw: its advantage does not exceed the threshold. */
+  /** True when the bot takes a draw: its advantage does not exceed the threshold. */
   readonly accepts: boolean;
 }
 
 /**
- * Decides whether the computer opponent takes a draw: it does unless its
+ * Decides whether the bot opponent takes a draw: it does unless its
  * advantage is above `thresholdCp`. The same rule answers a draw offer and
  * decides whether to claim the draw the 60-move rule allows.
  *
  * @param evaluation The engine's judgement of the game; `null` counts as level.
- * @param computerColor Side the computer plays.
+ * @param botColor Side the bot plays.
  * @param thresholdCp Largest advantage, in centipawns, with which it still takes a draw.
- * @returns The computer's advantage and its decision.
+ * @returns The bot's advantage and its decision.
  */
-export function computerDrawStance(
+export function botDrawStance(
   evaluation: EngineEvaluation | null,
-  computerColor: PieceColor,
+  botColor: PieceColor,
   thresholdCp: number
 ): DrawStance {
   const scoreRed = evaluation?.score?.scoreRed ?? 0;
   // `+ 0` turns the -0 of a level score seen from Black's side into 0.
-  const scorePawns = (computerColor === 'red' ? scoreRed : -scoreRed) + 0;
+  const scorePawns = (botColor === 'red' ? scoreRed : -scoreRed) + 0;
   const scoreCp = Math.round(scorePawns * 100);
   return { scoreCp, scorePawns, accepts: scoreCp <= thresholdCp };
 }
@@ -224,12 +224,12 @@ export interface ResultContext {
  * Draw claimed under the 60-move rule (自然限着): 60 moves by each side without
  * a capture.
  *
- * @param claimant Name of the computer opponent when it made the claim in a
+ * @param claimant Name of the bot opponent when it made the claim in a
  * game against a person; `null` otherwise.
  * @param context Length of the game.
  * @returns The result of the game.
  */
-export function claimedDrawResult(claimant: string | null, context: ResultContext): AiGameResult {
+export function claimedDrawResult(claimant: string | null, context: ResultContext): GameResult {
   return {
     winner: 'draw',
     reason: 'rule_60_moves',
@@ -245,12 +245,12 @@ export function claimedDrawResult(claimant: string | null, context: ResultContex
 /**
  * Draw agreed between the two sides.
  *
- * @param botName Name of the computer opponent that accepted the offer; `null`
+ * @param botName Name of the bot opponent that accepted the offer; `null`
  * when two people agreed.
  * @param context Length of the game.
  * @returns The result of the game.
  */
-export function agreedDrawResult(botName: string | null, context: ResultContext): AiGameResult {
+export function agreedDrawResult(botName: string | null, context: ResultContext): GameResult {
   return {
     winner: 'draw',
     reason: 'draw_agreement',
@@ -264,25 +264,25 @@ export function agreedDrawResult(botName: string | null, context: ResultContext)
 }
 
 /**
- * Resignation. Against the computer the person resigns; in the other modes the side to
+ * Resignation. Against the bot the person resigns; in the other modes the side to
  * move does.
  *
- * @param game Mode of the game, colour of the human player against the computer, and side to move.
+ * @param game Mode of the game, colour of the human player against the bot, and side to move.
  * @param context Length of the game.
  * @returns The result of the game.
  */
 export function resignationResult(
   game: { readonly mode: GameMode; readonly humanColor: PieceColor; readonly turn: PieceColor },
   context: ResultContext
-): AiGameResult {
-  const versusComputer = isHumanVsComputerMode(game.mode);
-  const resigning = versusComputer ? game.humanColor : game.turn;
+): GameResult {
+  const versusBot = isSoloMode(game.mode);
+  const resigning = versusBot ? game.humanColor : game.turn;
   const winner: PieceColor = resigning === 'red' ? 'black' : 'red';
   return {
-    winner: versusComputer ? 'ai' : winner,
+    winner: versusBot ? 'bot' : winner,
     reason: 'resignation',
     resultScore: scoreForWinner(winner),
-    details: versusComputer ? 'Abandon du Joueur Humain' : `Abandon des ${colourName(resigning)}`,
+    details: versusBot ? 'Abandon du Joueur Humain' : `Abandon des ${colourName(resigning)}`,
     totalPlies: context.totalPlies,
     date: pgnDate(context.now),
   };
@@ -291,7 +291,7 @@ export function resignationResult(
 /**
  * Loss on time.
  *
- * @param game Mode of the game, colour of the human player against the computer, and side
+ * @param game Mode of the game, colour of the human player against the bot, and side
  * whose clock ran out.
  * @param context Length of the game.
  * @returns The result of the game.
@@ -299,10 +299,10 @@ export function resignationResult(
 export function timeoutResult(
   game: { readonly mode: GameMode; readonly humanColor: PieceColor; readonly flagged: PieceColor },
   context: ResultContext
-): AiGameResult {
+): GameResult {
   const termination = GameTermination.timeout(game.flagged);
-  const winner = isHumanVsComputerMode(game.mode)
-    ? (game.flagged === game.humanColor ? 'ai' : 'human')
+  const winner = isSoloMode(game.mode)
+    ? (game.flagged === game.humanColor ? 'bot' : 'human')
     : (termination.winner ?? 'draw');
   return {
     winner,

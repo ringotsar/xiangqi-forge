@@ -52,10 +52,10 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
 
     it('should render all 5 game mode buttons with their identifiers', () => {
       const html = renderSidebar({ isCollapsed: false });
-      expect(html).toContain('data-testid="sidebar-mode-pve"');
+      expect(html).toContain('data-testid="sidebar-mode-humanVsBot"');
       expect(html).toContain('data-testid="sidebar-mode-analysis"');
-      expect(html).toContain('data-testid="sidebar-mode-pvp"');
-      expect(html).toContain('data-testid="sidebar-mode-ai_vs_ai"');
+      expect(html).toContain('data-testid="sidebar-mode-humanVsHumanLocal"');
+      expect(html).toContain('data-testid="sidebar-mode-botVsBot"');
       expect(html).toContain('data-testid="sidebar-mode-lab"');
       expect(html).toContain('Laboratoire');
       expect(html).toContain('Jouer contre l’ordinateur');
@@ -91,7 +91,7 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       const html = renderSidebar({ isCollapsed: true });
       expect(html).toContain('logo_circle.svg');
       expect(html).toContain('src="/logo_circle.png"');
-      expect(html).toContain('data-testid="sidebar-mode-pve"');
+      expect(html).toContain('data-testid="sidebar-mode-humanVsBot"');
       expect(html).toContain('data-testid="sidebar-mode-analysis"');
       expect(html).toContain('data-testid="btn-open-database"');
       expect(html).toContain('data-testid="btn-open-import"');

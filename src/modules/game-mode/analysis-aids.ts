@@ -28,7 +28,7 @@ export type AnalysisAidSwitches = Readonly<Record<AnalysisAid, boolean>>;
 
 /**
  * The switches of the laboratory when the application starts: every aid off.
- * A game there begins like any game against the computer, and the player turns
+ * A game there begins like any game against the bot, and the player turns
  * on the aids wanted.
  */
 export const LAB_AIDS_AT_START: AnalysisAidSwitches = {
@@ -43,9 +43,9 @@ export const LAB_AIDS_AT_START: AnalysisAidSwitches = {
  *
  * @remarks
  * - `analysis` shows the four of them.
- * - `ai_vs_ai` shows the bar, the arrow and the graph: nobody plays, the game
+ * - `botVsBot` shows the bar, the arrow and the graph: nobody plays, the game
  *   is watched. The banner is left to the analysis mode.
- * - `pve` and `pvp` show none: they would tell a player who is winning and
+ * - `humanVsBot` and `humanVsHumanLocal` show none: they would tell a player who is winning and
  *   which move to play.
  * - `lab` shows the ones the player switched on.
  *
@@ -54,7 +54,7 @@ export const LAB_AIDS_AT_START: AnalysisAidSwitches = {
  *
  * @example
  * ```ts
- * aidsShownInMode('pve', { ...LAB_AIDS_AT_START, evaluationBar: true }).evaluationBar; // false
+ * aidsShownInMode('humanVsBot', { ...LAB_AIDS_AT_START, evaluationBar: true }).evaluationBar; // false
  * aidsShownInMode('lab', { ...LAB_AIDS_AT_START, evaluationBar: true }).evaluationBar; // true
  * ```
  */

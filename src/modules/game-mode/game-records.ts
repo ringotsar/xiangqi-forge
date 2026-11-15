@@ -14,13 +14,13 @@ import type { ParsedPgn } from '../pgn-parser';
 import { toPgnTimeControl, type TimeControl } from '../time-control/clock';
 import { pgnDate } from './game-flow';
 
-/** Engine named in the record of a game the computer takes part in. */
-export const COMPUTER_ENGINE_NAME = 'Fairy-Stockfish 14';
+/** Engine named in the record of a game the bot takes part in. */
+export const BOT_ENGINE_NAME = 'Fairy-Stockfish 14';
 
-/** Name given to the person in the record of a game against the computer. */
+/** Name given to the person in the record of a game against the bot. */
 export const HUMAN_PLAYER_NAME = 'Joueur Humain';
 
-/** The computer opponent as a game record names it. */
+/** The bot opponent as a game record names it. */
 export interface RecordedBot {
   /** Displayed name. */
   readonly name: string;
@@ -53,29 +53,29 @@ function emptyRecord(headers: ParsedPgn['headers'], metadata: ParsedPgn['metadat
 }
 
 /**
- * Record of a game between a person and the computer.
+ * Record of a game between a person and the bot.
  *
  * @remarks
  * The record shown while the game is being set up (`lobby`) differs from the
  * one of the game once started: its site is `Xiangqi Forge Web`, it has a
  * `FEN` header and no `Result` header. It is replaced when the game starts.
  *
- * @param game The computer opponent, the colour of the person, and whether the
+ * @param game The bot opponent, the colour of the person, and whether the
  * game is being set up or has started.
  * @param context Time control and instant.
  * @returns The record, with no move.
  */
-export function computerGameRecord(
+export function soloGameRecord(
   game: { readonly bot: RecordedBot; readonly humanColor: PieceColor; readonly stage: 'lobby' | 'started' },
   context: RecordContext
 ): ParsedPgn {
   const { bot, stage } = game;
-  const computerIsRed = game.humanColor === 'black';
+  const botIsRed = game.humanColor === 'black';
   const event = `Partie vs ${bot.name}`;
   const site = stage === 'lobby' ? 'Xiangqi Forge Web' : 'Xiangqi Forge';
   const date = pgnDate(context.now);
-  const red = computerIsRed ? bot.name : HUMAN_PLAYER_NAME;
-  const black = computerIsRed ? HUMAN_PLAYER_NAME : bot.name;
+  const red = botIsRed ? bot.name : HUMAN_PLAYER_NAME;
+  const black = botIsRed ? HUMAN_PLAYER_NAME : bot.name;
   const elo = String(bot.elo);
 
   return emptyRecord(
@@ -87,11 +87,11 @@ export function computerGameRecord(
       Red: red,
       Black: black,
       ...(stage === 'started' ? { Result: '*' } : {}),
-      RedType: computerIsRed ? 'program' : 'human',
-      BlackType: computerIsRed ? 'human' : 'program',
-      ...(computerIsRed
-        ? { RedEngine: COMPUTER_ENGINE_NAME, RedTitle: bot.title, RedElo: elo }
-        : { BlackEngine: COMPUTER_ENGINE_NAME, BlackTitle: bot.title, BlackElo: elo }),
+      RedType: botIsRed ? 'program' : 'human',
+      BlackType: botIsRed ? 'human' : 'program',
+      ...(botIsRed
+        ? { RedEngine: BOT_ENGINE_NAME, RedTitle: bot.title, RedElo: elo }
+        : { BlackEngine: BOT_ENGINE_NAME, BlackTitle: bot.title, BlackElo: elo }),
       ...(stage === 'lobby' ? { FEN: INITIAL_XIANGQI_FEN } : {}),
       TimeControl: toPgnTimeControl(context.timeControl),
     },
@@ -104,18 +104,18 @@ export function computerGameRecord(
       black,
       result: '*',
       variant: 'xiangqi',
-      redType: computerIsRed ? 'program' : 'human',
-      whiteType: computerIsRed ? 'program' : 'human',
-      blackType: computerIsRed ? 'human' : 'program',
-      ...(computerIsRed ? { redElo: elo } : { blackElo: elo }),
-      ...(computerIsRed
+      redType: botIsRed ? 'program' : 'human',
+      whiteType: botIsRed ? 'program' : 'human',
+      blackType: botIsRed ? 'human' : 'program',
+      ...(botIsRed ? { redElo: elo } : { blackElo: elo }),
+      ...(botIsRed
         ? {
-            redEngine: COMPUTER_ENGINE_NAME,
-            whiteEngine: COMPUTER_ENGINE_NAME,
+            redEngine: BOT_ENGINE_NAME,
+            whiteEngine: BOT_ENGINE_NAME,
             redTitle: bot.title,
             whiteTitle: bot.title,
           }
-        : { blackEngine: COMPUTER_ENGINE_NAME, blackTitle: bot.title }),
+        : { blackEngine: BOT_ENGINE_NAME, blackTitle: bot.title }),
       ...(stage === 'lobby' ? { fen: INITIAL_XIANGQI_FEN } : {}),
     }
   );
@@ -163,13 +163,13 @@ export function twoPlayerGameRecord(context: RecordContext): ParsedPgn {
 }
 
 /**
- * Record of a game the computer plays against itself.
+ * Record of a game the bot plays against itself.
  *
- * @param bot The computer opponent, which plays both sides.
+ * @param bot The bot opponent, which plays both sides.
  * @param context Time control and instant.
  * @returns The record, with no move.
  */
-export function computerVsComputerGameRecord(bot: RecordedBot, context: RecordContext): ParsedPgn {
+export function botVsBotGameRecord(bot: RecordedBot, context: RecordContext): ParsedPgn {
   const event = 'Simulation IA vs IA';
   const date = pgnDate(context.now);
   const red = `${bot.name} (Rouge)`;
@@ -188,8 +188,8 @@ export function computerVsComputerGameRecord(bot: RecordedBot, context: RecordCo
       WhiteType: 'program',
       RedType: 'program',
       BlackType: 'program',
-      RedEngine: COMPUTER_ENGINE_NAME,
-      BlackEngine: COMPUTER_ENGINE_NAME,
+      RedEngine: BOT_ENGINE_NAME,
+      BlackEngine: BOT_ENGINE_NAME,
       RedTitle: bot.title,
       BlackTitle: bot.title,
       RedElo: elo,
@@ -208,9 +208,9 @@ export function computerVsComputerGameRecord(bot: RecordedBot, context: RecordCo
       redType: 'program',
       whiteType: 'program',
       blackType: 'program',
-      redEngine: COMPUTER_ENGINE_NAME,
-      whiteEngine: COMPUTER_ENGINE_NAME,
-      blackEngine: COMPUTER_ENGINE_NAME,
+      redEngine: BOT_ENGINE_NAME,
+      whiteEngine: BOT_ENGINE_NAME,
+      blackEngine: BOT_ENGINE_NAME,
       redTitle: bot.title,
       whiteTitle: bot.title,
       blackTitle: bot.title,

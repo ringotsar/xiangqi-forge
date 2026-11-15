@@ -62,26 +62,26 @@ export interface TranslationDictionary {
     };
     sidebar: {
       selectMode: string;
-      modePve: string;
-      modePveShort: string;
-      modePveSubtitle: string;
-      modePveDescription: string;
-      modePveBadge: string;
+      modeHumanVsBot: string;
+      modeHumanVsBotShort: string;
+      modeHumanVsBotSubtitle: string;
+      modeHumanVsBotDescription: string;
+      modeHumanVsBotBadge: string;
       modeAnalysis: string;
       modeAnalysisShort: string;
       modeAnalysisSubtitle: string;
       modeAnalysisDescription: string;
       modeAnalysisBadge: string;
-      modePvp: string;
-      modePvpShort: string;
-      modePvpSubtitle: string;
-      modePvpDescription: string;
-      modePvpBadge: string;
-      modeAiVsAi: string;
-      modeAiVsAiShort: string;
-      modeAiVsAiSubtitle: string;
-      modeAiVsAiDescription: string;
-      modeAiVsAiBadge: string;
+      modeHumanVsHumanLocal: string;
+      modeHumanVsHumanLocalShort: string;
+      modeHumanVsHumanLocalSubtitle: string;
+      modeHumanVsHumanLocalDescription: string;
+      modeHumanVsHumanLocalBadge: string;
+      modeBotVsBot: string;
+      modeBotVsBotShort: string;
+      modeBotVsBotSubtitle: string;
+      modeBotVsBotDescription: string;
+      modeBotVsBotBadge: string;
       modeLab: string;
       modeLabShort: string;
       modeLabSubtitle: string;
@@ -209,7 +209,7 @@ export interface TranslationDictionary {
       title: string;
       description: string;
       estimatedStrength: string;
-      aiLevel: string;
+      botLevel: string;
       depth: string;
       skillLevel: string;
       nodes: string;
@@ -240,7 +240,7 @@ export interface TranslationDictionary {
       reset: string;
       apply: string;
     };
-    playVsAi: {
+    soloGame: {
       gameFinished: string;
       analysisAvailable: string;
       startReviewTitle: string;
@@ -577,7 +577,7 @@ export interface TranslationDictionary {
     cancelButton: string;
     warningNote: string;
   };
-  playVsAi: {
+  soloGame: {
     title: string;
     botSelectionTitle: string;
     chooseSide: string;
@@ -603,7 +603,7 @@ export interface TranslationDictionary {
       custom: { name: string; title: string; description: string };
     };
   };
-  playVsPlayer: {
+  humanVsHumanLocal: {
     title: string;
     subtitle: string;
     timeControlTitle: string;

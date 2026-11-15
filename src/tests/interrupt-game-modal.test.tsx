@@ -11,8 +11,8 @@ import { LanguageProvider } from '../modules/i18n';
 describe('InterruptGameModal Component', () => {
   const defaultProps = {
     isOpen: true,
-    currentMode: 'pve' as const,
-    targetMode: 'pvp' as const,
+    currentMode: 'humanVsBot' as const,
+    targetMode: 'humanVsHumanLocal' as const,
     onConfirm: vi.fn(),
     onCancel: vi.fn(),
   };
@@ -43,8 +43,8 @@ describe('InterruptGameModal Component', () => {
   it('should display current mode and target mode transition badge', () => {
     const html = renderModal({
       isOpen: true,
-      currentMode: 'pve',
-      targetMode: 'pvp',
+      currentMode: 'humanVsBot',
+      targetMode: 'humanVsHumanLocal',
     });
     expect(html).toContain('data-testid="interrupt-game-target-badge"');
     expect(html).toContain('Jouer contre l’ordinateur');
@@ -54,24 +54,24 @@ describe('InterruptGameModal Component', () => {
   it('should render correct titles for analysis target mode', () => {
     const html = renderModal({
       isOpen: true,
-      currentMode: 'pvp',
+      currentMode: 'humanVsHumanLocal',
       targetMode: 'analysis',
     });
     expect(html).toContain('Analyse et revue');
   });
 
-  it('should render correct titles for ai_vs_ai target mode', () => {
+  it('should render correct titles for botVsBot target mode', () => {
     const html = renderModal({
       isOpen: true,
-      currentMode: 'pve',
-      targetMode: 'ai_vs_ai',
+      currentMode: 'humanVsBot',
+      targetMode: 'botVsBot',
     });
     expect(html).toContain('Duel d’ordinateurs');
   });
 
   it('should name the laboratory as the mode left and as the mode entered', () => {
-    const leaving = renderModal({ isOpen: true, currentMode: 'lab', targetMode: 'pve' });
-    const entering = renderModal({ isOpen: true, currentMode: 'pvp', targetMode: 'lab' });
+    const leaving = renderModal({ isOpen: true, currentMode: 'lab', targetMode: 'humanVsBot' });
+    const entering = renderModal({ isOpen: true, currentMode: 'humanVsHumanLocal', targetMode: 'lab' });
 
     expect(leaving).toContain('Laboratoire');
     expect(leaving).toContain('Jouer contre l’ordinateur');

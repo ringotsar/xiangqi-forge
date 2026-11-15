@@ -17,7 +17,7 @@ interface GameModeSelectorProps {
   onSelectMode: (mode: GameMode) => void;
 }
 
-/** Allows the user to switch between the analysis, human, AI and laboratory game modes. */
+/** Allows the user to switch between the analysis, human, bot and laboratory game modes. */
 export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   currentMode,
   onSelectMode,
@@ -29,9 +29,9 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   const getModeTitle = (mode: GameMode) => {
     switch (mode) {
       case 'analysis': return t('ui.sidebar.modeAnalysis');
-      case 'pve': return t('ui.sidebar.modePve');
-      case 'pvp': return t('ui.sidebar.modePvp');
-      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAi');
+      case 'humanVsBot': return t('ui.sidebar.modeHumanVsBot');
+      case 'humanVsHumanLocal': return t('ui.sidebar.modeHumanVsHumanLocal');
+      case 'botVsBot': return t('ui.sidebar.modeBotVsBot');
       case 'lab': return t('ui.sidebar.modeLab');
     }
   };
@@ -39,9 +39,9 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   const getModeBadge = (mode: GameMode) => {
     switch (mode) {
       case 'analysis': return t('ui.sidebar.modeAnalysisShort');
-      case 'pve': return t('ui.sidebar.modePveShort');
-      case 'pvp': return t('ui.sidebar.modePvpShort');
-      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAiShort');
+      case 'humanVsBot': return t('ui.sidebar.modeHumanVsBotShort');
+      case 'humanVsHumanLocal': return t('ui.sidebar.modeHumanVsHumanLocalShort');
+      case 'botVsBot': return t('ui.sidebar.modeBotVsBotShort');
       case 'lab': return t('ui.sidebar.modeLabShort');
     }
   };
@@ -49,9 +49,9 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
   const getModeDescription = (mode: GameMode) => {
     switch (mode) {
       case 'analysis': return t('ui.sidebar.modeAnalysisDescription');
-      case 'pve': return t('ui.sidebar.modePveDescription');
-      case 'pvp': return t('ui.sidebar.modePvpDescription');
-      case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAiDescription');
+      case 'humanVsBot': return t('ui.sidebar.modeHumanVsBotDescription');
+      case 'humanVsHumanLocal': return t('ui.sidebar.modeHumanVsHumanLocalDescription');
+      case 'botVsBot': return t('ui.sidebar.modeBotVsBotDescription');
       case 'lab': return t('ui.sidebar.modeLabDescription');
     }
   };
@@ -75,11 +75,11 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
     switch (mode) {
       case 'analysis':
         return <BookOpen className={className} />;
-      case 'pve':
+      case 'humanVsBot':
         return <Bot className={className} />;
-      case 'pvp':
+      case 'humanVsHumanLocal':
         return <Users className={className} />;
-      case 'ai_vs_ai':
+      case 'botVsBot':
         return <Swords className={className} />;
       case 'lab':
         return <FlaskConical className={className} />;
@@ -92,11 +92,11 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
         data-testid="game-mode-toggle"
         onClick={() => setIsOpen((prev) => !prev)}
         className={`min-w-[105px] h-8 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center justify-between gap-1.5 shadow-md transition-all border shrink-0 ${
-          currentMode === 'pve'
+          currentMode === 'humanVsBot'
             ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-600 ring-2 ring-amber-300 dark:ring-amber-400'
-            : currentMode === 'pvp'
+            : currentMode === 'humanVsHumanLocal'
             ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-700 ring-2 ring-emerald-300'
-            : currentMode === 'ai_vs_ai'
+            : currentMode === 'botVsBot'
             ? 'bg-purple-600 hover:bg-purple-500 text-white border-purple-700 ring-2 ring-purple-300'
             : currentMode === 'lab'
             ? 'bg-teal-600 hover:bg-teal-500 text-white border-teal-700 ring-2 ring-teal-300'
@@ -115,7 +115,7 @@ export const GameModeSelector: React.FC<GameModeSelectorProps> = ({
             {t('sidebar.gameModes', 'Modes de jeu')}
           </div>
 
-          {(['analysis', 'pve', 'pvp', 'ai_vs_ai', 'lab'] as GameMode[]).map((mode) => {
+          {(['analysis', 'humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'lab'] as GameMode[]).map((mode) => {
             const isSelected = mode === currentMode;
 
             return (

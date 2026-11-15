@@ -10,18 +10,27 @@
 import { PieceColor } from '../xiangqi-core/types';
 
 /**
- * Supported application game modes
- * - 'analysis': Free PGN study, variation browsing, and engine analysis
- * - 'pve': Player vs Fairy-Stockfish AI
- * - 'pvp': Local 2-player pass-and-play on the same board
- * - 'ai_vs_ai': Autonomous AI vs AI engine match
- * - 'lab': Player vs an opponent whose search settings the player chooses
+ * Supported application modes for playing or reviewing Xiangqi games.
+ *
+ * - `analysis`: free PGN study, variation browsing and engine analysis.
+ * - `humanVsBot`: one human against one of the four built-in bots.
+ * - `humanVsHumanLocal`: two humans passing the same screen. `Local` leaves
+ *   the name `humanVsHuman…` free for a mode played over a network.
+ * - `botVsBot`: a game the bots play alone, to be watched.
+ * - `lab`: one human against the custom bot, whose search settings the player
+ *   chooses, with the analysis aids on request.
  */
-/** Supported application modes for playing or reviewing Xiangqi games. */
-export type GameMode = 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai' | 'lab';
+export type GameMode = 'analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab';
 
-/** The modes in which one human plays against the computer. */
-export type HumanVsComputerMode = 'pve' | 'lab';
+/**
+ * The solo modes: one human at the board, playing against a bot.
+ *
+ * @remarks
+ * "Solo" is the word for what `humanVsBot` and `lab` have in common, in code
+ * and in test ids (`solo-*`). `humanVsBot` names the mode with the four
+ * built-in bots only, never the pair.
+ */
+export type SoloMode = 'humanVsBot' | 'lab';
 
 /**
  * Mutually exclusive match lifecycle states (Finite State Machine):
@@ -49,13 +58,13 @@ export interface GameModeDefinition {
   badgeLabel: string;
   description: string;
   isLiveGame: boolean;
-  hasAi: boolean;
+  hasBot: boolean;
   /** See {@link showsAnalysisAids}. */
   showsAnalysisAids: boolean;
 }
 
 /**
- * Returns true if the game mode is an active live match (PvE, PvP, AI vs AI)
+ * Returns true if the game mode is an active live match (human-vs-bot, local human-vs-human, bot-vs-bot)
  */
 /** Reports whether a mode represents an active live game. */
 export function isLiveGame(mode: GameMode): boolean {
@@ -79,19 +88,16 @@ export function isLiveGame(mode: GameMode): boolean {
  * @example
  * ```ts
  * showsAnalysisAids('analysis'); // true
- * showsAnalysisAids('pve'); // false
+ * showsAnalysisAids('humanVsBot'); // false
  * ```
  */
 export function showsAnalysisAids(mode: GameMode): boolean {
-  return mode === 'analysis' || mode === 'ai_vs_ai';
+  return mode === 'analysis' || mode === 'botVsBot';
 }
 
-/**
- * Returns true if the mode is Player vs AI (PvE)
- */
-/** Reports whether the mode is the one played against a bot of a fixed level. */
-export function isPveMode(mode: GameMode): boolean {
-  return mode === 'pve';
+/** Reports whether the mode is the one played against one of the four built-in bots. */
+export function isHumanVsBotMode(mode: GameMode): boolean {
+  return mode === 'humanVsBot';
 }
 
 /** Reports whether the mode is the laboratory. */
@@ -100,45 +106,39 @@ export function isLabMode(mode: GameMode): boolean {
 }
 
 /**
- * Reports whether one human plays against the computer in this mode.
+ * Reports whether the mode is a solo one: one human plays against a bot.
  *
  * @remarks
- * `pve` and `lab` are the same game: the human has one colour, the computer the
+ * `humanVsBot` and `lab` are the same game: the human has one colour, the bot the
  * other, and the result is told from the human's side. They differ in how the
  * opponent is chosen and in what the screen shows, not in how a game unfolds.
  *
  * @example
  * ```ts
- * isHumanVsComputerMode('lab'); // true
- * isHumanVsComputerMode('ai_vs_ai'); // false
+ * isSoloMode('lab'); // true
+ * isSoloMode('botVsBot'); // false
  * ```
  */
-export function isHumanVsComputerMode(mode: GameMode): mode is HumanVsComputerMode {
-  return mode === 'pve' || mode === 'lab';
+export function isSoloMode(mode: GameMode): mode is SoloMode {
+  return mode === 'humanVsBot' || mode === 'lab';
+}
+
+/** Reports whether the mode is the one two humans play on the same screen. */
+export function isHumanVsHumanLocalMode(mode: GameMode): boolean {
+  return mode === 'humanVsHumanLocal';
+}
+
+/** Reports whether the mode is the one the bots play alone. */
+export function isBotVsBotMode(mode: GameMode): boolean {
+  return mode === 'botVsBot';
 }
 
 /**
- * Returns true if the mode is Local Player vs Player (PvP)
+ * Returns true if any bot is actively computing moves in this mode
  */
-/** Reports whether the mode is human versus human. */
-export function isPvpMode(mode: GameMode): boolean {
-  return mode === 'pvp';
-}
-
-/**
- * Returns true if the mode is AI vs AI simulation
- */
-/** Reports whether the mode is AI versus AI. */
-export function isAiVsAiMode(mode: GameMode): boolean {
-  return mode === 'ai_vs_ai';
-}
-
-/**
- * Returns true if any AI is actively computing moves in this mode
- */
-/** Reports whether the mode includes at least one AI player. */
-export function hasAiPlayer(mode: GameMode): boolean {
-  return isHumanVsComputerMode(mode) || mode === 'ai_vs_ai';
+/** Reports whether the mode includes at least one bot player. */
+export function hasBotPlayer(mode: GameMode): boolean {
+  return isSoloMode(mode) || mode === 'botVsBot';
 }
 
 /**
@@ -152,20 +152,20 @@ export function isHumanTurnInMode(
   switch (mode) {
     case 'analysis':
       return true;
-    case 'pvp':
+    case 'humanVsHumanLocal':
       return true;
-    case 'pve':
+    case 'humanVsBot':
     case 'lab':
       return currentTurn === humanColor;
-    case 'ai_vs_ai':
+    case 'botVsBot':
       return false;
   }
 }
 
 /**
- * Determines if an AI engine is expected to move for the given turn
+ * Determines if a bot engine is expected to move for the given turn
  */
-export function isAiTurnInMode(
+export function isBotTurnInMode(
   mode: GameMode,
   currentTurn: PieceColor,
   humanColor: PieceColor = 'red'
@@ -173,12 +173,12 @@ export function isAiTurnInMode(
   switch (mode) {
     case 'analysis':
       return false;
-    case 'pvp':
+    case 'humanVsHumanLocal':
       return false;
-    case 'pve':
+    case 'humanVsBot':
     case 'lab':
       return currentTurn !== humanColor;
-    case 'ai_vs_ai':
+    case 'botVsBot':
       return true;
   }
 }

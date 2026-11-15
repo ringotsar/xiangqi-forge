@@ -16,8 +16,8 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
   });
 
   test('should display selection ring and legal destination targets when clicking a piece', async ({ page }) => {
-    // Switch to PvP mode
-    await xiangqi.selectGameMode('pvp');
+    // Switch to local human-vs-human mode
+    await xiangqi.selectGameMode('humanVsHumanLocal');
 
     // Select Red Central Cannon at col 1, row 2
     await xiangqi.clickIntersection(1, 2);
@@ -39,8 +39,8 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
   });
 
   test('should reject illegal moves (Pawn moving backwards or Elephant crossing river)', async ({ page }) => {
-    // Switch to PvP mode
-    await xiangqi.selectGameMode('pvp');
+    // Switch to local human-vs-human mode
+    await xiangqi.selectGameMode('humanVsHumanLocal');
 
     // 1. Try to move Red Pawn at (0, 3) backwards to (0, 2)
     await xiangqi.clickIntersection(0, 3);
@@ -58,8 +58,8 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
   });
 
   test('should enforce King Palace restrictions', async ({ page }) => {
-    // Switch to PvP mode
-    await xiangqi.selectGameMode('pvp');
+    // Switch to local human-vs-human mode
+    await xiangqi.selectGameMode('humanVsHumanLocal');
 
     // Click Red General / King at (4, 0)
     await xiangqi.clickIntersection(4, 0);

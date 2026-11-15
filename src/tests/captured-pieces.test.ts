@@ -493,13 +493,13 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(timedHtml).toContain('data-testid="clock-red"');
       expect(timedHtml).not.toContain('Au trait');
 
-      // 3. Timed board where AI is thinking -> renders "RÉFLEXION"
-      const aiThinkingHtml = ReactDOMServer.renderToString(
+      // 3. Timed board where bot is thinking -> renders "RÉFLEXION"
+      const botThinkingHtml = ReactDOMServer.renderToString(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           activeTurn: 'black',
           redPlayer: { name: 'Joueur Humain' },
-          blackPlayer: { name: 'Fairy-Stockfish', isAi: true, isThinking: true },
+          blackPlayer: { name: 'Fairy-Stockfish', isBot: true, isThinking: true },
           redClock: {
             remainingMs: 110000,
             active: false,
@@ -514,8 +514,8 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           },
         })
       );
-      expect(aiThinkingHtml).toContain('RÉFLEXION');
-      expect(aiThinkingHtml).not.toContain('Au trait');
+      expect(botThinkingHtml).toContain('RÉFLEXION');
+      expect(botThinkingHtml).not.toContain('Au trait');
     });
 
     describe('Player Info Tooltip in CapturedPiecesCompartment', () => {
@@ -528,7 +528,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
               name: 'Fairy-Stockfish 14',
               subtitle: 'Grand Maître NNUE',
               description: '~2400 Elo · Prof 20\nPuissance maximale du réseau neuronal Fairy-Stockfish NNUE.',
-              isAi: true,
+              isBot: true,
             },
           })
         );
@@ -554,7 +554,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
               name: 'Fairy-Stockfish 14',
               subtitle: 'Grand Maître NNUE',
               description: '~2400 Elo · Prof 20',
-              isAi: true,
+              isBot: true,
             },
           })
         );

@@ -1,10 +1,10 @@
 /**
- * Chooses the move the computer opponent plays among the lines its engine
+ * Chooses the move the bot opponent plays among the lines its engine
  * reports.
  *
  * @remarks
  * A bot's strength comes from four engine settings, set per bot in
- * `play-vs-ai/constants.ts`: the number of nodes the engine may search, its
+ * `solo-game/constants.ts`: the number of nodes the engine may search, its
  * maximum depth, its maximum thinking time, and the number of lines it reports
  * (`MultiPV`). The first three decide how far the engine sees. The fourth only
  * matters together with this module: an engine that reports several lines still

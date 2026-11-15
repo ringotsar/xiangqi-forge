@@ -169,7 +169,7 @@ export interface PlayerDetails {
   subtitle?: string | undefined;
   description?: string | undefined;
   avatar?: string | undefined;
-  isAi?: boolean | undefined;
+  isBot?: boolean | undefined;
   isHuman?: boolean | undefined;
   isThinking?: boolean | undefined;
 }
@@ -268,7 +268,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           >
             {player.avatar}
           </span>
-        ) : player?.isAi ? (
+        ) : player?.isBot ? (
           <div
             className={`p-1 rounded-md flex-shrink-0 ${
               isRed
@@ -345,7 +345,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
 
         {/* Active turn badge: shown in untimed modes (!clock), omitted when clock decrements */}
         {isActiveTurn && (
-          player?.isAi && player?.isThinking ? (
+          player?.isBot && player?.isThinking ? (
             <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs flex-shrink-0">
               <Cpu className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400" />
               <span className="hidden sm:inline">{t('ui.common.thinking')}</span>

@@ -18,12 +18,12 @@ test.describe('Cadences et défaite au temps', () => {
   test('le mode analyse ne contient aucune gestion de cadence', async ({ page }) => {
     // Par défaut, l'application démarre en mode analyse (chess.com style: pas de pendule en analyse)
     await expect(page.getByLabel('Cadence de la prochaine partie')).toHaveCount(0);
-    await expect(page.getByTestId('pvp-panel')).toHaveCount(0);
+    await expect(page.getByTestId('human-vs-human-local-panel')).toHaveCount(0);
   });
 
   test('propose les cinq cadences et crédite l’incrément après un coup', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('pvp');
+    await xiangqi.selectGameMode('humanVsHumanLocal');
     const cadence = page.getByLabel('Cadence de la prochaine partie');
     await expect(cadence.locator('option')).toHaveCount(6);
     await expect(cadence.locator('option')).toHaveText([
@@ -31,7 +31,7 @@ test.describe('Cadences et défaite au temps', () => {
       'Classique · 20 min + 5 s', 'Tournoi · 45 min + 10 s', 'Personnalisé',
     ]);
     await cadence.selectOption('bullet');
-    await page.getByTestId('pvp-start-btn').click();
+    await page.getByTestId('human-vs-human-local-start-btn').click();
     await expect(page.getByTestId('clock-red')).toHaveAttribute('data-active', 'true');
     await page.clock.runFor(2000);
     await xiangqi.playMove(1, 2, 4, 2);
@@ -46,12 +46,12 @@ test.describe('Cadences et défaite au temps', () => {
 
   test('la cadence choisie en configuration d’avant-partie s’applique au démarrage et est masquée pendant la partie', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('pvp');
+    await xiangqi.selectGameMode('humanVsHumanLocal');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
     await expect(page.getByTestId('active-time-control')).toContainText('Blitz');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('tournament');
     await expect(page.getByTestId('active-time-control')).toContainText('Tournoi');
-    await page.getByTestId('pvp-start-btn').click();
+    await page.getByTestId('human-vs-human-local-start-btn').click();
     await expect(page.getByTestId('clock-red').getByRole('timer')).toHaveText('45:00');
     // Pendant la partie, le formulaire de sélection de cadence est masqué
     await expect(page.getByLabel('Cadence de la prochaine partie')).toHaveCount(0);
@@ -59,7 +59,7 @@ test.describe('Cadences et défaite au temps', () => {
 
   test('valide le personnalisé et déclare la victoire adverse à zéro', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('pvp');
+    await xiangqi.selectGameMode('humanVsHumanLocal');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
     await page.getByLabel('Minutes', { exact: true }).fill('0');
     await page.getByLabel('Secondes', { exact: true }).fill('0');
@@ -69,7 +69,7 @@ test.describe('Cadences et défaite au temps', () => {
     await page.getByLabel('Secondes', { exact: true }).fill('1');
     await page.getByRole('button', { name: 'Valider la cadence personnalisée' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await page.getByTestId('pvp-start-btn').click();
+    await page.getByTestId('human-vs-human-local-start-btn').click();
     await page.clock.runFor(1000);
     await expect(page.getByTestId('game-over-modal')).toHaveAttribute('data-reason', 'timeout');
     await expect(page.getByTestId('game-over-title')).toHaveText('Victoire des Noirs !');
@@ -84,9 +84,9 @@ test.describe('Cadences et défaite au temps', () => {
 
   test('une reprise restaure la pendule et le trait sans cumuler les incréments', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('pvp');
+    await xiangqi.selectGameMode('humanVsHumanLocal');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('bullet');
-    await page.getByTestId('pvp-start-btn').click();
+    await page.getByTestId('human-vs-human-local-start-btn').click();
     await page.clock.runFor(2000);
     await xiangqi.playMove(1, 2, 4, 2);
     await page.getByTestId('btn-undo-move').click();

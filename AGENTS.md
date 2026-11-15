@@ -84,7 +84,7 @@ src/
     ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
     ├── board-ui/                 # Board SVG, pieces, eval bar/graph, controls, modals, themes
     ├── game-mode/                # The five modes (§5.8); switching/interrupt flow; course of a game
-    ├── play-vs-ai/               # AI opponent panel, difficulty, personas & game-over modal
+    ├── solo-game/                # Bots, their levels & personas, panel of a solo game, game-over modal
     ├── time-control/             # Clocks, time-control schema, forfeit handling
     ├── game-review/              # Move classification & accuracy scoring
     ├── game-database/            # Curated historical games + lookup/search
@@ -99,7 +99,7 @@ src/
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
 | `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
-| `e2e/*.spec.ts` | 6 feature specs (board gameplay, rules & highlights, PGN/database, play vs AI, time controls, engine analysis). | 
+| `e2e/*.spec.ts` | 7 feature specs (board gameplay, rules & highlights, PGN/database, solo game, laboratory, time controls, engine analysis). | 
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. | 
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
@@ -122,7 +122,7 @@ self-check illegality.
 ### 5.2 Engine boundary
 
 * TypeScript façade: `src/modules/engine/engine-service.ts` (analysis: worker pool, UCI lines,
-  status, fallback), `opponent-engine.ts` (the computer's moves), `parser.ts` (UCI → typed
+  status, fallback), `opponent-engine.ts` (the bot's moves), `parser.ts` (UCI → typed
   `EngineEvaluation`), `settings.ts` (Zod schema).
 
 * Actual UCI process: `public/engine/engine-worker.js`, plain JS, loaded as
@@ -130,11 +130,11 @@ self-check illegality.
   adapt on the typed side.
 
 * **Two engine instances, one job each.** `engineService` analyses positions for the display,
-  the game review and the bot's draw decisions; `opponentEngine` chooses the computer's moves
-  in `pve`, `lab` and `ai_vs_ai`. Each owns its workers (the opponent's are created with
+  the game review and the bot's draw decisions; `opponentEngine` chooses the bot's moves
+  in `humanVsBot`, `lab` and `botVsBot`. Each owns its workers (the opponent's are created with
   `&role=opponent`, which the worker script ignores and the e2e recorder reads), its options
   and its search queue, so neither stops, delays or reconfigures the other:
-  * never route a computer's move through `EngineService`, nor an analysis through
+  * never route a bot's move through `EngineService`, nor an analysis through
     `OpponentEngine`; nothing the opponent's instance reports may reach the display;
   * the opponent's instance takes its build, threads and hash size from the analysis settings
     at each request (`opponentResourcesFrom`); it uses the HCE build while the analysis is on a
@@ -200,7 +200,7 @@ self-check illegality.
   Both are covered by `analysis-display.test.tsx`.
 
 * **A bot's strength is a set of search settings**, one set per bot in
-  `play-vs-ai/constants.ts` (`AI_DIFFICULTY_PRESETS`; the player's own for the custom bot):
+  `solo-game/constants.ts` (`BOT_LEVEL_PRESETS`; the player's own for the custom bot):
   `nodes`, `depth` and `movetimeMs` limit the search and are sent with every `go` (the engine
   stops at the first one reached; `0` nodes means no node limit), `multiPv` is the number of
   lines the engine reports, and `skillLevel` says how the move is chosen among them. The node
@@ -209,16 +209,16 @@ self-check illegality.
   with one line, or at level 20, the engine's own move is played; otherwise `pickMoveForLevel`
   chooses among the lines of the last depth completed, with the formula Fairy-Stockfish uses
   for its own `Skill Level`. That option is never sent to an engine, so no engine is ever left
-  weakened. To make a bot stronger or weaker, change its values in `AI_DIFFICULTY_PRESETS`;
+  weakened. To make a bot stronger or weaker, change its values in `BOT_LEVEL_PRESETS`;
   never add a strength rule to the engine façade or to the controller, and never make a level
   depend on an option only one engine has. The current values are a first setting, not a
   calibration. Covered by `opponent-level.test.ts`, `opponent-engine.test.ts` and
-  `play-vs-ai.test.ts`.
+  `solo-game.test.ts`.
 
 * **A bot's pace is a setting too**: `minMoveDelayMs`, next to the search settings. The
-  controller holds back a move the engine found sooner (`computerMoveHoldMs` in
-  `game-mode/computer-move.ts`, pure); a longer search is not delayed further. The wait runs
-  on the bot's clock, counts as the computer thinking, and is capped by the thinking time the
+  controller holds back a move the engine found sooner (`botMoveHoldMs` in
+  `game-mode/bot-move.ts`, pure); a longer search is not delayed further. The wait runs
+  on the bot's clock, counts as the bot thinking, and is capped by the thinking time the
   move was allowed, so a bot never loses on time by waiting. It never changes the move, and
   the opponent's engine knows nothing of it. Covered by `game-flow.test.tsx` and
   `game-clock-integration.test.tsx`.
@@ -237,12 +237,12 @@ self-check illegality.
   best-move arrow, the evaluation graph and the engine banner (`GameHeader`: score, depth,
   status, lines). `aidsShownInMode(gameMode, labSwitches)` (`game-mode/analysis-aids.ts`, pure)
   is the single place that says which of them a screen shows: the four in `analysis`; bar,
-  arrow and graph in `ai_vs_ai`; none in `pve` and `pvp`; in `lab`, the ones the player
+  arrow and graph in `botVsBot`; none in `humanVsBot` and `humanVsHumanLocal`; in `lab`, the ones the player
   switched on in `LabAnalysisPanel` (all off when the application starts; the switches live in
   `App.tsx` for the session and are not stored). Any new element that tells who is winning or
   which move to play must be gated the same way, and get its switch. The banner describes the
   analysis engine, never the opponent. Hiding is a display decision only: `useEngineAnalysis` evaluates the
-  displayed position in every mode, including while the computer is choosing its move, because
+  displayed position in every mode, including while the bot is choosing its move, because
   the game review and the bot's draw decisions read the engine's reports (previous rule).
 
 ### 5.3 i18n — mandatory
@@ -268,8 +268,8 @@ testid is a breaking change: update the Page Object in the same commit. Specs al
 `engine-status-bar` also carry `data-*` attributes (`data-fen`, `data-ply`, `data-score-red`,
 `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) read by
 `XiangqiPage.captureAnalysis()`; treat them as part of the same contract. `evaluation-bar`,
-`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `pve` and `pvp`
-(§5.2), `engine-status-bar` is absent there and in `ai_vs_ai`, and in `lab` each of the four
+`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `humanVsBot` and `humanVsHumanLocal`
+(§5.2), `engine-status-bar` is absent there and in `botVsBot`, and in `lab` each of the four
 is present exactly when its switch `lab-aid-<aid>` (`role="switch"`, `aria-checked`) is on.
 
 ### 5.5 Persistence
@@ -301,40 +301,40 @@ value:
 
 * `game-flow.ts` — `recordMove` (adds a move to the line), `outcomeAfterMove` (checkmate,
   stalemate, mandatory draw after 80 moves without a capture: the single place that tells
-  whether a move ended the game, for a person's move and for the computer's), the results of a
+  whether a move ended the game, for a person's move and for the bot's), the results of a
   player's action (`resignationResult`, `agreedDrawResult`, `claimedDrawResult`,
-  `timeoutResult`) and `computerDrawStance` (the one rule by which the computer takes a draw,
+  `timeoutResult`) and `botDrawStance` (the one rule by which the bot takes a draw,
   whether offered or claimable);
 * `game-records.ts` — the empty record (PGN headers and metadata) of each kind of game;
-* `computer-move.ts` — `resolveComputerMove`: the engine's answer when it is legal, otherwise a
+* `bot-move.ts` — `resolveBotMove`: the engine's answer when it is legal, otherwise a
   replacement, so that a game never stops on an empty or illegal answer.
 
 Add an ending, a result or a header there, never inline in the hook, and never build an
-`AiGameResult` by hand. The `details` of a result and the names in a record are still French
+`GameResult` by hand. The `details` of a result and the names in a record are still French
 sentences: they are written to the PGN file and shown in the end-of-game window. Covered by
 `game-flow.test.tsx`.
 
 ### 5.8 Game modes
 
-`GameMode` (`game-mode/types.ts`) has five values: `analysis`, `pve`, `pvp`, `ai_vs_ai` and
+`GameMode` (`game-mode/types.ts`) has five values: `analysis`, `humanVsBot`, `humanVsHumanLocal`, `botVsBot` and
 `lab` (the laboratory). Adding one means a `GAME_MODES` entry, the two turn `switch`es, the
 sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode*` strings.
 
-* **One human against the computer is two modes, one game.** `pve` and `lab` unfold the same
-  way (one colour each, the computer answers every move, results told as `human` / `ai`, undo
+* **A solo game is two modes, one game.** `humanVsBot` and `lab` unfold the same
+  way (one colour each, the bot answers every move, results told as `human` / `bot`, undo
   by pairs of moves, lobby before the game). Anything about the course of such a game tests
-  `isHumanVsComputerMode(mode)`, never `mode === 'pve'`. `startAiGame` and `setupAiLobby` stay
+  `isSoloMode(mode)`, never `mode === 'humanVsBot'`. `startSoloGame` and `setupSoloLobby` stay
   in whichever of the two is on screen; called from another mode, they open the one of the last
   such game.
 * **They differ by the opponent.** `opponentLevelInMode` (`game-mode/opponent-choice.ts`, pure)
   is the single place that says which bot a mode plays: the custom bot in `lab`, the level the
-  player picked among the bots everywhere else (`ai_vs_ai` included). The controller keeps the
-  picked level while the laboratory is on screen. `PlayVsAiPanel` is the panel of both:
+  player picked among the bots everywhere else (`botVsBot` included). The controller keeps the
+  picked level while the laboratory is on screen. `SoloGamePanel` is the panel of both:
   `opponentChoice="levels"` offers the bots, `"settings"` shows the custom bot with its search
   settings and the button that opens `CustomDifficultyModal`.
 * **The custom bot plays in the laboratory only.** The levels a player picks from are the four
-  of `AI_PRESET_LEVELS` (type `AiPresetLevel`); `custom` is a level (`AiDifficultyLevel`) but
-  cannot be picked, so the types refuse `setAiDifficulty('custom')`. `pve` shows no setting of
+  of `BOT_PRESET_LEVELS` (type `BotPresetLevel`); `custom` is a level (`BotLevel`) but
+  cannot be picked, so the types refuse `setBotLevel('custom')`. `humanVsBot` shows no setting of
   the opponent: do not add one there, add it to the laboratory.
 
 * **The laboratory has an analysis side.** `LabAnalysisPanel` names the analysis engine, opens
@@ -350,6 +350,30 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
 
 Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`, `engine-settings-modal.test.tsx`,
 `game-mode.test.ts` and `e2e/laboratory.spec.ts`.
+
+### 5.9 Vocabulary — one word per thing
+
+Names in code, test ids, translation keys, file names, comments and test titles follow this
+table. Texts shown to the user are not concerned (they say « ordinateur », "computer", "AI").
+
+| Thing | Word | Examples |
+| --- | --- | --- |
+| The machine that plays a side | **bot** | `BotLevel`, `botColor`, `isBotThinking`, `resolveBotMove`, winner `'bot'` |
+| A person who plays a side | **human** | `humanColor`, winner `'human'` |
+| Mode: one human against one of the four built-in bots | **`humanVsBot`** | `isHumanVsBotMode`, `ui.sidebar.modeHumanVsBot*` |
+| Mode: one human against the custom bot, aids on request | **`lab`** | `isLabMode`, `lab-*` test ids |
+| Mode: two humans on the same screen | **`humanVsHumanLocal`** | `HumanVsHumanLocalPanel`, `human-vs-human-local-*` test ids |
+| Mode: the bots play alone | **`botVsBot`** | `startBotVsBotGame` |
+| What `humanVsBot` and `lab` share: one human at the board | **solo** | `isSoloMode`, `SoloGamePanel`, `startSoloGame`, `solo-*` test ids, `solo-game/` |
+| The result of a game, in any mode | **`GameResult`** | `gameResult` |
+
+* Do not write `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` for any of
+  these. `humanVsBot` never means the pair of solo modes; `solo` never means one of them.
+* `Local` in `humanVsHumanLocal` leaves room for a mode played over a network: do not shorten
+  it.
+* Two words are kept on purpose: `opponentEngine` is the engine instance that computes a bot's
+  moves (as opposed to `engineService`, the analysis engine), and `supercomputer` is a strength
+  category of the Elo estimate.
 
 ## 6. TESTING CONVENTIONS
 
@@ -460,7 +484,7 @@ regexes into this doc — the code and its tests are the contract.
 
   * **Core Rules, Engine & Parsers (`xiangqi-core`, `engine`, `pgn-parser`, `pgn-export`, `game-review`):** Exhaustive TSDoc required on all exported functions, classes, types, and interfaces. Include a behavioural summary, all non-trivial `@param` constraints, `@returns`, `@throws`, and at least one runnable `@example` for complex or critical APIs.
 
-  * **UI & Stateful Modules (`board-ui`, `game-mode`, `play-vs-ai`, `time-control`, `game-database`, `audio`, `i18n`, `theme`):** Targeted TSDoc. Provide a one-sentence summary of the component, hook, or service's role, and document only non-obvious props/options, format constraints, or `@defaultValue`.
+  * **UI & Stateful Modules (`board-ui`, `game-mode`, `solo-game`, `time-control`, `game-database`, `audio`, `i18n`, `theme`):** Targeted TSDoc. Provide a one-sentence summary of the component, hook, or service's role, and document only non-obvious props/options, format constraints, or `@defaultValue`.
 
   * **Internal Helpers & Tests (`src/tests/`, unexported helpers):** Minimal. No TSDoc blocks required; use concise inline comments (`//`) only to explain non-trivial algorithms, Xiangqi edge cases, or workarounds.
 

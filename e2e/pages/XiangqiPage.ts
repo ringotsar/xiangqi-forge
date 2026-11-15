@@ -11,14 +11,14 @@ export class XiangqiPage {
   readonly page: Page;
   readonly boardSvg: Locator;
   readonly gameModeToggle: Locator;
-  readonly pvePanel: Locator;
-  readonly pveResignBtn: Locator;
-  readonly pveDrawBtn: Locator;
-  readonly pveClaimDraw60Btn: Locator;
-  readonly pveStartBtn: Locator;
-  readonly pvpPanel: Locator;
-  readonly pvpStartBtn: Locator;
-  readonly pvpClaimDraw60Btn: Locator;
+  readonly soloPanel: Locator;
+  readonly soloResignBtn: Locator;
+  readonly soloDrawBtn: Locator;
+  readonly soloClaimDraw60Btn: Locator;
+  readonly soloStartBtn: Locator;
+  readonly humanVsHumanLocalPanel: Locator;
+  readonly humanVsHumanLocalStartBtn: Locator;
+  readonly humanVsHumanLocalClaimDraw60Btn: Locator;
   readonly gameOverModal: Locator;
   readonly gameOverTitle: Locator;
   readonly btnFlipBoard: Locator;
@@ -53,14 +53,14 @@ export class XiangqiPage {
     this.page = page;
     this.boardSvg = page.getByTestId('xiangqi-board-svg');
     this.gameModeToggle = page.getByTestId('game-mode-toggle');
-    this.pvePanel = page.getByTestId('pve-panel');
-    this.pveResignBtn = page.getByTestId('pve-resign-btn');
-    this.pveDrawBtn = page.getByTestId('pve-draw-btn');
-    this.pveClaimDraw60Btn = page.getByTestId('pve-claim-draw-60-btn');
-    this.pveStartBtn = page.getByTestId('pve-start-btn');
-    this.pvpPanel = page.getByTestId('pvp-panel');
-    this.pvpStartBtn = page.getByTestId('pvp-start-btn');
-    this.pvpClaimDraw60Btn = page.getByTestId('pvp-claim-draw-60-btn');
+    this.soloPanel = page.getByTestId('solo-panel');
+    this.soloResignBtn = page.getByTestId('solo-resign-btn');
+    this.soloDrawBtn = page.getByTestId('solo-draw-btn');
+    this.soloClaimDraw60Btn = page.getByTestId('solo-claim-draw-60-btn');
+    this.soloStartBtn = page.getByTestId('solo-start-btn');
+    this.humanVsHumanLocalPanel = page.getByTestId('human-vs-human-local-panel');
+    this.humanVsHumanLocalStartBtn = page.getByTestId('human-vs-human-local-start-btn');
+    this.humanVsHumanLocalClaimDraw60Btn = page.getByTestId('human-vs-human-local-claim-draw-60-btn');
     this.gameOverModal = page.getByTestId('game-over-modal');
     this.gameOverTitle = page.getByTestId('game-over-title');
     this.btnFlipBoard = page.getByTestId('btn-flip-board');
@@ -116,7 +116,7 @@ export class XiangqiPage {
   /**
    * Switches game mode via the header dropdown.
    */
-  async selectGameMode(mode: 'analysis' | 'pve' | 'pvp' | 'ai_vs_ai' | 'lab') {
+  async selectGameMode(mode: 'analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab') {
     await this.gameModeToggle.click();
     const option = this.page.getByTestId(`game-mode-option-${mode}`);
     await expect(option).toBeVisible();
