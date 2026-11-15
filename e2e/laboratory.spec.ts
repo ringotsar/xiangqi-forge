@@ -26,7 +26,7 @@ test.describe('Laboratory E2E', () => {
     await expect(opponent).toContainText('Sur-Mesure');
     await expect(page.getByTestId('lab-opponent-multiPv')).toHaveText('4');
     await expect(page.getByTestId('lab-opponent-skillLevel')).toHaveText('12 / 20');
-    await expect(page.getByTestId('solo-level-easy')).toHaveCount(0);
+    await expect(page.getByTestId('solo-difficulty-easy')).toHaveCount(0);
 
     // Its settings open from here
     await page.getByTestId('lab-opponent-settings-btn').click();
@@ -107,7 +107,7 @@ test.describe('Laboratory E2E', () => {
     await expect(xiangqi.engineStatusBar).toHaveCount(1);
 
     await xiangqi.selectGameMode('humanVsBot');
-    await expect(page.getByTestId('solo-level-easy')).toBeVisible();
+    await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
     await expect(page.getByTestId('lab-analysis')).toHaveCount(0);
     await expect(xiangqi.evaluationBar).toHaveCount(0);
     await expect(xiangqi.engineStatusBar).toHaveCount(0);

@@ -13,7 +13,7 @@ import { usePgnExport } from '../modules/pgn-export';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';
-import { BOT_LEVEL_PRESETS, DEFAULT_BOT_CUSTOM_SETTINGS } from '../modules/solo-game/constants';
+import { BOT_DIFFICULTY_PRESETS, DEFAULT_BOT_CUSTOM_SETTINGS } from '../modules/solo-game/constants';
 
 // React requires this flag for client-rendered act() tests.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -315,8 +315,8 @@ describe('what the bot is asked to search with', () => {
   it.each(['easy', 'medium', 'hard', 'expert'] as const)(
     'asks the opponent\'s engine with the search limits of the %s bot',
     (difficulty) => {
-      const preset = BOT_LEVEL_PRESETS[difficulty];
-      act(() => controller.setBotLevel(difficulty));
+      const preset = BOT_DIFFICULTY_PRESETS[difficulty];
+      act(() => controller.setBotDifficulty(difficulty));
       act(() => controller.startSoloGame('black'));
 
       expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
@@ -367,7 +367,7 @@ describe('pace of the bot', () => {
     const engine = pendingMove();
     choose(TIME_CONTROLS[0]!);
     // Maître Zhang, the default bot, takes at least 800 ms over a move.
-    expect(BOT_LEVEL_PRESETS.medium.minMoveDelayMs).toBe(800);
+    expect(BOT_DIFFICULTY_PRESETS.medium.minMoveDelayMs).toBe(800);
     act(() => controller.startSoloGame('black'));
 
     await advance(100);
@@ -389,9 +389,9 @@ describe('pace of the bot', () => {
   it.each(['easy', 'medium', 'hard', 'expert'] as const)(
     'makes the %s bot wait for its own minimum delay',
     async (difficulty) => {
-      const delay = BOT_LEVEL_PRESETS[difficulty].minMoveDelayMs;
+      const delay = BOT_DIFFICULTY_PRESETS[difficulty].minMoveDelayMs;
       const engine = pendingMove();
-      act(() => controller.setBotLevel(difficulty));
+      act(() => controller.setBotDifficulty(difficulty));
       act(() => controller.startSoloGame('black'));
       await engine.answer('b3e3');
 
@@ -448,7 +448,7 @@ describe('pace of the bot', () => {
     const engine = pendingMove();
     // One second on the clock: the move is allowed 800 ms, less than the 1 s of the bot.
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
-    act(() => controller.setBotLevel('hard'));
+    act(() => controller.setBotDifficulty('hard'));
     act(() => controller.startSoloGame('black'));
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining({ movetimeMs: 800 }));
 

@@ -84,7 +84,7 @@ src/
     ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
     ├── board-ui/                 # Board SVG, pieces, eval bar/graph, controls, modals, themes
     ├── game-mode/                # The five modes (§5.8); switching/interrupt flow; course of a game
-    ├── solo-game/                # Bots, their levels & personas, panel of a solo game, game-over modal
+    ├── solo-game/                # Bots, their difficulties & personas, panel of a solo game, game-over modal
     ├── time-control/             # Clocks, time-control schema, forfeit handling
     ├── game-review/              # Move classification & accuracy scoring
     ├── game-database/            # Curated historical games + lookup/search
@@ -200,7 +200,7 @@ self-check illegality.
   Both are covered by `analysis-display.test.tsx`.
 
 * **A bot's strength is a set of search settings**, one set per bot in
-  `solo-game/constants.ts` (`BOT_LEVEL_PRESETS`; the player's own for the custom bot):
+  `solo-game/constants.ts` (`BOT_DIFFICULTY_PRESETS`; the player's own for the custom bot):
   `nodes`, `depth` and `movetimeMs` limit the search and are sent with every `go` (the engine
   stops at the first one reached; `0` nodes means no node limit), `multiPv` is the number of
   lines the engine reports, and `skillLevel` says how the move is chosen among them. The node
@@ -209,8 +209,8 @@ self-check illegality.
   with one line, or at level 20, the engine's own move is played; otherwise `pickMoveForLevel`
   chooses among the lines of the last depth completed, with the formula Fairy-Stockfish uses
   for its own `Skill Level`. That option is never sent to an engine, so no engine is ever left
-  weakened. To make a bot stronger or weaker, change its values in `BOT_LEVEL_PRESETS`;
-  never add a strength rule to the engine façade or to the controller, and never make a level
+  weakened. To make a bot stronger or weaker, change its values in `BOT_DIFFICULTY_PRESETS`;
+  never add a strength rule to the engine façade or to the controller, and never make a difficulty
   depend on an option only one engine has. The current values are a first setting, not a
   calibration. Covered by `opponent-level.test.ts`, `opponent-engine.test.ts` and
   `solo-game.test.ts`.
@@ -326,15 +326,15 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
   `isSoloMode(mode)`, never `mode === 'humanVsBot'`. `startSoloGame` and `setupSoloLobby` stay
   in whichever of the two is on screen; called from another mode, they open the one of the last
   such game.
-* **They differ by the opponent.** `opponentLevelInMode` (`game-mode/opponent-choice.ts`, pure)
-  is the single place that says which bot a mode plays: the custom bot in `lab`, the level the
+* **They differ by the opponent.** `opponentDifficultyInMode` (`game-mode/opponent-choice.ts`, pure)
+  is the single place that says which bot a mode plays: the custom bot in `lab`, the difficulty the
   player picked among the bots everywhere else (`botVsBot` included). The controller keeps the
-  picked level while the laboratory is on screen. `SoloGamePanel` is the panel of both:
-  `opponentChoice="levels"` offers the bots, `"settings"` shows the custom bot with its search
+  picked difficulty while the laboratory is on screen. `SoloGamePanel` is the panel of both:
+  `opponentChoice="difficulties"` offers the bots, `"settings"` shows the custom bot with its search
   settings and the button that opens `CustomDifficultyModal`.
-* **The custom bot plays in the laboratory only.** The levels a player picks from are the four
-  of `BOT_PRESET_LEVELS` (type `BotPresetLevel`); `custom` is a level (`BotLevel`) but
-  cannot be picked, so the types refuse `setBotLevel('custom')`. `humanVsBot` shows no setting of
+* **The custom bot plays in the laboratory only.** The difficulties a player picks from are the four
+  of `BOT_PRESET_DIFFICULTIES` (type `BotPresetDifficulty`); `custom` is a difficulty (`BotDifficulty`) but
+  cannot be picked, so the types refuse `setBotDifficulty('custom')`. `humanVsBot` shows no setting of
   the opponent: do not add one there, add it to the laboratory.
 
 * **The laboratory has an analysis side.** `LabAnalysisPanel` names the analysis engine, opens
@@ -358,17 +358,22 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
 
 | Thing | Word | Examples |
 | --- | --- | --- |
-| The machine that plays a side | **bot** | `BotLevel`, `botColor`, `isBotThinking`, `resolveBotMove`, winner `'bot'` |
+| The machine that plays a side | **bot** | `BotDifficulty`, `botColor`, `isBotThinking`, `resolveBotMove`, winner `'bot'` |
 | A person who plays a side | **human** | `humanColor`, winner `'human'` |
 | Mode: one human against one of the four built-in bots | **`humanVsBot`** | `isHumanVsBotMode`, `ui.sidebar.modeHumanVsBot*` |
 | Mode: one human against the custom bot, aids on request | **`lab`** | `isLabMode`, `lab-*` test ids |
 | Mode: two humans on the same screen | **`humanVsHumanLocal`** | `HumanVsHumanLocalPanel`, `human-vs-human-local-*` test ids |
 | Mode: the bots play alone | **`botVsBot`** | `startBotVsBotGame` |
 | What `humanVsBot` and `lab` share: one human at the board | **solo** | `isSoloMode`, `SoloGamePanel`, `startSoloGame`, `solo-*` test ids, `solo-game/` |
+| Which bot is played: `easy`, `medium`, `hard`, `expert` or `custom` | **difficulty** | `BotDifficulty`, `botDifficulty`, `BOT_DIFFICULTY_PRESETS`, `opponentDifficultyInMode`, `solo-difficulty-<difficulty>` test ids, `CustomDifficultyModal` |
+| The 0–20 scale saying how often a bot departs from the engine's best move | **skill level** | `skillLevel`, `pickMoveForLevel`, `FULL_STRENGTH_LEVEL` |
 | The result of a game, in any mode | **`GameResult`** | `gameResult` |
 
 * Do not write `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` for any of
   these. `humanVsBot` never means the pair of solo modes; `solo` never means one of them.
+* Do not write `level` for a difficulty. `level` is reserved for the skill level, a number
+  borrowed from the engine's `Skill Level` option (§5.2) and one of the settings a difficulty
+  is made of.
 * `Local` in `humanVsHumanLocal` leaves room for a mode played over a network: do not shorten
   it.
 * Two words are kept on purpose: `opponentEngine` is the engine instance that computes a bot's

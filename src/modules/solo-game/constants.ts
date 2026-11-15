@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import type { BotLevelConfig, BotLevel, BotCustomSettings, BotPresetLevel, BotPersona } from './types';
+import type { BotDifficultyConfig, BotDifficulty, BotCustomSettings, BotPresetDifficulty, BotPersona } from './types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
 import type { SupportedLanguage } from '../i18n/types';
 
@@ -20,7 +20,7 @@ import type { SupportedLanguage } from '../i18n/types';
 export const DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP = 120;
 
 /** Persona descriptions and draw policies for each bot difficulty. */
-export const BOT_PERSONAS: Record<BotLevel, BotPersona> = {
+export const BOT_PERSONAS: Record<BotDifficulty, BotPersona> = {
   easy: {
     id: 'easy',
     name: 'Novice Li',
@@ -68,12 +68,12 @@ export const BOT_PERSONAS: Record<BotLevel, BotPersona> = {
   },
 };
 
-/** The levels of the built-in bots, weakest first, in the order they are offered. */
-export const BOT_PRESET_LEVELS: readonly BotPresetLevel[] = ['easy', 'medium', 'hard', 'expert'];
+/** The difficulties of the built-in bots, weakest first, in the order they are offered. */
+export const BOT_PRESET_DIFFICULTIES: readonly BotPresetDifficulty[] = ['easy', 'medium', 'hard', 'expert'];
 
 /** Returns a difficulty persona with any custom draw policy applied. */
 export function getBotPersona(
-  difficulty: BotLevel,
+  difficulty: BotDifficulty,
   customSettings?: BotCustomSettings
 ): BotPersona {
   const base = BOT_PERSONAS[difficulty];
@@ -91,7 +91,7 @@ export function getBotPersona(
  *
  * @remarks
  * Each bot is given a node limit, a depth limit, a time limit, a number of lines
- * (`multiPv`) and a choice level (`skillLevel`); `BotLevelConfig` says what
+ * (`multiPv`) and a choice level (`skillLevel`); `BotDifficultyConfig` says what
  * each one does. The node limit is the one meant to be reached: it is what makes
  * a bot as strong on a phone as on a desktop. The time limit is a ceiling for
  * slow devices, and the depth limit a ceiling for positions with few pieces,
@@ -116,7 +116,7 @@ export function getBotPersona(
  * game between them is over before it can be watched. Raise it for a bot that
  * should seem to ponder, set it to 0 for a bot that answers as soon as it can.
  */
-export const BOT_LEVEL_PRESETS: Record<BotPresetLevel, BotLevelConfig> = {
+export const BOT_DIFFICULTY_PRESETS: Record<BotPresetDifficulty, BotDifficultyConfig> = {
   easy: {
     id: 'easy',
     name: 'Facile',
@@ -180,7 +180,7 @@ export const BOT_LEVEL_PRESETS: Record<BotPresetLevel, BotLevelConfig> = {
 export const GAME_OVER_MODAL_DELAY_MS = 3000;
 
 /**
- * Node limits the custom level offers, weakest first; the last one, 0, means no
+ * Node limits the custom difficulty offers, weakest first; the last one, 0, means no
  * node limit. The steps roughly double, because doubling the nodes adds about
  * one ply of depth.
  */
@@ -207,12 +207,12 @@ export const DEFAULT_BOT_CUSTOM_SETTINGS: BotCustomSettings = {
 
 /** Resolves the selected difficulty to search parameters and localized display data. */
 export function getDifficultyConfig(
-  difficulty: BotLevel,
+  difficulty: BotDifficulty,
   customSettings?: BotCustomSettings,
   language: SupportedLanguage = 'fr'
-): BotLevelConfig {
+): BotDifficultyConfig {
   if (difficulty !== 'custom') {
-    return BOT_LEVEL_PRESETS[difficulty];
+    return BOT_DIFFICULTY_PRESETS[difficulty];
   }
 
   const s = customSettings || DEFAULT_BOT_CUSTOM_SETTINGS;
@@ -223,7 +223,7 @@ export function getDifficultyConfig(
     maxDecimals: 1,
   });
 
-  const config: BotLevelConfig = {
+  const config: BotDifficultyConfig = {
     id: 'custom',
     name: 'Personnalisé',
     nodes: s.nodes,

@@ -12,7 +12,7 @@ import { useGameModeController, type GameModeController } from '../modules/game-
 import type { GameMode } from '../modules/game-mode/types';
 import type { ParsedPgn } from '../modules/pgn-parser/types';
 import type { EngineEvaluation } from '../modules/engine/types';
-import type { BotPresetLevel, BotCustomSettings } from '../modules/solo-game';
+import type { BotPresetDifficulty, BotCustomSettings } from '../modules/solo-game';
 import type { PieceColor } from '../modules/xiangqi-core/types';
 
 describe('useGameModeController Hook', () => {
@@ -32,7 +32,7 @@ describe('useGameModeController Hook', () => {
     currentEvaluation?: EngineEvaluation | null;
     getEvaluationUpTo?: (ply: number) => EngineEvaluation | null;
     initialHumanColor?: PieceColor;
-    initialBotLevel?: BotPresetLevel;
+    initialBotDifficulty?: BotPresetDifficulty;
     initialCustomSettings?: BotCustomSettings;
     customGame?: XiangqiGame;
   }): HarnessResult => {
@@ -74,7 +74,7 @@ describe('useGameModeController Hook', () => {
         getEvaluationUpTo: options?.getEvaluationUpTo,
         initialGameMode: options?.initialGameMode,
         initialHumanColor: options?.initialHumanColor,
-        initialBotLevel: options?.initialBotLevel,
+        initialBotDifficulty: options?.initialBotDifficulty,
         initialCustomSettings: options?.initialCustomSettings,
         onBoardFlipChange: (flipped) => {
           flippedStates.push(flipped);
@@ -109,7 +109,7 @@ describe('useGameModeController Hook', () => {
 
     expect(controller.gameMode).toBe('analysis');
     expect(controller.isSoloGame).toBe(false);
-    expect(controller.botLevel).toBe('medium');
+    expect(controller.botDifficulty).toBe('medium');
     expect(controller.playerSideChoice).toBe('red');
     expect(controller.actualHumanColor).toBe('red');
     expect(controller.isBotThinking).toBe(false);

@@ -14,21 +14,21 @@ import type { GameTerminationReason } from '../xiangqi-core';
 export type { GameTerminationReason };
 
 /** Available bot strength presets, including user-configured settings. */
-export type BotLevel = 'easy' | 'medium' | 'hard' | 'expert' | 'custom';
+export type BotDifficulty = 'easy' | 'medium' | 'hard' | 'expert' | 'custom';
 
 /**
- * The levels of the built-in bots, weakest first: the ones a player picks from
- * before a game against the bot. The custom level is not one of them; it
+ * The difficulties of the built-in bots, weakest first: the ones a player picks
+ * from before a game against the bot. The custom difficulty is not one of them; it
  * is the opponent of the laboratory.
  */
-export type BotPresetLevel = Exclude<BotLevel, 'custom'>;
+export type BotPresetDifficulty = Exclude<BotDifficulty, 'custom'>;
 
 /** Side selected for the human player before a solo game. */
 export type PlayerSideChoice = 'red' | 'black' | 'random';
 
 /** Personality metadata shown for a bot difficulty preset. */
 export interface BotPersona {
-  id: BotLevel | string;
+  id: BotDifficulty | string;
   name: string;
   title: string;
   avatar: string;
@@ -52,8 +52,8 @@ export interface BotPersona {
  * the application applies to the lines the engine reports. The engine stops at
  * the first of the three limits it reaches.
  */
-export interface BotLevelConfig {
-  id: BotLevel;
+export interface BotDifficultyConfig {
+  id: BotDifficulty;
   name: string;
   /**
    * Maximum number of nodes (positions) the engine examines per move; 0 for no
@@ -95,9 +95,9 @@ export interface BotLevelConfig {
 }
 
 /**
- * Settings the player chooses for the custom bot level. `nodes`, `depth`,
+ * Settings the player chooses for the custom bot. `nodes`, `depth`,
  * `multiPv` and `skillLevel` have the meaning they have in
- * {@link BotLevelConfig}.
+ * {@link BotDifficultyConfig}.
  */
 export interface BotCustomSettings {
   nodes: number;

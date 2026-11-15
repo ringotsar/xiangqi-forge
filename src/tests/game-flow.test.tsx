@@ -27,7 +27,7 @@ import {
   twoPlayerGameRecord,
 } from '../modules/game-mode/game-records';
 import { botMoveHoldMs, resolveBotMove } from '../modules/game-mode/bot-move';
-import { BOT_LEVEL_PRESETS } from '../modules/solo-game/constants';
+import { BOT_DIFFICULTY_PRESETS } from '../modules/solo-game/constants';
 import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
 import type { GameMode } from '../modules/game-mode/types';
 import { opponentEngine } from '../modules/engine/opponent-engine';
@@ -732,7 +732,7 @@ describe('useGameModeController: a move that ends the game', () => {
         currentEvaluation: options.evaluation ?? null,
         initialGameMode: options.mode,
         initialHumanColor: options.humanColor,
-        initialBotLevel: 'easy',
+        initialBotDifficulty: 'easy',
       });
       return React.createElement('div');
     };
@@ -751,7 +751,7 @@ describe('useGameModeController: a move that ends the game', () => {
    */
   async function botPlays(controller: GameModeController, position: XiangqiGame): Promise<void> {
     const played = controller.triggerBotMove(position, []);
-    await vi.advanceTimersByTimeAsync(BOT_LEVEL_PRESETS.easy.minMoveDelayMs);
+    await vi.advanceTimersByTimeAsync(BOT_DIFFICULTY_PRESETS.easy.minMoveDelayMs);
     await played;
   }
 
