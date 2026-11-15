@@ -27,8 +27,6 @@ import {
   Check,
   CheckCircle2,
   Globe,
-  Download,
-  Code2,
   Award,
   ChevronDown,
 } from 'lucide-react';
@@ -874,46 +872,6 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               </section>
             </div>
           </details>
-
-          {/* ============================================================ */}
-          {/* 7. Code Source du Moteur & Licence Libre (GNU GPLv3)         */}
-          {/* ============================================================ */}
-          <section
-            data-testid="engine-gpl-source-section"
-            className="border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3 bg-slate-50/70 dark:bg-slate-950/40"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Code2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="font-semibold text-slate-900 dark:text-slate-200">
-                  {m.gplSource.title}
-                </span>
-              </div>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-300">
-                {m.gplSource.badge}
-              </span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {m.gplSource.description}
-            </p>
-            <div className="pt-1">
-              <a
-                href="/engine/fairy-stockfish-nnue-src.zip"
-                download="fairy-stockfish-nnue-src.zip"
-                data-testid="download-gpl-zip"
-                className="w-full sm:w-auto inline-flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 hover:border-emerald-300 dark:hover:border-emerald-700/60 transition-all text-xs group shadow-sm"
-                title={m.gplSource.zipTooltip}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:scale-110 transition-transform" />
-                  <span className="font-semibold">{m.gplSource.downloadButton}</span>
-                </div>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-400 shrink-0">
-                  {m.gplSource.sizeLabel}
-                </span>
-              </a>
-            </div>
-          </section>
         </div>
 
         {/* Modal Footer */}

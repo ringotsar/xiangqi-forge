@@ -69,6 +69,8 @@ export const ru = {
       memorableGamesTooltip: 'Библиотека памятных партий',
       engineSettings: 'Настройки движка',
       engineSettingsSubtitle: 'Выбор движка, доп. настройки',
+      license: 'Лицензия',
+      licenseSubtitle: 'Исходный код и GPLv3',
       loadPgn: 'Загрузить PGN',
       loadPgnTooltip: 'Загрузить PGN или вставить FEN',
       toggleMode: 'Переключить выбор режима',
@@ -794,5 +796,23 @@ export const ru = {
     customIncrement: 'Добавление (с)',
     validateCustom: 'Применить свой контроль',
     customError: 'Длительность: от 1 с до 180 мин. Добавление: от 0 до 600 с.',
+  },
+  licenseModal: {
+    title: 'Лицензия',
+    close: 'Закрыть',
+    engineGplTitle: 'Шахматный движок Fairy-Stockfish',
+    engineGplBadge: 'GNU GPLv3',
+    engineGplDescription:
+      'Fairy-Stockfish — свободный движок анализа под лицензией GNU General Public License v3.0 (GPLv3). В соответствии с условиями лицензии полный соответствующий исходный код, скрипты сборки WebAssembly и веса нейросети доступны для загрузки.',
+    downloadSourceButton: 'Скачать исходный код движка (ZIP)',
+    downloadTooltip: 'Полный ZIP-архив с исходным кодом C++, весами NNUE и скриптами сборки',
+    sourceZipSize: '4,9 МБ',
+    repositoryLabel: 'Официальный репозиторий Fairy-Stockfish',
+    repositoryLink: 'Открыть на GitHub',
+    sourceDetails:
+      'Этот автономный архив содержит полное дерево исходного кода C++, патчи WebAssembly, скрипты сборки для WSL2/Linux и нейросеть NNUE для сянци.',
+    nnueCredits: 'Нейросеть сянци создана разработчиками Fairy-Stockfish и Stockfish.',
+    appNotice:
+      'Xiangqi Forge — независимый веб-интерфейс, взаимодействующий с движком по стандартному протоколу UCI.',
   },
 } satisfies TranslationDictionary;

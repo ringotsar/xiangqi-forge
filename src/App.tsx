@@ -21,6 +21,7 @@ import { GameHeader } from './modules/board-ui/GameHeader';
 import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
 import { EngineSettingsModal } from './modules/board-ui/EngineSettingsModal';
+import { LicenseModal } from './modules/board-ui/LicenseModal';
 import { Sidebar } from './modules/board-ui/Sidebar';
 import { LanguageProvider, useI18n } from './modules/i18n';
 import { ThemeProvider } from './modules/theme';
@@ -66,6 +67,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [modalInitialTab, setModalInitialTab] = useState<'database' | 'import'>('database');
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
+  const [isLicenseModalOpen, setIsLicenseModalOpen] = useState<boolean>(false);
   // The laboratory's switches, one per analysis aid; kept for the session, whatever the mode on screen
   const [labAids, setLabAids] = useState<AnalysisAidSwitches>(LAB_AIDS_AT_START);
 
@@ -328,6 +330,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           setIsImportModalOpen(true);
         }}
         onOpenEngineSettings={() => setIsSettingsModalOpen(true)}
+        onOpenLicense={() => setIsLicenseModalOpen(true)}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={toggleSidebar}
         mobileOpen={mobileMenuOpen}
@@ -648,6 +651,12 @@ const XiangqiForgeAppContent: React.FC = () => {
         onReset={() => {
           engineAnalysis.resetEngineSettings();
         }}
+      />
+
+      {/* License & Source Code Modal */}
+      <LicenseModal
+        isOpen={isLicenseModalOpen}
+        onClose={() => setIsLicenseModalOpen(false)}
       />
 
       {/* Interrupt Game Confirmation Modal when switching mode during live play */}

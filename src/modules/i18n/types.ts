@@ -91,6 +91,8 @@ export interface TranslationDictionary {
       memorableGamesTooltip: string;
       engineSettings: string;
       engineSettingsSubtitle: string;
+      license: string;
+      licenseSubtitle: string;
       loadPgn: string;
       loadPgnTooltip: string;
       toggleMode: string;
@@ -620,5 +622,20 @@ export interface TranslationDictionary {
     customIncrement: string;
     validateCustom: string;
     customError: string;
+  };
+  licenseModal: {
+    title: string;
+    close: string;
+    engineGplTitle: string;
+    engineGplBadge: string;
+    engineGplDescription: string;
+    downloadSourceButton: string;
+    downloadTooltip: string;
+    sourceZipSize: string;
+    repositoryLabel: string;
+    repositoryLink: string;
+    sourceDetails: string;
+    nnueCredits: string;
+    appNotice: string;
   };
 }

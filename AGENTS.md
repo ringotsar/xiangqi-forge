@@ -345,7 +345,8 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
   (`engine-setting-multipv|depth|search-time|threads|hash`) and the strength estimate
   (`engine-elo-*`) sit in the `<details data-testid="engine-advanced-settings">` below, folded
   each time the dialog opens; they stay in the DOM while folded, so assert visibility, not
-  presence. A new search setting goes inside that fold. The licence section stays outside.
+  presence. A new search setting goes inside that fold. The licence and engine source distribution
+  have their own modal (`LicenseModal`), opened from the sidebar (`btn-open-license`).
 
 Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`, `engine-settings-modal.test.tsx`,
 `game-mode.test.ts` and `e2e/laboratory.spec.ts`.

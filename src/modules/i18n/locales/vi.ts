@@ -69,6 +69,8 @@ export const vi = {
       memorableGamesTooltip: 'Thư viện các ván cờ đáng nhớ',
       engineSettings: 'Cài đặt engine',
       engineSettingsSubtitle: 'Chọn engine, cài đặt nâng cao',
+      license: 'Giấy phép',
+      licenseSubtitle: 'Mã nguồn & GPLv3',
       loadPgn: 'Tải PGN',
       loadPgnTooltip: 'Tải PGN hoặc dán FEN',
       toggleMode: 'Chuyển bộ chọn chế độ',
@@ -794,5 +796,23 @@ export const vi = {
     customIncrement: 'Cộng thêm (giây)',
     validateCustom: 'Áp dụng thời gian tùy chỉnh',
     customError: 'Thời lượng: 1 giây đến 180 phút. Cộng thêm: 0 đến 600 giây.',
+  },
+  licenseModal: {
+    title: 'Giấy phép',
+    close: 'Đóng',
+    engineGplTitle: 'Công cụ cờ tướng Fairy-Stockfish',
+    engineGplBadge: 'GNU GPLv3',
+    engineGplDescription:
+      'Fairy-Stockfish là công cụ phân tích mã nguồn mở theo Giấy phép Công cộng GNU v3.0 (GPLv3). Tuân thủ các điều khoản giấy phép, toàn bộ mã nguồn tương ứng, tập lệnh biên dịch WebAssembly và trọng số mạng nơ-ron được cung cấp miễn phí.',
+    downloadSourceButton: 'Tải xuống mã nguồn công cụ (ZIP)',
+    downloadTooltip: 'Kho lưu trữ ZIP đầy đủ gồm mã nguồn C++, trọng số NNUE và tập lệnh biên dịch',
+    sourceZipSize: '4,9 MB',
+    repositoryLabel: 'Kho lưu trữ chính thức Fairy-Stockfish',
+    repositoryLink: 'Xem trên GitHub',
+    sourceDetails:
+      'Kho lưu trữ độc lập này bao gồm toàn bộ mã nguồn C++, các bản vá WebAssembly, tập lệnh biên dịch WSL2/Linux và mạng nơ-ron NNUE cho cờ tướng.',
+    nnueCredits: 'Mạng nơ-ron cờ tướng bởi các cộng tác viên Fairy-Stockfish và Stockfish.',
+    appNotice:
+      'Xiangqi Forge là giao diện web độc lập giao tiếp với công cụ qua giao thức UCI tiêu chuẩn.',
   },
 } satisfies TranslationDictionary;

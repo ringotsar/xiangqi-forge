@@ -69,6 +69,8 @@ export const de = {
       memorableGamesTooltip: 'Bibliothek denkwürdiger Partien',
       engineSettings: 'Engine-Einstellungen',
       engineSettingsSubtitle: 'Engine-Auswahl, erweiterte Einstellungen',
+      license: 'Lizenz',
+      licenseSubtitle: 'Quellcode & GPLv3',
       loadPgn: 'PGN laden',
       loadPgnTooltip: 'PGN laden oder FEN einfügen',
       toggleMode: 'Modusauswahl umschalten',
@@ -794,5 +796,23 @@ export const de = {
     customIncrement: 'Inkrement (s)',
     validateCustom: 'Benutzerdefinierte Zeit übernehmen',
     customError: 'Dauer: 1 s bis 180 min. Inkrement: 0 bis 600 s.',
+  },
+  licenseModal: {
+    title: 'Lizenz',
+    close: 'Schließen',
+    engineGplTitle: 'Fairy-Stockfish Schach-Engine',
+    engineGplBadge: 'GNU GPLv3',
+    engineGplDescription:
+      'Fairy-Stockfish ist eine freie Schach-Engine unter der GNU General Public License v3.0 (GPLv3). Gemäß den Lizenzbestimmungen werden der vollständige Quellcode, die WebAssembly-Build-Skripte und die neuronalen Netzwerkgewichte frei bereitgestellt.',
+    downloadSourceButton: 'Engine-Quellcode herunterladen (ZIP)',
+    downloadTooltip: 'Vollständiges ZIP-Archiv mit C++-Quellen, NNUE-Gewichten und Build-Skripten',
+    sourceZipSize: '4,9 MB',
+    repositoryLabel: 'Offizielles Fairy-Stockfish Repository',
+    repositoryLink: 'Auf GitHub ansehen',
+    sourceDetails:
+      'Dieses Archiv enthält den vollständigen C++-Quellbaum, WebAssembly-Patches, WSL2/Linux-Build-Skripte und das NNUE-Netzwerk für Xiangqi.',
+    nnueCredits: 'Xiangqi-Netzwerk von den Entwicklern von Fairy-Stockfish und Stockfish.',
+    appNotice:
+      'Xiangqi Forge ist eine unabhängige Weboberfläche, die über das Standard-UCI-Protokoll mit der Engine kommuniziert.',
   },
 } satisfies TranslationDictionary;

@@ -306,6 +306,27 @@ describe('Internationalization (i18n) & Language Selection', () => {
         expect(tm.presets['child-drawing'].name).toBeTruthy();
         expect(tm.boards['child-drawing-board'].name).toBeTruthy();
         expect(tm.pieces['child-drawing-pieces'].name).toBeTruthy();
+
+        // License Modal translations
+        const lm = TRANSLATIONS[lang].licenseModal;
+        expect(lm).toBeDefined();
+        expect(lm.title).toBeTruthy();
+        expect(lm.close).toBeTruthy();
+        expect(lm.engineGplTitle).toBeTruthy();
+        expect(lm.engineGplBadge).toBeTruthy();
+        expect(lm.engineGplDescription).toBeTruthy();
+        expect(lm.downloadSourceButton).toBeTruthy();
+        expect(lm.downloadTooltip).toBeTruthy();
+        expect(lm.sourceZipSize).toBeTruthy();
+        expect(lm.repositoryLabel).toBeTruthy();
+        expect(lm.repositoryLink).toBeTruthy();
+        expect(lm.sourceDetails).toBeTruthy();
+        expect(lm.nnueCredits).toBeTruthy();
+        expect(lm.appNotice).toBeTruthy();
+
+        // Sidebar license action
+        expect(TRANSLATIONS[lang].ui.sidebar.license).toBeTruthy();
+        expect(TRANSLATIONS[lang].ui.sidebar.licenseSubtitle).toBeTruthy();
       }
     });
 

@@ -87,12 +87,14 @@ describe('EngineSettingsModal: the engine choice first, the rest folded', () => 
     }
   });
 
-  it('leaves the buttons of the dialog and the engine licence outside the fold', () => {
+  it('leaves the buttons of the dialog outside the fold', () => {
     show();
-    for (const id of ['engine-settings-apply', 'engine-settings-cancel', 'engine-settings-reset', 'engine-gpl-source-section']) {
+    for (const id of ['engine-settings-apply', 'engine-settings-cancel', 'engine-settings-reset']) {
       expect(byId(id), id).not.toBeNull();
       expect(advanced().contains(byId(id)), id).toBe(false);
     }
+    // The engine GPL source section has moved to its dedicated LicenseModal
+    expect(byId('engine-gpl-source-section')).toBeNull();
   });
 
   it('names the fold and tells what it holds', () => {
