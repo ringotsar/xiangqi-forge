@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|
 | 5 | Build, configuration et docs obsolètes | 0,5–1 j | très faible | — | ✅ Livré (voir §5) |
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
-| 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ⬜ |
+| 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3 j | moyen (PGN) | — | ⬜ |
 | 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | ⬜ |
 
@@ -218,7 +218,13 @@ Aucune suite de tests affaiblie ; `tsc --noEmit` clean ; `XiangqiBoard ≤ ~800`
 
 # Point 3 — Câbler l'application sans références avant déclaration
 
-**Statut : ⬜ Planifié**
+**Statut : ✅ Livré** sur `arena/2a080f27-xiangqi-forge` : `App.tsx` déclare désormais les
+sessions dans l'ordre `gameSession` → `engineAnalysis` → `gameModeController` →
+`gameReviewSession` → `usePgnExport` ; la paire mutuellement dépendante (contrôleur de mode ↔
+revue de partie) est câblée via `reviewResetRef` / `modeResetRef` peuplés en `useEffect`
+après création des deux hooks. Verrou : `src/tests/app-wiring.test.tsx` (monte le vrai
+`App`, charge une autre partie via la boîte de dialogue d'import). Règle documentée dans
+`AGENTS.md` §5.10 et dans l'en-tête d'`App.tsx`.
 
 ## Constat
 
