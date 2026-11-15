@@ -189,6 +189,8 @@ export const es = {
       candidateLinesHint: 'Con 1, el bot siempre juega la mejor jugada encontrada. Con varias, elige entre ellas según el nivel de habilidad.',
       searchDepth: 'Profundidad de cálculo (Search Depth)',
       maxThinkingTime: 'Tiempo máximo para pensar por jugada',
+      minMoveDelay: 'Espera mínima antes de jugar',
+      minMoveDelayHint: 'El bot espera al menos este tiempo antes de jugar, aunque ya haya encontrado su jugada. La espera nunca supera el tiempo máximo de reflexión.',
       drawThreshold: 'Umbral para aceptar tablas',
       beginner: 'Principiante',
       club: 'Club',

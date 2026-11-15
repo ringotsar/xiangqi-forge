@@ -189,6 +189,8 @@ export const vi = {
       candidateLinesHint: 'Với 1, bot luôn đi nước tốt nhất tìm được. Với nhiều hơn, bot chọn trong số đó theo cấp độ kỹ năng.',
       searchDepth: 'Độ sâu tìm kiếm (Search Depth)',
       maxThinkingTime: 'Thời gian suy nghĩ tối đa mỗi nước',
+      minMoveDelay: 'Thời gian chờ tối thiểu trước khi đi',
+      minMoveDelayHint: 'Bot chờ ít nhất khoảng thời gian này trước khi đi, ngay cả khi đã tìm được nước đi. Thời gian chờ không bao giờ vượt quá thời gian suy nghĩ tối đa.',
       drawThreshold: 'Ngưỡng chấp nhận hòa',
       beginner: 'Người mới',
       club: 'Câu lạc bộ',

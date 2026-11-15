@@ -61,6 +61,14 @@ export interface AiDifficultyConfig {
    */
   movetimeMs: number;
   /**
+   * Shortest time, in milliseconds, between the moment the bot is to move and
+   * the moment its move is played. A move found sooner is held back until then;
+   * a search that lasts longer is not delayed further. It paces the game and
+   * does not change the move. The wait counts on the bot's clock and never
+   * exceeds the thinking time the request allows.
+   */
+  minMoveDelayMs: number;
+  /**
    * Number of lines the engine searches and reports (`MultiPV`). With 1 the bot
    * plays the engine's best move. With more, it chooses among the lines
    * according to `skillLevel`, and the same number of nodes reaches a smaller
@@ -80,7 +88,7 @@ export interface AiDifficultyConfig {
 }
 
 /**
- * Search settings the player chooses for the custom AI level. `nodes`, `depth`,
+ * Settings the player chooses for the custom AI level. `nodes`, `depth`,
  * `multiPv` and `skillLevel` have the meaning they have in
  * {@link AiDifficultyConfig}.
  */
@@ -89,6 +97,8 @@ export interface AiCustomSettings {
   depth: number;
   /** Maximum thinking time per move, in seconds. */
   movetimeSeconds: number;
+  /** Shortest time before the bot plays a move, in seconds. */
+  minMoveDelaySeconds: number;
   multiPv: number;
   skillLevel: number;
   threads: number;

@@ -26,7 +26,8 @@ import {
   computerVsComputerGameRecord,
   twoPlayerGameRecord,
 } from '../modules/game-mode/game-records';
-import { resolveComputerMove } from '../modules/game-mode/computer-move';
+import { computerMoveHoldMs, resolveComputerMove } from '../modules/game-mode/computer-move';
+import { AI_DIFFICULTY_PRESETS } from '../modules/play-vs-ai/constants';
 import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
 import type { GameMode } from '../modules/game-mode/types';
 import { opponentEngine } from '../modules/engine/opponent-engine';
@@ -631,6 +632,33 @@ describe('resolveComputerMove', () => {
   });
 });
 
+describe('computerMoveHoldMs', () => {
+  it('waits for what is left of the bot\'s minimum delay', () => {
+    expect(computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150 })).toBe(650);
+    expect(computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 0 })).toBe(800);
+  });
+
+  it('does not wait when the engine took as long as the minimum delay, or longer', () => {
+    expect(computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 800 })).toBe(0);
+    expect(computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 1900 })).toBe(0);
+  });
+
+  it('does not wait for a bot without a minimum delay', () => {
+    expect(computerMoveHoldMs({ minMoveDelayMs: 0, allowedThinkingMs: 2000, elapsedMs: 0 })).toBe(0);
+  });
+
+  it('never waits beyond the thinking time the move was allowed', () => {
+    // Little time left on the clock: 400 ms were allowed, the bot's pace is 1 s.
+    expect(computerMoveHoldMs({ minMoveDelayMs: 1000, allowedThinkingMs: 400, elapsedMs: 100 })).toBe(300);
+    expect(computerMoveHoldMs({ minMoveDelayMs: 1000, allowedThinkingMs: 400, elapsedMs: 400 })).toBe(0);
+  });
+
+  it('rounds a fraction of a millisecond up, so that the delay is never cut short', () => {
+    expect(computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150.4 })).toBe(650);
+    expect(computerMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 149.6 })).toBe(651);
+  });
+});
+
 describe('useGameModeController: a move that ends the game', () => {
   interface Harness {
     controller: GameModeController;
@@ -678,6 +706,16 @@ describe('useGameModeController: a move that ends the game', () => {
 
   /** A search that never answers: the computer stays thinking. */
   const neverAnswers = () => new Promise<{ uci: string }>(() => {});
+
+  /**
+   * Has the computer move in `position` and lets the minimum delay of the bot
+   * pass, so that the move its engine answered at once is played.
+   */
+  async function computerPlays(controller: GameModeController, position: XiangqiGame): Promise<void> {
+    const played = controller.triggerAiMove(position, []);
+    await vi.advanceTimersByTimeAsync(AI_DIFFICULTY_PRESETS.easy.minMoveDelayMs);
+    await played;
+  }
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -762,7 +800,7 @@ describe('useGameModeController: a move that ends the game', () => {
     const { controller, record } = render({ mode: 'pve', humanColor: 'red' });
 
     controller.startAiGame('red', 'easy');
-    await controller.triggerAiMove(before, []);
+    await computerPlays(controller, before);
 
     expect(controller.aiGameResult).toEqual({
       winner: 'ai',
@@ -783,7 +821,7 @@ describe('useGameModeController: a move that ends the game', () => {
     const { controller } = render({ mode: 'pve', humanColor: 'red', evaluation: evaluationFor(-5) });
 
     controller.startAiGame('red', 'easy');
-    await controller.triggerAiMove(before, []);
+    await computerPlays(controller, before);
 
     expect(controller.aiGameResult).toMatchObject({
       winner: 'draw',
@@ -819,7 +857,7 @@ describe('useGameModeController: a move that ends the game', () => {
     const { controller, record } = render({ mode: 'pve', humanColor: 'red' });
 
     controller.startAiGame('red', 'easy');
-    await controller.triggerAiMove(position, []);
+    await computerPlays(controller, position);
 
     expect(reportInvalidMove).toHaveBeenCalledWith('a1a1', position.getFen());
     expect(record()?.mainLine).toHaveLength(1);
@@ -835,7 +873,7 @@ describe('useGameModeController: a move that ends the game', () => {
     const { controller, record } = render({ mode: 'pve', humanColor: 'red' });
 
     controller.startAiGame('red', 'easy');
-    await controller.triggerAiMove(position, []);
+    await computerPlays(controller, position);
 
     expect(reportInvalidMove).not.toHaveBeenCalled();
     expect(record()?.mainLine.map((node) => node.rawMove)).toEqual([move.uci]);

@@ -5,7 +5,7 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 38 files / 641 tests green,
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 38 files / 669 tests green,
 > `playwright test` 6 specs / 34 tests green.
 
 ## 1. SCOPE
@@ -214,6 +214,14 @@ self-check illegality.
   depend on an option only one engine has. The current values are a first setting, not a
   calibration. Covered by `opponent-level.test.ts`, `opponent-engine.test.ts` and
   `play-vs-ai.test.ts`.
+
+* **A bot's pace is a setting too**: `minMoveDelayMs`, next to the search settings. The
+  controller holds back a move the engine found sooner (`computerMoveHoldMs` in
+  `game-mode/computer-move.ts`, pure); a longer search is not delayed further. The wait runs
+  on the bot's clock, counts as the computer thinking, and is capped by the thinking time the
+  move was allowed, so a bot never loses on time by waiting. It never changes the move, and
+  the opponent's engine knows nothing of it. Covered by `game-flow.test.tsx` and
+  `game-clock-integration.test.tsx`.
 
 * **Nothing that decides or computes reads the displayed evaluation.** `displayedEvaluation`,
   `positionEvaluation`, `evalCache` and `evalHistory` are what the indicators show: late and

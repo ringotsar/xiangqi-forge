@@ -189,6 +189,8 @@ export const de = {
       candidateLinesHint: 'Bei 1 spielt der Bot immer den besten gefundenen Zug. Bei mehreren wählt er je nach Spielstärke unter ihnen aus.',
       searchDepth: 'Berechnungstiefe (Search Depth)',
       maxThinkingTime: 'Maximale Bedenkzeit pro Zug',
+      minMoveDelay: 'Mindestwartezeit vor einem Zug',
+      minMoveDelayHint: 'Der Bot wartet mindestens so lange, bevor er zieht, auch wenn er seinen Zug bereits gefunden hat. Die Wartezeit überschreitet nie die maximale Bedenkzeit.',
       drawThreshold: 'Schwelle für Remisannahme',
       beginner: 'Anfänger',
       club: 'Verein',
