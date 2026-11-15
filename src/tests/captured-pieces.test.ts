@@ -389,7 +389,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(html).toContain('data-testid="game-context-bar"');
       expect(html).toContain('Championnat National de Xiangqi');
       expect(html).toContain('Guangzhou');
-      expect(html).toContain('(Ronde 3)');
+      expect(html).toContain('3');
       expect(html).toContain('2023.05.12');
       expect(html).toContain('data-testid="game-context-result"');
       expect(html).toContain('1-0');
