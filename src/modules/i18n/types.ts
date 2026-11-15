@@ -576,7 +576,6 @@ export interface TranslationDictionary {
     claimDraw60: string;
     claimDrawTooltip: string;
     restart: string;
-    customSettingsLink: string;
     fallbackAlertTitle: string;
     fallbackAlertDesc: string;
     bots: {

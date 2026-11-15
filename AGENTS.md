@@ -5,7 +5,7 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 39 files / 692 tests green,
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 39 files / 693 tests green,
 > `playwright test` 7 specs / 35 tests green.
 
 ## 1. SCOPE
@@ -326,6 +326,10 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
   picked level while the laboratory is on screen. `PlayVsAiPanel` is the panel of both:
   `opponentChoice="levels"` offers the bots, `"settings"` shows the custom bot with its search
   settings and the button that opens `CustomDifficultyModal`.
+* **The custom bot plays in the laboratory only.** The levels a player picks from are the four
+  of `AI_PRESET_LEVELS` (type `AiPresetLevel`); `custom` is a level (`AiDifficultyLevel`) but
+  cannot be picked, so the types refuse `setAiDifficulty('custom')`. `pve` shows no setting of
+  the opponent: do not add one there, add it to the laboratory.
 
 Covered by `lab-mode.test.tsx`, `game-mode.test.ts` and `e2e/laboratory.spec.ts`.
 

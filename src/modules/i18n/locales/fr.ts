@@ -717,7 +717,6 @@ export const fr = {
     claimDraw60: 'Revendiquer la nulle (60 coups)',
     claimDrawTooltip: '60 coups complets (120 demi-coups) sans capture (自然限着)',
     restart: 'Nouvelle partie',
-    customSettingsLink: 'Modifier les réglages du niveau Personnalisé',
     fallbackAlertTitle: 'Moteur de secours actif (~500 Elo)',
     fallbackAlertDesc: 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.',
     bots: {

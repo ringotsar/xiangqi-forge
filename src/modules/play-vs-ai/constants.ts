@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import type { AiDifficultyConfig, AiDifficultyLevel, AiCustomSettings, BotPersona } from './types';
+import type { AiDifficultyConfig, AiDifficultyLevel, AiCustomSettings, AiPresetLevel, BotPersona } from './types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
 import type { SupportedLanguage } from '../i18n/types';
 
@@ -68,6 +68,9 @@ export const BOT_PERSONAS: Record<AiDifficultyLevel, BotPersona> = {
   },
 };
 
+/** The levels of the built-in bots, weakest first, in the order they are offered. */
+export const AI_PRESET_LEVELS: readonly AiPresetLevel[] = ['easy', 'medium', 'hard', 'expert'];
+
 /** Returns a difficulty persona with any custom draw policy applied. */
 export function getBotPersona(
   difficulty: AiDifficultyLevel,
@@ -113,7 +116,7 @@ export function getBotPersona(
  * game between them is over before it can be watched. Raise it for a bot that
  * should seem to ponder, set it to 0 for a bot that answers as soon as it can.
  */
-export const AI_DIFFICULTY_PRESETS: Record<Exclude<AiDifficultyLevel, 'custom'>, AiDifficultyConfig> = {
+export const AI_DIFFICULTY_PRESETS: Record<AiPresetLevel, AiDifficultyConfig> = {
   easy: {
     id: 'easy',
     name: 'Facile',
