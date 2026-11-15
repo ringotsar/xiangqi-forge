@@ -11,10 +11,18 @@ import React, { useMemo } from 'react';
 import { useI18n } from '../i18n';
 
 interface EvaluationGraphProps {
-  evaluations: (number | null)[]; // Centipawns / 100 for each ply (0 = start, 1..n moves)
+  /** Centipawns / 100 for each ply (0 = start, 1..n moves). Unevaluated positions are null. */
+  evaluations: (number | null)[];
   currentPly: number;
   totalPlies: number;
   onSelectPly: (ply: number) => void;
+}
+
+interface EvaluationPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly ply: number;
+  readonly val: number;
 }
 
 /** Plots cached engine evaluations across the game's move history. */
@@ -33,8 +41,8 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
   // Max clamp score in pawns (e.g. +/- 6.0 pawns)
   const maxCap = 6.0;
 
-  // Generate SVG path points
-  const points = useMemo(() => {
+  // Group contiguous evaluated plies into segments to avoid plotting unevaluated positions at 0 cp
+  const segments = useMemo(() => {
     if (totalPlies === 0) return [];
 
     const effectivePlies = Math.max(totalPlies, evaluations.length - 1);
@@ -42,36 +50,56 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
     const midY = height / 2;
     const innerH = (height - paddingY * 2) / 2;
 
-    const pts: { x: number; y: number; ply: number; val: number }[] = [];
+    const segs: EvaluationPoint[][] = [];
+    let currentSeg: EvaluationPoint[] = [];
 
     for (let p = 0; p <= effectivePlies; p++) {
-      const val = evaluations[p] ?? 0;
-      const clampedVal = Math.max(-maxCap, Math.min(maxCap, val));
-      const x = paddingX + p * stepX;
-      // Positive val (Red advantage) goes upwards (smaller y)
-      const y = midY - (clampedVal / maxCap) * innerH;
-      pts.push({ x, y, ply: p, val });
+      const val = evaluations[p];
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        const clampedVal = Math.max(-maxCap, Math.min(maxCap, val));
+        const x = paddingX + p * stepX;
+        // Positive val (Red advantage) goes upwards (smaller y)
+        const y = midY - (clampedVal / maxCap) * innerH;
+        currentSeg.push({ x, y, ply: p, val });
+      } else if (currentSeg.length > 0) {
+        segs.push(currentSeg);
+        currentSeg = [];
+      }
     }
 
-    return pts;
+    if (currentSeg.length > 0) {
+      segs.push(currentSeg);
+    }
+
+    return segs;
   }, [evaluations, totalPlies, width, height, paddingX, paddingY, maxCap]);
 
-  // Construct SVG path string
-  const linePath = useMemo(() => {
-    if (points.length < 2) return '';
-    return points.reduce((acc, pt, idx) => {
-      return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
-    }, '');
-  }, [points]);
-
-  // Filled area path
-  const areaPath = useMemo(() => {
-    if (points.length < 2) return '';
+  // Construct SVG paths for each contiguous segment of length >= 2
+  const paths = useMemo(() => {
     const midY = height / 2;
-    const first = points[0]!;
-    const last = points[points.length - 1]!;
-    return `${linePath} L ${last.x} ${midY} L ${first.x} ${midY} Z`;
-  }, [linePath, points, height]);
+    return segments
+      .filter((seg) => seg.length >= 2)
+      .map((seg) => {
+        const first = seg[0];
+        const last = seg[seg.length - 1];
+        if (!first || !last) return null;
+        const linePath = seg.reduce((acc, pt, idx) => {
+          return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
+        }, '');
+        const areaPath = `${linePath} L ${last.x} ${midY} L ${first.x} ${midY} Z`;
+        return { linePath, areaPath };
+      })
+      .filter((p): p is { linePath: string; areaPath: string } => p !== null);
+  }, [segments, height]);
+
+  // Evaluated point matching the current ply, if available
+  const currentPoint = useMemo(() => {
+    for (const seg of segments) {
+      const found = seg.find((pt) => pt.ply === currentPly);
+      if (found) return found;
+    }
+    return null;
+  }, [segments, currentPly]);
 
   // Current ply indicator X coordinate
   const currentIndicatorX = useMemo(() => {
@@ -128,21 +156,39 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
           />
 
           {/* Area Fill */}
-          {areaPath && (
-            <path d={areaPath} fill="url(#evalAreaGradient)" />
-          )}
+          {paths.map((p, i) => (
+            <path key={`area-${i}`} d={p.areaPath} fill="url(#evalAreaGradient)" />
+          ))}
 
           {/* Line */}
-          {linePath && (
+          {paths.map((p, i) => (
             <path
-              d={linePath}
+              key={`line-${i}`}
+              d={p.linePath}
               fill="none"
               className="stroke-slate-700 dark:stroke-slate-200"
               strokeWidth="1.75"
               strokeLinejoin="round"
               strokeLinecap="round"
             />
-          )}
+          ))}
+
+          {/* Single isolated points without enough neighbors for a line */}
+          {segments
+            .filter((seg) => seg.length === 1)
+            .map((seg) => {
+              const pt = seg[0];
+              if (!pt) return null;
+              return (
+                <circle
+                  key={`point-${pt.ply}`}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r="1.5"
+                  className="fill-slate-600 dark:fill-slate-300"
+                />
+              );
+            })}
 
           {/* Current Ply Vertical Indicator */}
           <line
@@ -155,14 +201,16 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
             strokeWidth="2"
             strokeDasharray="2 2"
           />
-          <circle
-            cx={currentIndicatorX}
-            cy={points[currentPly]?.y ?? height / 2}
-            r="3.5"
-            fill="#0284c7"
-            className="dark:fill-sky-400 stroke-white dark:stroke-slate-900"
-            strokeWidth="1.5"
-          />
+          {currentPoint !== null && (
+            <circle
+              cx={currentIndicatorX}
+              cy={currentPoint.y}
+              r="3.5"
+              fill="#0284c7"
+              className="dark:fill-sky-400 stroke-white dark:stroke-slate-900"
+              strokeWidth="1.5"
+            />
+          )}
         </svg>
       </div>
     </div>
