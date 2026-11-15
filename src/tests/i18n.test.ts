@@ -342,15 +342,15 @@ describe('Internationalization (i18n) & Language Selection', () => {
 
     it('should have bot translations with valid names, titles, and descriptions in all 8 languages', () => {
       const allLangs: SupportedLanguage[] = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
-      const levels: (keyof typeof TRANSLATIONS.fr.soloGame.bots)[] = ['easy', 'medium', 'hard', 'expert', 'custom'];
+      const difficulties: (keyof typeof TRANSLATIONS.fr.soloGame.bots)[] = ['easy', 'medium', 'hard', 'expert', 'custom'];
 
       for (const lang of allLangs) {
         const bots = TRANSLATIONS[lang].soloGame.bots;
         expect(bots).toBeDefined();
-        for (const lvl of levels) {
-          expect(bots[lvl].name.trim().length).toBeGreaterThan(0);
-          expect(bots[lvl].title.trim().length).toBeGreaterThan(0);
-          expect(bots[lvl].description.trim().length).toBeGreaterThan(0);
+        for (const difficulty of difficulties) {
+          expect(bots[difficulty].name.trim().length).toBeGreaterThan(0);
+          expect(bots[difficulty].title.trim().length).toBeGreaterThan(0);
+          expect(bots[difficulty].description.trim().length).toBeGreaterThan(0);
         }
       }
 

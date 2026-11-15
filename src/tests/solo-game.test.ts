@@ -7,13 +7,13 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import {
-  BOT_LEVEL_PRESETS,
+  BOT_DIFFICULTY_PRESETS,
   DEFAULT_BOT_CUSTOM_SETTINGS,
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   BOT_PERSONAS,
   getDifficultyConfig,
   getBotPersona,
-  BotLevel,
+  BotDifficulty,
   GAME_OVER_MODAL_DELAY_MS,
   SoloGamePanel,
 } from '../modules/solo-game';
@@ -31,12 +31,12 @@ import { parsePgn } from '../modules/pgn-parser/parser';
 import type { ParsedPgn } from '../modules/pgn-parser/types';
 
 describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
-  describe('Difficulty Levels & Engine Presets', () => {
-    it('should have all 4 predefined difficulty levels with increasing search limits, Skill Level and Elo', () => {
-      const easy = BOT_LEVEL_PRESETS.easy;
-      const medium = BOT_LEVEL_PRESETS.medium;
-      const hard = BOT_LEVEL_PRESETS.hard;
-      const expert = BOT_LEVEL_PRESETS.expert;
+  describe('Difficulties & Engine Presets', () => {
+    it('should have all 4 predefined difficulties with increasing search limits, Skill Level and Elo', () => {
+      const easy = BOT_DIFFICULTY_PRESETS.easy;
+      const medium = BOT_DIFFICULTY_PRESETS.medium;
+      const hard = BOT_DIFFICULTY_PRESETS.hard;
+      const expert = BOT_DIFFICULTY_PRESETS.expert;
 
       expect(easy.name).toBe('Facile');
       expect(easy.nodes).toBe(2000);
@@ -136,15 +136,15 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(config.movetimeMs).toBe(DEFAULT_BOT_CUSTOM_SETTINGS.movetimeSeconds * 1000);
     });
 
-    it('should retrieve presets with getDifficultyConfig for non-custom levels', () => {
-      const levels: (Exclude<BotLevel, 'custom'>)[] = ['easy', 'medium', 'hard', 'expert'];
-      for (const lvl of levels) {
-        const cfg = getDifficultyConfig(lvl);
-        expect(cfg).toEqual(BOT_LEVEL_PRESETS[lvl]);
+    it('should retrieve presets with getDifficultyConfig for non-custom difficulties', () => {
+      const difficulties: (Exclude<BotDifficulty, 'custom'>)[] = ['easy', 'medium', 'hard', 'expert'];
+      for (const difficulty of difficulties) {
+        const cfg = getDifficultyConfig(difficulty);
+        expect(cfg).toEqual(BOT_DIFFICULTY_PRESETS[difficulty]);
       }
     });
 
-    it('should have bot personas defined for all difficulty levels with custom draw thresholds', () => {
+    it('should have bot personas defined for all difficulty difficulties with custom draw thresholds', () => {
       expect(BOT_PERSONAS.easy.name).toBe('Novice Li');
       expect(BOT_PERSONAS.medium.name).toBe('Maître Zhang');
       expect(BOT_PERSONAS.hard.name).toBe('Commandant Chen');
@@ -752,10 +752,10 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       );
 
       expect(html).toContain('data-testid="solo-panel"');
-      expect(html).toContain('data-testid="solo-level-easy"');
-      expect(html).toContain('data-testid="solo-level-medium"');
-      expect(html).toContain('data-testid="solo-level-hard"');
-      expect(html).toContain('data-testid="solo-level-expert"');
+      expect(html).toContain('data-testid="solo-difficulty-easy"');
+      expect(html).toContain('data-testid="solo-difficulty-medium"');
+      expect(html).toContain('data-testid="solo-difficulty-hard"');
+      expect(html).toContain('data-testid="solo-difficulty-expert"');
       expect(html).toContain('data-testid="solo-side-red"');
       expect(html).toContain('data-testid="solo-side-random"');
       expect(html).toContain('data-testid="solo-side-black"');
@@ -770,11 +770,11 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     it('offers the four bots and nothing to adjust: the custom bot belongs to the laboratory', () => {
       const html = ReactDOMServer.renderToString(React.createElement(SoloGamePanel, baseProps));
 
-      expect(html.match(/data-testid="solo-level-[a-z]+"/g)).toEqual([
-        'data-testid="solo-level-easy"',
-        'data-testid="solo-level-medium"',
-        'data-testid="solo-level-hard"',
-        'data-testid="solo-level-expert"',
+      expect(html.match(/data-testid="solo-difficulty-[a-z]+"/g)).toEqual([
+        'data-testid="solo-difficulty-easy"',
+        'data-testid="solo-difficulty-medium"',
+        'data-testid="solo-difficulty-hard"',
+        'data-testid="solo-difficulty-expert"',
       ]);
       expect(html).not.toContain('data-testid="lab-opponent');
       expect(html).not.toContain(BOT_PERSONAS.custom.name);

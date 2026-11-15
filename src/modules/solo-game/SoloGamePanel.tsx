@@ -23,8 +23,8 @@ import {
   AlertTriangle,
   FlaskConical,
 } from 'lucide-react';
-import { BotLevel, BotPresetLevel, PlayerSideChoice, BotCustomSettings } from './types';
-import { getDifficultyConfig, BOT_PRESET_LEVELS, BOT_PERSONAS } from './constants';
+import { BotDifficulty, BotPresetDifficulty, PlayerSideChoice, BotCustomSettings } from './types';
+import { getDifficultyConfig, BOT_PRESET_DIFFICULTIES, BOT_PERSONAS } from './constants';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
@@ -35,22 +35,22 @@ import { useI18n } from '../i18n';
 import type { MatchStatus } from '../game-mode/types';
 
 /**
- * How the opponent is chosen in the panel: `levels` offers the four built-in
+ * How the opponent is chosen in the panel: `difficulties` offers the four built-in
  * bots and nothing to adjust, `settings` shows the custom bot with its search
  * settings and the button that opens them (the laboratory).
  */
-export type OpponentChoice = 'levels' | 'settings';
+export type OpponentChoice = 'difficulties' | 'settings';
 
 /** Player, difficulty, and game-start settings for a bot match. */
 export interface SoloGamePanelProps {
-  /** Defaults to `levels`. */
+  /** Defaults to `difficulties`. */
   opponentChoice?: OpponentChoice | undefined;
   playerSide: PlayerSideChoice;
   onSideChange: (side: PlayerSideChoice) => void;
-  /** Level of the opponent shown: one of the bots, or `custom` in the laboratory. */
-  difficulty: BotLevel;
+  /** Difficulty of the opponent shown: one of the bots, or `custom` in the laboratory. */
+  difficulty: BotDifficulty;
   /** Called with the bot the player picks; only the built-in bots can be picked. */
-  onDifficultyChange: (diff: BotPresetLevel) => void;
+  onDifficultyChange: (diff: BotPresetDifficulty) => void;
   customSettings: BotCustomSettings;
   /** Opens the settings of the custom bot; only the laboratory offers it. */
   onOpenCustomSettings: () => void;
@@ -75,7 +75,7 @@ export interface SoloGamePanelProps {
 
 /** Configures the bot opponent and starts a solo game. */
 export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
-  opponentChoice = 'levels',
+  opponentChoice = 'difficulties',
   playerSide,
   onSideChange,
   difficulty,
@@ -238,7 +238,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
           </button>
         </div>
 
-        {/* 1. Opponent: the bots of the levels, or the custom bot and its settings */}
+        {/* 1. Opponent: the built-in bots, one per difficulty, or the custom bot and its settings */}
         {opponentIsSet ? (
           <div className="space-y-2" data-testid="lab-opponent">
             <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -291,28 +291,28 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
             </div>
 
             <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 text-[11px]">
-              {BOT_PRESET_LEVELS.map((level) => {
-                const isSelected = difficulty === level;
-                const p = BOT_PERSONAS[level];
-                const levelName = t(`soloGame.bots.${level}.name`, p.name);
-                const levelTitle = t(`soloGame.bots.${level}.title`, p.title);
-                const levelDesc = t(`soloGame.bots.${level}.description`, p.description ?? '');
+              {BOT_PRESET_DIFFICULTIES.map((preset) => {
+                const isSelected = difficulty === preset;
+                const p = BOT_PERSONAS[preset];
+                const botName = t(`soloGame.bots.${preset}.name`, p.name);
+                const botTitle = t(`soloGame.bots.${preset}.title`, p.title);
+                const botDescription = t(`soloGame.bots.${preset}.description`, p.description ?? '');
                 return (
                   <button
-                    key={level}
+                    key={preset}
                     type="button"
-                    data-testid={`solo-level-${level}`}
-                    onClick={() => onDifficultyChange(level)}
+                    data-testid={`solo-difficulty-${preset}`}
+                    onClick={() => onDifficultyChange(preset)}
                     className={`py-2 px-1 rounded-lg font-bold flex flex-col items-center gap-0.5 transition-all truncate ${
                       isSelected
                         ? 'bg-amber-500 text-slate-950 shadow-sm shadow-amber-950/20 font-black'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
                     }`}
-                    title={`${levelName} (${levelTitle}) - ${levelDesc}`}
+                    title={`${botName} (${botTitle}) - ${botDescription}`}
                   >
                     <span className="text-base leading-none select-none">{p.avatar}</span>
                     <span className="truncate w-full text-center text-[10px]">
-                      {levelTitle}
+                      {botTitle}
                     </span>
                   </button>
                 );

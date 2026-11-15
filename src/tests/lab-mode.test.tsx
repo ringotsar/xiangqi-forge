@@ -8,7 +8,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  opponentLevelInMode,
+  opponentDifficultyInMode,
   useGameModeController,
   type GameMode,
   type GameModeController,
@@ -17,10 +17,10 @@ import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiang
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import {
-  BOT_LEVEL_PRESETS,
+  BOT_DIFFICULTY_PRESETS,
   DEFAULT_BOT_CUSTOM_SETTINGS,
   SoloGamePanel,
-  BOT_PRESET_LEVELS,
+  BOT_PRESET_DIFFICULTIES,
   type BotCustomSettings,
   type SoloGamePanelProps,
 } from '../modules/solo-game';
@@ -56,17 +56,17 @@ afterEach(() => {
   host.remove();
 });
 
-describe('opponentLevelInMode', () => {
-  it('plays the custom bot in the laboratory, whichever level was picked among the bots', () => {
-    for (const level of BOT_PRESET_LEVELS) {
-      expect(opponentLevelInMode('lab', level)).toBe('custom');
+describe('opponentDifficultyInMode', () => {
+  it('plays the custom bot in the laboratory, whichever difficulty was picked among the bots', () => {
+    for (const difficulty of BOT_PRESET_DIFFICULTIES) {
+      expect(opponentDifficultyInMode('lab', difficulty)).toBe('custom');
     }
   });
 
-  it('plays the picked level in every other mode', () => {
+  it('plays the picked difficulty in every other mode', () => {
     for (const mode of ['humanVsBot', 'botVsBot', 'humanVsHumanLocal', 'analysis'] as GameMode[]) {
-      for (const level of BOT_PRESET_LEVELS) {
-        expect(opponentLevelInMode(mode, level)).toBe(level);
+      for (const difficulty of BOT_PRESET_DIFFICULTIES) {
+        expect(opponentDifficultyInMode(mode, difficulty)).toBe(difficulty);
       }
     }
   });
@@ -80,7 +80,7 @@ describe('a game in the laboratory', () => {
     session = useXiangqiGameSession({ initialPgnString: '' });
     controller = useGameModeController({
       ...session,
-      initialBotLevel: 'easy',
+      initialBotDifficulty: 'easy',
       initialCustomSettings: LAB_SETTINGS,
     });
     return <div />;
@@ -123,7 +123,7 @@ describe('a game in the laboratory', () => {
     expect(controller.gameMode).toBe('lab');
     expect(controller.matchStatus).toBe('setup');
     expect(controller.isSoloGame).toBe(true);
-    expect(controller.botLevel).toBe('custom');
+    expect(controller.botDifficulty).toBe('custom');
     expect(controller.currentBotName).toBe('Sur-Mesure');
     expect(session.parsedPgn.headers).toMatchObject({ Red: 'Joueur Humain', Black: 'Sur-Mesure' });
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
@@ -191,18 +191,18 @@ describe('a game in the laboratory', () => {
     expect(controller.gameResult).toMatchObject({ winner: 'bot', reason: 'resignation', resultScore: '0-1' });
   });
 
-  it('keeps the level picked among the bots for the games played outside the laboratory', () => {
+  it('keeps the difficulty picked among the bots for the games played outside the laboratory', () => {
     act(() => controller.selectMode('lab'));
-    expect(controller.botLevel).toBe('custom');
+    expect(controller.botDifficulty).toBe('custom');
 
     act(() => controller.selectMode('humanVsBot'));
 
     expect(controller.gameMode).toBe('humanVsBot');
-    expect(controller.botLevel).toBe('easy');
+    expect(controller.botDifficulty).toBe('easy');
     expect(session.parsedPgn.headers).toMatchObject({ Black: 'Novice Li' });
 
     act(() => controller.startSoloGame('black'));
-    const preset = BOT_LEVEL_PRESETS.easy;
+    const preset = BOT_DIFFICULTY_PRESETS.easy;
     expect(opponentEngine.requestMove).toHaveBeenLastCalledWith(
       expect.objectContaining({ nodes: preset.nodes, depth: preset.depth, multiPv: preset.multiPv, level: preset.skillLevel })
     );
@@ -289,7 +289,7 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
     renderPanel({ opponentChoice: 'settings' });
 
     expect(host.querySelector('[data-testid="lab-opponent"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid^="solo-level-"]')).toBeNull();
+    expect(host.querySelector('[data-testid^="solo-difficulty-"]')).toBeNull();
     expect(text('lab-opponent')).toContain('Sur-Mesure');
     // Figures as French writes them: a narrow no-break space groups thousands.
     expect(text('lab-opponent-nodes')).toMatch(/^50\s000$/u);
@@ -326,13 +326,13 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
     expect(onStartNewGame).toHaveBeenCalledTimes(1);
   });
 
-  it('offers the bots, and no settings card, when the opponent is picked among the levels', () => {
+  it('offers the bots, and no settings card, when the opponent is picked among the difficulties', () => {
     renderPanel({ difficulty: 'medium' });
 
     expect(host.querySelector('[data-testid="lab-opponent"]')).toBeNull();
     expect(host.querySelector('[data-testid="lab-opponent-settings-btn"]')).toBeNull();
-    for (const level of ['easy', 'medium', 'hard', 'expert']) {
-      expect(host.querySelector(`[data-testid="solo-level-${level}"]`), level).not.toBeNull();
+    for (const difficulty of ['easy', 'medium', 'hard', 'expert']) {
+      expect(host.querySelector(`[data-testid="solo-difficulty-${difficulty}"]`), difficulty).not.toBeNull();
     }
   });
 

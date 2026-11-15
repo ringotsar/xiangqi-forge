@@ -14,7 +14,7 @@ import {
   EVALUATION_DEBOUNCE_MS,
 } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
-import { BOT_LEVEL_PRESETS } from '../modules/solo-game/constants';
+import { BOT_DIFFICULTY_PRESETS } from '../modules/solo-game/constants';
 import type { EngineEvaluation } from '../modules/engine/types';
 import {
   useEngineAnalysis,
@@ -475,7 +475,7 @@ describe('useEngineAnalysis: live game against the bot', () => {
     // The bot plays once its minimum delay has passed: ply 2 is displayed
     // and has no evaluation yet.
     act(() => opponent?.emit('bestmove h9g7'));
-    await wait(BOT_LEVEL_PRESETS.medium.minMoveDelayMs);
+    await wait(BOT_DIFFICULTY_PRESETS.medium.minMoveDelayMs);
     expect(session.currentPly).toBe(2);
     expect(analysis.positionEvaluation).toBeNull();
     expect(analysis.evalHistory).toEqual([0.3, 0.2, null]);

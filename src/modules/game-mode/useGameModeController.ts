@@ -28,8 +28,8 @@ import {
   isSoloMode,
 } from './index';
 import {
-  type BotLevel,
-  type BotPresetLevel,
+  type BotDifficulty,
+  type BotPresetDifficulty,
   type PlayerSideChoice,
   type BotCustomSettings,
   type BotPersona,
@@ -60,7 +60,7 @@ import {
   type RecordedBot,
 } from './game-records';
 import { botMoveHoldMs, resolveBotMove } from './bot-move';
-import { opponentLevelInMode } from './opponent-choice';
+import { opponentDifficultyInMode } from './opponent-choice';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -87,7 +87,7 @@ export interface UseGameModeControllerOptions {
   readonly initialGameMode?: GameMode | undefined;
   readonly initialHumanColor?: PieceColor | undefined;
   /** Bot picked when the controller is created; `medium` by default. */
-  readonly initialBotLevel?: BotPresetLevel | undefined;
+  readonly initialBotDifficulty?: BotPresetDifficulty | undefined;
   readonly initialCustomSettings?: BotCustomSettings | undefined;
 }
 
@@ -103,10 +103,10 @@ export interface GameModeController {
   readonly setPlayerSideChoice: (side: PlayerSideChoice) => void;
   readonly actualHumanColor: PieceColor;
   readonly setActualHumanColor: (color: PieceColor) => void;
-  /** Level of the opponent in the mode on screen: `custom` in the laboratory, the picked bot elsewhere. */
-  readonly botLevel: BotLevel;
+  /** Difficulty of the opponent in the mode on screen: `custom` in the laboratory, the picked bot elsewhere. */
+  readonly botDifficulty: BotDifficulty;
   /** Picks one of the built-in bots. The custom bot cannot be picked: it is the laboratory's. */
-  readonly setBotLevel: (diff: BotPresetLevel) => void;
+  readonly setBotDifficulty: (diff: BotPresetDifficulty) => void;
   readonly customBotSettings: BotCustomSettings;
   readonly setCustomBotSettings: (settings: BotCustomSettings) => void;
   readonly currentDiffConfig: ReturnType<typeof getDifficultyConfig>;
@@ -129,7 +129,7 @@ export interface GameModeController {
   readonly isHumanVsHumanLocalGameStarted: boolean;
   readonly setupSoloLobby: (target?: SoloMode) => void;
   readonly setupHumanVsHumanLocalLobby: () => void;
-  readonly startSoloGame: (side?: PlayerSideChoice, diff?: BotPresetLevel) => void;
+  readonly startSoloGame: (side?: PlayerSideChoice, diff?: BotPresetDifficulty) => void;
   readonly startHumanVsHumanLocalGame: () => void;
   readonly startBotVsBotGame: () => void;
   readonly selectMode: (newMode: GameMode, force?: boolean) => void;
@@ -232,9 +232,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     options.initialHumanColor === 'black' ? 'black' : 'red'
   );
   const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(options.initialHumanColor ?? 'red');
-  // Level last picked among the bots; the laboratory plays the custom bot whatever it is.
-  const [pickedLevel, setBotLevel] = useState<BotPresetLevel>(options.initialBotLevel ?? 'medium');
-  const botLevel = opponentLevelInMode(gameMode, pickedLevel);
+  // Difficulty last picked among the bots; the laboratory plays the custom bot whatever it is.
+  const [pickedDifficulty, setBotDifficulty] = useState<BotPresetDifficulty>(options.initialBotDifficulty ?? 'medium');
+  const botDifficulty = opponentDifficultyInMode(gameMode, pickedDifficulty);
   const [customBotSettings, setCustomBotSettings] = useState<BotCustomSettings>(
     () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS }
   );
@@ -283,16 +283,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [clearGameOverModalTimer]);
 
   const currentDiffConfig = useMemo(() => {
-    return getDifficultyConfig(botLevel, customBotSettings, language);
-  }, [botLevel, customBotSettings, language]);
+    return getDifficultyConfig(botDifficulty, customBotSettings, language);
+  }, [botDifficulty, customBotSettings, language]);
 
   const currentBotPersona = useMemo(() => {
-    return getBotPersona(botLevel, customBotSettings);
-  }, [botLevel, customBotSettings]);
+    return getBotPersona(botDifficulty, customBotSettings);
+  }, [botDifficulty, customBotSettings]);
 
   const currentBotName = useMemo(() => {
-    return t(`soloGame.bots.${botLevel}.name`, currentBotPersona.name);
-  }, [t, botLevel, currentBotPersona.name]);
+    return t(`soloGame.bots.${botDifficulty}.name`, currentBotPersona.name);
+  }, [t, botDifficulty, currentBotPersona.name]);
 
   /**
    * Finalizes match outcome and schedules Game Over popup after delay.
@@ -349,9 +349,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       if (gameResultRef.current || botInFlightRef.current !== null || !checkClock()) return;
 
       // The mode may have changed in the same tick as this call (a game that starts).
-      const level = opponentLevelInMode(modeRef.current, pickedLevel);
-      const persona = getBotPersona(level, customBotSettings);
-      const botName = t(`soloGame.bots.${level}.name`, persona.name);
+      const difficulty = opponentDifficultyInMode(modeRef.current, pickedDifficulty);
+      const persona = getBotPersona(difficulty, customBotSettings);
+      const botName = t(`soloGame.bots.${difficulty}.name`, persona.name);
 
       // Check if 60-moves rule (自然限着) can be claimed by the bot
       if (gameInstance.canClaim60MovesDraw()) {
@@ -373,7 +373,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       const isCurrentRequest = () => requestId === botRequestIdRef.current && !gameResultRef.current;
       setIsBotThinking(true);
       try {
-        const diffConfig = getDifficultyConfig(level, customBotSettings);
+        const diffConfig = getDifficultyConfig(difficulty, customBotSettings);
         const mover = gameInstance.getTurn();
         // Keep a safety margin for delivering the move before the flag falls.
         const allowedThinkingMs = Math.max(1, Math.min(diffConfig.movetimeMs,
@@ -449,7 +449,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       }
     },
     [
-      pickedLevel,
+      pickedDifficulty,
       customBotSettings,
       handleGameOver,
       setParsedPgn,
@@ -468,7 +468,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * The bot opponent of a difficulty, as a game record names it.
    */
   const recordedBot = useCallback(
-    (difficulty: BotLevel): RecordedBot => {
+    (difficulty: BotDifficulty): RecordedBot => {
       const persona = getBotPersona(difficulty, customBotSettings);
       return {
         name: t(`soloGame.bots.${difficulty}.name`, persona.name),
@@ -534,7 +534,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * such game (`humanVsBot` when there was none).
    */
   const startSoloGame = useCallback(
-    (side: PlayerSideChoice = playerSideChoice, diff: BotPresetLevel = pickedLevel) => {
+    (side: PlayerSideChoice = playerSideChoice, diff: BotPresetDifficulty = pickedDifficulty) => {
       const mode = soloModeNow();
       beginSession(mode, 'playing');
 
@@ -547,7 +547,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       setParsedPgn(
         soloGameRecord(
-          { bot: recordedBot(opponentLevelInMode(mode, diff)), humanColor: chosenColor, stage: 'started' },
+          { bot: recordedBot(opponentDifficultyInMode(mode, diff)), humanColor: chosenColor, stage: 'started' },
           { timeControl: timeControlRef.current }
         )
       );
@@ -560,7 +560,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     [
       playerSideChoice,
-      pickedLevel,
+      pickedDifficulty,
       beginSession,
       recordedBot,
       triggerBotMove,
@@ -586,7 +586,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
     setParsedPgn(
       soloGameRecord(
-        { bot: recordedBot(opponentLevelInMode(mode, pickedLevel)), humanColor: chosenColor, stage: 'lobby' },
+        { bot: recordedBot(opponentDifficultyInMode(mode, pickedDifficulty)), humanColor: chosenColor, stage: 'lobby' },
         { timeControl: timeControlRef.current }
       )
     );
@@ -594,7 +594,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [
     beginSession,
     recordedBot,
-    pickedLevel,
+    pickedDifficulty,
     playerSideChoice,
     onBoardFlipChange,
     setParsedPgn,
@@ -628,14 +628,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     beginSession('botVsBot', 'playing');
     onBoardFlipChange?.(false);
     setParsedPgn(
-      botVsBotGameRecord(recordedBot(pickedLevel), { timeControl: timeControlRef.current })
+      botVsBotGameRecord(recordedBot(pickedDifficulty), { timeControl: timeControlRef.current })
     );
     setCurrentPly(0);
 
     // Start autonomous play from Red bot
     void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
   }, [
-    pickedLevel,
+    pickedDifficulty,
     beginSession,
     recordedBot,
     triggerBotMove,
@@ -1004,7 +1004,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       if (matchStatusRef.current === 'setup') {
         setupSoloLobby();
       } else {
-        startSoloGame(playerSideChoice, pickedLevel);
+        startSoloGame(playerSideChoice, pickedDifficulty);
       }
     } else if (gameMode === 'humanVsHumanLocal') {
       if (matchStatusRef.current === 'setup') {
@@ -1026,7 +1026,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setupHumanVsHumanLocalLobby,
     startBotVsBotGame,
     playerSideChoice,
-    pickedLevel,
+    pickedDifficulty,
     clearGameOverModalTimer,
     setCurrentPly,
     setSelectedSquare,
@@ -1065,8 +1065,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       return;
     }
 
-    const persona = getBotPersona(botLevel, customBotSettings);
-    const botName = t(`soloGame.bots.${botLevel}.name`, persona.name);
+    const persona = getBotPersona(botDifficulty, customBotSettings);
+    const botName = t(`soloGame.bots.${botDifficulty}.name`, persona.name);
     const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
     // Judged on the last position of the game, whichever move is being looked at.
@@ -1098,7 +1098,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     checkClock,
     formatDecimal,
     t,
-    botLevel,
+    botDifficulty,
     customBotSettings,
     actualHumanColor,
   ]);
@@ -1168,10 +1168,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setPlayerSideChoice,
     actualHumanColor,
     setActualHumanColor,
-    get botLevel(): BotLevel {
-      return opponentLevelInMode(modeRef.current ?? gameMode, pickedLevel);
+    get botDifficulty(): BotDifficulty {
+      return opponentDifficultyInMode(modeRef.current ?? gameMode, pickedDifficulty);
     },
-    setBotLevel,
+    setBotDifficulty,
     customBotSettings,
     setCustomBotSettings,
     currentDiffConfig,

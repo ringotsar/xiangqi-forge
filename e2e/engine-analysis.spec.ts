@@ -362,7 +362,7 @@ test.describe('Engine analysis with the real engine', () => {
     await xiangqi.selectGameMode('humanVsBot');
     await expectNoAnalysisAid(await xiangqi.captureAnalysis());
 
-    await page.getByTestId('solo-level-easy').click();
+    await page.getByTestId('solo-difficulty-easy').click();
     await xiangqi.soloStartBtn.click();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
@@ -408,7 +408,7 @@ test.describe('Engine analysis with the real engine', () => {
   test('changing engine while the bot is thinking does not stop the bot from playing', async ({ page }) => {
     await xiangqi.selectGameMode('humanVsBot');
     // Longest thinking time, so that the engine is changed while the bot is still computing.
-    await page.getByTestId('solo-level-expert').click();
+    await page.getByTestId('solo-difficulty-expert').click();
     await xiangqi.soloStartBtn.click();
 
     // Red central cannon; the bot (Black) starts thinking.
@@ -445,7 +445,7 @@ test.describe('Engine analysis with the real engine', () => {
     await xiangqi.selectGameMode('humanVsBot');
     // A bot that chooses among several lines, and searches long enough for the
     // two searches of the same position to overlap.
-    await page.getByTestId('solo-level-hard').click();
+    await page.getByTestId('solo-difficulty-hard').click();
     await xiangqi.soloStartBtn.click();
 
     await xiangqi.playMove(1, 2, 4, 2);
