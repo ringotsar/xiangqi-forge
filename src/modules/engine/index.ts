@@ -15,4 +15,6 @@ export * from './settings';
 export * from './elo-estimator';
 export * from './analysis-display';
 export * from './opponent-level';
+export * from './opponent-engine';
+export * from './uci-debug-log';
 export * from './useEngineAnalysis';

@@ -28,8 +28,6 @@ import {
 import type { EngineEvaluation, EngineStatus } from './types';
 import type { EngineSettings } from './settings';
 import type { XiangqiGame } from '../xiangqi-core/game';
-import type { PieceColor } from '../xiangqi-core/types';
-import type { GameMode } from '../game-mode/types';
 
 /** Inputs that determine which position the engine hook should evaluate. */
 export interface UseEngineAnalysisOptions {
@@ -39,10 +37,6 @@ export interface UseEngineAnalysisOptions {
    * position). Used to map per-position evaluations back onto the move list.
    */
   readonly positionFens: readonly string[];
-  readonly gameMode: GameMode;
-  readonly isAiThinking: boolean;
-  readonly currentTurn: PieceColor;
-  readonly actualHumanColor: PieceColor;
 }
 
 /** Engine status, evaluation history, and settings actions returned by the hook. */
@@ -106,7 +100,7 @@ export interface EngineAnalysisSession {
 /**
  * Subscribes to engine state and evaluates the active position when appropriate.
  *
- * @param options Current game, mode, turn, and AI activity that govern evaluation.
+ * @param options Current game and the positions of its main line.
  * @returns Engine status, per-position evaluations, and settings controls.
  * @remarks
  * Evaluations are stored by FEN, so a position keeps its evaluation when it is
@@ -125,14 +119,7 @@ export interface EngineAnalysisSession {
  * latest reliable report on it becomes its evaluation.
  */
 export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnalysisSession {
-  const {
-    currentGame,
-    positionFens,
-    gameMode,
-    isAiThinking,
-    currentTurn,
-    actualHumanColor,
-  } = options;
+  const { currentGame, positionFens } = options;
 
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
   const [isFallbackActive, setIsFallbackActive] = useState<boolean>(() =>
@@ -288,22 +275,16 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     };
   }, [displayedFen, engineSettings, keepEvaluation]);
 
-  // Trigger engine evaluation whenever position changes
+  // Analyse every position displayed, in every game mode. The computer opponent
+  // chooses its moves with an engine of its own, so the analysis neither waits
+  // for it nor is interrupted by it.
   useEffect(() => {
-    // In live games with AI, do not trigger background evaluation while AI is thinking
-    // or when it is AI's turn
-    if (gameMode === 'pve' && (isAiThinking || currentTurn !== actualHumanColor)) {
-      return;
-    }
-    if (gameMode === 'ai_vs_ai' && isAiThinking) {
-      return;
-    }
     const fen = currentGame.getFen();
     // Set before the request: a position already analysed to completion is
     // answered synchronously, and that answer says the engine is idle.
     setSearchingFen(fen);
     engineService.evaluate(fen);
-  }, [currentGame, gameMode, isAiThinking, currentTurn, actualHumanColor]);
+  }, [currentGame]);
 
   const isSearchingDisplayedFen = searchingFen === displayedFen;
   const keptPositionEvaluation = evaluationsByFen[displayedFen] ?? null;

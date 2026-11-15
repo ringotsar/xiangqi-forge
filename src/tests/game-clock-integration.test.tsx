@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
 import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
 import { usePgnExport } from '../modules/pgn-export';
-import { engineService } from '../modules/engine/engine-service';
+import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';
 
@@ -46,8 +46,8 @@ function playBlack() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-11-09T12:00:00Z'));
-  vi.spyOn(engineService, 'requestAiMove').mockImplementation(() => new Promise(() => {}));
-  vi.spyOn(engineService, 'cancelAiMove').mockImplementation(() => {});
+  vi.spyOn(opponentEngine, 'requestMove').mockImplementation(() => new Promise(() => {}));
+  vi.spyOn(opponentEngine, 'cancel').mockImplementation(() => {});
   vi.spyOn(audioService, 'play').mockImplementation(() => {});
   vi.spyOn(audioService, 'playMoveOutcome').mockImplementation(() => {});
   host = document.createElement('div');
@@ -184,11 +184,11 @@ describe('Game clock lifecycle', () => {
 
   it('cancels AI on timeout and discards its late move', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(engineService.requestAiMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
     act(() => controller.startAiGame('black'));
     expect(controller.isAiThinking).toBe(true);
-    expect(engineService.requestAiMove).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ movetimeMs: 800 }));
+    expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining({ movetimeMs: 800 }));
     await advance(1000);
     expect(controller.aiGameResult).toMatchObject({ winner: 'human', resultScore: '0-1', reason: 'timeout' });
     expect(controller.isAiThinking).toBe(false);
@@ -199,7 +199,7 @@ describe('Game clock lifecycle', () => {
 
   it('discards an old AI result after restarting a match', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(engineService.requestAiMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
     act(() => controller.startAiGame('black'));
     act(() => controller.startPvpGame());
     await act(async () => { resolveMove({ uci: 'b3e3' }); });
@@ -211,7 +211,7 @@ describe('Game clock lifecycle', () => {
   it('credits the AI increment and hands the clock to the human', async () => {
     choose(TIME_CONTROLS[0]!);
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(engineService.requestAiMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
     act(() => controller.startAiGame('black'));
     await advance(500);
     await act(async () => { resolveMove({ uci: 'b3e3' }); });
@@ -245,13 +245,13 @@ describe('Game clock lifecycle', () => {
 
   it('runs consecutive AI vs AI turns with the matching active camp', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(engineService.requestAiMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
     choose(TIME_CONTROLS[0]!);
     act(() => controller.startAiVsAiGame());
     await advance(300);
     await act(async () => { resolveMove({ uci: 'b3e3' }); });
     expect(session.totalPlies).toBe(1);
-    expect(engineService.requestAiMove).toHaveBeenCalledTimes(2);
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
     expect(controller.clock.activeColor).toBe('black');
     expect(controller.clock.remainingMs.red).toBe(60700);
     await advance(1000);
@@ -260,7 +260,7 @@ describe('Game clock lifecycle', () => {
 
   it('restores the human turn and discards an AI reply after undo during search', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(engineService.requestAiMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
     choose(TIME_CONTROLS[0]!);
     act(() => controller.startAiGame('red'));
     await advance(500);

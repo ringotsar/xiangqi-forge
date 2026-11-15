@@ -2,8 +2,10 @@
  * Coordinates local UCI workers, remote analysis providers, and fallback search.
  *
  * @remarks
- * This is the engine boundary: worker messaging, network requests, settings, and
- * failure fallback live here; UI components consume its typed events and methods.
+ * This is the engine boundary for position analysis: worker messaging, network
+ * requests, settings, and failure fallback live here; UI components consume its
+ * typed events and methods. The computer opponent's moves are chosen by a
+ * separate engine instance, in `opponent-engine.ts`.
  *
  * @packageDocumentation
  */
@@ -20,6 +22,7 @@ import {
   resetEngineSettings,
   normalizeEngineSettings,
 } from './settings';
+import { uciDebugLog, type UciDebugEvent } from './uci-debug-log';
 import {
   buildSafeChessDbUrl,
   buildSafeRemoteEvaluateUrl,
@@ -48,24 +51,6 @@ interface UciSearchContext {
   source: UciResponseSource;
   stopped: boolean;
 }
-
-interface UciDebugEvent {
-  timestamp: number;
-  direction: 'sent' | 'received' | 'application';
-  engine: string;
-  searchId?: number | null;
-  activeSearchId?: number | null;
-  command?: string;
-  handshake?: string;
-  response?: string;
-  fen?: string | null;
-  stoppedSearch?: boolean;
-  possiblyStale?: boolean;
-  move?: string;
-}
-
-const UCI_DEBUG_QUERY_PARAMETER = 'debugUci';
-const UCI_DEBUG_BUFFER_CAPACITY = 2000;
 
 /**
  * Quiet period, in milliseconds, between a call to {@link EngineService.evaluate}
@@ -153,8 +138,6 @@ export class EngineService {
   private settingsListeners: Set<SettingsListener> = new Set();
   private bestMoveListeners: Set<BestMoveListener> = new Set();
   private isCalculating = false;
-  private isAiMoveActive = false;
-  private aiMoveRequestId = 0;
   private evaluationRequestId = 0;
   private workerSearchCompletion: Promise<void> | null = null;
   private resolveWorkerSearchCompletion: (() => void) | null = null;
@@ -165,20 +148,14 @@ export class EngineService {
   // `activeWorkerEngine` once the user selects another engine mid-search.
   private workerSearchEngine: LocalEngineType | null = null;
   // Analysis that may still run until its own depth or time limit. It is marked
-  // as interrupted as soon as anything stops it, an AI move request included.
+  // as interrupted as soon as anything stops it.
   private analysisInFlight: { fen: string; interrupted: boolean } | null = null;
   // Final evaluation of every analysis that ran to its own limit under the
   // current settings, by FEN, oldest first. See `evaluate`.
   private completedAnalyses: Map<string, EngineEvaluation> = new Map();
-  // Local engines last told to play below full strength by an AI move request.
-  private weakenedEngines: Set<LocalEngineType> = new Set();
   private nextUciSearchId = 0;
   private activeUciSearch: UciSearchContext | null = null;
   private pendingLocalSearches: Map<LocalEngineType, UciSearchContext[]> = new Map();
-  private uciDebugBuffer: UciDebugEvent[] = [];
-  private uciDebugBufferNext = 0;
-  private uciDebugBufferCount = 0;
-  private uciDebugFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private useFallback = false;
   private fallbackListeners: Set<(isFallback: boolean) => void> = new Set();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -259,14 +236,6 @@ export class EngineService {
 
   public getCurrentEvaluation(): EngineEvaluation | null {
     return this.currentEvaluation;
-  }
-
-  public isAiSearching(): boolean {
-    return this.isAiMoveActive;
-  }
-
-  public cancelAiMove() {
-    this.stop(true);
   }
 
   public onEvaluation(listener: EvaluationListener): () => void {
@@ -368,27 +337,6 @@ export class EngineService {
     } else {
       this.sendCommand('setoption name Use NNUE value false');
     }
-
-    // Reset Skill Level to full strength for standard analysis
-    this.sendCommand('setoption name Skill Level value 20');
-    this.weakenedEngines.delete(activeEngine);
-  }
-
-  /**
-   * Gives the active local engine its full strength back before an analysis.
-   *
-   * @remarks
-   * An AI move request lowers `Skill Level` on the engine it uses, and that option
-   * stays in force for every later search. Left as is, the analysis that follows
-   * runs on a handicapped engine: it explores several lines instead of one and
-   * reaches a given depth several times later. Must be called while the engine is
-   * idle, since UCI options may not change during a search.
-   */
-  private restoreFullStrength(): void {
-    const engine = this.activeWorkerEngine;
-    if (!engine || !this.weakenedEngines.has(engine)) return;
-    this.sendCommand('setoption name Skill Level value 20');
-    this.weakenedEngines.delete(engine);
   }
 
   private sendWorkerCommand(engineType: LocalEngineType, command: string): void {
@@ -421,7 +369,7 @@ export class EngineService {
       this.uciReady.set(engineType, true);
       this.resolveUciReadyWaiters(engineType, true);
       this.setStatus('ready');
-      if (this.currentFen && !this.isAiMoveActive) {
+      if (this.currentFen) {
         this.evaluate(this.currentFen);
       }
     }
@@ -583,11 +531,11 @@ export class EngineService {
 
     if (nextTarget === null) {
       // Switching to Cloud provider (ChessDB or Custom API): pause any local engine calculation
-      this.stop(false);
+      this.stop();
       this.activeWorkerEngine = null;
       this.setStatus('ready');
     } else if (this.activeWorkerEngine !== nextTarget || !this.workers.has(nextTarget)) {
-      this.stop(false);
+      this.stop();
       this.switchOrSpawnWorker(nextTarget);
     } else {
       this.applyUciOptions();
@@ -615,11 +563,11 @@ export class EngineService {
     const nextTarget = resolveLocalEngineTarget(nextEngineMode, this.settings.model);
 
     if (nextTarget === null) {
-      this.stop(false);
+      this.stop();
       this.activeWorkerEngine = null;
       this.setStatus('ready');
     } else if (this.activeWorkerEngine !== nextTarget || !this.workers.has(nextTarget)) {
-      this.stop(false);
+      this.stop();
       this.switchOrSpawnWorker(nextTarget);
     } else {
       this.applyUciOptions();
@@ -849,9 +797,8 @@ export class EngineService {
           }
         }
 
-        // Best-move listeners above are still notified so that a cancelled AI
-        // request can settle, but a superseded search must not complete the
-        // evaluation of the position that replaced it.
+        // Best-move listeners above are still notified, but a superseded search
+        // must not complete the evaluation of the position that replaced it.
         if (this.currentEvaluation && !isSuperseded) {
           const updated: EngineEvaluation = {
             ...this.currentEvaluation,
@@ -871,10 +818,9 @@ export class EngineService {
    *
    * @remarks
    * Only an analysis that ran until its configured depth or time limit qualifies:
-   * one that was stopped would have gone deeper, and the search of an AI move
-   * answers to the difficulty level, not to the analysis settings. Results of the
-   * fallback evaluator, and of the local engine standing in for a cloud provider
-   * that did not answer, are not remembered either: they are substitutes.
+   * one that was stopped would have gone deeper. Results of the fallback
+   * evaluator, and of the local engine standing in for a cloud provider that did
+   * not answer, are not remembered either: they are substitutes.
    */
   private rememberIfCompleted(evaluation: EngineEvaluation): void {
     const analysis = this.analysisInFlight;
@@ -892,20 +838,14 @@ export class EngineService {
   }
 
   /**
-   * Stop any current evaluation calculation
-   * @param force - If true, cancels even an active AI move calculation
+   * Stops the analysis in progress, if any, and drops the one still waiting for
+   * its debounce delay.
+   *
+   * @remarks
+   * A stopped analysis counts as interrupted: it is not remembered as completed
+   * and the position is searched again on its next visit.
    */
-  public stop(force = false) {
-    if (!force && this.isAiMoveActive) {
-      return;
-    }
-
-    if (force) {
-      this.aiMoveRequestId++;
-      this.evaluationRequestId++;
-      this.isAiMoveActive = false;
-    }
-
+  public stop() {
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
@@ -923,9 +863,7 @@ export class EngineService {
   }
 
   private isUciDebugEnabled(): boolean {
-    return import.meta.env.DEV &&
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get(UCI_DEBUG_QUERY_PARAMETER) === '1';
+    return uciDebugLog.isEnabled();
   }
 
   private getActiveUciSource(): UciResponseSource {
@@ -1003,59 +941,7 @@ export class EngineService {
   }
 
   private recordUciDebugEvent(event: Omit<UciDebugEvent, 'timestamp'>): void {
-    if (!this.isUciDebugEnabled()) return;
-
-    this.uciDebugBuffer[this.uciDebugBufferNext] = {
-      ...event,
-      timestamp: Date.now(),
-    };
-    this.uciDebugBufferNext = (this.uciDebugBufferNext + 1) % UCI_DEBUG_BUFFER_CAPACITY;
-    this.uciDebugBufferCount = Math.min(this.uciDebugBufferCount + 1, UCI_DEBUG_BUFFER_CAPACITY);
-  }
-
-  public reportInvalidAiMove(move: string, fen: string): void {
-    if (!this.isUciDebugEnabled()) return;
-
-    this.recordUciDebugEvent({
-      direction: 'application',
-      engine: 'Xiangqi Forge',
-      searchId: this.activeUciSearch?.id ?? null,
-      activeSearchId: this.activeUciSearch?.id ?? null,
-      fen,
-      move,
-    });
-
-    if (this.uciDebugFlushTimer !== null) return;
-    this.uciDebugFlushTimer = setTimeout(() => {
-      this.uciDebugFlushTimer = null;
-      this.flushUciDebugLog();
-    }, 0);
-  }
-
-  private flushUciDebugLog(): void {
-    const firstIndex =
-      (this.uciDebugBufferNext - this.uciDebugBufferCount + UCI_DEBUG_BUFFER_CAPACITY) %
-      UCI_DEBUG_BUFFER_CAPACITY;
-    const events: UciDebugEvent[] = [];
-    for (let i = 0; i < this.uciDebugBufferCount; i++) {
-      const event = this.uciDebugBuffer[(firstIndex + i) % UCI_DEBUG_BUFFER_CAPACITY];
-      if (event) events.push(event);
-    }
-
-    this.uciDebugBuffer = [];
-    this.uciDebugBufferNext = 0;
-    this.uciDebugBufferCount = 0;
-
-    if (events.length === 0) return;
-
-    const formattedEvents = events.map(({ timestamp, ...event }) => ({
-      time: new Date(timestamp).toISOString(),
-      ...event,
-    }));
-    console.info(
-      '[Xiangqi Forge UCI debug dump]',
-      JSON.stringify({ events: formattedEvents })
-    );
+    uciDebugLog.record(event);
   }
 
   private beginUciSearch(fen: string, source: UciResponseSource): void {
@@ -1100,158 +986,6 @@ export class EngineService {
   }
 
   /**
-   * Calculate and play an AI move against the user given difficulty parameters
-   */
-  public requestAiMove(
-    fen: string,
-    options: {
-      skillLevel: number;
-      depth: number;
-      movetimeMs: number;
-    }
-  ): Promise<{ uci: string; ponderMove?: string | undefined }> {
-    this.stop(true);
-    const requestId = ++this.aiMoveRequestId;
-    this.evaluationRequestId++;
-    this.isAiMoveActive = true;
-    this.beginPositionRequest(fen);
-
-    return this.executeAiMoveRequest(fen, options, requestId);
-  }
-
-  private async executeAiMoveRequest(
-    fen: string,
-    options: { skillLevel: number; depth: number; movetimeMs: number },
-    requestId: number
-  ): Promise<{ uci: string; ponderMove?: string | undefined }> {
-    const localEngineReady = await this.waitForLocalEngineReady();
-    if (requestId !== this.aiMoveRequestId) return { uci: '' };
-
-    if (!localEngineReady || this.useFallback || !this.worker) {
-      return new Promise((resolve) => {
-        this.beginUciSearch(fen, 'fallback');
-        setTimeout(() => {
-          if (requestId !== this.aiMoveRequestId) {
-            resolve({ uci: '' });
-            return;
-          }
-          runFallbackSearch(
-            fen,
-            (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
-            (bestLine) => {
-              this.handleUciOutput(bestLine, 'fallback');
-              const parsed = parseBestmoveLine(bestLine);
-              if (requestId === this.aiMoveRequestId) {
-                this.isAiMoveActive = false;
-                this.isCalculating = false;
-              }
-              resolve({ uci: parsed?.bestMove ?? '' });
-            }
-          );
-        }, 30);
-      });
-    }
-
-    await this.waitForWorkerSearchCompletion();
-    if (requestId !== this.aiMoveRequestId) return { uci: '' };
-    // The engine may have failed or been replaced during the wait: start over so
-    // that the request waits for whichever engine is selected now.
-    if (
-      this.useFallback ||
-      !this.worker ||
-      !this.activeWorkerEngine ||
-      !this.uciReady.get(this.activeWorkerEngine)
-    ) {
-      return this.executeAiMoveRequest(fen, options, requestId);
-    }
-
-    const clampedLevel = Math.max(0, Math.min(20, Math.round(options.skillLevel)));
-    this.sendCommand(`setoption name Skill Level value ${clampedLevel}`);
-    if (clampedLevel < 20) {
-      this.weakenedEngines.add(this.activeWorkerEngine);
-    } else {
-      this.weakenedEngines.delete(this.activeWorkerEngine);
-    }
-
-    return new Promise((resolve) => {
-      let resolved = false;
-      let cleanup: (() => void) | null = null;
-
-      // Safety timeout in case engine takes too long or freezes
-      const timeoutMs = Math.max(2500, options.movetimeMs + 4000);
-      const timer = setTimeout(() => {
-        if (resolved) return;
-        resolved = true;
-        cleanup?.();
-        this.stopWorkerSearch();
-        if (requestId === this.aiMoveRequestId) {
-          this.isAiMoveActive = false;
-        }
-        // Fallback search on timeout
-        this.beginUciSearch(fen, 'fallback');
-        runFallbackSearch(
-          fen,
-          () => {},
-          (bestLine) => {
-            this.handleUciOutput(bestLine, 'fallback');
-            const parsed = parseBestmoveLine(bestLine);
-            if (requestId === this.aiMoveRequestId) {
-              this.isCalculating = false;
-            }
-            resolve({ uci: parsed?.bestMove ?? '' });
-          }
-        );
-      }, timeoutMs);
-
-      cleanup = this.onBestMove((bestMove, ponderMove) => {
-        if (resolved) return;
-
-        // If bestMove is '(none)' or empty, do not abort: run fallback immediately
-        if (!bestMove || bestMove === '(none)') {
-          this.beginUciSearch(fen, 'fallback');
-          runFallbackSearch(
-            fen,
-            () => {},
-            (bestLine) => {
-              if (resolved) return;
-              this.handleUciOutput(bestLine, 'fallback');
-              resolved = true;
-              clearTimeout(timer);
-              cleanup?.();
-              if (requestId === this.aiMoveRequestId) {
-                this.isAiMoveActive = false;
-                this.isCalculating = false;
-              }
-              const parsed = parseBestmoveLine(bestLine);
-              resolve({ uci: parsed?.bestMove ?? '', ponderMove: undefined });
-            }
-          );
-          return;
-        }
-
-        resolved = true;
-        clearTimeout(timer);
-        cleanup?.();
-        if (requestId === this.aiMoveRequestId) {
-          this.isAiMoveActive = false;
-          this.isCalculating = false;
-        }
-        resolve({ uci: bestMove, ponderMove });
-      });
-
-      let goCommand: string;
-      if (options.depth > 0 && options.movetimeMs > 0) {
-        goCommand = `go depth ${options.depth} movetime ${options.movetimeMs}`;
-      } else if (options.depth > 0) {
-        goCommand = `go depth ${options.depth}`;
-      } else {
-        goCommand = `go movetime ${Math.max(500, options.movetimeMs)}`;
-      }
-      this.startWorkerSearch(fen, goCommand);
-    });
-  }
-
-  /**
    * Requests an evaluation of a position, replacing any analysis in progress.
    *
    * @remarks
@@ -1259,8 +993,7 @@ export class EngineService {
    * {@link EVALUATION_DEBOUNCE_MS} have elapsed without another call. Output still
    * arriving from the search being replaced is discarded rather than attributed
    * to `fen`, so every published {@link EngineEvaluation} describes the position
-   * named by its own `fen` field. The call is ignored while an AI move is being
-   * computed.
+   * named by its own `fen` field.
    *
    * A position whose analysis already ran until its own depth or time limit under
    * the current settings is not searched again: its final evaluation is published
@@ -1274,10 +1007,6 @@ export class EngineService {
    * is always searched and its result is not remembered.
    */
   public evaluate(fen: string, customDepth?: number) {
-    if (this.isAiMoveActive) {
-      return;
-    }
-
     this.stop();
     const requestId = ++this.evaluationRequestId;
     this.beginPositionRequest(fen);
@@ -1290,7 +1019,6 @@ export class EngineService {
     }
 
     this.debounceTimer = setTimeout(() => {
-      if (this.isAiMoveActive) return;
       this.startEvaluation(fen, customDepth, requestId);
     }, EVALUATION_DEBOUNCE_MS);
   }
@@ -1343,15 +1071,13 @@ export class EngineService {
     const ready = await this.waitForLocalEngineReady();
     if (
       requestId !== this.evaluationRequestId ||
-      this.currentFen !== fen ||
-      this.isAiMoveActive
+      this.currentFen !== fen
     ) return;
 
     await this.waitForWorkerSearchCompletion();
     if (
       requestId !== this.evaluationRequestId ||
-      this.currentFen !== fen ||
-      this.isAiMoveActive
+      this.currentFen !== fen
     ) return;
 
     if (!ready || this.useFallback || !this.worker) {
@@ -1365,8 +1091,6 @@ export class EngineService {
       );
       return;
     }
-
-    this.restoreFullStrength();
 
     let goCommand: string;
     if (depth > 0 && timeLimitMs > 0) {
@@ -1549,7 +1273,8 @@ export class EngineService {
    * Cleanly tear down all pooled workers, listeners, and search states
    */
   public terminate() {
-    this.stop(true);
+    this.stop();
+    this.evaluationRequestId++;
     this.finishWorkerSearch();
     for (const engineType of this.uciReadyWaiters.keys()) {
       this.resolveUciReadyWaiters(engineType, false);
@@ -1567,7 +1292,6 @@ export class EngineService {
     this.multiPvLines.clear();
     this.analysisInFlight = null;
     this.completedAnalyses.clear();
-    this.weakenedEngines.clear();
   }
 }
 

@@ -1,5 +1,6 @@
 /**
  * Tests UCI response parsing, fallback search, and worker search lifecycle behavior.
+ * The opponent's engine instance has its own suite, `opponent-engine.test.ts`.
  *
  * @packageDocumentation
  */
@@ -91,61 +92,6 @@ describe('Engine Parser & Service Integration', () => {
     engine.terminate();
   });
 
-  it('should log UCI command and response source and flag a stopped search response in debug mode', async () => {
-    vi.stubGlobal('window', { location: { search: '?debugUci=1' } });
-    const debugSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const worker = Object.create(null) as Worker;
-    worker.postMessage = vi.fn();
-    worker.terminate = vi.fn();
-    worker.onmessage = null;
-    worker.onerror = null;
-
-    const engine = new EngineService();
-    engine.worker = worker;
-
-    try {
-      const options = { skillLevel: 10, depth: 4, movetimeMs: 200 };
-      const firstRequest = engine.requestAiMove(INITIAL_XIANGQI_FEN, options);
-      await vi.waitFor(() => {
-        expect(worker.postMessage).toHaveBeenCalledWith({
-          command: 'go depth 4 movetime 200',
-        });
-      });
-
-      const secondRequest = engine.requestAiMove(INITIAL_XIANGQI_FEN, options);
-      engine.handleUciOutput('bestmove b3e3', 'hce');
-      await vi.waitFor(() => {
-        expect(worker.postMessage).toHaveBeenCalledWith({
-          command: 'go depth 4 movetime 200',
-        });
-        expect(worker.postMessage).toHaveBeenCalledTimes(7);
-      });
-      engine.handleUciOutput('bestmove b3e3', 'hce');
-
-      await Promise.all([firstRequest, secondRequest]);
-      expect(debugSpy).not.toHaveBeenCalled();
-
-      engine.reportInvalidAiMove('b3e3', INITIAL_XIANGQI_FEN);
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-
-      expect(debugSpy).toHaveBeenCalledTimes(1);
-      expect(debugSpy).toHaveBeenCalledWith(
-        '[Xiangqi Forge UCI debug dump]',
-        expect.stringContaining(`"command":"position fen ${INITIAL_XIANGQI_FEN}"`)
-      );
-      const debugDump = debugSpy.mock.calls[0]?.[1];
-      expect(debugDump).toContain('"response":"bestmove b3e3"');
-      expect(debugDump).toContain('"direction":"application"');
-      expect(debugDump).toContain('"move":"b3e3"');
-      expect(debugDump).toContain('"stoppedSearch":true');
-      expect(debugDump).toContain('"possiblyStale":false');
-    } finally {
-      engine.terminate();
-      debugSpy.mockRestore();
-      vi.unstubAllGlobals();
-    }
-  });
-
   it('should wait for UCI variant configuration before starting a search', async () => {
     class MockWorker {
       static instances: MockWorker[] = [];
@@ -174,11 +120,7 @@ describe('Engine Parser & Service Integration', () => {
       worker?.emit({ type: 'ready' });
       expect(worker?.postMessage).toHaveBeenCalledWith({ command: 'uci' });
 
-      const request = engine.requestAiMove(INITIAL_XIANGQI_FEN, {
-        skillLevel: 10,
-        depth: 4,
-        movetimeMs: 200,
-      });
+      engine.evaluate(INITIAL_XIANGQI_FEN);
 
       expect(worker?.postMessage.mock.calls.map(([message]) => message.command)).toEqual([
         'uci',
@@ -192,7 +134,6 @@ describe('Engine Parser & Service Integration', () => {
         'setoption name Threads value 2',
         'setoption name Hash value 64',
         'setoption name Use NNUE value false',
-        'setoption name Skill Level value 20',
         'isready',
       ]);
 
@@ -203,11 +144,13 @@ describe('Engine Parser & Service Integration', () => {
         });
       });
       expect(worker?.postMessage).toHaveBeenCalledWith({
-        command: 'go depth 4 movetime 200',
+        command: 'go depth 18 movetime 4000',
       });
 
+      const bestMoves: string[] = [];
+      engine.onBestMove((bestMove) => bestMoves.push(bestMove));
       worker?.emit({ type: 'uci', line: 'bestmove b3e3' });
-      await expect(request).resolves.toMatchObject({ uci: 'b3e3' });
+      expect(bestMoves).toEqual(['b3e3']);
     } finally {
       engine.terminate();
       vi.unstubAllGlobals();

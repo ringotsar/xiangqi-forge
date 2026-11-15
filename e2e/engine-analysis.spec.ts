@@ -15,6 +15,7 @@ import {
 import {
   attributionErrors,
   prematureBarReadings,
+  opponentSearchesOf,
   reconstructSearches,
   recordDisplayChanges,
   recordEngineTraffic,
@@ -59,7 +60,7 @@ test.describe('Engine analysis with the real engine', () => {
     return capture!;
   }
 
-  /** The engine has started reporting on `fen` (its search may still be running). */
+  /** The analysis engine has started reporting on `fen` (its search may still be running). */
   const hasReportedOn =
     (fen: string, engine?: EngineName) =>
     (_capture: AnalysisCapture, searches: EngineSearch[]): boolean =>
@@ -414,15 +415,19 @@ test.describe('Engine analysis with the real engine', () => {
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-red-1')).toBeVisible();
     const fenAfterFirstMove = await xiangqi.displayedFen();
-    await captureWhen('the AI search has started', hasReportedOn(fenAfterFirstMove, 'hce'));
+    await captureWhen('the AI search has started', (_capture, searches) =>
+      opponentSearchesOf(searches, fenAfterFirstMove).some((search) => search.scoresRed.length > 0)
+    );
 
     await xiangqi.switchEngine('fairy-nnue');
 
-    // The engine being left finishes the move it was computing.
+    // The move being computed is finished by the engine that started it, uninterrupted.
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
     const afterAiMove = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
-    const firstAiSearch = searchesOf(afterAiMove, fenAfterFirstMove).find((search) => search.engine === 'hce')!;
-    expect(firstAiSearch.bestMove).not.toBeNull();
+    const firstAiSearches = opponentSearchesOf(afterAiMove, fenAfterFirstMove);
+    expect(firstAiSearches.map((search) => search.engine)).toEqual(['hce']);
+    expect(firstAiSearches[0]?.bestMove).not.toBeNull();
+    expect(firstAiSearches[0]?.stopped).toBe(false);
 
     // Red advances its left edge pawn; the AI must answer again, now with the new engine.
     await xiangqi.playMove(0, 3, 0, 4);
@@ -431,8 +436,50 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(page.getByTestId('move-black-2')).toBeVisible({ timeout: 25_000 });
 
     const searches = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
-    const secondAiSearch = searchesOf(searches, fenAfterSecondMove).at(-1);
-    expect(secondAiSearch?.engine).toBe('nnue');
-    expect(secondAiSearch?.bestMove).not.toBeNull();
+    const secondAiSearches = opponentSearchesOf(searches, fenAfterSecondMove);
+    expect(secondAiSearches.map((search) => search.engine)).toEqual(['nnue']);
+    expect(secondAiSearches[0]?.bestMove).not.toBeNull();
+  });
+
+  test('the computer chooses its move on an engine of its own while the analysis follows the game', async ({ page }) => {
+    await xiangqi.selectGameMode('pve');
+    // A level below full strength, with a thinking time long enough for the two
+    // searches of the same position to overlap.
+    await page.getByTestId('pve-diff-hard').click();
+    await xiangqi.pveStartBtn.click();
+
+    await xiangqi.playMove(1, 2, 4, 2);
+    await expect(page.getByTestId('move-red-1')).toBeVisible();
+    const fenAfterFirstMove = await xiangqi.displayedFen();
+    await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
+
+    const capture = await xiangqi.captureAnalysis();
+    const searches = reconstructSearches(capture.traffic);
+
+    // One search chose the move, and it ran to its end.
+    const moveSearches = opponentSearchesOf(searches, fenAfterFirstMove);
+    expect(moveSearches).toHaveLength(1);
+    const moveSearch = moveSearches[0]!;
+    expect(moveSearch.bestMove).not.toBeNull();
+    expect(moveSearch.stopped).toBe(false);
+
+    // Below full strength the application chooses among several candidate moves.
+    expect(new Set(moveSearch.firstMoves).size).toBeGreaterThan(1);
+
+    // The analysis searched the same position meanwhile, on its own worker.
+    const analysis = searchesOf(searches, fenAfterFirstMove)[0];
+    expect(analysis, 'analysis of the position the computer is thinking about').toBeDefined();
+    expect(analysis!.startedAtMs).toBeLessThan(moveSearch.endedAtMs!);
+
+    // Neither engine is weakened: the level is applied by the application, so the
+    // analysis is never left with a reduced strength.
+    const weakening = capture.traffic.filter(
+      (entry) => entry.direction === 'sent' && entry.text.includes('Skill Level')
+    );
+    expect(weakening).toEqual([]);
+
+    // The opponent's engine is only ever asked about positions where the computer is to move.
+    const opponentFens = searches.filter((search) => search.role === 'opponent').map((search) => search.fen);
+    expect(opponentFens).toEqual([fenAfterFirstMove]);
   });
 });
