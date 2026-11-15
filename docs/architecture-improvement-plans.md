@@ -15,10 +15,26 @@
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3 j | moyen (PGN) | — | ⬜ |
 | 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | ⬜ |
+| 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ⬜ |
+| 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ⬜ |
+| 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
+| 9 | Persistance des préférences centralisée | 2–3 j | moyen (migration) | — | ⬜ |
+| 10 | Validation des endpoints distants | 1–2 j | moyen (API locales) | politique réseau local | ⬜ |
+| 11 | Chargement à la demande | 3–4 j | moyen (i18n/chargement) | — | ⬜ |
+| 12 | Cache d'analyses IndexedDB | 3–4 j | moyen-élevé (courses) | décision persistance ; 9 ; 2d recommandé | ⬜ |
+| 13 | Audit du cache incrémental PGN existant | 1–2 j | faible pour l'audit | — | ⬜ |
+| 14 | Accessibilité du plateau | 3–5 j | transverse | 2b recommandé | ⬜ |
+| 15 | Résultats de partie structurés | 1–2 j hors recouvrement | moyen (PGN) | avec 4 ; coordination 2c | ⬜ |
 
-Séquence recommandée : **5 → 1 → 3 → 4 → 2**. Total ≈ 10–12 jours-homme en 5–7 PR
+Séquence initiale (points 1 à 5) : **5 → 1 → 3 → 4 → 2**. Total initial ≈ 10–12 jours-homme en 5–7 PR
 indépendantes, chacune avec tests verts et mise à jour d'`AGENTS.md` si une règle change
 (le fichier l'exige).
+
+Pour les points 6 à 15 : traiter **7 en priorité**, puis installer le filet CI (6).
+Coordonner **4 et 15**, **9 avant 12**, et les travaux UI avec le découpage du point 2.
+Les autres chantiers peuvent être livrés indépendamment selon leurs dépendances détaillées.
+Ne pas additionner mécaniquement les estimations : 4/15 se recouvrent, 12 reste une
+extension à valider et 13 porte d'abord sur l'audit d'une optimisation déjà présente.
 
 Principes respectés partout (d'`AGENTS.md`) : client-only, pas de state library, pas de
 routeur, pas de SSR, imports relatifs, tests centralisés dans `src/tests/`, aucun test
@@ -568,32 +584,553 @@ branche `arena/3208c715-xiangqi-forge` avec les compteurs restants défigés (RE
 (1) relire le bloc concerné après toute édition en lot, (2) vérifier `git diff` final
 contre chaque revendication de la PR avant de l'ouvrir.
 
-# Point 6
-Pas de CI. Aucun .github/workflows : les commandes de « definition of done » ne sont imposées par rien. Une CI (tsc + vitest + playwright chromium, éventuellement Sonar, config présente) bloquerait les régressions.
+# Point 6 — Automatiser les contrôles de qualité en CI
 
-# Point 7
-URL de deploy hook Cloudflare commitée dans package.json (deploy:prod). Quiconque lit le repo peut déclencher des déploiements → passer par une variable d'environnement/secret.
+**Statut : ⬜ Planifié**
 
-# Point 8
-Polices Google Fonts externes dans index.html : pour une app vendue « 100% hors-ligne » en HCE, c'est une dépendance réseau et une fuite de vie privée. Auto-héberger via @fontsource-*. Et public/_headers (COOP/COEP) n'ajoute pas de CSP — une Content-Security-Policy (default-src 'self' + connect-src chessdb.cn) compléterait le dispositif.
+## Constat
 
-# Point 9
-Persistance localStorage dispersée (≥ 51 accès, 2 namespaces xiangqi_* / xiangqi-forge_*, try/catch réécrits partout) : centraliser dans un storage.ts unique avec lecture validée Zod + migration versionnée des clés.
+- Aucun dossier `.github/workflows` : les commandes de la « definition of done »
+  d'`AGENTS.md` ne sont pas exécutées automatiquement sur les PR.
+- TypeScript, Vitest et Playwright existent déjà ; le manque porte sur leur orchestration,
+  pas sur l'ajout d'un nouveau framework de tests.
+- Une configuration Sonar existe, mais son intégration nécessite de décider du service et
+  des secrets disponibles ; elle ne doit pas bloquer la mise en place du socle.
 
-# Point 10
-safe-url.ts incomplet (point déjà noté dans AGENTS.md) : la garde ne couvre que 169.254.* ; étendre à RFC1918, ::ffff:169.254.169.254, 0.0.0.0, loopback IPv6 — avec tests.
+## Objectif & argumentation
 
-# Point 11
-Pas de code-splitting : memorable-games-data (~36 Ko), 8 locaux (~270 Ko), modales lourdes (EngineSettingsModal 48 Ko, ThemeSelector 38 Ko) sont chargés d'emblée ; React.lazy + import dynamique des locales allégeraient fortement le premier rendu.
+Rendre les régressions visibles avant fusion avec une CI reproductible. Un workflow seul
+ne bloque pas les merges : les checks devront aussi être requis dans les règles GitHub.
+Conserver le build client-only et ne pas déclencher la reconstruction des moteurs WASM.
 
-# Point 12
-Cache d'analyses complétées purement en mémoire (2 000 entrées) — un miroir IndexedDB rendrait l'app instantanée au rechargement.
+## Plan
 
-# Point 13
-CachedGameSnapshots reconstruit un XiangqiGame cloné par ply à chaque édition du PGN — OK en pratique, mais une mise à jour incrémentale scalerait mieux sur les très longues parties.
+1. Créer `.github/workflows/ci.yml` sur les PR et les push vers `main`, avec permissions
+   minimales (`contents: read`) et annulation des exécutions devenues obsolètes.
+2. Installer une version de Node compatible avec Vite 8 et Bun 1.4.4 ; installer avec
+   `bun install --frozen-lockfile`. Ne pas déduire la version Node du seul minimum `>=18`
+   déclaré dans `package.json` : vérifier les contraintes des outils réellement installés.
+3. Exécuter `tsc --noEmit`, `bun run test` et `bun run build` ; séparer les jobs seulement
+   si le temps gagné justifie de répéter l'installation.
+4. Installer Chromium et ses dépendances via Playwright, puis lancer `bun run test:e2e`.
+   Laisser `playwright.config.ts` gérer son serveur ; publier rapport et traces en cas
+   d'échec, avec rétention limitée.
+5. Rendre les checks requis sur `main` via les règles du dépôt (action d'administration
+   distincte du fichier YAML). Ajouter Sonar ensuite, si les accès nécessaires existent ;
+   ne jamais exposer de secrets aux PR provenant de forks.
+6. Documenter les checks, leur reproduction locale et les prérequis dans `AGENTS.md`/README.
 
-# Point 14
-Accessibilité : le plateau est du SVG cliquable sans véritable navigation clavier — transverse et mériterait un traitement.
+## Risques & parades
 
-# Point 15
-GameResult.details et tests assertant des chaînes françaises : fragiles à toute future évolution i18n.
+- Tests moteur sensibles aux délais → diagnostiquer avec les traces ; ne pas masquer les
+  échecs par des retries illimités ni affaiblir les assertions.
+- Installation des navigateurs coûteuse → cache adapté à la version Playwright, sans
+  réutiliser aveuglément des binaires incompatibles.
+- Workflow vert mais fusion non protégée → vérifier explicitement les règles GitHub.
+
+## Definition of done
+
+Une PR exécute typage, tests unitaires, build et E2E Chromium ; une régression volontaire
+fait échouer le check concerné, puis son retrait rétablit le vert ; rapports disponibles
+en cas d'échec ; checks requis configurés ou limitation d'accès explicitement documentée.
+
+**Effort** : 1–2 jours. **Dépendances** : aucune pour le workflow ; droits d'administration
+pour les checks requis ; Sonar optionnel et séparé.
+
+---
+
+# Point 7 — Retirer et renouveler le deploy hook Cloudflare exposé
+
+**Statut : ⬜ Planifié — priorité sécurité**
+
+## Constat
+
+- `package.json` contient dans `deploy:prod` une URL complète de deploy hook Cloudflare.
+  Cette URL constitue une capacité de déclenchement, pas une simple adresse publique.
+- La supprimer du dernier commit ne la retire pas de l'historique ni des clones existants.
+  Il faut donc considérer le hook actuel comme exposé et le renouveler.
+
+## Objectif & argumentation
+
+Réserver le déploiement aux personnes et automatisations autorisées, sans secret dans
+le dépôt ni dans le bundle Vite. Aucune modification du fonctionnement de la SPA.
+
+## Plan
+
+1. Révoquer le hook exposé dans Cloudflare, puis en créer un nouveau ; coordonner cette
+   opération avec le propriétaire du déploiement. Ne pas recopier l'ancienne URL ici.
+2. Remplacer la valeur littérale de `deploy:prod` par un script lisant une variable
+   `CLOUDFLARE_DEPLOY_HOOK_URL` ; refuser clairement son absence avant tout appel réseau.
+3. Stocker la valeur dans l'environnement local ou dans un secret d'environnement GitHub
+   si un workflow de déploiement est retenu. Ne jamais utiliser le préfixe `VITE_`, qui
+   rendrait la valeur accessible au code navigateur.
+4. Faire échouer le script sur les erreurs HTTP/réseau, sans afficher l'URL dans les logs
+   ni activer de trace shell. Ajouter un exemple de variable sans valeur secrète et
+   documenter les droits et la procédure de rotation.
+5. Tester le script avec un appel réseau simulé : variable absente, succès, erreur HTTP.
+   Vérifier séparément que l'ancien hook n'est plus utilisable, sans lancer de déploiement
+   réel non convenu. Un nettoyage d'historique éventuel ne remplace pas la révocation.
+
+## Risques & parades
+
+- Rotation interrompant les déploiements → bascule coordonnée et test contrôlé du nouveau
+  chemin ; ne pas réactiver le secret compromis comme solution de repli.
+- Fuite via les logs CI → secret masqué, aucune impression de la commande avec sa valeur.
+- Secret intégré au bundle → variable réservée au script hors `src/`, contrôle du build.
+
+## Definition of done
+
+Ancien hook révoqué ; aucune URL de hook active suivie par Git ; script testé et en échec
+explicite sans configuration ; déploiement autorisé vérifié avec le propriétaire ; README
+et éventuelle configuration CI décrivent le stockage du secret sans en révéler la valeur.
+
+**Effort** : 0,5–1 jour. **Dépendances** : accès Cloudflare ; point 6 seulement si le
+déploiement passe par GitHub Actions.
+
+---
+
+# Point 8 — Auto-héberger les polices et définir une CSP compatible
+
+**Statut : ⬜ Planifié**
+
+## Constat
+
+- `index.html` contacte Google Fonts pour Cinzel, Inter et Noto Serif SC, avec deux
+  `preconnect` externes : dépendance réseau et communication à un tiers dès l'ouverture.
+- `public/_headers` pose COOP/COEP, mais pas de Content-Security-Policy.
+- Une CSP limitée à `default-src 'self'` et `connect-src chessdb.cn` casserait des usages :
+  Custom API configurable, workers/WASM, script inline d'initialisation du thème et styles
+  dynamiques doivent être inventoriés avant de choisir les directives.
+
+## Objectif & argumentation
+
+Supprimer les requêtes de polices externes et limiter les ressources autorisées sans
+casser les deux moteurs locaux ni les fournisseurs distants. Distinguer « moteur HCE
+sans réseau après chargement » et disponibilité de l'application hors ligne : ce chantier
+n'ajoute pas à lui seul de service worker ni de cache de l'application.
+
+## Plan
+
+1. Inventorier les familles, graisses et caractères réellement utilisés ; ajouter les
+   paquets `@fontsource/*` correspondants ou des fichiers WOFF2 locaux avec leurs licences.
+   Justifier le poids des sous-ensembles chinois avant toute inclusion massive.
+2. Charger les polices depuis les styles locaux avec `font-display: swap` et des fallbacks ;
+   supprimer les liens Google Fonts et les `preconnect` d'`index.html`.
+3. Inventorier les besoins CSP du build de production : scripts, styles, images, polices,
+   workers, compilation WASM et connexions aux moteurs distants. Choisir explicitement
+   comment autoriser les endpoints Custom API arbitraires sans promettre une allowlist
+   stricte incompatible avec cette fonctionnalité.
+4. Externaliser le script inline du thème ou maintenir son hash ; prévoir une stratégie
+   pour les styles React dynamiques. Éviter `unsafe-eval` si `wasm-unsafe-eval` suffit
+   sur les navigateurs pris en charge ; n'autoriser `blob:` que si nécessaire.
+5. Déployer d'abord une politique `Content-Security-Policy-Report-Only` pour observation
+   manuelle, sans collecteur externe implicite, puis la politique restrictive validée.
+   Conserver COOP/COEP et documenter l'écart éventuel entre dev Vite et production.
+6. Tester sur un hébergement appliquant réellement `_headers` : moteurs HCE/NNUE,
+   ChessDB, Custom API, thèmes et huit langues ; contrôler les requêtes réseau de polices.
+
+## Risques & parades
+
+- Polices CJK volumineuses ou glyphes absents → sous-ensembles mesurés, revue visuelle et
+  fallbacks système ; conserver les notices de licence.
+- CSP cassant WASM, styles ou API personnalisée → validation sur build déployé avant
+  enforcement ; ne pas déduire les en-têtes de production du seul serveur Vite.
+- Flash de thème après externalisation → script exécuté avant le rendu initial.
+
+## Definition of done
+
+Aucune requête à Google Fonts ; textes et pièces correctement rendus ; CSP effective
+validée sans violation bloquante sur les parcours retenus ; COOP/COEP et moteurs
+fonctionnels ; tests verts ; promesse hors-ligne et politique réseau documentées.
+
+**Effort** : 2–3 jours. **Dépendances** : aucune ; coordonner avec le point 11 pour les
+mesures de poids et avec le point 10 pour la politique Custom API.
+
+---
+
+# Point 9 — Centraliser la persistance des préférences
+
+**Statut : ⬜ Planifié**
+
+## Constat
+
+- Les accès `localStorage` sont dispersés entre thème, langue, moteur, audio, sidebar et
+  réinitialisation de l'ErrorBoundary ; deux familles de clés coexistent (`xiangqi_*`
+  et `xiangqi-forge_*`). Le relevé initial indiquait au moins 51 accès, à recompter.
+- Les gardes d'accès et les `try/catch` sont répétés ; plusieurs schémas Zod existent déjà,
+  mais les formats simples et les valeurs par défaut restent gérés séparément.
+- `index.html` lit le thème avant React : ce bootstrap doit rester compatible avec toute
+  migration, sinon un flash de thème ou une préférence perdue est possible.
+
+## Objectif & argumentation
+
+Unifier l'accès sûr et la validation sans déplacer les préférences dans une bibliothèque
+de state management. Préserver les réglages existants et le démarrage si le stockage est
+absent, interdit, corrompu ou saturé. Le cœur pur ne doit pas dépendre de cette couche.
+
+## Plan
+
+1. Inventorier clés, formats, schémas, valeurs par défaut, consommateurs et chemins de reset.
+   Distinguer préférences utilisateur et caches ; ne pas renommer les clés par esthétique.
+2. Créer un module bas niveau `storage` avec barrel, sans React et sans dépendance aux
+   modules métier : adaptateur injectable, lecture validée Zod, écriture et suppression
+   sûres. Les schémas et defaults restent fournis par les modules propriétaires.
+3. Définir une version de format et des migrations idempotentes pour les clés qui en ont
+   besoin. Valider la destination avant de supprimer la source ; en cas d'échec d'écriture,
+   conserver les anciennes données et utiliser une valeur sûre en mémoire.
+4. Migrer les consommateurs progressivement, y compris audio et ErrorBoundary. Conserver
+   la clé de thème lue par `index.html` ou assurer une compatibilité explicite du bootstrap,
+   sans importer toute l'application dans ce script.
+5. Ajouter `src/tests/storage.test.ts` : stockage indisponible, JSON invalide, valeur hors
+   schéma, quota dépassé, migrations répétées, données existantes et reset ciblé.
+6. Mettre à jour les règles de persistance d'`AGENTS.md` et tester un rechargement après
+   modification de chaque famille de préférences.
+
+## Risques & parades
+
+- Perte de préférences → fixtures des anciens formats et migration non destructive.
+- Dépendances circulaires → le module générique reçoit schémas et defaults, il n'importe
+  ni thème, ni moteur, ni i18n.
+- Reset trop large → supprimer uniquement les clés de l'application, jamais `clear()`.
+
+## Definition of done
+
+Accès applicatifs centralisés, exception de bootstrap documentée ; anciennes préférences
+relues ; erreurs de stockage non fatales ; migrations et reset testés ; typage, tests et
+parcours de rechargement verts ; `AGENTS.md` aligné.
+
+**Effort** : 2–3 jours. **Dépendances** : aucune ; établir cette convention avant le point
+12, sans confondre son stockage IndexedDB avec les préférences localStorage.
+
+---
+
+# Point 10 — Renforcer la validation des endpoints distants
+
+**Statut : ⬜ Planifié**
+
+## Constat
+
+- `src/modules/engine/safe-url.ts` centralise les constructeurs d'URL. Pour Custom API,
+  `buildSafeRemoteEvaluateUrl()` refuse notamment les credentials, les protocoles non HTTP
+  et les adresses dont le hostname commence par `169.254.`.
+- Cette garde ne couvre pas les autres réseaux privés/réservés ni leurs représentations
+  IPv6. L'allowlist ChessDB est une politique séparée à préserver.
+- L'application est client-only : il s'agit de limiter les requêtes depuis le navigateur
+  vers le réseau local, pas de garantir une protection SSRF côté serveur inexistant.
+
+## Objectif & argumentation
+
+Rendre la politique explicite et testable, notamment pour les adresses normalisées par
+`URL`. Arbitrer l'usage légitime d'un moteur local avant de bloquer RFC1918/loopback ;
+ne pas introduire silencieusement une régression pour les utilisateurs de Custom API.
+
+## Plan
+
+1. Documenter la politique choisie : blocage par défaut des destinations locales/privées ;
+   si un usage local est conservé, prévoir une autorisation explicite et clairement signalée,
+   jamais un contournement implicite de validation.
+2. Extraire un prédicat pur sur le hostname normalisé par `URL`. Couvrir IPv4 : RFC1918,
+   loopback, link-local et adresse non spécifiée ; IPv6 : `::`, `::1`, link-local, ULA et
+   IPv4 mappées, dont `::ffff:169.254.169.254`. Traiter les crochets IPv6 correctement.
+3. Tester aussi les notations IPv4 alternatives normalisées par le parseur (entier,
+   hexadécimal, formes abrégées), `localhost` et les domaines explicitement locaux retenus
+   par la politique ; ne pas se limiter à une comparaison sur la chaîne d'origine.
+4. Étendre `src/tests/safe-url.test.ts` avec une table d'acceptation/refus : IP publiques,
+   domaines publics, protocoles, credentials, ports et construction de `/evaluate`.
+   Conserver les tests d'allowlist ChessDB et de validation FEN.
+5. Vérifier que les erreurs sont affichées par les réglages et que les appels réseau
+   utilisent toujours le constructeur central. Documenter les limites : résolution DNS
+   privée, rebinding et redirections ne sont pas éliminés par un filtre textuel client.
+6. Actualiser `AGENTS.md` et les textes d'erreur dans les huit langues si nécessaire.
+
+## Risques & parades
+
+- Rupture des moteurs LAN/localhost → décision produit préalable et tests de la politique.
+- Faux sentiment de sécurité → limites DNS/redirections écrites, aucun discours de
+  protection serveur complète.
+- Faux positifs → parser les adresses, ne pas bloquer un domaine public parce qu'il
+  contient simplement une sous-chaîne ressemblant à une IP privée.
+
+## Definition of done
+
+Matrice IPv4/IPv6 verte, dont formes mappées et alternatives ; ChessDB inchangé ; URLs
+refusées jamais utilisées pour `fetch` ; politique de moteur local et limites documentées ;
+typage, tests et parcours Custom API verts.
+
+**Effort** : 1–2 jours. **Dépendances** : décision sur les endpoints locaux ; coordination
+avec la CSP du point 8, sans attendre la décomposition du point 2d.
+
+---
+
+# Point 11 — Charger à la demande les ressources non critiques
+
+**Statut : ⬜ Planifié**
+
+## Constat
+
+- Le relevé initial signale des données de parties (~36 Ko), huit dictionnaires (~270 Ko)
+  et des modales volumineuses (`EngineSettingsModal`, `ThemeSelector`) chargés statiquement.
+  Ces tailles de sources ne représentent pas le poids compressé réellement transféré.
+- `i18n/translations.ts` importe et ré-exporte les huit locales via un agrégateur : ajouter
+  un import dynamique ailleurs ne suffit pas si ce chemin statique reste dans le bundle.
+- Les parties d'exemple alimentent aussi la session initiale : différer toutes les données
+  sans distinguer ce besoin pourrait retarder le plateau.
+
+## Objectif & argumentation
+
+Réduire le JavaScript nécessaire au premier rendu, avec des gains mesurés sur le build
+production. Garder le plateau et la locale active disponibles sans attente évitable ;
+aucun routeur ni framework supplémentaire n'est nécessaire.
+
+## Plan
+
+1. Mesurer le build de référence : chunks, tailles brutes/compressées, requêtes et temps
+   de premier rendu dans un scénario reproductible. Identifier les imports qui retiennent
+   réellement chaque ressource dans le graphe initial.
+2. Charger les modales non critiques via `React.lazy` et `Suspense` ; prévoir un fallback
+   localisé et une erreur de chargement récupérable, sans casser focus ni fermeture.
+3. Séparer métadonnées de langues et dictionnaires ; créer une table typée de loaders par
+   locale. Garder une locale de secours immédiatement disponible et mémoriser les locales
+   chargées ; supprimer les imports/ré-exports statiques qui annuleraient le découpage.
+4. Adapter le provider i18n : restaurer la langue persistée, conserver une UI cohérente
+   pendant le chargement, ignorer une réponse devenue obsolète après un changement rapide
+   et gérer l'échec sans écran vide. Conserver la vérification TypeScript des huit dictionnaires.
+5. Séparer les données historiques du minimum requis par la session initiale ; charger le
+   catalogue complet à l'ouverture de l'import/recherche, avec état d'attente explicite.
+6. Ajouter tests de chargement/échec/course de locales et E2E d'ouverture des modales et
+   d'import PGN ; comparer les mesures finales à la référence et documenter le compromis
+   hors-ligne pour les chunks pas encore téléchargés.
+
+## Risques & parades
+
+- Barrel réimportant les ressources → vérifier les chunks produits, pas seulement le code.
+- Échec réseau après déploiement ou hors ligne → fallback et relance explicites ; ne pas
+  prétendre que le découpage fournit une installation hors-ligne complète.
+- Gain minime au prix d'une UI complexe → livrer par ressource avec mesure avant/après.
+
+## Definition of done
+
+Build prouvant la séparation des ressources visées ; gain initial chiffré ; aucune chaîne
+manquante lors des changements de langue ; modales et import fonctionnels en chargement
+comme en erreur ; typage, tests, build et E2E concernés verts ; documentation alignée.
+
+**Effort** : 3–4 jours. **Dépendances** : aucune stricte ; coordonner avec les points 2b,
+4 et 8 pour limiter les conflits sur UI, i18n et mesures de chargement.
+
+---
+
+# Point 12 — Persister les analyses terminées dans IndexedDB
+
+**Statut : ⬜ Planifié — extension à valider**
+
+## Constat
+
+- `engine-service.ts` conserve jusqu'à `COMPLETED_ANALYSIS_CAPACITY = 2000` évaluations
+  terminées dans `completedAnalyses`, une `Map` en mémoire indexée par FEN.
+- Les résultats disparaissent au rechargement. Une FEN seule ne suffit cependant pas à
+  identifier durablement un résultat : moteur, version, paramètres et profondeur comptent.
+- IndexedDB n'est pas utilisé ; son ajout change la règle « localStorage only »
+  d'`AGENTS.md` et introduit des lectures asynchrones dans un flux sensible aux courses.
+
+## Objectif & argumentation
+
+Réutiliser des analyses compatibles après rechargement sans bloquer l'interface ni
+attribuer un résultat à la mauvaise position. C'est une optimisation opportuniste, pas
+une source de vérité ni une promesse d'instantanéité pour toute position.
+
+## Plan
+
+1. Mesurer le bénéfice attendu et définir la clé : version du schéma/cache, FEN complète,
+   identité/version du moteur et paramètres influant sur le résultat. Fixer les règles de
+   compatibilité de profondeur ; exclure d'abord les fournisseurs distants si leur version
+   ou leur politique de cache n'est pas maîtrisée.
+2. Créer un adaptateur IndexedDB isolé et injectable : ouverture/migration, lecture,
+   écriture, purge et limite de volume/ancienneté ; aucune dépendance DOM dans le cœur.
+   Prévoir une désactivation propre si l'API est absente ou refuse l'accès.
+3. Conserver le cache mémoire comme chemin rapide. Consulter le miroir de façon asynchrone
+   et vérifier FEN, génération de requête et signature moteur au retour ; une lecture
+   tardive ne doit ni remplacer une meilleure évaluation ni toucher une recherche obsolète.
+4. Persister seulement les analyses terminées et validées, hors chemin critique ; aligner
+   invalidation mémoire/disque lors des changements de moteur, réglages et version.
+5. Ajouter une commande de purge et une politique bornée d'éviction. Tester données
+   corrompues, quota, changement de schéma, onglets concurrents et échec d'ouverture via
+   adaptateur simulé ; vérifier réellement un rechargement dans un test navigateur.
+6. Mettre à jour `AGENTS.md` §1 et la documentation des données locales ; garder un mode
+   de fonctionnement strictement en mémoire en cas d'échec.
+
+## Risques & parades
+
+- Résultat incompatible réutilisé → clé versionnée, validation et invalidation explicites.
+- Course lecture moteur/cache → identité de requête et priorité au résultat courant.
+- Stockage évincé par le navigateur → cache facultatif, jamais nécessaire au jeu.
+
+## Definition of done
+
+Une analyse compatible est réutilisée après rechargement ; réglages/moteur incompatibles
+ne produisent aucun hit ; cache borné et effaçable ; pannes IndexedDB non fatales ; tests
+d'attribution FEN inchangés et verts ; documentation de persistance mise à jour.
+
+**Effort** : 3–4 jours. **Dépendances** : décision d'étendre la persistance ; point 2d
+recommandé avant intégration ; convention du point 9 à établir au préalable.
+
+---
+
+# Point 13 — Vérifier et consolider le cache incrémental des snapshots PGN
+
+**Statut : ⬜ Planifié — diagnostic initial à corriger**
+
+## Constat
+
+- Le diagnostic initial évoquait une reconstruction de tous les `XiangqiGame` à chaque
+  édition PGN. Sur la base actuelle, `useXiangqiGameSession.ts` fait **déjà une mise à jour
+  incrémentale** : comparaison de `initialFen` et des signatures de coups, réutilisation
+  du préfixe valide, puis clonage des seuls snapshots du suffixe modifié.
+- Il reste un parcours des signatures et une copie du tableau de préfixe ; conserver un
+  snapshot complet par ply a aussi un coût mémoire. Cela ne prouve pas un problème réel.
+- L'enjeu est donc de verrouiller et mesurer l'existant avant de proposer un autre modèle.
+
+## Objectif & argumentation
+
+Préserver la navigation en O(1) et vérifier le coût sur les longues parties. Ne pas
+réimplémenter une optimisation déjà présente ni remplacer les snapshots par des checkpoints
+sans preuve d'un gain utile face au coût de complexité.
+
+## Plan
+
+1. Ajouter des tests ciblant le nombre de reconstructions et l'identité des snapshots :
+   ajout d'un coup, undo, modification au milieu, nouveau FEN et édition des seuls commentaires.
+2. Vérifier qu'un snapshot réutilisé ne peut pas être muté par une opération ultérieure ;
+   comparer chaque FEN à une reconstruction de référence indépendante du cache.
+3. Mesurer CPU et mémoire sur des séquences légales longues reproductibles ; distinguer
+   parsing PGN, comparaison des signatures, clonage et calcul des FEN dérivées.
+4. Si les mesures montrent un dépassement d'un budget documenté, extraire un calculateur
+   pur de cache et optimiser uniquement le poste dominant. Étudier checkpoints ou structures
+   partagées dans une PR séparée si la mémoire, plutôt que le clonage, est le problème.
+5. Tester navigation, branches, import, play-out et annulation ; documenter les invariants
+   et les mesures. Si l'existant suffit, clore avec tests et diagnostic corrigé, sans refactor.
+
+## Risques & parades
+
+- Optimisation inutile → benchmark avant modification algorithmique.
+- Réutilisation d'un mauvais préfixe → FEN initiale et signatures des coups dans les tests.
+- Mutation partagée → assertions de stabilité des anciens snapshots après édition.
+
+## Definition of done
+
+Tests de préfixe/suffixe et d'immuabilité verts ; mesures reproductibles consignées ;
+aucun clonage de préfixe inchangé lors d'un ajout ; FEN identiques à la référence ; tests
+session/PGN et E2E de navigation verts ; décision motivée d'optimiser ou non.
+
+**Effort** : 1–2 jours pour audit, tests et mesures ; éventuelle refonte à rechiffrer.
+**Dépendances** : aucune ; coordonner avec le point 2 si le hook de session est touché.
+
+---
+
+# Point 14 — Rendre le plateau utilisable au clavier et aux lecteurs d'écran
+
+**Statut : ⬜ Planifié**
+
+## Constat
+
+- Le plateau est un SVG interactif centré sur clic et drag & drop ; il manque un parcours
+  clavier complet et une représentation sémantique des cases/pièces.
+- L'accessibilité concerne aussi la sélection, les coups légaux, la perspective, les
+  changements de tour, les modales et le retour du focus : un `tabIndex` seul ne suffit pas.
+
+## Objectif & argumentation
+
+Permettre de sélectionner et jouer un coup légal sans souris, avec un focus visible et
+une information compréhensible au lecteur d'écran. Réutiliser les actions/règles existantes
+pour ne pas créer un second moteur de validation propre au clavier.
+
+## Plan
+
+1. Définir le modèle sémantique (grille HTML accessible associée au SVG ou structure ARIA
+   compatible) et le vérifier avec un lecteur d'écran avant généralisation. Éviter 90
+   cases ajoutées à l'ordre de tabulation : utiliser un focus mobile unique.
+2. Flèches : déplacement entre cases ; Entrée/Espace : sélection puis tentative de coup ;
+   Échap : annulation ; Tab : sortie normale du plateau. Définir les coordonnées et le
+   déplacement en perspective inversée, sans piège clavier ni raccourci global intrusif.
+3. Brancher ces commandes sur les handlers existants ; respecter modes de jeu, tour du
+   bot, coups illégaux et état de fin de partie. Garder clic et drag & drop inchangés.
+4. Ajouter labels localisés (case, pièce, couleur, sélection), focus visible indépendant
+   des highlights et annonces sobres via région live (coup, échec, résultat), sans annoncer
+   chaque mise à jour moteur. Traduire toutes les nouvelles clés dans les huit locales.
+5. Vérifier ouverture/fermeture et restitution du focus des modales, contraste des thèmes
+   et absence d'information uniquement portée par la couleur.
+6. Ajouter tests Vitest des commandes et E2E d'une partie jouée au clavier, y compris plateau
+   inversé ; compléter par une vérification manuelle lecteur d'écran documentée.
+
+## Risques & parades
+
+- Rôles ARIA inefficaces sur SVG → prototype et essai réel, pas seulement inspection DOM.
+- Divergence clavier/souris → handlers et validation communs, suites de non-régression.
+- Annonces trop fréquentes → annoncer les actions de jeu, pas le flux d'analyse.
+
+## Definition of done
+
+Un utilisateur peut entrer sur le plateau, jouer, annuler une sélection et en sortir au
+clavier dans les deux perspectives ; focus toujours visible ; annonces et labels cohérents
+dans les huit langues ; vérification lecteur d'écran consignée ; tests existants de drag,
+règles et modes inchangés et verts ; Page Object mis à jour si nécessaire.
+
+**Effort** : 3–5 jours. **Dépendances** : aucune stricte ; point 2b recommandé avant les
+changements structurels du plateau ; coordination avec les points 4 et 11 pour i18n/focus.
+
+---
+
+# Point 15 — Découpler les résultats de partie de leur formulation française
+
+**Statut : ⬜ Planifié — complément du point 4**
+
+## Constat
+
+- `AGENTS.md` signale que `GameResult.details` et certains noms des records restent en
+  français. Des tests s'appuient sur ces chaînes, couplant règle métier et rédaction UI.
+- Le point 4 prévoit déjà une migration i18n des textes de fin de partie et du PGN ;
+  ce point précise le contrat métier et les tests, il ne doit pas dupliquer cette migration.
+
+## Objectif & argumentation
+
+Représenter la cause d'une fin de partie par des données stables, indépendantes de la
+langue. Produire la formulation au niveau présentation/export, tout en continuant à tester
+les traductions : remplacer les assertions françaises par de simples tests de présence
+masquerait des régressions.
+
+## Plan
+
+1. Inventorier les producteurs de résultats et consommateurs de `details` : règles,
+   contrôleur, records, modal et export PGN. Distinguer causes structurées et commentaires
+   libres ou métadonnées importées, qui ne doivent pas être traduits automatiquement.
+2. Définir une union discriminée des causes et paramètres nécessaires (vainqueur, camp
+   ayant abandonné ou perdu au temps, type de nulle, etc.), alignée sur les causes réellement
+   supportées. Ne pas importer i18n/React dans le cœur ; garder `game-records.ts` pur.
+3. Faire produire cette structure par les points d'entrée existants, sans construire des
+   résultats ad hoc dans les composants. Prévoir un adaptateur transitoire si un consommateur
+   exige encore `details`, puis le retirer après migration complète.
+4. Centraliser la présentation localisée des causes ; garder les données métier stables
+   lors d'un changement de langue. Définir séparément la sérialisation PGN (`Result`,
+   `Termination`) pour ne pas casser l'interopérabilité en traduisant aveuglément les headers.
+5. Remplacer les assertions métier sur du français par des assertions de cause, résultat,
+   camp et paramètres. Ajouter des tests dédiés de rendu au moins FR/EN et conserver les
+   contrôles de complétude des huit locales ; tester tous les motifs de fin existants.
+6. Vérifier export/réimport et E2E de fin de partie ; mettre à jour `AGENTS.md` pour retirer
+   l'exception française seulement quand tous les consommateurs sont migrés.
+
+## Risques & parades
+
+- Perte d'information lors de la structuration → inventaire exhaustif et union typée,
+  pas de code générique qui écrase toutes les causes.
+- Modification du PGN → tests de sérialisation et décision explicite sur `Termination`.
+- Travail en double avec le point 4 → un seul contrat de résultat et une seule série de
+  clés ; réduire ce chantier à une vérification si le point 4 couvre déjà tout le besoin.
+
+## Definition of done
+
+Aucune règle métier ni test de règle ne dépend de la rédaction française ; chaque cause
+est couverte ; UI localisée et réactive au changement de langue ; export PGN validé ;
+aucun texte libre importé altéré ; typage, tests et E2E concernés verts ; `AGENTS.md` aligné.
+
+**Effort** : 1–2 jours hors travail déjà réalisé au point 4 (ne pas cumuler sans réévaluer).
+**Dépendances** : à concevoir avec le point 4, avant la migration de ses consommateurs ;
+coordination avec le point 2c pour les résultats produits par le contrôleur.
