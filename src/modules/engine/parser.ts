@@ -15,9 +15,9 @@ import { XiangqiGame } from '../xiangqi-core/game';
 /**
  * Converts a UCI centipawn or mate score to Red's perspective.
  *
- * @param type Whether the score is a centipawn value or mate distance.
- * @param value Raw score reported by the engine from its side-to-move perspective.
- * @param sideToMove Side whose perspective the raw score uses.
+ * @param type - Whether the score is a centipawn value or mate distance.
+ * @param value - Raw score reported by the engine from its side-to-move perspective.
+ * @param sideToMove - Side whose perspective the raw score uses.
  * @returns A normalized score and a display string.
  */
 export function formatEngineScore(
@@ -30,7 +30,8 @@ export function formatEngineScore(
 
   if (type === 'mate') {
     const mateTurns = Math.abs(value);
-    const winningForRed = (value > 0 && isRed) || (value < 0 && !isRed);
+    // When value is 0, the side to move is already checkmated, so the opponent has won.
+    const winningForRed = (value > 0) === isRed;
     const prefix = winningForRed ? 'M' : '-M';
     const scoreRed = winningForRed ? 10000 - mateTurns * 100 : -10000 + mateTurns * 100;
     return {

@@ -205,4 +205,19 @@ describe('EvaluationGraph Component', () => {
       expect(onSelectPly).toHaveBeenCalled();
     }
   });
+
+  it('clamps mate scores to the graph extremities without distortion', () => {
+    // Score +10000 (mate delivered by Red) placed at top edge of graph (paddingY = 8)
+    renderGraph({
+      evaluations: [0.0, 10000],
+      currentPly: 1,
+      totalPlies: 1,
+    });
+
+    const indicatorCircle = Array.from(host.querySelectorAll('circle')).find(
+      (c) => c.getAttribute('r') === '3.5'
+    );
+    expect(indicatorCircle).toBeDefined();
+    expect(Number(indicatorCircle?.getAttribute('cy'))).toBe(8);
+  });
 });
