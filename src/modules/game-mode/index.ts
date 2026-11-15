@@ -9,6 +9,9 @@
  */
 export * from './types';
 export * from './constants';
+export * from './game-flow';
+export * from './game-records';
+export * from './computer-move';
 export * from './GameModeSelector';
 export * from './InterruptGameModal';
 export * from './PlayVsPlayerPanel';

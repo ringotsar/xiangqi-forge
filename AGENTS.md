@@ -5,7 +5,7 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 37 files / 557 tests green,
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 38 files / 602 tests green,
 > `playwright test` 6 specs / 34 tests green.
 
 ## 1. SCOPE
@@ -83,7 +83,7 @@ src/
     ├── pgn-parser/               # PGN tokenizer → move tree → notation
     ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
     ├── board-ui/                 # Board SVG, pieces, eval bar/graph, controls, modals, themes
-    ├── game-mode/                # Free play vs AI vs review; switching/interrupt flow
+    ├── game-mode/                # Free play vs AI vs review; switching/interrupt flow; course of a game
     ├── play-vs-ai/               # AI opponent panel, difficulty, personas & game-over modal
     ├── time-control/             # Clocks, time-control schema, forfeit handling
     ├── game-review/              # Move classification & accuracy scoring
@@ -268,6 +268,28 @@ currently uses both namespaces, so don't invent a third.
 
 * `server.allowedHosts` includes the sandbox preview domain; keep it functional when running
   behind a proxy (bind `0.0.0.0`, don't hardcode `localhost` in app code).
+
+### 5.7 Course of a game
+
+`useGameModeController` owns the state of a game (mode, clock, selection, requests to the
+opponent's engine). What a move or a player's action means for the game is decided by pure
+functions of `game-mode/`, which receive the position and the facts of the game and return a
+value:
+
+* `game-flow.ts` — `recordMove` (adds a move to the line), `outcomeAfterMove` (checkmate,
+  stalemate, mandatory draw after 80 moves without a capture: the single place that tells
+  whether a move ended the game, for a person's move and for the computer's), the results of a
+  player's action (`resignationResult`, `agreedDrawResult`, `claimedDrawResult`,
+  `timeoutResult`) and `computerDrawStance` (the one rule by which the computer takes a draw,
+  whether offered or claimable);
+* `game-records.ts` — the empty record (PGN headers and metadata) of each kind of game;
+* `computer-move.ts` — `resolveComputerMove`: the engine's answer when it is legal, otherwise a
+  replacement, so that a game never stops on an empty or illegal answer.
+
+Add an ending, a result or a header there, never inline in the hook, and never build an
+`AiGameResult` by hand. The `details` of a result and the names in a record are still French
+sentences: they are written to the PGN file and shown in the end-of-game window. Covered by
+`game-flow.test.tsx`.
 
 ## 6. TESTING CONVENTIONS
 
