@@ -23,6 +23,9 @@ interface GameOverModalProps {
   onStartGameReview?: () => void;
 }
 
+/** Draw codes whose localized sentence may name the bot that was involved. */
+const PLAYER_AWARE_CODES: ReadonlySet<string> = new Set(['draw_agreed', 'draw_claim_60']);
+
 /** Presents a finished game and the actions its result allows. */
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   isOpen,
@@ -50,6 +53,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   const isVictory = result.winner === 'human' || result.winner === 'red' || result.winner === 'black';
   const isDraw = result.resultScore === '1/2-1/2';
+
+  const reasonPlayer = result.terminationParams?.['player'];
+  const reasonText =
+    reasonPlayer && PLAYER_AWARE_CODES.has(result.terminationCode)
+      ? t(`ui.gameOver.reasons.${result.terminationCode}_bot`).replace('{player}', reasonPlayer)
+      : t(`ui.gameOver.reasons.${result.terminationCode}`);
 
   const handleDownload = () => {
     const filename = `partie_xiangqi_vs_stockfish_${result.date || 'match'}.pgn`;
@@ -111,7 +120,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           <div className="inline-flex items-center gap-2 mt-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
             <span>{t('ui.gameOver.score')} {result.resultScore}</span>
             <span>•</span>
-            <span>{result.details}</span>
+            <span>{reasonText}</span>
           </div>
         </div>
 

@@ -251,6 +251,18 @@ export const fr = {
       moveCount: '{moves} coups ({plies} demi-coups)',
       reviewTitle: 'Game Review et mode Analyse',
       reviewTooltip: 'Lancer la revue complète et passer en mode analyse avec évaluation du moteur',
+      reasons: {
+        checkmate: 'Échec et mat',
+        stalemate: 'Pat / Blocage (困毙)',
+        timeout: 'Temps écoulé',
+        resignation: 'Abandon',
+        draw_agreed: 'Nulle par accord mutuel',
+        draw_agreed_bot: 'Nulle par accord mutuel avec {player}',
+        draw_claim_60: 'Nulle revendiquée (règle des 60 coups)',
+        draw_claim_60_bot: 'Nulle revendiquée par {player} (règle des 60 coups)',
+        draw_auto_80: 'Nulle automatique (80 coups sans prise)',
+        repetition: 'Nulle par répétition',
+      },
     },
     lab: {
       title: 'Laboratoire',

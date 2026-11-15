@@ -326,7 +326,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
             winner: 'human',
             reason: 'checkmate',
             resultScore: '1-0',
-            details: 'Échec et mat infligé par le Joueur Humain',
+            terminationCode: 'checkmate',
             totalPlies: 3,
             date: '2026.11.08',
           },
@@ -340,7 +340,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(exportedPgn).toContain('1. C8=5! {Meilleur coup} H2+3?!');
       expect(exportedPgn).toContain('2. H2+3?? {Gaffe} 1-0');
       expect(exportedPgn).toContain('[Event "Partie vs Fairy-Stockfish"]');
-      expect(exportedPgn).toContain('[Termination "Échec et mat infligé par le Joueur Humain"]');
+      expect(exportedPgn).toContain('[Termination "checkmate"]');
 
       const reparsed = parsePgn(exportedPgn);
       expect(reparsed.errors).toHaveLength(0);

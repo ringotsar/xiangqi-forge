@@ -114,12 +114,47 @@ export interface BotCustomSettings {
   drawAcceptanceThresholdCp?: number | undefined;
 }
 
-/** Outcome details recorded when a game ends, in any mode. */
+/**
+ * Stable, language-independent codes for how a game ended.
+ *
+ * @remarks
+ * `TerminationCode` is the machine form of an ending: it is written to the PGN
+ * `Termination` header and used as the key into `ui.gameOver.reasons.*` when the
+ * end-of-game window is rendered. It never carries user-facing text.
+ * `draw_claim_60` (a player claims the draw 60-move rule allow) is kept
+ * distinct from `draw_auto_80` (the mandatory draw after 80 moves without a
+ * capture), which the bare `rule_60_moves` reason conflates.
+ */
+export const TerminationCode = {
+  CHECKMATE: 'checkmate',
+  STALEMATE: 'stalemate',
+  TIMEOUT: 'timeout',
+  RESIGNATION: 'resignation',
+  DRAW_AGREED: 'draw_agreed',
+  DRAW_CLAIM_60: 'draw_claim_60',
+  DRAW_AUTO_80: 'draw_auto_80',
+  REPETITION: 'repetition',
+} as const;
+
+/** Stable machine code for how a game ended. */
+export type TerminationCode = (typeof TerminationCode)[keyof typeof TerminationCode];
+
+/**
+ * Outcome details recorded when a game ends, in any mode.
+ *
+ * @remarks
+ * `terminationCode` is the stable machine code of the ending; `terminationParams`
+ * carries optional structured extras, e.g. `player` = the display name of the bot
+ * that claimed or accepted a draw. It is data, not display text: the PGN header
+ * and the end-of-game window localize from the code (and, for the two draw codes
+ * that carry `player`, from the parameter), never from stored sentences.
+ */
 export interface GameResult {
   winner: 'human' | 'bot' | 'red' | 'black' | 'draw';
   reason: GameTerminationReason;
   resultScore: '1-0' | '0-1' | '1/2-1/2';
-  details: string;
+  terminationCode: TerminationCode;
+  terminationParams?: Record<string, string> | undefined;
   totalPlies: number;
   date: string;
 }

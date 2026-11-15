@@ -273,6 +273,19 @@ export interface TranslationDictionary {
       moveCount: string;
       reviewTitle: string;
       reviewTooltip: string;
+      /** Localized sentences for each {@link TerminationCode}; `*_bot` variants name the bot that claimed or accepted the draw (`{player}`). */
+      reasons: {
+        checkmate: string;
+        stalemate: string;
+        timeout: string;
+        resignation: string;
+        draw_agreed: string;
+        draw_agreed_bot: string;
+        draw_claim_60: string;
+        draw_claim_60_bot: string;
+        draw_auto_80: string;
+        repetition: string;
+      };
     };
     lab: {
       title: string;

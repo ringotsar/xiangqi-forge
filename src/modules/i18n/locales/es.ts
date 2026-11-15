@@ -251,6 +251,18 @@ export const es = {
       moveCount: '{moves} jugadas ({plies} medias jugadas)',
       reviewTitle: 'Revisión y modo de análisis',
       reviewTooltip: 'Iniciar la revisión completa y cambiar al modo de análisis con motor',
+      reasons: {
+        checkmate: 'Jaque mate',
+        stalemate: 'Ahogado (困毙)',
+        timeout: 'Tiempo agotado',
+        resignation: 'Abandono',
+        draw_agreed: 'Tablas por acuerdo',
+        draw_agreed_bot: 'Tablas por acuerdo con {player}',
+        draw_claim_60: 'Tablas reclamadas (regla de los 60 movimientos)',
+        draw_claim_60_bot: 'Tablas reclamadas por {player} (regla de los 60 movimientos)',
+        draw_auto_80: 'Tablas automáticas (80 movimientos sin captura)',
+        repetition: 'Tablas por repetición',
+      },
     },
     lab: {
       title: 'Laboratorio',
