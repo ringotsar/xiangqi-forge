@@ -88,13 +88,12 @@ function buildPositions(count: number): string[] {
   return fens;
 }
 
-// FEN_A has Red to move, FEN_B Black, FEN_C Red again.
-const [FEN_A, FEN_B, FEN_C] = buildPositions(3) as [string, string, string];
+// FEN_A has Red to move, FEN_B Black.
+const [FEN_A, FEN_B] = buildPositions(2) as [string, string];
 const UNRELATED_FEN = '4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1';
 
 const SHALLOW = ANALYSIS_DISPLAY_MIN_DEPTH - 6;
 const DEEP = ANALYSIS_DISPLAY_MIN_DEPTH + 4;
-const FULL_STRENGTH = 'setoption name Skill Level value 20';
 
 const info = (depth: number, cp: number, pv: string): string =>
   `info depth ${depth} seldepth ${depth + 2} multipv 1 score cp ${cp} nodes 1000 nps 100000 time 10 pv ${pv}`;
@@ -329,25 +328,6 @@ describe('EngineService: a completed analysis is not searched again', () => {
     expect(worker.searchedFens()).toEqual([FEN_A, FEN_B, FEN_B, FEN_A]);
   });
 
-  it('does not take the search of an AI move for a completed analysis', async () => {
-    // The analysis of FEN_B is running when the AI is asked to move there.
-    engine.evaluate(FEN_B);
-    await advance(EVALUATION_DEBOUNCE_MS);
-    worker.emit(info(DEEP, 40, 'a9a8'));
-
-    const request = engine.requestAiMove(FEN_B, { skillLevel: 20, depth: 4, movetimeMs: 1000 });
-    worker.emit('bestmove a9a8');
-    await advance(0);
-    worker.emit(info(4, 45, 'a9a8'));
-    worker.emit('bestmove a9a8');
-    await expect(request).resolves.toMatchObject({ uci: 'a9a8' });
-
-    engine.evaluate(FEN_B);
-    await advance(EVALUATION_DEBOUNCE_MS);
-
-    expect(worker.searchedFens()).toEqual([FEN_B, FEN_B, FEN_B]);
-  });
-
   it('searches a position again when a custom depth is requested', async () => {
     await completeAnalysis(FEN_A, 30, 'h2e2');
 
@@ -382,67 +362,6 @@ describe('EngineService: a completed analysis is not searched again', () => {
   });
 });
 
-describe('EngineService: analysis after a move played below full strength', () => {
-  let engine: EngineService;
-  let worker: MockWorker;
-
-  async function playAiMove(skillLevel: number): Promise<void> {
-    const request = engine.requestAiMove(FEN_B, { skillLevel, depth: 4, movetimeMs: 1000 });
-    await advance(0);
-    worker.emit(info(4, 40, 'a9a8'));
-    worker.emit('bestmove a9a8');
-    await request;
-  }
-
-  beforeEach(async () => {
-    engine = new EngineService();
-    await engine.init();
-    worker = MockWorker.instances[0]!;
-    worker.becomeReady();
-  });
-
-  afterEach(() => {
-    engine.terminate();
-  });
-
-  it('gives the engine its full strength back before searching', async () => {
-    await playAiMove(3);
-    worker.postMessage.mockClear();
-
-    engine.evaluate(FEN_C);
-    await advance(EVALUATION_DEBOUNCE_MS);
-
-    const commands = worker.commands();
-    expect(commands[0]).toBe(FULL_STRENGTH);
-    expect(commands[1]).toBe(`position fen ${FEN_C}`);
-    expect(commands[2]).toMatch(/^go /);
-  });
-
-  it('sends the option once, not before every analysis', async () => {
-    await playAiMove(3);
-    engine.evaluate(FEN_C);
-    await advance(EVALUATION_DEBOUNCE_MS);
-    worker.emit('bestmove h2e2');
-    worker.postMessage.mockClear();
-
-    engine.evaluate(FEN_A);
-    await advance(EVALUATION_DEBOUNCE_MS);
-
-    expect(worker.commands()).not.toContain(FULL_STRENGTH);
-    expect(worker.searchedFens()).toEqual([FEN_A]);
-  });
-
-  it('sends nothing when the move was played at full strength', async () => {
-    await playAiMove(20);
-    worker.postMessage.mockClear();
-
-    engine.evaluate(FEN_C);
-    await advance(EVALUATION_DEBOUNCE_MS);
-
-    expect(worker.commands()).not.toContain(FULL_STRENGTH);
-  });
-});
-
 describe('useEngineAnalysis: a steady reading on the displayed position', () => {
   let session: XiangqiGameSession;
   let analysis: EngineAnalysisSession;
@@ -455,10 +374,6 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
     analysis = useEngineAnalysis({
       currentGame: session.currentGame,
       positionFens: session.positionFens,
-      gameMode: 'analysis',
-      isAiThinking: false,
-      currentTurn: session.currentTurn,
-      actualHumanColor: 'red',
     });
     return <div />;
   }

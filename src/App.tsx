@@ -112,10 +112,6 @@ const XiangqiForgeAppContent: React.FC = () => {
   const engineAnalysis = useEngineAnalysis({
     currentGame: gameSession.currentGame,
     positionFens: gameSession.positionFens,
-    gameMode: gameModeController.gameMode,
-    isAiThinking: gameModeController.isAiThinking,
-    currentTurn: gameSession.currentTurn,
-    actualHumanColor: gameModeController.actualHumanColor,
   });
 
   // 4. Automated Game Review Session

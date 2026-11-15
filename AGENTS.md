@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 36 files / 515 tests green,
-> `playwright test` 6 specs / 33 tests green.
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 37 files / 557 tests green,
+> `playwright test` 6 specs / 34 tests green.
 
 ## 1. SCOPE
 
@@ -100,7 +100,7 @@ src/
 | `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | 6 feature specs (board gameplay, rules & highlights, PGN/database, play vs AI, time controls, engine analysis). | 
-| `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers so that `engine-analysis.spec.ts` can compare the display with what the real engine reported. | 
+| `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. | 
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
 not from deep file paths, when crossing module boundaries.
@@ -121,15 +121,32 @@ self-check illegality.
 
 ### 5.2 Engine boundary
 
-* TypeScript façade: `src/modules/engine/engine-service.ts` (worker pool, UCI lines, status,
-  fallback), `parser.ts` (UCI → typed `EngineEvaluation`), `settings.ts` (Zod schema).
+* TypeScript façade: `src/modules/engine/engine-service.ts` (analysis: worker pool, UCI lines,
+  status, fallback), `opponent-engine.ts` (the computer's moves), `parser.ts` (UCI → typed
+  `EngineEvaluation`), `settings.ts` (Zod schema).
 
 * Actual UCI process: `public/engine/engine-worker.js`, plain JS, loaded as
   `new Worker('/engine/engine-worker.js?engine=hce|nnue')`. Don't port it to TS or "fix" it;
   adapt on the typed side.
 
-* Failures **must degrade, never crash**: on worker error the service flips to
-  `fallback-evaluator.ts` and reports `ready`. Preserve that behaviour.
+* **Two engine instances, one job each.** `engineService` analyses positions for the display,
+  the game review and the bot's draw decisions; `opponentEngine` chooses the computer's moves
+  in `pve` and `ai_vs_ai`. Each owns its workers (the opponent's are created with
+  `&role=opponent`, which the worker script ignores and the e2e recorder reads), its options
+  and its search queue, so neither stops, delays or reconfigures the other:
+  * never route a computer's move through `EngineService`, nor an analysis through
+    `OpponentEngine`; nothing the opponent's instance reports may reach the display;
+  * the opponent's instance takes its build, threads and hash size from the analysis settings
+    at each request (`opponentResourcesFrom`); it uses the HCE build while the analysis is on a
+    cloud provider, and finishes a move on the build that started it;
+  * `requestMove` never rejects: it resolves with an empty move when cancelled, and with the
+    fallback evaluator's move when the worker fails, times out or cannot load;
+  * `?debugUci=1` (development builds) records the traffic of both through `uci-debug-log.ts`.
+
+  Covered by `opponent-engine.test.ts`.
+
+* Failures **must degrade, never crash**: on worker error either instance flips to
+  `fallback-evaluator.ts`; the analysis then reports `ready`. Preserve that behaviour.
 
 * Four analysis modes (`fairy-hce` 1.6 MB, `fairy-nnue` \~13 MB loaded on demand, `chessdb`
   public API, `custom-api` `POST /evaluate`). All settings are validated by
@@ -146,7 +163,7 @@ self-check illegality.
   `evaluate()` call (documented next to the constant in `engine-service.ts`); a position left
   earlier is never searched and has no evaluation.
 
-* The service runs **one worker search at a time** and waits for the `bestmove` of the previous
+* Each instance runs **one worker search at a time** and waits for the `bestmove` of the previous
   one before sending the next `go`. The worker that received a `go` therefore stays listened to,
   and is the one sent `stop`, until that `bestmove` — even after the user selected another
   engine (`workerSearchEngine` vs `activeWorkerEngine`). Routing output or `stop` by the active
@@ -176,20 +193,18 @@ self-check illegality.
 * **A completed analysis is not searched again.** `EngineService.evaluate()` answers
   synchronously, without touching the engine, for a position whose analysis ran until its own
   depth or time limit under the current settings (`COMPLETED_ANALYSIS_CAPACITY` entries,
-  cleared by any settings change). Interrupted analyses, AI-move searches, fallback-evaluator
-  results and local stand-ins for a cloud provider are never remembered. Any new way of ending
-  or redirecting a search must keep that distinction.
+  cleared by any settings change). Interrupted analyses, fallback-evaluator results and local
+  stand-ins for a cloud provider are never remembered. Any new way of ending or redirecting a
+  search must keep that distinction.
 
-* An AI move lowers `Skill Level` on the engine it uses; the next analysis restores full
-  strength first (`restoreFullStrength`), once, while the engine is idle.
+  Both are covered by `analysis-display.test.tsx`.
 
 * **Playing levels are computed by the application** in `opponent-level.ts` (pure, random
-  source injected): the engine reports its best lines (`searchLinesForLevel`) and
+  source injected): the opponent's engine reports its best lines (`searchLinesForLevel`) and
   `pickMoveForLevel` chooses the move played among them, with the formula Fairy-Stockfish uses
-  for its own `Skill Level`. A level must never depend on an option only one engine has.
-  Covered by `opponent-level.test.ts`.
-
-  All three are covered by `analysis-display.test.tsx`.
+  for its own `Skill Level`. That option is never sent to an engine, so no engine is ever left
+  weakened. A level must never depend on an option only one engine has. Covered by
+  `opponent-level.test.ts`.
 
 * **Nothing that decides or computes reads the displayed evaluation.** `displayedEvaluation`,
   `positionEvaluation`, `evalCache` and `evalHistory` are what the indicators show: late and
@@ -204,9 +219,9 @@ self-check illegality.
   bar, the best-move arrow and the evaluation graph are rendered when
   `showsAnalysisAids(gameMode)` is true (`game-mode/types.ts`: `analysis` and `ai_vs_ai`), never
   in `pve` or `pvp`. Any new element that tells who is winning or which move to play must be
-  gated the same way. Hiding is a display decision only: `useEngineAnalysis` still evaluates
-  positions in those modes, because the game review and the bot's draw decisions read the
-  engine's reports (previous rule).
+  gated the same way. Hiding is a display decision only: `useEngineAnalysis` evaluates the
+  displayed position in every mode, including while the computer is choosing its move, because
+  the game review and the bot's draw decisions read the engine's reports (previous rule).
 
 ### 5.3 i18n — mandatory
 

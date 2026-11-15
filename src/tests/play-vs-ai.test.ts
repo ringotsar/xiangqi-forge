@@ -26,6 +26,7 @@ import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 import { engineService } from '../modules/engine/engine-service';
+import { opponentEngine } from '../modules/engine/opponent-engine';
 import { parsePgn } from '../modules/pgn-parser/parser';
 import type { ParsedPgn } from '../modules/pgn-parser/types';
 
@@ -384,13 +385,18 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     });
   });
 
-  describe('Engine AI Move Request (requestAiMove)', () => {
+  describe('Opponent move request (requestMove)', () => {
+    /** Resources of a request; without Web Workers the fallback evaluator answers. */
+    const resources = { engine: 'hce', threads: 2, hashSizeMb: 64 } as const;
+
     it('should produce a valid UCI move from current Xiangqi position', async () => {
       const fen = INITIAL_XIANGQI_FEN;
-      const res = await engineService.requestAiMove(fen, {
-        skillLevel: 10,
+      const res = await opponentEngine.requestMove({
+        fen,
+        level: 10,
         depth: 4,
         movetimeMs: 200,
+        ...resources,
       });
 
       expect(res).toBeDefined();
@@ -411,14 +417,72 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
         notifiedMove = best;
       });
 
-      await engineService.requestAiMove(INITIAL_XIANGQI_FEN, {
-        skillLevel: 5,
-        depth: 2,
-        movetimeMs: 100,
+      // Without Web Workers the analysis is answered by the fallback evaluator,
+      // once the debounce delay of `evaluate` has passed.
+      engineService.evaluate(INITIAL_XIANGQI_FEN);
+      await vi.waitFor(() => {
+        expect(notifiedMove).not.toBeNull();
       });
 
-      expect(notifiedMove).not.toBeNull();
       unsub();
+      engineService.stop();
+    });
+
+    it('should keep the opponent search and the analysis apart', async () => {
+      const promise = opponentEngine.requestMove({
+        fen: INITIAL_XIANGQI_FEN,
+        level: 5,
+        depth: 3,
+        movetimeMs: 150,
+        ...resources,
+      });
+      expect(opponentEngine.isSearching()).toBe(true);
+
+      // Neither an analysis request nor its stop ends the opponent's search.
+      engineService.evaluate(INITIAL_XIANGQI_FEN);
+      expect(opponentEngine.isSearching()).toBe(true);
+      engineService.stop();
+      expect(opponentEngine.isSearching()).toBe(true);
+
+      const res = await promise;
+      expect(res.uci.length).toBeGreaterThan(0);
+      expect(opponentEngine.isSearching()).toBe(false);
+    });
+
+    it('should reliably calculate Black reply after 1. C2.5 H2+3 2. H2+3 C8.7 3. R1.2', async () => {
+      const game = new XiangqiGame();
+      // 1. C2.5
+      expect(game.makeUciMove('h3e3')).not.toBeNull();
+      // 1... H2+3
+      expect(game.makeUciMove('b10c8')).not.toBeNull();
+      // 2. H2+3
+      expect(game.makeUciMove('h1g3')).not.toBeNull();
+      // 2... C8.7
+      expect(game.makeUciMove('h8g8')).not.toBeNull();
+      // 3. R1.2
+      expect(game.makeUciMove('i1h1')).not.toBeNull();
+
+      expect(game.getTurn()).toBe('black');
+      const fenPly5 = game.getFen();
+
+      // Request the opponent's move for Black in this exact position
+      const res = await opponentEngine.requestMove({
+        fen: fenPly5,
+        level: 10,
+        depth: 4,
+        movetimeMs: 200,
+        ...resources,
+      });
+
+      expect(res.uci).toBeDefined();
+      expect(res.uci).not.toBe('(none)');
+      expect(res.uci.length).toBeGreaterThanOrEqual(4);
+
+      // Verify that Black can legally execute the move
+      const blackMove = game.makeUciMove(res.uci);
+      expect(blackMove).not.toBeNull();
+      expect(blackMove?.piece.color).toBe('black');
+      expect(game.getTurn()).toBe('red');
     });
   });
 
@@ -483,64 +547,6 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       const game = new XiangqiGame(mateFen);
       const legalMoves = game.getLegalMoves();
       expect(Array.isArray(legalMoves)).toBe(true);
-    });
-
-    it('should protect AI search from evaluate() race conditions and non-forced stop()', async () => {
-      // Start AI search
-      const promise = engineService.requestAiMove(INITIAL_XIANGQI_FEN, {
-        skillLevel: 5,
-        depth: 3,
-        movetimeMs: 150,
-      });
-
-      expect(engineService.isAiSearching()).toBe(true);
-
-      // Calling evaluate() while AI is searching should be ignored and not stop calculation
-      engineService.evaluate(INITIAL_XIANGQI_FEN);
-      expect(engineService.isAiSearching()).toBe(true);
-
-      // Calling stop() without force should also be ignored
-      engineService.stop(false);
-      expect(engineService.isAiSearching()).toBe(true);
-
-      const res = await promise;
-      expect(res.uci).toBeDefined();
-      expect(res.uci.length).toBeGreaterThan(0);
-      expect(engineService.isAiSearching()).toBe(false);
-    });
-
-    it('should reliably calculate Black reply after 1. C2.5 H2+3 2. H2+3 C8.7 3. R1.2', async () => {
-      const game = new XiangqiGame();
-      // 1. C2.5
-      expect(game.makeUciMove('h3e3')).not.toBeNull();
-      // 1... H2+3
-      expect(game.makeUciMove('b10c8')).not.toBeNull();
-      // 2. H2+3
-      expect(game.makeUciMove('h1g3')).not.toBeNull();
-      // 2... C8.7
-      expect(game.makeUciMove('h8g8')).not.toBeNull();
-      // 3. R1.2
-      expect(game.makeUciMove('i1h1')).not.toBeNull();
-
-      expect(game.getTurn()).toBe('black');
-      const fenPly5 = game.getFen();
-
-      // Request AI move for Black in this exact position
-      const res = await engineService.requestAiMove(fenPly5, {
-        skillLevel: 10,
-        depth: 4,
-        movetimeMs: 200,
-      });
-
-      expect(res.uci).toBeDefined();
-      expect(res.uci).not.toBe('(none)');
-      expect(res.uci.length).toBeGreaterThanOrEqual(4);
-
-      // Verify that Black can legally execute the move
-      const blackMove = game.makeUciMove(res.uci);
-      expect(blackMove).not.toBeNull();
-      expect(blackMove?.piece.color).toBe('black');
-      expect(game.getTurn()).toBe('red');
     });
 
     it('should correctly accept both 1-based and 0-based UCI moves in makeUciMove', () => {

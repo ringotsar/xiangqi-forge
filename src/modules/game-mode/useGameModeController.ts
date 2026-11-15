@@ -13,6 +13,7 @@ import type { Position, PieceColor, Move } from '../xiangqi-core/types';
 import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
 import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
 import { engineService } from '../engine/engine-service';
+import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
 import type { EngineEvaluation } from '../engine/types';
 import { runFallbackSearch, evaluateXiangqiStatic } from '../engine/fallback-evaluator';
 import { parseBestmoveLine } from '../engine/parser';
@@ -200,7 +201,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const cancelPendingAi = useCallback(() => {
     aiRequestIdRef.current++;
     aiInFlightRef.current = null;
-    engineService.cancelAiMove();
+    opponentEngine.cancel();
   }, []);
 
   const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>(
@@ -354,12 +355,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setIsAiThinking(true);
       try {
         const diffConfig = getDifficultyConfig(aiDifficulty, customAiSettings);
-        const res = await engineService.requestAiMove(gameInstance.getFen(), {
-          skillLevel: diffConfig.skillLevel,
+        const res = await opponentEngine.requestMove({
+          fen: gameInstance.getFen(),
+          level: diffConfig.skillLevel,
           depth: diffConfig.depth,
           // Keep a safety margin for delivering the move before the flag falls.
           movetimeMs: Math.max(1, Math.min(diffConfig.movetimeMs,
             Math.floor(getRemainingMs(gameInstance.getTurn()) * 0.8))),
+          ...opponentResourcesFrom(engineService.getSettings()),
         });
         if (!isCurrentRequest() || !checkClock()) return;
 
@@ -371,7 +374,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         // Fallback 1: if engine move is invalid or (none), run fallback search
         if (!moveRes) {
           console.warn(`[AI Move] Engine move invalid or empty (${uciToPlay}), running fallback search`);
-          engineService.reportInvalidAiMove(uciToPlay, gameInstance.getFen());
+          opponentEngine.reportInvalidMove(uciToPlay, gameInstance.getFen());
           await new Promise<void>((resolveFallback) => {
             runFallbackSearch(
               gameInstance.getFen(),
