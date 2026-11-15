@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React, { useEffect, useCallback } from 'react';
-import { AlertTriangle, X, Bot, Sparkles, Users, Swords, ArrowRight } from 'lucide-react';
+import { AlertTriangle, X, Bot, Sparkles, Users, Swords, ArrowRight, FlaskConical } from 'lucide-react';
 import type { GameMode } from './types';
 import { useI18n } from '../i18n';
 
@@ -31,6 +31,8 @@ const getModeIcon = (mode: GameMode, className = 'w-4 h-4'): React.ReactElement 
       return <Users className={className} />;
     case 'ai_vs_ai':
       return <Swords className={className} />;
+    case 'lab':
+      return <FlaskConical className={className} />;
     default: {
       const _exhaustiveCheck: never = mode;
       throw new Error(`Unhandled game mode: ${String(_exhaustiveCheck)}`);
@@ -73,6 +75,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
       case 'pve': return t('ui.sidebar.modePve');
       case 'pvp': return t('ui.sidebar.modePvp');
       case 'ai_vs_ai': return t('ui.sidebar.modeAiVsAi');
+      case 'lab': return t('ui.sidebar.modeLab');
     }
   };
 

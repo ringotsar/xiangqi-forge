@@ -41,6 +41,7 @@ import {
   GAME_MODES,
   InterruptGameModal,
   PlayVsPlayerPanel,
+  isHumanVsComputerMode,
   showsAnalysisAids,
 } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
@@ -145,7 +146,9 @@ const XiangqiForgeAppContent: React.FC = () => {
   };
 
   // Player display details for the board peripheral compartments
-  const isPve = gameModeController.gameMode === 'pve';
+  // One human against the computer: `pve` and the laboratory
+  const isPve = isHumanVsComputerMode(gameModeController.gameMode);
+  const isLab = gameModeController.gameMode === 'lab';
   const isPvp = gameModeController.gameMode === 'pvp';
   const isAiVsAi = gameModeController.gameMode === 'ai_vs_ai';
   // Evaluation bar, best-move arrow and evaluation graph: not in a game played by a human
@@ -329,8 +332,8 @@ const XiangqiForgeAppContent: React.FC = () => {
         <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
           <section className="lg:col-span-7 flex flex-col gap-3">
-            {/* Game Context Header (Event, Site, Round, Date, Result) - hidden in PvE */}
-            {gameModeController.gameMode !== 'pve' && (
+            {/* Game Context Header (Event, Site, Round, Date, Result) - hidden against the computer */}
+            {!isPve && (
               <GameContextBar metadata={gameSession.parsedPgn.metadata} />
             )}
 
@@ -436,6 +439,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             {/* Dedicated Play vs AI Configuration & Game Controls Panel */}
             {gameModeController.isPlayVsAiMode && (
               <PlayVsAiPanel
+                opponentChoice={isLab ? 'settings' : 'levels'}
                 playerSide={gameModeController.playerSideChoice}
                 onSideChange={(side) => {
                   gameModeController.setPlayerSideChoice(side);
@@ -568,7 +572,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           onRestart={() => {
             gameModeController.clearGameOverModalTimer();
             gameModeController.setIsGameOverModalOpen(false);
-            if (gameModeController.gameMode === 'pve') {
+            if (isPve) {
               gameModeController.startAiGame(
                 gameModeController.playerSideChoice,
                 gameModeController.aiDifficulty

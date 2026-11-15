@@ -12,6 +12,7 @@ export * from './constants';
 export * from './game-flow';
 export * from './game-records';
 export * from './computer-move';
+export * from './opponent-choice';
 export * from './GameModeSelector';
 export * from './InterruptGameModal';
 export * from './PlayVsPlayerPanel';

@@ -49,12 +49,14 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toMatch(/data-testid="dev-version"[\s\S]*?>[a-f0-9]{7,40}</);
     });
 
-    it('should render all 4 game mode buttons with their identifiers', () => {
+    it('should render all 5 game mode buttons with their identifiers', () => {
       const html = renderSidebar({ isCollapsed: false });
       expect(html).toContain('data-testid="sidebar-mode-pve"');
       expect(html).toContain('data-testid="sidebar-mode-analysis"');
       expect(html).toContain('data-testid="sidebar-mode-pvp"');
       expect(html).toContain('data-testid="sidebar-mode-ai_vs_ai"');
+      expect(html).toContain('data-testid="sidebar-mode-lab"');
+      expect(html).toContain('Laboratoire');
       expect(html).toContain('Jouer contre l’ordinateur');
       expect(html).toContain('Analyse et revue');
     });

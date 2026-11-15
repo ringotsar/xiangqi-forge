@@ -21,9 +21,11 @@ import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine
 import type { EngineEvaluation } from '../engine/types';
 import {
   type GameMode,
+  type HumanVsComputerMode,
   type MatchStatus,
   isLiveGame,
   isHumanTurnInMode,
+  isHumanVsComputerMode,
 } from './index';
 import {
   type AiDifficultyLevel,
@@ -57,6 +59,7 @@ import {
   type RecordedBot,
 } from './game-records';
 import { computerMoveHoldMs, resolveComputerMove } from './computer-move';
+import { opponentLevelInMode } from './opponent-choice';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -120,7 +123,7 @@ export interface GameModeController {
   readonly matchStatus: MatchStatus;
   readonly isAiGameStarted: boolean;
   readonly isPvpGameStarted: boolean;
-  readonly setupAiLobby: () => void;
+  readonly setupAiLobby: (target?: HumanVsComputerMode) => void;
   readonly setupPvpLobby: () => void;
   readonly startAiGame: (side?: PlayerSideChoice, diff?: AiDifficultyLevel) => void;
   readonly startPvpGame: () => void;
@@ -143,7 +146,7 @@ export interface GameModeController {
 }
 
 /**
- * Controller hook encapsulating Game Modes ('analysis' | 'pve' | 'pvp' | 'ai_vs_ai'),
+ * Controller hook encapsulating Game Modes ('analysis' | 'pve' | 'pvp' | 'ai_vs_ai' | 'lab'),
  * Fairy-Stockfish AI turns, move execution, permission enforcement, undo, resign, and draw negotiation.
  */
 /**
@@ -175,6 +178,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
   const modeRef = useRef(gameMode);
   modeRef.current = gameMode;
+  // Mode of the last game against the computer: the one a new such game opens in
+  // when it is asked for from a mode where nobody plays the computer.
+  const computerGameModeRef = useRef<HumanVsComputerMode>(
+    isHumanVsComputerMode(gameMode) ? gameMode : 'pve'
+  );
   const [matchStatus, setMatchStatus] = useState<MatchStatus>(() => {
     const mode = initialGameMode ?? 'analysis';
     if (!isLiveGame(mode)) return 'idle';
@@ -220,7 +228,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     options.initialHumanColor === 'black' ? 'black' : 'red'
   );
   const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(options.initialHumanColor ?? 'red');
-  const [aiDifficulty, setAiDifficulty] = useState<AiDifficultyLevel>(options.initialAiDifficulty ?? 'medium');
+  // Level last picked among the bots; the laboratory plays the custom bot whatever it is.
+  const [pickedLevel, setAiDifficulty] = useState<AiDifficultyLevel>(options.initialAiDifficulty ?? 'medium');
+  const aiDifficulty = opponentLevelInMode(gameMode, pickedLevel);
   const [customAiSettings, setCustomAiSettings] = useState<AiCustomSettings>(
     () => options.initialCustomSettings ?? { ...DEFAULT_AI_CUSTOM_SETTINGS }
   );
@@ -334,8 +344,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
       if (aiGameResultRef.current || aiInFlightRef.current !== null || !checkClock()) return;
 
-      const persona = getBotPersona(aiDifficulty, customAiSettings);
-      const botName = t(`playVsAi.bots.${aiDifficulty}.name`, persona.name);
+      // The mode may have changed in the same tick as this call (a game that starts).
+      const level = opponentLevelInMode(modeRef.current, pickedLevel);
+      const persona = getBotPersona(level, customAiSettings);
+      const botName = t(`playVsAi.bots.${level}.name`, persona.name);
 
       // Check if 60-moves rule (自然限着) can be claimed by the bot
       if (gameInstance.canClaim60MovesDraw()) {
@@ -346,7 +358,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         if (computerDrawStance(evalObj, aiColor, thresholdCp).accepts) {
           gameInstance.claim60MovesDraw();
           handleGameOver(
-            claimedDrawResult(modeRef.current === 'pve' ? botName : null, { totalPlies: mainLine.length })
+            claimedDrawResult(isHumanVsComputerMode(modeRef.current) ? botName : null, { totalPlies: mainLine.length })
           );
           return;
         }
@@ -357,7 +369,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       const isCurrentRequest = () => requestId === aiRequestIdRef.current && !aiGameResultRef.current;
       setIsAiThinking(true);
       try {
-        const diffConfig = getDifficultyConfig(aiDifficulty, customAiSettings);
+        const diffConfig = getDifficultyConfig(level, customAiSettings);
         const mover = gameInstance.getTurn();
         // Keep a safety margin for delivering the move before the flag falls.
         const allowedThinkingMs = Math.max(1, Math.min(diffConfig.movetimeMs,
@@ -433,7 +445,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       }
     },
     [
-      aiDifficulty,
+      pickedLevel,
       customAiSettings,
       handleGameOver,
       setParsedPgn,
@@ -480,6 +492,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setIsPlaying(false);
       setGameMode(mode);
       modeRef.current = mode;
+      if (isHumanVsComputerMode(mode)) computerGameModeRef.current = mode;
       latestPlyRef.current = 0;
       setMatchStatus(status);
       matchStatusRef.current = status;
@@ -504,12 +517,22 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     ]
   );
 
+  /** The mode a game against the computer opens in when none is named. */
+  const computerGameModeNow = useCallback(
+    (): HumanVsComputerMode =>
+      isHumanVsComputerMode(modeRef.current) ? modeRef.current : computerGameModeRef.current,
+    []
+  );
+
   /**
-   * Start a new match vs Fairy-Stockfish (PvE)
+   * Starts a game of one human against the computer: in the mode on screen
+   * when a human plays the computer there, otherwise in the mode of the last
+   * such game (`pve` when there was none).
    */
   const startAiGame = useCallback(
-    (side: PlayerSideChoice = playerSideChoice, diff: AiDifficultyLevel = aiDifficulty) => {
-      beginSession('pve', 'playing');
+    (side: PlayerSideChoice = playerSideChoice, diff: AiDifficultyLevel = pickedLevel) => {
+      const mode = computerGameModeNow();
+      beginSession(mode, 'playing');
 
       const chosenColor: PieceColor = side === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : side;
       setActualHumanColor(chosenColor);
@@ -520,7 +543,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       setParsedPgn(
         computerGameRecord(
-          { bot: recordedBot(diff), humanColor: chosenColor, stage: 'started' },
+          { bot: recordedBot(opponentLevelInMode(mode, diff)), humanColor: chosenColor, stage: 'started' },
           { timeControl: timeControlRef.current }
         )
       );
@@ -533,7 +556,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     [
       playerSideChoice,
-      aiDifficulty,
+      pickedLevel,
       beginSession,
       recordedBot,
       triggerAiMove,
@@ -544,10 +567,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   /**
-   * Prepares the PvE match lobby without immediately launching the game clock or moves.
+   * Prepares the lobby of a game against the computer without starting the
+   * clock or playing a move. Without `target`, the mode is chosen as
+   * `startAiGame` chooses it.
    */
-  const setupAiLobby = useCallback(() => {
-    beginSession('pve', 'setup');
+  const setupAiLobby = useCallback((target?: HumanVsComputerMode) => {
+    const mode = target ?? computerGameModeNow();
+    beginSession(mode, 'setup');
 
     const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
     setActualHumanColor(chosenColor);
@@ -556,7 +582,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
     setParsedPgn(
       computerGameRecord(
-        { bot: recordedBot(aiDifficulty), humanColor: chosenColor, stage: 'lobby' },
+        { bot: recordedBot(opponentLevelInMode(mode, pickedLevel)), humanColor: chosenColor, stage: 'lobby' },
         { timeControl: timeControlRef.current }
       )
     );
@@ -564,7 +590,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [
     beginSession,
     recordedBot,
-    aiDifficulty,
+    pickedLevel,
     playerSideChoice,
     onBoardFlipChange,
     setParsedPgn,
@@ -598,14 +624,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     beginSession('ai_vs_ai', 'playing');
     onBoardFlipChange?.(false);
     setParsedPgn(
-      computerVsComputerGameRecord(recordedBot(aiDifficulty), { timeControl: timeControlRef.current })
+      computerVsComputerGameRecord(recordedBot(pickedLevel), { timeControl: timeControlRef.current })
     );
     setCurrentPly(0);
 
     // Start autonomous play from Red AI
     void triggerAiMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
   }, [
-    aiDifficulty,
+    pickedLevel,
     beginSession,
     recordedBot,
     triggerAiMove,
@@ -639,8 +665,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
       setPendingModeChange(null);
-      if (newMode === 'pve') {
-        setupAiLobby();
+      if (isHumanVsComputerMode(newMode)) {
+        setupAiLobby(newMode);
       } else if (newMode === 'pvp') {
         setupPvpLobby();
       } else if (newMode === 'ai_vs_ai') {
@@ -753,8 +779,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         return;
       }
 
-      // If in Play vs AI mode, trigger the computer's response!
-      if (gameMode === 'pve') {
+      // Against the computer, its answer is asked for at once.
+      if (isHumanVsComputerMode(gameMode)) {
         void triggerAiMove(nextGame, newMainLine);
       }
     },
@@ -782,7 +808,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const handleSquareClick = useCallback(
     (pos: Position) => {
       // In PvE setup lobby before match start, no moves are allowed
-      if (gameMode === 'pve' && matchStatusRef.current === 'setup') {
+      if (isHumanVsComputerMode(gameMode) && matchStatusRef.current === 'setup') {
         return;
       }
 
@@ -850,7 +876,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       }
 
       // In PvE setup lobby before match start, no moves are allowed
-      if (gameMode === 'pve' && matchStatusRef.current === 'setup') {
+      if (isHumanVsComputerMode(gameMode) && matchStatusRef.current === 'setup') {
         return;
       }
 
@@ -898,12 +924,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     if (gameMode === 'ai_vs_ai') return;
     if (isLiveGame(gameMode)) {
       if (aiGameResultRef.current || !checkClock() || currentPly === 0 || currentPly !== parsedPgn.mainLine.length) return;
-      const targetPly = gameMode === 'pve' && !isAiThinking
+      const targetPly = isHumanVsComputerMode(gameMode) && !isAiThinking
         ? Math.max(0, currentPly - 2) : currentPly - 1;
       if (!undoClockToPly(targetPly)) return;
       latestPlyRef.current = targetPly;
     }
-    if (gameMode === 'pve') {
+    if (isHumanVsComputerMode(gameMode)) {
       if (isAiThinking) {
         cancelPendingAi();
         setIsAiThinking(false);
@@ -970,11 +996,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const handleRestart = useCallback(() => {
     clearGameOverModalTimer();
     setIsGameOverModalOpen(false);
-    if (gameMode === 'pve') {
+    if (isHumanVsComputerMode(gameMode)) {
       if (matchStatusRef.current === 'setup') {
         setupAiLobby();
       } else {
-        startAiGame(playerSideChoice, aiDifficulty);
+        startAiGame(playerSideChoice, pickedLevel);
       }
     } else if (gameMode === 'pvp') {
       if (matchStatusRef.current === 'setup') {
@@ -996,7 +1022,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setupPvpLobby,
     startAiVsAiGame,
     playerSideChoice,
-    aiDifficulty,
+    pickedLevel,
     clearGameOverModalTimer,
     setCurrentPly,
     setSelectedSquare,
@@ -1121,13 +1147,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     setGameMode,
     get isPlayVsAiMode(): boolean {
-      return (modeRef.current ?? gameMode) === 'pve';
+      return isHumanVsComputerMode(modeRef.current ?? gameMode);
     },
     get matchStatus(): MatchStatus {
       return matchStatusRef.current ?? matchStatus;
     },
     get isAiGameStarted(): boolean {
-      return (modeRef.current ?? gameMode) === 'pve' && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
+      return isHumanVsComputerMode(modeRef.current ?? gameMode) && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
     },
     get isPvpGameStarted(): boolean {
       return (modeRef.current ?? gameMode) === 'pvp' && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
@@ -1138,7 +1164,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setPlayerSideChoice,
     actualHumanColor,
     setActualHumanColor,
-    aiDifficulty,
+    get aiDifficulty(): AiDifficultyLevel {
+      return opponentLevelInMode(modeRef.current ?? gameMode, pickedLevel);
+    },
     setAiDifficulty,
     customAiSettings,
     setCustomAiSettings,

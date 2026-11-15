@@ -24,7 +24,7 @@ import {
 import type { PgnMoveNode } from '../pgn-parser';
 import type { EngineEvaluation } from '../engine';
 import type { AiGameResult } from '../play-vs-ai';
-import type { GameMode } from './types';
+import { isHumanVsComputerMode, type GameMode } from './types';
 
 /**
  * Date of a game as PGN writes it, `YYYY.MM.DD`, in UTC.
@@ -87,13 +87,13 @@ export function recordMove(line: readonly PgnMoveNode[], played: MoveToRecord, n
 
 /** The facts of a game needed to state how a move ended it. */
 export interface MoveContext {
-  /** Mode of the game. Outside `pve` the result names the colours. */
+  /** Mode of the game. Outside a game against the computer (`pve`, `lab`) the result names the colours. */
   readonly mode: GameMode;
   /** Side that just moved. */
   readonly mover: PieceColor;
   /** Who chose the move. */
   readonly author: MoveAuthor;
-  /** Colour of the human player in `pve`. */
+  /** Colour of the human player in a game against the computer. */
   readonly humanColor: PieceColor;
   /** Name of the computer opponent, as displayed. */
   readonly botName: string;
@@ -115,7 +115,7 @@ const scoreForWinner = (winner: PieceColor): '1-0' | '0-1' => (winner === 'red' 
  * (a loss for the side that cannot move, in Xiangqi) and the mandatory draw
  * after 80 moves without a capture. They are checked in that order.
  *
- * The result is stated from the mode's point of view: in `pve` the winner is
+ * The result is stated from the mode's point of view: against the computer (`pve`, `lab`) the winner is
  * `human` or `ai`; in the other modes it is a colour.
  *
  * @param position The position after the move.
@@ -125,12 +125,12 @@ const scoreForWinner = (winner: PieceColor): '1-0' | '0-1' => (winner === 'red' 
 export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): AiGameResult | null {
   const { mode, mover, author, humanColor, botName, totalPlies } = context;
   const date = pgnDate(context.now);
-  const versusComputer = mode === 'pve';
+  const versusComputer = isHumanVsComputerMode(mode);
 
   const decisive = (reason: 'checkmate' | 'stalemate', details: string): AiGameResult => ({
     winner: versusComputer ? (author === 'computer' ? 'ai' : 'human') : mover,
     reason,
-    // A person only moves the pieces of their own colour in `pve`.
+    // A person only moves the pieces of their own colour against the computer.
     resultScore: scoreForWinner(versusComputer && author === 'human' ? humanColor : mover),
     details,
     totalPlies,
@@ -264,10 +264,10 @@ export function agreedDrawResult(botName: string | null, context: ResultContext)
 }
 
 /**
- * Resignation. In `pve` the person resigns; in the other modes the side to
+ * Resignation. Against the computer the person resigns; in the other modes the side to
  * move does.
  *
- * @param game Mode of the game, colour of the human player in `pve`, and side to move.
+ * @param game Mode of the game, colour of the human player against the computer, and side to move.
  * @param context Length of the game.
  * @returns The result of the game.
  */
@@ -275,7 +275,7 @@ export function resignationResult(
   game: { readonly mode: GameMode; readonly humanColor: PieceColor; readonly turn: PieceColor },
   context: ResultContext
 ): AiGameResult {
-  const versusComputer = game.mode === 'pve';
+  const versusComputer = isHumanVsComputerMode(game.mode);
   const resigning = versusComputer ? game.humanColor : game.turn;
   const winner: PieceColor = resigning === 'red' ? 'black' : 'red';
   return {
@@ -291,7 +291,7 @@ export function resignationResult(
 /**
  * Loss on time.
  *
- * @param game Mode of the game, colour of the human player in `pve`, and side
+ * @param game Mode of the game, colour of the human player against the computer, and side
  * whose clock ran out.
  * @param context Length of the game.
  * @returns The result of the game.
@@ -301,7 +301,7 @@ export function timeoutResult(
   context: ResultContext
 ): AiGameResult {
   const termination = GameTermination.timeout(game.flagged);
-  const winner = game.mode === 'pve'
+  const winner = isHumanVsComputerMode(game.mode)
     ? (game.flagged === game.humanColor ? 'ai' : 'human')
     : (termination.winner ?? 'draw');
   return {
