@@ -388,6 +388,11 @@ export const en = {
     black: 'Black',
     noMoves: 'No moves recorded',
   },
+  gameRecord: {
+    eventVsBot: 'Game vs {bot}',
+    eventLocal: 'Local Game (PvP)',
+    eventSimulation: 'AI vs AI Simulation',
+  },
   evaluation: {
     title: 'Evaluation',
     equal: 'Equal',

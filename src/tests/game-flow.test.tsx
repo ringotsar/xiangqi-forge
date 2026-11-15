@@ -21,13 +21,15 @@ import {
 } from '../modules/game-mode/game-flow';
 import {
   BOT_ENGINE_NAME,
-  HUMAN_PLAYER_NAME,
   soloGameRecord,
   botVsBotGameRecord,
   twoPlayerGameRecord,
+  type RecordLabels,
 } from '../modules/game-mode/game-records';
 import { botMoveHoldMs, resolveBotMove } from '../modules/game-mode/bot-move';
 import { BOT_DIFFICULTY_PRESETS } from '../modules/solo-game/constants';
+import { TRANSLATIONS } from '../modules/i18n';
+import type { SupportedLanguage } from '../modules/i18n/types';
 import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
 import type { GameMode } from '../modules/game-mode/types';
 import { opponentEngine } from '../modules/engine/opponent-engine';
@@ -446,7 +448,18 @@ describe('results of a player\'s action', () => {
 });
 
 describe('record of a new game', () => {
-  const context = { timeControl: DEFAULT_TIME_CONTROL, now: NOW };
+  // Labels are supplied by the caller (already localized); the builders embed them verbatim.
+  const labels: RecordLabels = {
+    humanName: 'Joueur Humain',
+    localRedName: 'Joueur 1 (Rouge)',
+    localBlackName: 'Joueur 2 (Noir)',
+    eventVsBot: 'Partie vs {bot}',
+    eventLocal: 'Partie Locale (PvP)',
+    eventSimulation: 'Simulation IA vs IA',
+    sideRed: 'Rouge',
+    sideBlack: 'Noir',
+  };
+  const context = { timeControl: DEFAULT_TIME_CONTROL, now: NOW, labels };
   const bot = { name: 'Novice Li', title: 'Débutant', elo: 1200 };
 
   const expectEmpty = (record: ParsedPgn) => {
@@ -463,11 +476,11 @@ describe('record of a new game', () => {
 
     expectEmpty(record);
     expect(record.headers).toEqual({
-      Event: 'Partie vs Novice Li',
+      Event: labels.eventVsBot.replace('{bot}', 'Novice Li'),
       Site: 'Xiangqi Forge',
       Date: TODAY,
       Round: '?',
-      Red: HUMAN_PLAYER_NAME,
+      Red: labels.humanName,
       Black: 'Novice Li',
       Result: '*',
       RedType: 'human',
@@ -478,11 +491,11 @@ describe('record of a new game', () => {
       TimeControl: '600+5',
     });
     expect(record.metadata).toEqual({
-      event: 'Partie vs Novice Li',
+      event: labels.eventVsBot.replace('{bot}', 'Novice Li'),
       site: 'Xiangqi Forge',
       date: TODAY,
       round: '?',
-      red: HUMAN_PLAYER_NAME,
+      red: labels.humanName,
       black: 'Novice Li',
       result: '*',
       variant: 'xiangqi',
@@ -500,7 +513,7 @@ describe('record of a new game', () => {
 
     expect(record.headers).toMatchObject({
       Red: 'Novice Li',
-      Black: HUMAN_PLAYER_NAME,
+      Black: labels.humanName,
       RedType: 'program',
       BlackType: 'human',
       RedEngine: BOT_ENGINE_NAME,
@@ -510,7 +523,7 @@ describe('record of a new game', () => {
     expect(Object.keys(record.headers).filter((key) => key.startsWith('Black'))).toEqual(['Black', 'BlackType']);
     expect(record.metadata).toMatchObject({
       red: 'Novice Li',
-      black: HUMAN_PLAYER_NAME,
+      black: labels.humanName,
       redType: 'program',
       whiteType: 'program',
       blackType: 'human',
@@ -554,24 +567,24 @@ describe('record of a new game', () => {
 
     expectEmpty(record);
     expect(record.headers).toEqual({
-      Event: 'Partie Locale (PvP)',
+      Event: labels.eventLocal,
       Site: 'Xiangqi Forge',
       Date: TODAY,
       Round: '1',
-      Red: 'Joueur 1 (Rouge)',
-      Black: 'Joueur 2 (Noir)',
+      Red: labels.localRedName,
+      Black: labels.localBlackName,
       Result: '*',
       RedType: 'human',
       BlackType: 'human',
       TimeControl: '600+5',
     });
     expect(record.metadata).toEqual({
-      event: 'Partie Locale (PvP)',
+      event: labels.eventLocal,
       site: 'Xiangqi Forge',
       date: TODAY,
       round: '1',
-      red: 'Joueur 1 (Rouge)',
-      black: 'Joueur 2 (Noir)',
+      red: labels.localRedName,
+      black: labels.localBlackName,
       result: '*',
       variant: 'xiangqi',
       redType: 'human',
@@ -585,12 +598,12 @@ describe('record of a new game', () => {
 
     expectEmpty(record);
     expect(record.headers).toEqual({
-      Event: 'Simulation IA vs IA',
+      Event: labels.eventSimulation,
       Site: 'Xiangqi Forge',
       Date: TODAY,
       Round: '1',
-      Red: 'Novice Li (Rouge)',
-      Black: 'Novice Li (Noir)',
+      Red: `Novice Li (${labels.sideRed})`,
+      Black: `Novice Li (${labels.sideBlack})`,
       Result: '*',
       WhiteType: 'program',
       RedType: 'program',
@@ -604,8 +617,8 @@ describe('record of a new game', () => {
       TimeControl: '600+5',
     });
     expect(record.metadata).toMatchObject({
-      red: 'Novice Li (Rouge)',
-      black: 'Novice Li (Noir)',
+      red: `Novice Li (${labels.sideRed})`,
+      black: `Novice Li (${labels.sideBlack})`,
       redType: 'program',
       whiteType: 'program',
       blackType: 'program',
@@ -619,7 +632,70 @@ describe('record of a new game', () => {
 
   it('writes the time control of the game', () => {
     const blitz = { id: 'blitz', initialSeconds: 180, incrementSeconds: 2 } as const;
-    expect(twoPlayerGameRecord({ timeControl: blitz, now: NOW }).headers['TimeControl']).toBe('180+2');
+    expect(twoPlayerGameRecord({ timeControl: blitz, labels, now: NOW }).headers['TimeControl']).toBe('180+2');
+  });
+});
+
+describe('record of a new game in another language', () => {
+  // Mirrors how useGameModeController builds RecordLabels from the active dictionary:
+  // the builders receive pre-localized strings, so an EN game record has no French in it.
+  const labelsFor = (language: SupportedLanguage): RecordLabels => {
+    const dictionary = TRANSLATIONS[language];
+    return {
+      humanName: dictionary.playerRow.human,
+      localRedName: dictionary.playerRow.localRed,
+      localBlackName: dictionary.playerRow.localBlack,
+      eventVsBot: dictionary.gameRecord.eventVsBot,
+      eventLocal: dictionary.gameRecord.eventLocal,
+      eventSimulation: dictionary.gameRecord.eventSimulation,
+      sideRed: dictionary.moveHistory.red,
+      sideBlack: dictionary.moveHistory.black,
+    };
+  };
+  const bot = { name: 'Novice Li', title: 'Beginner', elo: 1200 };
+  const FRENCH_SUBSTRINGS = ['Joueur', 'Partie', 'Rouge', 'Noir', 'Simulation IA', 'Débutant'];
+
+  it('writes an English record with no French left in headers or metadata', () => {
+    const labels = labelsFor('en');
+    const context = { timeControl: DEFAULT_TIME_CONTROL, now: NOW, labels };
+    const records = [
+      soloGameRecord({ bot, humanColor: 'red', stage: 'started' }, context),
+      twoPlayerGameRecord(context),
+      botVsBotGameRecord(bot, context),
+    ];
+
+    expect(records[0].headers).toMatchObject({
+      Event: 'Game vs Novice Li',
+      Red: 'Human player',
+      Black: 'Novice Li',
+    });
+    expect(records[1].headers).toMatchObject({
+      Event: 'Local Game (PvP)',
+      Red: 'Player 1 (Red)',
+      Black: 'Player 2 (Black)',
+    });
+    expect(records[2].headers).toMatchObject({
+      Event: 'AI vs AI Simulation',
+      Red: 'Novice Li (Red)',
+      Black: 'Novice Li (Black)',
+    });
+
+    for (const record of records) {
+      const embedded = [...Object.values(record.headers), ...Object.values(record.metadata)].join('\n');
+      for (const french of FRENCH_SUBSTRINGS) {
+        expect(embedded, `record embeds French "${french}"`).not.toContain(french);
+      }
+    }
+  });
+
+  it('writes the same French record the FR UI shows, for every language that provides one', () => {
+    for (const language of Object.keys(TRANSLATIONS) as SupportedLanguage[]) {
+      const labels = labelsFor(language);
+      const context = { timeControl: DEFAULT_TIME_CONTROL, now: NOW, labels };
+      const lobby = soloGameRecord({ bot, humanColor: 'red', stage: 'lobby' }, context);
+      expect(lobby.metadata.event, language).toBe(labels.eventVsBot.replace('{bot}', 'Novice Li'));
+      expect(lobby.metadata.red, language).toBe(labels.humanName);
+    }
   });
 });
 

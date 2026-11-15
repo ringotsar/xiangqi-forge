@@ -389,6 +389,11 @@ export const de = {
     black: 'Schwarz',
     noMoves: 'Keine Züge vorhanden',
   },
+  gameRecord: {
+    eventVsBot: 'Partie gegen {bot}',
+    eventLocal: 'Lokale Partie (PvP)',
+    eventSimulation: 'KI-vs-KI-Simulation',
+  },
   evaluation: {
     title: 'Bewertung',
     equal: 'Ausgeglichen',

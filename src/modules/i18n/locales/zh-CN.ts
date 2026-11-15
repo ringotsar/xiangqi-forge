@@ -388,6 +388,11 @@ export const zhCN = {
     black: '黑方',
     noMoves: '暂无走法记录',
   },
+  gameRecord: {
+    eventVsBot: '与 {bot} 的对局',
+    eventLocal: '本地双人对局',
+    eventSimulation: 'AI 对 AI 模拟对局',
+  },
   evaluation: {
     title: '局面评估',
     equal: '均势',

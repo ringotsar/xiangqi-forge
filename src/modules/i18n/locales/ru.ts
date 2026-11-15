@@ -388,6 +388,11 @@ export const ru = {
     black: 'Чёрные',
     noMoves: 'Нет записанных ходов',
   },
+  gameRecord: {
+    eventVsBot: 'Партия против {bot}',
+    eventLocal: 'Локальная партия (PvP)',
+    eventSimulation: 'Симуляция ИИ против ИИ',
+  },
   evaluation: {
     title: 'Оценка',
     equal: 'Равенство',

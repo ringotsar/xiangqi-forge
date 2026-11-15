@@ -61,7 +61,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       : t(`ui.gameOver.reasons.${result.terminationCode}`);
 
   const handleDownload = () => {
-    const filename = `partie_xiangqi_vs_stockfish_${result.date || 'match'}.pgn`;
+    const filename = `xiangqi_vs_stockfish_${result.date || 'match'}.pgn`;
     downloadPgnFile(filename, pgnText);
   };
 

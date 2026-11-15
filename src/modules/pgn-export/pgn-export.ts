@@ -50,7 +50,7 @@ export interface ExportPgnOptions {
 export function exportXiangqiPgn(options: ExportPgnOptions): string {
   const today = options.date || new Date().toISOString().slice(0, 10).replace(/-/g, '.');
   const headers: [string, string][] = [
-    ['Event', options.event || 'Partie vs Fairy-Stockfish'],
+    ['Event', options.event || 'Xiangqi Game'],
     ['Site', options.site || 'Xiangqi Forge'],
     ['Date', today],
     ['Round', options.round || '1'],

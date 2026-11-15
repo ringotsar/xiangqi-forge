@@ -400,6 +400,13 @@ export interface TranslationDictionary {
     black: string;
     noMoves: string;
   };
+  /** Strings embedded in PGN game records (Event titles); caller-localized, builders stay pure. */
+  gameRecord: {
+    /** `{bot}` is substituted with the bot's display name. */
+    eventVsBot: string;
+    eventLocal: string;
+    eventSimulation: string;
+  };
   evaluation: {
     title: string;
     equal: string;

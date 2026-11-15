@@ -315,6 +315,9 @@ value:
   `timeoutResult`) and `botDrawStance` (the one rule by which the bot takes a draw,
   whether offered or claimable);
 * `game-records.ts` — the empty record (PGN headers and metadata) of each kind of game;
+  user-facing record strings (event titles, player names, side tags) are passed in as
+  localized `RecordLabels` by the caller (which builds them from `t()`) — the builders
+  stay pure and carry no UI copy; `BOT_ENGINE_NAME` is a proper engine name, not UI copy;
 * `bot-move.ts` — `resolveBotMove`: the engine's answer when it is legal, otherwise a
   replacement, so that a game never stops on an empty or illegal answer.
 

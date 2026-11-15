@@ -311,7 +311,7 @@ vert ; plus aucune capture directe d'une const déclarée plus bas dans `App.tsx
 
 # Point 4 — I18n : supprimer les littéraux français et les défauts `t('key', 'fr')`
 
-**Statut : ✅ Livré** — vagues A (#17), B (#18) et C (#20) mergées ; vague D livrée sur cette branche de session (journal ci-dessous). Plan exécuté.
+**Statut : ✅ Livré** — vagues A (#17), B (#18), C (#20) et D (#21) mergées ; vague E livrée sur cette branche de session (journal ci-dessous). Plan exécuté.
 
 ## Constat
 
@@ -341,7 +341,7 @@ Une seule langue par rôle : la **clé i18n** pour l'affichage, un **code stable
 données (PGN/export). Plus aucun texte utilisateur littéral dans le code ; plus aucun défaut
 masquant une clé manquante.
 
-## Plan — 4 vagues (1 commit/PR chacune)
+## Plan — 5 vagues (1 commit/PR chacune)
 
 **Vague A — interdire les défauts silencieux**
 
@@ -484,15 +484,44 @@ audité `pgn-database.spec.ts` + `pgn-export` : aucun ne lit ce header.
 Vérifié : `tsc --noEmit` clean ; tests i18n **34/34** ; suite complète **751/751** (47 fichiers) ;
 e2e **non rejouée** (aucun sélecteur touché).
 
-**Reste, à arbitrer (hors vague D, pas touché ici)** — le critère DoD « PGN exporté en contexte EN
-sans français » n'est **pas** atteint : `game-records.ts` (`HUMAN_PLAYER_NAME = 'Joueur Humain'`,
-events `Partie vs …`, `Partie Locale (PvP)`, `Simulation IA vs IA`), `pgn-export.ts` (fallback
-Event), `usePgnExport.ts` (fallbacks `Joueur Humain` / `Fairy-Stockfish 14`, filename
-`partie_xiangqi_…`) et `GameOverModal.tsx` (filename `partie_xiangqi_vs_stockfish_…`) émettent
-toujours du français. Des clés dédiées (×8) + mise à jour des asserts de `game-flow`,
-`game-mode-controller`, `lab-mode`, `captured-pieces`, `solo-game` seraient nécessaires ;
-la décision (localiser les headers PGN vs les passer en anglais neutre vs les documenter
-comme français-par-conception) appartient au mainteneur.
+**Vague E — PGN exporté en contexte EN sans français** — ✅ Livrée (branche de session, 2026-11-15 ; journal ci-dessous).
+
+### Vague E — journal (2026-11-15)
+
+Portée décidée après le hors-périmètre de la vague D : localiser les chaînes utilisateur embarquées
+dans les records PGN (titres d'événement, noms de joueurs), pas le contenu éditorial ni les marques.
+
+1. `game-records.ts` : fini les littéraux — nouveaux `RecordLabels` (`humanName`, `localRedName`,
+   `localBlackName`, `eventVsBot` avec placeholder `{bot}`, `eventLocal`, `eventSimulation`,
+   `sideRed`/`sideBlack`), fournis par l'appelant via `RecordContext.labels` ; les builders restent
+   purs. `HUMAN_PLAYER_NAME` supprimé ; `BOT_ENGINE_NAME = 'Fairy-Stockfish 14'` conservé (nom
+   propre du moteur, pas du chrome UI). Commentaire d'en-tête et TSDoc alignés.
+2. Nouvelle section `gameRecord.*` (`eventVsBot`, `eventLocal`, `eventSimulation`) ajoutée au type
+   `TranslationDictionary` et aux **8 locales** (FR/EN réutilisent/traduisent ; DE/ES/RU/VI/ZH-CN/ZH-TW).
+   Les noms de joueurs réutilisent `playerRow.human|localRed|localBlack` et les côtés
+   `moveHistory.red|black` — aucune duplication.
+3. `useGameModeController.ts` : `recordLabels()` (useCallback, dépendance `t`) construit les labels
+   une fois par enregistrement ; tous les call sites (`soloGameRecord` started/lobby,
+   `twoPlayerGameRecord` ×2, `botVsBotGameRecord`) passent `labels` + tableaux de dépendances mis à
+   jour. `recordedBot` continue de localiser nom/titre du bot via `soloGame.bots.*`.
+4. `usePgnExport.ts` : fallbacks localisés (`t('gameRecord.event*')`, `t('playerRow.human')`,
+   `BOT_ENGINE_NAME` pour le noir) au lieu de français codé en dur ; dépendance `t` ajoutée au
+   `useMemo` ; filename `partie_xiangqi_…` → `xiangqi_…` (neutre, sans langue).
+   `pgn-export.ts` : fallback `Event` par défaut `'Xiangqi Game'` (neutre, aligné sur le fallback du
+   parser et du schéma zod). `GameOverModal.tsx` : filename `xiangqi_vs_stockfish_…`.
+5. `game-flow.test.tsx` : migre sur des `RecordLabels` injectés (FR de test, identiques aux valeurs
+   FR par défaut) — asserts renforcés/inchangés en intention ; `HUMAN_PLAYER_NAME` retiré des imports.
+   Ajout d'un bloc « record of a new game in another language » qui construit les labels depuis le
+   dictionnaire EN (miroir exact du controller) et asserte qu'aucun français ne subsiste dans les
+   headers/métadonnées, plus une vérification de cohérence FR pour les 8 locales (event + red).
+6. Hors périmètre conservé : contenu éditorial `memorable-games-data.ts` (FR par conception),
+   `Termination` (déjà un `terminationCode` stable, localisé à l'affichage via `ui.gameOver.reasons.*`),
+   nom propre `Fairy-Stockfish 14`, `Site` (`Xiangqi Forge[ Web]`, marque).
+   Filenames : passés en neutre `xiangqi_…` plutôt que localisés — pas de casse e2e, aucune
+   dépendance au préfixe français.
+
+Vérifié : `tsc --noEmit` clean ; suite complète **753/753** (47 fichiers) ; i18n 34/34 ; e2e
+**non rejouée** (aucun sélecteur touché). Fichier-journal : ce point du document.
 
 **Définition of done « grep `t('…', '…')` vide »** : vérifiée — 0 occurrence dans `src` (le seul
 hit `safe-url.ts` est un `searchParams.set`, pas un appel `t`).
@@ -507,10 +536,10 @@ hit `safe-url.ts` est un `searchParams.set`, pas un appel `t`).
 ## Definition of done
 
 `grep -rn "t('[^']*', *'" src --include=*.ts*` vide ; plus de littéraux français hors
-contenu éditorial documenté ; PGN exporté en contexte EN sans français ; 727+ tests verts
-(assertions renforcées) ; 8 locales complètes (tsc) ; `AGENTS.md` §5.3/§5.7 à jour.
+contenu éditorial documenté ; PGN exporté en contexte EN sans français (vague E, 2026-11-15) ;
+727+ tests verts (assertions renforcées) ; 8 locales complètes (tsc) ; `AGENTS.md` §5.3/§5.7 à jour.
 
-**Effort** : A ≈ 1 j, B ≈ 0,5 j, C ≈ 1–1,5 j, D ≈ 0,5 j → **~3 jours**.
+**Effort** : A ≈ 1 j, B ≈ 0,5 j, C ≈ 1–1,5 j, D ≈ 0,5 j, E ≈ 0,5 j → **~3,5 jours**.
 **Dépendances** : aucune ; C avant B si les deux touchent les mêmes fichiers.
 
 ---

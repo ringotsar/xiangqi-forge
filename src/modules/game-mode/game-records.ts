@@ -4,8 +4,9 @@
  *
  * @remarks
  * Pure functions: `useGameModeController` supplies the players and the time
- * control and stores the record. The names and the event titles are French
- * sentences, as they were before being gathered here.
+ * control and stores the record. The user-facing strings embedded in a record
+ * (event titles, player names) arrive via {@link RecordLabels}, already
+ * localized by the caller — no language literal lives in this module.
  *
  * @packageDocumentation
  */
@@ -14,11 +15,37 @@ import type { ParsedPgn } from '../pgn-parser';
 import { toPgnTimeControl, type TimeControl } from '../time-control/clock';
 import { pgnDate } from './game-flow';
 
-/** Engine named in the record of a game the bot takes part in. */
+/** Engine named in the record of a game the bot takes part in. Proper engine name, not UI copy. */
 export const BOT_ENGINE_NAME = 'Fairy-Stockfish 14';
 
-/** Name given to the person in the record of a game against the bot. */
-export const HUMAN_PLAYER_NAME = 'Joueur Humain';
+/**
+ * User-facing strings embedded in a record, already localized by the caller.
+ *
+ * @remarks
+ * `eventVsBot`, `eventLocal`, `eventSimulation` map to `gameRecord.*` keys and
+ * `humanName`/`localRedName`/`localBlackName` to `playerRow.*` keys;
+ * `sideRed`/`sideBlack` are the bare side names (`moveHistory.red`/`.black`),
+ * used to tag the two sides of a bot-vs-bot record. `eventVsBot` may carry a
+ * `{bot}` placeholder, substituted by the builder with the bot's display name.
+ */
+export interface RecordLabels {
+  /** The person's name, as the record names them. */
+  readonly humanName: string;
+  /** Name of the first local player (Red), at the same screen. */
+  readonly localRedName: string;
+  /** Name of the second local player (Black), at the same screen. */
+  readonly localBlackName: string;
+  /** Event title of a bot game; `{bot}` is substituted with the bot's display name. */
+  readonly eventVsBot: string;
+  /** Event title of a local human-vs-human game. */
+  readonly eventLocal: string;
+  /** Event title of a bot-vs-bot simulation. */
+  readonly eventSimulation: string;
+  /** Side name of the Red side (e.g. `Rouge`), used to tag sides of a bot-vs-bot record. */
+  readonly sideRed: string;
+  /** Side name of the Black side (e.g. `Noir`), used to tag sides of a bot-vs-bot record. */
+  readonly sideBlack: string;
+}
 
 /** The bot opponent as a game record names it. */
 export interface RecordedBot {
@@ -34,6 +61,8 @@ export interface RecordedBot {
 export interface RecordContext {
   /** Time control of the game. */
   readonly timeControl: TimeControl;
+  /** User-facing strings to embed in the record, already localized. */
+  readonly labels: RecordLabels;
   /** Instant the record is created; the current one by default. */
   readonly now?: Date | undefined;
 }
@@ -62,7 +91,7 @@ function emptyRecord(headers: ParsedPgn['headers'], metadata: ParsedPgn['metadat
  *
  * @param game The bot opponent, the colour of the person, and whether the
  * game is being set up or has started.
- * @param context Time control and instant.
+ * @param context Time control, instant, and the localized {@link RecordLabels} to embed.
  * @returns The record, with no move.
  */
 export function soloGameRecord(
@@ -70,12 +99,13 @@ export function soloGameRecord(
   context: RecordContext
 ): ParsedPgn {
   const { bot, stage } = game;
+  const { labels } = context;
   const botIsRed = game.humanColor === 'black';
-  const event = `Partie vs ${bot.name}`;
+  const event = labels.eventVsBot.replace('{bot}', bot.name);
   const site = stage === 'lobby' ? 'Xiangqi Forge Web' : 'Xiangqi Forge';
   const date = pgnDate(context.now);
-  const red = botIsRed ? bot.name : HUMAN_PLAYER_NAME;
-  const black = botIsRed ? HUMAN_PLAYER_NAME : bot.name;
+  const red = botIsRed ? bot.name : labels.humanName;
+  const black = botIsRed ? labels.humanName : bot.name;
   const elo = String(bot.elo);
 
   return emptyRecord(
@@ -124,14 +154,15 @@ export function soloGameRecord(
 /**
  * Record of a game between two people at the same screen.
  *
- * @param context Time control and instant.
+ * @param context Time control, instant, and the localized {@link RecordLabels} to embed.
  * @returns The record, with no move.
  */
 export function twoPlayerGameRecord(context: RecordContext): ParsedPgn {
-  const event = 'Partie Locale (PvP)';
+  const { labels } = context;
+  const event = labels.eventLocal;
   const date = pgnDate(context.now);
-  const red = 'Joueur 1 (Rouge)';
-  const black = 'Joueur 2 (Noir)';
+  const red = labels.localRedName;
+  const black = labels.localBlackName;
 
   return emptyRecord(
     {
@@ -166,14 +197,15 @@ export function twoPlayerGameRecord(context: RecordContext): ParsedPgn {
  * Record of a game the bot plays against itself.
  *
  * @param bot The bot opponent, which plays both sides.
- * @param context Time control and instant.
+ * @param context Time control, instant, and the localized {@link RecordLabels} to embed.
  * @returns The record, with no move.
  */
 export function botVsBotGameRecord(bot: RecordedBot, context: RecordContext): ParsedPgn {
-  const event = 'Simulation IA vs IA';
+  const { labels } = context;
+  const event = labels.eventSimulation;
   const date = pgnDate(context.now);
-  const red = `${bot.name} (Rouge)`;
-  const black = `${bot.name} (Noir)`;
+  const red = `${bot.name} (${labels.sideRed})`;
+  const black = `${bot.name} (${labels.sideBlack})`;
   const elo = String(bot.elo);
 
   return emptyRecord(
