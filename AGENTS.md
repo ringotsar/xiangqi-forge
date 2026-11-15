@@ -5,7 +5,7 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 41 files / 718 tests green,
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 42 files / 726 tests green,
 > `playwright test` 7 specs / 38 tests green.
 
 ## 1. SCOPE
