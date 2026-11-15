@@ -187,7 +187,7 @@ export const zhTW = {
       title: '自訂 Fairy-Stockfish 難度',
       description: '調整引擎強度和思考時間',
       estimatedStrength: '理論估算棋力',
-      botDifficulty: 'AI 等級：',
+      botSkillLevel: 'AI 等級：',
       depth: '深度：',
       skillLevel: '技能等級（UCI Skill Level）',
       nodes: '每步計算的局面數（節點）',
