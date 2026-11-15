@@ -5,7 +5,7 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 38 files / 602 tests green,
+> same commit. Last verified: 2026-11-15 — `tsc --noEmit` clean, `vitest run` 38 files / 641 tests green,
 > `playwright test` 6 specs / 34 tests green.
 
 ## 1. SCOPE
@@ -199,12 +199,21 @@ self-check illegality.
 
   Both are covered by `analysis-display.test.tsx`.
 
-* **Playing levels are computed by the application** in `opponent-level.ts` (pure, random
-  source injected): the opponent's engine reports its best lines (`searchLinesForLevel`) and
-  `pickMoveForLevel` chooses the move played among them, with the formula Fairy-Stockfish uses
+* **A bot's strength is a set of search settings**, one set per bot in
+  `play-vs-ai/constants.ts` (`AI_DIFFICULTY_PRESETS`; the player's own for the custom bot):
+  `nodes`, `depth` and `movetimeMs` limit the search and are sent with every `go` (the engine
+  stops at the first one reached; `0` nodes means no node limit), `multiPv` is the number of
+  lines the engine reports, and `skillLevel` says how the move is chosen among them. The node
+  limit is the one meant to be reached, because it gives the same strength on every device.
+  The choice is made by the application in `opponent-level.ts` (pure, random source injected):
+  with one line, or at level 20, the engine's own move is played; otherwise `pickMoveForLevel`
+  chooses among the lines of the last depth completed, with the formula Fairy-Stockfish uses
   for its own `Skill Level`. That option is never sent to an engine, so no engine is ever left
-  weakened. A level must never depend on an option only one engine has. Covered by
-  `opponent-level.test.ts`.
+  weakened. To make a bot stronger or weaker, change its values in `AI_DIFFICULTY_PRESETS`;
+  never add a strength rule to the engine façade or to the controller, and never make a level
+  depend on an option only one engine has. The current values are a first setting, not a
+  calibration. Covered by `opponent-level.test.ts`, `opponent-engine.test.ts` and
+  `play-vs-ai.test.ts`.
 
 * **Nothing that decides or computes reads the displayed evaluation.** `displayedEvaluation`,
   `positionEvaluation`, `evalCache` and `evalHistory` are what the indicators show: late and

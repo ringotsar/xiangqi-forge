@@ -324,6 +324,8 @@ describe('useGameModeController Hook', () => {
       currentEvaluation: mockEval,
       initialAiDifficulty: 'custom',
       initialCustomSettings: {
+        nodes: 0,
+        multiPv: 4,
         skillLevel: 10,
         depth: 8,
         movetimeSeconds: 2,

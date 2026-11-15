@@ -8,8 +8,10 @@
  * run at the same time: choosing the computer's move, and computing what the
  * evaluation bar shows.
  *
- * The engine always searches at full strength. The playing level is applied by
- * the application, in `opponent-level.ts`, to the lines the engine reports.
+ * A bot's strength is set by the limits of each request: nodes, depth, thinking
+ * time and number of lines (`MultiPV`). When more than one line is asked for, the
+ * move is chosen among them by `opponent-level.ts`; otherwise the engine's own
+ * best move is played.
  *
  * @packageDocumentation
  */
@@ -20,11 +22,9 @@ import type { EngineSettings } from './settings';
 import { runFallbackSearch } from './fallback-evaluator';
 import { parseBestmoveLine, parseUciInfoLine } from './parser';
 import {
-  FULL_STRENGTH_LEVEL,
-  choiceDepthForLevel,
-  clampLevel,
+  choosesAmongLines,
+  clampCandidateLines,
   pickMoveForLevel,
-  searchLinesForLevel,
   type CandidateMove,
 } from './opponent-level';
 import { uciDebugLog } from './uci-debug-log';
@@ -71,12 +71,29 @@ export interface OpponentMoveRequest {
   readonly fen: string;
   /** Local engine build that searches. */
   readonly engine: LocalEngineType;
-  /** Playing level, 0 (weakest) to 20 (the engine's best move). */
-  readonly level: number;
+  /**
+   * Maximum number of nodes (positions) the engine examines; 0 for no node
+   * limit. Unlike a time limit, it gives the same strength on a slow and on a
+   * fast device.
+   */
+  readonly nodes: number;
   /** Maximum search depth, in plies; 0 for no depth limit. */
   readonly depth: number;
   /** Maximum thinking time, in milliseconds; 0 for no time limit. */
   readonly movetimeMs: number;
+  /**
+   * Number of lines the engine reports (`MultiPV`), 1 to
+   * `MAX_CANDIDATE_LINES`. With 1 the engine's best move is played. With more,
+   * the move is chosen among the lines according to `level`, and the same number
+   * of nodes reaches a smaller depth.
+   */
+  readonly multiPv: number;
+  /**
+   * Choice level, 0 to 20: how often and how far the move played departs from
+   * the best of the reported lines. At 20, or when `multiPv` is 1, the engine's
+   * best move is played.
+   */
+  readonly level: number;
   /** Number of search threads. */
   readonly threads: number;
   /** Size of the engine's hash table, in megabytes. */
@@ -118,7 +135,7 @@ export interface OpponentMove {
 
 /** Optional dependencies of an {@link OpponentEngine}, for tests. */
 export interface OpponentEngineOptions {
-  /** Source of random numbers in `[0, 1)` for the playing levels. */
+  /** Source of random numbers in `[0, 1)` for the choice among the engine's lines. */
   readonly random?: (() => number) | undefined;
 }
 
@@ -136,7 +153,7 @@ interface Search {
   readonly resolve: (move: OpponentMove) => void;
   /** Latest line reported for each `MultiPV` index. */
   readonly lines: Map<number, SearchLine>;
-  /** Lines of the depth a handicapped level chooses from, once reached. */
+  /** Lines of the last depth the engine completed for every line, if any. */
   choice: CandidateMove[] | null;
   /** True once `stop` was sent for this search. */
   stopped: boolean;
@@ -193,7 +210,7 @@ export class OpponentEngine {
    * Creates an opponent engine. No worker is started until a move is requested
    * or {@link OpponentEngine.prepare} is called.
    *
-   * @param options Optional random source for the playing levels.
+   * @param options Optional random source for the choice among the engine's lines.
    */
   constructor(options?: OpponentEngineOptions) {
     this.random = options?.random ?? Math.random;
@@ -227,12 +244,13 @@ export class OpponentEngine {
    *
    * @remarks
    * Any request still pending is cancelled first and settles with an empty move.
-   * The engine searches with `MultiPV` set to what the level needs, within the
-   * depth and time limits of the request, and the move is then chosen among the
-   * reported lines by `pickMoveForLevel`. At level 20 the engine's own best move
-   * is played.
+   * The engine searches within the node, depth and time limits of the request,
+   * whichever is reached first, and reports `multiPv` lines. With one line, or
+   * at level 20, the engine's own best move is played; otherwise the move is
+   * chosen by `pickMoveForLevel` among the lines of the last depth the engine
+   * completed.
    *
-   * @param request Position, level, limits and engine resources.
+   * @param request Position, limits, choice level and engine resources.
    * @returns The move to play. The promise never rejects.
    */
   public requestMove(request: OpponentMoveRequest): Promise<OpponentMove> {
@@ -319,7 +337,7 @@ export class OpponentEngine {
     }
 
     const { request } = search;
-    this.setOption(slot, 'MultiPV', String(searchLinesForLevel(request.level)), search);
+    this.setOption(slot, 'MultiPV', String(clampCandidateLines(request.multiPv)), search);
     this.setOption(slot, 'Threads', String(request.threads), search);
     this.setOption(slot, 'Hash', String(request.hashSizeMb), search);
 
@@ -528,8 +546,8 @@ export class OpponentEngine {
 
   /** Keeps the latest line of each `MultiPV` index, and the lines to choose from. */
   private recordLine(search: Search, line: string): void {
-    // At full strength the engine's own best move is played: no line is needed.
-    if (clampLevel(search.request.level) >= FULL_STRENGTH_LEVEL) return;
+    // When the engine's own best move is played, no line is needed.
+    if (!choosesAmongLines(search.request.level, search.request.multiPv)) return;
     // A bound is not a score: the engine reports the exact value afterwards.
     if (line.includes(' lowerbound') || line.includes(' upperbound')) return;
 
@@ -543,9 +561,11 @@ export class OpponentEngine {
       depth: parsed.depth ?? 0,
     });
 
-    const choiceDepth = choiceDepthForLevel(search.request.level);
+    // A search cut short by a limit leaves lines of two depths: the choice is
+    // made among lines that were all searched to the same depth.
     const lines = Array.from(search.lines.values());
-    if (lines.every((candidate) => candidate.depth === choiceDepth)) {
+    const depth = lines[0]?.depth;
+    if (lines.every((candidate) => candidate.depth === depth)) {
       search.choice = lines;
     }
   }
@@ -558,13 +578,14 @@ export class OpponentEngine {
       return;
     }
 
-    const level = clampLevel(search.request.level);
-    if (level >= FULL_STRENGTH_LEVEL) {
+    const { level, multiPv } = search.request;
+    if (!choosesAmongLines(level, multiPv)) {
       this.settle(search, { uci: engineMove });
       return;
     }
 
-    const candidates = search.choice ?? Array.from(search.lines.values());
+    // No line at all: `pickMoveForLevel` returns `null` and the engine's move is played.
+    const candidates = search.choice ?? [];
     this.settle(search, { uci: pickMoveForLevel(candidates, level, this.random) ?? engineMove });
   }
 
@@ -585,15 +606,20 @@ export class OpponentEngine {
   }
 }
 
-/** Builds the `go` command for the limits of a request. */
+/**
+ * Builds the `go` command for the limits of a request. The engine stops at the
+ * first limit it reaches. A request without a depth or node limit always gets a
+ * time limit, so that the search ends.
+ */
 function goCommand(request: OpponentMoveRequest): string {
-  if (request.depth > 0 && request.movetimeMs > 0) {
-    return `go depth ${request.depth} movetime ${request.movetimeMs}`;
+  const limits: string[] = [];
+  if (request.depth > 0) limits.push(`depth ${request.depth}`);
+  if (request.nodes > 0) limits.push(`nodes ${Math.round(request.nodes)}`);
+  if (limits.length === 0) {
+    return `go movetime ${Math.max(500, request.movetimeMs)}`;
   }
-  if (request.depth > 0) {
-    return `go depth ${request.depth}`;
-  }
-  return `go movetime ${Math.max(500, request.movetimeMs)}`;
+  if (request.movetimeMs > 0) limits.push(`movetime ${request.movetimeMs}`);
+  return `go ${limits.join(' ')}`;
 }
 
 /** Name of the opponent's engine in the development record. */

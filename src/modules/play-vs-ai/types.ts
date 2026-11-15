@@ -36,23 +36,61 @@ export interface BotPersona {
   drawAcceptanceThresholdCp?: number | undefined;
 }
 
-/** Search parameters associated with a built-in or custom AI difficulty. */
+/**
+ * Search settings and display data of a built-in or custom AI difficulty.
+ *
+ * @remarks
+ * A bot's strength comes from `nodes`, `depth`, `movetimeMs` and `multiPv`, which
+ * are sent to its engine with every move request, and from `skillLevel`, which
+ * the application applies to the lines the engine reports. The engine stops at
+ * the first of the three limits it reaches.
+ */
 export interface AiDifficultyConfig {
   id: AiDifficultyLevel;
   name: string;
-  skillLevel: number; // Stockfish Skill Level 0 to 20
-  depth: number;      // Search depth limit
-  movetimeMs: number; // Search time limit in milliseconds
-  elo: number;        // Estimated theoretical Elo
+  /**
+   * Maximum number of nodes (positions) the engine examines per move; 0 for no
+   * node limit. The same figure gives the same strength on every device.
+   */
+  nodes: number;
+  /** Maximum search depth, in plies. */
+  depth: number;
+  /**
+   * Maximum thinking time per move, in milliseconds. What it allows the engine
+   * to compute depends on the device.
+   */
+  movetimeMs: number;
+  /**
+   * Number of lines the engine searches and reports (`MultiPV`). With 1 the bot
+   * plays the engine's best move. With more, it chooses among the lines
+   * according to `skillLevel`, and the same number of nodes reaches a smaller
+   * depth.
+   */
+  multiPv: number;
+  /**
+   * Choice level, 0 to 20: how often and how far the bot departs from the best
+   * of the reported lines (the rule of the engine's `Skill Level` option). No
+   * effect at 20 or when `multiPv` is 1.
+   */
+  skillLevel: number;
+  /** Strength shown to the player, in Elo points. An estimate, not a measurement. */
+  elo: number;
   description: string;
   drawAcceptanceThresholdCp?: number | undefined;
 }
 
-/** User-defined engine search parameters for a custom AI level. */
+/**
+ * Search settings the player chooses for the custom AI level. `nodes`, `depth`,
+ * `multiPv` and `skillLevel` have the meaning they have in
+ * {@link AiDifficultyConfig}.
+ */
 export interface AiCustomSettings {
-  skillLevel: number;
+  nodes: number;
   depth: number;
+  /** Maximum thinking time per move, in seconds. */
   movetimeSeconds: number;
+  multiPv: number;
+  skillLevel: number;
   threads: number;
   hashSizeMb: number;
   model: EngineModelId;

@@ -295,6 +295,8 @@ describe('i18n Decimal Separators & Number Formatters', () => {
       const customFr = getDifficultyConfig(
         'custom',
         {
+          nodes: 0,
+          multiPv: 4,
           skillLevel: 12,
           depth: 10,
           movetimeSeconds: 2.5,
@@ -309,6 +311,8 @@ describe('i18n Decimal Separators & Number Formatters', () => {
       const customEn = getDifficultyConfig(
         'custom',
         {
+          nodes: 0,
+          multiPv: 4,
           skillLevel: 12,
           depth: 10,
           movetimeSeconds: 2.5,
@@ -326,6 +330,8 @@ describe('i18n Decimal Separators & Number Formatters', () => {
       const dotLanguages: SupportedLanguage[] = ['en', 'zh-CN', 'zh-TW'];
 
       const customSettings = {
+        nodes: 0,
+        multiPv: 4,
         skillLevel: 10,
         depth: 8,
         movetimeSeconds: 1.5,
