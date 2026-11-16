@@ -108,13 +108,17 @@ Each module exposes a barrel `index.ts` (`export * from './…'`); import from t
 not from deep file paths, when crossing module boundaries.
 
 Within `board-ui`, `board-drawing.tsx` owns the stateless hand-drawn path helper, river
-lettering/fish, and margin doodles. `useBoardDrag.ts` owns pointer gesture state, mouse/touch
-thresholds, SVG pointer capture, delayed-click suppression, magnetic snapping and the
-preview model. `XiangqiBoard.tsx` owns perspective-aware coordinate conversions, shared
-SVG definitions, grid, pieces and interaction *rendering*; it passes geometry to the hook
-and keeps the SVG overlays and all public re-exports. Do not put move-rule validation in
-the hook: it only filters against the provided legal destinations. Keep decoration free
-of game state and preserve every E2E `data-testid` attribute during further extractions.
+lettering/fish, and margin doodles. `BoardGrid.tsx` composes the background, board lines,
+river, palaces and markers; `BoardHighlights.tsx` owns check/move/selection/legal-target
+highlights and the PV arrow; `BoardCoordinates.tsx` owns the row/column labels.
+`useBoardDrag.ts` owns pointer gesture state, mouse/touch thresholds, SVG pointer capture,
+delayed-click suppression, magnetic snapping and the preview model. `XiangqiBoard.tsx`
+owns perspective-aware coordinate conversions, shared SVG definitions, the stable piece
+registry (including horse animation), interactive hit targets, pieces, drag *rendering*
+and all public re-exports. It passes geometry to the three drawing layers and the hook;
+keep their order below targets/pieces (except coordinates above pieces) and retain every
+E2E `data-testid`. Do not put move-rule validation in the hook: it only filters against
+the provided legal destinations. Keep decoration free of game state.
 
 The board-side player identities and clock badges are derived in the pure
 `game-mode/player-display.ts` from session data and already-localized labels;
