@@ -319,7 +319,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
       {isEnded && (
         <button
           type="button"
-          onClick={onConfigureNewGame}
+          onClick={() => onConfigureNewGame()}
           className="w-full py-2 px-3 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />

@@ -551,5 +551,32 @@ describe('useGameModeController Hook', () => {
       expect(controller.gameResult?.winner).toBe('draw');
       expect(controller.gameResult?.terminationCode).toBe('draw_claim_60');
     });
+
+    it('defensively ignores unexpected event-like arguments passed to setupSoloLobby', () => {
+      const { controller } = renderGameModeControllerHarness({
+        initialGameMode: 'humanVsBot',
+      });
+
+      // Simulate passing a DOM / React MouseEvent to setupSoloLobby
+      const unsafeInvoke = controller.setupSoloLobby as (target?: unknown) => void;
+      unsafeInvoke({ type: 'click', target: {} });
+
+      expect(controller.gameMode).toBe('humanVsBot');
+      expect(controller.matchStatus).toBe('setup');
+    });
+
+    it('defensively ignores unexpected event-like arguments passed to startSoloGame', () => {
+      const { controller } = renderGameModeControllerHarness({
+        initialGameMode: 'humanVsBot',
+      });
+
+      // Simulate passing a DOM / React MouseEvent to startSoloGame
+      const unsafeInvoke = controller.startSoloGame as (side?: unknown, diff?: unknown) => void;
+      unsafeInvoke({ type: 'click' }, { type: 'click' });
+
+      expect(controller.gameMode).toBe('humanVsBot');
+      expect(controller.matchStatus).toBe('playing');
+      expect(controller.actualHumanColor).toBe('red');
+    });
   });
 });

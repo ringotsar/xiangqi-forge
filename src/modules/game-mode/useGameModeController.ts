@@ -552,7 +552,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       const mode = soloModeNow();
       beginSession(mode, 'playing');
 
-      const chosenColor: PieceColor = side === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : side;
+      const safeSide: PlayerSideChoice =
+        side === 'red' || side === 'black' || side === 'random' ? side : playerSideChoice;
+      const safeDiff: BotPresetDifficulty =
+        diff === 'easy' || diff === 'medium' || diff === 'hard' || diff === 'expert'
+          ? diff
+          : pickedDifficulty;
+
+      const chosenColor: PieceColor = safeSide === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : safeSide;
       setActualHumanColor(chosenColor);
       humanColorRef.current = chosenColor;
 
@@ -561,7 +568,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       setParsedPgn(
         soloGameRecord(
-          { bot: recordedBot(opponentDifficultyInMode(mode, diff)), humanColor: chosenColor, stage: 'started' },
+          { bot: recordedBot(opponentDifficultyInMode(mode, safeDiff)), humanColor: chosenColor, stage: 'started' },
           { timeControl: timeControlRef.current, labels: recordLabels() }
         )
       );
@@ -575,6 +582,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     [
       playerSideChoice,
       pickedDifficulty,
+      soloModeNow,
       beginSession,
       recordedBot,
       recordLabels,
@@ -591,7 +599,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    * `startSoloGame` chooses it.
    */
   const setupSoloLobby = useCallback((target?: SoloMode) => {
-    const mode = target ?? soloModeNow();
+    // Defensively ensure target is a valid solo mode, ignoring unexpected event objects passed from event listeners
+    const mode = target !== undefined && isSoloMode(target) ? target : soloModeNow();
     beginSession(mode, 'setup');
 
     const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
@@ -607,6 +616,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     );
     setCurrentPly(0);
   }, [
+    soloModeNow,
     beginSession,
     recordedBot,
     recordLabels,

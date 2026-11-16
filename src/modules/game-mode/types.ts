@@ -96,12 +96,12 @@ export function showsAnalysisAids(mode: GameMode): boolean {
 }
 
 /** Reports whether the mode is the one played against one of the four built-in bots. */
-export function isHumanVsBotMode(mode: GameMode): boolean {
+export function isHumanVsBotMode(mode: unknown): mode is 'humanVsBot' {
   return mode === 'humanVsBot';
 }
 
 /** Reports whether the mode is the laboratory. */
-export function isLabMode(mode: GameMode): boolean {
+export function isLabMode(mode: unknown): mode is 'lab' {
   return mode === 'lab';
 }
 
@@ -119,17 +119,17 @@ export function isLabMode(mode: GameMode): boolean {
  * isSoloMode('botVsBot'); // false
  * ```
  */
-export function isSoloMode(mode: GameMode): mode is SoloMode {
+export function isSoloMode(mode: unknown): mode is SoloMode {
   return mode === 'humanVsBot' || mode === 'lab';
 }
 
 /** Reports whether the mode is the one two humans play on the same screen. */
-export function isHumanVsHumanLocalMode(mode: GameMode): boolean {
+export function isHumanVsHumanLocalMode(mode: unknown): mode is 'humanVsHumanLocal' {
   return mode === 'humanVsHumanLocal';
 }
 
 /** Reports whether the mode is the one the bots play alone. */
-export function isBotVsBotMode(mode: GameMode): boolean {
+export function isBotVsBotMode(mode: unknown): mode is 'botVsBot' {
   return mode === 'botVsBot';
 }
 

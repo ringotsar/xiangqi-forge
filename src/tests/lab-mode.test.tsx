@@ -343,4 +343,13 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
     renderPanel({ difficulty: 'medium', matchStatus: 'playing', gameInProgress: true });
     expect(text('solo-start-btn')).toBe('Changer de robot / Nouvelle partie');
   });
+
+  it('calls onConfigureNewGame without passing any mouse event arguments when clicking restart/change bot', () => {
+    const onConfigureNewGame = vi.fn();
+    renderPanel({ difficulty: 'medium', matchStatus: 'playing', gameInProgress: true, onConfigureNewGame });
+    act(() => host.querySelector<HTMLButtonElement>('[data-testid="solo-start-btn"]')?.click());
+
+    expect(onConfigureNewGame).toHaveBeenCalledTimes(1);
+    expect(onConfigureNewGame).toHaveBeenCalledWith();
+  });
 });
