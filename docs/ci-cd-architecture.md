@@ -17,6 +17,11 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 Le workflow est défini dans [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) et orchestré sur tout push et pull request ciblant la branche `main`.
 
+Afin de préserver les minutes d'exécution GitHub Actions et d'éviter les déploiements superflus, les modifications portant exclusivement sur la documentation ou la configuration locale d'édition sont ignorées (`paths-ignore`) :
+* Documentation et notes (`docs/**`, `**.md`)
+* Configuration IDE locale (`.vscode/**`, `*.code-workspace`)
+* Métadonnées Git (`.gitignore`)
+
 ```mermaid
 graph TD
     Trigger([Push ou PR sur main]) --> Checks[Job: Fast Checks<br/>~15s]
@@ -111,3 +116,6 @@ Pour garantir qu'aucun code cassé n'atteigne la branche de production `main`, l
 1. `checks` (Fast Checks)
 2. `unit-tests` (Unit & Integration Tests)
 3. `e2e` (End-to-End Tests)
+
+> [!NOTE]
+> En cas d'activation de checks obligatoires avec `paths-ignore`, une PR modifiant **exclusivement** des fichiers ignorés (ex: documentation seule) ne déclenche pas le workflow. Pour fusionner sans encombre, il convient soit d'autoriser l'administrateur à bypasser sur ces PRs, soit de ne pas marquer les checks comme bloquants sur les changements exclusifs de documentation.
