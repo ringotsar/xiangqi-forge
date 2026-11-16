@@ -13,7 +13,7 @@
 | 5 | Build, configuration et docs obsolètes | 0,5–1 j | très faible | — | ✅ Livré (voir §5) |
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
-| 4 | I18n : littéraux français et défauts `t()` | ~3 j | moyen (PGN) | — | ⬜ |
+| 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
 | 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | ⬜ |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ⬜ |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ⬜ |
@@ -311,7 +311,7 @@ vert ; plus aucune capture directe d'une const déclarée plus bas dans `App.tsx
 
 # Point 4 — I18n : supprimer les littéraux français et les défauts `t('key', 'fr')`
 
-**Statut : ✅ Livré** — vagues A (#17), B (#18), C (#20) et D (#21) mergées ; vague E livrée sur cette branche de session (journal ci-dessous). Plan exécuté.
+**Statut : ✅ Livré** — vagues A (#17), B (#18), C (#20), D (#21) et E (#22) mergées (2026-11-15). Plan exécuté.
 
 ## Constat
 
@@ -454,7 +454,7 @@ audité `pgn-database.spec.ts` + `pgn-export` : aucun ne lit ce header.
 
 **Vague D — hygiène & documentation**
 
-**Statut : ✅ Livrée** sur `arena/8dc2bd69-xiangqi-forge` (branche de session ; clôture du Point 4) :
+**Statut : ✅ Livrée** sur `arena/8dc2bd69-xiangqi-forge`, mergée via la **PR #21** (2026-11-15, rebase, parent unique `b390ac0`) :
 
 1. `i18n.test.ts` : (i) nouveau test « whole-dictionary audit » — aucune locale ne contient
    une chaîne vide ou blanche, **aucun leaf du dictionnaire entier** (pas seulement `ui.*`) ;
@@ -484,7 +484,7 @@ audité `pgn-database.spec.ts` + `pgn-export` : aucun ne lit ce header.
 Vérifié : `tsc --noEmit` clean ; tests i18n **34/34** ; suite complète **751/751** (47 fichiers) ;
 e2e **non rejouée** (aucun sélecteur touché).
 
-**Vague E — PGN exporté en contexte EN sans français** — ✅ Livrée (branche de session, 2026-11-15 ; journal ci-dessous).
+**Vague E — PGN exporté en contexte EN sans français** — ✅ Livrée sur `arena/2034c477-xiangqi-forge`, mergée via la **PR #22** (2026-11-15, rebase, parent unique `546c9ac`).
 
 ### Vague E — journal (2026-11-15)
 
