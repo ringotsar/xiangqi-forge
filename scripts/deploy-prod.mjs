@@ -148,7 +148,11 @@ const isDirectExecution = typeof process !== 'undefined' &&
   import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isDirectExecution) {
-  triggerCloudflareDeploy().then((result) => {
-    process.exit(result.success ? 0 : 1);
-  });
+  void triggerCloudflareDeploy()
+    .then((result) => {
+      process.exit(result.success ? 0 : 1);
+    })
+    .catch(() => {
+      process.exit(1);
+    });
 }
