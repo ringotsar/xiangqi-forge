@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { Piece, Position } from '../xiangqi-core/types';
 import { PieceView } from './PieceView';
 import { PieceStyleMode, BoardTheme, PieceTheme } from './types';
@@ -17,8 +17,8 @@ import { findKing } from '../xiangqi-core/board';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { computeMaterialAnalysis } from './captured-pieces';
 import { CapturedPiecesCompartment, PlayerDetails, CompartmentClockProps } from './CapturedPiecesCompartment';
-import { audioService } from '../audio';
 import { ChildDrawingDoodles, ChildDrawingRiver, getHandDrawnLinePath } from './board-drawing';
+import { useBoardDrag } from './useBoardDrag';
 
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
@@ -147,248 +147,26 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
     };
   }, [isFlipped, marginX, marginY, cellSize]);
 
-  const svgRef = useRef<SVGSVGElement | null>(null);
-
-  const getSvgCoordinates = useCallback(
-    (clientX: number, clientY: number): { x: number; y: number } => {
-      const svg = svgRef.current;
-      if (!svg) return { x: clientX, y: clientY };
-      const rect = svg.getBoundingClientRect();
-      if (!rect || rect.width === 0 || rect.height === 0) {
-        return { x: clientX, y: clientY };
-      }
-      return {
-        x: ((clientX - rect.left) / rect.width) * width,
-        y: ((clientY - rect.top) / rect.height) * height,
-      };
-    },
-    [width, height]
-  );
-
-  // Drag & drop state for fluid mouse and touch interactions with magnetic snapping
-  interface DragState {
-    piece: Piece;
-    from: Position;
-    currentX: number;
-    currentY: number;
-    magneticTarget: Position | null;
-    pointerType: string;
-  }
-
-  const [dragState, setDragState] = useState<DragState | null>(null);
-
-  // Active interaction tracking for click-to-move (souris & tactile) and drag-and-drop
-  const interactionRef = useRef<{
-    pointerId: number;
-    pointerType: string;
-    from: Position;
-    piece: Piece | null;
-    startClientX: number;
-    startClientY: number;
-    startSvgX: number;
-    startSvgY: number;
-    currentSvgX: number;
-    currentSvgY: number;
-    isDragging: boolean;
-  } | null>(null);
-
-  // Guard to prevent synthetic or delayed native click events from firing a duplicate action
-  const suppressClickRef = useRef<boolean>(false);
-
-  const triggerSquareClick = (col: number, row: number) => {
-    suppressClickRef.current = true;
-    setTimeout(() => {
-      suppressClickRef.current = false;
-    }, 150);
-    onSquareClick?.({ col, row });
-  };
-
-  const handleSquareClick = (col: number, row: number) => {
-    audioService.ensureAudioContext();
-    if (suppressClickRef.current) return;
-    onSquareClick?.({ col, row });
-  };
-
-  const handlePointerDownSquare = (
-    col: number,
-    row: number,
-    piece: Piece | null,
-    e: React.PointerEvent
-  ) => {
-    audioService.ensureAudioContext();
-    // Only primary pointer button (left mouse click: 0) or touch/pen
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-    const pt = getSvgCoordinates(e.clientX, e.clientY);
-    const isDraggablePiece =
-      piece !== null && (!activeTurn || piece.color === activeTurn);
-
-    interactionRef.current = {
-      pointerId: e.pointerId,
-      pointerType: e.pointerType,
-      from: { col, row },
-      piece: isDraggablePiece ? piece : null,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      startSvgX: pt.x,
-      startSvgY: pt.y,
-      currentSvgX: pt.x,
-      currentSvgY: pt.y,
-      isDragging: false,
-    };
-  };
-
-  const handleBoardPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    const interaction = interactionRef.current;
-    if (!interaction || interaction.pointerId !== e.pointerId) return;
-
-    const pt = getSvgCoordinates(e.clientX, e.clientY);
-    interaction.currentSvgX = pt.x;
-    interaction.currentSvgY = pt.y;
-
-    const dist = Math.hypot(
-      e.clientX - interaction.startClientX,
-      e.clientY - interaction.startClientY
-    );
-
-    // Generous threshold to protect finger taps from tremor: 10px on touch, 5px on mouse
-    const dragThreshold = interaction.pointerType === 'touch' ? 10 : 5;
-
-    // Only engage drag mode if there is an active piece and threshold is crossed
-    if (!interaction.isDragging && dist >= dragThreshold && interaction.piece) {
-      interaction.isDragging = true;
-
-      // Capture pointer on SVG container only once actual dragging begins
-      const svg = svgRef.current;
-      if (svg && typeof svg.setPointerCapture === 'function') {
-        try {
-          svg.setPointerCapture(e.pointerId);
-        } catch {
-          // ignore
-        }
-      }
-
-      // Pre-select the piece as drag initiates so candidate destinations light up
-      onSquareClick?.(interaction.from);
-    }
-
-    if (interaction.isDragging && interaction.piece) {
-      const touchOffsetY = interaction.pointerType === 'touch' ? 28 : 0;
-      const effectiveY = pt.y - touchOffsetY;
-
-      const nearest = coordsToPos(pt.x, effectiveY);
-      let magneticTarget: Position | null = null;
-
-      if (
-        nearest.col >= 0 &&
-        nearest.col <= 8 &&
-        nearest.row >= 0 &&
-        nearest.row <= 9
-      ) {
-        const center = posToCoords(nearest.col, nearest.row);
-        const d = Math.hypot(pt.x - center.x, effectiveY - center.y);
-        if (d <= cellSize * 0.88) {
-          magneticTarget = nearest;
-        }
-      }
-
-      setDragState({
-        piece: interaction.piece,
-        from: interaction.from,
-        currentX: pt.x,
-        currentY: effectiveY,
-        magneticTarget,
-        pointerType: interaction.pointerType,
-      });
-    }
-  };
-
-  const handleBoardPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    const interaction = interactionRef.current;
-    if (!interaction || interaction.pointerId !== e.pointerId) return;
-
-    const svg = svgRef.current;
-    if (svg && typeof svg.releasePointerCapture === 'function') {
-      try {
-        svg.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
-    }
-
-    const wasDragging = interaction.isDragging;
-    const fromPos = interaction.from;
-    const pointerType = interaction.pointerType;
-
-    interactionRef.current = null;
-    setDragState(null);
-
-    if (wasDragging) {
-      // Suppress any delayed native click after dragging
-      suppressClickRef.current = true;
-      setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 150);
-
-      const touchOffsetY = pointerType === 'touch' ? 28 : 0;
-      const effectiveY = interaction.currentSvgY - touchOffsetY;
-      const nearest = coordsToPos(interaction.currentSvgX, effectiveY);
-
-      let targetPos: Position | null = null;
-      if (
-        nearest.col >= 0 &&
-        nearest.col <= 8 &&
-        nearest.row >= 0 &&
-        nearest.row <= 9
-      ) {
-        const center = posToCoords(nearest.col, nearest.row);
-        const d = Math.hypot(interaction.currentSvgX - center.x, effectiveY - center.y);
-        if (d <= cellSize * 0.88) {
-          targetPos = nearest;
-        }
-      }
-
-      if (targetPos) {
-        if (targetPos.col === fromPos.col && targetPos.row === fromPos.row) {
-          // Dropped on origin square: keep selected without moving
-        } else {
-          const isLegal =
-            !legalDestinations ||
-            legalDestinations.length === 0 ||
-            legalDestinations.some(
-              (d) => d.col === targetPos!.col && d.row === targetPos!.row
-            );
-
-          if (isLegal) {
-            if (onPieceDrop) {
-              onPieceDrop(fromPos, targetPos);
-            } else {
-              onSquareClick?.(targetPos);
-            }
-          }
-        }
-      }
-    } else {
-      // THIS WAS A CLEAN CLICK OR TAP!
-      // Instantly trigger click for the clicked square (works 100% on mouse & touch)
-      triggerSquareClick(fromPos.col, fromPos.row);
-    }
-  };
-
-  const handleBoardPointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (interactionRef.current && interactionRef.current.pointerId === e.pointerId) {
-      const svg = svgRef.current;
-      if (svg && typeof svg.releasePointerCapture === 'function') {
-        try {
-          svg.releasePointerCapture(e.pointerId);
-        } catch {
-          // ignore
-        }
-      }
-      interactionRef.current = null;
-      setDragState(null);
-    }
-  };
+  const {
+    svgRef,
+    dragState,
+    previewModel,
+    handlersFor,
+    handleBoardPointerMove,
+    handleBoardPointerUp,
+    handleBoardPointerCancel,
+  } = useBoardDrag({
+    board,
+    activeTurn,
+    legalDestinations,
+    onSquareClick,
+    onPieceDrop,
+    width,
+    height,
+    cellSize,
+    posToCoords,
+    coordsToPos,
+  });
 
   // King position for check aura
   const checkedKingPos = useMemo(() => {
@@ -1372,8 +1150,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                 fill="transparent"
                 pointerEvents="all"
                 className="cursor-pointer"
-                onPointerDown={(e) => handlePointerDownSquare(c, r, null, e)}
-                onClick={() => handleSquareClick(c, r)}
+                {...handlersFor(c, r)}
               />
             );
           })
@@ -1405,8 +1182,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               isMoving={isMovingPiece}
               isCaptured={!isAlive}
               opacity={isBeingDragged ? 0.32 : 1}
-              onClick={() => handleSquareClick(col, row)}
-              onPointerDown={(e) => handlePointerDownSquare(col, row, piece, e)}
+              {...handlersFor(col, row, piece)}
             />
           );
         })}
@@ -1513,19 +1289,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         })()}
 
         {/* Magnetic Snapping & Destination Preview Layer */}
-        {dragState && dragState.magneticTarget && (() => {
-          const target = dragState.magneticTarget;
-          const targetCoords = posToCoords(target.col, target.row);
-          const isOrigin = target.col === dragState.from.col && target.row === dragState.from.row;
-          const isLegal =
-            isOrigin ||
-            !legalDestinations ||
-            legalDestinations.length === 0 ||
-            legalDestinations.some((d) => d.col === target.col && d.row === target.row);
-          const targetPiece = board[target.row]?.[target.col];
-          const isCapture = Boolean(targetPiece && targetPiece.color !== dragState.piece.color);
-          const distToCenter = Math.hypot(dragState.currentX - targetCoords.x, dragState.currentY - targetCoords.y);
-          const tetherOpacity = Math.max(0.3, Math.min(0.85, 1 - distToCenter / (cellSize * 1.2)));
+        {dragState && previewModel && (() => {
+          const { targetCoords, isOrigin, isLegal, isCapture, tetherOpacity } = previewModel;
 
           return (
             <g data-testid="magnetic-preview" className="pointer-events-none select-none">
