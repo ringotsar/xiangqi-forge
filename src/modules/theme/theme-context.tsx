@@ -193,7 +193,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
   if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    return {
+      theme: 'system',
+      resolvedTheme: isDark ? 'dark' : 'light',
+      setTheme: () => {},
+      availableThemes: THEME_OPTIONS,
+    };
   }
   return context;
 }

@@ -31,19 +31,25 @@ export const MOVE_ANIMATION_DURATION_MS = 280;
  * - `minOpacity`: Base opacity immediately as a player gains advantage (near the zero axis).
  *   A higher value makes the leader's color appear faster on modest advantages.
  * - `maxOpacity`: Peak opacity reached at maximum advantage (+/- 6 pawns).
+ * Calibrated separately for light and dark themes to ensure optimal legibility.
  */
 export const EVALUATION_GRAPH_GRADIENT = {
-  /** Opacity starting right at the zero axis (default: 0.20). */
-  minOpacity: 0.1,
-  /** Peak opacity at maximum advantage (default: 0.42). */
-  maxOpacity: 0.8,
+  light: {
+    minOpacity: 0.20,
+    maxOpacity: 0.42,
+  },
+  dark: {
+    minOpacity: 0.32,
+    maxOpacity: 0.60,
+  },
 } as const;
 
 /**
  * Visual styling constants for the Red player UI indicators.
  *
  * @remarks
- * Centralizes the classic Red player theme color (#dc2626) for evaluation and board indicators.
+ * Centralizes the classic Red player theme color (#dc2626) for evaluation and board indicators,
+ * with an optimized vibrant coral red (#ef4444) in dark mode.
  */
 export const RED_PLAYER_COLOR = {
   /** Primary hex color code. */
@@ -52,6 +58,12 @@ export const RED_PLAYER_COLOR = {
   rgb: [220, 38, 38] as const,
   /** Generates a CSS rgba string using the centralized RGB channels. */
   rgba: (alpha: number): string => `rgba(220, 38, 38, ${alpha})`,
+  /** Vibrant red for dark theme contrast. */
+  darkHex: '#ef4444',
+  /** Dark theme RGB channel values. */
+  darkRgb: [239, 68, 68] as const,
+  /** Generates a CSS rgba string for dark theme. */
+  darkRgba: (alpha: number): string => `rgba(239, 68, 68, ${alpha})`,
 } as const;
 
 /**
@@ -60,20 +72,22 @@ export const RED_PLAYER_COLOR = {
  * @remarks
  * Centralizes the muted slate-blue theme color (#56799c) across the UI to
  * differentiate Black's moves, evaluation curves, and indicators without visual
- * collision against default neutral backgrounds.
+ * collision against default neutral backgrounds, with an elevated tone (#6c93b9)
+ * for dark mode.
  */
 export const BLACK_PLAYER_COLOR = {
   /** Primary hex color code. */
   hex: '#56799c',
   /** RGB channel values: [r, g, b]. */
   rgb: [86, 121, 156] as const,
-  /**
-   * Generates a CSS rgba string using the centralized RGB channels.
-   *
-   * @param alpha - Opacity value between 0.0 and 1.0.
-   * @returns Formatted `rgba(r, g, b, alpha)` string.
-   */
+  /** Generates a CSS rgba string using the centralized RGB channels. */
   rgba: (alpha: number): string => `rgba(86, 121, 156, ${alpha})`,
+  /** Vibrant slate-blue for dark theme contrast. */
+  darkHex: '#6c93b9',
+  /** Dark theme RGB channel values. */
+  darkRgb: [108, 147, 185] as const,
+  /** Generates a CSS rgba string for dark theme. */
+  darkRgba: (alpha: number): string => `rgba(108, 147, 185, ${alpha})`,
   /** Pre-composed inline style for highlighted / selected active move buttons and badges. */
   activeStyle: {
     backgroundColor: 'rgba(86, 121, 156, 0.2)',
