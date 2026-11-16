@@ -78,6 +78,25 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
     await expect(xiangqi.btnFlipBoard).toBeVisible();
   });
 
+  test('should drag a cannon with a magnetic preview and play the move once', async ({ page }) => {
+    await xiangqi.selectGameMode('humanVsHumanLocal');
+
+    const from = await xiangqi.getIntersection(1, 2).boundingBox();
+    const to = await xiangqi.getIntersection(4, 2).boundingBox();
+    if (!from || !to) throw new Error('Cannon drag intersections are not visible');
+
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await expect(page.getByTestId('suspended-drag-piece')).toBeVisible();
+    await expect(page.getByTestId('magnetic-target-legal')).toBeVisible();
+
+    await page.mouse.up();
+    await expect(page.getByTestId('suspended-drag-piece')).not.toBeVisible();
+    await expect(page.getByTestId('move-red-1')).toBeVisible();
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '1');
+  });
+
   test('should play interactive moves in local human-vs-human mode', async ({ page }) => {
     // Switch to local human-vs-human mode
     await xiangqi.selectGameMode('humanVsHumanLocal');
