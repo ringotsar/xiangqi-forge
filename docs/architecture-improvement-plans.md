@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | ⬜ |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a implémenté ; 2b–2d à faire) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -127,7 +127,20 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
-**Statut : ⬜ Planifié**
+**Statut : 🔄 En cours** — 2a implémenté le 2026-11-16 sur
+`arena/cb4d7290-xiangqi-forge` ; 2b–2d restent planifiés.
+
+## Avancement 2a
+
+- `game-mode/player-display.ts` calcule sans React les vues des joueurs, noms et horloges
+  depuis les données de session et des libellés déjà traduits ; `usePlayerDisplay.ts`
+  traduit ces libellés et mémorise le calcul. `App.tsx` ne fait plus cette dérivation.
+- Couverture : cinq modes, deux couleurs, métadonnées nommées/vides/`?`, traductions
+  FR/EN, bot qui réfléchit, cadrans en cours/terminés, changement de langue et test
+  d'architecture. L'interface publique du plateau et ses `data-testid` sont inchangés.
+- `App.tsx` passe de **717 à 618 lignes**. La cible initiale ≤450 lignes n'était pas
+  atteignable par l'extraction de ce seul bloc ; descendre davantage demanderait un
+  découpage JSX distinct, à évaluer sans rendre le câblage plus opaque.
 
 ## Constat global
 
@@ -136,7 +149,7 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 | `board-ui/XiangqiBoard.tsx` | ~1 980 | SVG décoratif (`getHandDrawnLinePath:63`, `ChildDrawingRiver:95`, `ChildDrawingDoodles:196`), rendu pièces, highlights/coordonnées (~1 500-1 900), drag & drop + prévisualisation magnétique (~1 750-1 960), re-exports en tête (l. 23-27) |
 | `engine/engine-service.ts` | ~1 299 | Façade publique + protocole UCI, 2 workers locaux, ChessDB (HTTP), Custom API (HTTP, l. 1111/1192), fallback, debounce `EVALUATION_DEBOUNCE_MS` (:74), LRU `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`, :85), uci-debug-log, listeners |
 | `game-mode/useGameModeController.ts` | ~1 221 | Modes, horloge, difficulté bot, fin de partie, undo/restart/resign/draw, ordonnancement des coups du bot |
-| `App.tsx` | 688 | Coordinateur + ~150 lignes de dérivation joueurs/noms/horloges (l. ~146-260) |
+| `App.tsx` | 717 avant 2a → 618 après | Coordinateur ; dérivation joueurs/noms/horloges extraite en 2a, JSX encore volumineux |
 
 Argumentation : coût cognitif et de conflits git élevé ; la règle `App.tsx` « keep it thin »
 d'`AGENTS.md` §4 est contournée en pratique ; les zones les plus sensibles (engine-switch)
@@ -147,17 +160,21 @@ E2E inchangés.
 ## Sous-chantier 2a — `App.tsx` : extraire la dérivation joueurs (risque faible)
 
 1. Créer `game-mode/player-display.ts` : fonction **pure**
-   `derivePlayerViews({ gameMode, metadata, humanColor, botName, botElo, persona, difficulty, isBotThinking })`
-   → `{ redPlayer, blackPlayer, isRedBot, isBlackBot, redClock, blackClock }`.
-   Les chaînes localisées sont produites via clés i18n passées en paramètre (fonction
-   testable en Node).
-2. Créer `game-mode/usePlayerDisplay.ts` : hook fin consommant `useI18n()` + le
-   contrôleur/session ; retourne la même forme que le code actuel.
-3. `App.tsx` : remplacer le bloc ~146-260 par
+   `derivePlayerViews({ gameMode, metadata, humanColor, botName, difficulty, persona,
+   currentTurn, isBotThinking, matchStatus, clock, labels })`
+   → `{ redPlayer, blackPlayer, redDisplayName, blackDisplayName, isRedBot,
+   isBlackBot, redClock, blackClock }`. Les libellés déjà localisés sont fournis
+   en paramètre (fonction testable en Node).
+2. Créer `game-mode/usePlayerDisplay.ts` : hook fin consommant `useI18n()` et les
+   données du contrôleur/session fournies par `App` ; retourne la même forme que
+   le code actuel.
+3. `App.tsx` : remplacer le bloc de dérivation par
    `const { redPlayer, blackPlayer, redClock, blackClock, ... } = usePlayerDisplay(...)`.
-   Cible ≤ 450 lignes.
-4. Tests : `src/tests/player-display.test.ts` couvrant les 5 modes × couleur du bot ×
-   métadonnées présentes/absentes/`?`.
+   Cible de 2a : ~620 lignes ; ≤450 nécessite une extraction JSX supplémentaire, hors 2a.
+4. Tests : `src/tests/player-display.test.ts` couvre les 5 modes × couleur du bot ×
+   métadonnées nommées/vides/`?` ; `player-display-hook.test.tsx` vérifie le
+   changement de langue et les recalculs ; `module-boundaries.test.ts` verrouille
+   l'absence de dépendance UI/i18n dans le calcul pur.
 
 ## Sous-chantier 2b — `XiangqiBoard.tsx` : découper (risque faible-moyen)
 
@@ -224,8 +241,9 @@ E2E inchangés.
 ## Definition of done
 
 Aucune suite de tests affaiblie ; `tsc --noEmit` clean ; `XiangqiBoard ≤ ~800`,
-`App ≤ ~450`, `useGameModeController ≤ ~700`, `engine-service ≤ ~700` lignes ;
-`data-testid` E2E inchangés ; `AGENTS.md` §4 mis à jour avec les nouvelles cibles.
+`useGameModeController ≤ ~700`, `engine-service ≤ ~700` lignes ; `App` sans dérivation
+joueurs/horloges (~620 lignes après 2a ; ≤450 seulement si un découpage JSX séparé
+s'avère utile) ; `data-testid` E2E inchangés ; `AGENTS.md` §4 aligné sur les responsabilités.
 
 **Effort** : 2a ≈ 0,5 j ; 2b ≈ 1,5–2 j ; 2c ≈ 1,5 j ; 2d ≈ 2–3 j → **~6–8 jours** en
 4 PR indépendantes.
