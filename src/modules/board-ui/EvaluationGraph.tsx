@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
+import { useTheme } from '../theme';
 import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR, EVALUATION_GRAPH_GRADIENT } from './constants';
 
 interface EvaluationGraphProps {
@@ -34,6 +35,14 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
   onSelectPly,
 }) => {
   const { t } = useI18n();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+
+  const gradientConfig = isDark ? EVALUATION_GRAPH_GRADIENT.dark : EVALUATION_GRAPH_GRADIENT.light;
+  const redRgba = isDark ? RED_PLAYER_COLOR.darkRgba : RED_PLAYER_COLOR.rgba;
+  const blackRgba = isDark ? BLACK_PLAYER_COLOR.darkRgba : BLACK_PLAYER_COLOR.rgba;
+  const indicatorColor = isDark ? BLACK_PLAYER_COLOR.darkHex : BLACK_PLAYER_COLOR.hex;
+
   const height = 70;
   const paddingX = 12;
   const paddingY = 8;
@@ -160,7 +169,7 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
       <div ref={containerRef} className="relative w-full overflow-hidden cursor-crosshair">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-[70px] rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 transition-colors"
+          className="w-full h-[70px] rounded bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/60 transition-colors"
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             if (rect.width <= 0) return;
@@ -194,10 +203,10 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
               x2="0"
               y2={height}
             >
-              <stop offset="0%" stopColor={RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.maxOpacity)} />
-              <stop offset="50%" stopColor={RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.minOpacity)} />
-              <stop offset="50%" stopColor={BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.minOpacity)} />
-              <stop offset="100%" stopColor={BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.maxOpacity)} />
+              <stop offset="0%" stopColor={redRgba(gradientConfig.maxOpacity)} />
+              <stop offset="50%" stopColor={redRgba(gradientConfig.minOpacity)} />
+              <stop offset="50%" stopColor={blackRgba(gradientConfig.minOpacity)} />
+              <stop offset="100%" stopColor={blackRgba(gradientConfig.maxOpacity)} />
             </linearGradient>
           </defs>
 
@@ -212,8 +221,8 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
             y1={height / 2}
             x2={width - paddingX}
             y2={height / 2}
-            className="stroke-slate-300 dark:stroke-slate-600"
-            strokeWidth="1"
+            className="stroke-slate-300 dark:stroke-slate-500"
+            strokeWidth="1.2"
             strokeDasharray="3 3"
             vectorEffect="non-scaling-stroke"
           />
@@ -224,7 +233,7 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
               key={`line-${i}`}
               d={p.linePath}
               fill="none"
-              className="stroke-slate-700 dark:stroke-slate-200"
+              className="stroke-slate-700 dark:stroke-slate-100"
               strokeWidth="1.75"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -255,7 +264,7 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
             y1={2}
             x2={currentIndicatorX}
             y2={height - 2}
-            stroke={BLACK_PLAYER_COLOR.hex}
+            stroke={indicatorColor}
             className="dark:opacity-90"
             strokeWidth="2"
             strokeDasharray="2 2"
@@ -266,7 +275,7 @@ export const EvaluationGraph: React.FC<EvaluationGraphProps> = ({
               cx={currentIndicatorX}
               cy={currentPoint.y}
               r="3.5"
-              fill={BLACK_PLAYER_COLOR.hex}
+              fill={indicatorColor}
               className="stroke-white dark:stroke-slate-900"
               strokeWidth="1.5"
             />
