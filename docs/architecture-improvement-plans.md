@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a fusionné ; 2b : SVG et drag extraits, reste du plateau à évaluer ; 2c–2d planifiés) |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a fusionné ; 2b découpé sur cette branche, PR à ouvrir ; 2c–2d planifiés) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -128,8 +128,8 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
 **Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; le SVG décoratif de 2b
-fusionné via la PR #26. La gestuelle du plateau est extraite dans `useBoardDrag.ts` ;
-le reste de 2b (notamment coordonnées/surbrillances si utile) et 2c–2d sont à faire.
+fusionné via la PR #26. Sur cette branche, la gestuelle et les trois couches SVG
+restantes sont extraites ; 2b atteint sa cible de taille. 2c–2d restent à faire.
 
 ## Avancement 2a
 
@@ -143,29 +143,38 @@ le reste de 2b (notamment coordonnées/surbrillances si utile) et 2c–2d sont �
   atteignable par l'extraction de ce seul bloc ; descendre davantage demanderait un
   découpage JSX distinct, à évaluer sans rendre le câblage plus opaque.
 
-## Avancement 2b — SVG décoratif puis drag & drop
+## Avancement 2b — découpage du plateau
 
 - **Étape 1 (PR #26, fusionnée)** : `board-ui/board-drawing.tsx` regroupe
   `getHandDrawnLinePath`, `ChildDrawingRiver` et `ChildDrawingDoodles` sans dépendance
   à l'état de jeu. Rendu SVG et attributs `data-testid` inchangés ; les deux soleils
   partagent leur géométrie pour éviter la duplication signalée par SonarCloud.
   Tests ciblés : `board-drawing.test.tsx`. `XiangqiBoard.tsx` : **1 976 → 1 693 lignes**.
-- **Étape 2 (cette extraction)** : `useBoardDrag.ts` reçoit la géométrie/orientation
-  du plateau et gère `pointerdown/move/up/cancel`, souris/tactile, capture du pointeur,
-  suppression des clics natifs différés, aimantation et `previewModel`. Le plateau
-  conserve les SVG de prévisualisation, les props et re-exports publics ; la validation
-  des règles reste en dehors du hook. Tests d'interaction DOM (12 cas) et parcours
-  Playwright de glisser-déposer ajoutés sans modifier les sélecteurs existants.
-  `XiangqiBoard.tsx` : **1 693 → 1 458 lignes**.
-- La cible **≤800 lignes** n'est pas encore atteinte : évaluer l'extraction optionnelle
-  coordonnées/surbrillances (et le résidu) dans une étape suivante. 2c et 2d sont
-  toujours planifiés, pas inclus dans cette étape.
+- **Étape 2 (commit `6c0daa7` sur cette branche)** : `useBoardDrag.ts` reçoit la
+  géométrie/orientation du plateau et gère `pointerdown/move/up/cancel`, souris/tactile,
+  capture du pointeur, suppression des clics natifs différés, aimantation et
+  `previewModel`. Le plateau conserve les SVG de prévisualisation, les props et
+  re-exports publics ; la validation des règles reste en dehors du hook. Tests
+  d'interaction DOM (12 cas) et parcours Playwright de glisser-déposer ajoutés sans
+  modifier les sélecteurs existants. `XiangqiBoard.tsx` : **1 693 → 1 458 lignes**.
+- **Étape 3 (cette branche, après fusion de `main` dans `d2226ac`)** : les animations
+  en L des chevaux introduites sur `main` sont conservées, puis les coordonnées
+  (`BoardCoordinates.tsx`), les surbrillances/cibles/flèche PV (`BoardHighlights.tsx`)
+  et la grille/décoration de plateau (`BoardGrid.tsx`) sont extraites. Les fragments
+  SVG ne rajoutent pas de groupe et gardent l'ordre des éléments et des sélecteurs.
+  `XiangqiBoard.tsx` passe de **1 506 à 648 lignes** : cible **≤800 atteinte**.
+  `board-markup-parity.test.tsx` compare le HTML exact (3 configurations : classique,
+  dessin d'enfant retourné, coordonnées masquées) avec les empreintes avant extraction
+  et `board-layers.test.tsx` vérifie les couches et leurs attributs. Le rendu statique
+  n'est utilisé que dans les tests : l'application reste client-only.
+- 2c et 2d sont toujours planifiés, hors de cette PR. Le nouveau parcours Playwright
+  de drag doit être exécuté en CI (navigateur Chromium non installé localement).
 
 ## Constat global
 
 | Fichier | Lignes | Responsabilités enchevêtrées |
 |---|---|---|
-| `board-ui/XiangqiBoard.tsx` | 1 976 → 1 693 (SVG) → 1 458 (drag) | Dessin dans `board-drawing.tsx` ; gestuelle et modèle de prévisualisation dans `useBoardDrag.ts` ; rendu des pièces, grille, highlights/coordonnées, overlays de drag et re-exports publics restent dans le plateau |
+| `board-ui/XiangqiBoard.tsx` | 1 976 → 1 693 (SVG) → 1 458 (drag) → 1 506 (merge `main`, animation cheval) → **648** (couches) | Dessin dans `board-drawing.tsx`, grille dans `BoardGrid.tsx`, highlights dans `BoardHighlights.tsx`, coordonnées dans `BoardCoordinates.tsx`, gestuelle dans `useBoardDrag.ts` ; pièces, animations, overlays de drag et re-exports publics restent dans le plateau |
 | `engine/engine-service.ts` | ~1 299 | Façade publique + protocole UCI, 2 workers locaux, ChessDB (HTTP), Custom API (HTTP, l. 1111/1192), fallback, debounce `EVALUATION_DEBOUNCE_MS` (:74), LRU `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`, :85), uci-debug-log, listeners |
 | `game-mode/useGameModeController.ts` | ~1 221 | Modes, horloge, difficulté bot, fin de partie, undo/restart/resign/draw, ordonnancement des coups du bot |
 | `App.tsx` | 717 avant 2a → 618 après | Coordinateur ; dérivation joueurs/noms/horloges extraite en 2a, JSX encore volumineux |
@@ -204,15 +213,15 @@ E2E inchangés.
    suspendue, origine, prévisualisation magnétique, `magnetic-*`). Le composant garde le
    rendu ; le hook expose `{ dragState, previewModel, handlersFor(c, r, piece?), svgRef,
    handleBoardPointerMove, handleBoardPointerUp, handleBoardPointerCancel }`.
-3. Optionnel si résidu > 900 lignes : `board-ui/BoardCoordinates.tsx` et/ou
-   `BoardHighlights.tsx` (highlights, cibles légales, flèche PV, avertissement échec
-   `king-in-check-warning`).
+3. ✅ `board-ui/BoardCoordinates.tsx`, `BoardHighlights.tsx` (highlights, cibles légales,
+   flèche PV, avertissement échec `king-in-check-warning`) et `BoardGrid.tsx` (fond,
+   grille, fleuve, palais, marqueurs) : composants SVG sans gestion des gestes.
 4. **Garder les re-exports** en tête de `XiangqiBoard.tsx` (`PERSPECTIVE_FLIP_DURATION_MS`,
    `computeMaterialAnalysis`, `CapturedPiecesCompartment`, types) — des tests et Sonar en
    dépendent.
 5. Critères : `board-animation`, `board-drag-drop`, `board-piece-theme`,
-   `board-coordinates` verts **sans modifier un seul sélecteur E2E**. Cible
-   `XiangqiBoard.tsx` ≤ 800 lignes.
+   `board-coordinates`, `board-markup-parity`, `board-layers` verts **sans modifier un seul
+   sélecteur E2E**. Cible `XiangqiBoard.tsx` ≤ 800 lignes : **648 lignes** sur cette branche.
 
 ## Sous-chantier 2c — `useGameModeController.ts` : extraire 3 hooks (risque moyen)
 
