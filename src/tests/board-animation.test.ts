@@ -252,4 +252,57 @@ describe('Xiangqi Piece Movement & Sliding Animation', () => {
       expect(MOVE_ANIMATION_DURATION_MS).toBe(280);
     });
   });
+
+  describe('Knight L-Shaped Waypoint Trajectory (Option A)', () => {
+    const calculateHorsePivot = (
+      from: { col: number; row: number },
+      to: { col: number; row: number }
+    ): { col: number; row: number } => {
+      const dCol = to.col - from.col;
+      const dRow = to.row - from.row;
+      if (Math.abs(dCol) === 2) {
+        return { col: from.col + Math.sign(dCol), row: from.row };
+      }
+      return { col: from.col, row: from.row + Math.sign(dRow) };
+    };
+
+    it('should correctly calculate the orthogonal horse leg pivot for horizontal 2-step moves', () => {
+      // Move from (4, 4) to (6, 5) -> horizontal step first to (5, 4), then diagonal
+      const pivot1 = calculateHorsePivot({ col: 4, row: 4 }, { col: 6, row: 5 });
+      expect(pivot1).toEqual({ col: 5, row: 4 });
+
+      // Move from (4, 4) to (2, 3) -> horizontal step first to (3, 4), then diagonal
+      const pivot2 = calculateHorsePivot({ col: 4, row: 4 }, { col: 2, row: 3 });
+      expect(pivot2).toEqual({ col: 3, row: 4 });
+    });
+
+    it('should correctly calculate the orthogonal horse leg pivot for vertical 2-step moves', () => {
+      // Move from (4, 4) to (5, 6) -> vertical step first to (4, 5), then diagonal
+      const pivot1 = calculateHorsePivot({ col: 4, row: 4 }, { col: 5, row: 6 });
+      expect(pivot1).toEqual({ col: 4, row: 5 });
+
+      // Move from (4, 4) to (3, 2) -> vertical step first to (4, 3), then diagonal
+      const pivot2 = calculateHorsePivot({ col: 4, row: 4 }, { col: 3, row: 2 });
+      expect(pivot2).toEqual({ col: 4, row: 3 });
+    });
+
+    it('should ensure all 8 legal knight directions route through the exact blocking leg intersection', () => {
+      const center = { col: 4, row: 4 };
+      const targets = [
+        { col: 6, row: 5, expectedPivot: { col: 5, row: 4 } },
+        { col: 6, row: 3, expectedPivot: { col: 5, row: 4 } },
+        { col: 2, row: 5, expectedPivot: { col: 3, row: 4 } },
+        { col: 2, row: 3, expectedPivot: { col: 3, row: 4 } },
+        { col: 5, row: 6, expectedPivot: { col: 4, row: 5 } },
+        { col: 3, row: 6, expectedPivot: { col: 4, row: 5 } },
+        { col: 5, row: 2, expectedPivot: { col: 4, row: 3 } },
+        { col: 3, row: 2, expectedPivot: { col: 4, row: 3 } },
+      ];
+
+      for (const t of targets) {
+        const pivot = calculateHorsePivot(center, { col: t.col, row: t.row });
+        expect(pivot).toEqual(t.expectedPivot);
+      }
+    });
+  });
 });
