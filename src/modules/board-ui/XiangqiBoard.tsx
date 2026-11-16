@@ -10,7 +10,7 @@
 import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';
 import { Piece, Position } from '../xiangqi-core/types';
 import { PieceView } from './PieceView';
-import { PieceStyleMode, BoardTheme, PieceTheme } from './types';
+import { PieceStyleMode, BoardTheme, PieceTheme, HorseMovementWaypoints } from './types';
 import { CLASSIC_WOOD_BOARD } from './themes';
 import { EnginePvMove } from '../engine/types';
 import { findKing } from '../xiangqi-core/board';
@@ -514,6 +514,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   // Persistent registry of all pieces in the current game to guarantee 100% stable DOM node order
   const pieceRegistryRef = useRef<Map<string, { piece: Piece; col: number; row: number; isAlive: boolean }>>(new Map());
   const prevFirstPieceIdRef = useRef<string | null>(null);
+  const isAltHorseKeyframeRef = useRef(false);
+  const lastProcessedHorseMoveRef = useRef<string | null>(null);
 
   const stablePieceList = useMemo(() => {
     const currentOnBoardIds = new Set<string>();
@@ -1159,11 +1161,10 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               const { x, y } = posToCoords(lastMove.from.col, lastMove.from.row);
               return (
                 <g
+                  key={`last-move-from-${lastMove.from.col}-${lastMove.from.row}`}
                   className={
                     isFlippingActive
                       ? 'xiangqi-piece-flipping'
-                      : canAnimate
-                      ? 'xiangqi-piece'
                       : 'xiangqi-piece-no-anim'
                   }
                   style={{ transform: `translate(${x}px, ${y}px)` }}
@@ -1186,11 +1187,10 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               const { x, y } = posToCoords(lastMove.to.col, lastMove.to.row);
               return (
                 <g
+                  key={`last-move-to-${lastMove.to.col}-${lastMove.to.row}`}
                   className={
                     isFlippingActive
                       ? 'xiangqi-piece-flipping'
-                      : canAnimate
-                      ? 'xiangqi-piece'
                       : 'xiangqi-piece-no-anim'
                   }
                   style={{ transform: `translate(${x}px, ${y}px)` }}
@@ -1212,12 +1212,11 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         {/* King In-Check Warning Aura */}
         {checkedKingPos && (
           <g
+            key={`king-in-check-${checkedKingPos.col}-${checkedKingPos.row}`}
             data-testid="king-in-check-warning"
             className={`pointer-events-none ${
               isFlippingActive
                 ? 'xiangqi-piece-flipping'
-                : canAnimate
-                ? 'xiangqi-piece'
                 : 'xiangqi-piece-no-anim'
             }`}
             style={{
@@ -1249,12 +1248,11 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           const { x, y } = posToCoords(selectedPos.col, selectedPos.row);
           return (
             <g
+              key={`selected-square-${selectedPos.col}-${selectedPos.row}`}
               data-testid="selected-square-highlight"
               className={`pointer-events-none ${
                 isFlippingActive
                   ? 'xiangqi-piece-flipping'
-                  : canAnimate
-                  ? 'xiangqi-piece'
                   : 'xiangqi-piece-no-anim'
               }`}
               style={{ transform: `translate(${x}px, ${y}px)` }}
@@ -1380,36 +1378,86 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         )}
 
         {/* Render Pieces Layer with permanent stable DOM nodes */}
-        {stablePieceList.map(({ piece, col, row, isAlive }) => {
-          const { x, y } = posToCoords(col, row);
-          const isSelected = selectedPos?.col === col && selectedPos?.row === row;
-          const isMovingPiece =
-            isFlippingActive ||
-            (Boolean(lastMove) &&
-              lastMove?.to.col === col &&
-              lastMove?.to.row === row);
-          const isBeingDragged = dragState?.piece.id === piece.id;
+        {(() => {
+          const currentHorseMoveSig =
+            lastMove && lastMove.piece?.type === 'h'
+              ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
+              : null;
 
-          return (
-            <PieceView
-              key={piece.id}
-              piece={piece}
-              x={x}
-              y={y}
-              radius={pieceRadius}
-              styleMode={effectiveStyleMode}
-              pieceTheme={pieceTheme}
-              isSelected={isSelected}
-              isAnimated={canAnimate}
-              isFlipping={isFlippingActive}
-              isMoving={isMovingPiece}
-              isCaptured={!isAlive}
-              opacity={isBeingDragged ? 0.32 : 1}
-              onClick={() => handleSquareClick(col, row)}
-              onPointerDown={(e) => handlePointerDownSquare(col, row, piece, e)}
-            />
-          );
-        })}
+          if (currentHorseMoveSig && lastProcessedHorseMoveRef.current !== currentHorseMoveSig) {
+            lastProcessedHorseMoveRef.current = currentHorseMoveSig;
+            isAltHorseKeyframeRef.current = !isAltHorseKeyframeRef.current;
+          }
+
+          return stablePieceList.map(({ piece, col, row, isAlive }) => {
+            const { x, y } = posToCoords(col, row);
+            const isSelected = selectedPos?.col === col && selectedPos?.row === row;
+            const isMovingPiece =
+              isFlippingActive ||
+              (Boolean(lastMove) &&
+                lastMove?.to.col === col &&
+                lastMove?.to.row === row);
+            const isBeingDragged = dragState?.piece.id === piece.id;
+
+            let horseMovement: HorseMovementWaypoints | undefined = undefined;
+            if (
+              piece.type === 'h' &&
+              lastMove &&
+              lastMove.to.col === col &&
+              lastMove.to.row === row &&
+              !isFlippingActive &&
+              canAnimate
+            ) {
+              const dCol = lastMove.to.col - lastMove.from.col;
+              const dRow = lastMove.to.row - lastMove.from.row;
+              if (
+                (Math.abs(dCol) === 2 && Math.abs(dRow) === 1) ||
+                (Math.abs(dCol) === 1 && Math.abs(dRow) === 2)
+              ) {
+                let pivotCol = lastMove.from.col;
+                let pivotRow = lastMove.from.row;
+                if (Math.abs(dCol) === 2) {
+                  pivotCol = lastMove.from.col + Math.sign(dCol);
+                } else {
+                  pivotRow = lastMove.from.row + Math.sign(dRow);
+                }
+                const fromCoords = posToCoords(lastMove.from.col, lastMove.from.row);
+                const pivotCoords = posToCoords(pivotCol, pivotRow);
+                const toCoords = posToCoords(lastMove.to.col, lastMove.to.row);
+                horseMovement = {
+                  fromX: fromCoords.x,
+                  fromY: fromCoords.y,
+                  pivotX: pivotCoords.x,
+                  pivotY: pivotCoords.y,
+                  toX: toCoords.x,
+                  toY: toCoords.y,
+                  isAltKeyframe: isAltHorseKeyframeRef.current,
+                };
+              }
+            }
+
+            return (
+              <PieceView
+                key={piece.id}
+                piece={piece}
+                x={x}
+                y={y}
+                radius={pieceRadius}
+                styleMode={effectiveStyleMode}
+                pieceTheme={pieceTheme}
+                isSelected={isSelected}
+                isAnimated={canAnimate}
+                isFlipping={isFlippingActive}
+                isMoving={isMovingPiece}
+                isCaptured={!isAlive}
+                opacity={isBeingDragged ? 0.32 : 1}
+                horseMovement={horseMovement}
+                onClick={() => handleSquareClick(col, row)}
+                onPointerDown={(e) => handlePointerDownSquare(col, row, piece, e)}
+              />
+            );
+          });
+        })()}
 
         {/* Coordinates Layer (Rendered on top of pieces layer so pieces NEVER cover numbers) */}
         {showCoordinates && (

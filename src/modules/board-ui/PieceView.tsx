@@ -10,7 +10,7 @@
 import React from 'react';
 import { Piece } from '../xiangqi-core/types';
 import { CHINESE_PIECE_NAMES, WESTERN_PIECE_NAMES } from '../xiangqi-core/constants';
-import { PieceStyleMode } from './types';
+import { PieceStyleMode, HorseMovementWaypoints } from './types';
 import { PieceTheme } from './themes';
 import { PieceIcon } from './PieceIcon';
 
@@ -28,8 +28,19 @@ interface PieceViewProps {
   isCaptured?: boolean | undefined;
   isSuspended?: boolean | undefined;
   opacity?: number | undefined;
+  horseMovement?: HorseMovementWaypoints | undefined;
   onClick?: (() => void) | undefined;
   onPointerDown?: ((e: React.PointerEvent<SVGGElement>) => void) | undefined;
+}
+
+/** Extended CSS properties supporting dynamic knight waypoint variables. */
+interface PieceViewCustomStyles extends React.CSSProperties {
+  '--horse-from-x'?: string;
+  '--horse-from-y'?: string;
+  '--horse-pivot-x'?: string;
+  '--horse-pivot-y'?: string;
+  '--horse-to-x'?: string;
+  '--horse-to-y'?: string;
 }
 
 /**
@@ -70,6 +81,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
   isCaptured = false,
   isSuspended = false,
   opacity,
+  horseMovement,
   onClick,
   onPointerDown,
 }) => {
@@ -126,6 +138,34 @@ export const PieceView: React.FC<PieceViewProps> = ({
 
   const shadowFilterId = `shadow_${piece.id}${isSuspended ? '_suspended' : ''}`;
 
+  const isHorseLMove = Boolean(
+    piece.type === 'h' &&
+    horseMovement &&
+    isMoving &&
+    !isFlipping &&
+    isAnimated &&
+    !isCaptured &&
+    !isSuspended
+  );
+
+  const dynamicStyles: PieceViewCustomStyles = {
+    transform: isHorseLMove
+      ? undefined
+      : `translate(${x}px, ${y}px) ${isSuspended ? 'scale(1.14)' : ''}`,
+    opacity: isCaptured ? 0 : opacity !== undefined ? opacity : 1,
+    transition: isSuspended || isHorseLMove ? 'none' : undefined,
+    ...(isHorseLMove && horseMovement
+      ? {
+          '--horse-from-x': `${horseMovement.fromX}px`,
+          '--horse-from-y': `${horseMovement.fromY}px`,
+          '--horse-pivot-x': `${horseMovement.pivotX}px`,
+          '--horse-pivot-y': `${horseMovement.pivotY}px`,
+          '--horse-to-x': `${horseMovement.toX}px`,
+          '--horse-to-y': `${horseMovement.toY}px`,
+        }
+      : {}),
+  };
+
   return (
     <g
       data-testid={`piece-${piece.color}-${piece.type}`}
@@ -139,13 +179,15 @@ export const PieceView: React.FC<PieceViewProps> = ({
       } ${isFlipping ? 'xiangqi-piece-flipping' : ''} ${
         isMoving || isFlipping ? 'xiangqi-piece-moving' : ''
       } ${
+        isHorseLMove
+          ? horseMovement?.isAltKeyframe
+            ? 'xiangqi-piece-horse-l-b'
+            : 'xiangqi-piece-horse-l-a'
+          : ''
+      } ${
         isCaptured || isSuspended ? 'pointer-events-none' : 'cursor-pointer'
       }`}
-      style={{
-        transform: `translate(${x}px, ${y}px) ${isSuspended ? 'scale(1.14)' : ''}`,
-        opacity: isCaptured ? 0 : opacity !== undefined ? opacity : 1,
-        transition: isSuspended ? 'none' : undefined,
-      }}
+      style={dynamicStyles}
     >
       <defs>
         <radialGradient id={gradientId} cx="35%" cy="30%" r="65%">
