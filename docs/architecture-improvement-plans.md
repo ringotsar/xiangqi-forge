@@ -16,7 +16,7 @@
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
 | 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | ⬜ |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ⬜ |
-| 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ⬜ |
+| 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (script sécurisé + tests + doc) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
 | 9 | Persistance des préférences centralisée | 2–3 j | moyen (migration) | — | ⬜ |
 | 10 | Validation des endpoints distants | 1–2 j | moyen (API locales) | politique réseau local | ⬜ |
@@ -723,7 +723,20 @@ pour les checks requis ; Sonar optionnel et séparé.
 
 # Point 7 — Retirer et renouveler le deploy hook Cloudflare exposé
 
-**Statut : ⬜ Planifié — priorité sécurité**
+**Statut : ✅ Livré** (2026-11-16)
+
+## Note de livraison et de vérification
+
+1. **Script de déploiement sécurisé** : création de `scripts/deploy-prod.mjs` et son fichier de types `scripts/deploy-prod.d.mts`.
+   - Lit l'URL strictement via `CLOUDFLARE_DEPLOY_HOOK_URL` (aucun préfixe `VITE_` pour éviter toute exposition dans le bundle Vite).
+   - Valide le protocole HTTPS, l'hôte `api.cloudflare.com` et le préfixe `/client/v4/`.
+   - Masque systématiquement l'identifiant du token dans les logs console (`stdout` et `stderr`) pour prévenir toute fuite en CI.
+   - En cas d'erreur de transport, désinfecte les messages d'erreur réseau pour ne pas faire fuiter l'URL brute.
+   - Échoue avec un code de sortie 1 si la variable est absente ou si Cloudflare renvoie une erreur HTTP.
+2. **Nettoyage de `package.json`** : remplacement de l'appel `curl` hardcodé par `node scripts/deploy-prod.mjs`. Aucun secret actif n'est plus suivi par Git.
+3. **Tests unitaires exhaustifs** : `src/tests/deploy-prod.test.ts` (12 tests verts couvrant URL absente, URL malformée, mauvais hôte, non-HTTPS, succès 200 avec token masqué, erreur HTTP 404/500, exception réseau désinfectée).
+4. **Documentation** : `scripts/README.md` et `README.md` mis à jour avec les consignes d'export de `CLOUDFLARE_DEPLOY_HOOK_URL`.
+5. ⚠️ **Action requise côté Cloudflare (administrateur)** : l'ancien hook exposé (`fbd88ff6-a4ec-43c8-a344-efa9420482db`) restant visible dans l'historique git antérieur, le propriétaire du compte Cloudflare doit **révoquer** ce webhook dans le dashboard Cloudflare Pages / Workers Builds et en générer un nouveau à configurer en local ou dans les secrets CI.
 
 ## Constat
 
