@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 # Automatically cancel obsolete previous runs on the same branch / PR
 concurrency:
@@ -17,8 +18,77 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Quality Checks (Typecheck, Unit, Build, E2E)
+  checks:
+    name: Fast Checks (Gitleaks, Audit, Types, i18n)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Secret Scanning (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js (LTS 22)
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: 22
+
+      - name: Setup Bun (1.4.4)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Dependency Review (Vulnerabilities & Licenses)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@5a2ce3f5b92ee19cbb1541a4984c76d92160044c # v4.3.4
+
+      - name: Type-check (TypeScript)
+        run: bun run typecheck
+
+      - name: Verify i18n JSX Text Literals
+        run: bun run check:jsx-literals
+
+  unit-tests:
+    name: Unit & Integration Tests (Vitest & SonarCloud)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js (LTS 22)
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: 22
+
+      - name: Setup Bun (1.4.4)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Unit Tests with Coverage (Vitest)
+        run: bun run test:coverage
+
+      - name: SonarCloud Scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarcloud-github-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  e2e:
+    name: End-to-End Tests (Build & Playwright)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -37,17 +107,23 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Type-check (TypeScript)
-        run: bun run typecheck
-
-      - name: Unit & Integration Tests (Vitest)
-        run: bun run test
-
       - name: Production Build (Vite)
         run: bun run build
 
-      - name: Install Playwright Chromium
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
+
+      - name: Install Playwright Chromium with deps (cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run test:e2e:install
+
+      - name: Install Playwright OS system deps (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: bunx playwright install-deps chromium
 
       - name: End-to-End Tests (Playwright)
         run: bun run test:e2e
@@ -62,7 +138,7 @@ jobs:
 
   deploy:
     name: Deploy to Cloudflare
-    needs: quality
+    needs: [checks, unit-tests, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:

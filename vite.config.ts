@@ -114,6 +114,18 @@ export default defineConfig(({ command }) => {
     },
     test: {
       exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'lcov'],
+        reportsDirectory: './coverage',
+        include: ['src/**/*.ts', 'src/**/*.tsx'],
+        exclude: [
+          'src/**/*.d.ts',
+          'src/tests/**',
+          'src/main.tsx',
+          'src/modules/i18n/locales/**',
+        ],
+      },
     },
   };
 });
