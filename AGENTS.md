@@ -6,7 +6,7 @@ Working rules for AI agents (and humans) changing this codebase.
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
 > same commit. Last verified: 2026-11-16 — `npm run typecheck` clean, `npm run test`
-> 797/797 green, `npm run build` OK. Playwright E2E not run locally (Chromium absent);
+> 809/809 green, `npm run build` OK. Playwright E2E not run locally (Chromium absent);
 > the CI workflow runs them on pull requests.
 
 ## 1. SCOPE
@@ -84,7 +84,7 @@ src/
     ├── engine/                   # UCI service, parser, fallback evaluator, Zod settings, safe URLs
     ├── pgn-parser/               # PGN tokenizer → move tree → notation
     ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
-    ├── board-ui/                 # Board SVG, pieces, eval bar/graph, controls, modals, themes
+    ├── board-ui/                 # Interactive board, stateless board-drawing SVG, pieces, controls, themes
     ├── game-mode/                # Five modes, game flow, and pure player/clock display views + i18n hook
     ├── solo-game/                # Bots, their difficulties & personas, panel of a solo game, game-over modal
     ├── time-control/             # Clocks, time-control schema, forfeit handling
@@ -106,6 +106,12 @@ src/
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
 not from deep file paths, when crossing module boundaries.
+
+Within `board-ui`, `board-drawing.tsx` owns the stateless hand-drawn path helper, river
+lettering/fish, and margin doodles. `XiangqiBoard.tsx` owns the shared SVG definitions,
+grid, pieces, and pointer interactions; it imports those decorations rather than
+embedding their SVG. Keep the decorations independent of game state and preserve the
+board's public re-exports and E2E `data-testid` attributes during further extractions.
 
 The board-side player identities and clock badges are derived in the pure
 `game-mode/player-display.ts` from session data and already-localized labels;
