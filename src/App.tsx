@@ -436,12 +436,10 @@ const XiangqiForgeAppContent: React.FC = () => {
 
           {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) */}
           <section className="lg:col-span-5 flex flex-col gap-3">
-            {/* Board Tools Toolbar (Speed, Flip Board, Coordinates, Theme, Live Undo/Restart) */}
+            {/* Board Tools Toolbar (Flip Board, Coordinates, Theme, Live Undo/Restart) */}
             <BoardToolbar
               isFlipped={isFlipped}
               onFlip={handleFlip}
-              playbackSpeed={gameSession.playbackSpeed}
-              onSpeedChange={gameSession.setPlaybackSpeed}
               onOpenThemeSelector={openPopover}
               styleMode={styleMode}
               onUndo={gameModeController.handleUndo}
@@ -568,11 +566,14 @@ const XiangqiForgeAppContent: React.FC = () => {
                 </span>
               </div>
 
-              {/* Move Playback Navigation Controls (First, Prev, Play/Pause, Next, Last) */}
+              {/* Move Playback Navigation Controls (First, Prev, Play/Pause, Next, Last, Speed) */}
               <PlaybackControls
                 currentPly={gameSession.currentPly}
                 totalPlies={gameSession.totalPlies}
                 isPlaying={gameSession.isPlaying}
+                playbackSpeed={gameSession.playbackSpeed}
+                onSpeedChange={gameSession.setPlaybackSpeed}
+                showSpeedSelector={gameModeController.gameMode === 'analysis' || gameModeController.gameResult !== null}
                 onFirst={gameSession.goToFirst}
                 onPrev={gameSession.goToPrev}
                 onTogglePlay={gameSession.togglePlay}

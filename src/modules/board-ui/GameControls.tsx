@@ -42,7 +42,13 @@ export interface PlaybackControlsProps {
   onTogglePlay: () => void;
   onNext: () => void;
   onLast: () => void;
-  className?: string;
+  /** Current playback delay in milliseconds between automatic moves. @defaultValue 1200 */
+  playbackSpeed?: number | undefined;
+  /** Callback fired when user selects a new playback speed. */
+  onSpeedChange?: ((ms: number) => void) | undefined;
+  /** Whether the autoplay speed selector is shown (typically analysis/review only). @defaultValue true */
+  showSpeedSelector?: boolean | undefined;
+  className?: string | undefined;
 }
 
 /** Provides controls for navigating and playing through a move sequence. */
@@ -55,9 +61,17 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   onTogglePlay,
   onNext,
   onLast,
+  playbackSpeed = 1200,
+  onSpeedChange,
+  showSpeedSelector = true,
   className = '',
 }) => {
   const { t } = useI18n();
+  const [localSpeed, setLocalSpeed] = useState<number>(playbackSpeed);
+
+  useEffect(() => {
+    setLocalSpeed(playbackSpeed);
+  }, [playbackSpeed]);
 
   // Keyboard navigation shortcuts
   useEffect(() => {
@@ -162,18 +176,41 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
       >
         <ChevronLast className="w-4 h-4" />
       </button>
+
+      {showSpeedSelector && onSpeedChange && (
+        <select
+          id="playback-speed"
+          data-testid="select-playback-speed"
+          name="playbackSpeed"
+          value={localSpeed}
+          onChange={(e) => {
+            const val = Number.parseInt(e.target.value, 10);
+            setLocalSpeed(val);
+            onSpeedChange(val);
+          }}
+          className="h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 focus:outline-none focus:ring-1 focus:ring-red-500 font-medium shrink-0 ml-0.5"
+          title={t('gameControls.speedTooltip')}
+        >
+          <option value="600">{t('gameControls.speedFast')}</option>
+          <option value="1200">{t('gameControls.speedNormal')}</option>
+          <option value="2000">{t('gameControls.speedSlow')}</option>
+          <option value="3000">{t('gameControls.speedAnalysis')}</option>
+        </select>
+      )}
     </div>
   );
 };
 
 // ---------------------------------------------------------------------------
-// 2. BoardToolbar (Speed, Flip Board, Coordinates, Theme, Live Undo/Restart)
+// 2. BoardToolbar (Flip Board, Coordinates, Theme, Sound, Live Undo/Restart)
 // ---------------------------------------------------------------------------
 
 export interface BoardToolbarProps {
   isFlipped: boolean;
   onFlip: () => void;
+  /** @deprecated Playback speed has moved to PlaybackControls. */
   playbackSpeed?: number | undefined;
+  /** @deprecated Playback speed has moved to PlaybackControls. */
   onSpeedChange?: ((ms: number) => void) | undefined;
   onOpenThemeSelector?: (() => void) | undefined;
   styleMode?: PieceStyleMode | undefined;
@@ -189,8 +226,6 @@ export interface BoardToolbarProps {
 export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   isFlipped,
   onFlip,
-  playbackSpeed = 1200,
-  onSpeedChange,
   onOpenThemeSelector,
   styleMode,
   onUndo,
@@ -203,15 +238,10 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   const { t } = useI18n();
   const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
   const { soundEnabled, toggleSound } = useXiangqiAudio();
-  const [localSpeed, setLocalSpeed] = useState<number>(playbackSpeed);
   const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isSoloGame);
   const canFlipBoard = gameMode
     ? gameMode === 'analysis' || gameMode === 'botVsBot'
     : !isSoloGame;
-
-  useEffect(() => {
-    setLocalSpeed(playbackSpeed);
-  }, [playbackSpeed]);
 
   const handleOpenTheme = () => {
     if (onOpenThemeSelector) {
@@ -245,25 +275,6 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
       className={`flex flex-wrap items-center justify-between gap-1.5 p-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs transition-colors ${className}`}
     >
       <div className="flex items-center gap-1.5 flex-wrap">
-        {/* Playback speed selector */}
-        <select
-          id="playback-speed"
-          name="playbackSpeed"
-          value={localSpeed}
-          onChange={(e) => {
-            const val = Number.parseInt(e.target.value, 10);
-            setLocalSpeed(val);
-            if (onSpeedChange) onSpeedChange(val);
-          }}
-          className="h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 focus:outline-none focus:ring-1 focus:ring-red-500 font-medium shrink-0"
-          title={t('gameControls.speedTooltip')}
-        >
-          <option value="600">{t('gameControls.speedFast')}</option>
-          <option value="1200">{t('gameControls.speedNormal')}</option>
-          <option value="2000">{t('gameControls.speedSlow')}</option>
-          <option value="3000">{t('gameControls.speedAnalysis')}</option>
-        </select>
-
         {/* Flip Board View — available only when no human is playing. */}
         {canFlipBoard && (
           <button
@@ -422,7 +433,9 @@ export interface GameControlsProps {
   onToggleTheme?: () => void;
   onToggleStyle?: () => void;
   onOpenThemeSelector?: () => void;
+  playbackSpeed?: number | undefined;
   onSpeedChange?: (ms: number) => void;
+  showSpeedSelector?: boolean | undefined;
   onUndo?: (() => void) | undefined;
   onRestart?: (() => void) | undefined;
   canUndo?: boolean | undefined;
@@ -444,13 +457,16 @@ export const GameControls: React.FC<GameControlsProps> = ({
   onLast,
   onFlip,
   onOpenThemeSelector,
+  playbackSpeed,
   onSpeedChange,
+  showSpeedSelector,
   onUndo,
   onRestart,
   canUndo = true,
   isSoloGame,
   gameMode,
 }) => {
+  const isSpeedVisible = showSpeedSelector ?? (gameMode ? gameMode === 'analysis' : true);
   return (
     <div className="flex flex-col gap-2">
       <PlaybackControls
@@ -462,6 +478,9 @@ export const GameControls: React.FC<GameControlsProps> = ({
         onTogglePlay={onTogglePlay}
         onNext={onNext}
         onLast={onLast}
+        playbackSpeed={playbackSpeed}
+        onSpeedChange={onSpeedChange}
+        showSpeedSelector={isSpeedVisible}
       />
       <BoardToolbar
         isFlipped={isFlipped}
