@@ -52,6 +52,8 @@ describe('child drawing SVG decorations', () => {
     expect(normal).toContain('filter="url(#handDrawnFilter)"');
     expect(normal).toContain('pointer-events-none');
     expect(normal).toContain('transform="translate(32, 22)"');
+    expect(normal).toContain('transform="translate(552, 22)"');
+    expect(normal.match(/stroke="#f59e0b" stroke-width="1.8"/g)).toHaveLength(16); // Eight rays per sun.
     expect(normal).toContain('transform="translate(44, 0)"');
     expect(draw(600)).toContain('transform="translate(60, 0)"');
   });

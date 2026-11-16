@@ -143,6 +143,31 @@ export const ChildDrawingRiver: FC<{
   );
 };
 
+/** Renders the same smiling sun geometry in either top corner. */
+const ChildDrawingSun: FC<{ x: number; rayKeyPrefix: string }> = ({ x, rayKeyPrefix }) => (
+  <g transform={`translate(${x}, 22)`}>
+    {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => {
+      const rad = (angle * Math.PI) / 180;
+      return (
+        <line
+          key={`${rayKeyPrefix}_${angle}`}
+          x1={Math.cos(rad) * 9}
+          y1={Math.sin(rad) * 9}
+          x2={Math.cos(rad) * 14}
+          y2={Math.sin(rad) * 14}
+          stroke="#f59e0b"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      );
+    })}
+    <circle cx="0" cy="0" r="8" fill="#facc15" stroke="#f59e0b" strokeWidth="1.4" />
+    <circle cx="-2.5" cy="-2" r="0.9" fill="#78350f" />
+    <circle cx="2.5" cy="-2" r="0.9" fill="#78350f" />
+    <path d="M -3 1.5 Q 0 4.5 3 1.5" fill="none" stroke="#78350f" strokeWidth="1.1" strokeLinecap="round" />
+  </g>
+);
+
 /**
  * Hand-drawn margin decorations: happy suns, fluffy clouds, stars, and hearts.
  */
@@ -151,50 +176,10 @@ export const ChildDrawingDoodles: FC<{ width: number; marginX: number }> = ({ wi
   return (
     <g className="select-none pointer-events-none" filter="url(#handDrawnFilter)">
       {/* Top-Left Happy Sun */}
-      <g transform="translate(32, 22)">
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => {
-          const rad = (angle * Math.PI) / 180;
-          return (
-            <line
-              key={`sun_ray_${angle}`}
-              x1={Math.cos(rad) * 9}
-              y1={Math.sin(rad) * 9}
-              x2={Math.cos(rad) * 14}
-              y2={Math.sin(rad) * 14}
-              stroke="#f59e0b"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          );
-        })}
-        <circle cx="0" cy="0" r="8" fill="#facc15" stroke="#f59e0b" strokeWidth="1.4" />
-        <circle cx="-2.5" cy="-2" r="0.9" fill="#78350f" />
-        <circle cx="2.5" cy="-2" r="0.9" fill="#78350f" />
-        <path d="M -3 1.5 Q 0 4.5 3 1.5" fill="none" stroke="#78350f" strokeWidth="1.1" strokeLinecap="round" />
-      </g>
+      <ChildDrawingSun x={32} rayKeyPrefix="sun_ray" />
 
       {/* Top-Right Happy Sun */}
-      <g transform={`translate(${width - 32}, 22)`}>
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => {
-          const rad = (angle * Math.PI) / 180;
-          return (
-            <line
-              key={`sun2_ray_${angle}`}
-              x1={Math.cos(rad) * 9}
-              y1={Math.sin(rad) * 9}
-              x2={Math.cos(rad) * 14}
-              y2={Math.sin(rad) * 14}
-              stroke="#f59e0b"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          );
-        })}
-        <circle cx="0" cy="0" r="8" fill="#facc15" stroke="#f59e0b" strokeWidth="1.4" />
-        <circle cx="-2.5" cy="-2" r="0.9" fill="#78350f" />
-        <circle cx="2.5" cy="-2" r="0.9" fill="#78350f" />
-        <path d="M -3 1.5 Q 0 4.5 3 1.5" fill="none" stroke="#78350f" strokeWidth="1.1" strokeLinecap="round" />
-      </g>
+      <ChildDrawingSun x={width - 32} rayKeyPrefix="sun2_ray" />
 
       {/* Top Margin Clouds */}
       <g transform={`translate(${Math.round(width * 0.33)}, 16)`}>
