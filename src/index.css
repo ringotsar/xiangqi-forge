@@ -93,6 +93,45 @@
   z-index: 50;
 }
 
+/* Xiangqi horse distinctive L-shaped movement (orthogonal leg step, then diagonal step) */
+@keyframes xiangqi-horse-l-step-a {
+  0% {
+    transform: translate(var(--horse-from-x), var(--horse-from-y));
+  }
+  42% {
+    transform: translate(var(--horse-pivot-x), var(--horse-pivot-y));
+  }
+  100% {
+    transform: translate(var(--horse-to-x), var(--horse-to-y));
+  }
+}
+
+@keyframes xiangqi-horse-l-step-b {
+  0% {
+    transform: translate(var(--horse-from-x), var(--horse-from-y));
+  }
+  42% {
+    transform: translate(var(--horse-pivot-x), var(--horse-pivot-y));
+  }
+  100% {
+    transform: translate(var(--horse-to-x), var(--horse-to-y));
+  }
+}
+
+.xiangqi-piece-horse-l-a {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: xiangqi-horse-l-step-a 310ms cubic-bezier(0.35, 0, 0.15, 1) both;
+  will-change: transform;
+}
+
+.xiangqi-piece-horse-l-b {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: xiangqi-horse-l-step-b 310ms cubic-bezier(0.35, 0, 0.15, 1) both;
+  will-change: transform;
+}
+
 :root {
   --slider-track: #e2e8f0;
 }

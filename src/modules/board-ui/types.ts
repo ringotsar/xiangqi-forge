@@ -19,3 +19,20 @@ export type {
 } from './themes';
 
 export { CLASSIC_WOOD_BOARD as CLASSIC_WOOD_THEME } from './themes';
+
+/**
+ * Waypoint coordinates for the two-segment L-shaped animation of a knight.
+ *
+ * @remarks
+ * In Xiangqi, a knight steps one intersection orthogonally before moving one
+ * intersection diagonally. All values are in board SVG pixel coordinates.
+ */
+export interface HorseMovementWaypoints {
+  readonly fromX: number;
+  readonly fromY: number;
+  readonly pivotX: number;
+  readonly pivotY: number;
+  readonly toX: number;
+  readonly toY: number;
+  readonly isAltKeyframe: boolean;
+}
