@@ -16,7 +16,7 @@
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
 | 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | ⬜ |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
-| 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (script sécurisé + tests + doc) |
+| 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
 | 9 | Persistance des préférences centralisée | 2–3 j | moyen (migration) | — | ⬜ |
 | 10 | Validation des endpoints distants | 1–2 j | moyen (API locales) | politique réseau local | ⬜ |
@@ -30,7 +30,7 @@ Séquence initiale (points 1 à 5) : **5 → 1 → 3 → 4 → 2**. Total initia
 indépendantes, chacune avec tests verts et mise à jour d'`AGENTS.md` si une règle change
 (le fichier l'exige).
 
-Pour les points 6 à 15 : traiter **7 en priorité**, puis installer le filet CI (6).
+Pour les points 6 à 15, la priorité historique **7 → 6** est traitée (voir §7 et §6).
 Coordonner **4 et 15**, **9 avant 12**, et les travaux UI avec le découpage du point 2.
 Les autres chantiers peuvent être livrés indépendamment selon leurs dépendances détaillées.
 Ne pas additionner mécaniquement les estimations : 4/15 se recouvrent, 12 reste une
@@ -736,7 +736,9 @@ pour les checks requis ; Sonar optionnel et séparé.
 
 # Point 7 — Retirer et renouveler le deploy hook Cloudflare exposé
 
-**Statut : ✅ Livré** (2026-11-16)
+**Statut : ✅ Livré** (2026-11-16). L'utilisateur confirme le 2026-11-16 la suppression
+côté Cloudflare de l'ancien hook exposé ; cette confirmation n'a pas pu être vérifiée
+indépendamment depuis le sandbox (connexion à `api.cloudflare.com` indisponible).
 
 ## Note de livraison et de vérification
 
@@ -749,21 +751,22 @@ pour les checks requis ; Sonar optionnel et séparé.
 2. **Nettoyage de `package.json`** : remplacement de l'appel `curl` hardcodé par `node scripts/deploy-prod.mjs`. Aucun secret actif n'est plus suivi par Git.
 3. **Tests unitaires exhaustifs** : `src/tests/deploy-prod.test.ts` (12 tests verts couvrant URL absente, URL malformée, mauvais hôte, non-HTTPS, succès 200 avec token masqué, erreur HTTP 404/500, exception réseau désinfectée).
 4. **Documentation** : `scripts/README.md` et `README.md` mis à jour avec les consignes d'export de `CLOUDFLARE_DEPLOY_HOOK_URL`.
-5. ⚠️ **Action requise côté Cloudflare (administrateur)** : l'ancien hook exposé (`fbd88ff6-a4ec-43c8-a344-efa9420482db`) restant visible dans l'historique git antérieur, le propriétaire du compte Cloudflare doit **révoquer** ce webhook dans le dashboard Cloudflare Pages / Workers Builds et en générer un nouveau à configurer en local ou dans les secrets CI.
+5. ✅ **Ancien hook supprimé côté Cloudflare** : confirmation de l'utilisateur le 2026-11-16. Son URL reste dans l'historique Git, mais l'action de suppression côté Cloudflare est close ; ne pas redemander sa révocation. Aucun appel au hook n'a été effectué depuis ce sandbox (hôte inaccessible). Cette confirmation ne porte pas sur la configuration ni sur un test de déploiement d'un éventuel nouveau hook.
 
 ## Constat
 
-- `package.json` contient dans `deploy:prod` une URL complète de deploy hook Cloudflare.
-  Cette URL constitue une capacité de déclenchement, pas une simple adresse publique.
-- La supprimer du dernier commit ne la retire pas de l'historique ni des clones existants.
-  Il faut donc considérer le hook actuel comme exposé et le renouveler.
+- Avant ce chantier, `package.json` contenait dans `deploy:prod` une URL complète de deploy
+  hook Cloudflare. Cette URL constituait une capacité de déclenchement, pas une simple adresse publique.
+- Retirer l'URL du code ne l'efface pas de l'historique ni des clones existants : il fallait
+  aussi supprimer l'ancien hook côté Cloudflare. L'utilisateur confirme que c'est fait
+  (2026-11-16 ; voir note de livraison ci-dessus).
 
 ## Objectif & argumentation
 
 Réserver le déploiement aux personnes et automatisations autorisées, sans secret dans
 le dépôt ni dans le bundle Vite. Aucune modification du fonctionnement de la SPA.
 
-## Plan
+## Plan initial (historique)
 
 1. Révoquer le hook exposé dans Cloudflare, puis en créer un nouveau ; coordonner cette
    opération avec le propriétaire du déploiement. Ne pas recopier l'ancienne URL ici.
