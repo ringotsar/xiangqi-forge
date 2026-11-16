@@ -240,7 +240,7 @@ const XiangqiForgeAppContent: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            {GAME_MODES[gameModeController.gameMode].badgeLabel}
+            {GAME_MODES[gameModeController.gameMode]?.badgeLabel ?? ''}
           </span>
           <DarkModeToggle />
         </div>
@@ -374,7 +374,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 onStartNewGame={() =>
                   gameModeController.startSoloGame(gameModeController.playerSideChoice)
                 }
-                onConfigureNewGame={gameModeController.setupSoloLobby}
+                onConfigureNewGame={() => gameModeController.setupSoloLobby()}
                 onDownloadPgn={handleDownloadPgn}
                 isBotThinking={gameModeController.isBotThinking}
                 gameInProgress={
