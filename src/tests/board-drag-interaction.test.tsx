@@ -273,6 +273,46 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
   });
 
+  it('retains both the L-shaped horse animation and its pointer handler after a move', () => {
+    const board = new XiangqiGame().getBoard();
+    const horse = board[0]?.[1];
+    if (!horse) throw new Error('red horse missing');
+    const horseId = horse.id;
+    const { svg, onSquareClick, onPieceDrop } = mount({ board });
+    const initialNode = get<SVGGElement>(`[data-piece-id="${horseId}"]`);
+
+    const from = { col: 1, row: 0 };
+    const to = { col: 2, row: 2 };
+    const movedBoard = board.map((row) => [...row]);
+    movedBoard[from.row]![from.col] = null;
+    movedBoard[to.row]![to.col] = horse;
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={movedBoard}
+          lastMove={{ from, to, piece: horse }}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />
+      );
+    });
+
+    const movedNode = get<SVGGElement>(`[data-piece-id="${horseId}"]`);
+    expect(movedNode).toBe(initialNode);
+    expect(movedNode.classList.contains('xiangqi-piece-horse-l-b')).toBe(true);
+    expect(movedNode.style.getPropertyValue('--horse-from-x')).toBe('124px');
+    expect(movedNode.style.getPropertyValue('--horse-from-y')).toBe('572px');
+    expect(movedNode.style.getPropertyValue('--horse-pivot-x')).toBe('124px');
+    expect(movedNode.style.getPropertyValue('--horse-pivot-y')).toBe('516px');
+    expect(movedNode.style.getPropertyValue('--horse-to-x')).toBe('180px');
+    expect(movedNode.style.getPropertyValue('--horse-to-y')).toBe('460px');
+
+    pointer(movedNode, 'pointerdown', { x: 180, y: 460 });
+    pointer(svg, 'pointerup', { x: 180, y: 460 });
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(to);
+  });
+
   it('falls back to the second square-click callback when no drop callback is provided', () => {
     const { svg, cannon, onSquareClick, onPieceDrop } = mount({ legalDestinations: [TO], onPieceDrop: undefined });
     pointer(cannon, 'pointerdown', source);

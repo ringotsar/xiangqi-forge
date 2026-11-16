@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a fusionné ; 2b découpé sur cette branche, PR à ouvrir ; 2c–2d planifiés) |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a fusionné ; 2b découpé dans la PR #27 ; 2c–2d planifiés) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -128,7 +128,7 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
 **Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; le SVG décoratif de 2b
-fusionné via la PR #26. Sur cette branche, la gestuelle et les trois couches SVG
+fusionné via la PR #26. Dans la PR #27, la gestuelle et les trois couches SVG
 restantes sont extraites ; 2b atteint sa cible de taille. 2c–2d restent à faire.
 
 ## Avancement 2a
@@ -157,7 +157,7 @@ restantes sont extraites ; 2b atteint sa cible de taille. 2c–2d restent à fai
   re-exports publics ; la validation des règles reste en dehors du hook. Tests
   d'interaction DOM (12 cas) et parcours Playwright de glisser-déposer ajoutés sans
   modifier les sélecteurs existants. `XiangqiBoard.tsx` : **1 693 → 1 458 lignes**.
-- **Étape 3 (cette branche, après fusion de `main` dans `d2226ac`)** : les animations
+- **Étape 3 (PR #27, après fusion de `main` dans `d2226ac`)** : les animations
   en L des chevaux introduites sur `main` sont conservées, puis les coordonnées
   (`BoardCoordinates.tsx`), les surbrillances/cibles/flèche PV (`BoardHighlights.tsx`)
   et la grille/décoration de plateau (`BoardGrid.tsx`) sont extraites. Les fragments
@@ -165,7 +165,9 @@ restantes sont extraites ; 2b atteint sa cible de taille. 2c–2d restent à fai
   `XiangqiBoard.tsx` passe de **1 506 à 648 lignes** : cible **≤800 atteinte**.
   `board-markup-parity.test.tsx` compare le HTML exact (3 configurations : classique,
   dessin d'enfant retourné, coordonnées masquées) avec les empreintes avant extraction
-  et `board-layers.test.tsx` vérifie les couches et leurs attributs. Le rendu statique
+  et `board-layers.test.tsx` vérifie les couches et leurs attributs. Un 13ᵉ test
+  d'interaction monte le plateau, déplace un cheval et vérifie sur le même nœud
+  l'animation en L **et** la réponse au pointeur. Le rendu statique
   n'est utilisé que dans les tests : l'application reste client-only.
 - 2c et 2d sont toujours planifiés, hors de cette PR. Le nouveau parcours Playwright
   de drag doit être exécuté en CI (navigateur Chromium non installé localement).
