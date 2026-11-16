@@ -16,7 +16,7 @@
  *
  * @packageDocumentation
  */
-import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useXiangqiGameSession } from './modules/xiangqi-core/useXiangqiGameSession';
 import { useGameModeController } from './modules/game-mode/useGameModeController';
 import { useEngineAnalysis } from './modules/engine/useEngineAnalysis';
@@ -52,6 +52,7 @@ import {
   InterruptGameModal,
   HumanVsHumanLocalPanel,
   isSoloMode,
+  usePlayerDisplay,
   aidsShownInMode,
   withAidSwitched,
   LAB_AIDS_AT_START,
@@ -181,132 +182,32 @@ const XiangqiForgeAppContent: React.FC = () => {
     });
   };
 
-  // Player display details for the board peripheral compartments
-  // One human against the bot: `humanVsBot` and the laboratory
+  // Presentation data lives in game-mode; App only wires the active sessions.
   const isSolo = isSoloMode(gameModeController.gameMode);
   const isLab = gameModeController.gameMode === 'lab';
-  const isHumanVsHumanLocal = gameModeController.gameMode === 'humanVsHumanLocal';
-  const isBotVsBot = gameModeController.gameMode === 'botVsBot';
   // What the analysis engine thinks, on screen: none in a game played by a human,
   // the player's own switches in the laboratory
   const aids = aidsShownInMode(gameModeController.gameMode, labAids);
-  const botColor = gameModeController.actualHumanColor === 'red' ? 'black' : 'red';
-  const botName = gameModeController.currentBotName;
-  const botElo = gameModeController.currentDiffConfig.elo;
-
-  const isRedBot = (isSolo && botColor === 'red') || isBotVsBot;
-  const isBlackBot = (isSolo && botColor === 'black') || isBotVsBot;
-
-  const redDisplayName = isSolo
-    ? (botColor === 'red' ? botName : t('playerRow.human'))
-    : isHumanVsHumanLocal
-    ? (gameSession.parsedPgn.metadata.red && gameSession.parsedPgn.metadata.red !== '?'
-        ? gameSession.parsedPgn.metadata.red
-        : t('playerRow.localRed'))
-    : isBotVsBot
-    ? `${botName} (${t('moveHistory.red')})`
-    : gameSession.parsedPgn.metadata.red || t('playerRow.redCamp');
-
-  const blackDisplayName = isSolo
-    ? (botColor === 'black' ? botName : t('playerRow.human'))
-    : isHumanVsHumanLocal
-    ? (gameSession.parsedPgn.metadata.black && gameSession.parsedPgn.metadata.black !== '?'
-        ? gameSession.parsedPgn.metadata.black
-        : t('playerRow.localBlack'))
-    : isBotVsBot
-    ? `${botName} (${t('moveHistory.black')})`
-    : gameSession.parsedPgn.metadata.black || t('playerRow.blackCamp');
-
-  const botInfo = useMemo(() => {
-    if (!isSolo) return undefined;
-    const diffCfg = gameModeController.currentDiffConfig;
-    const title = t(`soloGame.bots.${gameModeController.botDifficulty}.title`);
-    const desc = t(
-      `soloGame.bots.${gameModeController.botDifficulty}.description`
-    );
-    const depthLabel = t('engineBanner.depth').replace(':', '').trim();
-    const meta = `~${diffCfg.elo} Elo · ${depthLabel} ${diffCfg.depth}`;
-    return {
-      title,
-      description: desc ? `${meta}\n${desc}` : meta,
-    };
-  }, [
-    isSolo,
-    gameModeController.currentBotPersona,
-    gameModeController.currentDiffConfig,
-    gameModeController.botDifficulty,
-    t,
-  ]);
-
-  const redPlayer = useMemo(
-    () => ({
-      name: redDisplayName,
-      avatar: isSolo && botColor === 'red' ? gameModeController.currentBotPersona.avatar : undefined,
-      elo: isSolo && botColor === 'red' ? botElo : gameSession.parsedPgn.metadata.redElo,
-      subtitle: isSolo && botColor === 'red' ? botInfo?.title : undefined,
-      description: isSolo && botColor === 'red' ? botInfo?.description : undefined,
-      isBot: isRedBot,
-      isThinking: isRedBot && gameSession.currentTurn === 'red' && gameModeController.isBotThinking,
-    }),
-    [
-      redDisplayName,
-      isSolo,
-      botColor,
-      gameModeController.currentBotPersona.avatar,
-      botElo,
-      gameSession.parsedPgn.metadata.redElo,
-      botInfo,
-      isRedBot,
-      gameSession.currentTurn,
-      gameModeController.isBotThinking,
-    ]
-  );
-
-  const blackPlayer = useMemo(
-    () => ({
-      name: blackDisplayName,
-      avatar: isSolo && botColor === 'black' ? gameModeController.currentBotPersona.avatar : undefined,
-      elo: isSolo && botColor === 'black' ? botElo : gameSession.parsedPgn.metadata.blackElo,
-      subtitle: isSolo && botColor === 'black' ? botInfo?.title : undefined,
-      description: isSolo && botColor === 'black' ? botInfo?.description : undefined,
-      isBot: isBlackBot,
-      isThinking: isBlackBot && gameSession.currentTurn === 'black' && gameModeController.isBotThinking,
-    }),
-    [
-      blackDisplayName,
-      isSolo,
-      botColor,
-      gameModeController.currentBotPersona.avatar,
-      botElo,
-      gameSession.parsedPgn.metadata.blackElo,
-      botInfo,
-      isBlackBot,
-      gameSession.currentTurn,
-      gameModeController.isBotThinking,
-    ]
-  );
-
-  const showBoardClocks =
-    gameModeController.matchStatus === 'playing' ||
-    gameModeController.matchStatus === 'ended';
-
-  const redClock = showBoardClocks
-    ? {
-        remainingMs: gameModeController.clock.remainingMs.red,
-        active: gameModeController.clock.activeColor === 'red',
-        flagged: gameModeController.clock.flaggedColor === 'red',
-        low: gameModeController.clock.remainingMs.red <= 10000,
-      }
-    : undefined;
-
-  const blackClock = showBoardClocks
-    ? {
-        remainingMs: gameModeController.clock.remainingMs.black,
-        active: gameModeController.clock.activeColor === 'black',
-        flagged: gameModeController.clock.flaggedColor === 'black',
-        low: gameModeController.clock.remainingMs.black <= 10000,
-      }
-    : undefined;
+  const {
+    redPlayer,
+    blackPlayer,
+    redDisplayName,
+    blackDisplayName,
+    redClock,
+    blackClock,
+  } = usePlayerDisplay({
+    gameMode: gameModeController.gameMode,
+    metadata: gameSession.parsedPgn.metadata,
+    humanColor: gameModeController.actualHumanColor,
+    botName: gameModeController.currentBotName,
+    difficulty: gameModeController.currentDiffConfig,
+    persona: gameModeController.currentBotPersona,
+    botDifficulty: gameModeController.botDifficulty,
+    isBotThinking: gameModeController.isBotThinking,
+    currentTurn: gameSession.currentTurn,
+    matchStatus: gameModeController.matchStatus,
+    clock: gameModeController.clock,
+  });
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
