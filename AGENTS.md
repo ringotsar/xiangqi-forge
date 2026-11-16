@@ -53,6 +53,7 @@ so the installed Bun can parse the lockfile. Scripts are the source of truth (`p
 | Type-check + build | `bun run build` (runs `tsc` first, then `vite build`) | 
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch` | 
 | E2E | `bun run test:e2e` (starts its own Vite on `127.0.0.1:5173`), `test:e2e:ui`, `test:e2e:headed` | 
+| CI / CD (automated) | `.github/workflows/ci.yml` (checks + deploy hook on `main`) | 
 
 A change is **done** only when:
 

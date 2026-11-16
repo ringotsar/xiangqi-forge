@@ -15,7 +15,7 @@
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
 | 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | ⬜ |
-| 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ⬜ |
+| 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (script sécurisé + tests + doc) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
 | 9 | Persistance des préférences centralisée | 2–3 j | moyen (migration) | — | ⬜ |
@@ -668,7 +668,20 @@ contre chaque revendication de la PR avant de l'ouvrir.
 
 # Point 6 — Automatiser les contrôles de qualité en CI
 
-**Statut : ⬜ Planifié**
+**Statut : ✅ Livré** (2026-11-16)
+
+## Note de livraison et de vérification
+
+1. **Workflow unique `.github/workflows/ci.yml`** orchestré sur push et pull requests ciblant `main` :
+   - Permissions minimales `contents: read` et annulation préemptive des runs obsolètes (`concurrency` avec `cancel-in-progress: true`).
+   - Environnement `ubuntu-latest` avec Node.js 20 LTS et Bun 1.4.4 (`bun install --frozen-lockfile`).
+   - Job `quality` : typage strict (`tsc --noEmit`), tests unitaires et d'intégration (`bun run test`), compilation de production (`bun run build`), installation Chromium Playwright (`bunx playwright install --with-deps chromium`) et validation E2E (`bun run test:e2e`).
+   - Archivage du rapport Playwright (`actions/upload-artifact@v4`) en cas d'échec (rétention 7 jours).
+2. **Déploiement continu conditionnel (Job `deploy`)** :
+   - Dépendance explicite sur `quality` (`needs: quality`).
+   - Déclenché uniquement sur `push` vers la branche `main`.
+   - Utilise le secret GitHub `CLOUDFLARE_DEPLOY_HOOK_URL` via `bun run deploy:prod`.
+3. Documentation mise à jour dans `AGENTS.md` §3. Protection de branche GitHub (`require status checks to pass before merging`) recommandée dans les paramètres du dépôt.
 
 ## Constat
 
