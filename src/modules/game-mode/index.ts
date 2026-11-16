@@ -14,6 +14,8 @@ export * from './game-records';
 export * from './bot-move';
 export * from './opponent-choice';
 export * from './analysis-aids';
+export * from './player-display';
+export * from './usePlayerDisplay';
 export * from './GameModeSelector';
 export * from './InterruptGameModal';
 export * from './HumanVsHumanLocalPanel';
