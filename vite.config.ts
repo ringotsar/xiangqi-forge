@@ -116,7 +116,7 @@ export default defineConfig(({ command }) => {
       exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
       coverage: {
         provider: 'v8',
-        reporter: ['text', 'lcov'],
+        reporter: ['text', 'lcov', 'json-summary'],
         reportsDirectory: './coverage',
         include: ['src/**/*.ts', 'src/**/*.tsx'],
         exclude: [
