@@ -149,9 +149,10 @@ les sous-chantiers 2c–2d restent à faire.
   `ChildDrawingDoodles` sans dépendance à l'état de jeu. Le plateau importe ces éléments ;
   les filtres SVG partagés, la grille (qui utilise toujours le générateur de tracés), les
   interactions, les props et les re-exports publics restent dans `XiangqiBoard.tsx`.
-- JSX des décorations et attributs `data-testid` inchangés ; tests ciblés de géométrie,
-  SVG et rendu des thèmes dans `board-drawing.test.tsx`. Le composant passe de **1 976
-  à 1 693 lignes** : la cible ≤800 lignes concerne la fin de 2b, pas cette étape.
+- Rendu SVG décoratif et attributs `data-testid` inchangés (les deux soleils partagent
+  leur géométrie pour éviter la duplication signalée par SonarCloud) ; tests ciblés de
+  géométrie, SVG et rendu des thèmes dans `board-drawing.test.tsx`. Le composant passe
+  de **1 976 à 1 693 lignes** : la cible ≤800 lignes concerne la fin de 2b, pas cette étape.
 - `useBoardDrag.ts`, les coordonnées/surbrillances optionnelles, 2c et 2d ne sont pas
   inclus dans cette extraction.
 
@@ -192,7 +193,7 @@ E2E inchangés.
 ## Sous-chantier 2b — `XiangqiBoard.tsx` : découper (risque faible-moyen)
 
 1. ✅ `board-ui/board-drawing.tsx` : `getHandDrawnLinePath`, `ChildDrawingRiver`,
-   `ChildDrawingDoodles` (294 lignes). Pur SVG, aucune prop de jeu ; extraction réalisée
+   `ChildDrawingDoodles` (279 lignes). Pur SVG, aucune prop de jeu ; extraction réalisée
    séparément avant le travail sur les interactions.
 2. `board-ui/useBoardDrag.ts` : machine à états du drag & drop (pointer events, pièce
    suspendue, origine, prévisualisation magnétique, `magnetic-*`). Le composant garde le
