@@ -25,7 +25,7 @@ graph TD
 
     subgraph "Checks (Parallèle)"
         Checks --> Gitleaks[Gitleaks Secret Scan]
-        Checks --> Audit[Dependency Review PR]
+        Checks --> OSV[OSV-Scanner Vulnérabilités]
         Checks --> Types[tsc --noEmit]
         Checks --> I18n[check:jsx-literals]
     end
@@ -54,7 +54,7 @@ graph TD
 ### A. Job `checks` (Fast Feedback — ~15 s)
 Exécute tous les contrôles sans exécution de code applicatif lourd :
 * **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés.
-* **Audit des dépendances (Dependency Review)** : Vérifie sur les PRs qu'aucune dépendance introduite ne comporte de vulnérabilité connue ou de licence incompatible (`actions/dependency-review-action`).
+* **Audit des dépendances (Google OSV-Scanner)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev (100% gratuit, aucun compte ni licence payante requise).
 * **Vérification de type (`tsc --noEmit`)** : Compile le projet avec les options TypeScript les plus strictes sans émettre de code.
 * **Audit i18n (`bun run check:jsx-literals`)** : Vérifie l'absence de chaînes de caractères codées en dur dans le JSX afin de garantir la complétude des 8 dictionnaires de langues.
 
