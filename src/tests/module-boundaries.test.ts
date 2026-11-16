@@ -70,6 +70,13 @@ describe('Module architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
+  it('keeps the player-display projection independent of UI, React and i18n', () => {
+    const filePath = path.resolve(process.cwd(), 'src/modules/game-mode/player-display.ts');
+    const imports = extractImportSpecifiers(fs.readFileSync(filePath, 'utf-8'));
+    const forbidden = /(?:^|\/)(board-ui|i18n|theme|audio|game-review)(?:$|\/)|^react(?:$|\/)/;
+    expect(imports.filter((specifier) => forbidden.test(specifier))).toEqual([]);
+  });
+
   it('ensures audio is only coordinated by useXiangqiGameSession hook and forbidden elsewhere in pure modules', () => {
     const AUDIO_PATTERN = /(?:^|\/)audio(?:$|\/)/;
     const violations: { file: string; importSpecifier: string }[] = [];
