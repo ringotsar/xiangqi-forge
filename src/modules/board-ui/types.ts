@@ -36,4 +36,3 @@ export interface HorseMovementWaypoints {
   readonly toY: number;
   readonly isAltKeyframe: boolean;
 }
-

@@ -1,0 +1,324 @@
+// @vitest-environment happy-dom
+/**
+ * Exercises the board's real pointer handlers after moving their state machine
+ * into useBoardDrag. Geometry-only tests cannot catch broken event wiring.
+ *
+ * @packageDocumentation
+ */
+import { act, useState } from 'react';
+import type { ComponentProps } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { audioService } from '../modules/audio';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const FROM = { col: 1, row: 2 }; // Red cannon
+const TO = { col: 4, row: 2 }; // The central file
+const source = { x: 124, y: 460 };
+const destination = { x: 292, y: 460 };
+
+type BoardOptions = Partial<ComponentProps<typeof XiangqiBoard>>;
+let host: HTMLDivElement;
+let root: Root;
+
+function get<T extends Element>(selector: string): T {
+  const element = host.querySelector<T>(selector);
+  if (!element) throw new Error(`missing element: ${selector}`);
+  return element;
+}
+
+function mount(options: BoardOptions = {}) {
+  const board = options.board ?? new XiangqiGame().getBoard();
+  const onSquareClick = vi.fn();
+  const onPieceDrop = vi.fn();
+  act(() => {
+    root.render(
+      <XiangqiBoard
+        board={board}
+        showCapturedPieces={false}
+        onSquareClick={onSquareClick}
+        onPieceDrop={onPieceDrop}
+        {...options}
+      />
+    );
+  });
+  const svg = get<SVGSVGElement>('[data-testid="xiangqi-board-svg"]');
+  const viewBox = svg.viewBox.baseVal;
+  vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, viewBox.width, viewBox.height));
+  const capture = vi.spyOn(svg, 'setPointerCapture').mockImplementation(() => {});
+  const release = vi.spyOn(svg, 'releasePointerCapture').mockImplementation(() => {});
+  const piece = board[FROM.row]?.[FROM.col];
+  if (!piece) throw new Error('red cannon missing');
+  const cannon = get<SVGGElement>(`[data-piece-id="${piece.id}"]`);
+  return { svg, cannon, onSquareClick, onPieceDrop, capture, release };
+}
+
+function pointer(
+  target: Element,
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
+  position: { x: number; y: number },
+  options: { pointerType?: string; pointerId?: number; button?: number } = {}
+) {
+  act(() => {
+    target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true,
+      pointerId: options.pointerId ?? 7,
+      pointerType: options.pointerType ?? 'mouse',
+      button: options.button ?? 0,
+      clientX: position.x,
+      clientY: position.y,
+    }));
+  });
+}
+
+beforeEach(() => {
+  vi.spyOn(audioService, 'ensureAudioContext').mockReturnValue(null);
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('useBoardDrag integrated with XiangqiBoard', () => {
+  it('preselects on mouse drag, snaps and drops on a legal square, then hides the overlays', () => {
+    const { svg, cannon, onSquareClick, onPieceDrop, capture, release } = mount({ legalDestinations: [TO] });
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', { x: 128, y: 460 }); // Below the 5px mouse threshold.
+    expect(capture).not.toHaveBeenCalled();
+    expect(host.querySelector('[data-testid="suspended-drag-piece"]')).toBeNull();
+
+    pointer(svg, 'pointermove', destination);
+    expect(capture).toHaveBeenCalledExactlyOnceWith(7);
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
+    expect(get('[data-testid="drag-origin-indicator"]')).toBeTruthy();
+    expect(get('[data-testid="magnetic-target-legal"]')).toBeTruthy();
+    expect(get('[data-testid="magnetic-ghost-piece"]')).toBeTruthy();
+    expect(get('[data-testid="suspended-drag-piece"]')).toBeTruthy();
+    expect(cannon.style.opacity).toBe('0.32');
+
+    pointer(svg, 'pointerup', destination);
+    expect(release).toHaveBeenCalledExactlyOnceWith(7);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+    expect(host.querySelector('[data-testid="suspended-drag-piece"]')).toBeNull();
+    expect(host.querySelector('[data-testid="magnetic-preview"]')).toBeNull();
+  });
+
+  it('protects a touch tap from tremor and applies the 28px finger offset while dragging', () => {
+    const { svg, cannon, onSquareClick, onPieceDrop, capture } = mount({ legalDestinations: [TO] });
+    pointer(cannon, 'pointerdown', source, { pointerType: 'touch' });
+    pointer(svg, 'pointermove', { x: 124, y: 468 }, { pointerType: 'touch' }); // 8 < 10px.
+    expect(capture).not.toHaveBeenCalled();
+
+    const fingerPosition = { x: 292, y: 488 };
+    pointer(svg, 'pointermove', fingerPosition, { pointerType: 'touch' });
+    expect(get('[data-testid="magnetic-target-legal"]')).toBeTruthy();
+    expect(get<SVGGElement>('[data-testid="suspended-drag-piece"]').style.transform).toBe('translate(292px, 460px)');
+    pointer(svg, 'pointerup', fingerPosition, { pointerType: 'touch' });
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+  });
+
+  it('previews illegal destinations without dropping or showing a ghost piece', () => {
+    const { svg, cannon, onSquareClick, onPieceDrop } = mount({ legalDestinations: [{ col: 1, row: 1 }] });
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', destination);
+    expect(get('[data-testid="magnetic-target-illegal"]')).toBeTruthy();
+    expect(host.querySelector('[data-testid="magnetic-ghost-piece"]')).toBeNull();
+    pointer(svg, 'pointerup', destination);
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
+    expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+
+  it('renders a capture preview when the destination has an opposing piece', () => {
+    const board = new XiangqiGame().getBoard().map((row) => [...row]);
+    board[TO.row]![TO.col] = board[9]![1]!;
+    const { svg, cannon, onPieceDrop } = mount({ board, legalDestinations: [TO] });
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', destination);
+    expect(get('[data-testid="magnetic-target-capture"]')).toBeTruthy();
+    expect(get<SVGGElement>('[data-testid="magnetic-ghost-piece"]').style.opacity).toBe('0.65');
+    pointer(svg, 'pointerup', destination);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+  });
+
+  it('keeps a piece selected on an origin drop, and cleans up after pointer cancellation', () => {
+    const { svg, cannon, onSquareClick, onPieceDrop, release } = mount({ legalDestinations: [TO] });
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', { x: 139, y: 460 });
+    expect(get('[data-testid="magnetic-target-home"]')).toBeTruthy();
+    pointer(svg, 'pointerup', { x: 139, y: 460 });
+    expect(onPieceDrop).not.toHaveBeenCalled();
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
+
+    pointer(cannon, 'pointerdown', source, { pointerId: 8 });
+    pointer(svg, 'pointermove', destination, { pointerId: 8 });
+    pointer(svg, 'pointercancel', destination, { pointerId: 8 });
+    expect(release).toHaveBeenCalledWith(8);
+    expect(host.querySelector('[data-testid="suspended-drag-piece"]')).toBeNull();
+    pointer(svg, 'pointerup', destination, { pointerId: 8 });
+    expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+
+  it('does not drag the opponent piece but still treats its tap as a square click', () => {
+    const board = new XiangqiGame().getBoard();
+    const { svg, onSquareClick, onPieceDrop, capture } = mount({ board, activeTurn: 'red' });
+    const blackHorseId = board[9]?.[1]?.id;
+    if (!blackHorseId) throw new Error('black horse missing');
+    const blackHorse = get<SVGGElement>(`[data-piece-id="${blackHorseId}"]`);
+    pointer(blackHorse, 'pointerdown', { x: 124, y: 68 });
+    pointer(svg, 'pointermove', destination);
+    expect(capture).not.toHaveBeenCalled();
+    expect(host.querySelector('[data-testid="suspended-drag-piece"]')).toBeNull();
+    pointer(svg, 'pointerup', destination);
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith({ col: 1, row: 9 });
+    expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+
+  it('leaves the piece suspended without a magnetic target if the pointer is outside the board', () => {
+    const { svg, cannon, onSquareClick, onPieceDrop } = mount({ legalDestinations: [TO] });
+    const outside = { x: -200, y: -200 };
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', outside);
+    expect(get('[data-testid="suspended-drag-piece"]')).toBeTruthy();
+    expect(host.querySelector('[data-testid="magnetic-preview"]')).toBeNull();
+    pointer(svg, 'pointerup', outside);
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
+    expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+
+  it('uses the legal destinations published by the parent after drag selection', () => {
+    const board = new XiangqiGame().getBoard();
+    const onSquareClick = vi.fn();
+    const onPieceDrop = vi.fn();
+    function Harness() {
+      const [selected, setSelected] = useState<{ col: number; row: number } | null>(null);
+      return (
+        <XiangqiBoard
+          board={board}
+          showCapturedPieces={false}
+          selectedPos={selected}
+          legalDestinations={selected ? [TO] : [{ col: 1, row: 1 }]}
+          onSquareClick={(pos) => { onSquareClick(pos); setSelected(pos); }}
+          onPieceDrop={onPieceDrop}
+        />
+      );
+    }
+    act(() => root.render(<Harness />));
+    const svg = get<SVGSVGElement>('[data-testid="xiangqi-board-svg"]');
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 584, 640));
+    const cannon = get<SVGGElement>(`[data-piece-id="${board[FROM.row]![FROM.col]!.id}"]`);
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', destination);
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
+    expect(get('[data-testid="magnetic-target-legal"]')).toBeTruthy();
+    pointer(svg, 'pointerup', destination);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+  });
+
+  it('ignores non-primary mouse buttons and wrong pointer IDs', () => {
+    const { svg, cannon, onSquareClick, onPieceDrop, capture } = mount({ legalDestinations: [TO] });
+    pointer(cannon, 'pointerdown', source, { button: 2 });
+    pointer(svg, 'pointermove', destination);
+    pointer(svg, 'pointerup', destination);
+    expect(onSquareClick).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalled();
+
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', destination, { pointerId: 99 });
+    pointer(svg, 'pointerup', destination, { pointerId: 99 });
+    expect(capture).not.toHaveBeenCalled();
+    pointer(svg, 'pointerup', source);
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
+    expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+
+  it('turns clean clicks into one callback and suppresses their delayed native click', () => {
+    vi.useFakeTimers();
+    const { svg, onSquareClick, onPieceDrop } = mount();
+    const emptySquare = get<SVGCircleElement>('[data-testid="intersection-4-4"]');
+    const point = { x: 292, y: 348 };
+    pointer(emptySquare, 'pointerdown', point);
+    pointer(svg, 'pointerup', point);
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith({ col: 4, row: 4 });
+    act(() => emptySquare.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(onSquareClick).toHaveBeenCalledTimes(1);
+    expect(onPieceDrop).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(151));
+    act(() => emptySquare.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(onSquareClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('maps scaled coordinates after flipping the board and changing its margins', () => {
+    const { svg, cannon, onPieceDrop } = mount({ isFlipped: true, marginX: 80, marginY: 50, legalDestinations: [TO] });
+    // ViewBox 608×604 is shown at half-size and offset in the viewport.
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 10, 304, 302));
+    const flippedSource = { x: 256, y: 91 };
+    const flippedTarget = { x: 172, y: 91 };
+    pointer(cannon, 'pointerdown', flippedSource);
+    pointer(svg, 'pointermove', flippedTarget);
+    const tether = get<SVGLineElement>('[data-testid="magnetic-tether-line"]');
+    expect(tether.getAttribute('x1')).toBe('304');
+    expect(tether.getAttribute('y1')).toBe('162');
+    pointer(svg, 'pointerup', flippedTarget);
+    expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
+  });
+
+  it('retains both the L-shaped horse animation and its pointer handler after a move', () => {
+    const board = new XiangqiGame().getBoard();
+    const horse = board[0]?.[1];
+    if (!horse) throw new Error('red horse missing');
+    const horseId = horse.id;
+    const { svg, onSquareClick, onPieceDrop } = mount({ board });
+    const initialNode = get<SVGGElement>(`[data-piece-id="${horseId}"]`);
+
+    const from = { col: 1, row: 0 };
+    const to = { col: 2, row: 2 };
+    const movedBoard = board.map((row) => [...row]);
+    movedBoard[from.row]![from.col] = null;
+    movedBoard[to.row]![to.col] = horse;
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={movedBoard}
+          lastMove={{ from, to, piece: horse }}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />
+      );
+    });
+
+    const movedNode = get<SVGGElement>(`[data-piece-id="${horseId}"]`);
+    expect(movedNode).toBe(initialNode);
+    expect(movedNode.classList.contains('xiangqi-piece-horse-l-b')).toBe(true);
+    expect(movedNode.style.getPropertyValue('--horse-from-x')).toBe('124px');
+    expect(movedNode.style.getPropertyValue('--horse-from-y')).toBe('572px');
+    expect(movedNode.style.getPropertyValue('--horse-pivot-x')).toBe('124px');
+    expect(movedNode.style.getPropertyValue('--horse-pivot-y')).toBe('516px');
+    expect(movedNode.style.getPropertyValue('--horse-to-x')).toBe('180px');
+    expect(movedNode.style.getPropertyValue('--horse-to-y')).toBe('460px');
+
+    pointer(movedNode, 'pointerdown', { x: 180, y: 460 });
+    pointer(svg, 'pointerup', { x: 180, y: 460 });
+    expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(to);
+  });
+
+  it('falls back to the second square-click callback when no drop callback is provided', () => {
+    const { svg, cannon, onSquareClick, onPieceDrop } = mount({ legalDestinations: [TO], onPieceDrop: undefined });
+    pointer(cannon, 'pointerdown', source);
+    pointer(svg, 'pointermove', destination);
+    pointer(svg, 'pointerup', destination);
+    expect(onSquareClick.mock.calls).toEqual([[FROM], [TO]]);
+    expect(onPieceDrop).not.toHaveBeenCalled();
+  });
+});

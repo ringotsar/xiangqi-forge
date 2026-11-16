@@ -1,0 +1,147 @@
+/**
+ * Guards the split board's SVG geometry, overlays and layering order.
+ *
+ * @packageDocumentation
+ */
+import ReactDOMServer from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { BoardGrid } from '../modules/board-ui/BoardGrid';
+import { BoardHighlights } from '../modules/board-ui/BoardHighlights';
+import { BoardCoordinates } from '../modules/board-ui/BoardCoordinates';
+import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import { getHandDrawnLinePath } from '../modules/board-ui/board-drawing';
+import { BOARD_THEMES } from '../modules/board-ui/themes';
+import { XiangqiGame } from '../modules/xiangqi-core/game';
+
+const from = { col: 1, row: 2 };
+const to = { col: 4, row: 2 };
+
+function geometry(flipped = false, marginX = 68, marginY = 68) {
+  return {
+    width: 2 * marginX + 8 * 56,
+    height: 2 * marginY + 9 * 56,
+    marginX,
+    posToCoords: (col: number, row: number) => ({
+      x: marginX + (flipped ? 8 - col : col) * 56,
+      y: marginY + (flipped ? row : 9 - row) * 56,
+    }),
+  };
+}
+
+describe('BoardGrid', () => {
+  it('retains the classic wooden frame, palace diagonals, river text and cross markers', () => {
+    const html = ReactDOMServer.renderToStaticMarkup(
+      <svg><BoardGrid boardTheme={BOARD_THEMES['classic-wood']} {...geometry()} /></svg>
+    );
+    expect(html).toContain('fill="url(#boardWoodGradient)"');
+    expect(html).toContain('width="560" height="616"');
+    expect(html).toContain(`stroke="${BOARD_THEMES['classic-wood']?.palaceLine}"`);
+    expect(html).toContain('>楚 河<');
+    expect(html).toContain('>漢 界<');
+    expect(html).not.toContain('filter="url(#handDrawnFilter)"');
+    expect(html).not.toContain('data-testid="intersection-0-0"'); // No interactive layer.
+  });
+
+  it('keeps the child-drawn double border, river paths and margins under a flipped perspective', () => {
+    const child = BOARD_THEMES['child-drawing-board'];
+    const html = ReactDOMServer.renderToStaticMarkup(
+      <svg><BoardGrid boardTheme={child} {...geometry(true, 80, 72)} /></svg>
+    );
+    expect(html).toContain('filter="url(#handDrawnFilter)"');
+    expect(html).toContain('transform="translate(576, 22)"'); // Right sun moves with board width 608.
+    expect(html).toContain(`d="${getHandDrawnLinePath(76, 68, 532, 68, 101)}"`);
+    expect(html).not.toContain('>楚 河<'); // The child river uses vector strokes instead of text.
+  });
+});
+
+describe('BoardCoordinates', () => {
+  it('keeps coordinates above pieces and reverses column numbering on flip', () => {
+    const render = (isFlipped: boolean) => ReactDOMServer.renderToStaticMarkup(
+      <svg>
+        <BoardCoordinates
+          {...geometry(isFlipped)}
+          cellSize={56}
+          isFlipped={isFlipped}
+          boardTheme={BOARD_THEMES['classic-wood']}
+        />
+      </svg>
+    );
+    const red = render(false);
+    const black = render(true);
+    expect(red.match(/data-testid="coord-col-/g)).toHaveLength(9);
+    expect(red.match(/data-testid="coord-row-/g)).toHaveLength(10);
+    expect(red).toContain('data-testid="coord-col-0"');
+    expect(red).toContain('>1</text>');
+    expect(black).toContain('>9</text>');
+    expect(black).toContain('data-testid="coord-row-9"');
+  });
+});
+
+describe('BoardHighlights', () => {
+  const board = new XiangqiGame().getBoard();
+  const base = {
+    board,
+    lastMove: { from, to },
+    pvMove: { uci: 'b2e2', from, to },
+    isInCheck: true,
+    activeTurn: 'red' as const,
+    selectedPos: from,
+    legalDestinations: [to, { col: 4, row: 9 }], // An empty square and Black's king.
+    isFlippingActive: false,
+    pieceRadius: 24,
+    posToCoords: geometry().posToCoords,
+  };
+
+  it('retains move, check, selection, legal/capture and shortened PV overlays', () => {
+    const html = ReactDOMServer.renderToStaticMarkup(<svg><BoardHighlights {...base} /></svg>);
+    for (const testId of [
+      'king-in-check-warning', 'selected-square-highlight', 'legal-target-4-2',
+      'legal-target-4-9', 'engine-best-move-arrow',
+    ]) {
+      expect(html).toContain(`data-testid="${testId}"`);
+    }
+    expect(html).toContain('data-uci="b2e2"');
+    expect(html).toContain('x1="124" y1="460" x2="276" y2="460"');
+    expect(html).toContain('stroke="#ef4444"');
+    expect(html).toContain('xiangqi-piece-no-anim');
+    expect(html).not.toContain('data-testid="magnetic-preview"');
+  });
+
+  it('hides PV arrows for zero-length moves, then shows flip classes and a hidden arrow when flipped', () => {
+    const still = ReactDOMServer.renderToStaticMarkup(
+      <svg><BoardHighlights {...base} pvMove={{ uci: 'b2b2', from, to: from }} /></svg>
+    );
+    expect(still).not.toContain('data-testid="engine-best-move-arrow"');
+
+    const flipped = ReactDOMServer.renderToStaticMarkup(
+      <svg><BoardHighlights {...base} isFlippingActive /></svg>
+    );
+    expect(flipped).toContain('xiangqi-piece-flipping');
+    expect(flipped).toContain('data-testid="engine-best-move-arrow" data-uci="b2e2" class="pointer-events-none transition-opacity duration-200" style="opacity:0"');
+  });
+
+  it('renders no optional overlays without check, last move, selection or PV', () => {
+    const html = ReactDOMServer.renderToStaticMarkup(
+      <svg><BoardHighlights {...base} lastMove={null} pvMove={null} isInCheck={false} selectedPos={null} legalDestinations={[]} /></svg>
+    );
+    expect(html).toBe('<svg></svg>');
+  });
+});
+
+describe('board layer composition', () => {
+  it('keeps the grid and highlights below hit targets, pieces and coordinate labels', () => {
+    const board = new XiangqiGame().getBoard();
+    const html = ReactDOMServer.renderToStaticMarkup(
+      <XiangqiBoard board={board} selectedPos={from} legalDestinations={[to]} showCapturedPieces={false} />
+    );
+    const indices = [
+      'fill="url(#boardWoodGradient)"',
+      'data-testid="selected-square-highlight"',
+      'data-testid="intersection-0-0"',
+      'data-piece-id=',
+      'data-testid="board-coordinates"',
+    ].map((marker) => html.indexOf(marker));
+    expect(indices.every((index) => index >= 0)).toBe(true);
+    expect(indices).toEqual([...indices].sort((a, b) => a - b));
+  });
+});
