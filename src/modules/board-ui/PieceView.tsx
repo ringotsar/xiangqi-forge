@@ -109,24 +109,24 @@ export const PieceView: React.FC<PieceViewProps> = ({
       ? pieceTheme.redRimColor
       : pieceTheme.blackRimColor
     : isRed
-    ? '#a83232'
-    : '#334155';
+      ? '#a83232'
+      : '#334155';
 
   const textColor = pieceTheme
     ? isRed
       ? pieceTheme.redTextColor
       : pieceTheme.blackTextColor
     : isRed
-    ? '#dc2626'
-    : '#0f172a';
+      ? '#dc2626'
+      : '#0f172a';
 
   const textShadow = pieceTheme
     ? isRed
       ? pieceTheme.redTextShadow
       : pieceTheme.blackTextShadow
     : isRed
-    ? 'rgba(239, 68, 68, 0.4)'
-    : 'rgba(15, 23, 42, 0.3)';
+      ? 'rgba(239, 68, 68, 0.4)'
+      : 'rgba(15, 23, 42, 0.3)';
 
   const fontFamily =
     pieceTheme?.fontFamily ??
@@ -145,7 +145,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
     !isFlipping &&
     isAnimated &&
     !isCaptured &&
-    !isSuspended
+    !isSuspended,
   );
 
   const dynamicStyles: PieceViewCustomStyles = {
@@ -184,9 +184,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
             ? 'xiangqi-piece-horse-l-b'
             : 'xiangqi-piece-horse-l-a'
           : ''
-      } ${
-        isCaptured || isSuspended ? 'pointer-events-none' : 'cursor-pointer'
-      }`}
+      } ${isCaptured || isSuspended ? 'pointer-events-none' : 'cursor-pointer'}`}
       style={dynamicStyles}
     >
       <defs>
@@ -278,9 +276,7 @@ export const PieceView: React.FC<PieceViewProps> = ({
       {effectiveStyleMode === 'icons' ? (
         (() => {
           const iconScale =
-            pieceTheme?.iconSet === 'child-drawing'
-              ? (radius * 1.55) / 24
-              : (radius * 1.25) / 24;
+            pieceTheme?.iconSet === 'child-drawing' ? (radius * 1.55) / 24 : (radius * 1.25) / 24;
           return (
             <g
               transform={`translate(${-12 * iconScale}, ${-12 * iconScale}) scale(${iconScale})`}

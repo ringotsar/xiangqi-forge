@@ -324,9 +324,7 @@ export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): Parsed
           ? `${top.currentNode.comment}\n${token.value}`
           : token.value;
       } else {
-        pendingComment = pendingComment
-          ? `${pendingComment}\n${token.value}`
-          : token.value;
+        pendingComment = pendingComment ? `${pendingComment}\n${token.value}` : token.value;
       }
       continue;
     }
@@ -346,7 +344,7 @@ export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): Parsed
       const top = stack[stack.length - 1]!;
       // Fork from parent of current node, or from root if at start of line
       const parentNode = top.currentNode?.parentId
-        ? allNodes.get(top.currentNode.parentId) ?? null
+        ? (allNodes.get(top.currentNode.parentId) ?? null)
         : null;
 
       // Reconstruct game at branch point
@@ -357,7 +355,7 @@ export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): Parsed
         let curr: PgnMoveNode | null = parentNode;
         while (curr) {
           path.unshift(curr);
-          curr = curr.parentId ? allNodes.get(curr.parentId) ?? null : null;
+          curr = curr.parentId ? (allNodes.get(curr.parentId) ?? null) : null;
         }
         for (const n of path) {
           branchGame.makeMove(n.move.from, n.move.to);
@@ -403,7 +401,7 @@ export function parsePgn(pgnText: string, options: ParsePgnOptions = {}): Parsed
       }
 
       const newNodeId = `node_${++nodeIdCounter}`;
-      const parentId = top.currentNode ? top.currentNode.id : top.parentForNext?.id ?? null;
+      const parentId = top.currentNode ? top.currentNode.id : (top.parentForNext?.id ?? null);
 
       const newNode: PgnMoveNode = {
         id: newNodeId,

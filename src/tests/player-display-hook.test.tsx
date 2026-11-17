@@ -47,7 +47,13 @@ function Harness({ options }: { options: UsePlayerDisplayOptions }) {
 }
 
 function render(options: UsePlayerDisplayOptions = BASE): PlayerViews {
-  act(() => root.render(<LanguageProvider><Harness options={options} /></LanguageProvider>));
+  act(() =>
+    root.render(
+      <LanguageProvider>
+        <Harness options={options} />
+      </LanguageProvider>,
+    ),
+  );
   if (!displayed) throw new Error('Player views not rendered');
   return displayed;
 }
@@ -69,15 +75,23 @@ afterEach(() => {
 describe('usePlayerDisplay', () => {
   it('updates the names and solo-bot subtitle when the language changes', () => {
     const french = render();
-    expect(host.querySelector('[data-testid="red-name"]')?.textContent).toBe(TRANSLATIONS.fr.playerRow.human);
+    expect(host.querySelector('[data-testid="red-name"]')?.textContent).toBe(
+      TRANSLATIONS.fr.playerRow.human,
+    );
     expect(french.blackPlayer.subtitle).toBe(TRANSLATIONS.fr.soloGame.bots.medium.title);
-    expect(french.blackPlayer.description).toContain(TRANSLATIONS.fr.soloGame.bots.medium.description);
+    expect(french.blackPlayer.description).toContain(
+      TRANSLATIONS.fr.soloGame.bots.medium.description,
+    );
 
     act(() => host.querySelector('button')!.click());
     expect(displayed).not.toBe(french);
-    expect(host.querySelector('[data-testid="red-name"]')?.textContent).toBe(TRANSLATIONS.en.playerRow.human);
+    expect(host.querySelector('[data-testid="red-name"]')?.textContent).toBe(
+      TRANSLATIONS.en.playerRow.human,
+    );
     expect(displayed!.blackPlayer.subtitle).toBe(TRANSLATIONS.en.soloGame.bots.medium.title);
-    expect(displayed!.blackPlayer.description).toContain(TRANSLATIONS.en.soloGame.bots.medium.description);
+    expect(displayed!.blackPlayer.description).toContain(
+      TRANSLATIONS.en.soloGame.bots.medium.description,
+    );
   });
 
   it('recomputes names and clocks when match data changes without switching language', () => {
@@ -91,13 +105,25 @@ describe('usePlayerDisplay', () => {
       metadata: { red: 'Alice', black: 'Bob', redElo: '2100', blackElo: '2200' },
       matchStatus: 'playing',
       clock: {
-        remainingMs: { red: 10_000, black: 11_000 }, activeColor: 'red', flaggedColor: null,
+        remainingMs: { red: 10_000, black: 11_000 },
+        activeColor: 'red',
+        flaggedColor: null,
       },
     });
     expect(after).not.toBe(before);
     expect([after.redDisplayName, after.blackDisplayName]).toEqual(['Alice', 'Bob']);
-    expect(after.redClock).toEqual({ remainingMs: 10_000, active: true, flagged: false, low: true });
-    expect(after.blackClock).toEqual({ remainingMs: 11_000, active: false, flagged: false, low: false });
+    expect(after.redClock).toEqual({
+      remainingMs: 10_000,
+      active: true,
+      flagged: false,
+      low: true,
+    });
+    expect(after.blackClock).toEqual({
+      remainingMs: 11_000,
+      active: false,
+      flagged: false,
+      low: false,
+    });
   });
 
   it('recomputes bot labels, Elo and avatar when difficulty and persona change', () => {

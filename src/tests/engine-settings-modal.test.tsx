@@ -15,7 +15,12 @@ import { LanguageProvider } from '../modules/i18n';
 // React requires this flag for client-rendered act() tests.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const ENGINE_CHOICES = ['engine-mode-fairy-hce', 'engine-mode-fairy-nnue', 'engine-mode-chessdb', 'engine-mode-custom-api'];
+const ENGINE_CHOICES = [
+  'engine-mode-fairy-hce',
+  'engine-mode-fairy-nnue',
+  'engine-mode-chessdb',
+  'engine-mode-custom-api',
+];
 const ADVANCED_SETTINGS = [
   'engine-elo-estimation',
   'engine-setting-multipv',
@@ -41,8 +46,8 @@ describe('EngineSettingsModal: the engine choice first, the rest folded', () => 
             onSave={onSave}
             onReset={vi.fn()}
           />
-        </LanguageProvider>
-      )
+        </LanguageProvider>,
+      ),
     );
   const byId = (testId: string) => host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
   const advanced = () => byId('engine-advanced-settings') as HTMLDetailsElement;
@@ -82,7 +87,9 @@ describe('EngineSettingsModal: the engine choice first, the rest folded', () => 
       expect(advanced().contains(byId(setting)), setting).toBe(true);
     }
     // No range, number or choice of a search setting is left outside the fold
-    for (const field of host.querySelectorAll('input[type="range"], input[type="number"], select')) {
+    for (const field of host.querySelectorAll(
+      'input[type="range"], input[type="number"], select',
+    )) {
       expect(advanced().contains(field)).toBe(true);
     }
   });

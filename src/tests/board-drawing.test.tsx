@@ -33,8 +33,15 @@ describe('child drawing SVG decorations', () => {
   it('renders the vector river, two fish and the shared hand-drawn filter reference', () => {
     const html = ReactDOMServer.renderToStaticMarkup(
       <svg>
-        <ChildDrawingRiver centerX={292} riverMidY={320} col2X={180} col6X={404} marginX={68} width={584} />
-      </svg>
+        <ChildDrawingRiver
+          centerX={292}
+          riverMidY={320}
+          col2X={180}
+          col6X={404}
+          marginX={68}
+          width={584}
+        />
+      </svg>,
     );
     expect(html).toContain('filter="url(#handDrawnFilter)"');
     expect(html).toContain('pointer-events-none');
@@ -45,9 +52,12 @@ describe('child drawing SVG decorations', () => {
   });
 
   it('positions right-margin doodles from the board width', () => {
-    const draw = (width: number) => ReactDOMServer.renderToStaticMarkup(
-      <svg><ChildDrawingDoodles width={width} marginX={68} /></svg>
-    );
+    const draw = (width: number) =>
+      ReactDOMServer.renderToStaticMarkup(
+        <svg>
+          <ChildDrawingDoodles width={width} marginX={68} />
+        </svg>,
+      );
     const normal = draw(584);
     expect(normal).toContain('filter="url(#handDrawnFilter)"');
     expect(normal).toContain('pointer-events-none');
@@ -60,9 +70,10 @@ describe('child drawing SVG decorations', () => {
 
   it('keeps decorations on the child board and not on the classic board, without changing hit areas', () => {
     const board = new XiangqiGame().getBoard();
-    const draw = (theme: (typeof BOARD_THEMES)[string]) => ReactDOMServer.renderToStaticMarkup(
-      <XiangqiBoard board={board} boardTheme={theme} showCapturedPieces={false} />
-    );
+    const draw = (theme: (typeof BOARD_THEMES)[string]) =>
+      ReactDOMServer.renderToStaticMarkup(
+        <XiangqiBoard board={board} boardTheme={theme} showCapturedPieces={false} />,
+      );
     const child = draw(BOARD_THEMES['child-drawing-board']);
     const classic = draw(BOARD_THEMES['classic-wood']);
     expect(child).toContain('filter="url(#handDrawnFilter)"');

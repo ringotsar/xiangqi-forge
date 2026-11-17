@@ -8,10 +8,7 @@
  * @packageDocumentation
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  EngineService,
-  EVALUATION_DEBOUNCE_MS,
-} from '../modules/engine/engine-service';
+import { EngineService, EVALUATION_DEBOUNCE_MS } from '../modules/engine/engine-service';
 import {
   OPPONENT_ENGINE_LOAD_TIMEOUT_MS,
   OPPONENT_SEARCH_GRACE_MS,
@@ -51,7 +48,9 @@ class MockWorker {
 
   /** The worker of the analysis engine. */
   static analysis(): MockWorker {
-    const worker = MockWorker.instances.find((candidate) => !candidate.url.includes('role=opponent'));
+    const worker = MockWorker.instances.find(
+      (candidate) => !candidate.url.includes('role=opponent'),
+    );
     if (!worker) throw new Error('no analysis worker was started');
     return worker;
   }
@@ -79,7 +78,8 @@ class MockWorker {
   /** Commands sent since the handshake that start or stop a search. */
   searchCommands(): string[] {
     return this.commands().filter(
-      (command) => command.startsWith('position ') || command.startsWith('go ') || command === 'stop'
+      (command) =>
+        command.startsWith('position ') || command.startsWith('go ') || command === 'stop',
     );
   }
 }
@@ -145,7 +145,7 @@ let opponent: OpponentEngine;
 
 /** Starts a request and brings the opponent's worker up to the `go` command. */
 async function startSearch(
-  overrides: Partial<OpponentMoveRequest> = {}
+  overrides: Partial<OpponentMoveRequest> = {},
 ): Promise<{ worker: MockWorker; move: Promise<{ uci: string }> }> {
   const move = opponent.requestMove(request(overrides));
   const worker = MockWorker.opponent();
@@ -176,7 +176,7 @@ describe('OpponentEngine: its own engine instance', () => {
     expect(MockWorker.instances).toEqual([]);
   });
 
-  it('loads its own worker, marked as the opponent\'s', () => {
+  it("loads its own worker, marked as the opponent's", () => {
     void opponent.requestMove(request());
 
     expect(MockWorker.instances.map((worker) => worker.url)).toEqual([
@@ -310,7 +310,7 @@ describe('OpponentEngine: its own engine instance', () => {
 });
 
 describe('OpponentEngine: the move chosen among the lines the engine reports', () => {
-  it('plays the engine\'s best move at level 20', async () => {
+  it("plays the engine's best move at level 20", async () => {
     // The draws that make level 3 choose the second line, below.
     opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
     const { worker, move } = await startSearch({ level: 20, multiPv: 4 });
@@ -322,7 +322,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     await expect(move).resolves.toEqual({ uci: 'c4c5' });
   });
 
-  it('plays the engine\'s best move when a single line is asked for, whatever the level', async () => {
+  it("plays the engine's best move when a single line is asked for, whatever the level", async () => {
     opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
     const { worker, move } = await startSearch({ level: 3, multiPv: 1 });
     worker.emit(line(4, 1, 100, 'h3e3'));
@@ -332,7 +332,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     await expect(move).resolves.toEqual({ uci: 'c4c5' });
   });
 
-  it('chooses among the lines the engine reported, not the engine\'s best move', async () => {
+  it("chooses among the lines the engine reported, not the engine's best move", async () => {
     // Level 3: with the second draw at its maximum, the second line wins.
     opponent = new OpponentEngine({ random: sequence(0, 0.999, 0, 0) });
     const { worker, move } = await startSearch({ level: 3, depth: 4 });
@@ -419,7 +419,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     await expect(move).resolves.toEqual({ uci: 'b1c3' });
   });
 
-  it('plays the engine\'s move when the engine reported no line', async () => {
+  it("plays the engine's move when the engine reported no line", async () => {
     const { worker, move } = await startSearch({ level: 3 });
     worker.emit('bestmove h3e3');
 
@@ -480,7 +480,11 @@ describe('OpponentEngine: one request at a time', () => {
     worker.emit(line(4, 1, 30, 'h3e3'));
     worker.emit('bestmove h3e3');
     await advance(0);
-    expect(worker.searchCommands()).toEqual(['stop', `position fen ${FEN_B}`, 'go depth 4 movetime 200']);
+    expect(worker.searchCommands()).toEqual([
+      'stop',
+      `position fen ${FEN_B}`,
+      'go depth 4 movetime 200',
+    ]);
 
     worker.emit(line(4, 1, 20, 'a10a9'));
     worker.emit('bestmove a10a9');
@@ -599,11 +603,14 @@ describe('OpponentEngine: falls back to the built-in evaluator', () => {
   });
 
   it('when the worker cannot be created', async () => {
-    vi.stubGlobal('Worker', class {
-      constructor() {
-        throw new Error('blocked');
-      }
-    });
+    vi.stubGlobal(
+      'Worker',
+      class {
+        constructor() {
+          throw new Error('blocked');
+        }
+      },
+    );
 
     const move = opponent.requestMove(request());
     await advance(100);
@@ -729,7 +736,7 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     ]);
   });
 
-  it('chooses the opponent\'s move without a word to the analysis engine', async () => {
+  it("chooses the opponent's move without a word to the analysis engine", async () => {
     analysis.evaluate(FEN_A);
     await advance(EVALUATION_DEBOUNCE_MS);
     const analysisWorker = MockWorker.analysis();
@@ -748,7 +755,7 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     expect(published).toEqual([]);
   });
 
-  it('lets the analysis that was running during the opponent\'s move run to its end', async () => {
+  it("lets the analysis that was running during the opponent's move run to its end", async () => {
     analysis.evaluate(FEN_A);
     await advance(EVALUATION_DEBOUNCE_MS);
     const analysisWorker = MockWorker.analysis();
@@ -786,7 +793,7 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     await expect(move).resolves.toEqual({ uci: 'a10a9' });
   });
 
-  it('leaves the opponent\'s search alone when the analysis settings change', async () => {
+  it("leaves the opponent's search alone when the analysis settings change", async () => {
     const { worker, move } = await startSearch({ fen: FEN_B });
     worker.postMessage.mockClear();
 
@@ -807,7 +814,9 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     analysis.evaluate(FEN_A);
     await advance(EVALUATION_DEBOUNCE_MS);
 
-    expect(analysisWorker.commands().filter((command) => command.includes('Skill Level'))).toEqual([]);
+    expect(analysisWorker.commands().filter((command) => command.includes('Skill Level'))).toEqual(
+      [],
+    );
     expect(analysisWorker.commands()).toContain('setoption name MultiPV value 1');
     expect(analysisWorker.commands()).not.toContain('setoption name MultiPV value 4');
   });
@@ -815,17 +824,27 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
 
 describe('opponentResourcesFrom: what the opponent takes from the analysis settings', () => {
   it('plays with the local build selected for analysis', () => {
-    expect(opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-hce' }).engine).toBe('hce');
-    expect(opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-nnue' }).engine).toBe('nnue');
+    expect(
+      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-hce' }).engine,
+    ).toBe('hce');
+    expect(
+      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-nnue' }).engine,
+    ).toBe('nnue');
   });
 
   it('plays with the HCE build when analysis runs on a cloud provider', () => {
-    expect(opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'chessdb' }).engine).toBe('hce');
-    expect(opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'custom-api' }).engine).toBe('hce');
+    expect(
+      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'chessdb' }).engine,
+    ).toBe('hce');
+    expect(
+      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'custom-api' }).engine,
+    ).toBe('hce');
   });
 
   it('uses the same number of threads and the same hash size', () => {
-    expect(opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, threads: 3, hashSizeMb: 128 })).toMatchObject({
+    expect(
+      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, threads: 3, hashSizeMb: 128 }),
+    ).toMatchObject({
       threads: 3,
       hashSizeMb: 128,
     });
@@ -852,11 +871,13 @@ describe('OpponentEngine: development record of the UCI traffic', () => {
       expect(debugSpy).toHaveBeenCalledTimes(1);
       expect(debugSpy).toHaveBeenCalledWith(
         '[Xiangqi Forge UCI debug dump]',
-        expect.stringContaining(`"command":"position fen ${INITIAL_XIANGQI_FEN}"`)
+        expect.stringContaining(`"command":"position fen ${INITIAL_XIANGQI_FEN}"`),
       );
       const dump = String(debugSpy.mock.calls[0]?.[1]);
       const events = (JSON.parse(dump) as { events: Array<Record<string, unknown>> }).events;
-      expect(events.filter((event) => event.direction === 'sent').map((event) => event.command)).toEqual([
+      expect(
+        events.filter((event) => event.direction === 'sent').map((event) => event.command),
+      ).toEqual([
         'uci',
         'setoption name UCI_Variant value xiangqi',
         'setoption name Use NNUE value false',
@@ -870,14 +891,23 @@ describe('OpponentEngine: development record of the UCI traffic', () => {
         `position fen ${INITIAL_XIANGQI_FEN}`,
         'go depth 4 movetime 200',
       ]);
-      expect(events.every((event) => event.direction === 'application' || event.engine === 'Fairy-Stockfish HCE (opponent)')).toBe(true);
+      expect(
+        events.every(
+          (event) =>
+            event.direction === 'application' || event.engine === 'Fairy-Stockfish HCE (opponent)',
+        ),
+      ).toBe(true);
 
       const answers = events.filter((event) => event.response === 'bestmove b3e3');
       expect(answers).toHaveLength(2);
       // The first answer ends the search that was stopped and that nobody waits for.
       expect(answers[0]).toMatchObject({ stoppedSearch: true, possiblyStale: true });
       expect(answers[1]).toMatchObject({ stoppedSearch: false, possiblyStale: false });
-      expect(events.at(-1)).toMatchObject({ direction: 'application', move: 'b3e3', fen: INITIAL_XIANGQI_FEN });
+      expect(events.at(-1)).toMatchObject({
+        direction: 'application',
+        move: 'b3e3',
+        fen: INITIAL_XIANGQI_FEN,
+      });
     }
   });
 

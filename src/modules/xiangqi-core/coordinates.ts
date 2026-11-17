@@ -97,9 +97,12 @@ export function uciSquareToPos(square: string, explicitOneBased?: boolean): Posi
  */
 export function parseUciMove(
   uci: string,
-  explicitOneBased?: boolean
+  explicitOneBased?: boolean,
 ): { from: Position; to: Position } | null {
-  const cleaned = uci.trim().toLowerCase().replace(/[-x:+#]/g, '');
+  const cleaned = uci
+    .trim()
+    .toLowerCase()
+    .replace(/[-x:+#]/g, '');
   // Match either 4, 5 or 6 chars (e.g. b1c3, a10a9, a10i10)
   const match = cleaned.match(/^([a-i])(10|[0-9])([a-i])(10|[0-9])$/);
   if (!match) return null;
@@ -177,7 +180,7 @@ export function formatWxfNotation(
   from: Position,
   to: Position,
   piece: Piece,
-  board: (Piece | null)[][]
+  board: (Piece | null)[][],
 ): string {
   const color = piece.color;
   const isDiagonal = piece.type === 'h' || piece.type === 'e' || piece.type === 'a';
@@ -198,12 +201,13 @@ export function formatWxfNotation(
 
   if (sameColPieces.length === 2) {
     // Determine which is forward (+) and which is backward (-)
-    const isFirstForward = color === 'red'
-      ? (sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row)
-      : (sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row);
+    const isFirstForward =
+      color === 'red'
+        ? sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row
+        : sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row;
 
     const forwardPos = isFirstForward ? sameColPieces[0]!.pos : sameColPieces[1]!.pos;
-    const isThisForward = (from.row === forwardPos.row);
+    const isThisForward = from.row === forwardPos.row;
     prefix = isThisForward ? '+' : '-';
     pieceDescriptor = `${prefix}${westernLetter}`;
   }
@@ -255,7 +259,7 @@ export function formatChineseNotation(
   from: Position,
   to: Position,
   piece: Piece,
-  board: (Piece | null)[][]
+  board: (Piece | null)[][],
 ): string {
   const color = piece.color;
   const isDiagonal = piece.type === 'h' || piece.type === 'e' || piece.type === 'a';
@@ -272,11 +276,12 @@ export function formatChineseNotation(
 
   let prefixOrCol = '';
   if (sameColPieces.length === 2) {
-    const isFirstForward = color === 'red'
-      ? (sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row)
-      : (sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row);
+    const isFirstForward =
+      color === 'red'
+        ? sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row
+        : sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row;
     const forwardPos = isFirstForward ? sameColPieces[0]!.pos : sameColPieces[1]!.pos;
-    prefixOrCol = (from.row === forwardPos.row) ? `前${pieceChar}` : `後${pieceChar}`;
+    prefixOrCol = from.row === forwardPos.row ? `前${pieceChar}` : `後${pieceChar}`;
   } else {
     if (color === 'red') {
       const colIdx = 8 - from.col;

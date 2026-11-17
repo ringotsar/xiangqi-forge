@@ -65,7 +65,7 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
   if (!isOpen) return null;
 
   const firstBlunderOrMistake = review.criticalMoments.find(
-    (m) => m.classification === 'blunder' || m.classification === 'mistake'
+    (m) => m.classification === 'blunder' || m.classification === 'mistake',
   );
 
   const rows: {
@@ -82,7 +82,8 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
       icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />,
       classKey: ['best'],
       colorClass: 'text-emerald-600 dark:text-emerald-400',
-      badgeStyle: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700',
+      badgeStyle:
+        'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700',
     },
     {
       label: t('ui.review.brilliant'),
@@ -90,14 +91,16 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
       icon: <Sparkles className="w-3.5 h-3.5 text-cyan-500" />,
       classKey: ['brilliant'],
       colorClass: 'text-cyan-600 dark:text-cyan-400',
-      badgeStyle: 'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-200 border-cyan-300 dark:border-cyan-700',
+      badgeStyle:
+        'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-200 border-cyan-300 dark:border-cyan-700',
     },
     {
       label: t('ui.review.excellentGood'),
       icon: <ThumbsUp className="w-3.5 h-3.5 text-blue-500" />,
       classKey: ['excellent', 'good'],
       colorClass: 'text-blue-600 dark:text-blue-400',
-      badgeStyle: 'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700',
+      badgeStyle:
+        'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700',
     },
     {
       label: t('ui.review.inaccuracy'),
@@ -105,7 +108,8 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
       icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />,
       classKey: ['inaccuracy'],
       colorClass: 'text-amber-600 dark:text-amber-400',
-      badgeStyle: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700',
+      badgeStyle:
+        'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700',
     },
     {
       label: t('ui.review.mistake'),
@@ -113,7 +117,8 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
       icon: <AlertTriangle className="w-3.5 h-3.5 text-orange-500" />,
       classKey: ['mistake'],
       colorClass: 'text-orange-600 dark:text-orange-400',
-      badgeStyle: 'bg-orange-100 dark:bg-orange-950/80 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700',
+      badgeStyle:
+        'bg-orange-100 dark:bg-orange-950/80 text-orange-800 dark:text-orange-200 border-orange-300 dark:border-orange-700',
     },
     {
       label: t('ui.review.blunder'),
@@ -121,7 +126,8 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
       icon: <Flame className="w-3.5 h-3.5 text-red-500" />,
       classKey: ['blunder'],
       colorClass: 'text-red-600 dark:text-red-400',
-      badgeStyle: 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 border-red-300 dark:border-red-700',
+      badgeStyle:
+        'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 border-red-300 dark:border-red-700',
     },
   ];
 
@@ -171,7 +177,9 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
             <span className="text-[11px] font-bold text-red-700 dark:text-red-300 truncate max-w-full">
               {redName}
             </span>
-            <div className={`text-3xl font-black my-1 font-mono ${getAccuracyColor(review.accuracyRed).split(' ')[0]}`}>
+            <div
+              className={`text-3xl font-black my-1 font-mono ${getAccuracyColor(review.accuracyRed).split(' ')[0]}`}
+            >
               {formatPercentage(review.accuracyRed)}%
             </div>
             <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
@@ -187,10 +195,15 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
             }}
             className="p-3.5 rounded-2xl border flex flex-col items-center text-center shadow-xs"
           >
-            <span style={{ color: BLACK_PLAYER_COLOR.hex }} className="text-[11px] font-bold truncate max-w-full">
+            <span
+              style={{ color: BLACK_PLAYER_COLOR.hex }}
+              className="text-[11px] font-bold truncate max-w-full"
+            >
               {blackName}
             </span>
-            <div className={`text-3xl font-black my-1 font-mono ${getAccuracyColor(review.accuracyBlack).split(' ')[0]}`}>
+            <div
+              className={`text-3xl font-black my-1 font-mono ${getAccuracyColor(review.accuracyBlack).split(' ')[0]}`}
+            >
               {formatPercentage(review.accuracyBlack)}%
             </div>
             <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
@@ -204,12 +217,17 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
           <div className="flex items-center justify-between pb-1.5 font-bold text-[11px] text-slate-400 uppercase tracking-wider">
             <span className="text-red-600 dark:text-red-400 font-bold">{redName}</span>
             <span>{t('ui.review.moveQuality')}</span>
-            <span style={{ color: BLACK_PLAYER_COLOR.hex }} className="font-bold">{blackName}</span>
+            <span style={{ color: BLACK_PLAYER_COLOR.hex }} className="font-bold">
+              {blackName}
+            </span>
           </div>
 
           {rows.map((row) => {
             const countRed = row.classKey.reduce((acc, k) => acc + (review.countsRed[k] || 0), 0);
-            const countBlack = row.classKey.reduce((acc, k) => acc + (review.countsBlack[k] || 0), 0);
+            const countBlack = row.classKey.reduce(
+              (acc, k) => acc + (review.countsBlack[k] || 0),
+              0,
+            );
 
             return (
               <div key={row.label} className="flex items-center justify-between py-1.5">
@@ -220,7 +238,9 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
                 <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
                   {row.icon}
                   {row.glyphBadge && (
-                    <span className={`px-1.5 py-0.2 rounded border font-mono font-black text-xs ${row.badgeStyle}`}>
+                    <span
+                      className={`px-1.5 py-0.2 rounded border font-mono font-black text-xs ${row.badgeStyle}`}
+                    >
                       {row.glyphBadge}
                     </span>
                   )}
@@ -247,7 +267,8 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
                 ??
               </span>
               <div>
-                <strong className="text-red-700 dark:text-red-300">{t('ui.review.blunder')}</strong> {t('ui.review.blunderExplanation')}
+                <strong className="text-red-700 dark:text-red-300">{t('ui.review.blunder')}</strong>{' '}
+                {t('ui.review.blunderExplanation')}
               </div>
             </div>
 
@@ -256,7 +277,10 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
                 ?
               </span>
               <div>
-                <strong className="text-orange-700 dark:text-orange-300">{t('ui.review.mistake')}</strong> {t('ui.review.mistakeExplanation')}
+                <strong className="text-orange-700 dark:text-orange-300">
+                  {t('ui.review.mistake')}
+                </strong>{' '}
+                {t('ui.review.mistakeExplanation')}
               </div>
             </div>
 
@@ -265,7 +289,10 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
                 ?!
               </span>
               <div>
-                <strong className="text-amber-700 dark:text-amber-300">{t('ui.review.inaccuracy')}</strong> {t('ui.review.inaccuracyExplanation')}
+                <strong className="text-amber-700 dark:text-amber-300">
+                  {t('ui.review.inaccuracy')}
+                </strong>{' '}
+                {t('ui.review.inaccuracyExplanation')}
               </div>
             </div>
 
@@ -274,7 +301,10 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
                 !
               </span>
               <div>
-                <strong className="text-emerald-700 dark:text-emerald-300">{t('ui.review.best')}</strong> {t('ui.review.bestExplanation')}
+                <strong className="text-emerald-700 dark:text-emerald-300">
+                  {t('ui.review.best')}
+                </strong>{' '}
+                {t('ui.review.bestExplanation')}
               </div>
             </div>
 
@@ -283,7 +313,10 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
                 !!
               </span>
               <div>
-                <strong className="text-cyan-700 dark:text-cyan-300">{t('ui.review.brilliant')}</strong> {t('ui.review.brilliantExplanation')}
+                <strong className="text-cyan-700 dark:text-cyan-300">
+                  {t('ui.review.brilliant')}
+                </strong>{' '}
+                {t('ui.review.brilliantExplanation')}
               </div>
             </div>
           </div>
@@ -301,7 +334,12 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
               className="w-full py-2.5 px-3 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-950/20 flex items-center justify-center gap-1.5 transition-transform active:scale-95"
             >
               <AlertTriangle className="w-4 h-4 text-slate-950" />
-              <span>{t('ui.review.firstMistake').replace('{move}', String(Math.ceil(firstBlunderOrMistake.ply / 2)))}</span>
+              <span>
+                {t('ui.review.firstMistake').replace(
+                  '{move}',
+                  String(Math.ceil(firstBlunderOrMistake.ply / 2)),
+                )}
+              </span>
               <ChevronRight className="w-4 h-4" />
             </button>
           )}

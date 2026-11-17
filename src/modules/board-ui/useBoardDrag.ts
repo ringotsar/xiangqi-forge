@@ -83,7 +83,7 @@ export function useBoardDrag({
         y: ((clientY - rect.top) / rect.height) * height,
       };
     },
-    [width, height]
+    [width, height],
   );
 
   const magneticTargetAt = (x: number, y: number): Position | null => {
@@ -118,7 +118,7 @@ export function useBoardDrag({
     col: number,
     row: number,
     piece: Piece | null,
-    e: ReactPointerEvent<SVGElement>
+    e: ReactPointerEvent<SVGElement>,
   ) => {
     audioService.ensureAudioContext();
     // Only primary pointer button (left mouse click: 0) or touch/pen.
@@ -150,7 +150,7 @@ export function useBoardDrag({
 
     const dist = Math.hypot(
       e.clientX - interaction.startClientX,
-      e.clientY - interaction.startClientY
+      e.clientY - interaction.startClientY,
     );
     const dragThreshold = interaction.pointerType === 'touch' ? 10 : 5;
 
@@ -241,21 +241,27 @@ export function useBoardDrag({
   };
 
   // These are view data only; board-ui keeps the SVG layers and their test ids.
-  const previewModel = dragState?.magneticTarget ? (() => {
-    const target = dragState.magneticTarget;
-    const targetCoords = posToCoords(target.col, target.row);
-    const isOrigin = target.col === dragState.from.col && target.row === dragState.from.row;
-    const isLegal = isOrigin || isLegalDestination(target);
-    const targetPiece = board[target.row]?.[target.col];
-    const isCapture = Boolean(targetPiece && targetPiece.color !== dragState.piece.color);
-    const distToCenter = Math.hypot(dragState.currentX - targetCoords.x, dragState.currentY - targetCoords.y);
-    const tetherOpacity = Math.max(0.3, Math.min(0.85, 1 - distToCenter / (cellSize * 1.2)));
-    return { target, targetCoords, isOrigin, isLegal, isCapture, tetherOpacity };
-  })() : null;
+  const previewModel = dragState?.magneticTarget
+    ? (() => {
+        const target = dragState.magneticTarget;
+        const targetCoords = posToCoords(target.col, target.row);
+        const isOrigin = target.col === dragState.from.col && target.row === dragState.from.row;
+        const isLegal = isOrigin || isLegalDestination(target);
+        const targetPiece = board[target.row]?.[target.col];
+        const isCapture = Boolean(targetPiece && targetPiece.color !== dragState.piece.color);
+        const distToCenter = Math.hypot(
+          dragState.currentX - targetCoords.x,
+          dragState.currentY - targetCoords.y,
+        );
+        const tetherOpacity = Math.max(0.3, Math.min(0.85, 1 - distToCenter / (cellSize * 1.2)));
+        return { target, targetCoords, isOrigin, isLegal, isCapture, tetherOpacity };
+      })()
+    : null;
 
   const handlersFor = (col: number, row: number, piece: Piece | null = null) => ({
     onClick: () => handleSquareClick(col, row),
-    onPointerDown: (e: ReactPointerEvent<SVGElement>) => handlePointerDownSquare(col, row, piece, e),
+    onPointerDown: (e: ReactPointerEvent<SVGElement>) =>
+      handlePointerDownSquare(col, row, piece, e),
   });
 
   return {

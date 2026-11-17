@@ -53,24 +53,24 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
       ? pieceTheme.redDiscGradient
       : pieceTheme.blackDiscGradient
     : isRed
-    ? ['#fffdfa', '#fef2f2', '#fee2e2', '#fca5a5']
-    : ['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1'];
+      ? ['#fffdfa', '#fef2f2', '#fee2e2', '#fca5a5']
+      : ['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1'];
 
   const rimColor = pieceTheme
     ? isRed
       ? pieceTheme.redRimColor
       : pieceTheme.blackRimColor
     : isRed
-    ? '#dc2626'
-    : '#334155';
+      ? '#dc2626'
+      : '#334155';
 
   const textColor = pieceTheme
     ? isRed
       ? pieceTheme.redTextColor
       : pieceTheme.blackTextColor
     : isRed
-    ? '#dc2626'
-    : '#0f172a';
+      ? '#dc2626'
+      : '#0f172a';
 
   const tooltip = t('ui.pieces.tooltip')
     .replace('{count}', String(group.count))
@@ -87,12 +87,7 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
     >
       <svg width="28" height="28" viewBox="0 0 32 32" className="overflow-visible drop-shadow-sm">
         <defs>
-          <radialGradient
-            id={`mini_grad_${group.color}_${group.type}`}
-            cx="35%"
-            cy="30%"
-            r="65%"
-          >
+          <radialGradient id={`mini_grad_${group.color}_${group.type}`} cx="35%" cy="30%" r="65%">
             <stop offset="0%" stopColor={discGradient[0]} />
             <stop offset="50%" stopColor={discGradient[1]} />
             <stop offset="100%" stopColor={discGradient[3] || discGradient[2]} />
@@ -220,9 +215,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
 }) => {
   const { t, language } = useI18n();
   const isRed = camp === 'red';
-  const fallbackCampLabel = isRed
-    ? t('playerRow.redCamp')
-    : t('playerRow.blackCamp');
+  const fallbackCampLabel = isRed ? t('playerRow.redCamp') : t('playerRow.blackCamp');
 
   const displayName = player?.name && player.name !== '?' ? player.name : fallbackCampLabel;
   const eloDisplay = player?.elo && player.elo !== '?' ? `(${player.elo})` : undefined;
@@ -292,9 +285,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           <span
             data-testid={`player-name-${camp}`}
             className={`font-bold tracking-tight text-xs truncate max-w-[100px] sm:max-w-[150px] ${
-              isRed
-                ? 'text-red-700 dark:text-red-300'
-                : 'text-slate-800 dark:text-slate-100'
+              isRed ? 'text-red-700 dark:text-red-300' : 'text-slate-800 dark:text-slate-100'
             }`}
             title={displayName}
           >
@@ -334,8 +325,9 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         </div>
 
         {/* Active turn badge: shown in untimed modes (!clock), omitted when clock decrements */}
-        {isActiveTurn && !clock && (
-          player?.isBot && player?.isThinking ? (
+        {isActiveTurn &&
+          !clock &&
+          (player?.isBot && player?.isThinking ? (
             <span
               data-testid={`active-turn-badge-${camp}`}
               className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs flex-shrink-0"
@@ -350,8 +342,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             >
               {t('playerRow.toMove')}
             </span>
-          )
-        )}
+          ))}
 
         {/* Clock Timer */}
         {clock && (
@@ -359,15 +350,19 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             data-testid={`clock-${camp}`}
             data-active={clock.active}
             data-flagged={clock.flagged}
-            title={isActiveTurn && player?.isBot && player?.isThinking ? t('ui.common.thinking') : undefined}
+            title={
+              isActiveTurn && player?.isBot && player?.isThinking
+                ? t('ui.common.thinking')
+                : undefined
+            }
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
               clock.active
                 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
                 : clock.flagged
-                ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
-                : isRed
-                ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
-                : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
+                  ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
+                  : isRed
+                    ? 'border-red-200/80 dark:border-red-900/60 bg-white/90 dark:bg-slate-900/90 text-red-700 dark:text-red-300'
+                    : 'border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200'
             } ${clock.low ? 'text-red-600 dark:text-red-400 animate-pulse font-black' : ''}`}
           >
             {isActiveTurn && player?.isBot && player?.isThinking ? (
@@ -409,9 +404,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             />
           ))
         ) : (
-          <span className="text-[11px] italic text-slate-400 dark:text-slate-500">
-            {emptyText}
-          </span>
+          <span className="text-[11px] italic text-slate-400 dark:text-slate-500">{emptyText}</span>
         )}
       </div>
 

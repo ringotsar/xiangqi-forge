@@ -57,10 +57,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     };
 
     const handleOutsidePointer = (event: PointerEvent | MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         event.preventDefault();
         event.stopPropagation();
         if ('stopImmediatePropagation' in event) {
@@ -78,10 +75,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     };
 
     const handleOutsideClick = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         event.preventDefault();
         event.stopPropagation();
         if ('stopImmediatePropagation' in event) {
@@ -128,9 +122,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           break;
         case 'ArrowUp':
           e.preventDefault();
-          setFocusedIndex((prev) =>
-            prev <= 0 ? flatLanguages.length - 1 : prev - 1
-          );
+          setFocusedIndex((prev) => (prev <= 0 ? flatLanguages.length - 1 : prev - 1));
           break;
         case 'Enter':
         case ' ':
@@ -149,7 +141,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           break;
       }
     },
-    [isOpen, flatLanguages, focusedIndex, language, setLanguage]
+    [isOpen, flatLanguages, focusedIndex, language, setLanguage],
   );
 
   const handleSelectLanguage = (langCode: SupportedLanguage) => {
@@ -159,9 +151,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   };
 
   const defaultWidth = compact ? 'w-8' : className.includes('w-') ? '' : 'w-32';
-  const dropdownPositionClass = dropDirection === 'up'
-    ? 'bottom-full mb-1.5'
-    : 'mt-1.5';
+  const dropdownPositionClass = dropDirection === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5';
   const dropdownWidthClass = compact ? 'left-0 w-48' : 'left-0 min-w-[170px] w-full';
 
   const renderOption = (lang: LanguageInfo, flatIdx: number) => {
@@ -179,8 +169,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           isSelected
             ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200 font-semibold'
             : isFocused
-            ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100'
-            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+              ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -226,53 +216,57 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           isOpen ? 'z-50' : ''
         }`.trim()}
       >
-      {/* Trigger Button */}
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        onKeyDown={handleKeyDown}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        aria-label={t('header.selectLanguage')}
-        title={`${t('header.language')} : ${currentLanguageInfo.label}`}
-        className={`h-8 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
-          compact ? 'w-8 justify-center p-1.5' : 'w-full px-2.5 py-1.5 justify-between'
-        } ${
-          isOpen ? 'ring-2 ring-red-500/50 border-red-500/50 bg-slate-200 dark:bg-slate-700/90' : ''
-        }`}
-      >
-        <span className="flex items-center gap-1.5 pointer-events-none truncate min-w-0">
-          <FlagIcon language={currentLanguageInfo.code} className="w-4 h-3 shrink-0" />
+        {/* Trigger Button */}
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          onKeyDown={handleKeyDown}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-label={t('header.selectLanguage')}
+          title={`${t('header.language')} : ${currentLanguageInfo.label}`}
+          className={`h-8 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+            compact ? 'w-8 justify-center p-1.5' : 'w-full px-2.5 py-1.5 justify-between'
+          } ${
+            isOpen
+              ? 'ring-2 ring-red-500/50 border-red-500/50 bg-slate-200 dark:bg-slate-700/90'
+              : ''
+          }`}
+        >
+          <span className="flex items-center gap-1.5 pointer-events-none truncate min-w-0">
+            <FlagIcon language={currentLanguageInfo.code} className="w-4 h-3 shrink-0" />
+            {!compact && (
+              <span className="font-medium tracking-tight truncate">
+                {currentLanguageInfo.label}
+              </span>
+            )}
+          </span>
           {!compact && (
-            <span className="font-medium tracking-tight truncate">
-              {currentLanguageInfo.label}
-            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
+                isOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
+              }`}
+            />
           )}
-        </span>
-        {!compact && (
-          <ChevronDown
-            className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
-            }`}
-          />
-        )}
-      </button>
+        </button>
 
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div className={`absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}>
-          <ul
-            role="listbox"
-            aria-label={t('header.language')}
-            className="py-1 focus:outline-none max-h-72 overflow-y-auto"
-            onKeyDown={handleKeyDown}
+        {/* Dropdown Menu */}
+        {isOpen && (
+          <div
+            className={`absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}
           >
-            {flatLanguages.map((lang, idx) => renderOption(lang, idx))}
-          </ul>
-        </div>
-      )}
-    </div>
-  </>
-);
+            <ul
+              role="listbox"
+              aria-label={t('header.language')}
+              className="py-1 focus:outline-none max-h-72 overflow-y-auto"
+              onKeyDown={handleKeyDown}
+            >
+              {flatLanguages.map((lang, idx) => renderOption(lang, idx))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </>
+  );
 };

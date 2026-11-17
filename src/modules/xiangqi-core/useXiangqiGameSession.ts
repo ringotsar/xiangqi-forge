@@ -7,7 +7,15 @@
  *
  * @packageDocumentation
  */
-import { useState, useMemo, useCallback, useRef, useEffect, type Dispatch, type SetStateAction } from 'react';
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useEffect,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { XiangqiGame } from './game';
 import { parsePgn } from '../pgn-parser/parser';
 import type { ParsedPgn } from '../pgn-parser/types';
@@ -44,7 +52,12 @@ export interface XiangqiGameSession {
   readonly currentTurn: PieceColor;
   readonly isInCheck: boolean;
   readonly legalDestinations: Position[];
-  readonly lastMove: { from: Position; to: Position; piece: Piece; captured?: Piece | undefined } | null;
+  readonly lastMove: {
+    from: Position;
+    to: Position;
+    piece: Piece;
+    captured?: Piece | undefined;
+  } | null;
   readonly isJump: boolean;
   readonly goToPly: (ply: number) => void;
   readonly goToFirst: () => void;
@@ -56,7 +69,7 @@ export interface XiangqiGameSession {
   readonly resetSession: (newPgn?: ParsedPgn) => void;
   readonly loadPgn: (
     pgnString: string,
-    onSuccess?: (parsed: ParsedPgn) => void
+    onSuccess?: (parsed: ParsedPgn) => void,
   ) => { success: boolean; errors: string[] };
 }
 
@@ -105,7 +118,7 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
 
     const isSameInitialFen = cached.initialFen === initialFen;
     const incomingSignatures: string[] = mainLine.map((node) =>
-      getMoveSignature(node.move.from, node.move.to)
+      getMoveSignature(node.move.from, node.move.to),
     );
 
     let validPrefix = 0;
@@ -162,7 +175,7 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
   // Stable identity of each main-line position, used to key per-position data
   const positionFens = useMemo<readonly string[]>(
     () => gamesByPly.map((game) => game.getFen()),
-    [gamesByPly]
+    [gamesByPly],
   );
 
   const totalPlies = parsedPgn.mainLine.length;
@@ -204,7 +217,12 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
   }, [currentPly, parsedPgn.mainLine]);
 
   // Last move played
-  const lastMove = useMemo<{ from: Position; to: Position; piece: Piece; captured?: Piece | undefined } | null>(() => {
+  const lastMove = useMemo<{
+    from: Position;
+    to: Position;
+    piece: Piece;
+    captured?: Piece | undefined;
+  } | null>(() => {
     if (currentPly === 0 || parsedPgn.mainLine.length === 0) return null;
     const node = parsedPgn.mainLine[currentPly - 1];
     if (!node) return null;
@@ -234,11 +252,14 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
   }, [isPlaying, totalPlies, playbackSpeed]);
 
   // Navigation handlers
-  const goToPly = useCallback((ply: number) => {
-    setIsPlaying(false);
-    setSelectedSquare(null);
-    setCurrentPly(Math.max(0, Math.min(totalPlies, ply)));
-  }, [totalPlies]);
+  const goToPly = useCallback(
+    (ply: number) => {
+      setIsPlaying(false);
+      setSelectedSquare(null);
+      setCurrentPly(Math.max(0, Math.min(totalPlies, ply)));
+    },
+    [totalPlies],
+  );
 
   const goToFirst = useCallback(() => goToPly(0), [goToPly]);
   const goToPrev = useCallback(() => goToPly(currentPly - 1), [goToPly, currentPly]);
@@ -255,7 +276,9 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
         if (glyph === null) {
           updatedNags = currentNags.filter((n) => !['!', '?!', '?', '??', '!!', '!?'].includes(n));
         } else {
-          const otherNags = currentNags.filter((n) => !['!', '?!', '?', '??', '!!', '!?'].includes(n));
+          const otherNags = currentNags.filter(
+            (n) => !['!', '?!', '?', '??', '!!', '!?'].includes(n),
+          );
           if (currentNags.includes(glyph)) {
             updatedNags = otherNags;
           } else {
@@ -286,7 +309,7 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
   const loadPgn = useCallback(
     (
       pgnString: string,
-      onSuccess?: (parsed: ParsedPgn) => void
+      onSuccess?: (parsed: ParsedPgn) => void,
     ): { success: boolean; errors: string[] } => {
       try {
         const parsed = parsePgn(pgnString);
@@ -306,7 +329,7 @@ export function useXiangqiGameSession(options?: UseXiangqiGameSessionOptions): X
         return { success: false, errors: [msg] };
       }
     },
-    []
+    [],
   );
 
   return {

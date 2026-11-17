@@ -21,7 +21,7 @@ describe('InterruptGameModal Component', () => {
     return ReactDOMServer.renderToString(
       <LanguageProvider>
         <InterruptGameModal {...defaultProps} {...props} />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
   };
 
@@ -71,7 +71,11 @@ describe('InterruptGameModal Component', () => {
 
   it('should name the laboratory as the mode left and as the mode entered', () => {
     const leaving = renderModal({ isOpen: true, currentMode: 'lab', targetMode: 'humanVsBot' });
-    const entering = renderModal({ isOpen: true, currentMode: 'humanVsHumanLocal', targetMode: 'lab' });
+    const entering = renderModal({
+      isOpen: true,
+      currentMode: 'humanVsHumanLocal',
+      targetMode: 'lab',
+    });
 
     expect(leaving).toContain('Laboratoire');
     expect(leaving).toContain('Jouer contre l’ordinateur');

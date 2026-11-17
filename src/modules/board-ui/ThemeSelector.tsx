@@ -8,16 +8,7 @@
  * @packageDocumentation
  */
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Palette,
-  Check,
-  X,
-  Sparkles,
-  ChevronDown,
-  Layers,
-  CircleDot,
-  Compass,
-} from 'lucide-react';
+import { Palette, Check, X, Sparkles, ChevronDown, Layers, CircleDot, Compass } from 'lucide-react';
 import { useBoardPieceTheme } from './board-theme-context';
 import {
   BOARD_THEMES,
@@ -127,8 +118,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
     themeState.category === 'personalized'
       ? t('themeModal.personalized')
       : currentPreset
-      ? getPresetName(currentPreset)
-      : t('themeModal.chinese');
+        ? getPresetName(currentPreset)
+        : t('themeModal.chinese');
 
   const boardThemesList = Object.values(BOARD_THEMES);
   const pieceThemesList = Object.values(PIECE_THEMES);
@@ -144,8 +135,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
         showTrigger
           ? `relative inline-block ${className}`
           : isPopoverOpen
-          ? 'relative z-50'
-          : 'hidden'
+            ? 'relative z-50'
+            : 'hidden'
       }
     >
       {/* Trigger Button */}
@@ -208,9 +199,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     </span>
                   </h2>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {t(
-                      'themeModal.subtitle'
-                    )}
+                    {t('themeModal.subtitle')}
                   </p>
                 </div>
               </div>
@@ -301,16 +290,13 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               {activeTab === 'chinese' && (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t(
-                      'themeModal.chineseHelp'
-                    )}
+                    {t('themeModal.chineseHelp')}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {CHINESE_PRESETS.map((preset) => {
                       const isSelected =
-                        themeState.category === 'chinese' &&
-                        themeState.presetId === preset.id;
+                        themeState.category === 'chinese' && themeState.presetId === preset.id;
                       const bTheme = getBoardTheme(preset.boardThemeId);
                       const pTheme = getPieceTheme(preset.pieceThemeId);
 
@@ -354,9 +340,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                                 {getBoardName(bTheme)}
                               </span>
-                              <span className="text-slate-300 dark:text-slate-600">
-                                +
-                              </span>
+                              <span className="text-slate-300 dark:text-slate-600">+</span>
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                                 {getPieceName(pTheme)}
                               </span>
@@ -380,16 +364,13 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               {activeTab === 'western' && (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t(
-                      'themeModal.westernHelp'
-                    )}
+                    {t('themeModal.westernHelp')}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {WESTERN_PRESETS.map((preset) => {
                       const isSelected =
-                        themeState.category === 'western' &&
-                        themeState.presetId === preset.id;
+                        themeState.category === 'western' && themeState.presetId === preset.id;
                       const bTheme = getBoardTheme(preset.boardThemeId);
                       const pTheme = getPieceTheme(preset.pieceThemeId);
 
@@ -433,9 +414,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                                 {getBoardName(bTheme)}
                               </span>
-                              <span className="text-slate-300 dark:text-slate-600">
-                                +
-                              </span>
+                              <span className="text-slate-300 dark:text-slate-600">+</span>
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                                 {getPieceName(pTheme)}
                               </span>
@@ -459,16 +438,13 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               {activeTab === 'fantasy' && (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t(
-                      'themeModal.fantasyHelp'
-                    )}
+                    {t('themeModal.fantasyHelp')}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {FANTASY_PRESETS.map((preset) => {
                       const isSelected =
-                        themeState.category === 'fantasy' &&
-                        themeState.presetId === preset.id;
+                        themeState.category === 'fantasy' && themeState.presetId === preset.id;
                       const bTheme = getBoardTheme(preset.boardThemeId);
                       const pTheme = getPieceTheme(preset.pieceThemeId);
 
@@ -512,9 +488,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                                 {getBoardName(bTheme)}
                               </span>
-                              <span className="text-slate-300 dark:text-slate-600">
-                                +
-                              </span>
+                              <span className="text-slate-300 dark:text-slate-600">+</span>
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                                 {getPieceName(pTheme)}
                               </span>
@@ -540,9 +514,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                   <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-2.5">
                     <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
                     <p className="text-xs text-amber-900 dark:text-amber-200 leading-snug">
-                      {t(
-                        'themeModal.personalizedHelp'
-                      )}
+                      {t('themeModal.personalizedHelp')}
                     </p>
                   </div>
 
@@ -583,15 +555,13 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                   }}
                                 />
                                 <div>
-                                  <div className="text-xs font-semibold">
-                                    {getBoardName(board)}
-                                  </div>
+                                  <div className="text-xs font-semibold">{getBoardName(board)}</div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {board.category === 'chinese'
                                       ? t('themeModal.styleChinese')
                                       : board.category === 'western'
-                                      ? t('themeModal.styleWestern')
-                                      : t('themeModal.styleFantasy')}
+                                        ? t('themeModal.styleWestern')
+                                        : t('themeModal.styleFantasy')}
                                   </div>
                                 </div>
                               </div>
@@ -642,17 +612,15 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                   showDualPiece={true}
                                 />
                                 <div>
-                                  <div className="text-xs font-semibold">
-                                    {getPieceName(piece)}
-                                  </div>
+                                  <div className="text-xs font-semibold">{getPieceName(piece)}</div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {piece.styleMode === 'traditional'
                                       ? t('themeModal.traditionalChars')
                                       : piece.styleMode === 'western'
-                                      ? t('themeModal.wxfNotation')
-                                      : piece.iconSet === 'child-drawing'
-                                      ? t('themeModal.childDrawing')
-                                      : t('themeModal.chessIcons')}
+                                        ? t('themeModal.wxfNotation')
+                                        : piece.iconSet === 'child-drawing'
+                                          ? t('themeModal.childDrawing')
+                                          : t('themeModal.chessIcons')}
                                   </div>
                                 </div>
                               </div>
@@ -685,8 +653,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     {themeState.category === 'personalized'
                       ? t('themeModal.personalizedActive')
                       : currentPreset
-                      ? getPresetName(currentPreset)
-                      : ''}
+                        ? getPresetName(currentPreset)
+                        : ''}
                   </div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                     {t('themeModal.boardLabel')} :{' '}

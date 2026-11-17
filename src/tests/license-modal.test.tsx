@@ -24,8 +24,8 @@ describe('LicenseModal: Open source distribution and license presentation', () =
       root.render(
         <LanguageProvider>
           <LicenseModal isOpen={isOpen} onClose={onClose} />
-        </LanguageProvider>
-      )
+        </LanguageProvider>,
+      ),
     );
 
   const byId = (testId: string): HTMLElement | null =>

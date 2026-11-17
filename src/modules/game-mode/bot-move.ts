@@ -73,7 +73,7 @@ export function resolveBotMove(position: XiangqiGame, engineUci: string): BotMov
     () => {},
     (line) => {
       searchedUci = parseBestmoveLine(line)?.bestMove ?? '';
-    }
+    },
   );
   const fromSearch = legalMove(position, searchedUci);
   if (fromSearch) return { move: fromSearch, uci: searchedUci, source: 'fallback-search' };

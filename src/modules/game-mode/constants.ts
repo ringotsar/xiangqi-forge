@@ -16,7 +16,8 @@ export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
     nameKey: 'gameMode.analysis',
     defaultName: 'Mode Analyse',
     badgeLabel: 'Analyse',
-    description: 'Revue de parties, navigation libre, importation PGN et étude avec Fairy-Stockfish',
+    description:
+      'Revue de parties, navigation libre, importation PGN et étude avec Fairy-Stockfish',
     isLiveGame: false,
     hasBot: false,
     showsAnalysisAids: true,
@@ -46,7 +47,7 @@ export const GAME_MODES: Record<GameMode, GameModeDefinition> = {
     nameKey: 'gameMode.botVsBot',
     defaultName: 'Ordinateur vs Ordinateur (IA vs IA)',
     badgeLabel: 'IA vs IA',
-    description: 'Démonstration autonome où deux moteurs Fairy-Stockfish s\'affrontent',
+    description: "Démonstration autonome où deux moteurs Fairy-Stockfish s'affrontent",
     isLiveGame: true,
     hasBot: true,
     showsAnalysisAids: true,

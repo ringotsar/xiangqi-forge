@@ -40,7 +40,7 @@ export function createEmptyBoard(): (Piece | null)[][] {
  * @returns A new board whose rows and occupied squares are independent copies.
  */
 export function cloneBoard(board: (Piece | null)[][]): (Piece | null)[][] {
-  return board.map(row => row.map(cell => (cell ? { ...cell } : null)));
+  return board.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
 }
 
 /**
@@ -93,7 +93,7 @@ export function boardToFen(
   board: (Piece | null)[][],
   turn: PieceColor,
   halfMoveClock = 0,
-  fullMoveNumber = 1
+  fullMoveNumber = 1,
 ): string {
   const rows: string[] = [];
 
@@ -198,7 +198,7 @@ export function parseFen(fenStr: string = INITIAL_XIANGQI_FEN): {
     }
   }
 
-  const turn: PieceColor = (turnStr === 'w' || turnStr === 'r') ? 'red' : 'black';
+  const turn: PieceColor = turnStr === 'w' || turnStr === 'r' ? 'red' : 'black';
 
   return {
     board,

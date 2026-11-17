@@ -13,7 +13,10 @@ import { TRANSLATIONS } from '../modules/i18n/translations';
 describe('Piece Theme & Icons', () => {
   it('should have localized piece names for all 7 Xiangqi piece types in every locale', () => {
     // The same keys feed the captured-pieces tooltip (`ui.pieces.*`).
-    const keyByType: Record<PieceType, 'king' | 'advisor' | 'elephant' | 'horse' | 'chariot' | 'cannon' | 'soldier'> = {
+    const keyByType: Record<
+      PieceType,
+      'king' | 'advisor' | 'elephant' | 'horse' | 'chariot' | 'cannon' | 'soldier'
+    > = {
       k: 'king',
       a: 'advisor',
       e: 'elephant',

@@ -17,12 +17,7 @@ import { SAFE_URL_STRING_REGEX } from './safe-url';
  * 3. chessdb     : ChessDB Cloud (API publique gratuite chessdb.cn - base mondiale)
  * 4. custom-api  : API Personnalisée (Cloud privé - endpoint REST configurable)
  */
-export const EngineModeSchema = z.enum([
-  'fairy-hce',
-  'fairy-nnue',
-  'chessdb',
-  'custom-api',
-]);
+export const EngineModeSchema = z.enum(['fairy-hce', 'fairy-nnue', 'chessdb', 'custom-api']);
 /** Supported local and remote analysis providers. */
 export type EngineMode = z.infer<typeof EngineModeSchema>;
 
@@ -46,28 +41,28 @@ export const EngineComputeModeSchema = z.enum(['local', 'remote']);
 export type EngineComputeMode = z.infer<typeof EngineComputeModeSchema>;
 
 /** Validates optional HTTP(S) endpoints and rejects credentials and metadata hosts. */
-export const SafeEndpointUrlSchema = z
-  .string()
-  .refine(
-    (val) => {
-      if (val === '') return true;
-      if (!SAFE_URL_STRING_REGEX.test(val)) return false;
-      try {
-        const parsed = new URL(val);
-        return (
-          (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-          parsed.hostname.length > 0 &&
-          !parsed.username &&
-          !parsed.password &&
-          !val.includes('..') &&
-          !parsed.hostname.startsWith('169.254.')
-        );
-      } catch {
-        return false;
-      }
-    },
-    { message: 'URL must be a valid HTTP or HTTPS address without credentials or metadata endpoints' }
-  );
+export const SafeEndpointUrlSchema = z.string().refine(
+  (val) => {
+    if (val === '') return true;
+    if (!SAFE_URL_STRING_REGEX.test(val)) return false;
+    try {
+      const parsed = new URL(val);
+      return (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        parsed.hostname.length > 0 &&
+        !parsed.username &&
+        !parsed.password &&
+        !val.includes('..') &&
+        !parsed.hostname.startsWith('169.254.')
+      );
+    } catch {
+      return false;
+    }
+  },
+  {
+    message: 'URL must be a valid HTTP or HTTPS address without credentials or metadata endpoints',
+  },
+);
 
 /**
  * Schéma Zod complet de validation des paramètres du moteur
@@ -129,7 +124,8 @@ export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
     badge: 'Local (1,6 Mo)',
     tag: 'Léger & Autonome',
     type: 'local',
-    description: 'Évaluation algorithmique traditionnelle (Handcrafted Evaluation) intégrée dans le navigateur. Rapide, sans réseau et économe en batterie.',
+    description:
+      'Évaluation algorithmique traditionnelle (Handcrafted Evaluation) intégrée dans le navigateur. Rapide, sans réseau et économe en batterie.',
   },
   'fairy-nnue': {
     id: 'fairy-nnue',
@@ -138,16 +134,18 @@ export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
     badge: 'Local (~12 Mo)',
     tag: 'Grand Maître',
     type: 'local',
-    description: 'Réseau neuronal profond spécifique au Xiangqi. Précision tactique et positionnelle maximale, 100% autonome et confidentiel.',
+    description:
+      'Réseau neuronal profond spécifique au Xiangqi. Précision tactique et positionnelle maximale, 100% autonome et confidentiel.',
   },
-  'chessdb': {
+  chessdb: {
     id: 'chessdb',
     name: 'ChessDB Cloud',
     shortName: 'ChessDB',
     badge: 'Cloud Public',
     tag: 'Base Mondiale',
     type: 'cloud',
-    description: 'Bibliothèque cloud mondiale spécialisée Xiangqi (chessdb.cn). Évaluations et coups instantanés issus de supercalculateurs et tables de finales.',
+    description:
+      'Bibliothèque cloud mondiale spécialisée Xiangqi (chessdb.cn). Évaluations et coups instantanés issus de supercalculateurs et tables de finales.',
   },
   'custom-api': {
     id: 'custom-api',
@@ -156,7 +154,8 @@ export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
     badge: 'Cloud Privé',
     tag: 'Serveur Dédié',
     type: 'cloud',
-    description: 'Déléguez l’analyse à votre propre serveur ou cluster de calcul via un point de terminaison REST configurable (POST /evaluate).',
+    description:
+      'Déléguez l’analyse à votre propre serveur ou cluster de calcul via un point de terminaison REST configurable (POST /evaluate).',
   },
 };
 
@@ -178,28 +177,32 @@ export const ENGINE_MODELS_INFO: Record<EngineModelId, EngineModelMeta> = {
     name: 'Stockfish NNUE complet',
     badge: 'Recommandé',
     size: '40 Mo',
-    description: "Réseau neuronal complet de 40 Mo pour une précision tactique et stratégique maximale.",
+    description:
+      'Réseau neuronal complet de 40 Mo pour une précision tactique et stratégique maximale.',
   },
   'stockfish-nnue-light': {
     id: 'stockfish-nnue-light',
     name: 'Stockfish NNUE allégé',
     badge: 'Rapide',
     size: '7 Mo',
-    description: "Version allégée de 7 Mo avec chargement ultra-rapide et faible empreinte mémoire.",
+    description:
+      'Version allégée de 7 Mo avec chargement ultra-rapide et faible empreinte mémoire.',
   },
   'stockfish-classic-hce': {
     id: 'stockfish-classic-hce',
     name: 'Stockfish Classic HCE',
     badge: 'Classique',
     size: '1.6 Mo',
-    description: "Moteur algorithmique traditionnel sans réseau neuronal (Handcrafted Evaluation pure).",
+    description:
+      'Moteur algorithmique traditionnel sans réseau neuronal (Handcrafted Evaluation pure).',
   },
   'komodo-xiangqi': {
     id: 'komodo-xiangqi',
     name: 'Komodo Xiangqi',
     badge: 'Positionnel',
     size: '15 Mo',
-    description: "Moteur axé sur la structure de pions, le jeu positionnel et la coordination à long terme.",
+    description:
+      'Moteur axé sur la structure de pions, le jeu positionnel et la coordination à long terme.',
   },
 };
 
@@ -338,7 +341,10 @@ export function loadEngineSettings(): EngineSettings {
       return normalizeEngineSettings(result.data);
     }
 
-    console.warn('[Xiangqi Forge Engine] Invalid settings in localStorage, resetting to defaults:', result.error);
+    console.warn(
+      '[Xiangqi Forge Engine] Invalid settings in localStorage, resetting to defaults:',
+      result.error,
+    );
     return { ...DEFAULT_ENGINE_SETTINGS };
   } catch (err) {
     console.warn('[Xiangqi Forge Engine] Error reading settings from localStorage:', err);

@@ -17,11 +17,7 @@ import {
   GAME_OVER_MODAL_DELAY_MS,
   SoloGamePanel,
 } from '../modules/solo-game';
-import {
-  exportXiangqiPgn,
-  downloadPgnFile,
-  usePgnExport,
-} from '../modules/pgn-export';
+import { exportXiangqiPgn, downloadPgnFile, usePgnExport } from '../modules/pgn-export';
 import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
@@ -137,7 +133,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     });
 
     it('should retrieve presets with getDifficultyConfig for non-custom difficulties', () => {
-      const difficulties: (Exclude<BotDifficulty, 'custom'>)[] = ['easy', 'medium', 'hard', 'expert'];
+      const difficulties: Exclude<BotDifficulty, 'custom'>[] = ['easy', 'medium', 'hard', 'expert'];
       for (const difficulty of difficulties) {
         const cfg = getDifficultyConfig(difficulty);
         expect(cfg).toEqual(BOT_DIFFICULTY_PRESETS[difficulty]);
@@ -198,7 +194,9 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(pgn).toContain('[BlackElo "1500"]');
       expect(pgn).toContain('[Result "1-0"]');
       expect(pgn).toContain('[Termination "Échec et mat"]');
-      expect(pgn).toContain('[FEN "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1"]');
+      expect(pgn).toContain(
+        '[FEN "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1"]',
+      );
 
       // Check moves section: horizontal moves use '=' instead of '.' (C8=5)
       expect(pgn).toContain('1. C8=5 H2+3');
@@ -306,9 +304,41 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
         },
         initialFen: INITIAL_XIANGQI_FEN,
         mainLine: [
-          { id: '1', ply: 1, moveNumber: 1, turn: 'red' as const, rawMove: 'b2e2', move: m1, nags: ['!'], comment: 'Meilleur coup', parentId: null, children: [] },
-          { id: '2', ply: 2, moveNumber: 1, turn: 'black' as const, rawMove: 'b9c7', move: m2, nags: ['?!'], parentId: '1', children: [] },
-          { id: '3', ply: 3, moveNumber: 2, turn: 'red' as const, rawMove: 'h0g2', move: m3, nags: ['??'], comment: 'Gaffe', parentId: '2', children: [] },
+          {
+            id: '1',
+            ply: 1,
+            moveNumber: 1,
+            turn: 'red' as const,
+            rawMove: 'b2e2',
+            move: m1,
+            nags: ['!'],
+            comment: 'Meilleur coup',
+            parentId: null,
+            children: [],
+          },
+          {
+            id: '2',
+            ply: 2,
+            moveNumber: 1,
+            turn: 'black' as const,
+            rawMove: 'b9c7',
+            move: m2,
+            nags: ['?!'],
+            parentId: '1',
+            children: [],
+          },
+          {
+            id: '3',
+            ply: 3,
+            moveNumber: 2,
+            turn: 'red' as const,
+            rawMove: 'h0g2',
+            move: m3,
+            nags: ['??'],
+            comment: 'Gaffe',
+            parentId: '2',
+            children: [],
+          },
         ],
         rootMoves: [],
         allNodes: new Map(),
@@ -748,7 +778,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
         React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: false,
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="solo-panel"');
@@ -786,7 +816,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
           ...baseProps,
           isGameStarted: true,
           gameInProgress: true,
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="solo-panel"');
@@ -805,7 +835,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
           ...baseProps,
           isGameStarted: false,
           isFallbackActive: true,
-        })
+        }),
       );
       expect(lobbyHtml).toContain('data-testid="solo-fallback-alert"');
       expect(lobbyHtml).toContain('Moteur de secours actif');
@@ -817,7 +847,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
           isGameStarted: true,
           gameInProgress: true,
           isFallbackActive: true,
-        })
+        }),
       );
       expect(inGameHtml).toContain('data-testid="solo-fallback-alert-ingame"');
       expect(inGameHtml).toContain('Moteur de secours actif');
@@ -828,7 +858,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
           ...baseProps,
           isGameStarted: false,
           isFallbackActive: false,
-        })
+        }),
       );
       expect(normalHtml).not.toContain('data-testid="solo-fallback-alert"');
     });

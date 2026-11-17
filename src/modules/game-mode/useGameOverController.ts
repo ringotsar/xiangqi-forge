@@ -8,7 +8,15 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react';
 import type { Position } from '../xiangqi-core/types';
 import type { ParsedPgn } from '../pgn-parser/types';
 import { GAME_OVER_MODAL_DELAY_MS } from '../solo-game/constants';
@@ -78,7 +86,11 @@ export function useGameOverController({
       setGameResult(result);
       setParsedPgn((prev) => ({
         ...prev,
-        headers: { ...prev.headers, Result: result.resultScore, Termination: result.terminationCode },
+        headers: {
+          ...prev.headers,
+          Result: result.resultScore,
+          Termination: result.terminationCode,
+        },
         metadata: {
           ...prev.metadata,
           result: result.resultScore,
@@ -103,7 +115,18 @@ export function useGameOverController({
         }, delayMs);
       }
     },
-    [clearGameOverModalTimer, setParsedPgn, stopClock, cancelPendingBot, setSelectedSquare, setIsPlaying, setGameResult, setMatchStatus, matchStatusRef, setIsBotThinking]
+    [
+      clearGameOverModalTimer,
+      setParsedPgn,
+      stopClock,
+      cancelPendingBot,
+      setSelectedSquare,
+      setIsPlaying,
+      setGameResult,
+      setMatchStatus,
+      matchStatusRef,
+      setIsBotThinking,
+    ],
   );
 
   return {

@@ -101,8 +101,9 @@ describe('App session wiring', () => {
     // reset chain (mode state, eval cache, review state) throwing in the
     // cross-session callbacks.
     expect(boardArea()?.getAttribute('data-ply')).toBe('0');
-    expect(document.querySelector('[data-testid="move-pair-1"]')?.textContent ?? '')
-      .not.toBe(firstMoveBefore);
+    expect(document.querySelector('[data-testid="move-pair-1"]')?.textContent ?? '').not.toBe(
+      firstMoveBefore,
+    );
     // The import modal closes on successful load.
     expect(document.querySelector('[data-testid="pgn-modal"]')).toBeNull();
   });

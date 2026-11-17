@@ -22,7 +22,7 @@ const renderModal = (result: GameResult) =>
         onRestart={vi.fn()}
         onAnalyze={vi.fn()}
       />
-    </LanguageProvider>
+    </LanguageProvider>,
   );
 
 const baseResult = (overrides: Partial<GameResult>): GameResult => ({
@@ -50,7 +50,7 @@ describe('GameOverModal outcome badge', () => {
         resultScore: '1/2-1/2',
         terminationCode: 'draw_agreed',
         terminationParams: { player: 'Pacifique Zhou' },
-      })
+      }),
     );
     expect(agreed).toContain('Nulle par accord mutuel avec Pacifique Zhou');
 
@@ -61,7 +61,7 @@ describe('GameOverModal outcome badge', () => {
         resultScore: '1/2-1/2',
         terminationCode: 'draw_claim_60',
         terminationParams: { player: 'Pacifique Zhou' },
-      })
+      }),
     );
     expect(claimed).toContain('Nulle revendiquée par Pacifique Zhou');
   });
@@ -73,7 +73,7 @@ describe('GameOverModal outcome badge', () => {
         reason: 'draw_agreement',
         resultScore: '1/2-1/2',
         terminationCode: 'draw_agreed',
-      })
+      }),
     );
     expect(html).toContain('Nulle par accord mutuel');
   });

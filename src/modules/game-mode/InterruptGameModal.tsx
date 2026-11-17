@@ -8,7 +8,16 @@
  * @packageDocumentation
  */
 import React, { useEffect, useCallback } from 'react';
-import { AlertTriangle, X, Bot, Sparkles, Users, Swords, ArrowRight, FlaskConical } from 'lucide-react';
+import {
+  AlertTriangle,
+  X,
+  Bot,
+  Sparkles,
+  Users,
+  Swords,
+  ArrowRight,
+  FlaskConical,
+} from 'lucide-react';
 import type { GameMode } from './types';
 import { useI18n } from '../i18n';
 
@@ -58,7 +67,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
         onCancel();
       }
     },
-    [onCancel]
+    [onCancel],
   );
 
   useEffect(() => {
@@ -71,11 +80,16 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
 
   const getModeName = (mode: GameMode): string => {
     switch (mode) {
-      case 'analysis': return t('ui.sidebar.modeAnalysis');
-      case 'humanVsBot': return t('ui.sidebar.modeHumanVsBot');
-      case 'humanVsHumanLocal': return t('ui.sidebar.modeHumanVsHumanLocal');
-      case 'botVsBot': return t('ui.sidebar.modeBotVsBot');
-      case 'lab': return t('ui.sidebar.modeLab');
+      case 'analysis':
+        return t('ui.sidebar.modeAnalysis');
+      case 'humanVsBot':
+        return t('ui.sidebar.modeHumanVsBot');
+      case 'humanVsHumanLocal':
+        return t('ui.sidebar.modeHumanVsHumanLocal');
+      case 'botVsBot':
+        return t('ui.sidebar.modeBotVsBot');
+      case 'lab':
+        return t('ui.sidebar.modeLab');
     }
   };
 
@@ -91,9 +105,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative overflow-hidden animate-in zoom-in-95 duration-150"
-      >
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Close button */}
         <button
           type="button"
@@ -124,9 +136,7 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
             id="interrupt-modal-desc"
             className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed"
           >
-            {t(
-              'interruptModal.description'
-            )}
+            {t('interruptModal.description')}
           </p>
         </div>
 
@@ -142,7 +152,9 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
                 {getModeIcon(currentMode, 'w-3.5 h-3.5')}
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('ui.common.current')}</span>
+                <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                  {t('ui.common.current')}
+                </span>
                 <span className="font-bold truncate block text-slate-700 dark:text-slate-300">
                   {getModeName(currentMode)}
                 </span>

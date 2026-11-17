@@ -65,7 +65,7 @@ export function getEloCategory(elo: number): EloCategory {
  */
 export function estimateEngineElo(
   settings: EngineSettings,
-  hardwareCores = 4
+  hardwareCores = 4,
 ): EloEstimationResult {
   const mode = settings.engineMode ?? 'fairy-hce';
 
@@ -154,9 +154,7 @@ export function estimateEngineElo(
 
   // MultiPV penalty:
   // Exploring multiple lines prevents aggressive alpha-beta pruning
-  const multiPvPenalties = isNnue
-    ? [0, 0, -60, -100, -135, -165]
-    : [0, 0, -45, -80, -110, -135];
+  const multiPvPenalties = isNnue ? [0, 0, -60, -100, -135, -165] : [0, 0, -45, -80, -110, -135];
   const clampedMpv = Math.max(1, Math.min(5, settings.multiPv));
   const mpvDelta = multiPvPenalties[clampedMpv] ?? 0;
 
@@ -202,7 +200,7 @@ export function estimateEngineElo(
   const category = getEloCategory(elo);
   const progressPercent = Math.min(
     100,
-    Math.max(5, Math.round(((elo - 800) / (3200 - 800)) * 100))
+    Math.max(5, Math.round(((elo - 800) / (3200 - 800)) * 100)),
   );
 
   return {
