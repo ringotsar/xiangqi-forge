@@ -2,9 +2,10 @@
  * Coordinates local UCI workers, remote analysis providers, and fallback search.
  *
  * @remarks
- * This is the engine boundary for position analysis: worker messaging, settings,
- * publication and failure fallback live here; the remote providers own network
- * requests. UI components consume its typed events and methods. The bot opponent's
+ * This is the engine boundary for position analysis: the worker search queue,
+ * settings, publication and failure fallback live here; the local provider owns
+ * worker lifetimes/handshakes and remote providers own network requests. UI
+ * components consume its typed events and methods. The bot opponent's
  * moves are chosen by a separate engine instance, in `opponent-engine.ts`.
  *
  * @packageDocumentation
@@ -30,14 +31,15 @@ import {
 } from './providers/analysis-provider';
 import { ChessDbProvider } from './providers/chess-db-provider';
 import { RemoteApiProvider } from './providers/remote-api-provider';
+import { LocalWorkerProvider, type LocalEngineType } from './providers/local-worker-provider';
+
+export type { LocalEngineType } from './providers/local-worker-provider';
 
 type EvaluationListener = (evalResult: EngineEvaluation) => void;
 type StatusListener = (status: EngineStatus, error?: string) => void;
 type SettingsListener = (settings: EngineSettings) => void;
 type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
-/** Identifies the local Fairy-Stockfish WASM worker variant. */
-export type LocalEngineType = 'hce' | 'nnue';
 type UciResponseSource = LocalEngineType | 'fallback' | 'chessdb' | 'custom-api' | 'unknown';
 
 interface UciSearchContext {
@@ -117,13 +119,19 @@ export function resolveLocalEngineTarget(
  * switch analysis to the in-browser fallback evaluator.
  */
 export class EngineService {
-  // Pool of long-lived Web Workers (at most 1 instance per local engine type)
-  private workers: Map<LocalEngineType, Worker> = new Map();
-  private workerReady: Map<LocalEngineType, boolean> = new Map();
-  private uciReady: Map<LocalEngineType, boolean> = new Map();
-  private uciInitializationPhase: Map<LocalEngineType, 'waiting-uciok' | 'waiting-readyok'> = new Map();
-  private uciReadyWaiters: Map<LocalEngineType, Array<(ready: boolean) => void>> = new Map();
-  private activeWorkerEngine: LocalEngineType | null = null;
+  private readonly localWorkers = new LocalWorkerProvider({
+    onStatus: (status) => this.setStatus(status),
+    onFallback: () => this.setFallback(true),
+    onReady: () => {
+      if (this.currentFen) this.evaluate(this.currentFen);
+    },
+    onApplyOptions: () => this.applyUciOptions(),
+    onUciLine: (engine, line) => this.routeWorkerOutput(engine, line),
+    onHandshakeLine: (engine, line) => this.logUciHandshakeLine(line, engine),
+    onFailure: (engine) => this.handleWorkerFailure(engine),
+    onCommand: (engine, command) => this.logUciCommand(command, engine),
+    getStatus: () => this.status,
+  });
   private status: EngineStatus = 'uninitialized';
   private currentFen: string | null = null;
   private currentTurn: PieceColor = 'red';
@@ -185,38 +193,18 @@ export class EngineService {
   }
 
   public getActiveWorkerEngine(): LocalEngineType | null {
-    return this.activeWorkerEngine;
+    return this.localWorkers.activeEngine;
   }
 
   /**
    * Reference to the currently active Worker instance (or mocked worker in unit tests).
    */
   public get worker(): Worker | null {
-    if (this.activeWorkerEngine) {
-      return this.workers.get(this.activeWorkerEngine) ?? null;
-    }
-    return this.workers.get('hce') ?? this.workers.get('nnue') ?? null;
+    return this.localWorkers.worker;
   }
 
-  public set worker(w: Worker | null) {
-    if (w) {
-      const target = this.activeWorkerEngine ?? 'hce';
-      this.activeWorkerEngine = target;
-      this.workers.set(target, w);
-      this.workerReady.set(target, true);
-      this.uciReady.set(target, true);
-      this.resolveUciReadyWaiters(target, true);
-    } else {
-      if (this.activeWorkerEngine) {
-        this.workers.delete(this.activeWorkerEngine);
-        this.workerReady.delete(this.activeWorkerEngine);
-        this.uciReady.delete(this.activeWorkerEngine);
-      } else {
-        this.workers.clear();
-        this.workerReady.clear();
-        this.uciReady.clear();
-      }
-    }
+  public set worker(worker: Worker | null) {
+    this.localWorkers.setWorker(worker);
   }
 
   /**
@@ -224,7 +212,7 @@ export class EngineService {
    * Capped to at most 2 ('hce' and 'nnue').
    */
   public getWorkerPoolSize(): number {
-    return this.workers.size;
+    return this.localWorkers.poolSize;
   }
 
   public getSettings(): EngineSettings {
@@ -273,11 +261,7 @@ export class EngineService {
   public setFallback(value: boolean) {
     if (this.useFallback !== value) {
       this.useFallback = value;
-      if (value) {
-        for (const engineType of this.uciReadyWaiters.keys()) {
-          this.resolveUciReadyWaiters(engineType, false);
-        }
-      }
+      if (value) this.localWorkers.releaseReadyWaiters();
       for (const l of this.fallbackListeners) {
         l(value);
       }
@@ -310,10 +294,8 @@ export class EngineService {
    */
   public applyUciOptions() {
     if (!this.worker || this.useFallback) return;
-    const activeEngine = this.activeWorkerEngine;
-    if (!activeEngine) return;
-    const phase = this.uciInitializationPhase.get(activeEngine);
-    if (!this.uciReady.get(activeEngine) && phase !== 'waiting-readyok') return;
+    const activeEngine = this.localWorkers.activeEngine;
+    if (!activeEngine || !this.localWorkers.canApplyOptions(activeEngine)) return;
 
     // 1. MultiPV
     this.sendCommand(`setoption name MultiPV value ${this.settings.multiPv}`);
@@ -336,68 +318,11 @@ export class EngineService {
     }
   }
 
-  private sendWorkerCommand(engineType: LocalEngineType, command: string): void {
-    const worker = this.workers.get(engineType);
-    if (!worker) return;
-
-    this.logUciCommand(command, engineType);
-    worker.postMessage({ command });
-  }
-
-  private startUciInitialization(engineType: LocalEngineType): void {
-    if (this.uciReady.get(engineType) || this.uciInitializationPhase.has(engineType)) return;
-
-    this.uciInitializationPhase.set(engineType, 'waiting-uciok');
-    this.sendWorkerCommand(engineType, 'uci');
-  }
-
-  private handleUciHandshake(engineType: LocalEngineType, line: string): void {
-    const phase = this.uciInitializationPhase.get(engineType);
-    if (line === 'uciok' && phase === 'waiting-uciok') {
-      this.uciInitializationPhase.set(engineType, 'waiting-readyok');
-      this.sendWorkerCommand(engineType, 'setoption name UCI_Variant value xiangqi');
-      this.applyUciOptions();
-      this.sendWorkerCommand(engineType, 'isready');
-      return;
-    }
-
-    if (line === 'readyok' && phase === 'waiting-readyok') {
-      this.uciInitializationPhase.delete(engineType);
-      this.uciReady.set(engineType, true);
-      this.resolveUciReadyWaiters(engineType, true);
-      this.setStatus('ready');
-      if (this.currentFen) {
-        this.evaluate(this.currentFen);
-      }
-    }
-  }
-
-  private resolveUciReadyWaiters(engineType: LocalEngineType, ready: boolean): void {
-    const waiters = this.uciReadyWaiters.get(engineType) ?? [];
-    this.uciReadyWaiters.set(engineType, []);
-    for (const resolve of waiters) resolve(ready);
-  }
-
   private async waitForLocalEngineReady(): Promise<boolean> {
     if (this.useFallback) return false;
-    if (!this.activeWorkerEngine || !this.worker) {
-      await this.init();
-    }
+    if (!this.localWorkers.activeEngine || !this.worker) await this.init();
     if (this.useFallback) return false;
-
-    const engineType = this.activeWorkerEngine;
-    if (!engineType || !this.workers.has(engineType)) return false;
-    if (this.uciReady.get(engineType)) return true;
-
-    if (this.workerReady.get(engineType)) {
-      this.startUciInitialization(engineType);
-    }
-
-    return new Promise<boolean>((resolve) => {
-      const waiters = this.uciReadyWaiters.get(engineType) ?? [];
-      waiters.push(resolve);
-      this.uciReadyWaiters.set(engineType, waiters);
-    });
+    return this.localWorkers.waitUntilReady();
   }
 
   private startWorkerSearch(fen: string, goCommand: string): void {
@@ -405,7 +330,7 @@ export class EngineService {
     this.beginUciSearch(fen, source);
     this.isCalculating = true;
     this.workerSearchSuperseded = false;
-    this.workerSearchEngine = this.activeWorkerEngine;
+    this.workerSearchEngine = this.localWorkers.activeEngine;
     this.workerSearchCompletion = new Promise<void>((resolve) => {
       this.resolveWorkerSearchCompletion = resolve;
     });
@@ -446,7 +371,7 @@ export class EngineService {
     // Fallback may have been enabled since `go`, but the old worker still owns
     // that search and must receive its `stop` regardless of the selected mode.
     if (this.workerSearchEngine) {
-      this.sendWorkerCommand(this.workerSearchEngine, 'stop');
+      this.localWorkers.sendTo(this.workerSearchEngine, 'stop');
     }
     if (this.activeUciSearch) {
       this.activeUciSearch.stopped = true;
@@ -457,17 +382,13 @@ export class EngineService {
    * Dispatches one line of UCI output according to the worker that produced it.
    *
    * @remarks
-   * The active engine drives the handshake and the analysis. A worker that is no
-   * longer active is still heard while it owns the in-flight search: the service
-   * runs one search at a time and waits for the `bestmove` of the previous one, so
-   * dropping that line would block every later search.
+   * The provider completes the active engine's handshake before forwarding its
+   * UCI line. A worker that is no longer active is still heard while it owns the
+   * in-flight search: the service waits for its `bestmove` before sending a new
+   * `go`. Dropping that line would block every later search.
    */
   private routeWorkerOutput(engineType: LocalEngineType, line: string): void {
-    if (this.activeWorkerEngine === engineType) {
-      this.logUciHandshakeLine(line, engineType);
-      this.handleUciHandshake(engineType, line);
-      this.handleUciOutput(line, engineType);
-    } else if (this.workerSearchEngine === engineType) {
+    if (this.localWorkers.activeEngine === engineType || this.workerSearchEngine === engineType) {
       this.handleUciOutput(line, engineType);
     }
   }
@@ -529,11 +450,11 @@ export class EngineService {
     if (nextTarget === null) {
       // Switching to Cloud provider (ChessDB or Custom API): pause any local engine calculation
       this.stop();
-      this.activeWorkerEngine = null;
+      this.localWorkers.deactivate();
       this.setStatus('ready');
-    } else if (this.activeWorkerEngine !== nextTarget || !this.workers.has(nextTarget)) {
+    } else if (this.localWorkers.activeEngine !== nextTarget || !this.localWorkers.has(nextTarget)) {
       this.stop();
-      this.switchOrSpawnWorker(nextTarget);
+      this.localWorkers.select(nextTarget);
     } else {
       this.applyUciOptions();
     }
@@ -561,11 +482,11 @@ export class EngineService {
 
     if (nextTarget === null) {
       this.stop();
-      this.activeWorkerEngine = null;
+      this.localWorkers.deactivate();
       this.setStatus('ready');
-    } else if (this.activeWorkerEngine !== nextTarget || !this.workers.has(nextTarget)) {
+    } else if (this.localWorkers.activeEngine !== nextTarget || !this.localWorkers.has(nextTarget)) {
       this.stop();
-      this.switchOrSpawnWorker(nextTarget);
+      this.localWorkers.select(nextTarget);
     } else {
       this.applyUciOptions();
     }
@@ -583,24 +504,20 @@ export class EngineService {
    * A failed worker can no longer acknowledge `stop` with `bestmove`. Retire it
    * and release its search queue before handing the position to the fallback.
    */
-  private handleWorkerFailure(engineType: LocalEngineType, worker: Worker): void {
-    // A queued error from a retired worker must not tear down its replacement.
-    if (this.workers.get(engineType) !== worker) return;
-
+  private handleWorkerFailure(engineType: LocalEngineType): void {
+    // The provider has already retired this worker and rejected its readiness waiters.
     const ownedSearch = this.workerSearchEngine === engineType && this.workerSearchCompletion !== null;
-    const isActiveWorker = this.activeWorkerEngine === engineType;
+    const isActiveWorker = this.localWorkers.activeEngine === engineType;
     const requestId = this.evaluationRequestId;
     const retryFen = ownedSearch &&
       !this.workerSearchSuperseded &&
-      this.activeWorkerEngine === engineType &&
+      this.localWorkers.activeEngine === engineType &&
       this.analysisInFlight &&
       !this.analysisInFlight.interrupted &&
       this.analysisInFlight.fen === this.currentFen
       ? this.currentFen : null;
 
-    // Detach the failed worker first: any late `info` or `bestmove` must not
-    // complete the fallback evaluation of the replacement position.
-    this.terminateWorker(engineType);
+    // Late output was detached by the provider: it must not complete a new search.
     this.pendingLocalSearches.delete(engineType);
     if (this.activeUciSearch?.source === engineType) this.activeUciSearch = null;
     if (ownedSearch) this.finishWorkerSearch();
@@ -616,109 +533,11 @@ export class EngineService {
       retryFen &&
       requestId === this.evaluationRequestId &&
       this.currentFen === retryFen &&
-      this.activeWorkerEngine === engineType &&
+      this.localWorkers.activeEngine === engineType &&
       this.analysisInFlight?.fen === retryFen &&
       !this.analysisInFlight.interrupted
     ) {
       this.evaluate(retryFen);
-    }
-  }
-
-  /**
-   * Select a worker from the pool or spawn it once if not already instantiated.
-   * Ensures at most 1 worker instance exists per engine type ('hce' and 'nnue').
-   */
-  private switchOrSpawnWorker(engineType: LocalEngineType) {
-    this.activeWorkerEngine = engineType;
-
-    // Check if running in browser or unit test environment
-    if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-      const anyMock = this.workers.get('hce') ?? this.workers.get('nnue');
-      if (anyMock) {
-        this.workers.set(engineType, anyMock);
-        this.workerReady.set(engineType, true);
-        this.uciReady.set(engineType, true);
-        this.applyUciOptions();
-      } else {
-        this.setFallback(true);
-        this.setStatus('ready');
-      }
-      return;
-    }
-
-    // Reuse existing pooled worker if already spawned and ready
-    const existingWorker = this.workers.get(engineType);
-    if (existingWorker && this.uciReady.get(engineType)) {
-      this.setStatus('ready');
-      this.applyUciOptions();
-      return;
-    }
-
-    if (existingWorker && this.workerReady.get(engineType)) {
-      this.setStatus('loading');
-      this.startUciInitialization(engineType);
-      return;
-    }
-
-    // If worker exists but still loading WASM, maintain loading state
-    if (existingWorker && !this.workerReady.get(engineType)) {
-      this.setStatus('loading');
-      return;
-    }
-
-    this.setStatus('loading');
-
-    try {
-      const worker = new Worker(`/engine/engine-worker.js?engine=${engineType}`);
-      this.workers.set(engineType, worker);
-      this.workerReady.set(engineType, false);
-      this.uciReady.set(engineType, false);
-      this.uciReadyWaiters.set(engineType, []);
-
-      worker.onmessage = (event) => {
-        if (this.workers.get(engineType) !== worker) return;
-        const data = event.data;
-        if (!data) return;
-
-        if (data.type === 'ready') {
-          this.workerReady.set(engineType, true);
-          if (this.activeWorkerEngine === engineType) {
-            this.startUciInitialization(engineType);
-          }
-        } else if (data.type === 'error') {
-          console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) error, switching to heuristic fallback:`, data.error);
-          this.handleWorkerFailure(engineType, worker);
-        } else if (data.type === 'uci') {
-          this.routeWorkerOutput(engineType, data.line);
-        }
-      };
-
-      worker.onerror = (err) => {
-        if (this.workers.get(engineType) !== worker) return;
-        err.preventDefault?.();
-        console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) failed to load, switching to fallback:`, err);
-        this.handleWorkerFailure(engineType, worker);
-      };
-
-      // Fallback timeout if worker takes more than 10s
-      setTimeout(() => {
-        if (
-          this.workers.get(engineType) === worker &&
-          this.status === 'loading' &&
-          this.activeWorkerEngine === engineType &&
-          !this.uciReady.get(engineType)
-        ) {
-          console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) initialization timeout, switching to fallback`);
-          this.resolveUciReadyWaiters(engineType, false);
-          this.setFallback(true);
-          this.setStatus('ready');
-        }
-      }, 10000);
-    } catch (err) {
-      console.warn(`[Xiangqi Forge Engine] Exception creating worker (${engineType}), fallback mode:`, err);
-      this.resolveUciReadyWaiters(engineType, false);
-      this.setFallback(true);
-      this.setStatus('ready');
     }
   }
 
@@ -745,14 +564,15 @@ export class EngineService {
       return;
     }
 
-    this.switchOrSpawnWorker(targetEngine);
+    this.localWorkers.select(targetEngine);
   }
 
   public sendCommand(cmd: string) {
     if (this.worker && !this.useFallback) {
+      const activeEngine = this.localWorkers.activeEngine;
       if (
         (cmd.startsWith('position ') || cmd.startsWith('go ')) &&
-        (!this.activeWorkerEngine || !this.uciReady.get(this.activeWorkerEngine))
+        (!activeEngine || !this.localWorkers.isReady(activeEngine))
       ) {
         return;
       }
@@ -872,8 +692,8 @@ export class EngineService {
 
   private getActiveUciSource(): UciResponseSource {
     if (this.useFallback) return 'fallback';
-    return this.activeWorkerEngine ??
-      (this.workers.has('hce') ? 'hce' : this.workers.has('nnue') ? 'nnue' : 'unknown');
+    return this.localWorkers.activeEngine ??
+      (this.localWorkers.has('hce') ? 'hce' : this.localWorkers.has('nnue') ? 'nnue' : 'unknown');
   }
 
   private getUciEngineName(source: UciResponseSource): string {
@@ -1183,45 +1003,13 @@ export class EngineService {
   }
 
   /**
-   * Terminate a specific pooled worker with graceful UCI quit and cleanup
-   */
-  private terminateWorker(target: LocalEngineType) {
-    const worker = this.workers.get(target);
-    if (worker) {
-      try {
-        worker.postMessage({ command: 'quit' });
-      } catch {
-        // ignore
-      }
-      try {
-        worker.onmessage = null;
-        worker.onerror = null;
-        worker.terminate();
-      } catch {
-        // ignore
-      }
-      this.workers.delete(target);
-      this.workerReady.delete(target);
-      this.uciReady.delete(target);
-      this.uciInitializationPhase.delete(target);
-      this.resolveUciReadyWaiters(target, false);
-    }
-  }
-
-  /**
    * Cleanly tear down all pooled workers, listeners, and search states
    */
   public terminate() {
     this.stop();
     this.evaluationRequestId++;
     this.finishWorkerSearch();
-    for (const engineType of this.uciReadyWaiters.keys()) {
-      this.resolveUciReadyWaiters(engineType, false);
-    }
-    for (const target of Array.from(this.workers.keys())) {
-      this.terminateWorker(target);
-    }
-    this.activeWorkerEngine = null;
+    this.localWorkers.terminate();
     this.activeUciSearch = null;
     this.pendingLocalSearches.clear();
     this.setStatus('uninitialized');

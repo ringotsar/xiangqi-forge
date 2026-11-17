@@ -1,7 +1,8 @@
 /**
  * Contract between the analysis coordinator and its remote providers.
  * A provider owns requests, decoding and cancellation; EngineService owns publication,
- * cache admission and any local fallback. Local workers remain in EngineService for now.
+ * cache admission and any local fallback. Local worker lifetimes/handshakes use
+ * `local-worker-provider.ts`; the search queue remains with EngineService.
  *
  * @packageDocumentation
  */
