@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a fusionné ; 2b découpé dans la PR #27 ; 2c–2d planifiés) |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2b fusionnés ; 2c : trois hooks extraits, cible de taille non atteinte ; 2d planifié) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -127,9 +127,9 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
-**Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; le SVG décoratif de 2b
-fusionné via la PR #26. Dans la PR #27, la gestuelle et les trois couches SVG
-restantes sont extraites ; 2b atteint sa cible de taille. 2c–2d restent à faire.
+**Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; 2b livré via les PR #26
+et #27 (cible atteinte). 2c a commencé sur cette branche avec trois hooks, mais sa
+cible de taille reste à arbitrer ; 2d reste planifié.
 
 ## Avancement 2a
 
@@ -169,8 +169,30 @@ restantes sont extraites ; 2b atteint sa cible de taille. 2c–2d restent à fai
   d'interaction monte le plateau, déplace un cheval et vérifie sur le même nœud
   l'animation en L **et** la réponse au pointeur. Le rendu statique
   n'est utilisé que dans les tests : l'application reste client-only.
-- 2c et 2d sont toujours planifiés, hors de cette PR. Le nouveau parcours Playwright
-  de drag doit être exécuté en CI (navigateur Chromium non installé localement).
+- 2c et 2d étaient hors de cette PR. La CI de la PR #27, puis celle de `main`, ont
+  exécuté avec succès Playwright (Chromium non installé localement).
+
+## Avancement 2c — découpage prudent du contrôleur (branche courante)
+
+- Base : `useGameModeController.ts` **1 247 lignes** après la PR #27.
+  Trois hooks sont extraits sans changer l'API `GameModeController` :
+  `useModeSwitch.ts` (`578a146`, confirmations et transitions),
+  `useGameOverController.ts` (`08d74b5`, résultat synchrone, PGN, timer de modale),
+  `useBotMoveScheduler.ts` (`8061941`, requêtes, temporisation et annulation du bot).
+  `useBotRequestGate` est créé avant le hook de fin de partie, puis l'ordonnanceur
+  est créé après lui : cela évite la dépendance circulaire
+  `handleGameOver` ↔ `cancelPendingBot` / `triggerBotMove`.
+- Quatre tests d'intégration supplémentaires verrouillent la confirmation dans le même
+  tick et le rejet d'une réponse tardive, l'annulation de la modale différée, la
+  première issue de partie face à deux terminaisons simultanées et l'absence de
+  recherche bot supplémentaire sur des rendus d'horloge/configuration. Aucune suite
+  existante affaiblie. `npm run typecheck`, **842 tests / 56 fichiers** et `npm run build`
+  réussissent localement ; les E2E de cette branche restent à valider en CI.
+- **Cible ≤700 non atteinte** : le contrôleur compte encore **1 019 lignes**.
+  `executeMove`, setup de session, undo/restart/resign/draw et leur orchestration
+  restent dedans. Aller plus loin demanderait d'élargir le périmètre prévu pour 2c
+  et d'ajouter des tests dédiés ; ne pas déplacer ces actions seulement pour
+  atteindre un nombre de lignes.
 
 ## Constat global
 
@@ -178,7 +200,7 @@ restantes sont extraites ; 2b atteint sa cible de taille. 2c–2d restent à fai
 |---|---|---|
 | `board-ui/XiangqiBoard.tsx` | 1 976 → 1 693 (SVG) → 1 458 (drag) → 1 506 (merge `main`, animation cheval) → **648** (couches) | Dessin dans `board-drawing.tsx`, grille dans `BoardGrid.tsx`, highlights dans `BoardHighlights.tsx`, coordonnées dans `BoardCoordinates.tsx`, gestuelle dans `useBoardDrag.ts` ; pièces, animations, overlays de drag et re-exports publics restent dans le plateau |
 | `engine/engine-service.ts` | ~1 299 | Façade publique + protocole UCI, 2 workers locaux, ChessDB (HTTP), Custom API (HTTP, l. 1111/1192), fallback, debounce `EVALUATION_DEBOUNCE_MS` (:74), LRU `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`, :85), uci-debug-log, listeners |
-| `game-mode/useGameModeController.ts` | ~1 221 | Modes, horloge, difficulté bot, fin de partie, undo/restart/resign/draw, ordonnancement des coups du bot |
+| `game-mode/useGameModeController.ts` | 1 247 → **1 019** (2c en cours) | Transitions protégées dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, requêtes bot dans `useBotMoveScheduler.ts` ; setup de session, coups, horloge, undo/restart/resign/draw restent dans le contrôleur |
 | `App.tsx` | 717 avant 2a → 618 après | Coordinateur ; dérivation joueurs/noms/horloges extraite en 2a, JSX encore volumineux |
 
 Argumentation : coût cognitif et de conflits git élevé ; la règle `App.tsx` « keep it thin »
@@ -227,17 +249,21 @@ E2E inchangés.
 
 ## Sous-chantier 2c — `useGameModeController.ts` : extraire 3 hooks (risque moyen)
 
-1. `useModeSwitch.ts` : `pendingModeChange`, `selectMode`, `applyModeChange`,
-   `confirmPendingModeChange`, `cancelPendingModeChange`, `checkIsGameInProgress`
-   (~200 lignes, dépendances étroites).
-2. `useGameOverController.ts` : `gameResult` state/ref, `handleGameOver`,
+**Statut : 🔄 En cours.** Trois hooks extraits et validés ; cible de taille **non atteinte**
+(1 019 > 700), extension du périmètre à arbitrer avant d'aller plus loin.
+
+1. ✅ `useModeSwitch.ts` : `pendingModeChange`, `selectMode`, `applyModeChange`,
+   `confirmPendingModeChange`, `cancelPendingModeChange`, `checkIsGameInProgress`.
+   La transition effective vers l'analyse est une action fournie par le contrôleur.
+2. ✅ `useGameOverController.ts` : `gameResult` state/ref, `handleGameOver`,
    `gameOverModalTimerRef`, `isGameOverModalOpen`, `clearGameOverModalTimer`. Props étroites
-   (`stopClock`, `setMatchStatus`, …) ; **ne pas inclure** `game-records.ts` (déjà pur).
-3. `useBotMoveScheduler.ts` : `triggerBotMove`, `botRequestIdRef`, `botInFlightRef`,
-   `isBotThinking`, `cancelPendingBot` (~180 lignes).
+   (`stopClock`, `setMatchStatus`, …) ; `game-records.ts` reste pur et séparé.
+3. ✅ `useBotMoveScheduler.ts` : `triggerBotMove`, `botRequestIdRef`, `botInFlightRef`,
+   `isBotThinking`, `cancelPendingBot` ; le petit hook `useBotRequestGate` précède
+   celui de fin de partie pour rompre le cycle de callbacks.
 4. Le reste (start solo, `executeMove`, `handleSquareClick/Drop`, undo/restart/resign/draw)
    reste dans le contrôleur — `executeMove` est trop entrelacé avec `recordMove`/validations
-   pour être sorti sans risque. Cible ≤ 700 lignes.
+   pour être sorti sans risque. Cible initiale ≤ 700 lignes : **non atteinte**.
 5. Les suites `game-mode-controller`, `game-flow`, `game-clock-integration`, `lab-mode`,
    `human-vs-human-local` passent **sans affaiblissement** (AGENTS §3).
 

@@ -3,9 +3,9 @@
  *
  * @remarks
  * This hook is the stateful boundary between mode-specific UI and the game
- * session; it does not implement the rules engine. It owns the state, the clock
- * and the requests to the opponent's engine. What a move or a player's action
- * means for the game is decided by pure functions it calls: `game-flow.ts`
+ * session; it does not implement the rules engine. It composes the clock,
+ * protected mode switches, match results and the opponent move scheduler.
+ * What a move or a player's action means is decided by pure `game-flow.ts`
  * (recording a move, endings and results), `game-records.ts` (the record of a
  * new game) and `bot-move.ts` (a playable move from the engine's answer).
  *
