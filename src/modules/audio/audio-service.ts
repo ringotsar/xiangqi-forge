@@ -47,7 +47,9 @@ class XiangqiAudioService {
     if (!ctx || (ctx.state as string) === 'running') return;
     // Safari may keep the context locked until the next user gesture; the
     // rejection is expected and the next interaction retries.
-    void ctx.resume();
+    void ctx.resume().catch(() => {
+      /* Still locked: nothing to report. */
+    });
   }
 
   /** Resumes audio when the user comes back to a visible page. */
