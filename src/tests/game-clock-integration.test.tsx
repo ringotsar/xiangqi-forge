@@ -333,6 +333,27 @@ describe('Game clock lifecycle', () => {
   });
 
 
+  it('keeps the first game result when two endings arrive in the same tick', () => {
+    act(() => controller.startHumanVsHumanLocalGame());
+    const cancelsBefore = vi.mocked(opponentEngine.cancel).mock.calls.length;
+    act(() => {
+      controller.handleGameOver({
+        winner: 'red', reason: 'checkmate', resultScore: '1-0',
+        terminationCode: 'checkmate', totalPlies: 0, date: '2026.11.09',
+      }, 0);
+      controller.handleGameOver({
+        winner: 'black', reason: 'timeout', resultScore: '0-1',
+        terminationCode: 'timeout', totalPlies: 0, date: '2026.11.09',
+      }, 0);
+    });
+    expect(controller.gameResult).toMatchObject({ winner: 'red', reason: 'checkmate' });
+    expect(controller.clock.activeColor).toBeNull();
+    expect(controller.isGameOverModalOpen).toBe(true);
+    expect(vi.mocked(opponentEngine.cancel).mock.calls.length).toBe(cancelsBefore + 1);
+    expect(pgnText).toContain('[Result "1-0"]');
+    expect(pgnText).not.toContain('[Result "0-1"]');
+  });
+
   it('browsing past positions does not switch the clock or permit historical moves', async () => {
     choose(TIME_CONTROLS[0]!);
     act(() => controller.startHumanVsHumanLocalGame());

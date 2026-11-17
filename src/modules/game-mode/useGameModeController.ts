@@ -38,9 +38,7 @@ import {
   getDifficultyConfig,
   getBotPersona,
   type GameResult,
-  GAME_OVER_MODAL_DELAY_MS,
 } from '../solo-game';
-import { audioService } from '../audio';
 import { DEFAULT_TIME_CONTROL, TimeControlSchema, type TimeControl, type ClockSnapshot } from '../time-control/clock';
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
@@ -63,6 +61,7 @@ import {
 import { botMoveHoldMs, resolveBotMove } from './bot-move';
 import { opponentDifficultyInMode } from './opponent-choice';
 import { useModeSwitch } from './useModeSwitch';
+import { useGameOverController } from './useGameOverController';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -242,15 +241,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
-  const [isGameOverModalOpen, setIsGameOverModalOpen] = useState<boolean>(false);
-  const [gameResult, setGameResultState] = useState<GameResult | null>(null);
-  const gameResultRef = useRef<GameResult | null>(null);
-
-  const setGameResult = useCallback((result: GameResult | null) => {
-    gameResultRef.current = result;
-    setGameResultState(result);
-  }, []);
-
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
   const [drawOfferNotification, setDrawOfferNotificationState] = useState<string | null>(null);
   const drawOfferNotificationRef = useRef<string | null>(null);
@@ -259,23 +249,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     drawOfferNotificationRef.current = notification;
     setDrawOfferNotificationState(notification);
   }, []);
-  // Timer ref for configurable delay before displaying Game Over modal (default: 3 seconds)
-  const gameOverModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearGameOverModalTimer = useCallback(() => {
-    if (gameOverModalTimerRef.current) {
-      clearTimeout(gameOverModalTimerRef.current);
-      gameOverModalTimerRef.current = null;
-    }
-  }, []);
-
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      clearGameOverModalTimer();
-    };
-  }, [clearGameOverModalTimer]);
-
   const currentDiffConfig = useMemo(() => {
     return getDifficultyConfig(botDifficulty, customBotSettings, language);
   }, [botDifficulty, customBotSettings, language]);
@@ -288,50 +261,24 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     return t(`soloGame.bots.${botDifficulty}.name`);
   }, [t, botDifficulty, currentBotPersona.name]);
 
-  /**
-   * Finalizes match outcome and schedules Game Over popup after delay.
-   */
-  const handleGameOver = useCallback(
-    (result: GameResult, delayMs: number = GAME_OVER_MODAL_DELAY_MS) => {
-      if (gameResultRef.current) return;
-      setMatchStatus('ended');
-      matchStatusRef.current = 'ended';
-      stopClock();
-      cancelPendingBot();
-      setIsBotThinking(false);
-      setSelectedSquare(null);
-      setIsPlaying(false);
-      clearGameOverModalTimer();
-      setGameResult(result);
-      setParsedPgn((prev) => ({
-        ...prev,
-        headers: { ...prev.headers, Result: result.resultScore, Termination: result.terminationCode },
-        metadata: {
-          ...prev.metadata,
-          result: result.resultScore,
-        },
-      }));
-
-      // Auditory cue for game conclusion (victory / defeat)
-      if (result.winner === 'human') {
-        setTimeout(() => audioService.play('victory'), 250);
-      } else if (result.winner === 'bot') {
-        setTimeout(() => audioService.play('defeat'), 250);
-      } else if (result.reason === 'checkmate') {
-        // local human-vs-human match checkmate finish
-        setTimeout(() => audioService.play('victory'), 250);
-      }
-
-      if (delayMs <= 0) {
-        setIsGameOverModalOpen(true);
-      } else {
-        gameOverModalTimerRef.current = setTimeout(() => {
-          setIsGameOverModalOpen(true);
-        }, delayMs);
-      }
-    },
-    [clearGameOverModalTimer, setParsedPgn, stopClock, cancelPendingBot, setSelectedSquare, setIsPlaying, setGameResult]
-  );
+  const {
+    isGameOverModalOpen,
+    setIsGameOverModalOpen,
+    gameResult,
+    gameResultRef,
+    setGameResult,
+    clearGameOverModalTimer,
+    handleGameOver,
+  } = useGameOverController({
+    matchStatusRef,
+    setMatchStatus,
+    stopClock,
+    cancelPendingBot,
+    setIsBotThinking,
+    setSelectedSquare,
+    setIsPlaying,
+    setParsedPgn,
+  });
 
   /**
    * Has the bot play in `gameInstance`: it first claims the draw the
