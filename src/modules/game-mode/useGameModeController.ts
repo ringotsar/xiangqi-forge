@@ -12,9 +12,8 @@
  * @packageDocumentation
  */
 import { useState, useCallback, useMemo, useRef, useEffect, type Dispatch, type SetStateAction } from 'react';
-import { XiangqiGame } from '../xiangqi-core/game';
+import type { XiangqiGame } from '../xiangqi-core/game';
 import type { Position, PieceColor, Move } from '../xiangqi-core/types';
-import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
 import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
 import type { EngineEvaluation } from '../engine/types';
 import {
@@ -32,7 +31,6 @@ import {
   type BotCustomSettings,
   type BotPersona,
   DEFAULT_BOT_CUSTOM_SETTINGS,
-  DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
   getBotPersona,
   type GameResult,
@@ -41,23 +39,14 @@ import { DEFAULT_TIME_CONTROL, TimeControlSchema, type TimeControl, type ClockSn
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
 import {
-  agreedDrawResult,
-  claimedDrawResult,
-  botDrawStance,
   outcomeAfterMove,
   recordMove,
-  resignationResult,
   timeoutResult,
 } from './game-flow';
-import {
-  soloGameRecord,
-  botVsBotGameRecord,
-  twoPlayerGameRecord,
-  type RecordedBot,
-  type RecordLabels,
-} from './game-records';
 import { opponentDifficultyInMode } from './opponent-choice';
 import { useModeSwitch } from './useModeSwitch';
+import { useMatchSetup } from './useMatchSetup';
+import { useMatchActions } from './useMatchActions';
 import { useGameOverController } from './useGameOverController';
 import { useBotRequestGate, useBotMoveScheduler } from './useBotMoveScheduler';
 
@@ -149,12 +138,11 @@ export interface GameModeController {
 }
 
 /**
- * Controller hook encapsulating Game Modes ('analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab'),
- * Fairy-Stockfish bot turns, move execution, permission enforcement, undo, resign, and draw negotiation.
- */
-/**
- * Coordinates mode changes with active games, confirmations, and game resets.
+ * Orchestrates game modes, clocks, move execution and the public match actions.
  *
+ * @remarks
+ * Setup, protected switches, results, bot scheduling and player controls are
+ * delegated to focused hooks; this controller keeps `executeMove` and board input.
  * @param options Current game state and callbacks for mode transitions.
  * @returns Mode-controller state and actions for the application shell.
  */
@@ -181,11 +169,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
   const modeRef = useRef(gameMode);
   modeRef.current = gameMode;
-  // Mode of the last game against the bot: the one a new such game opens in
-  // when it is asked for from a mode where nobody plays the bot.
-  const soloModeRef = useRef<SoloMode>(
-    isSoloMode(gameMode) ? gameMode : 'humanVsBot'
-  );
   const [matchStatus, setMatchStatus] = useState<MatchStatus>(() => {
     const mode = initialGameMode ?? 'analysis';
     if (!isLiveGame(mode)) return 'idle';
@@ -290,228 +273,44 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     t,
   });
 
-  /**
-   * The bot opponent of a difficulty, as a game record names it.
-   */
-  const recordedBot = useCallback(
-    (difficulty: BotDifficulty): RecordedBot => {
-      return {
-        name: t(`soloGame.bots.${difficulty}.name`),
-        title: t(`soloGame.bots.${difficulty}.title`),
-        elo: getDifficultyConfig(difficulty, customBotSettings).elo,
-      };
-    },
-    [customBotSettings, t]
-  );
-
-  /**
-   * Localized strings to embed in a game record, for the pure builders in
-   * `game-records.ts` (which take no language themselves).
-   */
-  const recordLabels = useCallback((): RecordLabels => ({
-    humanName: t('playerRow.human'),
-    localRedName: t('playerRow.localRed'),
-    localBlackName: t('playerRow.localBlack'),
-    eventVsBot: t('gameRecord.eventVsBot'),
-    eventLocal: t('gameRecord.eventLocal'),
-    eventSimulation: t('gameRecord.eventSimulation'),
-    sideRed: t('moveHistory.red'),
-    sideBlack: t('moveHistory.black'),
-  }), [t]);
-
-  /**
-   * Leaves whatever game was on screen and opens a new one in `mode`: pending
-   * bot move cancelled, end-of-game state cleared, clock started when the
-   * game starts at once (`playing`) and stopped while it is being set up.
-   */
-  const beginSession = useCallback(
-    (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing') => {
-      cancelPendingBot();
-      clearGameOverModalTimer();
-      setIsGameOverModalOpen(false);
-      setIsBotThinking(false);
-      setSelectedSquare(null);
-      setGameResult(null);
-      setDrawOfferNotification(null);
-      setIsPlaying(false);
-      setGameMode(mode);
-      modeRef.current = mode;
-      if (isSoloMode(mode)) soloModeRef.current = mode;
-      latestPlyRef.current = 0;
-      setMatchStatus(status);
-      matchStatusRef.current = status;
-      if (status === 'playing') {
-        startClock(timeControlRef.current);
-      } else {
-        stopClock();
-      }
-
-      onResetAuxiliaryState?.();
-    },
-    [
-      cancelPendingBot,
-      clearGameOverModalTimer,
-      setSelectedSquare,
-      setGameResult,
-      setDrawOfferNotification,
-      setIsPlaying,
-      startClock,
-      stopClock,
-      onResetAuxiliaryState,
-    ]
-  );
-
-  /** The mode a game against the bot opens in when none is named. */
-  const soloModeNow = useCallback(
-    (): SoloMode =>
-      isSoloMode(modeRef.current) ? modeRef.current : soloModeRef.current,
-    []
-  );
-
-  /**
-   * Starts a game of one human against the bot: in the mode on screen
-   * when a human plays the bot there, otherwise in the mode of the last
-   * such game (`humanVsBot` when there was none).
-   */
-  const startSoloGame = useCallback(
-    (side: PlayerSideChoice = playerSideChoice, diff: BotPresetDifficulty = pickedDifficulty) => {
-      const mode = soloModeNow();
-      beginSession(mode, 'playing');
-
-      const safeSide: PlayerSideChoice =
-        side === 'red' || side === 'black' || side === 'random' ? side : playerSideChoice;
-      const safeDiff: BotPresetDifficulty =
-        diff === 'easy' || diff === 'medium' || diff === 'hard' || diff === 'expert'
-          ? diff
-          : pickedDifficulty;
-
-      const chosenColor: PieceColor = safeSide === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : safeSide;
-      setActualHumanColor(chosenColor);
-      humanColorRef.current = chosenColor;
-
-      // Perspective flip: if human is Black, flip board so player is at the bottom
-      onBoardFlipChange?.(chosenColor === 'black');
-
-      setParsedPgn(
-        soloGameRecord(
-          { bot: recordedBot(opponentDifficultyInMode(mode, safeDiff)), humanColor: chosenColor, stage: 'started' },
-          { timeControl: timeControlRef.current, labels: recordLabels() }
-        )
-      );
-      setCurrentPly(0);
-
-      // If human chose Black, Fairy-Stockfish (Red) moves first!
-      if (chosenColor === 'black') {
-        void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
-      }
-    },
-    [
-      playerSideChoice,
-      pickedDifficulty,
-      soloModeNow,
-      beginSession,
-      recordedBot,
-      recordLabels,
-      triggerBotMove,
-      onBoardFlipChange,
-      setParsedPgn,
-      setCurrentPly,
-    ]
-  );
-
-  /**
-   * Prepares the lobby of a game against the bot without starting the
-   * clock or playing a move. Without `target`, the mode is chosen as
-   * `startSoloGame` chooses it.
-   */
-  const setupSoloLobby = useCallback((target?: SoloMode) => {
-    // Defensively ensure target is a valid solo mode, ignoring unexpected event objects passed from event listeners
-    const mode = target !== undefined && isSoloMode(target) ? target : soloModeNow();
-    beginSession(mode, 'setup');
-
-    const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
-    setActualHumanColor(chosenColor);
-    humanColorRef.current = chosenColor;
-    onBoardFlipChange?.(chosenColor === 'black');
-
-    setParsedPgn(
-      soloGameRecord(
-        { bot: recordedBot(opponentDifficultyInMode(mode, pickedDifficulty)), humanColor: chosenColor, stage: 'lobby' },
-        { timeControl: timeControlRef.current, labels: recordLabels() }
-      )
-    );
-    setCurrentPly(0);
-  }, [
-    soloModeNow,
-    beginSession,
-    recordedBot,
-    recordLabels,
-    pickedDifficulty,
+  // Match setup follows the result hook and bot scheduler: new sessions can
+  // cancel old requests, while a new bot game may immediately request a move.
+  const {
+    startSoloGame,
+    setupSoloLobby,
+    setupHumanVsHumanLocalLobby,
+    startHumanVsHumanLocalGame,
+    startBotVsBotGame,
+    enterAnalysisMode,
+  } = useMatchSetup({
+    modeRef,
+    matchStatusRef,
+    humanColorRef,
+    latestPlyRef,
+    timeControlRef,
     playerSideChoice,
-    onBoardFlipChange,
-    setParsedPgn,
-    setCurrentPly,
-  ]);
-
-  /**
-   * Prepares the local human-vs-human match lobby without starting the clock.
-   */
-  const setupHumanVsHumanLocalLobby = useCallback(() => {
-    beginSession('humanVsHumanLocal', 'setup');
-    onBoardFlipChange?.(false);
-    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }));
-    setCurrentPly(0);
-  }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly]);
-
-  /**
-   * Start a new local human-vs-human match
-   */
-  const startHumanVsHumanLocalGame = useCallback(() => {
-    beginSession('humanVsHumanLocal', 'playing');
-    onBoardFlipChange?.(false);
-    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }));
-    setCurrentPly(0);
-  }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly]);
-
-  /**
-   * Start an autonomous bot-vs-bot simulation match
-   */
-  const startBotVsBotGame = useCallback(() => {
-    beginSession('botVsBot', 'playing');
-    onBoardFlipChange?.(false);
-    setParsedPgn(
-      botVsBotGameRecord(recordedBot(pickedDifficulty), { timeControl: timeControlRef.current, labels: recordLabels() })
-    );
-    setCurrentPly(0);
-
-    // Start autonomous play from Red bot
-    void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
-  }, [
     pickedDifficulty,
-    beginSession,
-    recordedBot,
-    recordLabels,
+    customBotSettings,
+    setActualHumanColor,
+    setGameMode,
+    setMatchStatus,
+    cancelPendingBot,
+    clearGameOverModalTimer,
+    setIsGameOverModalOpen,
+    setIsBotThinking,
+    setSelectedSquare,
+    setGameResult,
+    setDrawOfferNotification,
+    setIsPlaying,
+    startClock,
+    stopClock,
     triggerBotMove,
-    onBoardFlipChange,
     setParsedPgn,
     setCurrentPly,
-  ]);
-
-  // The switch hook owns the confirmation; session lifecycle still belongs here.
-  const enterAnalysisMode = useCallback(() => {
-    // Mode analysis: cleanly stop background tasks and reset match state
-    cancelPendingBot();
-    clearGameOverModalTimer();
-    setIsBotThinking(false);
-    setGameMode('analysis');
-    modeRef.current = 'analysis';
-    setMatchStatus('idle');
-    matchStatusRef.current = 'idle';
-    stopClock();
-    setGameResult(null);
-    setIsGameOverModalOpen(false);
-    setDrawOfferNotification(null);
-  }, [cancelPendingBot, clearGameOverModalTimer, stopClock, setGameResult, setDrawOfferNotification]);
+    onBoardFlipChange,
+    onResetAuxiliaryState,
+    t,
+  });
 
   const {
     pendingModeChange,
@@ -719,198 +518,51 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     ]
   );
 
-  /**
-   * Undo Move ("Reprendre un coup")
-   */
-  const handleUndo = useCallback(() => {
-    if (gameMode === 'botVsBot') return;
-    if (isLiveGame(gameMode)) {
-      if (gameResultRef.current || !checkClock() || currentPly === 0 || currentPly !== parsedPgn.mainLine.length) return;
-      const targetPly = isSoloMode(gameMode) && !isBotThinking
-        ? Math.max(0, currentPly - 2) : currentPly - 1;
-      if (!undoClockToPly(targetPly)) return;
-      latestPlyRef.current = targetPly;
-    }
-    if (isSoloMode(gameMode)) {
-      if (isBotThinking) {
-        cancelPendingBot();
-        setIsBotThinking(false);
-        // Undo the human move that triggered the bot search
-        if (parsedPgn.mainLine.length > 0) {
-          const newMainLine = parsedPgn.mainLine.slice(0, -1);
-          setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-          setCurrentPly((p) => Math.max(0, p - 1));
-          setSelectedSquare(null);
-        }
-        return;
-      }
-
-      // It is human's turn: undo both bot's last move and human's last move (2 plies)
-      if (currentPly >= 2) {
-        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 2);
-        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-        setCurrentPly(currentPly - 2);
-        setSelectedSquare(null);
-        clearGameOverModalTimer();
-        setGameResult(null);
-        setIsGameOverModalOpen(false);
-      } else if (currentPly === 1) {
-        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
-        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-        setCurrentPly(0);
-        setSelectedSquare(null);
-        clearGameOverModalTimer();
-        setGameResult(null);
-        setIsGameOverModalOpen(false);
-      }
-    } else if (gameMode === 'humanVsHumanLocal') {
-      // local human-vs-human: undo single move
-      if (currentPly >= 1) {
-        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
-        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-        setCurrentPly(currentPly - 1);
-        setSelectedSquare(null);
-        clearGameOverModalTimer();
-        setGameResult(null);
-        setIsGameOverModalOpen(false);
-      }
-    } else {
-      setCurrentPly((p) => Math.max(0, p - 1));
-      setSelectedSquare(null);
-    }
-  }, [
+  // Player controls use the same clock/result refs and session starters as
+  // moves and protected mode switches; executeMove remains in this controller.
+  const {
+    handleUndo,
+    handleRestart,
+    handleResign,
+    handleOfferDraw,
+    handleClaim60MovesDraw,
+  } = useMatchActions({
     gameMode,
-    isBotThinking,
+    matchStatusRef,
+    gameResultRef,
+    latestPlyRef,
+    currentGame,
     currentPly,
-    parsedPgn.mainLine,
+    currentTurn,
+    parsedPgn,
+    isBotThinking,
+    actualHumanColor,
+    playerSideChoice,
+    pickedDifficulty,
+    botDifficulty,
+    customBotSettings,
+    currentEvaluation,
+    getEvaluationUpTo,
     checkClock,
     undoClockToPly,
     cancelPendingBot,
+    setIsBotThinking,
     clearGameOverModalTimer,
+    setGameResult,
+    setIsGameOverModalOpen,
     setParsedPgn,
     setCurrentPly,
     setSelectedSquare,
-  ]);
-
-  /**
-   * Restart Match ("Recommencer")
-   */
-  const handleRestart = useCallback(() => {
-    clearGameOverModalTimer();
-    setIsGameOverModalOpen(false);
-    if (isSoloMode(gameMode)) {
-      if (matchStatusRef.current === 'setup') {
-        setupSoloLobby();
-      } else {
-        startSoloGame(playerSideChoice, pickedDifficulty);
-      }
-    } else if (gameMode === 'humanVsHumanLocal') {
-      if (matchStatusRef.current === 'setup') {
-        setupHumanVsHumanLocalLobby();
-      } else {
-        startHumanVsHumanLocalGame();
-      }
-    } else if (gameMode === 'botVsBot') {
-      startBotVsBotGame();
-    } else {
-      setCurrentPly(0);
-      setSelectedSquare(null);
-    }
-  }, [
-    gameMode,
     startSoloGame,
     setupSoloLobby,
     startHumanVsHumanLocalGame,
     setupHumanVsHumanLocalLobby,
     startBotVsBotGame,
-    playerSideChoice,
-    pickedDifficulty,
-    clearGameOverModalTimer,
-    setCurrentPly,
-    setSelectedSquare,
-  ]);
-
-  /**
-   * Resign Match ("Abandonner")
-   */
-  const handleResign = useCallback(() => {
-    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
-    handleGameOver(
-      resignationResult(
-        { mode: gameMode, humanColor: actualHumanColor, turn: currentTurn },
-        { totalPlies: currentPly }
-      )
-    );
-  }, [gameMode, isBotThinking, actualHumanColor, currentTurn, currentPly, handleGameOver, checkClock]);
-
-  /**
-   * Offer Draw ("Proposer Nulle")
-   */
-  const handleOfferDraw = useCallback(() => {
-    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
-
-    if (currentPly < 10) {
-      setDrawOfferNotification(
-        t('ui.soloGame.drawOfferTooEarly').replace('{moves}', '10')
-      );
-      setTimeout(() => setDrawOfferNotification(null), 4000);
-      return;
-    }
-
-    if (gameMode === 'humanVsHumanLocal') {
-      // In local human-vs-human, mutual agreement
-      handleGameOver(agreedDrawResult(null, { totalPlies: currentPly }));
-      return;
-    }
-
-    const persona = getBotPersona(botDifficulty, customBotSettings);
-    const botName = t(`soloGame.bots.${botDifficulty}.name`);
-    const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
-
-    // Judged on the last position of the game, whichever move is being looked at.
-    const evalObj = getEvaluationUpTo ? getEvaluationUpTo(latestPlyRef.current) : (currentEvaluation ?? null);
-
-    // The bot accepts if it is losing or if its advantage is below or equal to its threshold.
-    // It only refuses if its advantage strictly exceeds the configured threshold.
-    const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
-    const stance = botDrawStance(evalObj, botColor, thresholdCp);
-
-    if (stance.accepts) {
-      handleGameOver(agreedDrawResult(botName, { totalPlies: currentPly }));
-    } else {
-      const advantageText = formatDecimal(stance.scorePawns, { minDecimals: 2, maxDecimals: 2 });
-      setDrawOfferNotification(
-        t('ui.soloGame.drawRefused')
-          .replace('{bot}', botName)
-          .replace('{advantage}', advantageText)
-      );
-      setTimeout(() => setDrawOfferNotification(null), 4500);
-    }
-  }, [
-    gameMode,
-    isBotThinking,
-    currentPly,
-    currentEvaluation,
-    getEvaluationUpTo,
     handleGameOver,
-    checkClock,
-    formatDecimal,
+    setDrawOfferNotification,
     t,
-    botDifficulty,
-    customBotSettings,
-    actualHumanColor,
-  ]);
-
-  /**
-   * Claim 60-moves rule draw (自然限着)
-   */
-  const handleClaim60MovesDraw = useCallback(() => {
-    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
-    if (!currentGame.canClaim60MovesDraw()) return;
-
-    currentGame.claim60MovesDraw();
-    handleGameOver(claimedDrawResult(null, { totalPlies: currentPly }));
-  }, [gameMode, isBotThinking, checkClock, currentGame, currentPly, handleGameOver]);
+    formatDecimal,
+  });
 
   /**
    * Resets mode-specific state when switching to analysis or loading external games.
