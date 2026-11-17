@@ -346,6 +346,9 @@ Supported browser baseline: Safari iOS 16.4+, Chrome Android 111+, desktop Chrom
 recent versions. The viewport keeps pinch-zoom enabled (`viewport-fit=cover`, no
 `maximum-scale`), respects safe areas, and follows the system/theme colour in the status bar.
 
+The manual device checklist (safe areas, virtual keyboard, real touch, iOS audio, mobile engine),
+with severity levels and an execution log, lives in [`docs/mobile-test-plan.md`](docs/mobile-test-plan.md).
+
 **Touch target exception.** Every interactive control is at least 44×44 px on coarse pointers,
 except board intersections. Their hit circles use `r = cellSize / 2`, so the 90 targets tile the
 board without dead zones. On the narrowest supported phone (320 px, evaluation bar hidden) a cell
