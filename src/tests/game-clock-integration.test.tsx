@@ -13,7 +13,7 @@ import { usePgnExport } from '../modules/pgn-export';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';
-import { BOT_DIFFICULTY_PRESETS, DEFAULT_BOT_CUSTOM_SETTINGS } from '../modules/solo-game/constants';
+import { BOT_DIFFICULTY_PRESETS, DEFAULT_BOT_CUSTOM_SETTINGS, GAME_OVER_MODAL_DELAY_MS } from '../modules/solo-game/constants';
 
 // React requires this flag for client-rendered act() tests.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -243,6 +243,48 @@ describe('Game clock lifecycle', () => {
     await advance(60000);
     expect(controller.gameResult).toBeNull();
     expect(controller.clock.remainingMs.red).toBe(59500);
+  });
+
+  it('confirms a pending mode change in the same tick and rejects a late bot reply', async () => {
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    act(() => controller.startSoloGame('black'));
+    expect(controller.isBotThinking).toBe(true);
+    const cancelsBefore = vi.mocked(opponentEngine.cancel).mock.calls.length;
+
+    // The state update has not rendered yet: confirmation must read pendingModeChangeRef.
+    act(() => {
+      controller.selectMode('analysis');
+      expect(controller.pendingModeChange).toBe('analysis');
+      controller.confirmPendingModeChange();
+    });
+    expect(controller.pendingModeChange).toBeNull();
+    expect(controller.gameMode).toBe('analysis');
+    expect(controller.clock.activeColor).toBeNull();
+    expect(controller.isBotThinking).toBe(false);
+    expect(vi.mocked(opponentEngine.cancel).mock.calls.length).toBeGreaterThan(cancelsBefore);
+
+    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    expect(session.totalPlies).toBe(0);
+    expect(controller.gameResult).toBeNull();
+  });
+
+  it('cancels a delayed game-over modal when leaving the ended match', async () => {
+    act(() => controller.startHumanVsHumanLocalGame());
+    act(() => controller.handleGameOver({
+      winner: 'red', reason: 'checkmate', resultScore: '1-0',
+      terminationCode: 'checkmate', totalPlies: 0, date: '2026.11.09',
+    }));
+    expect(controller.gameResult?.reason).toBe('checkmate');
+    expect(controller.isGameOverModalOpen).toBe(false);
+    expect(pgnText).toContain('[Result "1-0"]');
+
+    act(() => controller.selectMode('analysis'));
+    await advance(GAME_OVER_MODAL_DELAY_MS + 1);
+    expect(controller.gameMode).toBe('analysis');
+    expect(controller.gameResult).toBeNull();
+    expect(controller.isGameOverModalOpen).toBe(false);
+    expect(controller.clock.activeColor).toBeNull();
   });
 
   it('runs consecutive bot-vs-bot turns with the matching active camp', async () => {
