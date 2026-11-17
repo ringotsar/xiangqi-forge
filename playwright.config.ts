@@ -8,8 +8,13 @@ const isCI = !!process.env.CI;
  * CI speed strategy (see docs/ci-cd-architecture.md):
  * - UI specs run on 2 workers in parallel (CI runners have 2-4 vCPUs).
  * - engine-analysis.spec.ts drives the real multithreaded Stockfish WASM
- *   workers with strict timing assertions, so it runs alone, after the UI
- *   project, on a single worker: no CPU contention, no flaky timing reads.
+ *   workers with strict timing assertions, so it runs alone on a single
+ *   worker: no CPU contention, no flaky timing reads.
+ * - In CI, each project runs in its own matrix leg on its own runner, via
+ *   `bun run test:e2e:chromium-ui` / `bun run test:e2e:chromium-engine`.
+ *   `--no-deps` keeps the engine job from re-running the UI project.
+ * - Locally, `bun run test:e2e` still runs both projects sequentially
+ *   (engine after UI, via `dependencies` below).
  */
 export default defineConfig({
   testDir: './e2e',
