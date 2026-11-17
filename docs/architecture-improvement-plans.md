@@ -128,8 +128,8 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
 **Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; 2b livré via les PR #26
-et #27 (cible atteinte). 2c a commencé sur cette branche avec trois hooks, mais sa
-cible de taille reste à arbitrer ; 2d reste planifié.
+et #27 (cible atteinte). 2c a commencé avec trois hooks livrés en PR incrémentale ;
+sa cible de taille reste à atteindre dans une étape ultérieure. 2d reste planifié.
 
 ## Avancement 2a
 
@@ -190,9 +190,10 @@ cible de taille reste à arbitrer ; 2d reste planifié.
   réussissent localement ; les E2E de cette branche restent à valider en CI.
 - **Cible ≤700 non atteinte** : le contrôleur compte encore **1 019 lignes**.
   `executeMove`, setup de session, undo/restart/resign/draw et leur orchestration
-  restent dedans. Aller plus loin demanderait d'élargir le périmètre prévu pour 2c
-  et d'ajouter des tests dédiés ; ne pas déplacer ces actions seulement pour
-  atteindre un nombre de lignes.
+  restent dedans. Décision utilisateur : livrer ces trois hooks dans une **PR
+  incrémentale**, sans déclarer 2c terminé ni réviser la cible. Une étape ultérieure
+  évaluera les extractions supplémentaires et les tests nécessaires ; ne pas déplacer
+  ces actions seulement pour atteindre un nombre de lignes.
 
 ## Constat global
 
@@ -250,7 +251,7 @@ E2E inchangés.
 ## Sous-chantier 2c — `useGameModeController.ts` : extraire 3 hooks (risque moyen)
 
 **Statut : 🔄 En cours.** Trois hooks extraits et validés ; cible de taille **non atteinte**
-(1 019 > 700), extension du périmètre à arbitrer avant d'aller plus loin.
+(1 019 > 700). Livraison incrémentale choisie ; suite à traiter séparément.
 
 1. ✅ `useModeSwitch.ts` : `pendingModeChange`, `selectMode`, `applyModeChange`,
    `confirmPendingModeChange`, `cancelPendingModeChange`, `checkIsGameInProgress`.
