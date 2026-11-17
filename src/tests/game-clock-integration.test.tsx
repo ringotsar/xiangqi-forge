@@ -303,6 +303,19 @@ describe('Game clock lifecycle', () => {
     expect(controller.clock.remainingMs.black).toBe(59000);
   });
 
+  it('does not restart an in-flight bot search on clock ticks or configuration rerenders', async () => {
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startBotVsBotGame());
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
+
+    await advance(500); // The active clock refreshes every 100 ms.
+    act(() => controller.setBotDifficulty('hard'));
+    await advance(500);
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
+    expect(controller.isBotThinking).toBe(true);
+    expect(session.totalPlies).toBe(0);
+  });
+
   it('restores the human turn and discards a bot reply after undo during search', async () => {
     let resolveMove!: (move: { uci: string }) => void;
     vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));

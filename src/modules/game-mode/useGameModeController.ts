@@ -16,8 +16,6 @@ import { XiangqiGame } from '../xiangqi-core/game';
 import type { Position, PieceColor, Move } from '../xiangqi-core/types';
 import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
 import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
-import { engineService } from '../engine/engine-service';
-import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
 import type { EngineEvaluation } from '../engine/types';
 import {
   type GameMode,
@@ -58,10 +56,10 @@ import {
   type RecordedBot,
   type RecordLabels,
 } from './game-records';
-import { botMoveHoldMs, resolveBotMove } from './bot-move';
 import { opponentDifficultyInMode } from './opponent-choice';
 import { useModeSwitch } from './useModeSwitch';
 import { useGameOverController } from './useGameOverController';
+import { useBotRequestGate, useBotMoveScheduler } from './useBotMoveScheduler';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -201,8 +199,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const humanColorRef = useRef<PieceColor>('red');
   const latestPlyRef = useRef(currentPly);
   latestPlyRef.current = parsedPgn.mainLine.length;
-  const botRequestIdRef = useRef(0);
-  const botInFlightRef = useRef<number | null>(null);
+  const botRequests = useBotRequestGate();
+  const { isBotThinking, setIsBotThinking, cancelPendingBot } = botRequests;
   const [timeControl, setTimeControlState] = useState<TimeControl>({ ...DEFAULT_TIME_CONTROL });
   const timeControlRef = useRef(timeControl);
   const setTimeControl = useCallback((control: TimeControl) => {
@@ -223,12 +221,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const { start: startClock, stop: stopClock, refresh: checkClock, completeMove: completeClockMove,
     undoToPly: undoClockToPly, getRemainingMs } = matchClock;
 
-  const cancelPendingBot = useCallback(() => {
-    botRequestIdRef.current++;
-    botInFlightRef.current = null;
-    opponentEngine.cancel();
-  }, []);
-
   const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>(
     options.initialHumanColor === 'black' ? 'black' : 'red'
   );
@@ -241,7 +233,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   );
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
-  const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
   const [drawOfferNotification, setDrawOfferNotificationState] = useState<string | null>(null);
   const drawOfferNotificationRef = useRef<string | null>(null);
 
@@ -280,129 +271,24 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setParsedPgn,
   });
 
-  /**
-   * Has the bot play in `gameInstance`: it first claims the draw the
-   * 60-move rule allows unless it is clearly ahead, otherwise asks the
-   * opponent's engine for a move, plays it and checks whether it ended the game.
-   */
-  const triggerBotMove = useCallback(
-    async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
-      if (gameResultRef.current || botInFlightRef.current !== null || !checkClock()) return;
-
-      // The mode may have changed in the same tick as this call (a game that starts).
-      const difficulty = opponentDifficultyInMode(modeRef.current, pickedDifficulty);
-      const persona = getBotPersona(difficulty, customBotSettings);
-      const botName = t(`soloGame.bots.${difficulty}.name`);
-
-      // Check if 60-moves rule (自然限着) can be claimed by the bot
-      if (gameInstance.canClaim60MovesDraw()) {
-        const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
-        const evalObj = getEvaluationUpTo ? getEvaluationUpTo(mainLine.length) : (currentEvaluation ?? null);
-        const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
-
-        if (botDrawStance(evalObj, botColor, thresholdCp).accepts) {
-          gameInstance.claim60MovesDraw();
-          handleGameOver(
-            claimedDrawResult(isSoloMode(modeRef.current) ? botName : null, { totalPlies: mainLine.length })
-          );
-          return;
-        }
-      }
-
-      const requestId = ++botRequestIdRef.current;
-      botInFlightRef.current = requestId;
-      const isCurrentRequest = () => requestId === botRequestIdRef.current && !gameResultRef.current;
-      setIsBotThinking(true);
-      try {
-        const diffConfig = getDifficultyConfig(difficulty, customBotSettings);
-        const mover = gameInstance.getTurn();
-        // Keep a safety margin for delivering the move before the flag falls.
-        const allowedThinkingMs = Math.max(1, Math.min(diffConfig.movetimeMs,
-          Math.floor(getRemainingMs(mover) * 0.8)));
-        const askedAtMs = Date.now();
-        const res = await opponentEngine.requestMove({
-          fen: gameInstance.getFen(),
-          nodes: diffConfig.nodes,
-          depth: diffConfig.depth,
-          multiPv: diffConfig.multiPv,
-          level: diffConfig.skillLevel,
-          movetimeMs: allowedThinkingMs,
-          ...opponentResourcesFrom(engineService.getSettings()),
-        });
-        if (!isCurrentRequest() || !checkClock()) return;
-
-        // A move found sooner than the bot's pace is held back; the game may be
-        // cancelled or lost on time meanwhile.
-        const holdMs = botMoveHoldMs({
-          minMoveDelayMs: diffConfig.minMoveDelayMs,
-          allowedThinkingMs,
-          elapsedMs: Date.now() - askedAtMs,
-        });
-        if (holdMs > 0) {
-          await new Promise<void>((resolve) => { setTimeout(resolve, holdMs); });
-          if (!isCurrentRequest() || !checkClock()) return;
-        }
-
-        // An empty or illegal answer is replaced, so that the game goes on.
-        const chosen = resolveBotMove(gameInstance, res.uci);
-        if (chosen?.source !== 'engine') {
-          console.warn(`[Bot move] Engine move invalid or empty (${res.uci}), replaced by a fallback move`);
-          opponentEngine.reportInvalidMove(res.uci, gameInstance.getFen());
-        }
-        if (!chosen) {
-          setIsBotThinking(false);
-          return;
-        }
-
-        if (!completeClockMove(mover)) return;
-        const { mainLine: newMainLine } = recordMove(mainLine, {
-          move: chosen.move,
-          uci: chosen.uci,
-          turn: mover,
-          author: 'bot',
-        });
-        const plyAfter = newMainLine.length;
-        latestPlyRef.current = plyAfter;
-        setParsedPgn((prev) => ({
-          ...prev,
-          mainLine: newMainLine,
-        }));
-        setCurrentPly(plyAfter);
-
-        const nextGame = gameInstance.clone();
-        nextGame.makeMove(chosen.move.from, chosen.move.to);
-        const outcome = outcomeAfterMove(nextGame, {
-          mode: modeRef.current,
-          mover,
-          author: 'bot',
-          humanColor: actualHumanColor,
-          totalPlies: plyAfter,
-        });
-        if (outcome) handleGameOver(outcome);
-      } catch (err) {
-        console.error('Error during bot move request:', err);
-      } finally {
-        if (requestId === botRequestIdRef.current) {
-          botInFlightRef.current = null;
-          setIsBotThinking(false);
-        }
-      }
-    },
-    [
-      pickedDifficulty,
-      customBotSettings,
-      handleGameOver,
-      setParsedPgn,
-      setCurrentPly,
-      checkClock,
-      completeClockMove,
-      getRemainingMs,
-      getEvaluationUpTo,
-      currentEvaluation,
-      actualHumanColor,
-      t,
-    ]
-  );
+  const { triggerBotMove } = useBotMoveScheduler({
+    requestGate: botRequests,
+    modeRef,
+    gameResultRef,
+    latestPlyRef,
+    pickedDifficulty,
+    customBotSettings,
+    actualHumanColor,
+    currentEvaluation,
+    getEvaluationUpTo,
+    checkClock,
+    completeClockMove,
+    getRemainingMs,
+    setParsedPgn,
+    setCurrentPly,
+    handleGameOver,
+    t,
+  });
 
   /**
    * The bot opponent of a difficulty, as a game record names it.
