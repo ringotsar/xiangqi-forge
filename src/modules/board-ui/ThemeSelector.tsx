@@ -192,7 +192,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={t('themeModal.dialogAria')}
-            className="fixed inset-x-3 top-16 md:inset-auto md:right-8 md:top-16 md:w-[680px] lg:w-[740px] max-h-[85vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl dark:shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            className="fixed inset-x-3 top-16 md:inset-auto md:right-8 md:top-16 md:w-[680px] lg:w-[740px] max-h-[85dvh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl dark:shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 backdrop-blur">
@@ -296,7 +296,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
             </div>
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <div className="flex-1 overflow-y-auto modal-scroll p-4 sm:p-5 space-y-4">
               {/* TAB 1: Chinese Themes Presets */}
               {activeTab === 'chinese' && (
                 <div className="space-y-3">

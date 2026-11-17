@@ -5,10 +5,10 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified on the 2d worker-queue extraction — `npm run typecheck`
-> clean, `npm run test` 899/899 green, `npm run build` OK. Playwright E2E not run
-> locally (Chromium absent);
-> the CI workflow runs them on pull requests.
+> same commit. Last verified on the phase-0 mobile pass — `npm run typecheck` clean,
+> `npm run test` 903/903 green, `npm run build` and `npm run check:jsx-literals` OK.
+> Playwright E2E not run locally (browsers absent); the CI workflow runs the desktop and
+> mobile projects on pull requests.
 
 ## 1. SCOPE
 
@@ -33,7 +33,7 @@ WASM Stockfish engine and the optional cloud analysis calls.
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons | 
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
-| E2E | Playwright 1.65, `chromium-ui` + `chromium-engine` projects, Page Object in `e2e/pages/` | 
+| E2E | Playwright 1.65, `chromium-ui` + `chromium-engine` + `mobile-chrome` + `mobile-safari` projects, Page Object in `e2e/pages/` |
 
 **Runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react`.
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import

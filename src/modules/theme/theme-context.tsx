@@ -170,6 +170,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.classList.remove('dark');
     }
     root.style.colorScheme = resolvedTheme;
+
+    // Keep the mobile browser/status bar colour in sync with the resolved theme.
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) {
+      themeColor.setAttribute('content', resolvedTheme === 'dark' ? '#020617' : '#f8fafc');
+    }
   }, [resolvedTheme]);
 
   const setTheme = useCallback((newTheme: ThemeMode) => {

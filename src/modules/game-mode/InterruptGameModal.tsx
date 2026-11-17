@@ -7,10 +7,11 @@
  *
  * @packageDocumentation
  */
-import React, { useEffect, useCallback } from 'react';
+import React from 'react';
 import { AlertTriangle, X, Bot, Sparkles, Users, Swords, ArrowRight, FlaskConical } from 'lucide-react';
 import type { GameMode } from './types';
 import { useI18n } from '../i18n';
+import { ModalShell } from '../board-ui/ModalShell';
 
 /** Properties controlling the interrupt or leave-game confirmation dialog. */
 export interface InterruptGameModalProps {
@@ -50,23 +51,6 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
 }) => {
   const { t } = useI18n();
 
-  // Close modal when pressing Escape key
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCancel();
-      }
-    },
-    [onCancel]
-  );
-
-  useEffect(() => {
-    if (!isOpen) return;
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleKeyDown]);
-
   if (!isOpen) return null;
 
   const getModeName = (mode: GameMode): string => {
@@ -80,20 +64,15 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
   };
 
   return (
-    <div
-      data-testid="interrupt-game-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="interrupt-modal-title"
-      aria-describedby="interrupt-modal-desc"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onCancel}
+      testId="interrupt-game-modal"
+      labelledBy="interrupt-modal-title"
+      describedBy="interrupt-modal-desc"
+      align="responsive"
+      panelClassName="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative max-h-[92dvh] overflow-y-auto modal-scroll"
     >
-      <div
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative overflow-hidden animate-in zoom-in-95 duration-150"
-      >
         {/* Close button */}
         <button
           type="button"
@@ -188,7 +167,6 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
             <span>{t('interruptModal.confirmButton')}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

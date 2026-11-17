@@ -203,6 +203,54 @@ export const ENGINE_MODELS_INFO: Record<EngineModelId, EngineModelMeta> = {
   },
 };
 
+/** Hardware limits applied on phones and tablets. */
+export interface EngineResourceLimits {
+  /** True when the current device is a phone or tablet. */
+  readonly isMobile: boolean;
+  /** Upper bound for `Threads`; absent on desktop. */
+  readonly maxThreads?: number;
+  /** Upper bound for the transposition table in MiB; absent on desktop. */
+  readonly maxHashSizeMb?: number;
+}
+
+/**
+ * Detects conservative engine limits for the current device.
+ *
+ * @remarks
+ * Mobile browsers expose few cores to a WebAssembly worker and kill tabs that
+ * reserve too much memory. Keeping one core for the interface and the hash
+ * table under 256 MiB avoids thermal throttling and Safari tab crashes; the
+ * desktop path is unchanged.
+ */
+export function detectEngineResourceLimits(): EngineResourceLimits {
+  if (typeof navigator === 'undefined') return { isMobile: false };
+
+  const userAgent = navigator.userAgent ?? '';
+  const mobileHint = (navigator as unknown as { userAgentData?: { mobile?: boolean } })
+    .userAgentData?.mobile;
+  const isMobile = mobileHint === true || /Android|iPhone|iPad|iPod/i.test(userAgent);
+  if (!isMobile) return { isMobile: false };
+
+  const cores = navigator.hardwareConcurrency || 4;
+  return {
+    isMobile: true,
+    maxThreads: Math.max(1, Math.min(4, cores - 1)),
+    maxHashSizeMb: 256,
+  };
+}
+
+/** Clamps requested engine resources to the limits of the device. */
+export function resolveEffectiveEngineResources(
+  threads: number,
+  hashSizeMb: number,
+  limits: EngineResourceLimits = detectEngineResourceLimits()
+): { threads: number; hashSizeMb: number } {
+  return {
+    threads: limits.maxThreads ? Math.min(threads, limits.maxThreads) : threads,
+    hashSizeMb: limits.maxHashSizeMb ? Math.min(hashSizeMb, limits.maxHashSizeMb) : hashSizeMb,
+  };
+}
+
 /**
  * Valeurs par défaut recommandées
  */

@@ -181,7 +181,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-5xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col text-slate-800 dark:text-slate-100 max-h-[92vh] overflow-hidden transition-colors">
+      <div className="relative w-full max-w-5xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col text-slate-800 dark:text-slate-100 max-h-[92dvh] overflow-hidden transition-colors">
         {/* Header with Navigation Tabs */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60">
           <div className="flex items-center gap-3">
@@ -367,7 +367,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
               </div>
 
               {/* Scrollable Games List */}
-              <div className="flex-1 overflow-y-auto p-2 space-y-1.5 max-h-[500px]">
+              <div className="flex-1 overflow-y-auto modal-scroll p-2 space-y-1.5 max-h-[45dvh]">
                 {filteredGames.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-xs">
                     {t('ui.database.noResults')}
@@ -422,7 +422,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
             {/* Right Column: Selected Game Detail Inspector (Cols 6..12) */}
             <div className="md:col-span-7 flex flex-col h-full overflow-hidden bg-white dark:bg-slate-900">
               {selectedGame ? (
-                <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4 max-h-[500px]">
+                <div className="flex-1 overflow-y-auto modal-scroll p-5 flex flex-col gap-4 max-h-[45dvh]">
                   {/* Hero Header */}
                   <div className="flex flex-col gap-1.5 pb-3 border-b border-slate-200 dark:border-slate-800">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -588,7 +588,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
 
         {/* TAB 2: Custom PGN Import / Upload */}
         {activeTab === 'import' && (
-          <div className="p-6 flex flex-col gap-4 overflow-y-auto max-h-[500px]">
+          <div className="p-6 flex flex-col gap-4 overflow-y-auto modal-scroll max-h-[45dvh]">
             {/* Sample games preset selector */}
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
