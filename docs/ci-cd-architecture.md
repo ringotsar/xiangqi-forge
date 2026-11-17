@@ -22,7 +22,7 @@ Afin de préserver les minutes d'exécution GitHub Actions et d'éviter les dép
 * Configuration IDE locale (`.vscode/**`, `*.code-workspace`)
 * Métadonnées Git (`.gitignore`)
 
-Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI, SonarCloud extrait), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), `sonar` ~1 min en parallèle, total pipeline ~5 min au lieu de 6 min 40.
+Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI, SonarCloud extrait), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), `sonar` ~1 min en parallèle, total pipeline ~5 min au lieu de 6 min 40. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20**.
 
 ```mermaid
 graph TD
@@ -76,7 +76,7 @@ Valide la logique métier et publie la couverture pour le job `sonar` :
 Démarre après `unit-tests` (`needs: [unit-tests]`), en parallèle du job `e2e`. Il ne fait partie ni du gate de merge ni du gate de déploiement :
 * **Analyse SonarCloud** : Consomme `sonar-project.properties` et le rapport LCOV téléchargé depuis l'artifact pour surveiller la dette technique, la couverture et les vulnérabilités de code. Le scan s'exécute automatiquement lorsque le secret `SONAR_TOKEN` est présent. Ne jamais ajouter ce job aux checks obligatoires de branche (§6).
 
-### D. Job `e2e` (Build & Tests Navigateur — matrice `ui` / `engine`, ~3 min 45, timeout: 10 min)
+### D. Job `e2e` (Build & Tests Navigateur — matrice `ui` / `engine`, ~3 min 20, timeout: 10 min)
 Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
 * **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert par le job `checks`, qui est un gate). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
 * **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` basé sur la version exacte de `@playwright/test` (et non sur `bun.lock`, qui change à chaque bump de dépendance). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
