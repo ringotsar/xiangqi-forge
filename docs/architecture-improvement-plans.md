@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2b fusionnés ; 2c : PR #29 fusionnée, cible atteinte localement dans l'étape de suivi ; 2d planifié) |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2b fusionnés ; 2c : PR #29 fusionnée et PR #30 ouverte, cible atteinte, CI verte ; 2d planifié) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -128,8 +128,8 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
 **Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; 2b livré via les PR #26
-et #27 (cible atteinte). 2c : PR incrémentale #29 fusionnée, étape de suivi sur une
-branche distincte avec cible ≤700 atteinte localement (CI à valider). 2d reste planifié.
+et #27 (cible atteinte). 2c : PR incrémentale #29 fusionnée, PR de suivi #30 ouverte
+avec cible ≤700 atteinte et CI verte. 2d reste planifié.
 
 ## Avancement 2a
 
@@ -184,7 +184,7 @@ branche distincte avec cible ≤700 atteinte localement (CI à valider). 2d rest
   typecheck, **842 tests / 56 fichiers**, build et CI (Playwright compris) verts.
   Décision utilisateur : livrer cette étape en **PR incrémentale** et traiter la cible
   ≤700 dans une étape distincte, sans déplacer `executeMove` pour le seul métrique.
-- **Étape de suivi (branche courante)** : `useMatchSetup.ts` (`4b433f4`) reprend la
+- **Étape de suivi (PR #30, ouverte)** : `useMatchSetup.ts` (`4b433f4`) reprend la
   préparation des lobbies et parties, les records déjà localisés et la transition
   effective vers l'analyse. Il annule l'ancienne requête bot, remet le résultat à
   zéro et synchronise mode, statut, camp et ply avant le rendu ; le bot démarre après
@@ -199,10 +199,11 @@ branche distincte avec cible ≤700 atteinte localement (CI à valider). 2d rest
   `executeMove`, la sélection et les coups du plateau, les refs synchrones et
   l'annulation du bot restent sous l'orchestration du contrôleur. Hook order : gate,
   résultat, ordonnanceur, setup, transitions, commandes (voir `AGENTS.md` §5.7).
-- **Cible ≤700 atteinte localement : 671 lignes**. Typage, **853 tests / 56 fichiers**,
+- **Cible ≤700 atteinte : 671 lignes**. Typage, **853 tests / 56 fichiers**,
   build et contrôle i18n passent ; couverture ciblée : `useMatchSetup.ts` et
-  `useMatchActions.ts` à **100 % des lignes**. E2E de l'étape de suivi à valider en CI
-  (Chromium absent localement). 2d reste planifié séparément.
+  `useMatchActions.ts` à **100 % des lignes**. CI de la PR #30 verte (Playwright,
+  SonarCloud et Workers Builds inclus) ; Chromium reste absent localement.
+  2d reste planifié séparément.
 
 ## Constat global
 
@@ -210,7 +211,7 @@ branche distincte avec cible ≤700 atteinte localement (CI à valider). 2d rest
 |---|---|---|
 | `board-ui/XiangqiBoard.tsx` | 1 976 → 1 693 (SVG) → 1 458 (drag) → 1 506 (merge `main`, animation cheval) → **648** (couches) | Dessin dans `board-drawing.tsx`, grille dans `BoardGrid.tsx`, highlights dans `BoardHighlights.tsx`, coordonnées dans `BoardCoordinates.tsx`, gestuelle dans `useBoardDrag.ts` ; pièces, animations, overlays de drag et re-exports publics restent dans le plateau |
 | `engine/engine-service.ts` | ~1 299 | Façade publique + protocole UCI, 2 workers locaux, ChessDB (HTTP), Custom API (HTTP, l. 1111/1192), fallback, debounce `EVALUATION_DEBOUNCE_MS` (:74), LRU `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`, :85), uci-debug-log, listeners |
-| `game-mode/useGameModeController.ts` | 1 247 → 1 019 (PR #29) → **671** (suivi 2c, cible atteinte localement) | Transitions dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, bot dans `useBotMoveScheduler.ts`, lobbies/records dans `useMatchSetup.ts`, undo/restart/resign/draw dans `useMatchActions.ts` ; `executeMove`, interactions du plateau, horloge et API restent dans le contrôleur |
+| `game-mode/useGameModeController.ts` | 1 247 → 1 019 (PR #29) → **671** (PR #30 ouverte, cible atteinte, CI verte) | Transitions dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, bot dans `useBotMoveScheduler.ts`, lobbies/records dans `useMatchSetup.ts`, undo/restart/resign/draw dans `useMatchActions.ts` ; `executeMove`, interactions du plateau, horloge et API restent dans le contrôleur |
 | `App.tsx` | 717 avant 2a → 618 après | Coordinateur ; dérivation joueurs/noms/horloges extraite en 2a, JSX encore volumineux |
 
 Argumentation : coût cognitif et de conflits git élevé ; la règle `App.tsx` « keep it thin »
@@ -259,7 +260,7 @@ E2E inchangés.
 
 ## Sous-chantier 2c — `useGameModeController.ts` : extractions par responsabilités (risque moyen)
 
-**Statut : 🔄 Étape de suivi prête localement ; CI à valider.** PR #29 fusionnée
+**Statut : 🔄 PR #30 ouverte, CI verte ; fusion à décider.** PR #29 fusionnée
 (1 019 lignes) ; cinq hooks au total, cible **671 ≤700 atteinte** dans l'étape distincte.
 
 1. ✅ `useModeSwitch.ts` : `pendingModeChange`, `selectMode`, `applyModeChange`,
@@ -282,7 +283,7 @@ E2E inchangés.
    du cœur d'exécution. **Cible initiale ≤700 atteinte**.
 7. ✅ Les suites `game-mode-controller`, `game-flow`, `game-clock-integration`, `lab-mode`,
    `human-vs-human-local` passent (154 tests) ; 853 tests au total et build local
-   verts, aucune suite affaiblie (AGENTS §3). Playwright sera vérifié en CI.
+   verts, aucune suite affaiblie (AGENTS §3). Playwright et SonarCloud verts dans la CI #30.
 
 ## Sous-chantier 2d — `engine-service.ts` : fournisseurs derrière une interface
 ## (risque élevé, en dernier)
