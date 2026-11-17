@@ -239,7 +239,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 transition-colors">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 transition-colors">
         {/* ============================================================ */}
         {/* PINNED TOP CONTAINER (Header, choice of the engine)           */}
         {/* (Non-scrollable, kept permanently visible during adjustments) */}
@@ -462,7 +462,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
         </div>
 
         {/* Scrollable content: the advanced settings, folded, then the engine's licence */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-slate-800 dark:text-slate-200 text-sm">
+        <div className="flex-1 overflow-y-auto modal-scroll p-4 sm:p-5 space-y-5 text-slate-800 dark:text-slate-200 text-sm">
           {/* Everything but the choice of the engine. Folded each time the dialog opens:
               choosing the engine is all the dialog asks for. */}
           <details

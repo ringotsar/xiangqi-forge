@@ -197,43 +197,50 @@ const XiangqiForgeAppContent: React.FC = () => {
     });
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
+    <div className="app-shell bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
       {/* Mobile Top Navbar (visible on screens < lg) */}
-      <header className="lg:hidden h-14 bg-white/95 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3.5 flex items-center justify-between sticky top-0 z-30">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
-            title={t('ui.common.openMenu')}
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-          <div className="flex items-center gap-2">
-            <picture className="shrink-0 flex items-center justify-center">
-              <source type="image/svg+xml" srcSet="/logo_circle.svg" />
-              <img
-                src="/logo_circle.png"
-                alt="Xiangqi Forge Logo"
-                className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
-              />
-            </picture>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">
-                Xiangqi Forge
-              </span>
-              <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">
-                象棋分析器
-              </span>
+      <header
+        data-testid="mobile-header"
+        className="lg:hidden bg-white/95 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 pt-[var(--safe-top)] pl-[var(--safe-left)] pr-[var(--safe-right)]"
+      >
+        <div className="h-14 px-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              data-testid="btn-mobile-menu"
+              aria-label={t('ui.common.openMenu')}
+              className="w-11 h-11 rounded-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
+              title={t('ui.common.openMenu')}
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-2">
+              <picture className="shrink-0 flex items-center justify-center">
+                <source type="image/svg+xml" srcSet="/logo_circle.svg" />
+                <img
+                  src="/logo_circle.png"
+                  alt="Xiangqi Forge Logo"
+                  className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
+                />
+              </picture>
+              <div className="flex flex-col">
+                <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">
+                  Xiangqi Forge
+                </span>
+                <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">
+                  象棋分析器
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            {GAME_MODES[gameModeController.gameMode]?.badgeLabel ?? ''}
-          </span>
-          <DarkModeToggle />
+          <div className="flex items-center gap-2">
+            <span className="hidden min-[360px]:inline-block max-w-[7rem] truncate text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              {GAME_MODES[gameModeController.gameMode]?.badgeLabel ?? ''}
+            </span>
+            <DarkModeToggle />
+          </div>
         </div>
       </header>
 
@@ -289,7 +296,7 @@ const XiangqiForgeAppContent: React.FC = () => {
             >
               {/* Dynamic Vertical Eval Bar */}
               {aids.evaluationBar && (
-                <div className="h-[420px] sm:h-[520px]">
+                <div className="board-eval-bar h-[min(420px,50dvh)] sm:h-[520px]">
                   <EvaluationBar
                     evaluation={engineAnalysis.displayedEvaluation}
                     isFlipped={isFlipped}
@@ -298,7 +305,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               )}
 
               {/* Responsive Vector Xiangqi Board */}
-              <div className="flex-1 max-w-[584px]">
+              <div className="board-frame flex-1">
                 <XiangqiBoard
                   board={gameSession.currentGame.getBoard()}
                   isFlipped={isFlipped}

@@ -221,9 +221,9 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
         }),
       );
 
-      // Check intersection-0-0 has r="26", pointer-events="all", and cursor-pointer
+      // Check intersection-0-0 has r="28" (half of cellSize), pointer-events="all", and cursor-pointer
       expect(html).toContain('data-testid="intersection-0-0"');
-      expect(html).toContain('r="26"');
+      expect(html).toContain('r="28"');
       expect(html).toContain('pointer-events="all"');
       expect(html).toContain('cursor-pointer');
     });

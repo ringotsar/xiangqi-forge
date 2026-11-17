@@ -22,6 +22,7 @@ import {
   saveEngineSettings,
   resetEngineSettings,
   normalizeEngineSettings,
+  resolveEffectiveEngineResources,
 } from './settings';
 import { uciDebugLog, type UciDebugEvent } from './uci-debug-log';
 import {
@@ -302,11 +303,13 @@ export class EngineService {
     // 1. MultiPV
     this.sendCommand(`setoption name MultiPV value ${this.settings.multiPv}`);
 
-    // 4. Threads
-    this.sendCommand(`setoption name Threads value ${this.settings.threads}`);
-
-    // 5. Hash Size
-    this.sendCommand(`setoption name Hash value ${this.settings.hashSizeMb}`);
+    // 4-5. Threads and Hash, bounded on phones to protect memory and battery.
+    const resources = resolveEffectiveEngineResources(
+      this.settings.threads,
+      this.settings.hashSizeMb,
+    );
+    this.sendCommand(`setoption name Threads value ${resources.threads}`);
+    this.sendCommand(`setoption name Hash value ${resources.hashSizeMb}`);
 
     // 6. Mode / NNUE
     const isNnue =

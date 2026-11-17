@@ -69,6 +69,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { t } = useI18n();
   const [collapsedPopoverMode, setCollapsedPopoverMode] = useState<boolean>(false);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
 
   // Close popover on outside click
   useEffect(() => {
@@ -84,6 +85,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [collapsedPopoverMode]);
+
+  // Mobile drawer: move focus inside, trap Tab, close on Escape and restore focus.
+  useEffect(() => {
+    if (!mobileOpen || typeof document === 'undefined') return;
+
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const aside = asideRef.current;
+    const focusableSelector =
+      'button:not([disabled]), a[href], select, input, [tabindex]:not([tabindex="-1"])';
+
+    const closeButton = aside?.querySelector<HTMLElement>('[data-testid="btn-mobile-close"]');
+    (closeButton ?? aside)?.focus({ preventScroll: true });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseMobile?.();
+        return;
+      }
+      if (event.key !== 'Tab' || !aside) return;
+
+      const focusable = Array.from(aside.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+        (element) => element.getClientRects().length > 0,
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus({ preventScroll: true });
+    };
+  }, [mobileOpen, onCloseMobile]);
 
   const modeDefinitions = [
     {
@@ -154,6 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Backdrop Overlay */}
       {mobileOpen && (
         <div
+          data-testid="sidebar-backdrop"
           className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
@@ -162,8 +208,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Main Sidebar Aside Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen lg:max-h-screen lg:self-start flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 select-none ${
-          isCollapsed ? 'w-[68px]' : 'w-64'
+        ref={asideRef}
+        tabIndex={-1}
+        className={`fixed top-0 bottom-0 left-0 z-50 lg:sticky lg:top-0 lg:h-dvh lg:max-h-dvh lg:self-start flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 select-none pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] ${
+          isCollapsed ? 'w-[68px]' : 'w-64 max-w-[85vw] lg:max-w-none'
         } ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}
       >
         {/* Sidebar Header: Brand & Collapse Toggle */}
@@ -212,7 +260,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onCloseMobile}
               aria-label={t('ui.common.close')}
-              className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              data-testid="btn-mobile-close"
+              className="lg:hidden w-11 h-11 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <X className="w-5 h-5" />
             </button>
@@ -220,7 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Scrollable Nav Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2.5 flex flex-col gap-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-2.5 flex flex-col gap-5">
           {/* Section 1: Modes de jeu */}
           <div className="flex flex-col gap-1" ref={popoverRef}>
             {!isCollapsed ? (
@@ -295,7 +344,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-xs truncate font-semibold">{mode.title}</div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                          <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                             {mode.subtitle}
                           </div>
                         </div>
@@ -423,7 +472,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.memorableGames')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.memorableGames')}
                   </div>
                 </div>
@@ -464,7 +513,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.loadPgn')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.loadPgnTooltip')}
                   </div>
                 </div>
@@ -505,7 +554,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.engineSettings')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.engineSettingsSubtitle')}
                   </div>
                 </div>
@@ -546,7 +595,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.license')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.licenseSubtitle')}
                   </div>
                 </div>
@@ -583,7 +632,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {import.meta.env.DEV && (
             <div
               data-testid="dev-version"
-              className="text-center text-[9px] leading-tight text-slate-600 dark:text-slate-400"
+              className="text-center text-[9px] leading-tight text-slate-400 dark:text-slate-500"
             >
               <span>{t('ui.sidebar.devVersion')}</span>
               <span className="ml-1 font-mono">{__APP_COMMIT__}</span>

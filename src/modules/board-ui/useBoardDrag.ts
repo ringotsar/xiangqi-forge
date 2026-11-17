@@ -123,6 +123,8 @@ export function useBoardDrag({
     audioService.ensureAudioContext();
     // Only primary pointer button (left mouse click: 0) or touch/pen.
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // A second finger must not steal the gesture owned by the first one.
+    if (interactionRef.current) return;
 
     const pt = getSvgCoordinates(e.clientX, e.clientY);
     const isDraggablePiece = piece !== null && (!activeTurn || piece.color === activeTurn);
@@ -170,7 +172,7 @@ export function useBoardDrag({
     }
 
     if (interaction.isDragging && interaction.piece) {
-      const touchOffsetY = interaction.pointerType === 'touch' ? 28 : 0;
+      const touchOffsetY = touchLiftSvg(interaction.pointerType);
       const effectiveY = pt.y - touchOffsetY;
       setDragState({
         piece: interaction.piece,
@@ -181,6 +183,20 @@ export function useBoardDrag({
       });
     }
   };
+
+  /**
+   * Lifts the dragged piece above the finger so it stays visible.
+   *
+   * The offset is a physical 44 CSS px, converted to SVG units for the current
+   * rendered width. Falls back to 28 SVG units when layout is unavailable
+   * (server rendering, tests).
+   */
+  function touchLiftSvg(pointerType: string): number {
+    if (pointerType !== 'touch') return 0;
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return 28;
+    return (44 / rect.width) * width;
+  }
 
   const releasePointer = (pointerId: number) => {
     const svg = svgRef.current;
@@ -211,7 +227,7 @@ export function useBoardDrag({
         suppressClickRef.current = false;
       }, 150);
 
-      const touchOffsetY = pointerType === 'touch' ? 28 : 0;
+      const touchOffsetY = touchLiftSvg(pointerType);
       const effectiveY = interaction.currentSvgY - touchOffsetY;
       const targetPos = magneticTargetAt(interaction.currentSvgX, effectiveY);
 

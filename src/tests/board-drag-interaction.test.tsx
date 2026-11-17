@@ -118,7 +118,7 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     expect(host.querySelector('[data-testid="magnetic-preview"]')).toBeNull();
   });
 
-  it('protects a touch tap from tremor and applies the 28px finger offset while dragging', () => {
+  it('protects a touch tap from tremor and lifts the piece 44px above the finger while dragging', () => {
     const { svg, cannon, onSquareClick, onPieceDrop, capture } = mount({ legalDestinations: [TO] });
     pointer(cannon, 'pointerdown', source, { pointerType: 'touch' });
     pointer(svg, 'pointermove', { x: 124, y: 468 }, { pointerType: 'touch' }); // 8 < 10px.
@@ -128,7 +128,7 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     pointer(svg, 'pointermove', fingerPosition, { pointerType: 'touch' });
     expect(get('[data-testid="magnetic-target-legal"]')).toBeTruthy();
     expect(get<SVGGElement>('[data-testid="suspended-drag-piece"]').style.transform).toBe(
-      'translate(292px, 460px)',
+      'translate(292px, 444px)',
     );
     pointer(svg, 'pointerup', fingerPosition, { pointerType: 'touch' });
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
