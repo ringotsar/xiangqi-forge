@@ -46,12 +46,9 @@ class XiangqiAudioService {
     const ctx = this.audioCtx;
     if (!ctx || (ctx.state as string) === 'running') return;
     try {
-      const resumed = ctx.resume();
-      if (resumed && typeof resumed.catch === 'function') {
-        void resumed.catch(() => {
-          // Still locked: the next user gesture retries.
-        });
-      }
+      // A rejected promise only means the context is still locked;
+      // the next user gesture retries.
+      void ctx.resume().catch(() => {});
     } catch {
       // Ignore browsers that refuse to resume outside a user gesture.
     }
