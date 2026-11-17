@@ -19,6 +19,8 @@
     "test:coverage": "vitest run --coverage",
     "coverage:summary": "node scripts/generate-coverage-summary.mjs",
     "test:e2e": "playwright test",
+    "test:e2e:chromium-ui": "playwright test --project=chromium-ui",
+    "test:e2e:chromium-engine": "playwright test --project=chromium-engine --no-deps",
     "test:e2e:install": "playwright install --with-deps chromium",
     "test:e2e:install-deps": "playwright install-deps chromium",
     "test:e2e:ui": "playwright test --ui",
