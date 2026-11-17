@@ -11,20 +11,15 @@ import { EngineService } from '../modules/engine/engine-service';
 import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '../modules/engine/settings';
 import { LanguageProvider } from '../modules/i18n';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { createReadyWorkerMock } from './fixtures/engine-worker';
 
 describe('Engine UI -> Background Engine Calculation Integration', () => {
   let service: EngineService;
-  let mockWorker: { postMessage: ReturnType<typeof vi.fn>; terminate: ReturnType<typeof vi.fn> };
   let originalFetch: typeof globalThis.fetch;
 
   beforeEach(() => {
     service = new EngineService();
-    mockWorker = {
-      postMessage: vi.fn(),
-      terminate: vi.fn(),
-    };
-    (service as any).worker = mockWorker; // the public setter selects HCE by default
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock(); // the public setter selects HCE by default
     originalFetch = globalThis.fetch;
   });
 
@@ -143,8 +138,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
 
     // 4. Verify evaluation triggers search with NNUE active
     sentCommands.length = 0;
-    (service as any).currentFen = INITIAL_XIANGQI_FEN;
-    (service as any).startEvaluation(INITIAL_XIANGQI_FEN, 12);
+    service.evaluate(INITIAL_XIANGQI_FEN, 12);
 
     await vi.waitFor(() => {
       expect(sentCommands).toContain(`position fen ${INITIAL_XIANGQI_FEN}`);

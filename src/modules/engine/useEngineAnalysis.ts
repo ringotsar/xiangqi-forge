@@ -255,6 +255,8 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   useEffect(() => {
     displayWaitRef.current = { fen: displayedFen, firstReportAt: null };
     withheldRef.current = null;
+    const reliableByFen = reliableByFenRef.current;
+    const keptByFen = keptByFenRef.current;
 
     return () => {
       if (displayWaitTimerRef.current !== null) {
@@ -264,11 +266,11 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       // The position is being left: what the engine last found about it, which
       // the indicators may have left out, becomes its evaluation. Nothing is
       // done after a settings change, where the report comes from other settings.
-      const latest = reliableByFenRef.current.get(displayedFen);
+      const latest = reliableByFen.get(displayedFen);
       if (
         latest &&
         latest.epoch === settingsEpochRef.current &&
-        latest.evaluation !== keptByFenRef.current.get(displayedFen)
+        latest.evaluation !== keptByFen.get(displayedFen)
       ) {
         keepEvaluation(latest.evaluation);
       }

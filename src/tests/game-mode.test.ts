@@ -159,6 +159,7 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       const game = new XiangqiGame();
 
       // Free exploration in analysis
+      expect(isLiveGame(activeMode)).toBe(false);
       game.makeUciMove('h3e3');
       expect(game.getHistory().length).toBe(1);
 

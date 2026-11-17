@@ -178,7 +178,6 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
 
   describe('GameControls & ThemeSelector Coordinates Toggle Controls', () => {
     it('should render coordinate toggle button in GameControls with active state', () => {
-      let toggleCount = 0;
       const mockContextValue: BoardPieceThemeContextValue = {
         themeState: {
           category: 'chinese',
@@ -191,9 +190,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         styleMode: 'traditional',
         showCoordinates: true,
         setShowCoordinates: () => {},
-        toggleCoordinates: () => {
-          toggleCount++;
-        },
+        toggleCoordinates: () => {},
         isPopoverOpen: false,
         openPopover: () => {},
         closePopover: () => {},

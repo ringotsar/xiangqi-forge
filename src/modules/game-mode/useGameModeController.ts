@@ -250,14 +250,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     return getBotPersona(botDifficulty, customBotSettings);
   }, [botDifficulty, customBotSettings]);
 
-  const currentBotName = useMemo(() => {
-    return t(`soloGame.bots.${botDifficulty}.name`);
-  }, [t, botDifficulty, currentBotPersona.name]);
+  const currentBotName = t(`soloGame.bots.${botDifficulty}.name`);
 
   const {
     isGameOverModalOpen,
     setIsGameOverModalOpen,
-    gameResult,
     gameResultRef,
     setGameResult,
     clearGameOverModalTimer,
@@ -416,8 +413,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       completeClockMove,
       startClock,
       gameMode,
+      gameResultRef,
       actualHumanColor,
-      currentBotName,
       handleGameOver,
       triggerBotMove,
       setParsedPgn,
@@ -480,7 +477,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     [
       gameMode,
       isBotThinking,
-      gameResult,
+      gameResultRef,
       currentPly,
       parsedPgn.mainLine.length,
       checkClock,
@@ -538,7 +535,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     [
       gameMode,
       isBotThinking,
-      gameResult,
+      gameResultRef,
       currentPly,
       parsedPgn.mainLine.length,
       checkClock,
@@ -608,7 +605,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setMatchStatus('idle');
     matchStatusRef.current = 'idle';
     stopClock();
-  }, [clearGameOverModalTimer, setGameResult, setPendingModeChange, cancelPendingBot, stopClock]);
+  }, [
+    cancelPendingBot,
+    clearGameOverModalTimer,
+    setIsBotThinking,
+    setGameResult,
+    setIsGameOverModalOpen,
+    setDrawOfferNotification,
+    setPendingModeChange,
+    stopClock,
+  ]);
 
   // Continue the autonomous match after each committed move, not after display ticks.
   useEffect(() => {
@@ -620,7 +626,15 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     ) {
       void triggerBotMove(currentGame, parsedPgn.mainLine);
     }
-  }, [gameMode, isBotThinking, currentPly, currentGame, parsedPgn.mainLine, triggerBotMove]);
+  }, [
+    gameMode,
+    isBotThinking,
+    gameResultRef,
+    currentPly,
+    currentGame,
+    parsedPgn.mainLine,
+    triggerBotMove,
+  ]);
 
   useEffect(
     () => () => {

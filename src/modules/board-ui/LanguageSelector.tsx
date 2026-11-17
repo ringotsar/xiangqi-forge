@@ -224,7 +224,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           onKeyDown={handleKeyDown}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          aria-label={t('header.selectLanguage')}
+          aria-label={`${t('header.selectLanguage')} : ${currentLanguageInfo.label}`}
           title={`${t('header.language')} : ${currentLanguageInfo.label}`}
           className={`h-8 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
             compact ? 'w-8 justify-center p-1.5' : 'w-full px-2.5 py-1.5 justify-between'

@@ -54,7 +54,7 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
     await expect(xiangqi.btnNextMove).toBeEnabled();
   });
 
-  test('should flip board perspective when clicking flip button', async ({ page }) => {
+  test('should flip board perspective when clicking flip button', async () => {
     const flipBtn = xiangqi.btnFlipBoard;
     await expect(flipBtn).toBeVisible();
 
@@ -73,7 +73,7 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
     await expect(flipBtn).toHaveAttribute('data-flipped', 'false');
   });
 
-  test('should show the perspective switch in bot-vs-bot mode', async ({ page }) => {
+  test('should show the perspective switch in bot-vs-bot mode', async () => {
     await xiangqi.selectGameMode('botVsBot');
     await expect(xiangqi.btnFlipBoard).toBeVisible();
   });

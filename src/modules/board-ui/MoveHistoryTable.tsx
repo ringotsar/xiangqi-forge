@@ -180,7 +180,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
           }`}
         >
           <span>{t('moveHistory.startPos')}</span>
-          <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">ply 0</span>
+          <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400">ply 0</span>
         </button>
 
         {movePairs.map((pair) => {
@@ -219,7 +219,7 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             >
               <div className="flex items-center px-2 py-1 gap-2">
                 {/* Move Number */}
-                <span className="w-8 font-mono text-xs text-slate-400 dark:text-slate-500 text-right select-none">
+                <span className="w-8 font-mono text-xs text-slate-600 dark:text-slate-400 text-right select-none">
                   {moveNumber}.
                 </span>
 

@@ -187,7 +187,6 @@ export function formatWxfNotation(
   const westernLetter = WESTERN_PIECE_NAMES[piece.type];
 
   // Check if disambiguation is needed (two pieces of same type on same column)
-  let prefix = '';
   const sameColPieces: { pos: Position; piece: Piece }[] = [];
   for (let r = 0; r < BOARD_ROWS; r++) {
     const p = board[r]?.[from.col];
@@ -208,13 +207,13 @@ export function formatWxfNotation(
 
     const forwardPos = isFirstForward ? sameColPieces[0]!.pos : sameColPieces[1]!.pos;
     const isThisForward = from.row === forwardPos.row;
-    prefix = isThisForward ? '+' : '-';
+    const prefix = isThisForward ? '+' : '-';
     pieceDescriptor = `${prefix}${westernLetter}`;
   }
 
   // Determine movement direction
-  let moveChar = '.';
-  let fourthChar = '';
+  let moveChar: string;
+  let fourthChar: string;
 
   if (from.row === to.row) {
     // Horizontal
@@ -274,7 +273,7 @@ export function formatChineseNotation(
     }
   }
 
-  let prefixOrCol = '';
+  let prefixOrCol: string;
   if (sameColPieces.length === 2) {
     const isFirstForward =
       color === 'red'
@@ -292,8 +291,8 @@ export function formatChineseNotation(
   }
 
   // Direction action
-  let actionChar = '平';
-  let targetChar = '';
+  let actionChar: string;
+  let targetChar: string;
 
   if (from.row === to.row) {
     actionChar = '平';

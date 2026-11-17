@@ -33,6 +33,11 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
     );
   };
 
+  it.each([false, true])('names the language selector when isCollapsed=%s', (isCollapsed) => {
+    const html = renderSidebar({ isCollapsed });
+    expect(html).toContain('aria-label="Choisir la langue : Français"');
+  });
+
   describe('Expanded Mode Rendering', () => {
     it('should render the brand and development version in the footer when expanded', () => {
       const html = renderSidebar({ isCollapsed: false });

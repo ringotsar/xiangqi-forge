@@ -372,7 +372,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {mode.badge}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                       {mode.subtitle}
                     </div>
                   </div>
@@ -583,7 +583,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {import.meta.env.DEV && (
             <div
               data-testid="dev-version"
-              className="text-center text-[9px] leading-tight text-slate-400 dark:text-slate-500"
+              className="text-center text-[9px] leading-tight text-slate-600 dark:text-slate-400"
             >
               <span>{t('ui.sidebar.devVersion')}</span>
               <span className="ml-1 font-mono">{__APP_COMMIT__}</span>

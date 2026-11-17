@@ -271,7 +271,7 @@ export function generateGameReview(
     const isRed = node.turn === 'red';
 
     // Get score before move (ply - 1)
-    let scoreBeforeCp = 0;
+    let scoreBeforeCp: number;
     const cachedBefore = evalCache[ply - 1];
     if (cachedBefore && cachedBefore.score) {
       scoreBeforeCp = Math.round(cachedBefore.score.scoreRed * 100);
@@ -286,7 +286,7 @@ export function generateGameReview(
     tempGame.makeMove(node.move.from, node.move.to);
 
     // Get score after move (ply)
-    let scoreAfterCp = 0;
+    let scoreAfterCp: number;
     const cachedAfter = evalCache[ply];
     if (cachedAfter && cachedAfter.score) {
       scoreAfterCp = Math.round(cachedAfter.score.scoreRed * 100);
@@ -335,7 +335,7 @@ export function generateGameReview(
     const glyph = CLASSIFICATION_TO_GLYPH[classification] ?? undefined;
 
     // Generate localized explanations with annotation glyphs
-    let explanation: string | undefined = undefined;
+    let explanation: string;
     const reviewText = TRANSLATIONS[language].ui.review;
     const formatExplanation = (template: string, values: Record<string, string>) =>
       Object.entries(values).reduce(
