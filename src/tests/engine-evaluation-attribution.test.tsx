@@ -16,10 +16,7 @@ import {
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { BOT_DIFFICULTY_PRESETS } from '../modules/solo-game/constants';
 import type { EngineEvaluation } from '../modules/engine/types';
-import {
-  useEngineAnalysis,
-  type EngineAnalysisSession,
-} from '../modules/engine/useEngineAnalysis';
+import { useEngineAnalysis, type EngineAnalysisSession } from '../modules/engine/useEngineAnalysis';
 import {
   useGameModeController,
   type GameModeController,
@@ -241,8 +238,8 @@ describe('EngineService: remote answer for a position that is no longer requeste
         () =>
           new Promise((resolve) => {
             answers.push((body) => resolve({ ok: true, json: async () => body }));
-          })
-      )
+          }),
+      ),
     );
 
     const engine = new EngineService();
@@ -291,7 +288,10 @@ describe('useEngineAnalysis: evaluations follow their position', () => {
 
   const emit = (line: string) => act(() => worker.emit(line));
   const step = (action: () => void) => act(action);
-  const wait = (ms: number) => act(async () => { await advance(ms); });
+  const wait = (ms: number) =>
+    act(async () => {
+      await advance(ms);
+    });
 
   /** Mounts on ply 0 (Red to move) with a running search that reported +0.80 for Red. */
   beforeEach(async () => {
@@ -410,7 +410,10 @@ describe('useEngineAnalysis: live game against the bot', () => {
   }
 
   const emit = (line: string) => act(() => worker.emit(line));
-  const wait = (ms: number) => act(async () => { await advance(ms); });
+  const wait = (ms: number) =>
+    act(async () => {
+      await advance(ms);
+    });
 
   beforeEach(() => {
     vi.spyOn(audioService, 'play').mockImplementation(() => {});
@@ -431,7 +434,7 @@ describe('useEngineAnalysis: live game against the bot', () => {
     opponentEngine.terminate();
   });
 
-  it('keeps the search of the bot\'s move out of the evaluation of the displayed position', async () => {
+  it("keeps the search of the bot's move out of the evaluation of the displayed position", async () => {
     // The human plays Red: the analysis engine searches ply 0.
     act(() => controller.startSoloGame('red', 'medium'));
     await wait(EVALUATION_DEBOUNCE_MS);

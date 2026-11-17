@@ -21,11 +21,11 @@ describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation
     it('should validate standard Xiangqi FEN string structures', () => {
       expect(SAFE_FEN_REGEX.test(INITIAL_XIANGQI_FEN)).toBe(true);
       expect(
-        SAFE_FEN_REGEX.test('r1bakab1r/9/1c4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1')
+        SAFE_FEN_REGEX.test(
+          'r1bakab1r/9/1c4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1',
+        ),
       ).toBe(true);
-      expect(
-        SAFE_FEN_REGEX.test('4k4/9/9/9/9/9/9/9/9/4K4 b - - 10 25')
-      ).toBe(true);
+      expect(SAFE_FEN_REGEX.test('4k4/9/9/9/9/9/9/9/9/4K4 b - - 10 25')).toBe(true);
     });
 
     it('should reject parameter injections and special characters in FEN', () => {
@@ -41,10 +41,14 @@ describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation
   describe('SAFE_URL_STRING_REGEX', () => {
     it('should accept valid HTTP and HTTPS URLs', () => {
       expect(SAFE_URL_STRING_REGEX.test('https://www.chessdb.cn/chessdb.php')).toBe(true);
-      expect(SAFE_URL_STRING_REGEX.test('https://api.xiangqi-forge.app/engine/v1/evaluate')).toBe(true);
+      expect(SAFE_URL_STRING_REGEX.test('https://api.xiangqi-forge.app/engine/v1/evaluate')).toBe(
+        true,
+      );
       expect(SAFE_URL_STRING_REGEX.test('http://localhost:8080/evaluate')).toBe(true);
       expect(SAFE_URL_STRING_REGEX.test('http://127.0.0.1:3000')).toBe(true);
-      expect(SAFE_URL_STRING_REGEX.test('https://chessdb.cn/chessdb.php?action=queryall&board=test')).toBe(true);
+      expect(
+        SAFE_URL_STRING_REGEX.test('https://chessdb.cn/chessdb.php?action=queryall&board=test'),
+      ).toBe(true);
     });
 
     it('should strictly reject dangerous protocols and malformed URLs', () => {
@@ -73,18 +77,28 @@ describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation
     });
 
     it('should reject endpoints not in the ChessDB domain allowlist', () => {
-      const url = buildSafeChessDbUrl('https://malicious-server.com/chessdb.php', INITIAL_XIANGQI_FEN);
+      const url = buildSafeChessDbUrl(
+        'https://malicious-server.com/chessdb.php',
+        INITIAL_XIANGQI_FEN,
+      );
       expect(url).toBeNull();
     });
 
     it('should reject requests with invalid or injected FEN', () => {
-      const url = buildSafeChessDbUrl('https://www.chessdb.cn/chessdb.php', 'fen?action=fake&param=injected');
+      const url = buildSafeChessDbUrl(
+        'https://www.chessdb.cn/chessdb.php',
+        'fen?action=fake&param=injected',
+      );
       expect(url).toBeNull();
     });
 
     it('should reject URLs with user credentials or path traversals', () => {
-      expect(buildSafeChessDbUrl('https://user:pass@www.chessdb.cn/chessdb.php', INITIAL_XIANGQI_FEN)).toBeNull();
-      expect(buildSafeChessDbUrl('https://www.chessdb.cn/../../etc/chessdb.php', INITIAL_XIANGQI_FEN)).toBeNull();
+      expect(
+        buildSafeChessDbUrl('https://user:pass@www.chessdb.cn/chessdb.php', INITIAL_XIANGQI_FEN),
+      ).toBeNull();
+      expect(
+        buildSafeChessDbUrl('https://www.chessdb.cn/../../etc/chessdb.php', INITIAL_XIANGQI_FEN),
+      ).toBeNull();
     });
   });
 
@@ -122,25 +136,25 @@ describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation
   describe('SAFE_CHESSDB_URL_REGEX and SAFE_REMOTE_EVALUATE_URL_REGEX', () => {
     it('should validate compliant ChessDB query URLs', () => {
       expect(
-        SAFE_CHESSDB_URL_REGEX.test('https://www.chessdb.cn/chessdb.php?action=queryall&board=rnbakabnr%2F9')
+        SAFE_CHESSDB_URL_REGEX.test(
+          'https://www.chessdb.cn/chessdb.php?action=queryall&board=rnbakabnr%2F9',
+        ),
       ).toBe(true);
       expect(
-        SAFE_CHESSDB_URL_REGEX.test('http://localhost:3000/chessdb.php?action=queryall&board=test')
+        SAFE_CHESSDB_URL_REGEX.test('http://localhost:3000/chessdb.php?action=queryall&board=test'),
       ).toBe(true);
       expect(
-        SAFE_CHESSDB_URL_REGEX.test('https://evil.com/chessdb.php?action=queryall&board=test')
+        SAFE_CHESSDB_URL_REGEX.test('https://evil.com/chessdb.php?action=queryall&board=test'),
       ).toBe(false);
     });
 
     it('should validate compliant Remote evaluate URLs', () => {
       expect(
-        SAFE_REMOTE_EVALUATE_URL_REGEX.test('https://api.xiangqi-forge.app/engine/v1/evaluate')
+        SAFE_REMOTE_EVALUATE_URL_REGEX.test('https://api.xiangqi-forge.app/engine/v1/evaluate'),
       ).toBe(true);
+      expect(SAFE_REMOTE_EVALUATE_URL_REGEX.test('http://localhost:8080/evaluate')).toBe(true);
       expect(
-        SAFE_REMOTE_EVALUATE_URL_REGEX.test('http://localhost:8080/evaluate')
-      ).toBe(true);
-      expect(
-        SAFE_REMOTE_EVALUATE_URL_REGEX.test('https://api.xiangqi-forge.app/engine/v1/other')
+        SAFE_REMOTE_EVALUATE_URL_REGEX.test('https://api.xiangqi-forge.app/engine/v1/other'),
       ).toBe(false);
     });
   });
@@ -193,21 +207,21 @@ describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation
         EngineSettingsSchema.safeParse({
           ...baseSettings,
           remoteEndpointUrl: 'https://user:password@engine.company.com',
-        }).success
+        }).success,
       ).toBe(false);
 
       expect(
         EngineSettingsSchema.safeParse({
           ...baseSettings,
           remoteEndpointUrl: 'https://engine.company.com/../../etc',
-        }).success
+        }).success,
       ).toBe(false);
 
       expect(
         EngineSettingsSchema.safeParse({
           ...baseSettings,
           remoteEndpointUrl: 'http://169.254.169.254/latest/meta-data',
-        }).success
+        }).success,
       ).toBe(false);
     });
   });

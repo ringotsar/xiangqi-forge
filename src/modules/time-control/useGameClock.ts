@@ -46,26 +46,36 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
     setSnapshot(clockRef.current.snapshot(Date.now()));
   }, []);
 
-  const completeMove = useCallback((color: PieceColor) => {
-    const accepted = clockRef.current.completeMove(color, Date.now());
-    refresh();
-    return accepted;
-  }, [refresh]);
+  const completeMove = useCallback(
+    (color: PieceColor) => {
+      const accepted = clockRef.current.completeMove(color, Date.now());
+      refresh();
+      return accepted;
+    },
+    [refresh],
+  );
 
-  const undoToPly = useCallback((ply: number) => {
-    const accepted = clockRef.current.undoToPly(ply, Date.now());
-    refresh();
-    return accepted;
-  }, [refresh]);
+  const undoToPly = useCallback(
+    (ply: number) => {
+      const accepted = clockRef.current.undoToPly(ply, Date.now());
+      refresh();
+      return accepted;
+    },
+    [refresh],
+  );
 
-  const getRemainingMs = useCallback((color: PieceColor) =>
-    clockRef.current.snapshot(Date.now()).remainingMs[color], []);
+  const getRemainingMs = useCallback(
+    (color: PieceColor) => clockRef.current.snapshot(Date.now()).remainingMs[color],
+    [],
+  );
 
   useEffect(() => {
     if (!snapshot.activeColor) return;
     // Recompute from the deadline after throttled/background intervals, never subtract a fixed tick.
     const timer = setInterval(refresh, 100);
-    const onVisibilityChange = () => { refresh(); };
+    const onVisibilityChange = () => {
+      refresh();
+    };
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('focus', onVisibilityChange);
     return () => {

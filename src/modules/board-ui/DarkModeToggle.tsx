@@ -50,7 +50,9 @@ export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean 
         <span className="flex items-center gap-2">
           {theme === 'light' && <Sun className="w-4 h-4 text-amber-500 shrink-0" />}
           {theme === 'dark' && <Moon className="w-4 h-4 text-indigo-400 shrink-0" />}
-          {theme === 'system' && <Laptop className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />}
+          {theme === 'system' && (
+            <Laptop className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />
+          )}
           <span className="truncate">{t('header.theme')}</span>
         </span>
         <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">

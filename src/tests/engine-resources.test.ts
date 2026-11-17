@@ -10,9 +10,10 @@ afterEach(() => {
 
 describe('engine resource limits', () => {
   it('leaves desktop settings untouched', () => {
-    expect(
-      resolveEffectiveEngineResources(8, 2048, { isMobile: false })
-    ).toEqual({ threads: 8, hashSizeMb: 2048 });
+    expect(resolveEffectiveEngineResources(8, 2048, { isMobile: false })).toEqual({
+      threads: 8,
+      hashSizeMb: 2048,
+    });
   });
 
   it('bounds threads to the mobile cap and keeps one core for the interface', () => {
@@ -21,7 +22,7 @@ describe('engine resource limits', () => {
         isMobile: true,
         maxThreads: 3,
         maxHashSizeMb: 256,
-      })
+      }),
     ).toEqual({ threads: 3, hashSizeMb: 256 });
   });
 
@@ -31,7 +32,7 @@ describe('engine resource limits', () => {
         isMobile: true,
         maxThreads: 4,
         maxHashSizeMb: 256,
-      })
+      }),
     ).toEqual({ threads: 2, hashSizeMb: 64 });
   });
 });

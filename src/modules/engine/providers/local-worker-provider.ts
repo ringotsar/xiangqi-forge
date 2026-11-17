@@ -146,7 +146,9 @@ export class LocalWorkerProvider {
     }
 
     let resolveCompletion: () => void = () => {};
-    const completion = new Promise<void>((resolve) => { resolveCompletion = resolve; });
+    const completion = new Promise<void>((resolve) => {
+      resolveCompletion = resolve;
+    });
     this.search = { engine, completion, resolve: resolveCompletion, superseded: false };
     // Use the facade's public sendCommand path for the existing readiness guard,
     // UCI debug events and callers that intercept commands there.
@@ -227,7 +229,10 @@ export class LocalWorkerProvider {
           this.workerReady.set(engine, true);
           if (this.selectedEngine === engine) this.startUciInitialization(engine);
         } else if (data.type === 'error') {
-          console.warn(`[Xiangqi Forge Engine] Worker (${engine}) error, switching to heuristic fallback:`, data.error);
+          console.warn(
+            `[Xiangqi Forge Engine] Worker (${engine}) error, switching to heuristic fallback:`,
+            data.error,
+          );
           this.fail(engine);
         } else if (data.type === 'uci') {
           if (this.selectedEngine === engine) {
@@ -241,7 +246,10 @@ export class LocalWorkerProvider {
       worker.onerror = (err) => {
         if (this.workers.get(engine) !== worker) return;
         err.preventDefault?.();
-        console.warn(`[Xiangqi Forge Engine] Worker (${engine}) failed to load, switching to fallback:`, err);
+        console.warn(
+          `[Xiangqi Forge Engine] Worker (${engine}) failed to load, switching to fallback:`,
+          err,
+        );
         this.fail(engine);
       };
 
@@ -252,14 +260,19 @@ export class LocalWorkerProvider {
           this.selectedEngine === engine &&
           !this.isReady(engine)
         ) {
-          console.warn(`[Xiangqi Forge Engine] Worker (${engine}) initialization timeout, switching to fallback`);
+          console.warn(
+            `[Xiangqi Forge Engine] Worker (${engine}) initialization timeout, switching to fallback`,
+          );
           this.resolveReadyWaiters(engine, false);
           this.callbacks.onFallback();
           this.callbacks.onStatus('ready');
         }
       }, 10000);
     } catch (err) {
-      console.warn(`[Xiangqi Forge Engine] Exception creating worker (${engine}), fallback mode:`, err);
+      console.warn(
+        `[Xiangqi Forge Engine] Exception creating worker (${engine}), fallback mode:`,
+        err,
+      );
       this.resolveReadyWaiters(engine, false);
       this.callbacks.onFallback();
       this.callbacks.onStatus('ready');

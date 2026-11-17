@@ -19,6 +19,7 @@ import {
 import { EngineService } from '../modules/engine/engine-service';
 import { parseUciInfoLine, parseChessDbResponse } from '../modules/engine/parser';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { createReadyWorkerMock } from './fixtures/engine-worker';
 
 describe('Engine Settings Zod Schema & Defaults', () => {
   it('should validate DEFAULT_ENGINE_SETTINGS successfully', () => {
@@ -89,37 +90,41 @@ describe('Engine Settings Zod Schema & Defaults', () => {
 
   it('should reject out-of-range values strictly', () => {
     // MultiPV < 1 or > 5
-    expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 0 }).success
-    ).toBe(false);
-    expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 6 }).success
-    ).toBe(false);
+    expect(EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 0 }).success).toBe(
+      false,
+    );
+    expect(EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 6 }).success).toBe(
+      false,
+    );
 
     // Threads < 1 or > 16
+    expect(EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 0 }).success).toBe(
+      false,
+    );
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 0 }).success
-    ).toBe(false);
-    expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 32 }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 32 }).success,
     ).toBe(false);
 
     // Hash size < 16 or > 2048
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 8 }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 8 }).success,
     ).toBe(false);
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 4096 }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 4096 }).success,
     ).toBe(false);
 
     // Invalid model
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, model: 'unknown-engine' as any }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, model: 'unknown-engine' })
+        .success,
     ).toBe(false);
 
     // Invalid computeMode
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, computeMode: 'peer-to-peer' as any }).success
+      EngineSettingsSchema.safeParse({
+        ...DEFAULT_ENGINE_SETTINGS,
+        computeMode: 'peer-to-peer',
+      }).success,
     ).toBe(false);
   });
 });
@@ -197,8 +202,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     });
 
     // Mock worker presence
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     service.updateSettings({
       multiPv: 3,
@@ -222,8 +226,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
       sentCommands.push(cmd);
     });
 
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     service.updateSettings({
       model: 'stockfish-nnue-full',
@@ -236,8 +239,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
 
   it('should switch active worker engine between hce and nnue when engineMode changes', () => {
     const service = new EngineService();
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     // Start with default HCE
     service.updateSettings({ engineMode: 'fairy-hce' });
@@ -257,8 +259,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
 
   it('should cap worker pool and avoid creating workers indefinitely when switching engines back and forth', () => {
     const service = new EngineService();
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     // Toggle 10 times between HCE and NNUE
     for (let i = 0; i < 5; i++) {
@@ -290,8 +291,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
       sentCommands.push(cmd);
     });
 
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     service.updateSettings({ multiPv: 4, threads: 8 });
     const currentSettings = service.getSettings();
@@ -302,15 +302,21 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     expect(resetSettings.multiPv).toBe(DEFAULT_ENGINE_SETTINGS.multiPv);
     expect(resetSettings.threads).toBe(DEFAULT_ENGINE_SETTINGS.threads);
 
-    expect(sentCommands).toContain(`setoption name MultiPV value ${DEFAULT_ENGINE_SETTINGS.multiPv}`);
-    expect(sentCommands).toContain(`setoption name Threads value ${DEFAULT_ENGINE_SETTINGS.threads}`);
+    expect(sentCommands).toContain(
+      `setoption name MultiPV value ${DEFAULT_ENGINE_SETTINGS.multiPv}`,
+    );
+    expect(sentCommands).toContain(
+      `setoption name Threads value ${DEFAULT_ENGINE_SETTINGS.threads}`,
+    );
 
     service.terminate();
   });
 
   it('should parse MultiPV index from UCI info lines and store multiple lines in evaluation', () => {
-    const line1 = 'info depth 14 seldepth 18 multipv 1 score cp 65 nodes 50000 nps 300000 time 160 pv b2e2 h7e7 b0c2';
-    const line2 = 'info depth 14 seldepth 18 multipv 2 score cp 20 nodes 50000 nps 300000 time 160 pv b0c2 b9c7 h0g2';
+    const line1 =
+      'info depth 14 seldepth 18 multipv 1 score cp 65 nodes 50000 nps 300000 time 160 pv b2e2 h7e7 b0c2';
+    const line2 =
+      'info depth 14 seldepth 18 multipv 2 score cp 20 nodes 50000 nps 300000 time 160 pv b0c2 b9c7 h0g2';
 
     const parsed1 = parseUciInfoLine(line1, INITIAL_XIANGQI_FEN, 'red');
     const parsed2 = parseUciInfoLine(line2, INITIAL_XIANGQI_FEN, 'red');
@@ -322,8 +328,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
 
     // EngineService line accumulation
     const service = new EngineService();
-    (service as any).currentFen = INITIAL_XIANGQI_FEN;
-    (service as any).currentTurn = 'red';
+    service.evaluate(INITIAL_XIANGQI_FEN);
 
     service.handleUciOutput(line1);
     service.handleUciOutput(line2);

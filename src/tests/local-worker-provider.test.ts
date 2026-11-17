@@ -61,25 +61,42 @@ beforeEach(() => {
   readyCount = 0;
   optionCount = 0;
   const callbacks: LocalWorkerCallbacks = {
-    onStatus(status) { statuses.push(status); },
-    onFallback() { fallbackCount++; },
-    onReady() { readyCount++; },
-    onApplyOptions() { optionCount++; },
+    onStatus(status) {
+      statuses.push(status);
+    },
+    onFallback() {
+      fallbackCount++;
+    },
+    onReady() {
+      readyCount++;
+    },
+    onApplyOptions() {
+      optionCount++;
+    },
     onUciLine(engine, line) {
       output.push([engine, line]);
       if (line.startsWith('bestmove ')) provider.completeSearch(engine);
     },
-    onHandshakeLine(engine, line) { handshakes.push([engine, line]); },
-    onFailure(engine, search) { failures.push(engine); failedSearches.push(search); },
-    onCommand(engine, command) { commands.push([engine, command]); },
+    onHandshakeLine(engine, line) {
+      handshakes.push([engine, line]);
+    },
+    onFailure(engine, search) {
+      failures.push(engine);
+      failedSearches.push(search);
+    },
+    onCommand(engine, command) {
+      commands.push([engine, command]);
+    },
     onSearchCommand(command) {
-      const worker = FakeWorker.instances.find(
-        (instance) => instance.url.endsWith(`engine=${provider.activeEngine}`)
+      const worker = FakeWorker.instances.find((instance) =>
+        instance.url.endsWith(`engine=${provider.activeEngine}`),
       );
       if (!worker) throw new Error('No selected worker for search command');
       worker.postMessage({ command });
     },
-    onSearchFinished(superseded) { finishedSearches.push(superseded); },
+    onSearchFinished(superseded) {
+      finishedSearches.push(superseded);
+    },
     getStatus: () => statuses.at(-1) ?? 'uninitialized',
   };
   provider = new LocalWorkerProvider(callbacks);
@@ -124,7 +141,9 @@ describe('local worker pool and UCI handshake', () => {
     expect(provider.isReady('hce')).toBe(true);
     expect(statuses).toEqual(['loading', 'ready']);
     expect(readyCount).toBe(1);
-    expect(commands).toEqual(hce.commands().map((command): [LocalEngineType, string] => ['hce', command]));
+    expect(commands).toEqual(
+      hce.commands().map((command): [LocalEngineType, string] => ['hce', command]),
+    );
     expect(handshakes).toEqual(output);
   });
 
@@ -205,7 +224,9 @@ describe('single local worker search queue', () => {
     expect(() => provider.startSearch('fen-b', 'go depth 5')).toThrow(/idle selected worker/);
 
     let released = false;
-    void waiting.then(() => { released = true; });
+    void waiting.then(() => {
+      released = true;
+    });
     nnue.emit('uci', 'bestmove a9a8'); // no NNUE go yet
     await Promise.resolve();
     expect(released).toBe(false);

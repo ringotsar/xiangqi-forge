@@ -46,7 +46,7 @@ function seeded(seed: number): () => number {
 function frequencies(
   candidates: CandidateMove[],
   level: number,
-  rounds: number
+  rounds: number,
 ): Map<string, number> {
   const random = seeded(20261112 + level);
   const counts = new Map<string, number>();
@@ -57,7 +57,7 @@ function frequencies(
   return counts;
 }
 
-describe('choice of the bot opponent\'s move', () => {
+describe("choice of the bot opponent's move", () => {
   describe('what the engine is asked for', () => {
     it('lets the application choose only below level 20 and among several lines', () => {
       expect(choosesAmongLines(WEAKEST_LEVEL, 2)).toBe(true);
@@ -108,23 +108,31 @@ describe('choice of the bot opponent\'s move', () => {
       // Level 10: weakness 100. Scores 100, 80, 60, 0 centipawns are 208, 166,
       // 125 and 0 in the engine's scale, so the spread is capped at 126.
       //   draws 0, 99, 0, 0 -> totals 208, 166 + 130, 125 + 64, 0 + 162
-      expect(pickMoveForLevel(candidatesCp(100, 80, 60, 0), 10, sequence(0, 0.999, 0, 0))).toBe('cp80');
+      expect(pickMoveForLevel(candidatesCp(100, 80, 60, 0), 10, sequence(0, 0.999, 0, 0))).toBe(
+        'cp80',
+      );
       //   draws 99, 0, 0, 0 -> totals 208 + 97, 166 + 32, 125 + 64, 0 + 162
-      expect(pickMoveForLevel(candidatesCp(100, 80, 60, 0), 10, sequence(0.999, 0, 0, 0))).toBe('cp100');
+      expect(pickMoveForLevel(candidatesCp(100, 80, 60, 0), 10, sequence(0.999, 0, 0, 0))).toBe(
+        'cp100',
+      );
       //   draws 0, 0, 99, 0 -> totals 208, 198, 125 + 64 + 97, 162
-      expect(pickMoveForLevel(candidatesCp(100, 80, 60, 0), 10, sequence(0, 0, 0.999, 0))).toBe('cp60');
+      expect(pickMoveForLevel(candidatesCp(100, 80, 60, 0), 10, sequence(0, 0, 0.999, 0))).toBe(
+        'cp60',
+      );
     });
 
     it('prefers the later line when two totals are equal, as the engine does', () => {
       // Identical scores: the spread is 0, so every total equals the score.
-      expect(pickMoveForLevel(
-        [
-          { uci: 'first', score: { type: 'cp', value: 25 } },
-          { uci: 'second', score: { type: 'cp', value: 25 } },
-        ],
-        5,
-        sequence(0.5)
-      )).toBe('second');
+      expect(
+        pickMoveForLevel(
+          [
+            { uci: 'first', score: { type: 'cp', value: 25 } },
+            { uci: 'second', score: { type: 'cp', value: 25 } },
+          ],
+          5,
+          sequence(0.5),
+        ),
+      ).toBe('second');
     });
 
     it('never passes over a forced mate for an ordinary move', () => {
@@ -153,13 +161,18 @@ describe('choice of the bot opponent\'s move', () => {
       [10, 212, 217],
       [3, 487, 492],
       [0, 899, 904],
-    ])('at level %i can lose up to %i centipawns on a move, never %i', (level, reachable, unreachable) => {
-      // The most favourable draws for the weaker move: none for the best, all for it.
-      const luckiest = sequence(0, 0.999);
-      expect(pickMoveForLevel(candidatesCp(0, -reachable), level, luckiest)).toBe(`cp${-reachable}`);
-      const luckiestAgain = sequence(0, 0.999);
-      expect(pickMoveForLevel(candidatesCp(0, -unreachable), level, luckiestAgain)).toBe('cp0');
-    });
+    ])(
+      'at level %i can lose up to %i centipawns on a move, never %i',
+      (level, reachable, unreachable) => {
+        // The most favourable draws for the weaker move: none for the best, all for it.
+        const luckiest = sequence(0, 0.999);
+        expect(pickMoveForLevel(candidatesCp(0, -reachable), level, luckiest)).toBe(
+          `cp${-reachable}`,
+        );
+        const luckiestAgain = sequence(0, 0.999);
+        expect(pickMoveForLevel(candidatesCp(0, -unreachable), level, luckiestAgain)).toBe('cp0');
+      },
+    );
 
     it('plays the best move less often as the level goes down', () => {
       const candidates = candidatesCp(60, 40, 10, -30);

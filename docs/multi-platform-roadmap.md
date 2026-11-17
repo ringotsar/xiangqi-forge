@@ -298,7 +298,7 @@ Safari iOS, sans régression desktop.
 
 ### 3.3 DoD de la phase 0
 
-- [x] `typecheck`, `test` (924/924), `build`, `check:jsx-literals` verts.
+- [x] `typecheck`, `test` (926/926), `build`, `check:jsx-literals` verts.
 - [ ] Aucun débordement horizontal à 320/360/375/390/430/844 px.
 - [ ] Toutes les modales utilisables clavier ouvert sur iPhone SE.
 - [x] Cibles ≥ 44 px partout, sauf intersections (≥ 24 px garanti et documenté dans `README.md`).

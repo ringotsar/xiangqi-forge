@@ -97,9 +97,12 @@ export function uciSquareToPos(square: string, explicitOneBased?: boolean): Posi
  */
 export function parseUciMove(
   uci: string,
-  explicitOneBased?: boolean
+  explicitOneBased?: boolean,
 ): { from: Position; to: Position } | null {
-  const cleaned = uci.trim().toLowerCase().replace(/[-x:+#]/g, '');
+  const cleaned = uci
+    .trim()
+    .toLowerCase()
+    .replace(/[-x:+#]/g, '');
   // Match either 4, 5 or 6 chars (e.g. b1c3, a10a9, a10i10)
   const match = cleaned.match(/^([a-i])(10|[0-9])([a-i])(10|[0-9])$/);
   if (!match) return null;
@@ -177,14 +180,13 @@ export function formatWxfNotation(
   from: Position,
   to: Position,
   piece: Piece,
-  board: (Piece | null)[][]
+  board: (Piece | null)[][],
 ): string {
   const color = piece.color;
   const isDiagonal = piece.type === 'h' || piece.type === 'e' || piece.type === 'a';
   const westernLetter = WESTERN_PIECE_NAMES[piece.type];
 
   // Check if disambiguation is needed (two pieces of same type on same column)
-  let prefix = '';
   const sameColPieces: { pos: Position; piece: Piece }[] = [];
   for (let r = 0; r < BOARD_ROWS; r++) {
     const p = board[r]?.[from.col];
@@ -198,19 +200,20 @@ export function formatWxfNotation(
 
   if (sameColPieces.length === 2) {
     // Determine which is forward (+) and which is backward (-)
-    const isFirstForward = color === 'red'
-      ? (sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row)
-      : (sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row);
+    const isFirstForward =
+      color === 'red'
+        ? sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row
+        : sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row;
 
     const forwardPos = isFirstForward ? sameColPieces[0]!.pos : sameColPieces[1]!.pos;
-    const isThisForward = (from.row === forwardPos.row);
-    prefix = isThisForward ? '+' : '-';
+    const isThisForward = from.row === forwardPos.row;
+    const prefix = isThisForward ? '+' : '-';
     pieceDescriptor = `${prefix}${westernLetter}`;
   }
 
   // Determine movement direction
-  let moveChar = '.';
-  let fourthChar = '';
+  let moveChar: string;
+  let fourthChar: string;
 
   if (from.row === to.row) {
     // Horizontal
@@ -255,7 +258,7 @@ export function formatChineseNotation(
   from: Position,
   to: Position,
   piece: Piece,
-  board: (Piece | null)[][]
+  board: (Piece | null)[][],
 ): string {
   const color = piece.color;
   const isDiagonal = piece.type === 'h' || piece.type === 'e' || piece.type === 'a';
@@ -270,13 +273,14 @@ export function formatChineseNotation(
     }
   }
 
-  let prefixOrCol = '';
+  let prefixOrCol: string;
   if (sameColPieces.length === 2) {
-    const isFirstForward = color === 'red'
-      ? (sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row)
-      : (sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row);
+    const isFirstForward =
+      color === 'red'
+        ? sameColPieces[0]!.pos.row > sameColPieces[1]!.pos.row
+        : sameColPieces[0]!.pos.row < sameColPieces[1]!.pos.row;
     const forwardPos = isFirstForward ? sameColPieces[0]!.pos : sameColPieces[1]!.pos;
-    prefixOrCol = (from.row === forwardPos.row) ? `前${pieceChar}` : `後${pieceChar}`;
+    prefixOrCol = from.row === forwardPos.row ? `前${pieceChar}` : `後${pieceChar}`;
   } else {
     if (color === 'red') {
       const colIdx = 8 - from.col;
@@ -287,8 +291,8 @@ export function formatChineseNotation(
   }
 
   // Direction action
-  let actionChar = '平';
-  let targetChar = '';
+  let actionChar: string;
+  let targetChar: string;
 
   if (from.row === to.row) {
     actionChar = '平';

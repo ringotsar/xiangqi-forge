@@ -5,7 +5,10 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
-import { HumanVsHumanLocalPanel, type HumanVsHumanLocalPanelProps } from '../modules/game-mode/HumanVsHumanLocalPanel';
+import {
+  HumanVsHumanLocalPanel,
+  type HumanVsHumanLocalPanelProps,
+} from '../modules/game-mode/HumanVsHumanLocalPanel';
 import { TIME_CONTROLS } from '../modules/time-control/clock';
 import { LanguageProvider } from '../modules/i18n';
 
@@ -28,7 +31,7 @@ describe('HumanVsHumanLocalPanel Component', () => {
     return ReactDOMServer.renderToString(
       <LanguageProvider>
         <HumanVsHumanLocalPanel {...defaultProps} {...overrideProps} />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
   };
 
@@ -74,7 +77,7 @@ describe('HumanVsHumanLocalPanel Component', () => {
         matchStatus: 'playing',
         drawNotification: "Il est trop tôt pour convenir d'une nulle",
       });
-      expect(html).toContain("Il est trop tôt pour convenir d&#x27;une nulle");
+      expect(html).toContain('Il est trop tôt pour convenir d&#x27;une nulle');
     });
 
     it('renders new game button when the match has ended (matchStatus === "ended")', () => {

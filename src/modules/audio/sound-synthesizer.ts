@@ -35,15 +35,18 @@ function createNoiseBuffer(ctx: AudioContext, durationSeconds: number): AudioBuf
  * Cleanly schedules cleanup and disconnection of audio nodes after sound completes.
  */
 function scheduleNodeCleanup(nodes: readonly AudioNode[], delayMs: number): void {
-  setTimeout(() => {
-    for (const node of nodes) {
-      try {
-        node.disconnect();
-      } catch {
-        // Ignore errors if node is already disconnected
+  setTimeout(
+    () => {
+      for (const node of nodes) {
+        try {
+          node.disconnect();
+        } catch {
+          // Ignore errors if node is already disconnected
+        }
       }
-    }
-  }, Math.max(50, delayMs));
+    },
+    Math.max(50, delayMs),
+  );
 }
 
 /**
@@ -53,7 +56,7 @@ function scheduleNodeCleanup(nodes: readonly AudioNode[], delayMs: number): void
 export function synthesizeMoveSound(
   ctx: AudioContext,
   destination: AudioNode,
-  masterVolume: number
+  masterVolume: number,
 ): void {
   const now = ctx.currentTime;
   const nodesToClean: AudioNode[] = [];
@@ -132,7 +135,7 @@ export function synthesizeMoveSound(
 export function synthesizeCaptureSound(
   ctx: AudioContext,
   destination: AudioNode,
-  masterVolume: number
+  masterVolume: number,
 ): void {
   const now = ctx.currentTime;
   const nodesToClean: AudioNode[] = [];
@@ -211,7 +214,7 @@ export function synthesizeCaptureSound(
 export function synthesizeCheckSound(
   ctx: AudioContext,
   destination: AudioNode,
-  masterVolume: number
+  masterVolume: number,
 ): void {
   const now = ctx.currentTime;
   const nodesToClean: AudioNode[] = [];
@@ -291,7 +294,7 @@ export function synthesizeCheckSound(
 export function synthesizeVictorySound(
   ctx: AudioContext,
   destination: AudioNode,
-  masterVolume: number
+  masterVolume: number,
 ): void {
   const now = ctx.currentTime;
   const nodesToClean: AudioNode[] = [];
@@ -350,7 +353,7 @@ export function synthesizeVictorySound(
 export function synthesizeDefeatSound(
   ctx: AudioContext,
   destination: AudioNode,
-  masterVolume: number
+  masterVolume: number,
 ): void {
   const now = ctx.currentTime;
   const nodesToClean: AudioNode[] = [];

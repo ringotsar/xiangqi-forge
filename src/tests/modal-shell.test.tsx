@@ -23,7 +23,7 @@ function renderShell(props: Partial<React.ComponentProps<typeof ModalShell>> = {
         <h2 id="shell-title">Titre</h2>
         <button type="button">Premier</button>
         <button type="button">Dernier</button>
-      </ModalShell>
+      </ModalShell>,
     );
   });
   return { onClose, dialog: host.querySelector<HTMLElement>('[data-testid="shell"]')! };
@@ -52,7 +52,7 @@ describe('ModalShell', () => {
       root.render(
         <ModalShell isOpen={false} testId="shell" onClose={vi.fn()}>
           <p>Contenu</p>
-        </ModalShell>
+        </ModalShell>,
       );
     });
     expect(host.querySelector('[data-testid="shell"]')).toBeNull();
@@ -128,7 +128,7 @@ describe('ModalShell', () => {
 
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true })
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true }),
       );
     });
     expect(document.activeElement).toBe(last);
@@ -162,7 +162,7 @@ describe('ModalShell', () => {
           <ModalShell isOpen testId="nested" onClose={vi.fn()}>
             <button type="button">B</button>
           </ModalShell>
-        </>
+        </>,
       );
     });
     expect(document.body.style.position).toBe('fixed');
@@ -171,7 +171,7 @@ describe('ModalShell', () => {
       root.render(
         <ModalShell isOpen testId="shell" onClose={onClose}>
           <button type="button">A</button>
-        </ModalShell>
+        </ModalShell>,
       );
     });
     expect(document.body.style.position).toBe('fixed');

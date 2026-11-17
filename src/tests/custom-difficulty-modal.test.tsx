@@ -54,13 +54,15 @@ describe('CustomDifficultyModal Component', () => {
     return null;
   };
 
-  const renderModal = async (props: {
-    isOpen?: boolean;
-    onClose?: () => void;
-    onSave?: (settings: BotCustomSettings) => void;
-    currentSettings?: BotCustomSettings;
-    language?: SupportedLanguage;
-  } = {}) => {
+  const renderModal = async (
+    props: {
+      isOpen?: boolean;
+      onClose?: () => void;
+      onSave?: (settings: BotCustomSettings) => void;
+      currentSettings?: BotCustomSettings;
+      language?: SupportedLanguage;
+    } = {},
+  ) => {
     const {
       isOpen = true,
       onClose = vi.fn(),
@@ -79,7 +81,7 @@ describe('CustomDifficultyModal Component', () => {
             onSave={onSave}
             currentSettings={currentSettings}
           />
-        </LanguageProvider>
+        </LanguageProvider>,
       );
     });
 
@@ -157,13 +159,17 @@ describe('CustomDifficultyModal Component', () => {
     expect(movetimeSpan?.textContent).toBe('2.5s');
 
     // Movetime tick labels
-    expect(host.textContent).toContain(`0.5s (${TRANSLATIONS.en.ui.customDifficulty.instantBlitz})`);
+    expect(host.textContent).toContain(
+      `0.5s (${TRANSLATIONS.en.ui.customDifficulty.instantBlitz})`,
+    );
     expect(host.textContent).toContain(`2.0s (${TRANSLATIONS.en.ui.customDifficulty.classical})`);
 
     // Draw acceptance threshold should be +1.20 pions (120 cp)
     const drawLabel = host.querySelector('label[for="draw-threshold"]');
     const drawSpan = drawLabel?.nextElementSibling;
-    expect(drawSpan?.textContent).toBe(`+1.20 ${TRANSLATIONS.en.ui.customDifficulty.pawns} (120 cp)`);
+    expect(drawSpan?.textContent).toBe(
+      `+1.20 ${TRANSLATIONS.en.ui.customDifficulty.pawns} (120 cp)`,
+    );
   });
 
   it('should format decimal numbers with comma in other comma-based languages (de, es, ru, vi)', async () => {
@@ -176,7 +182,9 @@ describe('CustomDifficultyModal Component', () => {
 
       const drawLabel = host.querySelector('label[for="draw-threshold"]');
       const drawSpan = drawLabel?.nextElementSibling;
-      expect(drawSpan?.textContent).toBe(`+1,20 ${TRANSLATIONS[lang].ui.customDifficulty.pawns} (120 cp)`);
+      expect(drawSpan?.textContent).toBe(
+        `+1,20 ${TRANSLATIONS[lang].ui.customDifficulty.pawns} (120 cp)`,
+      );
     }
   });
 
@@ -190,7 +198,9 @@ describe('CustomDifficultyModal Component', () => {
 
       const drawLabel = host.querySelector('label[for="draw-threshold"]');
       const drawSpan = drawLabel?.nextElementSibling;
-      expect(drawSpan?.textContent).toBe(`+1.20 ${TRANSLATIONS[lang].ui.customDifficulty.pawns} (120 cp)`);
+      expect(drawSpan?.textContent).toBe(
+        `+1.20 ${TRANSLATIONS[lang].ui.customDifficulty.pawns} (120 cp)`,
+      );
     }
   });
 
@@ -200,7 +210,7 @@ describe('CustomDifficultyModal Component', () => {
     await renderModal({ isOpen: true, onSave, onClose });
 
     const applyButton = Array.from(host.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Appliquer')
+      b.textContent?.includes('Appliquer'),
     );
     expect(applyButton).toBeDefined();
 
@@ -218,7 +228,7 @@ describe('CustomDifficultyModal Component', () => {
       if (!input) throw new Error(`no slider #${id}`);
       const setValue = Object.getOwnPropertyDescriptor(
         Object.getPrototypeOf(input) as object,
-        'value'
+        'value',
       )?.set;
       await act(async () => {
         setValue?.call(input, String(value));
@@ -229,7 +239,7 @@ describe('CustomDifficultyModal Component', () => {
 
     const clickButton = async (label: string) => {
       const button = Array.from(host.querySelectorAll('button')).find((b) =>
-        b.textContent?.includes(label)
+        b.textContent?.includes(label),
       );
       if (!button) throw new Error(`no button "${label}"`);
       await act(async () => {
@@ -237,8 +247,7 @@ describe('CustomDifficultyModal Component', () => {
       });
     };
 
-    const shown = (testId: string) =>
-      host.querySelector(`[data-testid="${testId}"]`)?.textContent;
+    const shown = (testId: string) => host.querySelector(`[data-testid="${testId}"]`)?.textContent;
 
     it('shows the node limit and the number of candidate moves of the current settings', async () => {
       await renderModal({ currentSettings: { ...defaultSettings, nodes: 20_000, multiPv: 3 } });
@@ -247,7 +256,7 @@ describe('CustomDifficultyModal Component', () => {
       expect(shown('custom-node-limit-value')).toMatch(/^20\s000$/);
       expect(shown('custom-candidate-lines-value')).toBe('3');
       expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
-        String(BOT_NODE_LIMIT_STEPS.indexOf(20_000))
+        String(BOT_NODE_LIMIT_STEPS.indexOf(20_000)),
       );
       expect(host.querySelector<HTMLInputElement>('#candidate-lines')?.value).toBe('3');
     });
@@ -255,9 +264,11 @@ describe('CustomDifficultyModal Component', () => {
     it('shows a node limit of 0 as no limit, at the far end of the slider', async () => {
       await renderModal({ currentSettings: { ...defaultSettings, nodes: 0 } });
 
-      expect(shown('custom-node-limit-value')).toBe(TRANSLATIONS.fr.ui.customDifficulty.nodesUnlimited);
+      expect(shown('custom-node-limit-value')).toBe(
+        TRANSLATIONS.fr.ui.customDifficulty.nodesUnlimited,
+      );
       expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
-        String(BOT_NODE_LIMIT_STEPS.length - 1)
+        String(BOT_NODE_LIMIT_STEPS.length - 1),
       );
     });
 
@@ -266,7 +277,7 @@ describe('CustomDifficultyModal Component', () => {
 
       // 150 000 is as far from 100 000 as from 200 000: the lower step is kept.
       expect(host.querySelector<HTMLInputElement>('#node-limit')?.value).toBe(
-        String(BOT_NODE_LIMIT_STEPS.indexOf(100_000))
+        String(BOT_NODE_LIMIT_STEPS.indexOf(100_000)),
       );
       // The value itself is shown and saved unchanged until the slider is moved.
       expect(shown('custom-node-limit-value')).toMatch(/^150\s000$/);
@@ -284,7 +295,7 @@ describe('CustomDifficultyModal Component', () => {
         await clickButton('Appliquer');
 
         expect(onSave).toHaveBeenCalledWith({ ...defaultSettings, nodes });
-      }
+      },
     );
 
     it('saves the number of candidate moves chosen on its slider', async () => {
@@ -309,7 +320,10 @@ describe('CustomDifficultyModal Component', () => {
 
     it('restores the default node limit and number of candidate moves on reset', async () => {
       const onSave = vi.fn();
-      await renderModal({ onSave, currentSettings: { ...defaultSettings, nodes: 1000, multiPv: 8 } });
+      await renderModal({
+        onSave,
+        currentSettings: { ...defaultSettings, nodes: 1000, multiPv: 8 },
+      });
 
       await clickButton(TRANSLATIONS.fr.ui.customDifficulty.reset);
       await clickButton('Appliquer');
@@ -320,7 +334,10 @@ describe('CustomDifficultyModal Component', () => {
     });
 
     it('shows the minimum delay of the current settings with the decimal separator of the language', async () => {
-      await renderModal({ currentSettings: { ...defaultSettings, minMoveDelaySeconds: 0.8 }, language: 'fr' });
+      await renderModal({
+        currentSettings: { ...defaultSettings, minMoveDelaySeconds: 0.8 },
+        language: 'fr',
+      });
       expect(shown('custom-min-move-delay-value')).toBe('0,8s');
       expect(host.querySelector<HTMLInputElement>('#min-move-delay')?.value).toBe('0.8');
     });
@@ -341,7 +358,10 @@ describe('CustomDifficultyModal Component', () => {
 
     it('restores the default minimum delay on reset', async () => {
       const onSave = vi.fn();
-      await renderModal({ onSave, currentSettings: { ...defaultSettings, minMoveDelaySeconds: 4 } });
+      await renderModal({
+        onSave,
+        currentSettings: { ...defaultSettings, minMoveDelaySeconds: 4 },
+      });
 
       await clickButton(TRANSLATIONS.fr.ui.customDifficulty.reset);
       await clickButton('Appliquer');
@@ -349,22 +369,32 @@ describe('CustomDifficultyModal Component', () => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ minMoveDelaySeconds: 0.8 }));
     });
 
-    it.each(Object.keys(TRANSLATIONS) as SupportedLanguage[])('explains the minimum delay in %s', async (language) => {
-      await renderModal({ language });
-      const strings = TRANSLATIONS[language].ui.customDifficulty;
+    it.each(Object.keys(TRANSLATIONS) as SupportedLanguage[])(
+      'explains the minimum delay in %s',
+      async (language) => {
+        await renderModal({ language });
+        const strings = TRANSLATIONS[language].ui.customDifficulty;
 
-      expect(host.querySelector('label[for="min-move-delay"]')?.textContent).toBe(strings.minMoveDelay);
-      expect(host.textContent).toContain(strings.minMoveDelayHint);
-    });
+        expect(host.querySelector('label[for="min-move-delay"]')?.textContent).toBe(
+          strings.minMoveDelay,
+        );
+        expect(host.textContent).toContain(strings.minMoveDelayHint);
+      },
+    );
 
-    it.each(Object.keys(TRANSLATIONS) as SupportedLanguage[])('explains both settings in %s', async (language) => {
-      await renderModal({ language });
-      const strings = TRANSLATIONS[language].ui.customDifficulty;
+    it.each(Object.keys(TRANSLATIONS) as SupportedLanguage[])(
+      'explains both settings in %s',
+      async (language) => {
+        await renderModal({ language });
+        const strings = TRANSLATIONS[language].ui.customDifficulty;
 
-      expect(host.querySelector('label[for="node-limit"]')?.textContent).toBe(strings.nodes);
-      expect(host.querySelector('label[for="candidate-lines"]')?.textContent).toBe(strings.candidateLines);
-      expect(host.textContent).toContain(strings.nodesHint);
-      expect(host.textContent).toContain(strings.candidateLinesHint);
-    });
+        expect(host.querySelector('label[for="node-limit"]')?.textContent).toBe(strings.nodes);
+        expect(host.querySelector('label[for="candidate-lines"]')?.textContent).toBe(
+          strings.candidateLines,
+        );
+        expect(host.textContent).toContain(strings.nodesHint);
+        expect(host.textContent).toContain(strings.candidateLinesHint);
+      },
+    );
   });
 });

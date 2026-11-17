@@ -32,12 +32,16 @@ export class RemoteApiProvider implements AnalysisProvider {
 
   public async evaluate(fen: string, opts: AnalysisOptions): Promise<EngineEvaluation> {
     this.cancel();
-    const rawEndpoint = opts.settings.remoteEndpointUrl || 'https://api.xiangqi-forge.app/engine/v1';
+    const rawEndpoint =
+      opts.settings.remoteEndpointUrl || 'https://api.xiangqi-forge.app/engine/v1';
     const safeUrl = buildSafeRemoteEvaluateUrl(rawEndpoint);
 
     // Keep the strict scheme/path pattern at the network sink (tssecurity:S8476).
     if (!safeUrl || !SAFE_REMOTE_EVALUATE_URL_REGEX.test(safeUrl)) {
-      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed remote evaluate URL request:', rawEndpoint);
+      console.warn(
+        '[Xiangqi Forge Engine] Blocked unsafe or malformed remote evaluate URL request:',
+        rawEndpoint,
+      );
       throw new Error('Unsafe remote evaluate URL');
     }
 
@@ -70,7 +74,9 @@ export class RemoteApiProvider implements AnalysisProvider {
         evaluation.addInfo(line);
         ensureProviderActive(controller.signal);
       }
-      const result = evaluation.finish(parsed.data.bestmove ? `bestmove ${parsed.data.bestmove}` : undefined);
+      const result = evaluation.finish(
+        parsed.data.bestmove ? `bestmove ${parsed.data.bestmove}` : undefined,
+      );
       ensureProviderActive(controller.signal);
       return result;
     } finally {

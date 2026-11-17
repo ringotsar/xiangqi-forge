@@ -158,7 +158,10 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white/80 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-xs">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-mono font-bold text-slate-400 dark:text-slate-500 text-[11px]">
-            {t('ui.review.move')} {currentPly === 0 ? '0' : `${Math.ceil(currentPly / 2)} (${currentPly % 2 === 1 ? t('moveHistory.red') : t('moveHistory.black')})`}
+            {t('ui.review.move')}{' '}
+            {currentPly === 0
+              ? '0'
+              : `${Math.ceil(currentPly / 2)} (${currentPly % 2 === 1 ? t('moveHistory.red') : t('moveHistory.black')})`}
           </span>
 
           {currentMove && getClassificationBadge(currentMove.classification)}
@@ -169,11 +172,13 @@ export const GameReviewBanner: React.FC<GameReviewBannerProps> = ({
             </span>
           )}
 
-          {currentMove?.bestMoveWxf && currentMove.classification !== 'best' && currentMove.classification !== 'brilliant' && (
-            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold truncate hidden lg:inline">
-              {t('ui.review.bestMove')} {currentMove.bestMoveWxf}
-            </span>
-          )}
+          {currentMove?.bestMoveWxf &&
+            currentMove.classification !== 'best' &&
+            currentMove.classification !== 'brilliant' && (
+              <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold truncate hidden lg:inline">
+                {t('ui.review.bestMove')} {currentMove.bestMoveWxf}
+              </span>
+            )}
         </div>
 
         {/* Step Navigation Controls */}

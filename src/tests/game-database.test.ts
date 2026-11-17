@@ -36,7 +36,10 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
 
       // Verify each game has a valid PGN that parses cleanly with strict legality
       const parsed = parsePgn(game.pgn, { strictLegality: true });
-      expect(parsed.errors, `Errors in game ${game.title}: ${parsed.errors.join(', ')}`).toHaveLength(0);
+      expect(
+        parsed.errors,
+        `Errors in game ${game.title}: ${parsed.errors.join(', ')}`,
+      ).toHaveLength(0);
       expect(parsed.mainLine.length).toBeGreaterThanOrEqual(6);
     }
   });
@@ -84,7 +87,7 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
     // 6. Hu Ronghua vs Liu Dahua
     const g6 = gameDatabase.getById('hu-vs-liu-1980');
     expect(g6).toBeDefined();
-    expect(g6!.historicalSignificance).toContain('fin d\'une dynastie');
+    expect(g6!.historicalSignificance).toContain("fin d'une dynastie");
 
     // 7. Li Laiqun vs Hu Ronghua
     const g7 = gameDatabase.getById('li-vs-hu-1982');
@@ -113,16 +116,16 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
     expect(searchByHu.length).toBeGreaterThanOrEqual(4);
 
     const searchByYear = gameDatabase.search('1960');
-    expect(searchByYear.some(g => g.id === 'yang-vs-hu-1960')).toBe(true);
+    expect(searchByYear.some((g) => g.id === 'yang-vs-hu-1960')).toBe(true);
 
     const searchByTag = gameDatabase.search('Dragon');
-    expect(searchByTag.some(g => g.id === 'hu-vs-wang-1962')).toBe(true);
+    expect(searchByTag.some((g) => g.id === 'hu-vs-wang-1962')).toBe(true);
   });
 
   it('should filter games by category', () => {
     const ancient = gameDatabase.getByCategory('ancient-study');
     expect(ancient.length).toBeGreaterThanOrEqual(2);
-    expect(ancient.every(g => g.category === 'ancient-study')).toBe(true);
+    expect(ancient.every((g) => g.category === 'ancient-study')).toBe(true);
 
     const championships = gameDatabase.getByCategory('national-championship');
     expect(championships.length).toBeGreaterThanOrEqual(5);
@@ -146,7 +149,7 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
           onClose: vi.fn(),
           onLoadPgn: vi.fn(() => ({ success: true, errors: [] })),
           initialTab: 'database',
-        })
+        }),
       );
 
       expect(html).toContain('role="dialog"');
@@ -162,7 +165,7 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
           onClose: vi.fn(),
           onLoadPgn: vi.fn(() => ({ success: true, errors: [] })),
           initialTab: 'database',
-        })
+        }),
       );
 
       expect(html).toBe('');

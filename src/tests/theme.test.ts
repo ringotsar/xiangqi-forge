@@ -118,16 +118,7 @@ describe('Theme Management & Selector (clair, sombre, système, par défaut syst
   });
 
   describe('Translations Completeness', () => {
-    const supportedLanguages = [
-      'fr',
-      'en',
-      'de',
-      'es',
-      'ru',
-      'zh-TW',
-      'zh-CN',
-      'vi',
-    ] as const;
+    const supportedLanguages = ['fr', 'en', 'de', 'es', 'ru', 'zh-TW', 'zh-CN', 'vi'] as const;
 
     it('should provide theme translations in all supported languages', () => {
       for (const lang of supportedLanguages) {

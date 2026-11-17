@@ -147,7 +147,7 @@ export function hasBotPlayer(mode: GameMode): boolean {
 export function isHumanTurnInMode(
   mode: GameMode,
   currentTurn: PieceColor,
-  humanColor: PieceColor = 'red'
+  humanColor: PieceColor = 'red',
 ): boolean {
   switch (mode) {
     case 'analysis':
@@ -168,7 +168,7 @@ export function isHumanTurnInMode(
 export function isBotTurnInMode(
   mode: GameMode,
   currentTurn: PieceColor,
-  humanColor: PieceColor = 'red'
+  humanColor: PieceColor = 'red',
 ): boolean {
   switch (mode) {
     case 'analysis':

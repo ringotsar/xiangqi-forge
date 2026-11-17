@@ -152,7 +152,7 @@ function toEngineValue(score: CandidateScore): number {
 export function pickMoveForLevel(
   candidates: readonly CandidateMove[],
   level: number,
-  random: () => number = Math.random
+  random: () => number = Math.random,
 ): string | null {
   const ranked = candidates
     .map((candidate) => ({ uci: candidate.uci, value: toEngineValue(candidate.score) }))
@@ -172,7 +172,7 @@ export function pickMoveForLevel(
   for (const candidate of ranked) {
     const draw = Math.min(weakness - 1, Math.floor(random() * weakness));
     const push = Math.trunc(
-      (weakness * (best.value - candidate.value) + spread * draw) / PUSH_DIVISOR
+      (weakness * (best.value - candidate.value) + spread * draw) / PUSH_DIVISOR,
     );
     // `>=`, as in the engine: on equal totals the later, weaker candidate wins.
     if (candidate.value + push >= highest) {

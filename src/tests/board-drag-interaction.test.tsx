@@ -42,12 +42,14 @@ function mount(options: BoardOptions = {}) {
         onSquareClick={onSquareClick}
         onPieceDrop={onPieceDrop}
         {...options}
-      />
+      />,
     );
   });
   const svg = get<SVGSVGElement>('[data-testid="xiangqi-board-svg"]');
   const viewBox = svg.viewBox.baseVal;
-  vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, viewBox.width, viewBox.height));
+  vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, viewBox.width, viewBox.height),
+  );
   const capture = vi.spyOn(svg, 'setPointerCapture').mockImplementation(() => {});
   const release = vi.spyOn(svg, 'releasePointerCapture').mockImplementation(() => {});
   const piece = board[FROM.row]?.[FROM.col];
@@ -60,17 +62,19 @@ function pointer(
   target: Element,
   type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
   position: { x: number; y: number },
-  options: { pointerType?: string; pointerId?: number; button?: number } = {}
+  options: { pointerType?: string; pointerId?: number; button?: number } = {},
 ) {
   act(() => {
-    target.dispatchEvent(new PointerEvent(type, {
-      bubbles: true,
-      pointerId: options.pointerId ?? 7,
-      pointerType: options.pointerType ?? 'mouse',
-      button: options.button ?? 0,
-      clientX: position.x,
-      clientY: position.y,
-    }));
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        pointerId: options.pointerId ?? 7,
+        pointerType: options.pointerType ?? 'mouse',
+        button: options.button ?? 0,
+        clientX: position.x,
+        clientY: position.y,
+      }),
+    );
   });
 }
 
@@ -90,7 +94,9 @@ afterEach(() => {
 
 describe('useBoardDrag integrated with XiangqiBoard', () => {
   it('preselects on mouse drag, snaps and drops on a legal square, then hides the overlays', () => {
-    const { svg, cannon, onSquareClick, onPieceDrop, capture, release } = mount({ legalDestinations: [TO] });
+    const { svg, cannon, onSquareClick, onPieceDrop, capture, release } = mount({
+      legalDestinations: [TO],
+    });
     pointer(cannon, 'pointerdown', source);
     pointer(svg, 'pointermove', { x: 128, y: 460 }); // Below the 5px mouse threshold.
     expect(capture).not.toHaveBeenCalled();
@@ -121,14 +127,18 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     const fingerPosition = { x: 292, y: 488 };
     pointer(svg, 'pointermove', fingerPosition, { pointerType: 'touch' });
     expect(get('[data-testid="magnetic-target-legal"]')).toBeTruthy();
-    expect(get<SVGGElement>('[data-testid="suspended-drag-piece"]').style.transform).toBe('translate(292px, 444px)');
+    expect(get<SVGGElement>('[data-testid="suspended-drag-piece"]').style.transform).toBe(
+      'translate(292px, 444px)',
+    );
     pointer(svg, 'pointerup', fingerPosition, { pointerType: 'touch' });
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(FROM);
     expect(onPieceDrop).toHaveBeenCalledExactlyOnceWith(FROM, TO);
   });
 
   it('previews illegal destinations without dropping or showing a ghost piece', () => {
-    const { svg, cannon, onSquareClick, onPieceDrop } = mount({ legalDestinations: [{ col: 1, row: 1 }] });
+    const { svg, cannon, onSquareClick, onPieceDrop } = mount({
+      legalDestinations: [{ col: 1, row: 1 }],
+    });
     pointer(cannon, 'pointerdown', source);
     pointer(svg, 'pointermove', destination);
     expect(get('[data-testid="magnetic-target-illegal"]')).toBeTruthy();
@@ -207,7 +217,10 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
           showCapturedPieces={false}
           selectedPos={selected}
           legalDestinations={selected ? [TO] : [{ col: 1, row: 1 }]}
-          onSquareClick={(pos) => { onSquareClick(pos); setSelected(pos); }}
+          onSquareClick={(pos) => {
+            onSquareClick(pos);
+            setSelected(pos);
+          }}
           onPieceDrop={onPieceDrop}
         />
       );
@@ -259,7 +272,12 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
   });
 
   it('maps scaled coordinates after flipping the board and changing its margins', () => {
-    const { svg, cannon, onPieceDrop } = mount({ isFlipped: true, marginX: 80, marginY: 50, legalDestinations: [TO] });
+    const { svg, cannon, onPieceDrop } = mount({
+      isFlipped: true,
+      marginX: 80,
+      marginY: 50,
+      legalDestinations: [TO],
+    });
     // ViewBox 608×604 is shown at half-size and offset in the viewport.
     vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 10, 304, 302));
     const flippedSource = { x: 256, y: 91 };
@@ -294,7 +312,7 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
           showCapturedPieces={false}
           onSquareClick={onSquareClick}
           onPieceDrop={onPieceDrop}
-        />
+        />,
       );
     });
 
@@ -314,7 +332,10 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
   });
 
   it('falls back to the second square-click callback when no drop callback is provided', () => {
-    const { svg, cannon, onSquareClick, onPieceDrop } = mount({ legalDestinations: [TO], onPieceDrop: undefined });
+    const { svg, cannon, onSquareClick, onPieceDrop } = mount({
+      legalDestinations: [TO],
+      onPieceDrop: undefined,
+    });
     pointer(cannon, 'pointerdown', source);
     pointer(svg, 'pointermove', destination);
     pointer(svg, 'pointerup', destination);

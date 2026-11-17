@@ -5,11 +5,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
-import {
-  PlaybackControls,
-  BoardToolbar,
-  GameControls,
-} from '../modules/board-ui/GameControls';
+import { PlaybackControls, BoardToolbar, GameControls } from '../modules/board-ui/GameControls';
 import { LanguageProvider } from '../modules/i18n';
 import {
   BoardPieceThemeContext,
@@ -45,12 +41,9 @@ describe('GameControls & PlaybackControls layout & speed selector placement', ()
     const html = ReactDOMServer.renderToString(
       <LanguageProvider>
         <BoardPieceThemeContext.Provider value={mockThemeContextValue}>
-          <BoardToolbar
-            isFlipped={false}
-            onFlip={vi.fn()}
-          />
+          <BoardToolbar isFlipped={false} onFlip={vi.fn()} />
         </BoardPieceThemeContext.Provider>
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(html).not.toContain('id="playback-speed"');
@@ -74,7 +67,7 @@ describe('GameControls & PlaybackControls layout & speed selector placement', ()
           onSpeedChange={vi.fn()}
           showSpeedSelector={true}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(html).toContain('id="playback-speed"');
@@ -99,7 +92,7 @@ describe('GameControls & PlaybackControls layout & speed selector placement', ()
           onSpeedChange={vi.fn()}
           showSpeedSelector={false}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(html).not.toContain('id="playback-speed"');
@@ -127,7 +120,7 @@ describe('GameControls & PlaybackControls layout & speed selector placement', ()
             gameMode="humanVsBot"
           />
         </BoardPieceThemeContext.Provider>
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(liveHtml).not.toContain('id="playback-speed"');
@@ -151,7 +144,7 @@ describe('GameControls & PlaybackControls layout & speed selector placement', ()
             gameMode="analysis"
           />
         </BoardPieceThemeContext.Provider>
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(analysisHtml).toContain('id="playback-speed"');

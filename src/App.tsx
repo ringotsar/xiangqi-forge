@@ -41,11 +41,7 @@ import {
   useBoardPieceTheme,
 } from './modules/board-ui/board-theme-context';
 import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
-import {
-  SoloGamePanel,
-  GameOverModal,
-  CustomDifficultyModal,
-} from './modules/solo-game';
+import { SoloGamePanel, GameOverModal, CustomDifficultyModal } from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
 import {
   GAME_MODES,
@@ -64,13 +60,8 @@ import { Sparkles, Menu } from 'lucide-react';
 
 const XiangqiForgeAppContent: React.FC = () => {
   const { t } = useI18n();
-  const {
-    currentBoardTheme,
-    currentPieceTheme,
-    styleMode,
-    showCoordinates,
-    openPopover,
-  } = useBoardPieceTheme();
+  const { currentBoardTheme, currentPieceTheme, styleMode, showCoordinates, openPopover } =
+    useBoardPieceTheme();
 
   // Board orientation and modal display states
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
@@ -97,7 +88,9 @@ const XiangqiForgeAppContent: React.FC = () => {
       const next = !prev;
       try {
         localStorage.setItem('xiangqi_sidebar_collapsed', String(next));
-      } catch {}
+      } catch {
+        // Keep the current session usable when storage is unavailable.
+      }
       return next;
     });
   }, []);
@@ -188,26 +181,20 @@ const XiangqiForgeAppContent: React.FC = () => {
   // What the analysis engine thinks, on screen: none in a game played by a human,
   // the player's own switches in the laboratory
   const aids = aidsShownInMode(gameModeController.gameMode, labAids);
-  const {
-    redPlayer,
-    blackPlayer,
-    redDisplayName,
-    blackDisplayName,
-    redClock,
-    blackClock,
-  } = usePlayerDisplay({
-    gameMode: gameModeController.gameMode,
-    metadata: gameSession.parsedPgn.metadata,
-    humanColor: gameModeController.actualHumanColor,
-    botName: gameModeController.currentBotName,
-    difficulty: gameModeController.currentDiffConfig,
-    persona: gameModeController.currentBotPersona,
-    botDifficulty: gameModeController.botDifficulty,
-    isBotThinking: gameModeController.isBotThinking,
-    currentTurn: gameSession.currentTurn,
-    matchStatus: gameModeController.matchStatus,
-    clock: gameModeController.clock,
-  });
+  const { redPlayer, blackPlayer, redDisplayName, blackDisplayName, redClock, blackClock } =
+    usePlayerDisplay({
+      gameMode: gameModeController.gameMode,
+      metadata: gameSession.parsedPgn.metadata,
+      humanColor: gameModeController.actualHumanColor,
+      botName: gameModeController.currentBotName,
+      difficulty: gameModeController.currentDiffConfig,
+      persona: gameModeController.currentBotPersona,
+      botDifficulty: gameModeController.botDifficulty,
+      isBotThinking: gameModeController.isBotThinking,
+      currentTurn: gameSession.currentTurn,
+      matchStatus: gameModeController.matchStatus,
+      clock: gameModeController.clock,
+    });
 
   return (
     <div className="app-shell bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
@@ -238,8 +225,12 @@ const XiangqiForgeAppContent: React.FC = () => {
                 />
               </picture>
               <div className="flex flex-col">
-                <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">Xiangqi Forge</span>
-                <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">象棋分析器</span>
+                <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">
+                  Xiangqi Forge
+                </span>
+                <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">
+                  象棋分析器
+                </span>
               </div>
             </div>
           </div>
@@ -279,9 +270,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
           <section className="lg:col-span-7 flex flex-col gap-3">
             {/* Game Context Header (Event, Site, Round, Date, Result) - hidden against the bot */}
-            {!isSolo && (
-              <GameContextBar metadata={gameSession.parsedPgn.metadata} />
-            )}
+            {!isSolo && <GameContextBar metadata={gameSession.parsedPgn.metadata} />}
 
             {/* Game Review Banner when active in Analysis mode */}
             {gameModeController.gameMode === 'analysis' &&
@@ -329,7 +318,11 @@ const XiangqiForgeAppContent: React.FC = () => {
                   pieceTheme={currentPieceTheme}
                   showCoordinates={showCoordinates}
                   lastMove={gameSession.lastMove}
-                  pvMove={aids.bestMoveArrow ? engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null : null}
+                  pvMove={
+                    aids.bestMoveArrow
+                      ? (engineAnalysis.positionEvaluation?.pvMoves?.[0] ?? null)
+                      : null
+                  }
                   isInCheck={gameSession.isInCheck}
                   activeTurn={gameSession.currentTurn}
                   selectedPos={gameSession.selectedSquare}
@@ -352,7 +345,13 @@ const XiangqiForgeAppContent: React.FC = () => {
               styleMode={styleMode}
               onUndo={gameModeController.handleUndo}
               onRestart={gameModeController.handleRestart}
-              canUndo={gameSession.currentPly > 0 && gameSession.currentPly === gameSession.totalPlies && !gameModeController.isBotThinking && gameModeController.gameMode !== 'botVsBot' && gameModeController.gameResult === null}
+              canUndo={
+                gameSession.currentPly > 0 &&
+                gameSession.currentPly === gameSession.totalPlies &&
+                !gameModeController.isBotThinking &&
+                gameModeController.gameMode !== 'botVsBot' &&
+                gameModeController.gameResult === null
+              }
               gameMode={gameModeController.gameMode}
               isSoloGame={gameModeController.isSoloGame}
             />
@@ -407,7 +406,9 @@ const XiangqiForgeAppContent: React.FC = () => {
                 engineMode={engineAnalysis.engineSettings.engineMode}
                 onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
                 aids={labAids}
-                onAidChange={(aid, on) => setLabAids((current) => withAidSwitched(current, aid, on))}
+                onAidChange={(aid, on) =>
+                  setLabAids((current) => withAidSwitched(current, aid, on))
+                }
               />
             )}
 
@@ -481,7 +482,10 @@ const XiangqiForgeAppContent: React.FC = () => {
                 isPlaying={gameSession.isPlaying}
                 playbackSpeed={gameSession.playbackSpeed}
                 onSpeedChange={gameSession.setPlaybackSpeed}
-                showSpeedSelector={gameModeController.gameMode === 'analysis' || gameModeController.gameResult !== null}
+                showSpeedSelector={
+                  gameModeController.gameMode === 'analysis' ||
+                  gameModeController.gameResult !== null
+                }
                 onFirst={gameSession.goToFirst}
                 onPrev={gameSession.goToPrev}
                 onTogglePlay={gameSession.togglePlay}
@@ -587,10 +591,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       />
 
       {/* License & Source Code Modal */}
-      <LicenseModal
-        isOpen={isLicenseModalOpen}
-        onClose={() => setIsLicenseModalOpen(false)}
-      />
+      <LicenseModal isOpen={isLicenseModalOpen} onClose={() => setIsLicenseModalOpen(false)} />
 
       {/* Interrupt Game Confirmation Modal when switching mode during live play */}
       <InterruptGameModal

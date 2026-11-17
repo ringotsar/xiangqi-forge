@@ -8,7 +8,10 @@ import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { useXiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
-import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
+import {
+  useGameModeController,
+  type GameModeController,
+} from '../modules/game-mode/useGameModeController';
 import type { GameMode } from '../modules/game-mode/types';
 import type { ParsedPgn } from '../modules/pgn-parser/types';
 import type { EngineEvaluation } from '../modules/engine/types';

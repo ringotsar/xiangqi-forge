@@ -45,7 +45,7 @@ export class GameDatabase {
    * Get the 10 memorable historical games
    */
   public getMemorableGames(): GameEntry[] {
-    return this.games.filter(g => g.isMemorable);
+    return this.games.filter((g) => g.isMemorable);
   }
 
   /**
@@ -59,7 +59,7 @@ export class GameDatabase {
    * Get games by category
    */
   public getByCategory(category: GameCategory): GameEntry[] {
-    return this.games.filter(g => g.category === category);
+    return this.games.filter((g) => g.category === category);
   }
 
   /**
@@ -69,15 +69,17 @@ export class GameDatabase {
     const q = query.trim().toLowerCase();
     if (!q) return this.getAll();
 
-    return this.games.filter(g => {
-      const matchTitle = g.title.toLowerCase().includes(q) || g.shortTitle.toLowerCase().includes(q);
+    return this.games.filter((g) => {
+      const matchTitle =
+        g.title.toLowerCase().includes(q) || g.shortTitle.toLowerCase().includes(q);
       const matchChinese = g.chineseTitle?.toLowerCase().includes(q) ?? false;
-      const matchPlayers = g.redPlayer.toLowerCase().includes(q) || g.blackPlayer.toLowerCase().includes(q);
+      const matchPlayers =
+        g.redPlayer.toLowerCase().includes(q) || g.blackPlayer.toLowerCase().includes(q);
       const matchYear = String(g.year).includes(q);
       const matchPeriod = g.period?.toLowerCase().includes(q) ?? false;
       const matchContext = g.context.toLowerCase().includes(q);
       const matchSignificance = g.historicalSignificance.toLowerCase().includes(q);
-      const matchTags = g.tags.some(t => t.toLowerCase().includes(q));
+      const matchTags = g.tags.some((t) => t.toLowerCase().includes(q));
       const matchCategory = g.categoryLabel.toLowerCase().includes(q);
 
       return (
@@ -101,21 +103,21 @@ export class GameDatabase {
     let result = this.games;
 
     if (filter.isMemorableOnly) {
-      result = result.filter(g => g.isMemorable);
+      result = result.filter((g) => g.isMemorable);
     }
 
     if (filter.category && filter.category !== 'all') {
-      result = result.filter(g => g.category === filter.category);
+      result = result.filter((g) => g.category === filter.category);
     }
 
     if (filter.tag) {
       const tagLower = filter.tag.toLowerCase();
-      result = result.filter(g => g.tags.some(t => t.toLowerCase() === tagLower));
+      result = result.filter((g) => g.tags.some((t) => t.toLowerCase() === tagLower));
     }
 
     if (filter.searchQuery && filter.searchQuery.trim()) {
       const q = filter.searchQuery.trim().toLowerCase();
-      result = result.filter(g => {
+      result = result.filter((g) => {
         return (
           g.title.toLowerCase().includes(q) ||
           g.shortTitle.toLowerCase().includes(q) ||
@@ -123,7 +125,7 @@ export class GameDatabase {
           g.redPlayer.toLowerCase().includes(q) ||
           g.blackPlayer.toLowerCase().includes(q) ||
           String(g.year).includes(q) ||
-          g.tags.some(t => t.toLowerCase().includes(q)) ||
+          g.tags.some((t) => t.toLowerCase().includes(q)) ||
           g.context.toLowerCase().includes(q) ||
           g.historicalSignificance.toLowerCase().includes(q)
         );
@@ -144,11 +146,27 @@ export class GameDatabase {
 
     const categories: CategorySummary[] = [
       { id: 'all', label: 'Toutes les parties', count: this.games.length },
-      { id: 'ancient-study', label: 'Études & Finales anciennes', count: counts['ancient-study'] || 0 },
+      {
+        id: 'ancient-study',
+        label: 'Études & Finales anciennes',
+        count: counts['ancient-study'] || 0,
+      },
       { id: 'historical-duel', label: 'Duels historiques', count: counts['historical-duel'] || 0 },
-      { id: 'national-championship', label: 'Championnats nationaux', count: counts['national-championship'] || 0 },
-      { id: 'modern-masters', label: 'Maîtres contemporains', count: counts['modern-masters'] || 0 },
-      { id: 'tactical-puzzle', label: 'Problèmes tactiques', count: counts['tactical-puzzle'] || 0 },
+      {
+        id: 'national-championship',
+        label: 'Championnats nationaux',
+        count: counts['national-championship'] || 0,
+      },
+      {
+        id: 'modern-masters',
+        label: 'Maîtres contemporains',
+        count: counts['modern-masters'] || 0,
+      },
+      {
+        id: 'tactical-puzzle',
+        label: 'Problèmes tactiques',
+        count: counts['tactical-puzzle'] || 0,
+      },
     ];
 
     return categories;
@@ -188,7 +206,7 @@ export class GameDatabase {
     if (tsume) result.push(tsume);
 
     for (const m of memorable) {
-      if (!result.some(r => r.id === m.id)) {
+      if (!result.some((r) => r.id === m.id)) {
         result.push(m);
       }
     }

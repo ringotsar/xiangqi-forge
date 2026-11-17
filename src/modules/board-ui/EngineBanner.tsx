@@ -42,7 +42,9 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
     'custom-api': modes.customApiTitle,
   };
   const modeName = settings?.engineMode ? modeNames[settings.engineMode] : undefined;
-  const localizedModel = settings?.model ? translations.engineModal.model.models[settings.model] : null;
+  const localizedModel = settings?.model
+    ? translations.engineModal.model.models[settings.model]
+    : null;
   const modelDisplayName = modeName ?? localizedModel?.name ?? 'Fairy-Stockfish';
 
   return (
@@ -55,7 +57,9 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
         className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs transition-colors"
       >
         <div className="flex items-center gap-2 flex-wrap">
-          <Cpu className={`w-4 h-4 ${engineStatus === 'loading' ? 'text-amber-500 animate-spin' : 'text-emerald-500 dark:text-emerald-400'}`} />
+          <Cpu
+            className={`w-4 h-4 ${engineStatus === 'loading' ? 'text-amber-500 animate-spin' : 'text-emerald-500 dark:text-emerald-400'}`}
+          />
           <span className="font-semibold text-slate-700 dark:text-slate-300">
             {modelDisplayName}
           </span>
@@ -104,11 +108,15 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
             {evaluation && (
               <>
                 <span title={t('engineModal.depth.title')}>
-                  {t('engineBanner.depth')} <strong className="text-slate-800 dark:text-slate-200">{evaluation.depth}</strong>
+                  {t('engineBanner.depth')}{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">{evaluation.depth}</strong>
                   {evaluation.seldepth ? `/${evaluation.seldepth}` : ''}
                 </span>
                 <span title={t('engineBanner.nps')}>
-                  {t('engineBanner.nps')} <strong className="text-slate-800 dark:text-slate-200">{(evaluation.nps / 1000).toFixed(0)}k</strong>
+                  {t('engineBanner.nps')}{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {(evaluation.nps / 1000).toFixed(0)}k
+                  </strong>
                 </span>
               </>
             )}
@@ -150,15 +158,18 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
                     line.score.scoreRed > 0
                       ? 'bg-red-50 dark:bg-red-950/80 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60'
                       : line.score.scoreRed < 0
-                      ? 'bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        ? 'bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   {formatEvaluationScore(line.score)}
                 </span>
                 <div className="flex items-center gap-1 overflow-x-auto text-slate-700 dark:text-slate-300">
                   {line.pvMoves.slice(0, 5).map((m, idx) => (
-                    <span key={`line_${line.multipv}_${idx}`} className="bg-slate-100 dark:bg-slate-800/70 px-1 rounded text-[10px]">
+                    <span
+                      key={`line_${line.multipv}_${idx}`}
+                      className="bg-slate-100 dark:bg-slate-800/70 px-1 rounded text-[10px]"
+                    >
                       {m.chinese || m.wxf || m.uci}
                     </span>
                   ))}
@@ -168,13 +179,19 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
           </div>
         </div>
       ) : (
-        evaluation?.pvMoves && evaluation.pvMoves.length > 0 && (
+        evaluation?.pvMoves &&
+        evaluation.pvMoves.length > 0 && (
           <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-xs flex items-center gap-2 transition-colors">
             <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-            <span className="text-emerald-800 dark:text-emerald-300 font-medium">{t('engineBanner.bestLine')}</span>
+            <span className="text-emerald-800 dark:text-emerald-300 font-medium">
+              {t('engineBanner.bestLine')}
+            </span>
             <div className="flex items-center gap-1.5 overflow-x-auto font-mono text-emerald-900 dark:text-emerald-200">
               {evaluation.pvMoves.slice(0, 6).map((m, idx) => (
-                <span key={`pv_${idx}`} className="bg-emerald-100 dark:bg-emerald-900/50 px-1 rounded text-[11px]">
+                <span
+                  key={`pv_${idx}`}
+                  className="bg-emerald-100 dark:bg-emerald-900/50 px-1 rounded text-[11px]"
+                >
                   {m.chinese || m.wxf || m.uci}
                 </span>
               ))}

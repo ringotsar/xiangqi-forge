@@ -249,7 +249,10 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
 
         {/* Error message banner */}
         {errorMessages.length > 0 && (
-          <div data-testid="pgn-error-banner" className="mx-6 mt-4 p-3 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-3 text-red-800 dark:text-red-200 text-xs">
+          <div
+            data-testid="pgn-error-banner"
+            className="mx-6 mt-4 p-3 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-3 text-red-800 dark:text-red-200 text-xs"
+          >
             <AlertTriangle className="w-5 h-5 text-red-500 dark:text-red-400 flex-shrink-0 mt-0.5" />
             <div className="flex flex-col gap-1">
               <strong className="font-semibold text-red-900 dark:text-red-300">
@@ -438,8 +441,8 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                           selectedGame.result === '1-0'
                             ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300'
                             : selectedGame.result === '0-1'
-                            ? 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
-                            : 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
+                              ? 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                              : 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
                         }`}
                       >
                         {selectedGame.resultLabel}
@@ -604,16 +607,16 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                           description: t('pgnModal.samples.danTiPaoDesc'),
                         }
                       : idx === 1
-                      ? {
-                          title: t('pgnModal.samples.wangVsZhengTitle'),
-                          description: t('pgnModal.samples.wangVsZhengDesc'),
-                        }
-                      : idx === 2
-                      ? {
-                          title: t('pgnModal.samples.tsumeTitle'),
-                          description: t('pgnModal.samples.tsumeDesc'),
-                        }
-                      : sample;
+                        ? {
+                            title: t('pgnModal.samples.wangVsZhengTitle'),
+                            description: t('pgnModal.samples.wangVsZhengDesc'),
+                          }
+                        : idx === 2
+                          ? {
+                              title: t('pgnModal.samples.tsumeTitle'),
+                              description: t('pgnModal.samples.tsumeDesc'),
+                            }
+                          : sample;
 
                   return (
                     <button
@@ -662,9 +665,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
               />
               <FileText className="w-8 h-8 text-slate-400 mb-1.5" />
               <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                {isDragging
-                  ? t('pgnModal.dropzoneActive')
-                  : t('pgnModal.dropzone')}
+                {isDragging ? t('pgnModal.dropzoneActive') : t('pgnModal.dropzone')}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('pgnModal.acceptedFormats')}

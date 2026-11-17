@@ -12,7 +12,8 @@ import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 
 describe('Engine Parser & Service Integration', () => {
   it('should parse UCI info line with score, depth, nps and PV', () => {
-    const infoLine = 'info depth 12 seldepth 16 multipv 1 score cp 145 nodes 84000 nps 420000 time 200 pv b1c3 a10a9 b3b10';
+    const infoLine =
+      'info depth 12 seldepth 16 multipv 1 score cp 145 nodes 84000 nps 420000 time 200 pv b1c3 a10a9 b3b10';
     const parsed = parseUciInfoLine(infoLine, INITIAL_XIANGQI_FEN, 'red');
 
     expect(parsed).not.toBeNull();
@@ -79,8 +80,12 @@ describe('Engine Parser & Service Integration', () => {
 
     runFallbackSearch(
       puzzleFen,
-      (line) => { infoOutput = line; },
-      (line) => { bestMoveOutput = line; }
+      (line) => {
+        infoOutput = line;
+      },
+      (line) => {
+        bestMoveOutput = line;
+      },
     );
 
     expect(infoOutput).toContain('info depth');
@@ -95,8 +100,12 @@ describe('Engine Parser & Service Integration', () => {
 
     runFallbackSearch(
       checkmateFen,
-      (line) => { infoOutput = line; },
-      (line) => { bestMoveOutput = line; }
+      (line) => {
+        infoOutput = line;
+      },
+      (line) => {
+        bestMoveOutput = line;
+      },
     );
 
     expect(infoOutput).toBe('info depth 1 score mate 0');
@@ -155,9 +164,7 @@ describe('Engine Parser & Service Integration', () => {
 
       engine.evaluate(INITIAL_XIANGQI_FEN);
 
-      expect(worker?.postMessage.mock.calls.map(([message]) => message.command)).toEqual([
-        'uci',
-      ]);
+      expect(worker?.postMessage.mock.calls.map(([message]) => message.command)).toEqual(['uci']);
 
       worker?.emit({ type: 'uci', line: 'uciok' });
       expect(worker?.postMessage.mock.calls.map(([message]) => message.command)).toEqual([

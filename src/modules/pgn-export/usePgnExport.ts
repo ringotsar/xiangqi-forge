@@ -58,10 +58,10 @@ export function usePgnExport(options: UsePgnExportOptions): PgnExportSession {
       gameMode === 'humanVsBot'
         ? parsedPgn.metadata.event || eventVsBot
         : gameMode === 'humanVsHumanLocal'
-        ? parsedPgn.metadata.event || t('gameRecord.eventLocal')
-        : gameMode === 'botVsBot'
-        ? parsedPgn.metadata.event || t('gameRecord.eventSimulation')
-        : parsedPgn.metadata.event || eventVsBot;
+          ? parsedPgn.metadata.event || t('gameRecord.eventLocal')
+          : gameMode === 'botVsBot'
+            ? parsedPgn.metadata.event || t('gameRecord.eventSimulation')
+            : parsedPgn.metadata.event || eventVsBot;
 
     const redType =
       parsedPgn.headers['RedType'] ||
