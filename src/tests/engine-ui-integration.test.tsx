@@ -174,15 +174,10 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
 
     expect(service.getSettings().engineMode).toBe('chessdb');
 
-    // 2. Trigger evaluation
-    let receivedEval: any = null;
-    service.onEvaluation((ev) => {
-      receivedEval = ev;
-    });
-
-    (service as any).currentFen = INITIAL_XIANGQI_FEN;
-    (service as any).currentTurn = 'red';
-    await (service as any).startChessDbEvaluation(INITIAL_XIANGQI_FEN);
+    // 2. Trigger evaluation through the public debounced API
+    service.evaluate(INITIAL_XIANGQI_FEN);
+    await vi.waitFor(() => expect(service.getCurrentEvaluation()?.bestMove).toBe('b2e2'));
+    const receivedEval = service.getCurrentEvaluation();
 
     // 3. Verify ChessDB API was called with encoded FEN
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -193,10 +188,10 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
 
     // 5. Verify the received evaluation came from ChessDB
     expect(receivedEval).not.toBeNull();
-    expect(receivedEval.bestMove).toBe('b2e2');
-    expect(receivedEval.score?.scoreRed).toBe(1.5);
-    expect(receivedEval.depth).toBe(18);
-    expect(receivedEval.pvUci).toEqual(['b2e2']);
+    expect(receivedEval?.bestMove).toBe('b2e2');
+    expect(receivedEval?.score.scoreRed).toBe(1.5);
+    expect(receivedEval?.depth).toBe(18);
+    expect(receivedEval?.pvUci).toEqual(['b2e2']);
   });
 
   it('should switch to Custom API when selected and execute POST request to endpoint', async () => {
@@ -227,15 +222,10 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
 
     expect(service.getSettings().engineMode).toBe('custom-api');
 
-    // 2. Trigger evaluation
-    let receivedEval: any = null;
-    service.onEvaluation((ev) => {
-      receivedEval = ev;
-    });
-
-    (service as any).currentFen = INITIAL_XIANGQI_FEN;
-    (service as any).currentTurn = 'red';
-    await (service as any).startRemoteEvaluation(INITIAL_XIANGQI_FEN, 22, 5000);
+    // 2. Trigger evaluation through the public debounced API
+    service.evaluate(INITIAL_XIANGQI_FEN);
+    await vi.waitFor(() => expect(service.getCurrentEvaluation()?.bestMove).toBe('b2e2'));
+    const receivedEval = service.getCurrentEvaluation();
 
     // 3. Verify POST call to endpoint
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -244,9 +234,9 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
 
     // 4. Verify evaluation was parsed and propagated
     expect(receivedEval).not.toBeNull();
-    expect(receivedEval.depth).toBe(22);
-    expect(receivedEval.bestMove).toBe('b2e2');
-    expect(receivedEval.score?.scoreRed).toBe(2.1);
+    expect(receivedEval?.depth).toBe(22);
+    expect(receivedEval?.bestMove).toBe('b2e2');
+    expect(receivedEval?.score.scoreRed).toBe(2.1);
   });
 
   it('should hot-swap back to lightweight HCE (1.6 MB) when returning to fairy-hce', () => {

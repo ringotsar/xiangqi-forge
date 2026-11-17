@@ -5,8 +5,9 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified: 2026-11-16 — `npm run typecheck` clean, `npm run test`
-> 853/853 green, `npm run build` OK. Playwright E2E not run locally (Chromium absent);
+> same commit. Last verified on the 2d provider-extraction branch — `npm run typecheck`
+> clean, `npm run test` 872/872 green, `npm run build` OK. Playwright E2E not run
+> locally (Chromium absent);
 > the CI workflow runs them on pull requests.
 
 ## 1. SCOPE
@@ -81,7 +82,7 @@ src/
 ├── tests/                        # ALL Vitest suites (not colocated with sources)
 └── modules/
     ├── xiangqi-core/             # Pure rules/board/game/FEN + useXiangqiGameSession hook
-    ├── engine/                   # UCI service, parser, fallback evaluator, Zod settings, safe URLs
+    ├── engine/                   # UCI facade/parser, cancellable remote providers, fallback, settings, safe URLs
     ├── pgn-parser/               # PGN tokenizer → move tree → notation
     ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
     ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes
@@ -143,8 +144,22 @@ self-check illegality.
 ### 5.2 Engine boundary
 
 * TypeScript façade: `src/modules/engine/engine-service.ts` (analysis: worker pool, UCI lines,
-  status, fallback), `opponent-engine.ts` (the bot's moves), `parser.ts` (UCI → typed
-  `EngineEvaluation`), `settings.ts` (Zod schema).
+  debounce, completed-result cache, status, listeners, local fallback), `opponent-engine.ts`
+  (the bot's moves), `parser.ts` (UCI decoding plus compatibility re-export for ChessDB),
+  `uci-evaluation.ts` (shared MultiPV assembly), `settings.ts` (Zod schema). The
+  `providers/` directory owns the `AnalysisProvider` contract, ChessDB GET and Custom API
+  POST, their response parsing, URL checks at each network sink and per-provider
+  `AbortController`. Do not move the URL allowlists out of `safe-url.ts`.
+
+* Remote providers return `Promise<EngineEvaluation>` and emit scored `onProgress`
+  reports before completion; the façade alone publishes to listeners and admits final
+  results to its cache. `stop()` calls the active provider's `cancel()`. A late reply
+  must pass both request-ID and FEN checks (including same-FEN retries and switches);
+  an aborted fetch or body promise must not publish, fall back locally or fill the cache.
+  Unknown ChessDB positions and network/URL failures use an uncached local substitute;
+  a schema-invalid or empty Custom API response remains a non-result. Keep best-move
+  listeners and progressive MultiPV behaviour. Covered by `engine-providers.test.ts`.
+  Worker lifecycle and routing have **not** moved into a provider yet.
 
 * Actual UCI process: `public/engine/engine-worker.js`, plain JS, loaded as
   `new Worker('/engine/engine-worker.js?engine=hce|nnue')`. Don't port it to TS or "fix" it;
