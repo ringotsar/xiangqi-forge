@@ -62,6 +62,7 @@ import {
 } from './game-records';
 import { botMoveHoldMs, resolveBotMove } from './bot-move';
 import { opponentDifficultyInMode } from './opponent-choice';
+import { useModeSwitch } from './useModeSwitch';
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -258,14 +259,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     drawOfferNotificationRef.current = notification;
     setDrawOfferNotificationState(notification);
   }, []);
-  const [pendingModeChange, setPendingModeChangeState] = useState<GameMode | null>(null);
-  const pendingModeChangeRef = useRef<GameMode | null>(null);
-
-  const setPendingModeChange = useCallback((mode: GameMode | null) => {
-    pendingModeChangeRef.current = mode;
-    setPendingModeChangeState(mode);
-  }, []);
-
   // Timer ref for configurable delay before displaying Game Over modal (default: 3 seconds)
   const gameOverModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -671,97 +664,43 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setCurrentPly,
   ]);
 
-  /**
-   * Evaluates if a live game is currently ongoing (human-vs-bot, local human-vs-human, bot-vs-bot)
-   * and not yet terminated by checkmate, stalemate, or agreement/resignation.
-   */
-  const checkIsGameInProgress = useCallback(() => {
-    const currentMode = modeRef.current;
-    if (!isLiveGame(currentMode)) {
-      return false;
-    }
-    return (
-      matchStatusRef.current === 'playing' &&
-      gameResultRef.current === null &&
-      !currentGame.isCheckmate() &&
-      !currentGame.isStalemate()
-    );
-  }, [currentGame]);
+  // The switch hook owns the confirmation; session lifecycle still belongs here.
+  const enterAnalysisMode = useCallback(() => {
+    // Mode analysis: cleanly stop background tasks and reset match state
+    cancelPendingBot();
+    clearGameOverModalTimer();
+    setIsBotThinking(false);
+    setGameMode('analysis');
+    modeRef.current = 'analysis';
+    setMatchStatus('idle');
+    matchStatusRef.current = 'idle';
+    stopClock();
+    setGameResult(null);
+    setIsGameOverModalOpen(false);
+    setDrawOfferNotification(null);
+  }, [cancelPendingBot, clearGameOverModalTimer, stopClock, setGameResult, setDrawOfferNotification]);
 
-  /**
-   * Low-level executor for game mode transitions.
-   */
-  const applyModeChange = useCallback(
-    (newMode: GameMode) => {
-      clearGameOverModalTimer();
-      setIsGameOverModalOpen(false);
-      setPendingModeChange(null);
-      if (isSoloMode(newMode)) {
-        setupSoloLobby(newMode);
-      } else if (newMode === 'humanVsHumanLocal') {
-        setupHumanVsHumanLocalLobby();
-      } else if (newMode === 'botVsBot') {
-        startBotVsBotGame();
-      } else {
-        // Mode analysis: cleanly stop background tasks and reset match state
-        cancelPendingBot();
-        clearGameOverModalTimer();
-        setIsBotThinking(false);
-        setGameMode('analysis');
-        modeRef.current = 'analysis';
-        setMatchStatus('idle');
-        matchStatusRef.current = 'idle';
-        stopClock();
-        setGameResult(null);
-        setIsGameOverModalOpen(false);
-        setDrawOfferNotification(null);
-      }
-    },
-    [
-      setupSoloLobby,
-      setupHumanVsHumanLocalLobby,
-      startBotVsBotGame,
-      cancelPendingBot,
-      stopClock,
-      clearGameOverModalTimer,
-      setPendingModeChange,
-      setGameResult,
-    ]
-  );
-
-  /**
-   * Handle game mode selection.
-   * If a live game is in progress and force is false, requests user confirmation
-   * by setting pendingModeChange instead of switching immediately.
-   */
-  const selectMode = useCallback(
-    (newMode: GameMode, force: boolean = false) => {
-      if (newMode === gameMode) return;
-      if (!force && checkIsGameInProgress()) {
-        setPendingModeChange(newMode);
-        return;
-      }
-      applyModeChange(newMode);
-    },
-    [gameMode, checkIsGameInProgress, applyModeChange, setPendingModeChange]
-  );
-
-  /**
-   * Confirms the pending game mode change and executes the transition.
-   */
-  const confirmPendingModeChange = useCallback(() => {
-    const target = pendingModeChangeRef.current;
-    if (target) {
-      applyModeChange(target);
-    }
-  }, [applyModeChange]);
-
-  /**
-   * Cancels the pending game mode change, keeping the current match active.
-   */
-  const cancelPendingModeChange = useCallback(() => {
-    setPendingModeChange(null);
-  }, [setPendingModeChange]);
+  const {
+    pendingModeChange,
+    pendingModeChangeRef,
+    setPendingModeChange,
+    checkIsGameInProgress,
+    selectMode,
+    confirmPendingModeChange,
+    cancelPendingModeChange,
+  } = useModeSwitch({
+    gameMode,
+    modeRef,
+    matchStatusRef,
+    gameResultRef,
+    currentGame,
+    clearGameOverModalTimer,
+    setIsGameOverModalOpen,
+    setupSoloLobby,
+    setupHumanVsHumanLocalLobby,
+    startBotVsBotGame,
+    enterAnalysisMode,
+  });
 
   /**
    * Core move execution logic shared by click-to-move and drag-and-drop
