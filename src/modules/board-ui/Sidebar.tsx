@@ -344,7 +344,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-xs truncate font-semibold">{mode.title}</div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                          <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                             {mode.subtitle}
                           </div>
                         </div>
@@ -421,7 +421,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {mode.badge}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                       {mode.subtitle}
                     </div>
                   </div>
@@ -472,7 +472,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.memorableGames')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.memorableGames')}
                   </div>
                 </div>
@@ -513,7 +513,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.loadPgn')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.loadPgnTooltip')}
                   </div>
                 </div>
@@ -554,7 +554,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.engineSettings')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.engineSettingsSubtitle')}
                   </div>
                 </div>
@@ -595,7 +595,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold truncate">{t('ui.sidebar.license')}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
                     {t('ui.sidebar.licenseSubtitle')}
                   </div>
                 </div>

@@ -470,7 +470,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                     </button>
                   )}
                 </div>
-                <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
                   {gameSession.totalPlies} {t('moveHistory.halfMoves')}
                 </span>
               </div>
