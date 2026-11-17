@@ -1,11 +1,16 @@
 # Plan d'action — Application responsive et compatible Chrome mobile / Safari mobile
 
+> **Document archivé le 2026-11-17.** Il est remplacé par la feuille de route unique
+> [`docs/multi-platform-roadmap.md`](../multi-platform-roadmap.md). Conservé pour
+> l'historique et les détails d'implémentation ; ne plus le mettre à jour.
+
+
 > Document de travail. Base d'analyse : commit `2077a4a` de `main`
 > (branche `arena/b46d7f11-xiangqi-forge`), état au 2026-11-17.
 > Les références de fichiers et de lignes reflètent cette base ; vérifier avant d'appliquer.
 >
 > Ce plan concerne **uniquement l'application web** (Vite + React 18 + Tailwind CSS 4).
-> Il complète `docs/mobile-native-architecture-and-testing.md`, qui traite d'une future
+> Il complète `docs/old/mobile-native-architecture-and-testing.md`, qui traite d'une future
 > application native Android/iOS et n'est pas un prérequis.
 >
 > Convention de statut : `⬜ Planifié` · `🔄 En cours` · `✅ Livré` (avec le commit/PR).
@@ -70,7 +75,7 @@ Rendre l'application pleinement utilisable, sans régression desktop, sur :
 
 ### 1.3 Hors périmètre
 
-- Application native, wrapper Capacitor/WebView (voir `mobile-native-architecture-and-testing.md`).
+- Application native, wrapper Capacitor/WebView (voir `docs/old/mobile-native-architecture-and-testing.md`).
 - Refonte visuelle desktop, changement de charte graphique.
 - Mode hors-ligne complet/PWA installable : traité en option (§F5).
 - Accessibilité clavier complète du plateau : dépend du point 14 de

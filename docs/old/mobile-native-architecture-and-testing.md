@@ -1,5 +1,10 @@
 # Architecture cible pour une évolution Android / Apple (iOS) et stratégie de tests mobile
 
+> **Document archivé le 2026-11-17.** Il est remplacé par la feuille de route unique
+> [`docs/multi-platform-roadmap.md`](../multi-platform-roadmap.md). Conservé pour
+> l'historique et les détails d'implémentation ; ne plus le mettre à jour.
+
+
 > Document de réflexion architecturale. Base : commit `2572968` de `main` (branche `arena/1845d369-xiangqi-forge`), état au 2026-11-16.
 > Ce document complète `docs/architecture-improvement-plans.md` sur la perspective multiplateforme.
 
