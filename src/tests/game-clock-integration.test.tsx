@@ -176,6 +176,33 @@ describe('Game clock lifecycle', () => {
     expect(controller.clock.remainingMs).toEqual(stopped);
   });
 
+  it('keeps the first result when a draw is offered in the same tick as resignation', () => {
+    act(() => controller.startHumanVsHumanLocalGame());
+    act(() => {
+      controller.handleResign();
+      controller.handleOfferDraw();
+      controller.handleClaim60MovesDraw();
+    });
+    expect(controller.gameResult).toMatchObject({ reason: 'resignation', resultScore: '0-1' });
+    expect(controller.drawOfferNotification).toBeNull();
+    expect(controller.clock.activeColor).toBeNull();
+    expect(pgnText).toContain('[Termination "resignation"]');
+  });
+
+  it('dismisses a too-early draw offer while the match clock keeps running', async () => {
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startHumanVsHumanLocalGame());
+    act(() => controller.handleOfferDraw());
+    expect(controller.drawOfferNotification).not.toBeNull();
+    expect(controller.gameResult).toBeNull();
+    await advance(3999);
+    expect(controller.drawOfferNotification).not.toBeNull();
+    expect(controller.clock.activeColor).toBe('red');
+    await advance(1);
+    expect(controller.drawOfferNotification).toBeNull();
+    expect(controller.clock.remainingMs.red).toBe(56000);
+  });
+
   it('ends human-vs-bot when the human flags without making a move', async () => {
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
     act(() => controller.startSoloGame('red'));
@@ -196,6 +223,83 @@ describe('Game clock lifecycle', () => {
     await act(async () => { resolveMove({ uci: 'b3e3' }); });
     expect(session.totalPlies).toBe(0);
     expect(controller.gameResult?.reason).toBe('timeout');
+  });
+
+  it.each([
+    { roll: 0.1, color: 'red', botRequests: 0 },
+    { roll: 0.9, color: 'black', botRequests: 1 },
+  ])('keeps the $color side and the correct PGN record for a random solo start', ({ roll, color, botRequests }) => {
+    vi.spyOn(Math, 'random').mockReturnValue(roll);
+    act(() => controller.startSoloGame('random'));
+
+    expect(controller.actualHumanColor).toBe(color);
+    expect(controller.matchStatus).toBe('playing');
+    expect(controller.clock.activeColor).toBe('red');
+    expect(pgnText).toContain(`[${color === 'red' ? 'RedType' : 'BlackType'} "human"]`);
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(botRequests);
+  });
+
+  it('cancels an in-flight solo move on returning to its lobby, then restarts from that lobby', async () => {
+    let resolveOldMove!: (move: { uci: string }) => void;
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveOldMove = resolve; }));
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.setPlayerSideChoice('black'));
+    act(() => controller.startSoloGame());
+    expect(controller.isBotThinking).toBe(true);
+    expect(controller.clock.activeColor).toBe('red');
+
+    act(() => controller.setupSoloLobby());
+    expect(controller.matchStatus).toBe('setup');
+    expect(controller.isBotThinking).toBe(false);
+    expect(controller.clock.activeColor).toBeNull();
+    expect(session.parsedPgn.headers['Site']).toBe('Xiangqi Forge Web');
+    expect(session.parsedPgn.headers).not.toHaveProperty('Result');
+    await act(async () => { resolveOldMove({ uci: 'b3e3' }); });
+    expect(session.totalPlies).toBe(0);
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
+
+    act(() => controller.startSoloGame());
+    expect(controller.matchStatus).toBe('playing');
+    expect(controller.actualHumanColor).toBe('black');
+    expect(controller.clock.activeColor).toBe('red');
+    expect(session.parsedPgn.headers['Site']).toBe('Xiangqi Forge');
+    expect(session.parsedPgn.headers['Result']).toBe('*');
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
+  });
+
+  it('remembers the last solo mode across an analysis interlude', () => {
+    act(() => controller.selectMode('lab'));
+    expect(controller.matchStatus).toBe('setup');
+    act(() => controller.selectMode('analysis'));
+    expect(controller.gameMode).toBe('analysis');
+
+    act(() => controller.startSoloGame('red'));
+    expect(controller.gameMode).toBe('lab');
+    expect(controller.botDifficulty).toBe('custom');
+    expect(controller.matchStatus).toBe('playing');
+    expect(controller.clock.activeColor).toBe('red');
+    expect(opponentEngine.requestMove).not.toHaveBeenCalled();
+  });
+
+  it('keeps the fresh bot search when restarting a solo match during the previous search', async () => {
+    let resolveOldMove!: (move: { uci: string }) => void;
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveOldMove = resolve; }));
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.setPlayerSideChoice('black'));
+    act(() => controller.startSoloGame());
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
+
+    act(() => controller.handleRestart());
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
+    expect(controller.isBotThinking).toBe(true);
+    expect(controller.clock.activeColor).toBe('red');
+    expect(session.totalPlies).toBe(0);
+
+    await act(async () => { resolveOldMove({ uci: 'b3e3' }); });
+    expect(controller.isBotThinking).toBe(true);
+    expect(session.totalPlies).toBe(0);
+    expect(controller.clock.activeColor).toBe('red');
+    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
   });
 
   it('discards an old bot move after restarting a match', async () => {
