@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2c fusionnés via #25–#27, #29, #30 ; 2d étape 1 via #31 ; caractérisation de l'étape 2 via #32, pool/handshake en extraction) |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2c fusionnés via #25–#27, #29, #30 ; 2d étape 1 via #31 ; caractérisation #32 et pool/handshake #33 fusionnés ; file/routage en extraction) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -129,9 +129,9 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 
 **Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; 2b livré via les PR #26
 et #27 (cible atteinte). 2c livré via les PR #29 et #30 (cible ≤700 atteinte).
-2d : étape 1 fusionnée via la PR #31 ; tests de caractérisation et correctif de panne
-fusionnés via la PR #32 ; pool/handshake de l'étape 2 en extraction, file de recherche
-à déplacer dans une PR séparée.
+2d : étape 1 fusionnée via la PR #31 ; caractérisation et correction #32, puis
+pool/handshake #33 fusionnés ; extraction de la file/routage des recherches locales
+en cours dans une PR séparée.
 
 ## Avancement 2a
 
@@ -213,7 +213,7 @@ fusionnés via la PR #32 ; pool/handshake de l'étape 2 en extraction, file de r
 | Fichier | Lignes | Responsabilités enchevêtrées |
 |---|---|---|
 | `board-ui/XiangqiBoard.tsx` | 1 976 → 1 693 (SVG) → 1 458 (drag) → 1 506 (merge `main`, animation cheval) → **648** (couches) | Dessin dans `board-drawing.tsx`, grille dans `BoardGrid.tsx`, highlights dans `BoardHighlights.tsx`, coordonnées dans `BoardCoordinates.tsx`, gestuelle dans `useBoardDrag.ts` ; pièces, animations, overlays de drag et re-exports publics restent dans le plateau |
-| `engine/engine-service.ts` | 1 299 → 1 194 (2d étape 1) → 1 238 (#32) → **1 026** (pool/handshake) | Façade publique + file/routage des recherches UCI, fallback, debounce `EVALUATION_DEBOUNCE_MS`, cache `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`), uci-debug-log, listeners ; pool/handshake HCE/NNUE et fournisseurs HTTP dans `engine/providers/` |
+| `engine/engine-service.ts` | 1 299 → 1 194 (2d étape 1) → 1 238 (#32) → 1 026 (#33) → **951** (file/routage) | Façade publique + attribution UCI/FEN, fallback, debounce `EVALUATION_DEBOUNCE_MS`, cache `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`), uci-debug-log, listeners ; pool/handshake/file HCE/NNUE et fournisseurs HTTP dans `engine/providers/` |
 | `game-mode/useGameModeController.ts` | 1 247 → 1 019 (PR #29) → **671** (PR #30 fusionnée, cible atteinte) | Transitions dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, bot dans `useBotMoveScheduler.ts`, lobbies/records dans `useMatchSetup.ts`, undo/restart/resign/draw dans `useMatchActions.ts` ; `executeMove`, interactions du plateau, horloge et API restent dans le contrôleur |
 | `App.tsx` | 717 avant 2a → 618 après | Coordinateur ; dérivation joueurs/noms/horloges extraite en 2a, JSX encore volumineux |
 
@@ -345,21 +345,39 @@ E2E inchangés.
 - **890/890 tests / 58 fichiers**, typecheck, build et CI Playwright verts. Aucun
   worker n'était extrait dans cette PR ; découpage différé aux PR suivantes.
 
-### Étape 2 — pool et handshake locaux (PR incrémentale)
+### Étape 2 — pool et handshake locaux (PR #33 fusionnée)
 
 - `providers/local-worker-provider.ts` détient désormais les deux workers, leur sélection
   et réutilisation, le handshake `uci`/`uciok`/`isready`/`readyok`, l'attente de disponibilité,
   les erreurs, le délai d'initialisation et `quit`/`terminate`. La façade garde ses
   getters/setters publics et délègue ces responsabilités ; les callbacks bornent les
   effets de statut, fallback, options UCI, journalisation et notification d'échec.
-- La file, son propriétaire `workerSearchEngine`, le routage des lignes `info`/`bestmove`,
-  le debounce, le cache et les listeners restent dans `EngineService`. Le contrat
-  `AnalysisProvider` continue de concerner seulement les deux fournisseurs distants ;
+- Après #33, la file, son propriétaire `workerSearchEngine`, le routage des lignes
+  `info`/`bestmove`, le debounce, le cache et les listeners restaient dans `EngineService`.
+  Le contrat `AnalysisProvider` continue de concerner seulement les deux fournisseurs distants ;
   `public/engine/engine-worker.js` et l'API publique ne changent pas.
 - Quatre tests directs du nouveau fournisseur complètent les 18 scénarios de la façade.
   **894/894 tests / 59 fichiers**, typecheck, build et contrôle JSX verts localement ;
   la façade passe de 1 238 à **1 026 lignes**. L'étape suivante est la file/routage,
   séparée, sans sacrifier les invariants pour atteindre artificiellement ≤700 lignes.
+
+### Étape 2 — file et routage des recherches locales (PR séparée)
+
+- Avant déplacement, un test a reproduit un défaut : un `bestmove` inattendu du worker
+  nouvellement sélectionné pouvait libérer la file alors que l'ancien worker détenait
+  encore `go`. Une garde de routage l'écarte dans un commit de correction distinct.
+- `LocalWorkerProvider` possède maintenant le slot unique (`search.engine`), la promesse
+  d'attente, `stop` envoyé au propriétaire, le filtrage des lignes des autres workers,
+  l'état « remplacé » et la libération sur `bestmove`, panne ou `terminate`. La façade
+  conserve l'identité de requête/FEN, le debounce, les options, les fournisseurs HTTP,
+  le repli, l'assemblage MultiPV, le cache, les listeners et le journal UCI. L'API
+  publique, le worker JS et les `data-testid` ne changent pas.
+- Trois tests directs du fournisseur, le test de régression du `bestmove` non
+  propriétaire et une trace UCI du changement HCE→NNUE complètent la caractérisation.
+  **899/899 tests / 59 fichiers**, typecheck, build et contrôle JSX verts localement.
+  La façade passe à **951 lignes** ;
+  la cible ≤700 demande une frontière distincte (p. ex. journal UCI/assemblage),
+  à étudier sans déplacer l'orchestration ni affaiblir les invariants.
 
 ## Risques & parades (point 2)
 

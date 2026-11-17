@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Tests the extracted pool/handshake boundary independently of EngineService's
- * search queue, settings and evaluation listeners.
+ * Tests the extracted pool, handshake and single-search queue independently of
+ * EngineService's settings, FEN attribution and evaluation listeners.
  *
  * @packageDocumentation
  */
@@ -9,6 +9,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LocalWorkerProvider,
   type LocalEngineType,
+  type LocalSearchEnd,
   type LocalWorkerCallbacks,
 } from '../modules/engine/providers/local-worker-provider';
 import type { EngineStatus } from '../modules/engine/types';
@@ -39,6 +40,8 @@ let commands: Array<[LocalEngineType, string]>;
 let output: Array<[LocalEngineType, string]>;
 let handshakes: Array<[LocalEngineType, string]>;
 let failures: LocalEngineType[];
+let failedSearches: Array<LocalSearchEnd | null>;
+let finishedSearches: boolean[];
 let fallbackCount: number;
 let readyCount: number;
 let optionCount: number;
@@ -52,6 +55,8 @@ beforeEach(() => {
   output = [];
   handshakes = [];
   failures = [];
+  failedSearches = [];
+  finishedSearches = [];
   fallbackCount = 0;
   readyCount = 0;
   optionCount = 0;
@@ -60,10 +65,21 @@ beforeEach(() => {
     onFallback() { fallbackCount++; },
     onReady() { readyCount++; },
     onApplyOptions() { optionCount++; },
-    onUciLine(engine, line) { output.push([engine, line]); },
+    onUciLine(engine, line) {
+      output.push([engine, line]);
+      if (line.startsWith('bestmove ')) provider.completeSearch(engine);
+    },
     onHandshakeLine(engine, line) { handshakes.push([engine, line]); },
-    onFailure(engine) { failures.push(engine); },
+    onFailure(engine, search) { failures.push(engine); failedSearches.push(search); },
     onCommand(engine, command) { commands.push([engine, command]); },
+    onSearchCommand(command) {
+      const worker = FakeWorker.instances.find(
+        (instance) => instance.url.endsWith(`engine=${provider.activeEngine}`)
+      );
+      if (!worker) throw new Error('No selected worker for search command');
+      worker.postMessage({ command });
+    },
+    onSearchFinished(superseded) { finishedSearches.push(superseded); },
     getStatus: () => statuses.at(-1) ?? 'uninitialized',
   };
   provider = new LocalWorkerProvider(callbacks);
@@ -76,6 +92,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+function selectReady(engine: LocalEngineType): FakeWorker {
+  provider.select(engine);
+  const worker = FakeWorker.instances.at(-1)!;
+  worker.emit('ready');
+  worker.emit('uci', 'uciok');
+  worker.emit('uci', 'readyok');
+  expect(provider.isReady(engine)).toBe(true);
+  return worker;
+}
 
 describe('local worker pool and UCI handshake', () => {
   it('sends the handshake in order and settles readiness only after readyok', async () => {
@@ -160,5 +186,68 @@ describe('local worker pool and UCI handshake', () => {
     expect(nnue.terminate).toHaveBeenCalledTimes(1);
     expect(provider.activeEngine).toBeNull();
     expect(provider.poolSize).toBe(0);
+  });
+});
+
+describe('single local worker search queue', () => {
+  it('waits for the owner bestmove while a different selected worker handshakes', async () => {
+    const hce = selectReady('hce');
+    provider.startSearch('fen-a', 'go depth 5');
+    expect(hce.commands().slice(-2)).toEqual(['position fen fen-a', 'go depth 5']);
+    const waiting = provider.waitForSearchCompletion();
+
+    const nnue = selectReady('nnue');
+    provider.supersedeSearch();
+    expect(provider.stopSearch()).toBe(true);
+    expect(hce.commands().at(-1)).toBe('stop');
+    expect(nnue.commands().includes('stop')).toBe(false);
+    expect(provider.isSearchSuperseded('hce')).toBe(true);
+    expect(() => provider.startSearch('fen-b', 'go depth 5')).toThrow(/idle selected worker/);
+
+    let released = false;
+    void waiting.then(() => { released = true; });
+    nnue.emit('uci', 'bestmove a9a8'); // no NNUE go yet
+    await Promise.resolve();
+    expect(released).toBe(false);
+    expect(output.some(([, line]) => line === 'bestmove a9a8')).toBe(false);
+
+    expect(provider.completeSearch('nnue')).toBeNull();
+    hce.emit('uci', 'bestmove h2e2');
+    await waiting;
+    expect(released).toBe(true);
+    expect(finishedSearches).toEqual([true]);
+    provider.startSearch('fen-b', 'go depth 5');
+    expect(nnue.commands().slice(-2)).toEqual(['position fen fen-b', 'go depth 5']);
+  });
+
+  it('releases a stopped search on failure without disabling the selected worker', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const hce = selectReady('hce');
+    provider.startSearch('fen-a', 'go depth 5');
+    const waiting = provider.waitForSearchCompletion();
+    const nnue = selectReady('nnue');
+    provider.supersedeSearch();
+    provider.stopSearch();
+    hce.emit('error'); // it can no longer acknowledge stop
+    await waiting;
+
+    expect(failedSearches).toEqual([{ superseded: true }]);
+    expect(finishedSearches).toEqual([true]);
+    expect(provider.poolSize).toBe(1);
+    expect(provider.activeEngine).toBe('nnue');
+    provider.startSearch('fen-b', 'go depth 5');
+    expect(nnue.commands().slice(-2)).toEqual(['position fen fen-b', 'go depth 5']);
+    expect(fallbackCount).toBe(0); // only the coordinator may select fallback
+  });
+
+  it('resolves the current search before terminating its worker', async () => {
+    const hce = selectReady('hce');
+    provider.startSearch('fen-a', 'go depth 5');
+    const waiting = provider.waitForSearchCompletion();
+    provider.terminate();
+    await waiting;
+    expect(hce.commands().at(-1)).toBe('quit');
+    expect(hce.terminate).toHaveBeenCalledTimes(1);
+    expect(finishedSearches).toEqual([false]);
   });
 });
