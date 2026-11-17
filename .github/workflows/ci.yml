@@ -149,9 +149,15 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   e2e:
-    name: End-to-End Tests (Build & Playwright)
+    name: End-to-End Tests (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # UI and engine suites run on two separate runners in parallel. fail-fast
+    # is off so one suite still runs (and reports) when the other fails.
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [ui, engine]
     steps:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -204,14 +210,14 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: bun run test:e2e:install-deps
 
-      - name: End-to-End Tests (Playwright)
-        run: bun run test:e2e
+      - name: End-to-End Tests (Playwright ${{ matrix.project }})
+        run: bun run test:e2e:chromium-${{ matrix.project }}
 
       - name: Upload Playwright Report on Failure
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
 
