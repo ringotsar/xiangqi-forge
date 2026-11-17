@@ -6,7 +6,7 @@ Working rules for AI agents (and humans) changing this codebase.
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
 > same commit. Last verified on the phase-0 mobile pass — `npm run typecheck` clean,
-> `npm run test` 903/903 green, `npm run build` and `npm run check:jsx-literals` OK.
+> `npm run test` 924/924 green, `npm run build` and `npm run check:jsx-literals` OK.
 > Playwright E2E not run locally (browsers absent); the CI workflow runs the desktop and
 > mobile projects on pull requests.
 
