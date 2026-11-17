@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified on the 2d provider-extraction branch — `npm run typecheck`
-> clean, `npm run test` 872/872 green, `npm run build` OK. Playwright E2E not run
+> same commit. Last verified on the 2d worker-characterization branch — `npm run typecheck`
+> clean, `npm run test` 890/890 green, `npm run build` OK. Playwright E2E not run
 > locally (Chromium absent);
 > the CI workflow runs them on pull requests.
 
@@ -181,8 +181,12 @@ self-check illegality.
 
   Covered by `opponent-engine.test.ts`.
 
-* Failures **must degrade, never crash**: on worker error either instance flips to
-  `fallback-evaluator.ts`; the analysis then reports `ready`. Preserve that behaviour.
+* Failures **must degrade, never crash**: an active analysis worker's failure switches
+  to `fallback-evaluator.ts`, reports `ready` and retries an unstopped current analysis.
+  A failed worker can no longer acknowledge `stop`: retire it, release the queue and ignore
+  its late messages. If it was an older search after an engine switch, do **not** disable
+  the healthy selected worker. `opponentEngine` has its own fallback. Covered by
+  `local-worker-contract.test.ts` and `opponent-engine.test.ts`.
 
 * Four analysis modes (`fairy-hce` 1.6 MB, `fairy-nnue` \~13 MB loaded on demand, `chessdb`
   public API, `custom-api` `POST /evaluate`). All settings are validated by
@@ -200,10 +204,12 @@ self-check illegality.
   earlier is never searched and has no evaluation.
 
 * Each instance runs **one worker search at a time** and waits for the `bestmove` of the previous
-  one before sending the next `go`. The worker that received a `go` therefore stays listened to,
-  and is the one sent `stop`, until that `bestmove` — even after the user selected another
-  engine (`workerSearchEngine` vs `activeWorkerEngine`). Routing output or `stop` by the active
-  engine alone blocks every later search. Covered by `engine-switch.test.ts`.
+  one before sending the next `go` (or retires a failed worker and releases its queue).
+  The worker that received a `go` therefore stays listened to, and is the one sent `stop`,
+  until that `bestmove` — even after the user selected another engine or enabled fallback
+  (`workerSearchEngine` vs `activeWorkerEngine`). Routing output or `stop` by the active
+  engine alone blocks every later search. Covered by `engine-switch.test.ts` and
+  `local-worker-contract.test.ts`.
 
 * **The display does not follow the engine depth by depth.** The rules live in
   `analysis-display.ts` (pure, thresholds documented next to their constants) and are applied
