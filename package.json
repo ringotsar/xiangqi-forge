@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:vite": "vite build",
     "preview": "vite preview",
     "deploy:prod": "node scripts/deploy-prod.mjs",
     "typecheck": "tsc --noEmit",
