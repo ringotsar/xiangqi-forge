@@ -21,6 +21,7 @@
     "test:e2e": "playwright test",
     "test:e2e:chromium-ui": "playwright test --project=chromium-ui",
     "test:e2e:chromium-engine": "playwright test --project=chromium-engine --no-deps",
+    "test:e2e:mobile": "playwright test --project=mobile-chrome --project=mobile-safari",
     "test:e2e:install": "playwright install --with-deps chromium",
     "test:e2e:install-deps": "playwright install-deps chromium",
     "test:e2e:ui": "playwright test --ui",

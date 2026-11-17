@@ -42,7 +42,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium-ui',
-      testIgnore: /engine-analysis\.spec\.ts/,
+      testIgnore: [/engine-analysis\.spec\.ts/, /mobile-layout\.spec\.ts/],
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -52,6 +52,16 @@ export default defineConfig({
       fullyParallel: false,
       workers: 1,
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'mobile-chrome',
+      testMatch: /mobile-layout\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      name: 'mobile-safari',
+      testMatch: /mobile-layout\.spec\.ts/,
+      use: { ...devices['iPhone 14'] },
     },
   ],
   webServer: {

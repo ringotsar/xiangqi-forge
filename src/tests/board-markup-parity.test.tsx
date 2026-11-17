@@ -3,8 +3,10 @@
  *
  * @remarks
  * SHA-256 baselines were recorded on d2226ac before the layers were split,
- * including the horse animation from main. Static rendering is test-only;
- * the application remains a client-rendered SPA.
+ * including the horse animation from main. They were refreshed on the mobile
+ * pass, when intersection hit circles grew from r=26 to half a cell (r=28) so
+ * the 90 targets tile the board without dead zones. Static rendering is
+ * test-only; the application remains a client-rendered SPA.
  *
  * @packageDocumentation
  */
@@ -34,19 +36,19 @@ it.each([
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
     length: 68_764,
-    sha256: 'cb1e3bc3fcf3d3d734408cdff726e57ce347b708fed192f024c3fa264cb495a1',
+    sha256: 'fef8f2a72b017c73ce158482c7822a93f65b7e76f6b679d70ce2210439cb37d6',
   },
   {
     name: 'child drawing, flipped and custom margins',
     options: { boardTheme: BOARD_THEMES['child-drawing-board'], isFlipped: true, marginX: 80, marginY: 72 },
     length: 92_771,
-    sha256: 'd5a81c03d56eade54ca77b77d1b83acae0928d562899858ab7c4a1cd7395ec2f',
+    sha256: 'de43ea1569f172ba95f67b8bdac6393b79a95feb95ad922ae61129ea5e92f933',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
     length: 63_538,
-    sha256: '83afa44123903b755d5ca4fb7e9cf26cb55f13fd3b94243654dc4cb1ccc42235',
+    sha256: '44b58b986a034f677150897c9f0f908b4e2e02fa6a428fece23ee77afa061ea3',
   },
 ])('keeps $name board markup identical to the pre-extraction baseline', ({ options, length, sha256 }) => {
   const html = ReactDOMServer.renderToStaticMarkup(<XiangqiBoard {...shared} {...options} />);

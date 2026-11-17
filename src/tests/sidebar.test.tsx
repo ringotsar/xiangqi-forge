@@ -119,8 +119,8 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       const html = renderSidebar({ isCollapsed: false });
       expect(html).toContain('lg:sticky');
       expect(html).toContain('lg:top-0');
-      expect(html).toContain('lg:h-screen');
-      expect(html).toContain('lg:max-h-screen');
+      expect(html).toContain('lg:h-dvh');
+      expect(html).toContain('lg:max-h-dvh');
       expect(html).toContain('lg:self-start');
     });
 

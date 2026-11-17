@@ -29,9 +29,43 @@ class XiangqiAudioService {
   private masterGain: GainNode | null = null;
   private settings: SoundSettings;
   private listeners = new Set<SettingsListener>();
+  private visibilityHandler: (() => void) | null = null;
 
   constructor() {
     this.settings = this.loadInitialSettings();
+    this.installVisibilityResume();
+  }
+
+  /**
+   * Resumes a context that iOS suspended or flagged as `interrupted`.
+   *
+   * Safari uses the non-standard `interrupted` state after a phone call, the
+   * lock screen or a tab switch; `resume()` is the only way back to `running`.
+   */
+  private resumeIfNeeded(): void {
+    const ctx = this.audioCtx;
+    if (!ctx || (ctx.state as string) === 'running') return;
+    try {
+      const resumed = ctx.resume();
+      if (resumed && typeof resumed.catch === 'function') {
+        void resumed.catch(() => {
+          // Still locked: the next user gesture retries.
+        });
+      }
+    } catch {
+      // Ignore browsers that refuse to resume outside a user gesture.
+    }
+  }
+
+  /** Resumes audio when the user comes back to a visible page. */
+  private installVisibilityResume(): void {
+    if (typeof document === 'undefined' || this.visibilityHandler) return;
+    this.visibilityHandler = () => {
+      if (document.visibilityState === 'visible') {
+        this.resumeIfNeeded();
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
   }
 
   /**
@@ -80,9 +114,7 @@ class XiangqiAudioService {
    */
   public ensureAudioContext(): AudioContext | null {
     if (this.audioCtx) {
-      if (this.audioCtx.state === 'suspended') {
-        void this.audioCtx.resume();
-      }
+      this.resumeIfNeeded();
       return this.audioCtx;
     }
 
@@ -107,9 +139,8 @@ class XiangqiAudioService {
       return null;
     }
 
-    if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      void this.audioCtx.resume();
-    }
+    this.installVisibilityResume();
+    this.resumeIfNeeded();
 
     return this.audioCtx;
   }
@@ -249,6 +280,7 @@ class XiangqiAudioService {
   public setAudioContextForTesting(ctx: AudioContext | null, gainNode: GainNode | null = null): void {
     this.audioCtx = ctx;
     this.masterGain = gainNode;
+    this.installVisibilityResume();
   }
 }
 

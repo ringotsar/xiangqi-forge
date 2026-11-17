@@ -7,11 +7,12 @@
  *
  * @packageDocumentation
  */
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
 import type { GameResult } from './types';
 import { downloadPgnFile } from '../pgn-export';
 import { useI18n } from '../i18n';
+import { ModalShell } from '../board-ui/ModalShell';
 
 interface GameOverModalProps {
   isOpen: boolean;
@@ -38,17 +39,6 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 }) => {
   const { t } = useI18n();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const isVictory = result.winner === 'human' || result.winner === 'red' || result.winner === 'black';
@@ -66,18 +56,15 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      data-testid="game-over-modal"
-      data-winner={result.winner}
-      data-reason={result.reason}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      testId="game-over-modal"
+      labelledBy="game-over-title"
+      dataAttributes={{ 'data-winner': result.winner, 'data-reason': result.reason }}
+      align="center"
+      panelClassName="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative max-h-[92dvh] overflow-y-auto modal-scroll"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 text-slate-800 dark:text-slate-100 text-center relative overflow-hidden">
         {/* Close Button */}
         <button
           data-testid="game-over-close-btn"
@@ -105,6 +92,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           )}
 
           <h2
+            id="game-over-title"
             data-testid="game-over-title"
             className="text-2xl font-black mt-3 tracking-tight text-slate-900 dark:text-white"
           >
@@ -196,7 +184,6 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

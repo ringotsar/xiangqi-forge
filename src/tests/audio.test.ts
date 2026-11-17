@@ -211,6 +211,19 @@ describe('XiangqiAudioService Preferences and State Management', () => {
     expect(suspendedMock.ctx.resume).toHaveBeenCalled();
   });
 
+  it('should resume an iOS "interrupted" AudioContext', () => {
+    const interruptedMock = createMockAudioContext();
+    (interruptedMock.ctx as unknown as { state: string }).state = 'interrupted';
+    audioService.setAudioContextForTesting(
+      interruptedMock.ctx,
+      interruptedMock.ctx.createGain()
+    );
+
+    audioService.ensureAudioContext();
+
+    expect(interruptedMock.ctx.resume).toHaveBeenCalled();
+  });
+
   it('should play appropriate move outcome (move vs capture, check delayed)', () => {
     vi.useFakeTimers();
     try {

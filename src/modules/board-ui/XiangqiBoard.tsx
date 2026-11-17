@@ -285,6 +285,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
         onPointerMove={handleBoardPointerMove}
         onPointerUp={handleBoardPointerUp}
         onPointerCancel={handleBoardPointerCancel}
+        onContextMenu={(e) => e.preventDefault()}
         style={
           {
             '--flip-duration': `${PERSPECTIVE_FLIP_DURATION_MS}ms`,
@@ -346,7 +347,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
           posToCoords={posToCoords}
         />
 
-        {/* Clickable Intersections Layer (Large 52px hit area for effortless mouse & touch clicking) */}
+        {/* Clickable Intersections Layer (radius = half a cell, so the 90 targets tile the whole board with no dead zones) */}
         {Array.from({ length: 10 }).map((_, r) =>
           Array.from({ length: 9 }).map((__, c) => {
             const { x, y } = posToCoords(c, r);
@@ -356,7 +357,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                 data-testid={`intersection-${c}-${r}`}
                 cx={x}
                 cy={y}
-                r={26}
+                r={cellSize / 2}
                 fill="transparent"
                 pointerEvents="all"
                 className="cursor-pointer"

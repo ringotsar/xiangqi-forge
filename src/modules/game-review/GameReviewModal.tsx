@@ -140,7 +140,7 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-slate-800 dark:text-slate-100 relative overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-slate-800 dark:text-slate-100 relative overflow-hidden max-h-[90dvh] overflow-y-auto modal-scroll">
         {/* Close Button */}
         <button
           onClick={onClose}

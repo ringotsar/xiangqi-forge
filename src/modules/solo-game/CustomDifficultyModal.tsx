@@ -18,6 +18,7 @@ import {
 import { MAX_CANDIDATE_LINES } from '../engine';
 import { EngineModelId } from '../engine/settings';
 import { useI18n } from '../i18n';
+import { ModalShell } from '../board-ui/ModalShell';
 
 interface CustomDifficultyModalProps {
   isOpen: boolean;
@@ -58,17 +59,6 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
     }
   }, [isOpen, currentSettings]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const handleReset = () => {
@@ -85,17 +75,14 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
   const drawThresholdPawns = drawThresholdCp / 100;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="custom-difficulty-title"
-      data-testid="custom-difficulty-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      testId="custom-difficulty-modal"
+      labelledBy="custom-difficulty-title"
+      align="responsive"
+      panelClassName="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4 text-slate-800 dark:text-slate-100 max-h-[92dvh] overflow-y-auto modal-scroll"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4 text-slate-800 dark:text-slate-100">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
@@ -131,7 +118,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
         </div>
 
         {/* Settings Sliders */}
-        <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-1">
+        <div className="space-y-4 max-h-[50dvh] overflow-y-auto modal-scroll pr-1">
           {/* Skill Level (0 to 20) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">
@@ -398,7 +385,6 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
