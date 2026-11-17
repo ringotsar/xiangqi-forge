@@ -45,11 +45,9 @@ graph TD
 
     Artifact -.-> Sonar[Job: SonarCloud<br/>informationnel, ~3min]
 
-    subgraph "E2E Tests (Parallèle)"
-        E2E --> Build[vite build sans tsc]
-        E2E --> CacheBrowser[Cache Playwright Chromium]
-        CacheBrowser --> PWUI[chromium-ui<br/>25 tests, 2 workers]
-        PWUI --> PWEngine[chromium-engine<br/>14 tests, 1 worker]
+    subgraph "E2E Tests (2 runners en parallèle)"
+        E2E --> UI[Leg ui: chromium-ui<br/>25 tests, 2 workers]
+        E2E --> Engine[Leg engine: chromium-engine<br/>14 tests, 1 worker]
     end
 
     Checks & Unit & E2E --> Gate{Tous les jobs de gate au vert ?}
@@ -78,12 +76,14 @@ Valide la logique métier et publie la couverture pour le job `sonar` :
 Démarre après `unit-tests` (`needs: [unit-tests]`), en parallèle du job `e2e`. Il ne fait partie ni du gate de merge ni du gate de déploiement :
 * **Analyse SonarCloud** : Consomme `sonar-project.properties` et le rapport LCOV téléchargé depuis l'artifact pour surveiller la dette technique, la couverture et les vulnérabilités de code. Le scan s'exécute automatiquement lorsque le secret `SONAR_TOKEN` est présent. Ne jamais ajouter ce job aux checks obligatoires de branche (§6).
 
-### D. Job `e2e` (Build & Tests Navigateur — ~4 min 30, timeout: 10 min)
-Valide l'intégration complète de la SPA contre le bundle de production :
+### D. Job `e2e` (Build & Tests Navigateur — matrice `ui` / `engine`, ~3 min 45, timeout: 10 min)
+Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
 * **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert par le job `checks`, qui est un gate). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
 * **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` basé sur la version exacte de `@playwright/test` (et non sur `bun.lock`, qui change à chaque bump de dépendance). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
-* **Tests E2E Playwright** : Exécute les 39 scénarios Chromium répartis en 2 projets (`playwright.config.ts`) : `chromium-ui` (25 tests purement UI, 2 workers en parallèle) puis `chromium-engine` (14 tests moteur WASM réel, 1 worker, après `chromium-ui` via `dependencies`, sans contention CPU). Captures d'écran uniquement en cas d'échec en CI.
-* **Rapport d'échec** : Archive automatiquement le rapport HTML et les traces Playwright (`playwright-report/`) pendant 7 jours en cas d'échec.
+* **Leg `ui` (`bun run test:e2e:chromium-ui`)** : les 25 tests purement UI du projet `chromium-ui`, sur 2 workers en parallèle.
+* **Leg `engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
+* Captures d'écran uniquement en cas d'échec en CI.
+* **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).
 
 ### E. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)
 Déclenché uniquement lors d'un `push` sur la branche `main` après succès des 3 jobs de gate (`checks`, `unit-tests`, `e2e`) :
@@ -126,7 +126,7 @@ permissions:
 Pour garantir qu'aucun code cassé n'atteigne la branche de production `main`, les checks suivants doivent être marqués comme obligatoires (**Required status checks**) dans les paramètres du dépôt GitHub :
 1. `checks` (Fast Checks)
 2. `unit-tests` (Unit & Integration Tests)
-3. `e2e` (End-to-End Tests)
+3. `e2e` legs `ui` et `engine` (End-to-End Tests (ui), End-to-End Tests (engine))
 
 Le job `sonar` (Code Quality) doit rester **informationnel** : ne jamais le marquer comme obligatoire, sinon l'analyse qualité (lente, externe) bloquerait de nouveau le merge et le déploiement.
 

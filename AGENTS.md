@@ -54,7 +54,7 @@ so the installed Bun can parse the lockfile. Scripts are the source of truth (`p
 | Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) | 
 | Type-check + build | `bun run build` (runs `tsc` first, then `vite build`) | 
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
-| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:ui`, `test:e2e:headed` | 
+| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:ui` (watch UI mode), `test:e2e:headed` | 
 | CI / CD (automated) | `.github/workflows/ci.yml` (3 gate jobs: checks, unit-tests, e2e + informational sonar + deploy hook on `main`; see `docs/ci-cd-architecture.md`) | 
 
 A change is **done** only when:
