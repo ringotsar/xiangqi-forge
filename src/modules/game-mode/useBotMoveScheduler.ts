@@ -209,6 +209,12 @@ export function useBotMoveScheduler({
       }
     },
     [
+      modeRef,
+      gameResultRef,
+      latestPlyRef,
+      botInFlightRef,
+      botRequestIdRef,
+      setIsBotThinking,
       pickedDifficulty,
       customBotSettings,
       handleGameOver,

@@ -292,7 +292,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             {displayName}
           </span>
           {eloDisplay && (
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex-shrink-0">
+            <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono flex-shrink-0">
               {eloDisplay}
             </span>
           )}
@@ -330,7 +330,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           (player?.isBot && player?.isThinking ? (
             <span
               data-testid={`active-turn-badge-${camp}`}
-              className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 animate-pulse flex items-center gap-1 shadow-xs flex-shrink-0"
+              className="text-[9px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/90 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 flex items-center gap-1 shadow-xs flex-shrink-0"
             >
               <Cpu className="w-2.5 h-2.5 animate-spin text-amber-600 dark:text-amber-400" />
               <span className="hidden sm:inline">{t('ui.common.thinking')}</span>
@@ -338,7 +338,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
           ) : (
             <span
               data-testid={`active-turn-badge-${camp}`}
-              className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 animate-pulse flex-shrink-0"
+              className="text-[9px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 flex-shrink-0"
             >
               {t('playerRow.toMove')}
             </span>
@@ -404,7 +404,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
             />
           ))
         ) : (
-          <span className="text-[11px] italic text-slate-400 dark:text-slate-500">{emptyText}</span>
+          <span className="text-[11px] italic text-slate-600 dark:text-slate-400">{emptyText}</span>
         )}
       </div>
 

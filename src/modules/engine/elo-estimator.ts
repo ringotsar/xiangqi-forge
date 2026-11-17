@@ -125,7 +125,7 @@ export function estimateEngineElo(
 
   // Depth scaling:
   // Steeper drops below reference depth 18, moderate gains above.
-  let depthDelta = 0;
+  let depthDelta: number;
   if (effDepth <= 18) {
     const penaltyPerPly = isNnue ? 55 : 50;
     depthDelta = -(18 - effDepth) * penaltyPerPly;
@@ -161,7 +161,7 @@ export function estimateEngineElo(
   // Threads scaling:
   // Parallel Lazy SMP speedup bounded by client hardware cores
   const effectiveThreads = Math.max(1, Math.min(settings.threads, hardwareCores));
-  let threadDelta = 0;
+  let threadDelta: number;
   if (effectiveThreads <= 1) {
     threadDelta = isNnue ? -30 : -25;
   } else if (effectiveThreads === 2) {
@@ -176,7 +176,7 @@ export function estimateEngineElo(
 
   // Hash table memory scaling:
   // Larger hash buffers mitigate evictions in middlegame / endgames
-  let hashDelta = 0;
+  let hashDelta: number;
   if (settings.hashSizeMb <= 16) {
     hashDelta = isNnue ? -30 : -25;
   } else if (settings.hashSizeMb <= 32) {

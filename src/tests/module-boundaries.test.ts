@@ -24,7 +24,7 @@ function getSourceFiles(dir: string): string[] {
 function extractImportSpecifiers(source: string): string[] {
   const specifiers: string[] = [];
   const regex = /(?:import|export)\s+(?:[\s\S]*?from\s+)?['"]([^'"]+)['"]/g;
-  let match: RegExpExecArray | null = null;
+  let match: RegExpExecArray | null;
   while ((match = regex.exec(source)) !== null) {
     const spec = match[1];
     if (spec) {

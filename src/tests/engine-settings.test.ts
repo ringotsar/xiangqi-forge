@@ -19,6 +19,7 @@ import {
 import { EngineService } from '../modules/engine/engine-service';
 import { parseUciInfoLine, parseChessDbResponse } from '../modules/engine/parser';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { createReadyWorkerMock } from './fixtures/engine-worker';
 
 describe('Engine Settings Zod Schema & Defaults', () => {
   it('should validate DEFAULT_ENGINE_SETTINGS successfully', () => {
@@ -114,7 +115,7 @@ describe('Engine Settings Zod Schema & Defaults', () => {
 
     // Invalid model
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, model: 'unknown-engine' as any })
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, model: 'unknown-engine' })
         .success,
     ).toBe(false);
 
@@ -122,7 +123,7 @@ describe('Engine Settings Zod Schema & Defaults', () => {
     expect(
       EngineSettingsSchema.safeParse({
         ...DEFAULT_ENGINE_SETTINGS,
-        computeMode: 'peer-to-peer' as any,
+        computeMode: 'peer-to-peer',
       }).success,
     ).toBe(false);
   });
@@ -201,8 +202,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     });
 
     // Mock worker presence
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     service.updateSettings({
       multiPv: 3,
@@ -226,8 +226,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
       sentCommands.push(cmd);
     });
 
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     service.updateSettings({
       model: 'stockfish-nnue-full',
@@ -240,8 +239,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
 
   it('should switch active worker engine between hce and nnue when engineMode changes', () => {
     const service = new EngineService();
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     // Start with default HCE
     service.updateSettings({ engineMode: 'fairy-hce' });
@@ -261,8 +259,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
 
   it('should cap worker pool and avoid creating workers indefinitely when switching engines back and forth', () => {
     const service = new EngineService();
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     // Toggle 10 times between HCE and NNUE
     for (let i = 0; i < 5; i++) {
@@ -294,8 +291,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
       sentCommands.push(cmd);
     });
 
-    (service as any).worker = { postMessage: vi.fn(), terminate: vi.fn() };
-    (service as any).useFallback = false;
+    service.worker = createReadyWorkerMock();
 
     service.updateSettings({ multiPv: 4, threads: 8 });
     const currentSettings = service.getSettings();
@@ -332,8 +328,7 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
 
     // EngineService line accumulation
     const service = new EngineService();
-    (service as any).currentFen = INITIAL_XIANGQI_FEN;
-    (service as any).currentTurn = 'red';
+    service.evaluate(INITIAL_XIANGQI_FEN);
 
     service.handleUciOutput(line1);
     service.handleUciOutput(line2);
