@@ -1,0 +1,164 @@
+// @vitest-environment happy-dom
+/**
+ * Tests the extracted pool/handshake boundary independently of EngineService's
+ * search queue, settings and evaluation listeners.
+ *
+ * @packageDocumentation
+ */
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  LocalWorkerProvider,
+  type LocalEngineType,
+  type LocalWorkerCallbacks,
+} from '../modules/engine/providers/local-worker-provider';
+import type { EngineStatus } from '../modules/engine/types';
+
+class FakeWorker {
+  static instances: FakeWorker[] = [];
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onerror: ((event: ErrorEvent) => void) | null = null;
+  postMessage = vi.fn<(message: { command: string }) => void>();
+  terminate = vi.fn();
+
+  constructor(readonly url: string) {
+    FakeWorker.instances.push(this);
+  }
+
+  emit(type: 'ready' | 'error' | 'uci', line?: string): void {
+    this.onmessage?.({ data: { type, line, error: 'WASM failed' } } as MessageEvent);
+  }
+
+  commands(): string[] {
+    return this.postMessage.mock.calls.map(([message]) => message.command);
+  }
+}
+
+let provider: LocalWorkerProvider;
+let statuses: EngineStatus[];
+let commands: Array<[LocalEngineType, string]>;
+let output: Array<[LocalEngineType, string]>;
+let handshakes: Array<[LocalEngineType, string]>;
+let failures: LocalEngineType[];
+let fallbackCount: number;
+let readyCount: number;
+let optionCount: number;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('Worker', FakeWorker);
+  FakeWorker.instances = [];
+  statuses = [];
+  commands = [];
+  output = [];
+  handshakes = [];
+  failures = [];
+  fallbackCount = 0;
+  readyCount = 0;
+  optionCount = 0;
+  const callbacks: LocalWorkerCallbacks = {
+    onStatus(status) { statuses.push(status); },
+    onFallback() { fallbackCount++; },
+    onReady() { readyCount++; },
+    onApplyOptions() { optionCount++; },
+    onUciLine(engine, line) { output.push([engine, line]); },
+    onHandshakeLine(engine, line) { handshakes.push([engine, line]); },
+    onFailure(engine) { failures.push(engine); },
+    onCommand(engine, command) { commands.push([engine, command]); },
+    getStatus: () => statuses.at(-1) ?? 'uninitialized',
+  };
+  provider = new LocalWorkerProvider(callbacks);
+});
+
+afterEach(() => {
+  provider.terminate();
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('local worker pool and UCI handshake', () => {
+  it('sends the handshake in order and settles readiness only after readyok', async () => {
+    provider.select('hce');
+    const hce = FakeWorker.instances[0]!;
+    expect(hce.url).toBe('/engine/engine-worker.js?engine=hce');
+    const ready = provider.waitUntilReady();
+    hce.emit('uci', 'readyok'); // out of phase
+    expect(hce.commands()).toEqual([]);
+    hce.emit('ready');
+    expect(hce.commands()).toEqual(['uci']);
+    hce.emit('uci', 'uciok');
+    expect(hce.commands()).toEqual(['uci', 'setoption name UCI_Variant value xiangqi', 'isready']);
+    expect(optionCount).toBe(1);
+    expect(provider.canApplyOptions('hce')).toBe(true);
+    expect(provider.isReady('hce')).toBe(false);
+
+    hce.emit('uci', 'readyok');
+    expect(await ready).toBe(true);
+    expect(provider.isReady('hce')).toBe(true);
+    expect(statuses).toEqual(['loading', 'ready']);
+    expect(readyCount).toBe(1);
+    expect(commands).toEqual(hce.commands().map((command): [LocalEngineType, string] => ['hce', command]));
+    expect(handshakes).toEqual(output);
+  });
+
+  it('keeps one worker per build and delays the handshake of an inactive worker', () => {
+    provider.select('hce');
+    const hce = FakeWorker.instances[0]!;
+    provider.select('nnue');
+    const nnue = FakeWorker.instances[1]!;
+    hce.emit('ready');
+    expect(hce.commands()).toEqual([]);
+    nnue.emit('ready');
+    expect(nnue.commands()).toEqual(['uci']);
+    provider.select('hce');
+    expect(hce.commands()).toEqual(['uci']);
+    expect(provider.poolSize).toBe(2);
+    expect(provider.worker).toBe(hce);
+    provider.deactivate();
+    expect(provider.activeEngine).toBeNull();
+    expect(provider.worker).toBe(hce); // cloud mode can reuse the local worker
+    expect(FakeWorker.instances).toHaveLength(2);
+  });
+
+  it('retires failures, releases readiness waiters and rejects queued events from the old instance', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    provider.select('hce');
+    const old = FakeWorker.instances[0]!;
+    const waiting = provider.waitUntilReady();
+    const queuedMessage = old.onmessage;
+    old.emit('error');
+    expect(await waiting).toBe(false);
+    expect(old.commands()).toEqual(['quit']);
+    expect(old.terminate).toHaveBeenCalledTimes(1);
+    expect(provider.poolSize).toBe(0);
+    expect(failures).toEqual(['hce']);
+
+    provider.select('hce');
+    const replacement = FakeWorker.instances[1]!;
+    queuedMessage?.({ data: { type: 'ready' } } as MessageEvent);
+    queuedMessage?.({ data: { type: 'error' } } as MessageEvent);
+    queuedMessage?.({ data: { type: 'uci', line: 'readyok' } } as MessageEvent);
+    expect(replacement.commands()).toEqual([]);
+    expect(replacement.terminate).not.toHaveBeenCalled();
+    expect(failures).toEqual(['hce']);
+    expect(statuses.at(-1)).toBe('loading');
+    expect(fallbackCount).toBe(0); // coordinator decides whether the failed engine was active
+  });
+
+  it('settles pending readiness and disconnects both pooled workers on termination', async () => {
+    provider.select('hce');
+    const hce = FakeWorker.instances[0]!;
+    const waiting = provider.waitUntilReady();
+    provider.select('nnue');
+    const nnue = FakeWorker.instances[1]!;
+    provider.terminate();
+    expect(await waiting).toBe(false);
+    expect(hce.commands()).toEqual(['quit']);
+    expect(nnue.commands()).toEqual(['quit']);
+    expect(hce.terminate).toHaveBeenCalledTimes(1);
+    expect(nnue.terminate).toHaveBeenCalledTimes(1);
+    expect(provider.activeEngine).toBeNull();
+    expect(provider.poolSize).toBe(0);
+  });
+});

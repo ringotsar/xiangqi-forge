@@ -23,9 +23,8 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
       postMessage: vi.fn(),
       terminate: vi.fn(),
     };
-    (service as any).worker = mockWorker;
+    (service as any).worker = mockWorker; // the public setter selects HCE by default
     (service as any).useFallback = false;
-    (service as any).activeWorkerEngine = 'hce';
     originalFetch = globalThis.fetch;
   });
 
