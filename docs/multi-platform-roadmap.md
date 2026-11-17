@@ -259,20 +259,24 @@ Safari iOS, sans régression desktop.
 
 | ID | Tâche | Fichiers principaux | Critère d'acceptation | Statut |
 |---|---|---|---|---|
-| W-01 | Viewport, `theme-color`, safe areas, icône 180 px | `index.html`, `src/index.css`, `App.tsx`, `Sidebar.tsx` | Encoche/barre gestuelle respectées ; zoom autorisé ; thème suivi par la barre d'état | ⬜ |
-| W-02 | `dvh`, primitive `ModalShell`, verrou de scroll, clavier `visualViewport` | `ModalShell.tsx` (nouveau), modales, `index.css` | Aucune modale clippée à 320×568, clavier ouvert ; fond immobile | ⬜ |
-| W-03 | Shell mobile, drawer, focus, paysage, tablette | `App.tsx`, `Sidebar.tsx` | Drawer accessible au doigt, focus rendu, pas de débordement | ⬜ |
-| W-04 | Hauteur du plateau et disposition paysage | `XiangqiBoard.tsx`, `App.tsx`, `index.css` | Plateau et compartiments visibles en 844×390 sans scroll vertical | ⬜ |
-| W-05 | Cibles tactiles du plateau (pavage, accroche, snap) | `XiangqiBoard.tsx`, `useBoardDrag.ts`, tests | Chaque intersection accessible ; ≥ 24 px garanti, ~34 px visé | ⬜ |
-| W-06 | Compensation du doigt, callout iOS, second pointeur | `useBoardDrag.ts`, `index.css` | Drag fluide, sans menu contextuel ni scroll parasite | ⬜ |
-| W-07 | Barres d'outils, lecture, historique, graphe, formulaires | `GameControls.tsx`, `MoveHistoryTable.tsx`, `EvaluationGraph.tsx`, `EvaluationBar.tsx` | Cibles ≥ 44 px au doigt ; champs ≥ 16 px ; pas de débordement | ⬜ |
-| W-08 | Modales PGN, réglages moteur, thème, fin de partie | `PgnImportModal.tsx`, `EngineSettingsModal.tsx`, `ThemeSelector.tsx`, modales solo/review | En-têtes adaptatifs, curseurs visibles sur Safari, contenu scrollable | ⬜ |
-| W-09 | Audio iOS (`interrupted`, retour au premier plan) | `audio-service.ts`, `audio.test.ts` | Son après tap et après verrouillage/déverrouillage | ⬜ |
-| W-10 | Capacités moteur mobile (`COI`, SAB, threads, HCE) | `local-worker-provider.ts`, `settings.ts`, `EngineBanner.tsx`, i18n | Threads bornés, fallback explicite, aucune erreur console | ⬜ |
-| W-11 | Polices, `prefers-reduced-motion`, filtres SVG | `index.html`, `index.css`, composants du plateau | LCP amélioré, animations réduites si demandé | ⬜ |
-| W-12 | Projets Playwright `mobile-chrome` / `mobile-safari` + CI | `playwright.config.ts`, `e2e/mobile-layout.spec.ts`, `ci.yml` | Spec mobile verte sur Pixel 7 et iPhone 14 (WebKit) | ⬜ |
+| W-01 | Viewport, `theme-color`, safe areas, icône 180 px | `index.html`, `src/index.css`, `App.tsx`, `Sidebar.tsx` | Encoche/barre gestuelle respectées ; zoom autorisé ; thème suivi par la barre d'état | ✅ |
+| W-02 | `dvh`, primitive `ModalShell`, verrou de scroll, clavier `visualViewport` | `ModalShell.tsx` (nouveau), modales, `index.css` | Aucune modale clippée à 320×568, clavier ouvert ; fond immobile | 🟨 |
+| W-03 | Shell mobile, drawer, focus, paysage, tablette | `App.tsx`, `Sidebar.tsx` | Drawer accessible au doigt, focus rendu, pas de débordement | ✅ |
+| W-04 | Hauteur du plateau et disposition paysage | `XiangqiBoard.tsx`, `App.tsx`, `index.css` | Plateau et compartiments visibles en 844×390 sans scroll vertical | 🟨 |
+| W-05 | Cibles tactiles du plateau (pavage, accroche, snap) | `XiangqiBoard.tsx`, `useBoardDrag.ts`, tests | Chaque intersection accessible ; ≥ 24 px garanti, ~34 px visé | ✅ |
+| W-06 | Compensation du doigt, callout iOS, second pointeur | `useBoardDrag.ts`, `index.css` | Drag fluide, sans menu contextuel ni scroll parasite | ✅ |
+| W-07 | Barres d'outils, lecture, historique, graphe, formulaires | `GameControls.tsx`, `MoveHistoryTable.tsx`, `EvaluationGraph.tsx`, `EvaluationBar.tsx` | Cibles ≥ 44 px au doigt ; champs ≥ 16 px ; pas de débordement | ✅ |
+| W-08 | Modales PGN, réglages moteur, thème, fin de partie | `PgnImportModal.tsx`, `EngineSettingsModal.tsx`, `ThemeSelector.tsx`, modales solo/review | En-têtes adaptatifs, curseurs visibles sur Safari, contenu scrollable | 🟨 |
+| W-09 | Audio iOS (`interrupted`, retour au premier plan) | `audio-service.ts`, `audio.test.ts` | Son après tap et après verrouillage/déverrouillage | ✅ |
+| W-10 | Capacités moteur mobile (`COI`, SAB, threads, HCE) | `local-worker-provider.ts`, `settings.ts`, `EngineBanner.tsx`, i18n | Threads bornés, fallback explicite, aucune erreur console | 🟨 |
+| W-11 | Polices, `prefers-reduced-motion`, filtres SVG | `index.html`, `index.css`, composants du plateau | LCP amélioré, animations réduites si demandé | ✅ |
+| W-12 | Projets Playwright `mobile-chrome` / `mobile-safari` + CI | `playwright.config.ts`, `e2e/mobile-layout.spec.ts`, `ci.yml` | Spec mobile verte sur Pixel 7 et iPhone 14 (WebKit) | 🟨 |
 | W-13 | Captures de référence clair/sombre, portrait/paysage | `e2e/`, baselines | Diff ≤ 1 %, zones dynamiques masquées | ⬜ |
-| W-14 | Documentation : matrice navigateurs, commandes mobiles, exception tactile | `README.md`, `AGENTS.md`, ce document | Docs à jour, statuts de phase à jour | ⬜ |
+| W-14 | Documentation : matrice navigateurs, commandes mobiles, exception tactile | `README.md`, `AGENTS.md`, ce document | Docs à jour, statuts de phase à jour | ✅ |
+
+> Légende : ✅ critère couvert par les tests unitaires locaux ; 🟨 code livré, validation
+> tactile/E2E encore attendue (nécessite Chromium/WebKit, absents du poste de développement) ;
+> ⬜ non commencé.
 
 ### 3.2 Détails techniques consolidés
 
@@ -294,11 +298,11 @@ Safari iOS, sans régression desktop.
 
 ### 3.3 DoD de la phase 0
 
-- [ ] `typecheck`, `test`, `build`, `check:jsx-literals` verts.
+- [x] `typecheck`, `test` (926/926), `build`, `check:jsx-literals` verts.
 - [ ] Aucun débordement horizontal à 320/360/375/390/430/844 px.
 - [ ] Toutes les modales utilisables clavier ouvert sur iPhone SE.
-- [ ] Cibles ≥ 44 px partout, sauf intersections (≥ 24 px garanti et documenté).
-- [ ] E2E desktop + mobile verts ; captures validées.
+- [x] Cibles ≥ 44 px partout, sauf intersections (≥ 24 px garanti et documenté dans `README.md`).
+- [ ] E2E desktop + mobile verts ; captures validées (W-12/W-13, à exécuter en CI).
 - [ ] Aucune régression desktop.
 
 > Le détail des constats F1–F18 et des extraits de code se trouve dans le plan archivé

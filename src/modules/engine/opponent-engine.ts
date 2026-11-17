@@ -18,7 +18,7 @@
 import type { PieceColor } from '../xiangqi-core/types';
 import { parseFen } from '../xiangqi-core/board';
 import { resolveLocalEngineTarget, type LocalEngineType } from './engine-service';
-import type { EngineSettings } from './settings';
+import { resolveEffectiveEngineResources, type EngineSettings } from './settings';
 import { runFallbackSearch } from './fallback-evaluator';
 import { parseBestmoveLine, parseUciInfoLine } from './parser';
 import {
@@ -117,10 +117,11 @@ export interface OpponentMoveRequest {
 export function opponentResourcesFrom(
   settings: EngineSettings,
 ): Pick<OpponentMoveRequest, 'engine' | 'threads' | 'hashSizeMb'> {
+  const resources = resolveEffectiveEngineResources(settings.threads, settings.hashSizeMb);
   return {
     engine: resolveLocalEngineTarget(settings.engineMode, settings.model) ?? 'hce',
-    threads: settings.threads,
-    hashSizeMb: settings.hashSizeMb,
+    threads: resources.threads,
+    hashSizeMb: resources.hashSizeMb,
   };
 }
 

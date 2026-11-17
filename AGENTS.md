@@ -5,8 +5,10 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Use the commands in §3 to verify a change. The CI workflow runs static
-> checks, Vitest and Playwright on pull requests that touch code.
+> same commit. Last verified on the phase-0 mobile pass — `npm run typecheck`, `npm run lint`,
+> `npm run format:check`, `npm run test` (926/926) and `npm run build` are green. Use the commands
+> in §3 to verify a change. Playwright E2E was not run locally (browsers absent); the CI
+> workflow runs the desktop, mobile and accessibility projects on pull requests.
 
 ## 1. SCOPE
 
@@ -31,7 +33,7 @@ WASM Stockfish engine and the optional cloud analysis calls.
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons | 
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
-| E2E | Playwright 1.65, `chromium-ui` (including axe accessibility scans) + `chromium-engine`, Page Object in `e2e/pages/` |
+| E2E | Playwright 1.65, `chromium-ui` (including axe accessibility scans) + `chromium-engine` + `mobile-chrome` + `mobile-safari`, Page Object in `e2e/pages/` |
 | Static checks | ESLint (TypeScript + React Hooks), Prettier, actionlint (workflows) |
 
 **Runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react`.

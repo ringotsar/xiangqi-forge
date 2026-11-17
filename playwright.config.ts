@@ -22,7 +22,13 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   ...(isCI ? { workers: 2 } : {}),
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  reporter: [
+    ['list'],
+    // Annotates failing tests on the pull request, including mobile jobs whose
+    // raw logs are not always retrievable.
+    ['github'],
+    ['html', { open: 'never', outputFolder: 'playwright-report' }],
+  ],
   timeout: 45_000,
   expect: {
     timeout: 10_000,
@@ -39,7 +45,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium-ui',
-      testIgnore: /engine-analysis\.spec\.ts/,
+      testIgnore: [/engine-analysis\.spec\.ts/, /mobile-layout\.spec\.ts/],
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -49,6 +55,16 @@ export default defineConfig({
       fullyParallel: false,
       workers: 1,
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'mobile-chrome',
+      testMatch: /mobile-layout\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      name: 'mobile-safari',
+      testMatch: /mobile-layout\.spec\.ts/,
+      use: { ...devices['iPhone 14'] },
     },
   ],
   webServer: {

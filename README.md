@@ -325,6 +325,34 @@ for automated WCAG 2.1 A/AA checks on the analysis board and engine settings dia
 Run those on their own with `bun run test:e2e:chromium-ui e2e/accessibility.spec.ts`.
 These scans do not replace manual accessibility testing, including keyboard navigation.
 
+### Mobile & tablet
+
+The web app is usable on desktop, Chrome Android and Safari iOS. Mobile specs run in two
+Playwright projects (`mobile-chrome` = Pixel 7, `mobile-safari` = iPhone 14/WebKit) and cover
+horizontal overflow at 320/360/375/390/430 px, the navigation drawer, modals, tap selection and
+landscape rotation. The engine E2E suite remains desktop-Chromium only.
+
+```bash
+# One-time: Chromium for desktop/Android, WebKit for iOS
+bunx playwright install chromium webkit
+
+# Mobile projects only
+bun run test:e2e:mobile
+# or
+npx playwright test --project=mobile-chrome --project=mobile-safari
+```
+
+Supported browser baseline: Safari iOS 16.4+, Chrome Android 111+, desktop Chrome/Edge/Firefox
+recent versions. The viewport keeps pinch-zoom enabled (`viewport-fit=cover`, no
+`maximum-scale`), respects safe areas, and follows the system/theme colour in the status bar.
+
+**Touch target exception.** Every interactive control is at least 44×44 px on coarse pointers,
+except board intersections. Their hit circles use `r = cellSize / 2`, so the 90 targets tile the
+board without dead zones. On the narrowest supported phone (320 px, evaluation bar hidden) a cell
+is about 27 px, above the 24 px WCAG 2.5.8 minimum; a 44 px target per intersection is impossible
+without changing the board geometry or overlapping neighbours, and drag gestures compensate with
+a 44 px finger lift.
+
 ---
 
 ## 🎛️ Configuration & Settings
