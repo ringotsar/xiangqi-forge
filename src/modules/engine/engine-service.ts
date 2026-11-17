@@ -443,10 +443,10 @@ export class EngineService {
   private stopWorkerSearch(): void {
     if (!this.workerSearchCompletion) return;
 
-    if (this.workerSearchEngine && !this.useFallback) {
+    // Fallback may have been enabled since `go`, but the old worker still owns
+    // that search and must receive its `stop` regardless of the selected mode.
+    if (this.workerSearchEngine) {
       this.sendWorkerCommand(this.workerSearchEngine, 'stop');
-    } else {
-      this.sendCommand('stop');
     }
     if (this.activeUciSearch) {
       this.activeUciSearch.stopped = true;
@@ -580,6 +580,51 @@ export class EngineService {
   }
 
   /**
+   * A failed worker can no longer acknowledge `stop` with `bestmove`. Retire it
+   * and release its search queue before handing the position to the fallback.
+   */
+  private handleWorkerFailure(engineType: LocalEngineType, worker: Worker): void {
+    // A queued error from a retired worker must not tear down its replacement.
+    if (this.workers.get(engineType) !== worker) return;
+
+    const ownedSearch = this.workerSearchEngine === engineType && this.workerSearchCompletion !== null;
+    const isActiveWorker = this.activeWorkerEngine === engineType;
+    const requestId = this.evaluationRequestId;
+    const retryFen = ownedSearch &&
+      !this.workerSearchSuperseded &&
+      this.activeWorkerEngine === engineType &&
+      this.analysisInFlight &&
+      !this.analysisInFlight.interrupted &&
+      this.analysisInFlight.fen === this.currentFen
+      ? this.currentFen : null;
+
+    // Detach the failed worker first: any late `info` or `bestmove` must not
+    // complete the fallback evaluation of the replacement position.
+    this.terminateWorker(engineType);
+    this.pendingLocalSearches.delete(engineType);
+    if (this.activeUciSearch?.source === engineType) this.activeUciSearch = null;
+    if (ownedSearch) this.finishWorkerSearch();
+    // The old search can fail after an engine switch. Its failure must release
+    // the queue, not disable the healthy worker now selected by the user.
+    if (isActiveWorker) {
+      this.setFallback(true);
+      this.setStatus('ready');
+    }
+
+    // Listeners above may have stopped this search or requested another FEN.
+    if (
+      retryFen &&
+      requestId === this.evaluationRequestId &&
+      this.currentFen === retryFen &&
+      this.activeWorkerEngine === engineType &&
+      this.analysisInFlight?.fen === retryFen &&
+      !this.analysisInFlight.interrupted
+    ) {
+      this.evaluate(retryFen);
+    }
+  }
+
+  /**
    * Select a worker from the pool or spawn it once if not already instantiated.
    * Ensures at most 1 worker instance exists per engine type ('hce' and 'nnue').
    */
@@ -631,6 +676,7 @@ export class EngineService {
       this.uciReadyWaiters.set(engineType, []);
 
       worker.onmessage = (event) => {
+        if (this.workers.get(engineType) !== worker) return;
         const data = event.data;
         if (!data) return;
 
@@ -641,25 +687,23 @@ export class EngineService {
           }
         } else if (data.type === 'error') {
           console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) error, switching to heuristic fallback:`, data.error);
-          this.resolveUciReadyWaiters(engineType, false);
-          this.setFallback(true);
-          this.setStatus('ready');
+          this.handleWorkerFailure(engineType, worker);
         } else if (data.type === 'uci') {
           this.routeWorkerOutput(engineType, data.line);
         }
       };
 
       worker.onerror = (err) => {
+        if (this.workers.get(engineType) !== worker) return;
         err.preventDefault?.();
         console.warn(`[Xiangqi Forge Engine] Worker (${engineType}) failed to load, switching to fallback:`, err);
-        this.resolveUciReadyWaiters(engineType, false);
-        this.setFallback(true);
-        this.setStatus('ready');
+        this.handleWorkerFailure(engineType, worker);
       };
 
       // Fallback timeout if worker takes more than 10s
       setTimeout(() => {
         if (
+          this.workers.get(engineType) === worker &&
           this.status === 'loading' &&
           this.activeWorkerEngine === engineType &&
           !this.uciReady.get(engineType)
