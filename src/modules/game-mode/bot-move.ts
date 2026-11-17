@@ -6,7 +6,7 @@
  * was asked about. A game must go on all the same, so the answer is checked
  * against the rules and replaced when needed: first by the move of the
  * fallback evaluator, then by the legal move that leaves the best position.
- * Pure and synchronous; `useGameModeController` asks the engine and plays the
+ * Pure and synchronous; `useBotMoveScheduler` asks the engine and records the
  * move. This module also says how long a move found early is held back, so
  * that each bot plays at its own pace.
  *
