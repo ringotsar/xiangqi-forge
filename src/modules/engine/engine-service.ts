@@ -2,16 +2,16 @@
  * Coordinates local UCI workers, remote analysis providers, and fallback search.
  *
  * @remarks
- * This is the engine boundary for position analysis: worker messaging, network
- * requests, settings, and failure fallback live here; UI components consume its
- * typed events and methods. The bot opponent's moves are chosen by a
- * separate engine instance, in `opponent-engine.ts`.
+ * This is the engine boundary for position analysis: worker messaging, settings,
+ * publication and failure fallback live here; the remote providers own network
+ * requests. UI components consume its typed events and methods. The bot opponent's
+ * moves are chosen by a separate engine instance, in `opponent-engine.ts`.
  *
  * @packageDocumentation
  */
-import { z } from 'zod';
 import { EngineEvaluation, EngineOptions, EnginePvInfo, EngineStatus } from './types';
-import { parseBestmoveLine, parseUciInfoLine, parseChessDbResponse } from './parser';
+import { parseBestmoveLine } from './parser';
+import { mergeUciInfo } from './uci-evaluation';
 import { runFallbackSearch } from './fallback-evaluator';
 import { PieceColor } from '../xiangqi-core/types';
 import { parseFen } from '../xiangqi-core/board';
@@ -24,17 +24,12 @@ import {
 } from './settings';
 import { uciDebugLog, type UciDebugEvent } from './uci-debug-log';
 import {
-  buildSafeChessDbUrl,
-  buildSafeRemoteEvaluateUrl,
-  SAFE_FEN_REGEX,
-  SAFE_CHESSDB_URL_REGEX,
-  SAFE_REMOTE_EVALUATE_URL_REGEX,
-} from './safe-url';
-
-const RemoteEvaluationResponseSchema = z.object({
-  infoLines: z.array(z.string()).optional(),
-  bestmove: z.string().optional(),
-});
+  NoProviderEvaluationError,
+  ProviderCancelledError,
+  type AnalysisProvider,
+} from './providers/analysis-provider';
+import { ChessDbProvider } from './providers/chess-db-provider';
+import { RemoteApiProvider } from './providers/remote-api-provider';
 
 type EvaluationListener = (evalResult: EngineEvaluation) => void;
 type StatusListener = (status: EngineStatus, error?: string) => void;
@@ -159,7 +154,9 @@ export class EngineService {
   private useFallback = false;
   private fallbackListeners: Set<(isFallback: boolean) => void> = new Set();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  private remoteAbortController: AbortController | null = null;
+  private readonly chessDbProvider = new ChessDbProvider();
+  private readonly remoteApiProvider = new RemoteApiProvider();
+  private activeRemoteProvider: AnalysisProvider | null = null;
 
   // MultiPV cached lines for current search
   private multiPvLines: Map<number, EnginePvInfo> = new Map();
@@ -738,49 +735,10 @@ export class EngineService {
 
     if (line.startsWith('info ')) {
       if (isSuperseded) return;
-      const parsed = parseUciInfoLine(line, this.currentFen, this.currentTurn);
-      if (parsed && parsed.score) {
-        const mpvIndex = parsed.multipv ?? 1;
-
-        // Store MultiPV line entry
-        const linePv: EnginePvInfo = {
-          multipv: mpvIndex,
-          depth: parsed.depth ?? 0,
-          seldepth: parsed.seldepth ?? 0,
-          score: parsed.score,
-          pvUci: parsed.pvUci ?? [],
-          pvMoves: parsed.pvMoves ?? [],
-        };
-        this.multiPvLines.set(mpvIndex, linePv);
-
-        const sortedLines = Array.from(this.multiPvLines.values()).sort(
-          (a, b) => a.multipv - b.multipv
-        );
-
-        // Update main evaluation if line 1 or only line
-        if (mpvIndex === 1 || !this.currentEvaluation) {
-          const fullEval: EngineEvaluation = {
-            fen: this.currentFen,
-            depth: parsed.depth ?? 0,
-            seldepth: parsed.seldepth ?? 0,
-            score: parsed.score,
-            nps: parsed.nps ?? (this.currentEvaluation?.nps || 0),
-            nodes: parsed.nodes ?? (this.currentEvaluation?.nodes || 0),
-            timeMs: parsed.timeMs ?? (this.currentEvaluation?.timeMs || 0),
-            pvUci: parsed.pvUci ?? [],
-            pvMoves: parsed.pvMoves ?? [],
-            lines: sortedLines,
-            isSearching: true,
-          };
-          this.notifyEval(fullEval);
-        } else {
-          // Update lines list in current evaluation
-          this.notifyEval({
-            ...this.currentEvaluation,
-            lines: sortedLines,
-          });
-        }
-      }
+      const evaluation = mergeUciInfo(
+        line, this.currentFen, this.currentTurn, this.currentEvaluation, this.multiPvLines
+      );
+      if (evaluation) this.notifyEval(evaluation);
     } else if (line.startsWith('bestmove ')) {
       if (source === 'hce' || source === 'nnue') {
         this.finishWorkerSearch();
@@ -789,13 +747,7 @@ export class EngineService {
       }
       const best = parseBestmoveLine(line);
       if (best) {
-        for (const listener of this.bestMoveListeners) {
-          try {
-            listener(best.bestMove, best.ponderMove);
-          } catch (err) {
-            console.error('Error in bestMove listener:', err);
-          }
-        }
+        this.notifyBestMove(best.bestMove, best.ponderMove);
 
         // Best-move listeners above are still notified, but a superseded search
         // must not complete the evaluation of the position that replaced it.
@@ -809,6 +761,16 @@ export class EngineService {
           this.notifyEval(updated);
           this.rememberIfCompleted(updated);
         }
+      }
+    }
+  }
+
+  private notifyBestMove(bestMove: string, ponderMove?: string): void {
+    for (const listener of this.bestMoveListeners) {
+      try {
+        listener(bestMove, ponderMove);
+      } catch (err) {
+        console.error('Error in bestMove listener:', err);
       }
     }
   }
@@ -851,10 +813,8 @@ export class EngineService {
       this.debounceTimer = null;
     }
 
-    if (this.remoteAbortController) {
-      this.remoteAbortController.abort();
-      this.remoteAbortController = null;
-    }
+    this.activeRemoteProvider?.cancel();
+    this.activeRemoteProvider = null;
 
     if (this.analysisInFlight) {
       this.analysisInFlight.interrupted = true;
@@ -1032,17 +992,18 @@ export class EngineService {
     const timeLimitMs = this.settings.searchTimeSeconds * 1000;
     this.analysisInFlight = customDepth === undefined ? { fen, interrupted: false } : null;
 
-    // 1. Mode ChessDB Cloud Public
+    // Cloud providers own transport and decoding; the facade owns request identity,
+    // progressive publication, cache admission and local substitution on failure.
     if (this.settings.engineMode === 'chessdb') {
       this.isCalculating = true;
-      void this.startChessDbEvaluation(fen);
+      // ChessDB ignores customDepth; its local substitute uses the configured depth.
+      void this.startProviderEvaluation(this.chessDbProvider, fen, this.settings.depth, timeLimitMs, requestId);
       return;
     }
 
-    // 2. Mode API Personnalisée (Cloud Privé)
     if (this.settings.engineMode === 'custom-api' || (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')) {
       this.isCalculating = true;
-      void this.startRemoteEvaluation(fen, targetDepth, timeLimitMs);
+      void this.startProviderEvaluation(this.remoteApiProvider, fen, targetDepth, timeLimitMs, requestId);
       return;
     }
 
@@ -1105,65 +1066,56 @@ export class EngineService {
     this.startWorkerSearch(fen, goCommand);
   }
 
-  /**
-   * Évaluation via l'API publique ChessDB (chessdb.cn)
-   */
-  private async startChessDbEvaluation(fen: string): Promise<void> {
-    this.beginUciSearch(fen, 'chessdb');
-    const trimmedFen = fen.trim();
-    if (!trimmedFen || trimmedFen.length > 200 || !SAFE_FEN_REGEX.test(trimmedFen)) {
-      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed FEN for ChessDB:', fen);
-      this.fallbackToLocalEvaluation(fen, this.settings.depth);
-      return;
-    }
-
-    const rawEndpoint = this.settings.chessDbEndpointUrl || 'https://www.chessdb.cn/chessdb.php';
-    const safeUrl = buildSafeChessDbUrl(rawEndpoint, trimmedFen);
-
-    // Validate safe URL against strict allowlist and pattern (prevents Client-Side Request Forgery - SonarQube tssecurity:S8476)
-    if (!safeUrl || !SAFE_CHESSDB_URL_REGEX.test(safeUrl)) {
-      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed ChessDB URL request:', rawEndpoint);
-      this.fallbackToLocalEvaluation(fen, this.settings.depth);
-      return;
-    }
-
-    this.remoteAbortController = new AbortController();
+  private async startProviderEvaluation(
+    provider: AnalysisProvider,
+    fen: string,
+    depth: number,
+    timeLimitMs: number,
+    requestId: number
+  ): Promise<void> {
+    this.beginUciSearch(fen, provider.name);
+    this.activeRemoteProvider = provider;
+    // Checking only FEN is insufficient: stop, a same-FEN retry, or a provider
+    // switch can all leave an old fetch/body promise that ignores AbortSignal.
+    const isCurrentRequest = () =>
+      this.activeRemoteProvider === provider &&
+      this.evaluationRequestId === requestId &&
+      this.currentFen === fen;
 
     try {
-      const res = await fetch(safeUrl, {
-        method: 'GET',
-        signal: this.remoteAbortController.signal,
+      const result = await provider.evaluate(fen, {
+        turn: this.currentTurn,
+        settings: this.getSettings(),
+        depth,
+        timeLimitMs,
+        previousEvaluation: this.currentEvaluation,
+        onProgress: (progress) => {
+          if (isCurrentRequest() && progress.fen === fen) this.notifyEval(progress);
+        },
+        onBestMove: (bestMove, ponderMove) => {
+          if (!isCurrentRequest()) return;
+          const line = `bestmove ${bestMove}${ponderMove ? ` ponder ${ponderMove}` : ''}`;
+          const activeSearchId = this.activeUciSearch?.id ?? null;
+          const responseSearch = this.getResponseSearch(provider.name);
+          this.logUciResponse(line, provider.name, responseSearch, activeSearchId);
+          this.isCalculating = false;
+          this.notifyBestMove(bestMove, ponderMove);
+        },
       });
 
-      if (!res.ok) {
-        throw new Error(`ChessDB HTTP ${res.status}`);
+      if (!isCurrentRequest() || result.fen !== fen || result.isSearching) return;
+      if (this.currentEvaluation) {
+        this.notifyEval(result);
+        this.rememberIfCompleted(result);
       }
-
-      const text = await res.text();
-      // The response answers `fen`; drop it if another position was requested meanwhile.
-      if (this.currentFen !== fen) return;
-      const parsed = parseChessDbResponse(text);
-
-      if (parsed.status === 'ok' && parsed.moves.length > 0) {
-        const maxLines = Math.min(this.settings.multiPv, parsed.moves.length);
-        for (let i = 0; i < maxLines; i++) {
-          const m = parsed.moves[i];
-          if (m) {
-            const infoLine = `info depth ${m.depth} multipv ${i + 1} score cp ${m.scoreCp} pv ${m.uci}`;
-            this.handleUciOutput(infoLine, 'chessdb');
-          }
-        }
-
-        if (parsed.bestMove) {
-          this.handleUciOutput(`bestmove ${parsed.bestMove}`, 'chessdb');
-        }
-      } else {
-        // Position inconnue dans ChessDB : repli gracieux sur le calcul local
-        this.fallbackToLocalEvaluation(fen, this.settings.depth);
-      }
-    } catch {
-      // Échec réseau ou timeout : repli gracieux sur le calcul local
-      this.fallbackToLocalEvaluation(fen, this.settings.depth);
+    } catch (error) {
+      if (!isCurrentRequest()) return;
+      // Malformed/empty API data is a non-result, not a network failure. A
+      // cancelled search cannot start a substitute search or populate the cache.
+      if (error instanceof NoProviderEvaluationError || error instanceof ProviderCancelledError) return;
+      this.fallbackToLocalEvaluation(fen, depth);
+    } finally {
+      if (isCurrentRequest()) this.activeRemoteProvider = null;
     }
   }
 
@@ -1183,63 +1135,6 @@ export class EngineService {
           (bestLine) => this.handleUciOutput(bestLine, 'fallback')
         );
       }
-    }
-  }
-
-  /**
-   * Execute evaluation via remote server API, with graceful local fallback if offline
-   */
-  private async startRemoteEvaluation(fen: string, depth: number, timeLimitMs: number): Promise<void> {
-    this.beginUciSearch(fen, 'custom-api');
-    const rawEndpoint = this.settings.remoteEndpointUrl || 'https://api.xiangqi-forge.app/engine/v1';
-    const safeUrl = buildSafeRemoteEvaluateUrl(rawEndpoint);
-
-    // Validate safe URL against strict allowlist and pattern (prevents Client-Side Request Forgery - SonarQube tssecurity:S8476)
-    if (!safeUrl || !SAFE_REMOTE_EVALUATE_URL_REGEX.test(safeUrl)) {
-      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed remote evaluate URL request:', rawEndpoint);
-      this.fallbackToLocalEvaluation(fen, depth);
-      return;
-    }
-
-    this.remoteAbortController = new AbortController();
-
-    try {
-      const res = await fetch(safeUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fen,
-          depth: depth > 0 ? depth : 26,
-          movetime: timeLimitMs > 0 ? timeLimitMs : undefined,
-          multiPv: this.settings.multiPv,
-          model: this.settings.model,
-          threads: this.settings.threads,
-        }),
-        signal: this.remoteAbortController.signal,
-      });
-
-      if (!res.ok) {
-        throw new Error(`Remote engine HTTP ${res.status}`);
-      }
-
-      const rawJson: unknown = await res.json();
-      // The response answers `fen`; drop it if another position was requested meanwhile.
-      if (this.currentFen !== fen) return;
-      const parsed = RemoteEvaluationResponseSchema.safeParse(rawJson);
-
-      if (parsed.success) {
-        if (parsed.data.infoLines) {
-          for (const line of parsed.data.infoLines) {
-            this.handleUciOutput(line, 'custom-api');
-          }
-        }
-        if (parsed.data.bestmove) {
-          this.handleUciOutput(`bestmove ${parsed.data.bestmove}`, 'custom-api');
-        }
-      }
-    } catch {
-      // Remote server unavailable or aborted: smoothly fallback to local search
-      this.fallbackToLocalEvaluation(fen, depth);
     }
   }
 

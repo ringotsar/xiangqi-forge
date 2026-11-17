@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2b fusionnés ; 2c : PR #29 fusionnée et PR #30 ouverte, cible atteinte, CI verte ; 2d planifié) |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2c fusionnés via #25–#27, #29, #30 ; 2d étape 1 implémentée, étape 2 planifiée) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -128,8 +128,8 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
 **Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; 2b livré via les PR #26
-et #27 (cible atteinte). 2c : PR incrémentale #29 fusionnée, PR de suivi #30 ouverte
-avec cible ≤700 atteinte et CI verte. 2d reste planifié.
+et #27 (cible atteinte). 2c livré via les PR #29 et #30 (cible ≤700 atteinte).
+2d : étape 1 implémentée sur branche, extraction des workers réservée à l'étape 2.
 
 ## Avancement 2a
 
@@ -203,15 +203,16 @@ avec cible ≤700 atteinte et CI verte. 2d reste planifié.
   build et contrôle i18n passent ; couverture ciblée : `useMatchSetup.ts` et
   `useMatchActions.ts` à **100 % des lignes**. CI de la PR #30 verte (Playwright,
   SonarCloud et Workers Builds inclus) ; Chromium reste absent localement.
-  2d reste planifié séparément.
+  2d se poursuit séparément : fournisseurs distants extraits à l'étape 1,
+  extraction des workers planifiée à l'étape 2.
 
 ## Constat global
 
 | Fichier | Lignes | Responsabilités enchevêtrées |
 |---|---|---|
 | `board-ui/XiangqiBoard.tsx` | 1 976 → 1 693 (SVG) → 1 458 (drag) → 1 506 (merge `main`, animation cheval) → **648** (couches) | Dessin dans `board-drawing.tsx`, grille dans `BoardGrid.tsx`, highlights dans `BoardHighlights.tsx`, coordonnées dans `BoardCoordinates.tsx`, gestuelle dans `useBoardDrag.ts` ; pièces, animations, overlays de drag et re-exports publics restent dans le plateau |
-| `engine/engine-service.ts` | ~1 299 | Façade publique + protocole UCI, 2 workers locaux, ChessDB (HTTP), Custom API (HTTP, l. 1111/1192), fallback, debounce `EVALUATION_DEBOUNCE_MS` (:74), LRU `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`, :85), uci-debug-log, listeners |
-| `game-mode/useGameModeController.ts` | 1 247 → 1 019 (PR #29) → **671** (PR #30 ouverte, cible atteinte, CI verte) | Transitions dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, bot dans `useBotMoveScheduler.ts`, lobbies/records dans `useMatchSetup.ts`, undo/restart/resign/draw dans `useMatchActions.ts` ; `executeMove`, interactions du plateau, horloge et API restent dans le contrôleur |
+| `engine/engine-service.ts` | 1 299 → **1 194** (2d étape 1) | Façade publique + protocole UCI, 2 workers locaux, fallback, debounce `EVALUATION_DEBOUNCE_MS`, cache `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`), uci-debug-log, listeners ; ChessDB et Custom API HTTP dans `engine/providers/` |
+| `game-mode/useGameModeController.ts` | 1 247 → 1 019 (PR #29) → **671** (PR #30 fusionnée, cible atteinte) | Transitions dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, bot dans `useBotMoveScheduler.ts`, lobbies/records dans `useMatchSetup.ts`, undo/restart/resign/draw dans `useMatchActions.ts` ; `executeMove`, interactions du plateau, horloge et API restent dans le contrôleur |
 | `App.tsx` | 717 avant 2a → 618 après | Coordinateur ; dérivation joueurs/noms/horloges extraite en 2a, JSX encore volumineux |
 
 Argumentation : coût cognitif et de conflits git élevé ; la règle `App.tsx` « keep it thin »
@@ -260,8 +261,8 @@ E2E inchangés.
 
 ## Sous-chantier 2c — `useGameModeController.ts` : extractions par responsabilités (risque moyen)
 
-**Statut : 🔄 PR #30 ouverte, CI verte ; fusion à décider.** PR #29 fusionnée
-(1 019 lignes) ; cinq hooks au total, cible **671 ≤700 atteinte** dans l'étape distincte.
+**Statut : ✅ PR #29 et #30 fusionnées.** Cinq hooks au total ; cible
+**671 ≤700 lignes atteinte** dans l'étape distincte.
 
 1. ✅ `useModeSwitch.ts` : `pendingModeChange`, `selectMode`, `applyModeChange`,
    `confirmPendingModeChange`, `cancelPendingModeChange`, `checkIsGameInProgress`.
@@ -303,8 +304,29 @@ E2E inchangés.
 4. API publique **inchangée** : hooks et tests (`engine-switch.test`,
    `opponent-engine.test`, `engine-evaluation-attribution.test`, `engine-settings.test`,
    `safe-url.test`) n'en voient rien. Ne pas toucher au fallback ni au transport worker.
-5. Si l'étape 2 s'avère trop invasive lors du découpage, l'arrêter après l'étape 1 (déjà un
-   gain majeur : ~400 lignes réseau sorties de la façade).
+5. Si l'étape 2 s'avère trop invasive lors du découpage, l'arrêter après l'étape 1 :
+   la frontière réseau est alors isolée, mais l'objectif ≤700 lignes attend toujours
+   l'extraction des workers (l'estimation initiale de ~400 lignes réseau était excessive).
+
+### Avancement de l'étape 1 (PR incrémentale)
+
+- `providers/analysis-provider.ts` définit `evaluate(fen, opts): Promise<EngineEvaluation>`,
+  `cancel()` et `name` ; les options incluent deux callbacks typés pour chaque progrès
+  MultiPV et chaque meilleur coup. ChessDB et Custom API détiennent chacun leur
+  `AbortController`, leur validation d'URL au point d'appel réseau et le parsing de
+  leurs réponses (`chess-db-response.ts` et schéma Zod dans `remote-api-provider.ts`).
+  L'export historique de `parseChessDbResponse` depuis `parser.ts` reste disponible.
+- `uci-evaluation.ts` centralise l'assemblage UCI/MultiPV pour les deux fournisseurs et
+  la façade. `EngineService` garde l'orchestration et le repli local ; le couple
+  identifiant de requête/FEN, plus l'`AbortSignal` côté fournisseur, écarte les
+  résultats tardifs après `stop()`, nouvelle requête pour le **même FEN** ou changement
+  de fournisseur. Les résultats partiels ne remplissent pas le cache ; ni les
+  résultats de repli, ni les réponses API sans évaluation exploitable.
+- `engine-providers.test.ts` ajoute 19 cas (requêtes, progression, cache, annulations,
+  sécurité, repli) ; les tests UI réseau passent par l'API publique `evaluate()`.
+  **872 tests sur 57 suites**, typecheck et build verts localement ; transport et
+  file des workers inchangés. Façade : **1 299 → 1 194 lignes**. L'étape 2 et la
+  cible ≤700 restent distinctes, sans promesse de les livrer dans cette PR.
 
 ## Risques & parades (point 2)
 
