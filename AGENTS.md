@@ -237,7 +237,7 @@ self-check illegality.
   `solo-game.test.ts`.
 
 * **A bot's pace is a setting too**: `minMoveDelayMs`, next to the search settings. The
-  controller holds back a move the engine found sooner (`botMoveHoldMs` in
+  bot scheduler holds back a move the engine found sooner (`botMoveHoldMs` in
   `game-mode/bot-move.ts`, pure); a longer search is not delayed further. The wait runs
   on the bot's clock, counts as the bot thinking, and is capped by the thinking time the
   move was allowed, so a bot never loses on time by waiting. It never changes the move, and
@@ -324,8 +324,16 @@ currently uses both namespaces, so don't invent a third.
 
 ### 5.7 Course of a game
 
-`useGameModeController` owns the state of a game (mode, clock, selection, requests to the
-opponent's engine). What a move or a player's action means for the game is decided by pure
+`useGameModeController` coordinates the game mode, clock, session and selection. Its
+`useModeSwitch.ts` hook owns pending confirmation and protected transitions, while
+`useGameOverController.ts` owns the immediate result guard, PGN result headers and delayed
+modal timer. `useBotMoveScheduler.ts` owns the opponent request, pacing and cancellation:
+call `useBotRequestGate` before the result hook so game over can cancel the bot, then
+`useBotMoveScheduler` after it so the bot can report an ending. Do not reverse that order
+or create a circular callback dependency. Preserve the synchronous mode, pending-change
+and result refs across same-tick actions; cancel old requests on timeout, undo, reset,
+mode change or unmount. The controller retains `executeMove`, the clock integration and
+its public API. What a move or a player's action means for the game is decided by pure
 functions of `game-mode/`, which receive the position and the facts of the game and return a
 value:
 
