@@ -31,7 +31,6 @@ import {
   type BotCustomSettings,
   type BotPersona,
   DEFAULT_BOT_CUSTOM_SETTINGS,
-  DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
   getBotPersona,
   type GameResult,
@@ -40,17 +39,14 @@ import { DEFAULT_TIME_CONTROL, TimeControlSchema, type TimeControl, type ClockSn
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
 import {
-  agreedDrawResult,
-  claimedDrawResult,
-  botDrawStance,
   outcomeAfterMove,
   recordMove,
-  resignationResult,
   timeoutResult,
 } from './game-flow';
 import { opponentDifficultyInMode } from './opponent-choice';
 import { useModeSwitch } from './useModeSwitch';
 import { useMatchSetup } from './useMatchSetup';
+import { useMatchActions } from './useMatchActions';
 import { useGameOverController } from './useGameOverController';
 import { useBotRequestGate, useBotMoveScheduler } from './useBotMoveScheduler';
 
@@ -523,198 +519,51 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     ]
   );
 
-  /**
-   * Undo Move ("Reprendre un coup")
-   */
-  const handleUndo = useCallback(() => {
-    if (gameMode === 'botVsBot') return;
-    if (isLiveGame(gameMode)) {
-      if (gameResultRef.current || !checkClock() || currentPly === 0 || currentPly !== parsedPgn.mainLine.length) return;
-      const targetPly = isSoloMode(gameMode) && !isBotThinking
-        ? Math.max(0, currentPly - 2) : currentPly - 1;
-      if (!undoClockToPly(targetPly)) return;
-      latestPlyRef.current = targetPly;
-    }
-    if (isSoloMode(gameMode)) {
-      if (isBotThinking) {
-        cancelPendingBot();
-        setIsBotThinking(false);
-        // Undo the human move that triggered the bot search
-        if (parsedPgn.mainLine.length > 0) {
-          const newMainLine = parsedPgn.mainLine.slice(0, -1);
-          setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-          setCurrentPly((p) => Math.max(0, p - 1));
-          setSelectedSquare(null);
-        }
-        return;
-      }
-
-      // It is human's turn: undo both bot's last move and human's last move (2 plies)
-      if (currentPly >= 2) {
-        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 2);
-        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-        setCurrentPly(currentPly - 2);
-        setSelectedSquare(null);
-        clearGameOverModalTimer();
-        setGameResult(null);
-        setIsGameOverModalOpen(false);
-      } else if (currentPly === 1) {
-        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
-        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-        setCurrentPly(0);
-        setSelectedSquare(null);
-        clearGameOverModalTimer();
-        setGameResult(null);
-        setIsGameOverModalOpen(false);
-      }
-    } else if (gameMode === 'humanVsHumanLocal') {
-      // local human-vs-human: undo single move
-      if (currentPly >= 1) {
-        const newMainLine = parsedPgn.mainLine.slice(0, currentPly - 1);
-        setParsedPgn((prev) => ({ ...prev, mainLine: newMainLine }));
-        setCurrentPly(currentPly - 1);
-        setSelectedSquare(null);
-        clearGameOverModalTimer();
-        setGameResult(null);
-        setIsGameOverModalOpen(false);
-      }
-    } else {
-      setCurrentPly((p) => Math.max(0, p - 1));
-      setSelectedSquare(null);
-    }
-  }, [
+  // Player controls use the same clock/result refs and session starters as
+  // moves and protected mode switches; executeMove remains in this controller.
+  const {
+    handleUndo,
+    handleRestart,
+    handleResign,
+    handleOfferDraw,
+    handleClaim60MovesDraw,
+  } = useMatchActions({
     gameMode,
-    isBotThinking,
+    matchStatusRef,
+    gameResultRef,
+    latestPlyRef,
+    currentGame,
     currentPly,
-    parsedPgn.mainLine,
+    currentTurn,
+    parsedPgn,
+    isBotThinking,
+    actualHumanColor,
+    playerSideChoice,
+    pickedDifficulty,
+    botDifficulty,
+    customBotSettings,
+    currentEvaluation,
+    getEvaluationUpTo,
     checkClock,
     undoClockToPly,
     cancelPendingBot,
+    setIsBotThinking,
     clearGameOverModalTimer,
+    setGameResult,
+    setIsGameOverModalOpen,
     setParsedPgn,
     setCurrentPly,
     setSelectedSquare,
-  ]);
-
-  /**
-   * Restart Match ("Recommencer")
-   */
-  const handleRestart = useCallback(() => {
-    clearGameOverModalTimer();
-    setIsGameOverModalOpen(false);
-    if (isSoloMode(gameMode)) {
-      if (matchStatusRef.current === 'setup') {
-        setupSoloLobby();
-      } else {
-        startSoloGame(playerSideChoice, pickedDifficulty);
-      }
-    } else if (gameMode === 'humanVsHumanLocal') {
-      if (matchStatusRef.current === 'setup') {
-        setupHumanVsHumanLocalLobby();
-      } else {
-        startHumanVsHumanLocalGame();
-      }
-    } else if (gameMode === 'botVsBot') {
-      startBotVsBotGame();
-    } else {
-      setCurrentPly(0);
-      setSelectedSquare(null);
-    }
-  }, [
-    gameMode,
     startSoloGame,
     setupSoloLobby,
     startHumanVsHumanLocalGame,
     setupHumanVsHumanLocalLobby,
     startBotVsBotGame,
-    playerSideChoice,
-    pickedDifficulty,
-    clearGameOverModalTimer,
-    setCurrentPly,
-    setSelectedSquare,
-  ]);
-
-  /**
-   * Resign Match ("Abandonner")
-   */
-  const handleResign = useCallback(() => {
-    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
-    handleGameOver(
-      resignationResult(
-        { mode: gameMode, humanColor: actualHumanColor, turn: currentTurn },
-        { totalPlies: currentPly }
-      )
-    );
-  }, [gameMode, isBotThinking, actualHumanColor, currentTurn, currentPly, handleGameOver, checkClock]);
-
-  /**
-   * Offer Draw ("Proposer Nulle")
-   */
-  const handleOfferDraw = useCallback(() => {
-    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
-
-    if (currentPly < 10) {
-      setDrawOfferNotification(
-        t('ui.soloGame.drawOfferTooEarly').replace('{moves}', '10')
-      );
-      setTimeout(() => setDrawOfferNotification(null), 4000);
-      return;
-    }
-
-    if (gameMode === 'humanVsHumanLocal') {
-      // In local human-vs-human, mutual agreement
-      handleGameOver(agreedDrawResult(null, { totalPlies: currentPly }));
-      return;
-    }
-
-    const persona = getBotPersona(botDifficulty, customBotSettings);
-    const botName = t(`soloGame.bots.${botDifficulty}.name`);
-    const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
-
-    // Judged on the last position of the game, whichever move is being looked at.
-    const evalObj = getEvaluationUpTo ? getEvaluationUpTo(latestPlyRef.current) : (currentEvaluation ?? null);
-
-    // The bot accepts if it is losing or if its advantage is below or equal to its threshold.
-    // It only refuses if its advantage strictly exceeds the configured threshold.
-    const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
-    const stance = botDrawStance(evalObj, botColor, thresholdCp);
-
-    if (stance.accepts) {
-      handleGameOver(agreedDrawResult(botName, { totalPlies: currentPly }));
-    } else {
-      const advantageText = formatDecimal(stance.scorePawns, { minDecimals: 2, maxDecimals: 2 });
-      setDrawOfferNotification(
-        t('ui.soloGame.drawRefused')
-          .replace('{bot}', botName)
-          .replace('{advantage}', advantageText)
-      );
-      setTimeout(() => setDrawOfferNotification(null), 4500);
-    }
-  }, [
-    gameMode,
-    isBotThinking,
-    currentPly,
-    currentEvaluation,
-    getEvaluationUpTo,
     handleGameOver,
-    checkClock,
-    formatDecimal,
+    setDrawOfferNotification,
     t,
-    botDifficulty,
-    customBotSettings,
-    actualHumanColor,
-  ]);
-
-  /**
-   * Claim 60-moves rule draw (自然限着)
-   */
-  const handleClaim60MovesDraw = useCallback(() => {
-    if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
-    if (!currentGame.canClaim60MovesDraw()) return;
-
-    currentGame.claim60MovesDraw();
-    handleGameOver(claimedDrawResult(null, { totalPlies: currentPly }));
-  }, [gameMode, isBotThinking, checkClock, currentGame, currentPly, handleGameOver]);
+    formatDecimal,
+  });
 
   /**
    * Resets mode-specific state when switching to analysis or loading external games.
