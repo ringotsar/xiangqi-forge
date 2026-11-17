@@ -232,6 +232,20 @@ describe('local analysis worker contract', () => {
     expect(hce.searchedFens()).toEqual([FEN_A, FEN_A]);
   });
 
+  it('still sends stop to the worker that received go after enabling fallback', async () => {
+    const hce = await startHceSearch();
+    service.setFallback(true);
+    service.evaluate(FEN_B);
+    expect(hce.searchCommands()).toContain('stop');
+    await advance(EVALUATION_DEBOUNCE_MS);
+    expect(published.at(-1)).toMatchObject({ fen: FEN_B, isSearching: false });
+
+    const last = service.getCurrentEvaluation();
+    hce.emit(info(999, 'h2e2'));
+    hce.emit('bestmove h2e2');
+    expect(service.getCurrentEvaluation()).toBe(last);
+  });
+
   it('starts only the last of several requested positions after the old bestmove', async () => {
     const hce = await startHceSearch();
     hce.emit(info(30, 'h2e2'));
@@ -333,6 +347,26 @@ describe('local analysis worker contract', () => {
     }
   );
 
+  it('releases a failed old search without disabling a healthy newly selected worker', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const hce = await startHceSearch();
+    service.updateSettings({ engineMode: 'fairy-nnue' });
+    const nnue = FakeWorker.for('nnue');
+    nnue.becomeReady();
+    service.evaluate(FEN_B);
+    await advance(EVALUATION_DEBOUNCE_MS);
+    expect(nnue.searchCommands()).toEqual([]);
+
+    hce.fail('onerror'); // no bestmove can arrive from the stopped HCE worker
+    await advance(0);
+    expect(service.isFallbackMode()).toBe(false);
+    expect(service.getStatus()).toBe('ready');
+    expect(hce.terminate).toHaveBeenCalledTimes(1);
+    expect(nnue.searchCommands()).toEqual([`position fen ${FEN_B}`, GO]);
+    nnue.emit(info(40, 'a9a8'));
+    expect(published.at(-1)).toMatchObject({ fen: FEN_B, isSearching: true });
+  });
+
   it('retries the current position with the heuristic fallback after a mid-search failure', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const hce = await startHceSearch();
@@ -351,6 +385,20 @@ describe('local analysis worker contract', () => {
     expect(service.getCurrentEvaluation()).toBe(last);
   });
 
+  it('does not override a newer position requested by a fallback listener during failure', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const hce = await startHceSearch();
+    service.onFallbackChange((isFallback) => {
+      if (isFallback) service.evaluate(FEN_B);
+    });
+
+    hce.fail('message');
+    await advance(EVALUATION_DEBOUNCE_MS);
+    expect(published.at(-1)).toMatchObject({ fen: FEN_B, isSearching: false });
+    expect(published.every((evaluation) => evaluation.fen !== FEN_A)).toBe(true);
+    expect(hce.searchedFens()).toEqual([FEN_A]);
+  });
+
   it('does not restart an analysis that was explicitly stopped when its worker fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const hce = await startHceSearch();
@@ -364,6 +412,41 @@ describe('local analysis worker contract', () => {
     expect(service.isFallbackMode()).toBe(true);
     expect(hce.searchedFens()).toEqual([FEN_A]);
     expect(published).toEqual([]);
+  });
+
+  it('ignores queued messages from a retired worker after spawning a replacement of the same build', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await service.init();
+    const oldHce = FakeWorker.for('hce');
+    const queuedMessage = oldHce.onmessage;
+    oldHce.fail('message');
+    service.updateSettings({ engineMode: 'fairy-hce' });
+    const replacement = FakeWorker.instances.at(-1)!;
+    expect(replacement).not.toBe(oldHce);
+    expect(service.getWorkerPoolSize()).toBe(1);
+
+    queuedMessage?.({ data: { type: 'error', error: 'late error' } } as MessageEvent);
+    queuedMessage?.({ data: { type: 'ready' } } as MessageEvent);
+    queuedMessage?.({ data: { type: 'uci', line: 'bestmove h2e2' } } as MessageEvent);
+    expect(replacement.terminate).not.toHaveBeenCalled();
+    expect(replacement.commands()).toEqual([]);
+    expect(service.getWorkerPoolSize()).toBe(1);
+    expect(service.getStatus()).toBe('loading');
+  });
+
+  it('ignores the initialization timeout of a retired worker while its replacement loads', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await service.init(); // first worker's timeout is scheduled at t = 10s
+    const oldHce = FakeWorker.for('hce');
+    await advance(5000);
+    oldHce.fail('message');
+    service.updateSettings({ engineMode: 'fairy-hce' }); // replacement's timeout is at t = 15s
+    const replacement = FakeWorker.instances.at(-1)!;
+
+    await advance(5000);
+    expect(service.getStatus()).toBe('loading');
+    expect(service.getWorkerPoolSize()).toBe(1);
+    expect(replacement.terminate).not.toHaveBeenCalled();
   });
 
   it('terminates a worker waiting for the handshake without starting the queued search', async () => {
