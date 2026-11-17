@@ -45,13 +45,9 @@ class XiangqiAudioService {
   private resumeIfNeeded(): void {
     const ctx = this.audioCtx;
     if (!ctx || (ctx.state as string) === 'running') return;
-    try {
-      // A rejected promise only means the context is still locked;
-      // the next user gesture retries.
-      void ctx.resume().catch(() => {});
-    } catch {
-      // Ignore browsers that refuse to resume outside a user gesture.
-    }
+    // Safari may keep the context locked until the next user gesture; the
+    // rejection is expected and the next interaction retries.
+    void ctx.resume();
   }
 
   /** Resumes audio when the user comes back to a visible page. */
