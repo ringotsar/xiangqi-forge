@@ -16,16 +16,16 @@ describe('PGN Parser Xiangqi', () => {
     const tokens = tokenizePgn(rawPgn);
     expect(tokens.length).toBeGreaterThan(0);
 
-    const tags = tokens.filter(t => t.type === 'tag');
+    const tags = tokens.filter((t) => t.type === 'tag');
     expect(tags).toHaveLength(2);
     expect(tags[0]?.tagName).toBe('Event');
     expect(tags[0]?.tagValue).toBe('Test');
 
-    const comments = tokens.filter(t => t.type === 'comment');
-    expect(comments.some(c => c.value.includes('Premier coup'))).toBe(true);
+    const comments = tokens.filter((t) => t.type === 'comment');
+    expect(comments.some((c) => c.value.includes('Premier coup'))).toBe(true);
 
-    const varOpens = tokens.filter(t => t.type === 'varOpen');
-    const varCloses = tokens.filter(t => t.type === 'varClose');
+    const varOpens = tokens.filter((t) => t.type === 'varOpen');
+    const varCloses = tokens.filter((t) => t.type === 'varClose');
     expect(varOpens).toHaveLength(1);
     expect(varCloses).toHaveLength(1);
   });
@@ -106,9 +106,9 @@ describe('PGN Parser Xiangqi', () => {
     expect(result.mainLine[3]?.nags).toContain('??');
 
     // Normalized numeric NAGs
-    expect(result.mainLine[4]?.nags).toContain('!');  // $1 -> !
+    expect(result.mainLine[4]?.nags).toContain('!'); // $1 -> !
     expect(result.mainLine[5]?.nags).toContain('?!'); // $6 -> ?!
-    expect(result.mainLine[6]?.nags).toContain('?');  // $2 -> ?
+    expect(result.mainLine[6]?.nags).toContain('?'); // $2 -> ?
     expect(result.mainLine[7]?.nags).toContain('??'); // $4 -> ??
   });
 

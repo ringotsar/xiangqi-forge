@@ -31,12 +31,16 @@ export function getNagColorClass(nagStr: string): string {
   if (nagStr.includes('!?')) return 'text-blue-500 dark:text-blue-400 font-bold';
   if (nagStr.includes('?')) return 'text-orange-500 dark:text-orange-400 font-bold';
   if (nagStr.includes('!!')) return 'text-cyan-500 dark:text-cyan-400 font-extrabold';
-  if (nagStr.includes('★') || nagStr.includes('!')) return 'text-emerald-500 dark:text-emerald-400 font-bold';
+  if (nagStr.includes('★') || nagStr.includes('!'))
+    return 'text-emerald-500 dark:text-emerald-400 font-bold';
   return 'text-amber-500 dark:text-amber-400 font-bold';
 }
 
 /** Resolves a move annotation glyph to its color and localized description. */
-export function getNagInfo(nagStr: string, translate: (path: string) => string): {
+export function getNagInfo(
+  nagStr: string,
+  translate: (path: string) => string,
+): {
   color: string;
   bg: string;
   border: string;
@@ -160,7 +164,13 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
         {/* Starting Position Row */}
         <button
           type="button"
-          ref={currentPly === 0 ? (node) => { activeRowRef.current = node; } : null}
+          ref={
+            currentPly === 0
+              ? (node) => {
+                  activeRowRef.current = node;
+                }
+              : null
+          }
           data-testid="move-history-start-pos"
           onClick={() => onSelectPly(0)}
           className={`w-full px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors text-left ${
@@ -191,13 +201,20 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
             : '';
 
           const redNagInfo = red && red.nags.length ? getNagInfo(red.nags.join(''), t) : null;
-          const blackNagInfo = black && black.nags.length ? getNagInfo(black.nags.join(''), t) : null;
+          const blackNagInfo =
+            black && black.nags.length ? getNagInfo(black.nags.join(''), t) : null;
 
           return (
             <div
               key={`move_pair_${moveNumber}`}
               data-testid={`move-pair-${moveNumber}`}
-              ref={isRedActive || isBlackActive ? (node) => { activeRowRef.current = node; } : null}
+              ref={
+                isRedActive || isBlackActive
+                  ? (node) => {
+                      activeRowRef.current = node;
+                    }
+                  : null
+              }
               className="flex flex-col py-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/25 transition-colors"
             >
               <div className="flex items-center px-2 py-1 gap-2">
@@ -293,7 +310,9 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
         >
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
             <Tag className="w-3.5 h-3.5 text-blue-500" />
-            <span>{t('ui.review.glyphsForMove')} {currentPly} :</span>
+            <span>
+              {t('ui.review.glyphsForMove')} {currentPly} :
+            </span>
           </div>
 
           <div className="flex items-center gap-1">

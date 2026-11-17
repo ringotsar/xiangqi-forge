@@ -89,37 +89,41 @@ describe('Engine Settings Zod Schema & Defaults', () => {
 
   it('should reject out-of-range values strictly', () => {
     // MultiPV < 1 or > 5
-    expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 0 }).success
-    ).toBe(false);
-    expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 6 }).success
-    ).toBe(false);
+    expect(EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 0 }).success).toBe(
+      false,
+    );
+    expect(EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, multiPv: 6 }).success).toBe(
+      false,
+    );
 
     // Threads < 1 or > 16
+    expect(EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 0 }).success).toBe(
+      false,
+    );
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 0 }).success
-    ).toBe(false);
-    expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 32 }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, threads: 32 }).success,
     ).toBe(false);
 
     // Hash size < 16 or > 2048
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 8 }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 8 }).success,
     ).toBe(false);
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 4096 }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, hashSizeMb: 4096 }).success,
     ).toBe(false);
 
     // Invalid model
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, model: 'unknown-engine' as any }).success
+      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, model: 'unknown-engine' as any })
+        .success,
     ).toBe(false);
 
     // Invalid computeMode
     expect(
-      EngineSettingsSchema.safeParse({ ...DEFAULT_ENGINE_SETTINGS, computeMode: 'peer-to-peer' as any }).success
+      EngineSettingsSchema.safeParse({
+        ...DEFAULT_ENGINE_SETTINGS,
+        computeMode: 'peer-to-peer' as any,
+      }).success,
     ).toBe(false);
   });
 });
@@ -302,15 +306,21 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     expect(resetSettings.multiPv).toBe(DEFAULT_ENGINE_SETTINGS.multiPv);
     expect(resetSettings.threads).toBe(DEFAULT_ENGINE_SETTINGS.threads);
 
-    expect(sentCommands).toContain(`setoption name MultiPV value ${DEFAULT_ENGINE_SETTINGS.multiPv}`);
-    expect(sentCommands).toContain(`setoption name Threads value ${DEFAULT_ENGINE_SETTINGS.threads}`);
+    expect(sentCommands).toContain(
+      `setoption name MultiPV value ${DEFAULT_ENGINE_SETTINGS.multiPv}`,
+    );
+    expect(sentCommands).toContain(
+      `setoption name Threads value ${DEFAULT_ENGINE_SETTINGS.threads}`,
+    );
 
     service.terminate();
   });
 
   it('should parse MultiPV index from UCI info lines and store multiple lines in evaluation', () => {
-    const line1 = 'info depth 14 seldepth 18 multipv 1 score cp 65 nodes 50000 nps 300000 time 160 pv b2e2 h7e7 b0c2';
-    const line2 = 'info depth 14 seldepth 18 multipv 2 score cp 20 nodes 50000 nps 300000 time 160 pv b0c2 b9c7 h0g2';
+    const line1 =
+      'info depth 14 seldepth 18 multipv 1 score cp 65 nodes 50000 nps 300000 time 160 pv b2e2 h7e7 b0c2';
+    const line2 =
+      'info depth 14 seldepth 18 multipv 2 score cp 20 nodes 50000 nps 300000 time 160 pv b0c2 b9c7 h0g2';
 
     const parsed1 = parseUciInfoLine(line1, INITIAL_XIANGQI_FEN, 'red');
     const parsed2 = parseUciInfoLine(line2, INITIAL_XIANGQI_FEN, 'red');

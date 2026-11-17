@@ -27,7 +27,7 @@ describe('MoveHistoryTable Non-Disruptive Navigation & Scroll Containment', () =
         currentPly: 0,
         styleMode: 'traditional',
         onSelectPly,
-      })
+      }),
     );
 
     expect(React.isValidElement(element)).toBe(true);
@@ -93,7 +93,7 @@ describe('MoveHistoryTable Non-Disruptive Navigation & Scroll Containment', () =
         styleMode: 'western',
         onSelectPly,
         onAnnotateMove,
-      })
+      }),
     );
 
     expect(React.isValidElement(element)).toBe(true);
@@ -122,7 +122,7 @@ describe('MoveHistoryTable Non-Disruptive Navigation & Scroll Containment', () =
           currentPly: 1,
           styleMode: 'traditional',
           onSelectPly,
-        })
+        }),
       );
 
       expect(React.isValidElement(element)).toBe(true);

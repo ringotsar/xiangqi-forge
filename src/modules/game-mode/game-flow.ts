@@ -69,7 +69,11 @@ export interface RecordedMove {
  * @param nowMs Instant used in the node identifier; the current one by default.
  * @returns The new line, left apart from `line`, and the node of the move.
  */
-export function recordMove(line: readonly PgnMoveNode[], played: MoveToRecord, nowMs: number = Date.now()): RecordedMove {
+export function recordMove(
+  line: readonly PgnMoveNode[],
+  played: MoveToRecord,
+  nowMs: number = Date.now(),
+): RecordedMove {
   const ply = line.length + 1;
   const previous = line.at(-1);
   const node: PgnMoveNode = {
@@ -126,7 +130,7 @@ export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): G
 
   const decisive = (
     reason: 'checkmate' | 'stalemate',
-    terminationCode: 'checkmate' | 'stalemate'
+    terminationCode: 'checkmate' | 'stalemate',
   ): GameResult => ({
     winner: versusBot ? (author === 'bot' ? 'bot' : 'human') : mover,
     reason,
@@ -182,7 +186,7 @@ export interface DrawStance {
 export function botDrawStance(
   evaluation: EngineEvaluation | null,
   botColor: PieceColor,
-  thresholdCp: number
+  thresholdCp: number,
 ): DrawStance {
   const scoreRed = evaluation?.score?.scoreRed ?? 0;
   // `+ 0` turns the -0 of a level score seen from Black's side into 0.
@@ -250,7 +254,7 @@ export function agreedDrawResult(botName: string | null, context: ResultContext)
  */
 export function resignationResult(
   game: { readonly mode: GameMode; readonly humanColor: PieceColor; readonly turn: PieceColor },
-  context: ResultContext
+  context: ResultContext,
 ): GameResult {
   const versusBot = isSoloMode(game.mode);
   const resigning = versusBot ? game.humanColor : game.turn;
@@ -275,11 +279,13 @@ export function resignationResult(
  */
 export function timeoutResult(
   game: { readonly mode: GameMode; readonly humanColor: PieceColor; readonly flagged: PieceColor },
-  context: ResultContext
+  context: ResultContext,
 ): GameResult {
   const termination = GameTermination.timeout(game.flagged);
   const winner = isSoloMode(game.mode)
-    ? (game.flagged === game.humanColor ? 'bot' : 'human')
+    ? game.flagged === game.humanColor
+      ? 'bot'
+      : 'human'
     : (termination.winner ?? 'draw');
   return {
     winner,

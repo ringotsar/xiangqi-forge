@@ -9,15 +9,33 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useRef,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react';
 import { XiangqiGame } from '../xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
 import type { PieceColor, Position } from '../xiangqi-core/types';
 import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
-import type { BotCustomSettings, BotDifficulty, BotPresetDifficulty, GameResult, PlayerSideChoice } from '../solo-game';
+import type {
+  BotCustomSettings,
+  BotDifficulty,
+  BotPresetDifficulty,
+  GameResult,
+  PlayerSideChoice,
+} from '../solo-game';
 import { getDifficultyConfig } from '../solo-game';
 import type { TimeControl } from '../time-control/clock';
-import { botVsBotGameRecord, soloGameRecord, twoPlayerGameRecord, type RecordedBot, type RecordLabels } from './game-records';
+import {
+  botVsBotGameRecord,
+  soloGameRecord,
+  twoPlayerGameRecord,
+  type RecordedBot,
+  type RecordLabels,
+} from './game-records';
 import { opponentDifficultyInMode } from './opponent-choice';
 import { isSoloMode, type GameMode, type MatchStatus, type SoloMode } from './types';
 
@@ -82,7 +100,9 @@ export function useMatchSetup({
   t,
 }: UseMatchSetupOptions) {
   // The last solo mode survives an interlude in analysis or a local match.
-  const soloModeRef = useRef<SoloMode>(isSoloMode(modeRef.current) ? modeRef.current : 'humanVsBot');
+  const soloModeRef = useRef<SoloMode>(
+    isSoloMode(modeRef.current) ? modeRef.current : 'humanVsBot',
+  );
 
   /** The bot opponent of a difficulty, as a game record names it. */
   const recordedBot = useCallback(
@@ -93,20 +113,23 @@ export function useMatchSetup({
         elo: getDifficultyConfig(difficulty, customBotSettings).elo,
       };
     },
-    [customBotSettings, t]
+    [customBotSettings, t],
   );
 
   /** User-facing strings for the pure record builders, already localized. */
-  const recordLabels = useCallback((): RecordLabels => ({
-    humanName: t('playerRow.human'),
-    localRedName: t('playerRow.localRed'),
-    localBlackName: t('playerRow.localBlack'),
-    eventVsBot: t('gameRecord.eventVsBot'),
-    eventLocal: t('gameRecord.eventLocal'),
-    eventSimulation: t('gameRecord.eventSimulation'),
-    sideRed: t('moveHistory.red'),
-    sideBlack: t('moveHistory.black'),
-  }), [t]);
+  const recordLabels = useCallback(
+    (): RecordLabels => ({
+      humanName: t('playerRow.human'),
+      localRedName: t('playerRow.localRed'),
+      localBlackName: t('playerRow.localBlack'),
+      eventVsBot: t('gameRecord.eventVsBot'),
+      eventLocal: t('gameRecord.eventLocal'),
+      eventSimulation: t('gameRecord.eventSimulation'),
+      sideRed: t('moveHistory.red'),
+      sideBlack: t('moveHistory.black'),
+    }),
+    [t],
+  );
 
   /** Clears the old match before opening the new one, including same-tick refs. */
   const beginSession = useCallback(
@@ -151,14 +174,13 @@ export function useMatchSetup({
       matchStatusRef,
       latestPlyRef,
       timeControlRef,
-    ]
+    ],
   );
 
   /** The mode a game against the bot opens in when none is named. */
   const soloModeNow = useCallback(
-    (): SoloMode =>
-      isSoloMode(modeRef.current) ? modeRef.current : soloModeRef.current,
-    [modeRef]
+    (): SoloMode => (isSoloMode(modeRef.current) ? modeRef.current : soloModeRef.current),
+    [modeRef],
   );
 
   /** Starts a solo game in the last solo mode, even after visiting analysis. */
@@ -174,7 +196,8 @@ export function useMatchSetup({
           ? diff
           : pickedDifficulty;
 
-      const chosenColor: PieceColor = safeSide === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : safeSide;
+      const chosenColor: PieceColor =
+        safeSide === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : safeSide;
       setActualHumanColor(chosenColor);
       humanColorRef.current = chosenColor;
 
@@ -183,9 +206,13 @@ export function useMatchSetup({
 
       setParsedPgn(
         soloGameRecord(
-          { bot: recordedBot(opponentDifficultyInMode(mode, safeDiff)), humanColor: chosenColor, stage: 'started' },
-          { timeControl: timeControlRef.current, labels: recordLabels() }
-        )
+          {
+            bot: recordedBot(opponentDifficultyInMode(mode, safeDiff)),
+            humanColor: chosenColor,
+            stage: 'started',
+          },
+          { timeControl: timeControlRef.current, labels: recordLabels() },
+        ),
       );
       setCurrentPly(0);
 
@@ -208,47 +235,56 @@ export function useMatchSetup({
       setActualHumanColor,
       humanColorRef,
       timeControlRef,
-    ]
+    ],
   );
 
   /** Prepares the solo lobby, with no running clock or bot search. */
-  const setupSoloLobby = useCallback((target?: SoloMode) => {
-    // Defensively ignore event objects passed as the optional target by a UI handler.
-    const mode = target !== undefined && isSoloMode(target) ? target : soloModeNow();
-    beginSession(mode, 'setup');
+  const setupSoloLobby = useCallback(
+    (target?: SoloMode) => {
+      // Defensively ignore event objects passed as the optional target by a UI handler.
+      const mode = target !== undefined && isSoloMode(target) ? target : soloModeNow();
+      beginSession(mode, 'setup');
 
-    const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
-    setActualHumanColor(chosenColor);
-    humanColorRef.current = chosenColor;
-    onBoardFlipChange?.(chosenColor === 'black');
+      const chosenColor: PieceColor = playerSideChoice === 'black' ? 'black' : 'red';
+      setActualHumanColor(chosenColor);
+      humanColorRef.current = chosenColor;
+      onBoardFlipChange?.(chosenColor === 'black');
 
-    setParsedPgn(
-      soloGameRecord(
-        { bot: recordedBot(opponentDifficultyInMode(mode, pickedDifficulty)), humanColor: chosenColor, stage: 'lobby' },
-        { timeControl: timeControlRef.current, labels: recordLabels() }
-      )
-    );
-    setCurrentPly(0);
-  }, [
-    soloModeNow,
-    beginSession,
-    recordedBot,
-    recordLabels,
-    pickedDifficulty,
-    playerSideChoice,
-    onBoardFlipChange,
-    setParsedPgn,
-    setCurrentPly,
-    setActualHumanColor,
-    humanColorRef,
-    timeControlRef,
-  ]);
+      setParsedPgn(
+        soloGameRecord(
+          {
+            bot: recordedBot(opponentDifficultyInMode(mode, pickedDifficulty)),
+            humanColor: chosenColor,
+            stage: 'lobby',
+          },
+          { timeControl: timeControlRef.current, labels: recordLabels() },
+        ),
+      );
+      setCurrentPly(0);
+    },
+    [
+      soloModeNow,
+      beginSession,
+      recordedBot,
+      recordLabels,
+      pickedDifficulty,
+      playerSideChoice,
+      onBoardFlipChange,
+      setParsedPgn,
+      setCurrentPly,
+      setActualHumanColor,
+      humanColorRef,
+      timeControlRef,
+    ],
+  );
 
   /** Opens the local human-vs-human lobby without starting the clock. */
   const setupHumanVsHumanLocalLobby = useCallback(() => {
     beginSession('humanVsHumanLocal', 'setup');
     onBoardFlipChange?.(false);
-    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }));
+    setParsedPgn(
+      twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }),
+    );
     setCurrentPly(0);
   }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly, timeControlRef]);
 
@@ -256,7 +292,9 @@ export function useMatchSetup({
   const startHumanVsHumanLocalGame = useCallback(() => {
     beginSession('humanVsHumanLocal', 'playing');
     onBoardFlipChange?.(false);
-    setParsedPgn(twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }));
+    setParsedPgn(
+      twoPlayerGameRecord({ timeControl: timeControlRef.current, labels: recordLabels() }),
+    );
     setCurrentPly(0);
   }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly, timeControlRef]);
 
@@ -265,7 +303,10 @@ export function useMatchSetup({
     beginSession('botVsBot', 'playing');
     onBoardFlipChange?.(false);
     setParsedPgn(
-      botVsBotGameRecord(recordedBot(pickedDifficulty), { timeControl: timeControlRef.current, labels: recordLabels() })
+      botVsBotGameRecord(recordedBot(pickedDifficulty), {
+        timeControl: timeControlRef.current,
+        labels: recordLabels(),
+      }),
     );
     setCurrentPly(0);
 

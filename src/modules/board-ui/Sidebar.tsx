@@ -164,11 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         className={`fixed top-0 bottom-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen lg:max-h-screen lg:self-start flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 select-none ${
           isCollapsed ? 'w-[68px]' : 'w-64'
-        } ${
-          mobileOpen
-            ? 'translate-x-0 shadow-2xl'
-            : '-translate-x-full lg:translate-x-0'
-        }`}
+        } ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}
       >
         {/* Sidebar Header: Brand & Collapse Toggle */}
         <div className="h-16 px-3.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 shrink-0">
@@ -290,7 +286,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       >
                         <div
                           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                            isSelected ? mode.activeColor : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                            isSelected
+                              ? mode.activeColor
+                              : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -333,7 +331,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {/* Floating Tooltip */}
                     <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none items-center gap-1.5">
                       <span>{mode.title}</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${mode.badgeColor}`}>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${mode.badgeColor}`}
+                      >
                         {mode.badge}
                       </span>
                     </div>
@@ -356,7 +356,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-transform ${
-                      isSelected ? mode.activeColor : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                      isSelected
+                        ? mode.activeColor
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -364,7 +366,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="text-xs truncate flex items-center justify-between">
                       <span className="font-bold">{mode.title}</span>
-                      <span className={`text-[9px] px-1.5 py-0.2 rounded font-medium ${mode.badgeColor}`}>
+                      <span
+                        className={`text-[9px] px-1.5 py-0.2 rounded font-medium ${mode.badgeColor}`}
+                      >
                         {mode.badge}
                       </span>
                     </div>

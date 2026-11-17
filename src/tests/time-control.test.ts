@@ -17,14 +17,24 @@ const bullet = TIME_CONTROLS[0]!;
 
 describe('Fischer time controls', () => {
   it('defines the five requested cadences in seconds', () => {
-    expect(TIME_CONTROLS.map(({ id, initialSeconds, incrementSeconds }) => [id, initialSeconds, incrementSeconds])).toEqual([
-      ['bullet', 60, 1], ['blitz', 180, 2], ['rapid', 600, 5], ['classical', 1200, 5], ['tournament', 2700, 10],
+    expect(
+      TIME_CONTROLS.map(({ id, initialSeconds, incrementSeconds }) => [
+        id,
+        initialSeconds,
+        incrementSeconds,
+      ]),
+    ).toEqual([
+      ['bullet', 60, 1],
+      ['blitz', 180, 2],
+      ['rapid', 600, 5],
+      ['classical', 1200, 5],
+      ['tournament', 2700, 10],
     ]);
   });
 
   it('uses the localized preset name in the cadence description', () => {
     const description = describeLocalizedControl(TIME_CONTROLS[2]!, (path) =>
-      path === 'ui.timeControl.presets.rapid' ? 'Schnellschach' : path
+      path === 'ui.timeControl.presets.rapid' ? 'Schnellschach' : path,
     );
 
     expect(description).toBe('Schnellschach · 10 min + 5 s');
@@ -43,7 +53,10 @@ describe('Fischer time controls', () => {
   });
 
   it('accepts a one-second custom clock without increment', () => {
-    expect(TimeControlSchema.parse({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 }).initialSeconds).toBe(1);
+    expect(
+      TimeControlSchema.parse({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 })
+        .initialSeconds,
+    ).toBe(1);
   });
 
   it('does not start counting until a match starts', () => {
@@ -55,9 +68,15 @@ describe('Fischer time controls', () => {
   it('starts with Red and only charges the active camp', () => {
     const clock = new MatchClock();
     clock.start(bullet, 1000);
-    expect(clock.snapshot(6000)).toMatchObject({ activeColor: 'red', remainingMs: { red: 55000, black: 60000 } });
+    expect(clock.snapshot(6000)).toMatchObject({
+      activeColor: 'red',
+      remainingMs: { red: 55000, black: 60000 },
+    });
     expect(clock.completeMove('red', 6000)).toBe(true);
-    expect(clock.snapshot(10000)).toMatchObject({ activeColor: 'black', remainingMs: { red: 56000, black: 56000 } });
+    expect(clock.snapshot(10000)).toMatchObject({
+      activeColor: 'black',
+      remainingMs: { red: 56000, black: 56000 },
+    });
     expect(clock.completeMove('black', 10000)).toBe(true);
     expect(clock.snapshot(10000).remainingMs).toEqual({ red: 56000, black: 57000 });
   });
@@ -75,7 +94,11 @@ describe('Fischer time controls', () => {
     const clock = new MatchClock();
     clock.start(bullet, 0);
     expect(clock.completeMove('red', 60000)).toBe(false);
-    expect(clock.snapshot(60000)).toMatchObject({ flaggedColor: 'red', activeColor: null, remainingMs: { red: 0, black: 60000 } });
+    expect(clock.snapshot(60000)).toMatchObject({
+      flaggedColor: 'red',
+      activeColor: null,
+      remainingMs: { red: 0, black: 60000 },
+    });
     expect(clock.completeMove('red', 60001)).toBe(false);
   });
 
@@ -98,7 +121,10 @@ describe('Fischer time controls', () => {
     const clock = new MatchClock();
     clock.start(bullet, 0);
     clock.stop(2500);
-    expect(clock.snapshot(900000)).toMatchObject({ activeColor: null, remainingMs: { red: 57500, black: 60000 } });
+    expect(clock.snapshot(900000)).toMatchObject({
+      activeColor: null,
+      remainingMs: { red: 57500, black: 60000 },
+    });
     expect(clock.checkTimeout(900000)).toBeNull();
   });
 
@@ -108,7 +134,10 @@ describe('Fischer time controls', () => {
     clock.completeMove('red', 1000);
     clock.completeMove('black', 2000);
     expect(clock.undoToPly(1, 3000)).toBe(true);
-    expect(clock.snapshot(3000)).toMatchObject({ activeColor: 'black', remainingMs: { red: 60000, black: 60000 } });
+    expect(clock.snapshot(3000)).toMatchObject({
+      activeColor: 'black',
+      remainingMs: { red: 60000, black: 60000 },
+    });
     clock.completeMove('black', 4000);
     expect(clock.snapshot(4000).remainingMs.black).toBe(60000);
     expect(clock.undoToPly(0, 5000)).toBe(true);
@@ -127,12 +156,23 @@ describe('Fischer time controls', () => {
     clock.start(bullet, 0);
     clock.checkTimeout(60000);
     clock.start(TIME_CONTROLS[1]!, 70000);
-    expect(clock.snapshot(70000)).toMatchObject({ activeColor: 'red', flaggedColor: null, remainingMs: { red: 180000, black: 180000 } });
+    expect(clock.snapshot(70000)).toMatchObject({
+      activeColor: 'red',
+      flaggedColor: null,
+      remainingMs: { red: 180000, black: 180000 },
+    });
     expect(clock.completeMove('red', 71000)).toBe(true);
     expect(clock.snapshot(71000).remainingMs.red).toBe(181000);
   });
 
-  it.each([[0, '00:00'], [-1, '00:00'], [1, '00:01'], [999, '00:01'], [60000, '01:00'], [2700000, '45:00']])('formats %s ms as %s', (ms, expected) => {
+  it.each([
+    [0, '00:00'],
+    [-1, '00:00'],
+    [1, '00:01'],
+    [999, '00:01'],
+    [60000, '01:00'],
+    [2700000, '45:00'],
+  ])('formats %s ms as %s', (ms, expected) => {
     expect(formatClockTime(ms as number)).toBe(expected);
   });
 

@@ -90,13 +90,61 @@ export const ThemePreviewMini: React.FC<ThemePreviewMiniProps> = ({
       />
 
       {/* Board Grid Lines Preview */}
-      <line x1="8" y1={size * 0.28} x2={size - 8} y2={size * 0.28} stroke={boardTheme.gridLine} strokeWidth="0.8" opacity="0.8" />
-      <line x1="8" y1={size * 0.5} x2={size - 8} y2={size * 0.5} stroke={boardTheme.gridLine} strokeWidth="0.8" opacity="0.8" />
-      <line x1="8" y1={size * 0.72} x2={size - 8} y2={size * 0.72} stroke={boardTheme.gridLine} strokeWidth="0.8" opacity="0.8" />
+      <line
+        x1="8"
+        y1={size * 0.28}
+        x2={size - 8}
+        y2={size * 0.28}
+        stroke={boardTheme.gridLine}
+        strokeWidth="0.8"
+        opacity="0.8"
+      />
+      <line
+        x1="8"
+        y1={size * 0.5}
+        x2={size - 8}
+        y2={size * 0.5}
+        stroke={boardTheme.gridLine}
+        strokeWidth="0.8"
+        opacity="0.8"
+      />
+      <line
+        x1="8"
+        y1={size * 0.72}
+        x2={size - 8}
+        y2={size * 0.72}
+        stroke={boardTheme.gridLine}
+        strokeWidth="0.8"
+        opacity="0.8"
+      />
 
-      <line x1={size * 0.25} y1="8" x2={size * 0.25} y2={size - 8} stroke={boardTheme.gridLine} strokeWidth="0.8" opacity="0.8" />
-      <line x1={size * 0.5} y1="8" x2={size * 0.5} y2={size - 8} stroke={boardTheme.gridLine} strokeWidth="0.8" opacity="0.8" />
-      <line x1={size * 0.75} y1="8" x2={size * 0.75} y2={size - 8} stroke={boardTheme.gridLine} strokeWidth="0.8" opacity="0.8" />
+      <line
+        x1={size * 0.25}
+        y1="8"
+        x2={size * 0.25}
+        y2={size - 8}
+        stroke={boardTheme.gridLine}
+        strokeWidth="0.8"
+        opacity="0.8"
+      />
+      <line
+        x1={size * 0.5}
+        y1="8"
+        x2={size * 0.5}
+        y2={size - 8}
+        stroke={boardTheme.gridLine}
+        strokeWidth="0.8"
+        opacity="0.8"
+      />
+      <line
+        x1={size * 0.75}
+        y1="8"
+        x2={size * 0.75}
+        y2={size - 8}
+        stroke={boardTheme.gridLine}
+        strokeWidth="0.8"
+        opacity="0.8"
+      />
 
       {/* Subtle River indication */}
       <text

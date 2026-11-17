@@ -14,13 +14,13 @@ import type { PieceColor } from './types';
  * Represented via an 'as const' object map with a derived union type (per strict TS standards, no 'enum').
  */
 export const GameTerminationReason = {
-  CHECKMATE: 'checkmate',         // 绝杀 / 杀 : King is under check with no escape (Loss for side in check)
-  STALEMATE: 'stalemate',         // 困毙 : King is NOT under check, but player has no legal moves (Loss for stalemated side in Xiangqi)
+  CHECKMATE: 'checkmate', // 绝杀 / 杀 : King is under check with no escape (Loss for side in check)
+  STALEMATE: 'stalemate', // 困毙 : King is NOT under check, but player has no legal moves (Loss for stalemated side in Xiangqi)
   RULE_60_MOVES: 'rule_60_moves', // 60 full moves (120 half-moves) without capture / pawn move (Draw)
-  REPETITION: 'repetition',       // Perpetual check or repetitive chase violation (Loss/Forfeit) or agreement
-  RESIGNATION: 'resignation',     // Voluntary surrender
+  REPETITION: 'repetition', // Perpetual check or repetitive chase violation (Loss/Forfeit) or agreement
+  RESIGNATION: 'resignation', // Voluntary surrender
   DRAW_AGREEMENT: 'draw_agreement', // Mutual agreement
-  TIMEOUT: 'timeout',             // Time forfeit
+  TIMEOUT: 'timeout', // Time forfeit
 } as const;
 
 /** Union of the supported Xiangqi game-ending reason identifiers. */

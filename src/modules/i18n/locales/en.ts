@@ -33,7 +33,8 @@ export const en = {
     app: {
       review: 'Game review',
       reviewTitle: 'Start game review',
-      reviewTooltip: 'Automatically analyze every move and calculate annotation glyphs (!!, !, ?!, ?, ??)',
+      reviewTooltip:
+        'Automatically analyze every move and calculate annotation glyphs (!!, !, ?!, ?, ??)',
       matchTitle: 'Xiangqi game',
     },
     sidebar: {
@@ -46,7 +47,8 @@ export const en = {
       modeAnalysis: 'Analysis & Review',
       modeAnalysisShort: 'Analysis',
       modeAnalysisSubtitle: 'Free exploration & engine',
-      modeAnalysisDescription: 'Review games, navigate freely, import PGN, and study with Fairy-Stockfish',
+      modeAnalysisDescription:
+        'Review games, navigate freely, import PGN, and study with Fairy-Stockfish',
       modeAnalysisBadge: 'Engine',
       modeHumanVsHumanLocal: 'Two Players (PvP)',
       modeHumanVsHumanLocalShort: 'Two Players',
@@ -88,9 +90,11 @@ export const en = {
       seconds: 'Seconds',
       increment: 'Increment / move (s)',
       submitCustom: 'Apply custom time control',
-      validationError: 'Duration: 1 second to 180 minutes. Increment: whole numbers from 0 to 600 seconds.',
+      validationError:
+        'Duration: 1 second to 180 minutes. Increment: whole numbers from 0 to 600 seconds.',
       nextGame: 'Next game:',
-      nextGameDetails: 'The increment is added after each move. The clock starts when the game begins and continues in the background.',
+      nextGameDetails:
+        'The increment is added after each move. The clock starts when the game begins and continues in the background.',
       startNew: 'New game with this time control',
       restart: 'Restart with this time control',
       red: 'Red',
@@ -125,8 +129,10 @@ export const en = {
       blunderExplanation: 'loss of over 200 to 300 centipawns (a drop of 2 to 3 pawns).',
       mistakeExplanation: 'typical loss of about 90 to 200 centipawns.',
       inaccuracyExplanation: 'loss of about 30 to 90 centipawns.',
-      bestExplanation: 'near-perfect evaluation retention with a significant gap to the second move.',
-      brilliantExplanation: 'optimal move (≤ 10 cp) with a real material sacrifice, maintaining a winning position or saving a compromised draw.',
+      bestExplanation:
+        'near-perfect evaluation retention with a significant gap to the second move.',
+      brilliantExplanation:
+        'optimal move (≤ 10 cp) with a real material sacrifice, maintaining a winning position or saving a compromised draw.',
       firstMistake: 'Review the first mistake (move {move})',
       freeAnalysis: 'Switch to Free Analysis mode (full board)',
       replayGame: 'Play game again',
@@ -149,19 +155,26 @@ export const en = {
       move: 'Move',
       bestMove: 'Best:',
       interesting: 'Interesting',
-      bestGlyphTooltip: 'Best / precise move: near-perfect evaluation retention with a significant gap to the second-best move.',
+      bestGlyphTooltip:
+        'Best / precise move: near-perfect evaluation retention with a significant gap to the second-best move.',
       inaccuracyGlyphTooltip: 'Inaccuracy / dubious move: loss of about 30 to 90 centipawns.',
       mistakeGlyphTooltip: 'Mistake: typical loss of about 90 to 200 centipawns.',
       blunderGlyphTooltip: 'Blunder: loss of over 200 to 300 centipawns (a drop of 2 to 3 pawns).',
-      brilliantGlyphTooltip: 'Brilliant: exceptional move that decisively turns the position around.',
+      brilliantGlyphTooltip:
+        'Brilliant: exceptional move that decisively turns the position around.',
       clearGlyph: 'Clear annotation glyph',
       glyphsForMove: 'Move glyphs',
-      blunderMoveExplanation: 'Blunder (??): loss of more than {pawns} pawns of advantage ({cp} centipawns).',
+      blunderMoveExplanation:
+        'Blunder (??): loss of more than {pawns} pawns of advantage ({cp} centipawns).',
       mistakeMoveExplanation: 'Mistake (?): typical loss of {pawns} pawns ({cp} centipawns).',
-      inaccuracyMoveExplanation: 'Inaccuracy / dubious move (?!): loss of about {pawns} pawns ({cp} centipawns).',
-      brilliantSavingMoveExplanation: 'Brilliant move (!!): a genuine, optimal material sacrifice that saves a compromised position!',
-      brilliantWinningMoveExplanation: 'Brilliant move (!!): a genuine, optimal material sacrifice that secures a decisive advantage!',
-      bestMoveGapExplanation: 'Best / precise move (!): near-perfect evaluation retention, with a {gap}-centipawn gap over the second move.',
+      inaccuracyMoveExplanation:
+        'Inaccuracy / dubious move (?!): loss of about {pawns} pawns ({cp} centipawns).',
+      brilliantSavingMoveExplanation:
+        'Brilliant move (!!): a genuine, optimal material sacrifice that saves a compromised position!',
+      brilliantWinningMoveExplanation:
+        'Brilliant move (!!): a genuine, optimal material sacrifice that secures a decisive advantage!',
+      bestMoveGapExplanation:
+        'Best / precise move (!): near-perfect evaluation retention, with a {gap}-centipawn gap over the second move.',
       bestMoveNoGapExplanation: 'Best / precise move (!): near-perfect evaluation retention.',
       excellentMoveExplanation: 'Excellent move: very small evaluation loss ({cp} centipawns).',
       goodMoveExplanation: 'Good move: maintains a solid position.',
@@ -194,13 +207,16 @@ export const en = {
       skillLevel: 'Skill Level (UCI)',
       nodes: 'Positions searched per move (nodes)',
       nodesUnlimited: 'No limit',
-      nodesHint: 'Sets the bot’s strength identically on every device. The search stops at the first limit reached: positions, depth or time.',
+      nodesHint:
+        'Sets the bot’s strength identically on every device. The search stops at the first limit reached: positions, depth or time.',
       candidateLines: 'Candidate moves (MultiPV)',
-      candidateLinesHint: 'With 1, the bot always plays the best move found. With more, it chooses among them according to the skill level.',
+      candidateLinesHint:
+        'With 1, the bot always plays the best move found. With more, it chooses among them according to the skill level.',
       searchDepth: 'Search Depth',
       maxThinkingTime: 'Maximum thinking time per move',
       minMoveDelay: 'Minimum delay before a move',
-      minMoveDelayHint: 'The bot waits at least this long before playing, even when it has already found its move. The delay never exceeds the maximum thinking time.',
+      minMoveDelayHint:
+        'The bot waits at least this long before playing, even when it has already found its move. The delay never exceeds the maximum thinking time.',
       drawThreshold: 'Draw acceptance threshold',
       beginner: 'Beginner',
       club: 'Club',
@@ -215,7 +231,8 @@ export const en = {
       drawEven: 'Draw when behind or equal',
       default: 'Default',
       aggressive: 'Fighting',
-      drawExplanation: 'The bot accepts a draw when behind or when its advantage is within this threshold.',
+      drawExplanation:
+        'The bot accepts a draw when behind or when its advantage is within this threshold.',
       pawns: 'pawns',
       reset: 'Reset',
       apply: 'Apply',
@@ -230,7 +247,8 @@ export const en = {
       playingBlack: 'You are Black',
       randomSide: 'Random side',
       drawOfferTooEarly: 'It is too early to agree to a draw (at least {moves} half-moves).',
-      drawRefused: '{bot} declines the draw: the engine sees an advantage (+{advantage}) and prefers to continue.',
+      drawRefused:
+        '{bot} declines the draw: the engine sees an advantage (+{advantage}) and prefers to continue.',
     },
     gameOver: {
       redVictory: 'Red wins!',
@@ -574,8 +592,7 @@ export const en = {
       description:
         "Toggle between computation run locally by your device's browser or offloaded to platform cloud servers.",
       localTitle: 'Local Compute (Browser / WASM)',
-      localDesc:
-        "Runs entirely on your machine's CPU cores with no internet connection required.",
+      localDesc: "Runs entirely on your machine's CPU cores with no internet connection required.",
       remoteTitle: 'Cloud Compute (Remote Server)',
       remoteDesc:
         'Offloads heavy analysis to high-frequency multi-core cloud servers on the platform.',
@@ -603,8 +620,7 @@ export const en = {
     westernCategory: 'Western',
     fantasyCategory: 'Fantasy',
     personalizedCategory: 'Custom',
-    chineseHelp:
-      'Harmonious sets inspired by classical aesthetics and Chinese imperial courts.',
+    chineseHelp: 'Harmonious sets inspired by classical aesthetics and Chinese imperial courts.',
     westernHelp:
       'Western themes adapted to international WXF notation, illustrated icons, and club boards.',
     fantasyHelp:
@@ -657,7 +673,8 @@ export const en = {
       },
       'western-icons': {
         name: 'Illustrated Chessboard',
-        description: 'Universal western icons for the crown, guard, elephant, horse, chariot, cannon, and pawn.',
+        description:
+          'Universal western icons for the crown, guard, elephant, horse, chariot, cannon, and pawn.',
         badge: 'Accessible',
       },
       'western-marble': {
@@ -686,7 +703,7 @@ export const en = {
       'slate-dark': { name: 'Dark Slate Board' },
       'vintage-leather': { name: 'Vintage Tawny Leather Board' },
       'classic-wood': { name: 'Classic Wood' },
-      'bamboo': { name: 'Natural Bamboo' },
+      bamboo: { name: 'Natural Bamboo' },
       'ink-parchment': { name: 'Parchment & Ink' },
       'imperial-jade': { name: 'Celadon Jade' },
       'red-lacquer': { name: 'Imperial Lacquer & Gold' },
@@ -706,7 +723,8 @@ export const en = {
   },
   interruptModal: {
     title: 'Interrupt the current game?',
-    description: 'A game is currently in progress. If you switch game modes, the current game will be interrupted and your progress will be lost.',
+    description:
+      'A game is currently in progress. If you switch game modes, the current game will be interrupted and your progress will be lost.',
     targetModeLabel: 'Selected mode:',
     confirmButton: 'Interrupt & Switch',
     cancelButton: 'Keep Playing',
@@ -730,7 +748,8 @@ export const en = {
     claimDrawTooltip: '60 full moves (120 half-moves) without capture (自然限着)',
     restart: 'New Game',
     fallbackAlertTitle: 'Emergency fallback engine active (~500 Elo)',
-    fallbackAlertDesc: 'Fairy-Stockfish WASM could not initialize (SharedArrayBuffer disabled or security headers missing). Moves are calculated by the 1-ply heuristic fallback.',
+    fallbackAlertDesc:
+      'Fairy-Stockfish WASM could not initialize (SharedArrayBuffer disabled or security headers missing). Moves are calculated by the 1-ply heuristic fallback.',
     bots: {
       easy: {
         name: 'Novice Li',

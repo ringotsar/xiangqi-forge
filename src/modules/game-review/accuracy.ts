@@ -13,12 +13,7 @@ import { XiangqiGame } from '../xiangqi-core/game';
 import { evaluateXiangqiStatic, PIECE_VALUES } from '../engine/fallback-evaluator';
 import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
 import { Position } from '../xiangqi-core/types';
-import {
-  MoveClassification,
-  ReviewedMove,
-  GameReviewData,
-  CLASSIFICATION_TO_GLYPH,
-} from './types';
+import { MoveClassification, ReviewedMove, GameReviewData, CLASSIFICATION_TO_GLYPH } from './types';
 import type { SupportedLanguage } from '../i18n/types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -34,7 +29,7 @@ import { TRANSLATIONS } from '../i18n/translations';
 export function isRealPieceSacrifice(
   gameBeforeMove: XiangqiGame,
   from: Position,
-  to: Position
+  to: Position,
 ): boolean {
   const board = gameBeforeMove.getBoard();
   const movingPiece = board[from.row]?.[from.col];
@@ -73,7 +68,7 @@ export function isRealPieceSacrifice(
 
   // 1. Sacrifice direct : la pièce déplacée sur `to` peut être capturée par l'adversaire
   const attacksOnMovedPiece = opponentMoves.filter(
-    (m) => m.to.row === to.row && m.to.col === to.col
+    (m) => m.to.row === to.row && m.to.col === to.col,
   );
 
   if (attacksOnMovedPiece.length > 0) {
@@ -159,7 +154,7 @@ export function classifyMove(
   scoreAfterCp: number,
   isRed: boolean,
   gapToSecondBestCp?: number,
-  isSacrifice?: boolean
+  isSacrifice?: boolean,
 ): MoveClassification {
   // 1. Brilliant move check (!!) :
   // Condition 1 : Optimalité - coup optimal (lossCp <= 10)
@@ -239,7 +234,7 @@ export function generateGameReview(
   mainLine: PgnMoveNode[],
   evalCache: Record<number, EngineEvaluation> = {},
   initialFen: string = INITIAL_XIANGQI_FEN,
-  language: SupportedLanguage = 'fr'
+  language: SupportedLanguage = 'fr',
 ): GameReviewData {
   const countsRed: Record<MoveClassification, number> = {
     brilliant: 0,
@@ -325,7 +320,7 @@ export function generateGameReview(
       scoreAfterCp,
       isRed,
       gapToSecondBestCp,
-      isSacrifice
+      isSacrifice,
     );
     const moveAccuracy = calculateMoveAccuracy(lossCp);
 
@@ -345,7 +340,7 @@ export function generateGameReview(
     const formatExplanation = (template: string, values: Record<string, string>) =>
       Object.entries(values).reduce(
         (text, [key, value]) => text.replace(`{${key}}`, value),
-        template
+        template,
       );
     const lossPawnText = formatLocalizedDecimal(lossCp / 100, language, {
       minDecimals: 2,
@@ -374,9 +369,10 @@ export function generateGameReview(
         ? reviewText.brilliantSavingMoveExplanation
         : reviewText.brilliantWinningMoveExplanation;
     } else if (classification === 'best') {
-      explanation = gapToSecondBestCp !== undefined
-        ? formatExplanation(reviewText.bestMoveGapExplanation, { gap: String(gapToSecondBestCp) })
-        : reviewText.bestMoveNoGapExplanation;
+      explanation =
+        gapToSecondBestCp !== undefined
+          ? formatExplanation(reviewText.bestMoveGapExplanation, { gap: String(gapToSecondBestCp) })
+          : reviewText.bestMoveNoGapExplanation;
     } else if (classification === 'excellent') {
       explanation = formatExplanation(reviewText.excellentMoveExplanation, { cp: String(lossCp) });
     } else {

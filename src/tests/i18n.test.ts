@@ -22,7 +22,10 @@ import {
 import { LanguageSelector } from '../modules/board-ui/LanguageSelector';
 import { ThemeSelector } from '../modules/board-ui/ThemeSelector';
 import { GameContextBar } from '../modules/board-ui/GameContextBar';
-import { BoardPieceThemeContext, BoardPieceThemeContextValue } from '../modules/board-ui/board-theme-context';
+import {
+  BoardPieceThemeContext,
+  BoardPieceThemeContextValue,
+} from '../modules/board-ui/board-theme-context';
 import { DEFAULT_THEME_STATE, BOARD_THEMES, PIECE_THEMES } from '../modules/board-ui/themes';
 
 describe('Internationalization (i18n) & Language Selection', () => {
@@ -115,16 +118,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
   });
 
   describe('Translation dictionary completeness', () => {
-    const languages: SupportedLanguage[] = [
-      'fr',
-      'en',
-      'de',
-      'es',
-      'ru',
-      'zh-CN',
-      'zh-TW',
-      'vi',
-    ];
+    const languages: SupportedLanguage[] = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
 
     it('should have dictionaries for all supported languages', () => {
       for (const lang of languages) {
@@ -142,7 +136,9 @@ describe('Internationalization (i18n) & Language Selection', () => {
       for (const lang of languages) {
         const entries = flattenEntries(TRANSLATIONS[lang].ui);
 
-        expect(entries.every((entry) => typeof entry === 'string' && entry.trim().length > 0)).toBe(true);
+        expect(entries.every((entry) => typeof entry === 'string' && entry.trim().length > 0)).toBe(
+          true,
+        );
         expect(TRANSLATIONS[lang].ui.review.title).toBeTruthy();
         expect(TRANSLATIONS[lang].ui.timeControl.title).toBeTruthy();
         expect(TRANSLATIONS[lang].ui.database.library).toBeTruthy();
@@ -150,7 +146,9 @@ describe('Internationalization (i18n) & Language Selection', () => {
 
       expect(TRANSLATIONS.en.ui.review.title).not.toBe(TRANSLATIONS.fr.ui.review.title);
       expect(TRANSLATIONS.de.ui.timeControl.title).not.toBe(TRANSLATIONS.fr.ui.timeControl.title);
-      expect(TRANSLATIONS['zh-CN'].ui.database.library).not.toBe(TRANSLATIONS.fr.ui.database.library);
+      expect(TRANSLATIONS['zh-CN'].ui.database.library).not.toBe(
+        TRANSLATIONS.fr.ui.database.library,
+      );
     });
 
     it('should have all header keys present in all supported languages', () => {
@@ -345,7 +343,13 @@ describe('Internationalization (i18n) & Language Selection', () => {
 
     it('should have bot translations with valid names, titles, and descriptions in all 8 languages', () => {
       const allLangs: SupportedLanguage[] = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
-      const difficulties: (keyof typeof TRANSLATIONS.fr.soloGame.bots)[] = ['easy', 'medium', 'hard', 'expert', 'custom'];
+      const difficulties: (keyof typeof TRANSLATIONS.fr.soloGame.bots)[] = [
+        'easy',
+        'medium',
+        'hard',
+        'expert',
+        'custom',
+      ];
 
       for (const lang of allLangs) {
         const bots = TRANSLATIONS[lang].soloGame.bots;
@@ -399,7 +403,16 @@ describe('Internationalization (i18n) & Language Selection', () => {
     });
 
     it('shows the round of a game above the board, in brackets', () => {
-      const metadata = { event: 'Open', site: 'Paris', date: '2026.11.15', round: '3', red: 'A', black: 'B', result: '*', variant: 'xiangqi' };
+      const metadata = {
+        event: 'Open',
+        site: 'Paris',
+        date: '2026.11.15',
+        round: '3',
+        red: 'A',
+        black: 'B',
+        result: '*',
+        variant: 'xiangqi',
+      };
       const html = ReactDOMServer.renderToString(React.createElement(GameContextBar, { metadata }));
       expect(html).toContain('(Ronde 3)');
     });
@@ -595,11 +608,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
   describe('UI Layout Stability & Matching Selector Widths', () => {
     it('should render LanguageSelector with fixed width container and trigger button', () => {
       const html = ReactDOMServer.renderToString(
-        React.createElement(
-          LanguageProvider,
-          null,
-          React.createElement(LanguageSelector, null)
-        )
+        React.createElement(LanguageProvider, null, React.createElement(LanguageSelector, null)),
       );
 
       // Verify fixed width w-32 and w-full button
@@ -635,9 +644,9 @@ describe('Internationalization (i18n) & Language Selection', () => {
           React.createElement(
             BoardPieceThemeContext.Provider,
             { value: mockThemeValue },
-            React.createElement(ThemeSelector, { showTrigger: false })
-          )
-        )
+            React.createElement(ThemeSelector, { showTrigger: false }),
+          ),
+        ),
       );
 
       // Trigger button should NOT be rendered in DOM
@@ -670,9 +679,9 @@ describe('Internationalization (i18n) & Language Selection', () => {
           React.createElement(
             BoardPieceThemeContext.Provider,
             { value: mockThemeValue },
-            React.createElement(ThemeSelector, { showTrigger: false })
-          )
-        )
+            React.createElement(ThemeSelector, { showTrigger: false }),
+          ),
+        ),
       );
 
       // Modal dialog should be rendered with role="dialog"

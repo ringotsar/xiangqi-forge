@@ -59,9 +59,11 @@ function getCategoryColorTheme(category: EloCategory): EloColorTheme {
   switch (category) {
     case 'beginner':
       return {
-        iconBg: 'bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800',
+        iconBg:
+          'bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800',
         iconColor: 'text-emerald-600 dark:text-emerald-400',
-        categoryBadge: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+        categoryBadge:
+          'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
         valueText: 'text-emerald-600 dark:text-emerald-400',
         progressBar: 'bg-emerald-500 dark:bg-emerald-400',
       };
@@ -69,7 +71,8 @@ function getCategoryColorTheme(category: EloCategory): EloColorTheme {
       return {
         iconBg: 'bg-teal-100 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800',
         iconColor: 'text-teal-600 dark:text-teal-400',
-        categoryBadge: 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+        categoryBadge:
+          'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800',
         valueText: 'text-teal-600 dark:text-teal-400',
         progressBar: 'bg-teal-500 dark:bg-teal-400',
       };
@@ -77,23 +80,28 @@ function getCategoryColorTheme(category: EloCategory): EloColorTheme {
       return {
         iconBg: 'bg-sky-100 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800',
         iconColor: 'text-sky-600 dark:text-sky-400',
-        categoryBadge: 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+        categoryBadge:
+          'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
         valueText: 'text-sky-600 dark:text-sky-400',
         progressBar: 'bg-sky-500 dark:bg-sky-400',
       };
     case 'regionalMaster':
       return {
-        iconBg: 'bg-indigo-100 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800',
+        iconBg:
+          'bg-indigo-100 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800',
         iconColor: 'text-indigo-600 dark:text-indigo-400',
-        categoryBadge: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+        categoryBadge:
+          'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
         valueText: 'text-indigo-600 dark:text-indigo-400',
         progressBar: 'bg-indigo-500 dark:bg-indigo-400',
       };
     case 'nationalMaster':
       return {
-        iconBg: 'bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800',
+        iconBg:
+          'bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800',
         iconColor: 'text-purple-600 dark:text-purple-400',
-        categoryBadge: 'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+        categoryBadge:
+          'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800',
         valueText: 'text-purple-600 dark:text-purple-400',
         progressBar: 'bg-purple-500 dark:bg-purple-400',
       };
@@ -101,7 +109,8 @@ function getCategoryColorTheme(category: EloCategory): EloColorTheme {
       return {
         iconBg: 'bg-rose-100 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800',
         iconColor: 'text-rose-600 dark:text-rose-400',
-        categoryBadge: 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+        categoryBadge:
+          'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800',
         valueText: 'text-rose-600 dark:text-rose-400',
         progressBar: 'bg-rose-500 dark:bg-rose-400',
       };
@@ -109,16 +118,19 @@ function getCategoryColorTheme(category: EloCategory): EloColorTheme {
       return {
         iconBg: 'bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800',
         iconColor: 'text-amber-600 dark:text-amber-400',
-        categoryBadge: 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+        categoryBadge:
+          'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
         valueText: 'text-amber-600 dark:text-amber-400',
         progressBar: 'bg-amber-500 dark:bg-amber-400',
       };
     case 'supercomputer':
     default:
       return {
-        iconBg: 'bg-fuchsia-100 dark:bg-fuchsia-950/60 border border-fuchsia-200 dark:border-fuchsia-800',
+        iconBg:
+          'bg-fuchsia-100 dark:bg-fuchsia-950/60 border border-fuchsia-200 dark:border-fuchsia-800',
         iconColor: 'text-fuchsia-600 dark:text-fuchsia-400',
-        categoryBadge: 'bg-fuchsia-50 dark:bg-fuchsia-950/50 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-200 dark:border-fuchsia-800',
+        categoryBadge:
+          'bg-fuchsia-50 dark:bg-fuchsia-950/50 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-200 dark:border-fuchsia-800',
         valueText: 'text-fuchsia-600 dark:text-fuchsia-400',
         progressBar: 'bg-gradient-to-r from-fuchsia-500 via-purple-500 to-indigo-500',
       };
@@ -145,7 +157,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
   const maxThreads = hardwareCores;
   const candidateThreadPresets = [1, 2, 4, 8, 12, 16];
   const threadPresets = Array.from(
-    new Set([...candidateThreadPresets.filter((n) => n <= maxThreads), maxThreads])
+    new Set([...candidateThreadPresets.filter((n) => n <= maxThreads), maxThreads]),
   ).sort((a, b) => a - b);
 
   const [draft, setDraft] = useState<EngineSettings>(() => ({
@@ -268,7 +280,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
           {/* Pinned choice of the engine */}
           <div className="p-3.5 sm:p-4 space-y-2.5">
             {/* 1. CHOIX DU MOTEUR D'ANALYSE */}
-            <section data-testid="engine-choice" className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-3 sm:p-3.5 space-y-2.5">
+            <section
+              data-testid="engine-choice"
+              className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-3 sm:p-3.5 space-y-2.5"
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Brain className="w-4 h-4 text-pink-600 dark:text-pink-400" />
@@ -443,7 +458,6 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                 </div>
               )}
             </section>
-
           </div>
         </div>
 
@@ -462,7 +476,9 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               <span className="flex items-center gap-2.5 min-w-0">
                 <Sliders className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                 <span className="min-w-0">
-                  <span className="block font-semibold text-slate-900 dark:text-slate-200">{m.advanced.title}</span>
+                  <span className="block font-semibold text-slate-900 dark:text-slate-200">
+                    {m.advanced.title}
+                  </span>
                   <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                     {m.advanced.summary}
                   </span>
@@ -496,7 +512,9 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {eloEstimation.isCloud ? m.eloEstimation.cloudEstimate : m.eloEstimation.hint}
+                        {eloEstimation.isCloud
+                          ? m.eloEstimation.cloudEstimate
+                          : m.eloEstimation.hint}
                       </p>
                     </div>
                   </div>
@@ -526,7 +544,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               {/* ============================================================ */}
               {/* 2. MultiPV (Nombre de lignes d'analyse)                       */}
               {/* ============================================================ */}
-              <section data-testid="engine-setting-multipv" className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+              <section
+                data-testid="engine-setting-multipv"
+                className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3"
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Layers className="w-4 h-4 text-red-600 dark:text-red-400" />
@@ -535,7 +556,8 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     </span>
                   </div>
                   <span className="px-2.5 py-1 rounded-md bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-800/80 text-xs font-mono font-bold text-red-700 dark:text-red-300">
-                    {draft.multiPv} {draft.multiPv > 1 ? m.multiPv.badgeMultiple : m.multiPv.badgeOne}
+                    {draft.multiPv}{' '}
+                    {draft.multiPv > 1 ? m.multiPv.badgeMultiple : m.multiPv.badgeOne}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -548,7 +570,9 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     max={5}
                     step={1}
                     value={draft.multiPv}
-                    onChange={(e) => setDraft({ ...draft, multiPv: Number.parseInt(e.target.value, 10) })}
+                    onChange={(e) =>
+                      setDraft({ ...draft, multiPv: Number.parseInt(e.target.value, 10) })
+                    }
                     style={{
                       background: `linear-gradient(to right, #dc2626 0%, #dc2626 ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) ${((draft.multiPv - 1) / 4) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
                     }}
@@ -612,7 +636,9 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     max={36}
                     step={2}
                     value={draft.depth}
-                    onChange={(e) => setDraft({ ...draft, depth: Number.parseInt(e.target.value, 10) })}
+                    onChange={(e) =>
+                      setDraft({ ...draft, depth: Number.parseInt(e.target.value, 10) })
+                    }
                     style={{
                       background: `linear-gradient(to right, #059669 0%, #059669 ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) ${(draft.depth / 36) * 100}%, var(--slider-track, #e2e8f0) 100%)`,
                     }}
@@ -637,8 +663,8 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                         isDepthDisabled
                           ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
                           : draft.depth === opt.value
-                          ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                            ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
+                            : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                       }`}
                     >
                       {opt.label}
@@ -719,8 +745,8 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                         isSearchTimeDisabled
                           ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
                           : draft.searchTimeSeconds === opt.value
-                          ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                            ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
+                            : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                       }`}
                     >
                       {opt.label}
@@ -809,8 +835,8 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                         isThreadsDisabled
                           ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
                           : Math.min(draft.threads, maxThreads) === num
-                          ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                            ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
+                            : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                       }`}
                     >
                       {num} {num === 1 ? m.threads.unitOne : m.threads.unitMultiple}
@@ -861,8 +887,8 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                         isHashDisabled
                           ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
                           : draft.hashSizeMb === mb
-                          ? 'bg-purple-600 text-white shadow-sm shadow-purple-900/30'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                            ? 'bg-purple-600 text-white shadow-sm shadow-purple-900/30'
+                            : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                       }`}
                     >
                       {mb} {m.hash.unit}

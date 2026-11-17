@@ -51,7 +51,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isVictory = result.winner === 'human' || result.winner === 'red' || result.winner === 'black';
+  const isVictory =
+    result.winner === 'human' || result.winner === 'red' || result.winner === 'black';
   const isDraw = result.resultScore === '1/2-1/2';
 
   const reasonPlayer = result.terminationParams?.['player'];
@@ -111,14 +112,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             {result.winner === 'red' || result.winner === 'black'
               ? t(result.winner === 'red' ? 'ui.gameOver.redVictory' : 'ui.gameOver.blackVictory')
               : isVictory
-              ? t('ui.gameOver.humanVictory')
-              : isDraw
-              ? t('ui.gameOver.draw')
-              : t('ui.gameOver.engineVictory')}
+                ? t('ui.gameOver.humanVictory')
+                : isDraw
+                  ? t('ui.gameOver.draw')
+                  : t('ui.gameOver.engineVictory')}
           </h2>
 
           <div className="inline-flex items-center gap-2 mt-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            <span>{t('ui.gameOver.score')} {result.resultScore}</span>
+            <span>
+              {t('ui.gameOver.score')} {result.resultScore}
+            </span>
             <span>•</span>
             <span>{reasonText}</span>
           </div>
@@ -132,16 +135,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               {result.reason === 'checkmate'
                 ? t('ui.gameOver.checkmate')
                 : result.reason === 'resignation'
-                ? t('ui.gameOver.resignation')
-                : result.reason === 'draw_agreement'
-                ? t('ui.gameOver.drawAgreement')
-                : result.reason === 'rule_60_moves'
-                ? t('ui.gameOver.sixtyMoves')
-                : result.reason === 'repetition'
-                ? t('ui.gameOver.repetition')
-                : result.reason === 'timeout'
-                ? t('ui.gameOver.timeout')
-                : t('ui.gameOver.stalemate')}
+                  ? t('ui.gameOver.resignation')
+                  : result.reason === 'draw_agreement'
+                    ? t('ui.gameOver.drawAgreement')
+                    : result.reason === 'rule_60_moves'
+                      ? t('ui.gameOver.sixtyMoves')
+                      : result.reason === 'repetition'
+                        ? t('ui.gameOver.repetition')
+                        : result.reason === 'timeout'
+                          ? t('ui.gameOver.timeout')
+                          : t('ui.gameOver.stalemate')}
             </span>
           </div>
           <div>

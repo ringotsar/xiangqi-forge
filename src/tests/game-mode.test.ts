@@ -44,7 +44,7 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       expect(isLiveGame('lab')).toBe(true);
     });
 
-    it('should show the engine\'s opinion only where no human is playing a game', () => {
+    it("should show the engine's opinion only where no human is playing a game", () => {
       expect(showsAnalysisAids('analysis')).toBe(true);
       expect(showsAnalysisAids('botVsBot')).toBe(true);
       expect(showsAnalysisAids('humanVsBot')).toBe(false);
@@ -72,7 +72,7 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
       expect(isBotVsBotMode('botVsBot')).toBe(true);
     });
 
-    it('should count the laboratory as a game of one human against the bot, apart from the bots\' mode', () => {
+    it("should count the laboratory as a game of one human against the bot, apart from the bots' mode", () => {
       expect(hasBotPlayer('lab')).toBe(true);
       expect(isLabMode('lab')).toBe(true);
       expect(isLabMode('humanVsBot')).toBe(false);
@@ -118,8 +118,12 @@ describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
     it('should restrict human moves to the player side in the laboratory, as in human-vs-bot', () => {
       for (const turn of ['red', 'black'] as const) {
         for (const human of ['red', 'black'] as const) {
-          expect(isHumanTurnInMode('lab', turn, human)).toBe(isHumanTurnInMode('humanVsBot', turn, human));
-          expect(isBotTurnInMode('lab', turn, human)).toBe(isBotTurnInMode('humanVsBot', turn, human));
+          expect(isHumanTurnInMode('lab', turn, human)).toBe(
+            isHumanTurnInMode('humanVsBot', turn, human),
+          );
+          expect(isBotTurnInMode('lab', turn, human)).toBe(
+            isBotTurnInMode('humanVsBot', turn, human),
+          );
           expect(isHumanTurnInMode('lab', turn, human)).toBe(turn === human);
           expect(isBotTurnInMode('lab', turn, human)).toBe(turn !== human);
         }

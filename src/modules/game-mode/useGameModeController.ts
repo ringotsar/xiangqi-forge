@@ -11,7 +11,15 @@
  *
  * @packageDocumentation
  */
-import { useState, useCallback, useMemo, useRef, useEffect, type Dispatch, type SetStateAction } from 'react';
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  useEffect,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import type { XiangqiGame } from '../xiangqi-core/game';
 import type { Position, PieceColor, Move } from '../xiangqi-core/types';
 import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
@@ -35,14 +43,15 @@ import {
   getBotPersona,
   type GameResult,
 } from '../solo-game';
-import { DEFAULT_TIME_CONTROL, TimeControlSchema, type TimeControl, type ClockSnapshot } from '../time-control/clock';
+import {
+  DEFAULT_TIME_CONTROL,
+  TimeControlSchema,
+  type TimeControl,
+  type ClockSnapshot,
+} from '../time-control/clock';
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
-import {
-  outcomeAfterMove,
-  recordMove,
-  timeoutResult,
-} from './game-flow';
+import { outcomeAfterMove, recordMove, timeoutResult } from './game-flow';
 import { opponentDifficultyInMode } from './opponent-choice';
 import { useModeSwitch } from './useModeSwitch';
 import { useMatchSetup } from './useMatchSetup';
@@ -196,23 +205,33 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     handleGameOver(
       timeoutResult(
         { mode: modeRef.current, humanColor: humanColorRef.current, flagged: color },
-        { totalPlies: latestPlyRef.current }
+        { totalPlies: latestPlyRef.current },
       ),
-      0
+      0,
     );
   });
-  const { start: startClock, stop: stopClock, refresh: checkClock, completeMove: completeClockMove,
-    undoToPly: undoClockToPly, getRemainingMs } = matchClock;
+  const {
+    start: startClock,
+    stop: stopClock,
+    refresh: checkClock,
+    completeMove: completeClockMove,
+    undoToPly: undoClockToPly,
+    getRemainingMs,
+  } = matchClock;
 
   const [playerSideChoice, setPlayerSideChoice] = useState<PlayerSideChoice>(
-    options.initialHumanColor === 'black' ? 'black' : 'red'
+    options.initialHumanColor === 'black' ? 'black' : 'red',
   );
-  const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(options.initialHumanColor ?? 'red');
+  const [actualHumanColor, setActualHumanColor] = useState<PieceColor>(
+    options.initialHumanColor ?? 'red',
+  );
   // Difficulty last picked among the bots; the laboratory plays the custom bot whatever it is.
-  const [pickedDifficulty, setBotDifficulty] = useState<BotPresetDifficulty>(options.initialBotDifficulty ?? 'medium');
+  const [pickedDifficulty, setBotDifficulty] = useState<BotPresetDifficulty>(
+    options.initialBotDifficulty ?? 'medium',
+  );
   const botDifficulty = opponentDifficultyInMode(gameMode, pickedDifficulty);
   const [customBotSettings, setCustomBotSettings] = useState<BotCustomSettings>(
-    () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS }
+    () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS },
   );
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
@@ -345,8 +364,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
           matchStatusRef.current = 'playing';
           startClock(timeControlRef.current);
         }
-        if (gameResultRef.current || currentPly !== parsedPgn.mainLine.length ||
-            !completeClockMove(currentTurn)) return;
+        if (
+          gameResultRef.current ||
+          currentPly !== parsedPgn.mainLine.length ||
+          !completeClockMove(currentTurn)
+        )
+          return;
       }
       const nextGame = currentGame.clone();
       nextGame.makeMove(from, to);
@@ -400,7 +423,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       setParsedPgn,
       setCurrentPly,
       setSelectedSquare,
-    ]
+    ],
   );
 
   /**
@@ -415,7 +438,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
       // In Live modes (human-vs-bot, local human-vs-human, bot-vs-bot), control move permissions
       if (isLiveGame(gameMode)) {
-        if (isBotThinking || gameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
+        if (
+          isBotThinking ||
+          gameResultRef.current !== null ||
+          currentPly !== parsedPgn.mainLine.length ||
+          !checkClock()
+        ) {
           return;
         }
         if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
@@ -462,7 +490,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       selectedSquare,
       executeMove,
       setSelectedSquare,
-    ]
+    ],
   );
 
   /**
@@ -482,7 +510,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       }
 
       if (isLiveGame(gameMode)) {
-        if (isBotThinking || gameResultRef.current !== null || currentPly !== parsedPgn.mainLine.length || !checkClock()) {
+        if (
+          isBotThinking ||
+          gameResultRef.current !== null ||
+          currentPly !== parsedPgn.mainLine.length ||
+          !checkClock()
+        ) {
           return;
         }
         if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
@@ -515,54 +548,49 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       executeMove,
       handleSquareClick,
       setSelectedSquare,
-    ]
+    ],
   );
 
   // Player controls use the same clock/result refs and session starters as
   // moves and protected mode switches; executeMove remains in this controller.
-  const {
-    handleUndo,
-    handleRestart,
-    handleResign,
-    handleOfferDraw,
-    handleClaim60MovesDraw,
-  } = useMatchActions({
-    gameMode,
-    matchStatusRef,
-    gameResultRef,
-    latestPlyRef,
-    currentGame,
-    currentPly,
-    currentTurn,
-    parsedPgn,
-    isBotThinking,
-    actualHumanColor,
-    playerSideChoice,
-    pickedDifficulty,
-    botDifficulty,
-    customBotSettings,
-    currentEvaluation,
-    getEvaluationUpTo,
-    checkClock,
-    undoClockToPly,
-    cancelPendingBot,
-    setIsBotThinking,
-    clearGameOverModalTimer,
-    setGameResult,
-    setIsGameOverModalOpen,
-    setParsedPgn,
-    setCurrentPly,
-    setSelectedSquare,
-    startSoloGame,
-    setupSoloLobby,
-    startHumanVsHumanLocalGame,
-    setupHumanVsHumanLocalLobby,
-    startBotVsBotGame,
-    handleGameOver,
-    setDrawOfferNotification,
-    t,
-    formatDecimal,
-  });
+  const { handleUndo, handleRestart, handleResign, handleOfferDraw, handleClaim60MovesDraw } =
+    useMatchActions({
+      gameMode,
+      matchStatusRef,
+      gameResultRef,
+      latestPlyRef,
+      currentGame,
+      currentPly,
+      currentTurn,
+      parsedPgn,
+      isBotThinking,
+      actualHumanColor,
+      playerSideChoice,
+      pickedDifficulty,
+      botDifficulty,
+      customBotSettings,
+      currentEvaluation,
+      getEvaluationUpTo,
+      checkClock,
+      undoClockToPly,
+      cancelPendingBot,
+      setIsBotThinking,
+      clearGameOverModalTimer,
+      setGameResult,
+      setIsGameOverModalOpen,
+      setParsedPgn,
+      setCurrentPly,
+      setSelectedSquare,
+      startSoloGame,
+      setupSoloLobby,
+      startHumanVsHumanLocalGame,
+      setupHumanVsHumanLocalLobby,
+      startBotVsBotGame,
+      handleGameOver,
+      setDrawOfferNotification,
+      t,
+      formatDecimal,
+    });
 
   /**
    * Resets mode-specific state when switching to analysis or loading external games.
@@ -584,13 +612,22 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
 
   // Continue the autonomous match after each committed move, not after display ticks.
   useEffect(() => {
-    if (gameMode === 'botVsBot' && !isBotThinking && !gameResultRef.current &&
-        currentPly === parsedPgn.mainLine.length) {
+    if (
+      gameMode === 'botVsBot' &&
+      !isBotThinking &&
+      !gameResultRef.current &&
+      currentPly === parsedPgn.mainLine.length
+    ) {
       void triggerBotMove(currentGame, parsedPgn.mainLine);
     }
   }, [gameMode, isBotThinking, currentPly, currentGame, parsedPgn.mainLine, triggerBotMove]);
 
-  useEffect(() => () => { cancelPendingBot(); }, [cancelPendingBot]);
+  useEffect(
+    () => () => {
+      cancelPendingBot();
+    },
+    [cancelPendingBot],
+  );
 
   return {
     timeControl,
@@ -607,10 +644,16 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       return matchStatusRef.current ?? matchStatus;
     },
     get isSoloGameStarted(): boolean {
-      return isSoloMode(modeRef.current ?? gameMode) && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
+      return (
+        isSoloMode(modeRef.current ?? gameMode) &&
+        (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended')
+      );
     },
     get isHumanVsHumanLocalGameStarted(): boolean {
-      return (modeRef.current ?? gameMode) === 'humanVsHumanLocal' && (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended');
+      return (
+        (modeRef.current ?? gameMode) === 'humanVsHumanLocal' &&
+        (matchStatusRef.current === 'playing' || matchStatusRef.current === 'ended')
+      );
     },
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,

@@ -27,10 +27,7 @@ import {
   EVALUATION_DEBOUNCE_MS,
 } from '../modules/engine/engine-service';
 import type { EngineEvaluation } from '../modules/engine/types';
-import {
-  useEngineAnalysis,
-  type EngineAnalysisSession,
-} from '../modules/engine/useEngineAnalysis';
+import { useEngineAnalysis, type EngineAnalysisSession } from '../modules/engine/useEngineAnalysis';
 import {
   useXiangqiGameSession,
   type XiangqiGameSession,
@@ -134,9 +131,7 @@ afterEach(() => {
 describe('isWorthDisplaying: reports shown on a newly displayed position', () => {
   it('withholds a report below the minimum depth while the wait is running', () => {
     expect(isWorthDisplaying(report(ANALYSIS_DISPLAY_MIN_DEPTH - 1, true), 0)).toBe(false);
-    expect(
-      isWorthDisplaying(report(1, true), ANALYSIS_DISPLAY_MAX_WAIT_MS - 1)
-    ).toBe(false);
+    expect(isWorthDisplaying(report(1, true), ANALYSIS_DISPLAY_MAX_WAIT_MS - 1)).toBe(false);
   });
 
   it('shows a report as soon as it reaches the minimum depth', () => {
@@ -191,7 +186,7 @@ describe('mayRefresh: reports allowed to replace the evaluation already shown', 
   it('keeps the refresh interval longer than the default search time', () => {
     // With the default settings the reading moves twice: first value, conclusion.
     expect(ANALYSIS_DISPLAY_REFRESH_MS).toBeGreaterThan(
-      new EngineService().getSettings().searchTimeSeconds * 1000
+      new EngineService().getSettings().searchTimeSeconds * 1000,
     );
   });
 });
@@ -380,7 +375,10 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
 
   const emit = (line: string) => act(() => worker.emit(line));
   const step = (action: () => void) => act(action);
-  const wait = (ms: number) => act(async () => { await advance(ms); });
+  const wait = (ms: number) =>
+    act(async () => {
+      await advance(ms);
+    });
 
   /** Displays ply 1 while the search of ply 0 is still running, and lets the new search start. */
   async function moveToPlyOne(): Promise<void> {
@@ -711,7 +709,10 @@ describe('useEngineAnalysis: a steady reading on the displayed position', () => 
       emit(info(SHALLOW, 60, 'a9a8'));
       emit('bestmove a9a8');
 
-      expect(analysis.getReliableEvaluations()[1]).toMatchObject({ depth: SHALLOW, isSearching: false });
+      expect(analysis.getReliableEvaluations()[1]).toMatchObject({
+        depth: SHALLOW,
+        isSearching: false,
+      });
     });
 
     it('does not let the first reports of a restarted search replace a deeper one', async () => {

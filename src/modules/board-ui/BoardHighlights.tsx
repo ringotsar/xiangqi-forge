@@ -88,11 +88,7 @@ export function BoardHighlights({
             return (
               <g
                 key={`last-move-from-${lastMove.from.col}-${lastMove.from.row}`}
-                className={
-                  isFlippingActive
-                    ? 'xiangqi-piece-flipping'
-                    : 'xiangqi-piece-no-anim'
-                }
+                className={isFlippingActive ? 'xiangqi-piece-flipping' : 'xiangqi-piece-no-anim'}
                 style={{ transform: `translate(${x}px, ${y}px)` }}
               >
                 <circle
@@ -114,11 +110,7 @@ export function BoardHighlights({
             return (
               <g
                 key={`last-move-to-${lastMove.to.col}-${lastMove.to.row}`}
-                className={
-                  isFlippingActive
-                    ? 'xiangqi-piece-flipping'
-                    : 'xiangqi-piece-no-anim'
-                }
+                className={isFlippingActive ? 'xiangqi-piece-flipping' : 'xiangqi-piece-no-anim'}
                 style={{ transform: `translate(${x}px, ${y}px)` }}
               >
                 <circle
@@ -141,9 +133,7 @@ export function BoardHighlights({
           key={`king-in-check-${checkedKingPos.col}-${checkedKingPos.row}`}
           data-testid="king-in-check-warning"
           className={`pointer-events-none ${
-            isFlippingActive
-              ? 'xiangqi-piece-flipping'
-              : 'xiangqi-piece-no-anim'
+            isFlippingActive ? 'xiangqi-piece-flipping' : 'xiangqi-piece-no-anim'
           }`}
           style={{
             transform: `translate(${posToCoords(checkedKingPos.col, checkedKingPos.row).x}px, ${posToCoords(checkedKingPos.col, checkedKingPos.row).y}px)`,
@@ -170,31 +160,30 @@ export function BoardHighlights({
       )}
 
       {/* Selected Square Highlight */}
-      {selectedPos && (() => {
-        const { x, y } = posToCoords(selectedPos.col, selectedPos.row);
-        return (
-          <g
-            key={`selected-square-${selectedPos.col}-${selectedPos.row}`}
-            data-testid="selected-square-highlight"
-            className={`pointer-events-none ${
-              isFlippingActive
-                ? 'xiangqi-piece-flipping'
-                : 'xiangqi-piece-no-anim'
-            }`}
-            style={{ transform: `translate(${x}px, ${y}px)` }}
-          >
-            <circle
-              cx={0}
-              cy={0}
-              r={pieceRadius + 4}
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="3"
-              className="animate-pulse"
-            />
-          </g>
-        );
-      })()}
+      {selectedPos &&
+        (() => {
+          const { x, y } = posToCoords(selectedPos.col, selectedPos.row);
+          return (
+            <g
+              key={`selected-square-${selectedPos.col}-${selectedPos.row}`}
+              data-testid="selected-square-highlight"
+              className={`pointer-events-none ${
+                isFlippingActive ? 'xiangqi-piece-flipping' : 'xiangqi-piece-no-anim'
+              }`}
+              style={{ transform: `translate(${x}px, ${y}px)` }}
+            >
+              <circle
+                cx={0}
+                cy={0}
+                r={pieceRadius + 4}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="3"
+                className="animate-pulse"
+              />
+            </g>
+          );
+        })()}
 
       {/* Legal Moves Destination Targets (Mockup Style) */}
       {legalDestinations &&

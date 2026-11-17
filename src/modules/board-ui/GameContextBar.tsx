@@ -19,13 +19,11 @@ export interface GameContextBarProps {
 }
 
 /** Displays the active game's mode, players, and contextual status. */
-export const GameContextBar: React.FC<GameContextBarProps> = ({
-  metadata,
-  className = '',
-}) => {
+export const GameContextBar: React.FC<GameContextBarProps> = ({ metadata, className = '' }) => {
   const { t } = useI18n();
 
-  const eventName = metadata.event && metadata.event !== '?' ? metadata.event : t('ui.app.matchTitle');
+  const eventName =
+    metadata.event && metadata.event !== '?' ? metadata.event : t('ui.app.matchTitle');
   const hasSite = metadata.site && metadata.site !== '?';
   const hasRound = metadata.round && metadata.round !== '?';
   const hasDate = metadata.date && metadata.date !== '????.??.??';

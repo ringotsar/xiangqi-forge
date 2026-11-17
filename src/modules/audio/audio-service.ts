@@ -48,7 +48,8 @@ class XiangqiAudioService {
 
       const raw = {
         enabled: storedEnabled !== null ? storedEnabled === 'true' : DEFAULT_SOUND_SETTINGS.enabled,
-        volume: storedVolume !== null ? Number.parseFloat(storedVolume) : DEFAULT_SOUND_SETTINGS.volume,
+        volume:
+          storedVolume !== null ? Number.parseFloat(storedVolume) : DEFAULT_SOUND_SETTINGS.volume,
       };
 
       const parsed = soundSettingsSchema.safeParse(raw);
@@ -246,7 +247,10 @@ class XiangqiAudioService {
   /**
    * Injects mock AudioContext for test suites.
    */
-  public setAudioContextForTesting(ctx: AudioContext | null, gainNode: GainNode | null = null): void {
+  public setAudioContextForTesting(
+    ctx: AudioContext | null,
+    gainNode: GainNode | null = null,
+  ): void {
     this.audioCtx = ctx;
     this.masterGain = gainNode;
   }

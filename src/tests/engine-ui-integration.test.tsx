@@ -44,7 +44,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(html).toContain('data-testid="engine-mode-fairy-hce"');
@@ -64,7 +64,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
     const licenseHtml = ReactDOMServer.renderToString(
       <LanguageProvider>
         <LicenseModal isOpen={true} onClose={vi.fn()} />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     expect(licenseHtml).toContain('data-testid="engine-gpl-source-section"');
     expect(licenseHtml).toContain('data-testid="download-gpl-zip"');
@@ -84,7 +84,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     expect(htmlHce).toContain('data-testid="engine-elo-estimation"');
     expect(htmlHce).toContain('~1900');
@@ -99,7 +99,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     expect(htmlNnue).toContain('~2450');
 
@@ -113,7 +113,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
     expect(htmlChessDb).toContain('3150+');
   });
@@ -180,7 +180,9 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
 
     // 3. Verify ChessDB API was called with encoded FEN
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toContain('https://www.chessdb.cn/chessdb.php?action=queryall&board=');
+    expect(fetchMock.mock.calls[0][0]).toContain(
+      'https://www.chessdb.cn/chessdb.php?action=queryall&board=',
+    );
 
     // 4. Verify no local WASM search commands were sent
     expect(sentCommands.some((c) => c.startsWith('go depth'))).toBe(false);
@@ -266,7 +268,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     const engineModeIndex = html.indexOf('data-testid="engine-mode-fairy-hce"');
@@ -305,7 +307,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(chessDbHtml).toContain('Non applicable en mode Cloud');
@@ -325,7 +327,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
-      </LanguageProvider>
+      </LanguageProvider>,
     );
 
     expect(customApiHtml).toContain('Non applicable en mode Cloud');
@@ -352,7 +354,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
             onSave={vi.fn()}
             onReset={vi.fn()}
           />
-        </LanguageProvider>
+        </LanguageProvider>,
       );
 
       // Max should be 12, not 16
