@@ -1,7 +1,8 @@
 /**
  * Owns the two long-lived analysis workers and their UCI readiness handshake.
- * EngineService still owns search scheduling, output attribution, settings and
- * publication; this boundary only manages worker lifetimes and readiness.
+ * Also owns the single worker-search slot: a stopped search stays with the worker
+ * that received `go` until its `bestmove` (or failure). EngineService keeps the
+ * debounce, FEN attribution, settings, evaluation cache and publication.
  *
  * @packageDocumentation
  */
@@ -10,7 +11,19 @@ import type { EngineStatus } from '../types';
 /** Identifies the local Fairy-Stockfish WASM worker variant. */
 export type LocalEngineType = 'hce' | 'nnue';
 
-/** Events that require the coordinator's settings, logging or search state. */
+/** What the coordinator needs to know when a failed worker owned a search. */
+export interface LocalSearchEnd {
+  readonly superseded: boolean;
+}
+
+interface WorkerSearch extends LocalSearchEnd {
+  readonly engine: LocalEngineType;
+  readonly completion: Promise<void>;
+  readonly resolve: () => void;
+  superseded: boolean;
+}
+
+/** Events that require the coordinator's settings, logging or evaluation state. */
 export interface LocalWorkerCallbacks {
   onStatus: (status: 'loading' | 'ready') => void;
   onFallback: () => void;
@@ -18,8 +31,10 @@ export interface LocalWorkerCallbacks {
   onApplyOptions: () => void;
   onUciLine: (engine: LocalEngineType, line: string) => void;
   onHandshakeLine: (engine: LocalEngineType, line: string) => void;
-  onFailure: (engine: LocalEngineType) => void;
+  onFailure: (engine: LocalEngineType, failedSearch: LocalSearchEnd | null) => void;
   onCommand: (engine: LocalEngineType, command: string) => void;
+  onSearchCommand: (command: string) => void;
+  onSearchFinished: (superseded: boolean) => void;
   getStatus: () => EngineStatus;
 }
 
@@ -30,6 +45,7 @@ export class LocalWorkerProvider {
   private uciInitializationPhase = new Map<LocalEngineType, 'waiting-uciok' | 'waiting-readyok'>();
   private uciReadyWaiters = new Map<LocalEngineType, Array<(ready: boolean) => void>>();
   private selectedEngine: LocalEngineType | null = null;
+  private search: WorkerSearch | null = null;
 
   constructor(private readonly callbacks: LocalWorkerCallbacks) {}
 
@@ -108,6 +124,57 @@ export class LocalWorkerProvider {
     });
   }
 
+  /** The coordinator waits here after its debounce, before starting another worker search. */
+  waitForSearchCompletion(): Promise<void> {
+    return this.search?.completion ?? Promise.resolve();
+  }
+
+  /** A new position owns the display; remaining output of this search is stale. */
+  supersedeSearch(): void {
+    if (this.search) this.search.superseded = true;
+  }
+
+  isSearchSuperseded(engine: LocalEngineType): boolean {
+    return this.search?.engine === engine && this.search.superseded;
+  }
+
+  /** Record the worker that received `go` before sending the position and search commands. */
+  startSearch(fen: string, goCommand: string): void {
+    const engine = this.selectedEngine;
+    if (!engine || !this.workers.has(engine) || !this.isReady(engine) || this.search) {
+      throw new Error('A local search requires a ready, idle selected worker');
+    }
+
+    let resolveCompletion: () => void = () => {};
+    const completion = new Promise<void>((resolve) => { resolveCompletion = resolve; });
+    this.search = { engine, completion, resolve: resolveCompletion, superseded: false };
+    // Use the facade's public sendCommand path for the existing readiness guard,
+    // UCI debug events and callers that intercept commands there.
+    this.callbacks.onSearchCommand(`position fen ${fen}`);
+    this.callbacks.onSearchCommand(goCommand);
+  }
+
+  /** Always send stop to the worker that received go, even after switching or fallback. */
+  stopSearch(): boolean {
+    if (!this.search) return false;
+    this.sendTo(this.search.engine, 'stop');
+    return true;
+  }
+
+  /** Only that worker's bestmove can release the queue and wake the next request. */
+  completeSearch(engine: LocalEngineType): LocalSearchEnd | null {
+    return this.finishSearch(engine);
+  }
+
+  private finishSearch(engine?: LocalEngineType): LocalSearchEnd | null {
+    const search = this.search;
+    if (!search || (engine && search.engine !== engine)) return null;
+    this.search = null;
+    this.callbacks.onSearchFinished(search.superseded);
+    search.resolve();
+    return { superseded: search.superseded };
+  }
+
   /** Selects or spawns one worker per build, keeping inactive workers pooled. */
   select(engine: LocalEngineType): void {
     this.selectedEngine = engine;
@@ -167,7 +234,7 @@ export class LocalWorkerProvider {
             this.callbacks.onHandshakeLine(engine, data.line);
             this.handleUciHandshake(engine, data.line);
           }
-          this.callbacks.onUciLine(engine, data.line);
+          this.routeUciLine(engine, data.line);
         }
       };
 
@@ -199,10 +266,19 @@ export class LocalWorkerProvider {
     }
   }
 
-  /** A failed worker cannot answer `stop` with `bestmove`; the coordinator releases its queue. */
+  /** The selected worker may handshake, but only the search owner may answer `go`. */
+  private routeUciLine(engine: LocalEngineType, line: string): void {
+    if (this.search && this.search.engine !== engine) return;
+    if (this.selectedEngine === engine || this.search?.engine === engine) {
+      this.callbacks.onUciLine(engine, line);
+    }
+  }
+
+  /** A failed worker cannot acknowledge `stop`; release its slot after retiring it. */
   private fail(engine: LocalEngineType): void {
     this.terminateWorker(engine);
-    this.callbacks.onFailure(engine);
+    const failedSearch = this.finishSearch(engine);
+    this.callbacks.onFailure(engine, failedSearch);
   }
 
   private startUciInitialization(engine: LocalEngineType): void {
@@ -259,6 +335,7 @@ export class LocalWorkerProvider {
   }
 
   terminate(): void {
+    this.finishSearch();
     this.releaseReadyWaiters();
     for (const engine of Array.from(this.workers.keys())) this.terminateWorker(engine);
     this.selectedEngine = null;
