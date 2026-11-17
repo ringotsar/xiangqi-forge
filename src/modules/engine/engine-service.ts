@@ -388,6 +388,9 @@ export class EngineService {
    * `go`. Dropping that line would block every later search.
    */
   private routeWorkerOutput(engineType: LocalEngineType, line: string): void {
+    // The newly selected worker can finish its handshake while the previous one
+    // still owns `go`. Only that owner's `bestmove` may release the search slot.
+    if (this.workerSearchEngine && this.workerSearchEngine !== engineType) return;
     if (this.localWorkers.activeEngine === engineType || this.workerSearchEngine === engineType) {
       this.handleUciOutput(line, engineType);
     }

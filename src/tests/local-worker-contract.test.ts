@@ -208,6 +208,32 @@ describe('local analysis worker contract', () => {
     expect(hce.searchedFens()).toEqual([FEN_A]);
   });
 
+  it('ignores bestmove from the selected worker until the worker that received go has answered', async () => {
+    const hce = await startHceSearch();
+    hce.emit(info(30, 'h2e2'));
+    published.length = 0;
+    const bestMoves: string[] = [];
+    service.onBestMove((move) => bestMoves.push(move));
+
+    service.updateSettings({ engineMode: 'fairy-nnue' });
+    const nnue = FakeWorker.for('nnue');
+    nnue.becomeReady();
+    service.evaluate(FEN_B);
+    await advance(EVALUATION_DEBOUNCE_MS);
+    expect(nnue.searchCommands()).toEqual([]);
+
+    // No `go` was sent to NNUE yet. This unsolicited output cannot finish HCE's search.
+    nnue.emit('bestmove a9a8');
+    await advance(0);
+    expect(nnue.searchCommands()).toEqual([]);
+    expect(bestMoves).toEqual([]);
+    expect(published).toEqual([]);
+
+    hce.emit('bestmove h2e2');
+    await advance(0);
+    expect(nnue.searchCommands()).toEqual([`position fen ${FEN_B}`, GO]);
+  });
+
   it('retries the same FEN only after stop is acknowledged and caches only the new finish', async () => {
     const hce = await startHceSearch();
     hce.emit(info(30, 'h2e2'));
