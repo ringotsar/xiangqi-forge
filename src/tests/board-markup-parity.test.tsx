@@ -38,7 +38,12 @@ it.each([
   },
   {
     name: 'child drawing, flipped and custom margins',
-    options: { boardTheme: BOARD_THEMES['child-drawing-board'], isFlipped: true, marginX: 80, marginY: 72 },
+    options: {
+      boardTheme: BOARD_THEMES['child-drawing-board'],
+      isFlipped: true,
+      marginX: 80,
+      marginY: 72,
+    },
     length: 92_771,
     sha256: 'd5a81c03d56eade54ca77b77d1b83acae0928d562899858ab7c4a1cd7395ec2f',
   },
@@ -48,8 +53,11 @@ it.each([
     length: 63_538,
     sha256: '83afa44123903b755d5ca4fb7e9cf26cb55f13fd3b94243654dc4cb1ccc42235',
   },
-])('keeps $name board markup identical to the pre-extraction baseline', ({ options, length, sha256 }) => {
-  const html = ReactDOMServer.renderToStaticMarkup(<XiangqiBoard {...shared} {...options} />);
-  expect(html.length).toBe(length);
-  expect(createHash('sha256').update(html).digest('hex')).toBe(sha256);
-});
+])(
+  'keeps $name board markup identical to the pre-extraction baseline',
+  ({ options, length, sha256 }) => {
+    const html = ReactDOMServer.renderToStaticMarkup(<XiangqiBoard {...shared} {...options} />);
+    expect(html.length).toBe(length);
+    expect(createHash('sha256').update(html).digest('hex')).toBe(sha256);
+  },
+);

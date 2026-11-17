@@ -14,22 +14,14 @@ import {
   RULE_60_MOVES_CLAIMABLE_PLIES,
   RULE_60_MOVES_MANDATORY_PLIES,
 } from './constants';
-import {
-  boardToFen,
-  cloneBoard,
-  parseFen,
-} from './board';
+import { boardToFen, cloneBoard, parseFen } from './board';
 import {
   formatChineseNotation,
   formatUciMove,
   formatWxfNotation,
   parseUciMove,
 } from './coordinates';
-import {
-  generateLegalMoves,
-  isKingInCheck,
-  isMoveLegal,
-} from './rules';
+import { generateLegalMoves, isKingInCheck, isMoveLegal } from './rules';
 
 /**
  * Manages a Xiangqi position, legal moves, notation, history, and termination.

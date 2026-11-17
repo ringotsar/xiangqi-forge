@@ -115,7 +115,7 @@ export interface OpponentMoveRequest {
  * @returns The `engine`, `threads` and `hashSizeMb` fields of a move request.
  */
 export function opponentResourcesFrom(
-  settings: EngineSettings
+  settings: EngineSettings,
 ): Pick<OpponentMoveRequest, 'engine' | 'threads' | 'hashSizeMb'> {
   return {
     engine: resolveLocalEngineTarget(settings.engineMode, settings.model) ?? 'hce',
@@ -320,13 +320,21 @@ export class OpponentEngine {
       return;
     }
 
-    search.safetyTimer = setTimeout(() => {
-      search.safetyTimer = null;
-      if (this.current !== search) return;
-      console.warn('[Xiangqi Forge Opponent] Engine did not answer in time, using the fallback evaluator');
-      this.discardSlot(slot);
-      this.playFallback(search);
-    }, Math.max(OPPONENT_SEARCH_MIN_TIMEOUT_MS, search.request.movetimeMs + OPPONENT_SEARCH_GRACE_MS));
+    search.safetyTimer = setTimeout(
+      () => {
+        search.safetyTimer = null;
+        if (this.current !== search) return;
+        console.warn(
+          '[Xiangqi Forge Opponent] Engine did not answer in time, using the fallback evaluator',
+        );
+        this.discardSlot(slot);
+        this.playFallback(search);
+      },
+      Math.max(
+        OPPONENT_SEARCH_MIN_TIMEOUT_MS,
+        search.request.movetimeMs + OPPONENT_SEARCH_GRACE_MS,
+      ),
+    );
 
     await this.whenIdle(slot);
     if (this.current !== search) return;
@@ -366,7 +374,7 @@ export class OpponentEngine {
         (bestLine) => {
           const parsed = parseBestmoveLine(bestLine);
           this.settle(search, { uci: parsed?.bestMove ?? '' });
-        }
+        },
       );
     }, FALLBACK_START_DELAY_MS);
   }
@@ -400,7 +408,10 @@ export class OpponentEngine {
           slot.phase = 'waiting-uciok';
           this.send(slot, 'uci', null);
         } else if (data.type === 'error') {
-          console.warn(`[Xiangqi Forge Opponent] Worker (${engine}) error, using the fallback evaluator:`, data.error);
+          console.warn(
+            `[Xiangqi Forge Opponent] Worker (${engine}) error, using the fallback evaluator:`,
+            data.error,
+          );
           this.failSlot(slot);
         } else if (data.type === 'uci' && typeof data.line === 'string') {
           this.handleLine(slot, data.line);
@@ -408,20 +419,28 @@ export class OpponentEngine {
       };
       worker.onerror = (err) => {
         err.preventDefault?.();
-        console.warn(`[Xiangqi Forge Opponent] Worker (${engine}) failed, using the fallback evaluator:`, err);
+        console.warn(
+          `[Xiangqi Forge Opponent] Worker (${engine}) failed, using the fallback evaluator:`,
+          err,
+        );
         this.failSlot(slot);
       };
 
       slot.loadTimer = setTimeout(() => {
         slot.loadTimer = null;
         if (slot.phase === 'ready') return;
-        console.warn(`[Xiangqi Forge Opponent] Worker (${engine}) initialization timeout, using the fallback evaluator`);
+        console.warn(
+          `[Xiangqi Forge Opponent] Worker (${engine}) initialization timeout, using the fallback evaluator`,
+        );
         this.failSlot(slot);
       }, OPPONENT_ENGINE_LOAD_TIMEOUT_MS);
 
       return slot;
     } catch (err) {
-      console.warn(`[Xiangqi Forge Opponent] Exception creating worker (${engine}), using the fallback evaluator:`, err);
+      console.warn(
+        `[Xiangqi Forge Opponent] Exception creating worker (${engine}), using the fallback evaluator:`,
+        err,
+      );
       return null;
     }
   }
@@ -521,13 +540,21 @@ export class OpponentEngine {
       line.startsWith('id name ') ||
       line.startsWith('option name UCI_Variant ')
     ) {
-      uciDebugLog.record({ direction: 'received', engine: engineName(slot.engine), handshake: line });
+      uciDebugLog.record({
+        direction: 'received',
+        engine: engineName(slot.engine),
+        handshake: line,
+      });
     }
 
     if (line === 'uciok' && slot.phase === 'waiting-uciok') {
       slot.phase = 'waiting-readyok';
       this.send(slot, 'setoption name UCI_Variant value xiangqi', null);
-      this.send(slot, `setoption name Use NNUE value ${slot.engine === 'nnue' ? 'true' : 'false'}`, null);
+      this.send(
+        slot,
+        `setoption name Use NNUE value ${slot.engine === 'nnue' ? 'true' : 'false'}`,
+        null,
+      );
       this.send(slot, 'isready', null);
       return;
     }

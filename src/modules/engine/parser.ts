@@ -23,7 +23,7 @@ import { XiangqiGame } from '../xiangqi-core/game';
 export function formatEngineScore(
   type: 'cp' | 'mate',
   value: number,
-  sideToMove: PieceColor
+  sideToMove: PieceColor,
 ): EngineScore {
   const isRed = sideToMove === 'red';
   const sign = isRed ? 1 : -1;
@@ -31,7 +31,7 @@ export function formatEngineScore(
   if (type === 'mate') {
     const mateTurns = Math.abs(value);
     // When value is 0, the side to move is already checkmated, so the opponent has won.
-    const winningForRed = (value > 0) === isRed;
+    const winningForRed = value > 0 === isRed;
     const prefix = winningForRed ? 'M' : '-M';
     const scoreRed = winningForRed ? 10000 - mateTurns * 100 : -10000 + mateTurns * 100;
     return {
@@ -74,7 +74,7 @@ export interface ParsedUciInfo extends Partial<EngineEvaluation> {
 export function parseUciInfoLine(
   line: string,
   fen: string,
-  currentTurn: PieceColor
+  currentTurn: PieceColor,
 ): ParsedUciInfo | null {
   if (!line.startsWith('info ')) return null;
 
@@ -169,7 +169,9 @@ export function parseUciInfoLine(
  * @param line Engine output line.
  * @returns Best move and optional ponder move, or `null` for an invalid response.
  */
-export function parseBestmoveLine(line: string): { bestMove: string; ponderMove?: string | undefined } | null {
+export function parseBestmoveLine(
+  line: string,
+): { bestMove: string; ponderMove?: string | undefined } | null {
   if (!line.startsWith('bestmove ')) return null;
   const parts = line.trim().split(/\s+/);
   const bestMove = parts[1];

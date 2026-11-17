@@ -8,7 +8,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EvaluationGraph } from '../modules/board-ui/EvaluationGraph';
-import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR, EVALUATION_GRAPH_GRADIENT } from '../modules/board-ui/constants';
+import {
+  BLACK_PLAYER_COLOR,
+  RED_PLAYER_COLOR,
+  EVALUATION_GRAPH_GRADIENT,
+} from '../modules/board-ui/constants';
 import { LanguageProvider } from '../modules/i18n';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -45,7 +49,7 @@ describe('EvaluationGraph Component', () => {
             totalPlies={props.totalPlies}
             onSelectPly={props.onSelectPly ?? vi.fn()}
           />
-        </LanguageProvider>
+        </LanguageProvider>,
       );
     });
   };
@@ -77,9 +81,7 @@ describe('EvaluationGraph Component', () => {
 
     // Indicator circle for currentPly=1 should NOT be rendered at midY=35 (0 cp)
     const circles = svg?.querySelectorAll('circle');
-    const indicatorCircle = Array.from(circles ?? []).find(
-      (c) => c.getAttribute('r') === '3.5'
-    );
+    const indicatorCircle = Array.from(circles ?? []).find((c) => c.getAttribute('r') === '3.5');
     expect(indicatorCircle).toBeUndefined();
 
     // The dashed vertical indicator line is still drawn at the current ply
@@ -96,7 +98,7 @@ describe('EvaluationGraph Component', () => {
     });
 
     let indicatorCircle = Array.from(host.querySelectorAll('circle')).find(
-      (c) => c.getAttribute('r') === '3.5'
+      (c) => c.getAttribute('r') === '3.5',
     );
     expect(indicatorCircle).toBeUndefined();
 
@@ -108,7 +110,7 @@ describe('EvaluationGraph Component', () => {
     });
 
     indicatorCircle = Array.from(host.querySelectorAll('circle')).find(
-      (c) => c.getAttribute('r') === '3.5'
+      (c) => c.getAttribute('r') === '3.5',
     );
     expect(indicatorCircle).toBeDefined();
 
@@ -143,7 +145,7 @@ describe('EvaluationGraph Component', () => {
     });
 
     const indicatorCircle = Array.from(host.querySelectorAll('circle')).find(
-      (c) => c.getAttribute('r') === '3.5'
+      (c) => c.getAttribute('r') === '3.5',
     );
     expect(indicatorCircle).toBeDefined();
     expect(Number(indicatorCircle?.getAttribute('cy'))).toBe(35); // Exactly at midY
@@ -199,7 +201,7 @@ describe('EvaluationGraph Component', () => {
             clientX: 180,
             clientY: 35,
             bubbles: true,
-          })
+          }),
         );
       });
 
@@ -240,7 +242,7 @@ describe('EvaluationGraph Component', () => {
           clientX: 100 + (12 / 360) * 500,
           clientY: 80,
           bubbles: true,
-        })
+        }),
       );
     });
     expect(onSelectPly).toHaveBeenLastCalledWith(0);
@@ -252,7 +254,7 @@ describe('EvaluationGraph Component', () => {
           clientX: 100 + (348 / 360) * 500,
           clientY: 80,
           bubbles: true,
-        })
+        }),
       );
     });
     expect(onSelectPly).toHaveBeenLastCalledWith(4);
@@ -264,7 +266,7 @@ describe('EvaluationGraph Component', () => {
           clientX: 350,
           clientY: 80,
           bubbles: true,
-        })
+        }),
       );
     });
     expect(onSelectPly).toHaveBeenLastCalledWith(2);
@@ -296,7 +298,7 @@ describe('EvaluationGraph Component', () => {
     });
 
     const indicatorCircle = Array.from(host.querySelectorAll('circle')).find(
-      (c) => c.getAttribute('r') === '3.5'
+      (c) => c.getAttribute('r') === '3.5',
     );
     expect(indicatorCircle).toBeDefined();
     expect(Number(indicatorCircle?.getAttribute('cy'))).toBe(8);
@@ -320,14 +322,22 @@ describe('EvaluationGraph Component', () => {
     expect(stops?.length).toBe(4);
     const midStops = Array.from(stops ?? []).filter((s) => s.getAttribute('offset') === '50%');
     expect(midStops.length).toBe(2);
-    expect(midStops[0]?.getAttribute('stop-color')).toBe(RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.minOpacity));
-    expect(midStops[1]?.getAttribute('stop-color')).toBe(BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.minOpacity));
+    expect(midStops[0]?.getAttribute('stop-color')).toBe(
+      RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.minOpacity),
+    );
+    expect(midStops[1]?.getAttribute('stop-color')).toBe(
+      BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.minOpacity),
+    );
 
     const firstStop = stops?.[0];
-    expect(firstStop?.getAttribute('stop-color')).toBe(RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.maxOpacity));
+    expect(firstStop?.getAttribute('stop-color')).toBe(
+      RED_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.maxOpacity),
+    );
 
     const lastStop = stops?.[3];
-    expect(lastStop?.getAttribute('stop-color')).toBe(BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.maxOpacity));
+    expect(lastStop?.getAttribute('stop-color')).toBe(
+      BLACK_PLAYER_COLOR.rgba(EVALUATION_GRAPH_GRADIENT.light.maxOpacity),
+    );
   });
 
   it('adapts evaluation gradient and indicator colors when dark mode is active', () => {
@@ -346,14 +356,22 @@ describe('EvaluationGraph Component', () => {
       expect(stops?.length).toBe(4);
       const midStops = Array.from(stops ?? []).filter((s) => s.getAttribute('offset') === '50%');
       expect(midStops.length).toBe(2);
-      expect(midStops[0]?.getAttribute('stop-color')).toBe(RED_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.minOpacity));
-      expect(midStops[1]?.getAttribute('stop-color')).toBe(BLACK_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.minOpacity));
+      expect(midStops[0]?.getAttribute('stop-color')).toBe(
+        RED_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.minOpacity),
+      );
+      expect(midStops[1]?.getAttribute('stop-color')).toBe(
+        BLACK_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.minOpacity),
+      );
 
       const firstStop = stops?.[0];
-      expect(firstStop?.getAttribute('stop-color')).toBe(RED_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.maxOpacity));
+      expect(firstStop?.getAttribute('stop-color')).toBe(
+        RED_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.maxOpacity),
+      );
 
       const lastStop = stops?.[3];
-      expect(lastStop?.getAttribute('stop-color')).toBe(BLACK_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.maxOpacity));
+      expect(lastStop?.getAttribute('stop-color')).toBe(
+        BLACK_PLAYER_COLOR.darkRgba(EVALUATION_GRAPH_GRADIENT.dark.maxOpacity),
+      );
     } finally {
       document.documentElement.classList.remove('dark');
     }

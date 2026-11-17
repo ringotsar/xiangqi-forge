@@ -35,12 +35,12 @@ export const MOVE_ANIMATION_DURATION_MS = 280;
  */
 export const EVALUATION_GRAPH_GRADIENT = {
   light: {
-    minOpacity: 0.20,
+    minOpacity: 0.2,
     maxOpacity: 0.42,
   },
   dark: {
     minOpacity: 0.32,
-    maxOpacity: 0.60,
+    maxOpacity: 0.6,
   },
 } as const;
 

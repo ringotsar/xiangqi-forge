@@ -161,7 +161,8 @@ export const zhTW = {
       inaccuracyMoveExplanation: '不精確 / 可疑着法（?!）：損失約 {pawns} 個兵（{cp} 厘兵）。',
       brilliantSavingMoveExplanation: '妙着（!!）：實際且最佳的棄子，挽救了岌岌可危的局面！',
       brilliantWinningMoveExplanation: '妙着（!!）：實際且最佳的棄子，確立了決定性優勢！',
-      bestMoveGapExplanation: '最佳 / 精準着法（!）：幾乎完全維持評估優勢，且比第二選擇高 {gap} 厘兵。',
+      bestMoveGapExplanation:
+        '最佳 / 精準着法（!）：幾乎完全維持評估優勢，且比第二選擇高 {gap} 厘兵。',
       bestMoveNoGapExplanation: '最佳 / 精準着法（!）：幾乎完全維持評估優勢。',
       excellentMoveExplanation: '優秀着法：評估損失極小（{cp} 厘兵）。',
       goodMoveExplanation: '好棋：維持穩固局面。',
@@ -194,13 +195,16 @@ export const zhTW = {
       skillLevel: '技能等級（UCI Skill Level）',
       nodes: '每步計算的局面數（節點）',
       nodesUnlimited: '不限',
-      nodesHint: '在所有裝置上以相同方式設定電腦的棋力。計算在最先達到的限制處停止：局面數、深度或時間。',
+      nodesHint:
+        '在所有裝置上以相同方式設定電腦的棋力。計算在最先達到的限制處停止：局面數、深度或時間。',
       candidateLines: '候選著法（MultiPV）',
-      candidateLinesHint: '設為 1 時，電腦總是走找到的最佳著法。設為多個時，電腦會依技能等級在其中選擇。',
+      candidateLinesHint:
+        '設為 1 時，電腦總是走找到的最佳著法。設為多個時，電腦會依技能等級在其中選擇。',
       searchDepth: '搜尋深度（Search Depth）',
       maxThinkingTime: '每步最大思考時間',
       minMoveDelay: '走棋前的最短等待時間',
-      minMoveDelayHint: '即使已經找到著法，電腦也至少等待這段時間才走棋。等待時間不會超過最長思考時間。',
+      minMoveDelayHint:
+        '即使已經找到著法，電腦也至少等待這段時間才走棋。等待時間不會超過最長思考時間。',
       drawThreshold: '接受和棋閾值',
       beginner: '初學者',
       club: '俱樂部',
@@ -431,8 +435,7 @@ export const zhTW = {
   },
   engineModal: {
     headerTitle: '1. 引擎運算與效能設定 ⚙️',
-    headerSubtitle:
-      '這些設定直接控制分配給引擎的運算效能，以及其探索著法樹的深度與廣度。',
+    headerSubtitle: '這些設定直接控制分配給引擎的運算效能，以及其探索著法樹的深度與廣度。',
     closeAriaLabel: '關閉對話框',
     resetSuccess: '已成功重設為預設參數！',
     resetButtonTooltip: '還原為推薦的預設設定',
@@ -463,8 +466,7 @@ export const zhTW = {
       title: '多路分析線數 (MultiPV)',
       badgeOne: '條路徑',
       badgeMultiple: '條路徑',
-      description:
-        '設定同時計算並顯示的最佳著法變例數量 (通常為 1 至 5 條線)。',
+      description: '設定同時計算並顯示的最佳著法變例數量 (通常為 1 至 5 條線)。',
       recommended: '條線 (推薦)',
       lineUnit: '條線',
       linesUnit: '條線',
@@ -473,8 +475,7 @@ export const zhTW = {
       title: '搜尋深度 (Search Depth)',
       unlimited: '無限制 (∞)',
       unit: '層 (半步)',
-      description:
-        '設定引擎前瞻計算的最大半步深度 (例如 18、22、26、30 層或無限制)。',
+      description: '設定引擎前瞻計算的最大半步深度 (例如 18、22、26、30 層或無限制)。',
       defaultLabel: '18 (預設)',
     },
     searchTime: {
@@ -482,8 +483,7 @@ export const zhTW = {
       infinite: '無限 (∞)',
       unitOne: '秒',
       unitMultiple: '秒',
-      description:
-        '限制引擎在當前局面上的最大思考秒數 (例如 4、8、12 秒或無限)。',
+      description: '限制引擎在當前局面上的最大思考秒數 (例如 4、8、12 秒或無限)。',
       fastLabel: '2秒 (快速)',
       defaultLabel: '4秒 (預設)',
       deepLabel: '12秒 (深度)',
@@ -492,8 +492,7 @@ export const zhTW = {
       title: '運算核心數 (Threads)',
       badgeOne: '個專屬核心',
       badgeMultiple: '個專屬核心',
-      description:
-        '分配給引擎進行並行計算的 CPU 邏輯或實體核心數量 (通常為 1 至 16 核心)。',
+      description: '分配給引擎進行並行計算的 CPU 邏輯或實體核心數量 (通常為 1 至 16 核心)。',
       detectedHost: '偵測到主機硬體:',
       logicalCores: '個邏輯核心',
       unitOne: '核心',
@@ -517,8 +516,7 @@ export const zhTW = {
         '專為象棋訓練的深度神經網路模型。具備極高戰術與大局觀準確度，瀏覽器內 100% 離線隱私保護。',
       chessDbTitle: 'ChessDB 雲端棋庫',
       chessDbBadge: '公共雲端',
-      chessDbDesc:
-        '全球頂尖象棋雲庫 (chessdb.cn)。瞬間獲取超級電腦算出的開局庫與殘局殘局庫。',
+      chessDbDesc: '全球頂尖象棋雲庫 (chessdb.cn)。瞬間獲取超級電腦算出的開局庫與殘局殘局庫。',
       customApiTitle: '自定義 API 伺服器',
       customApiBadge: '私有雲端',
       customApiDesc:
@@ -527,10 +525,8 @@ export const zhTW = {
       endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
       chessDbNote:
         '直接查詢免費的 chessdb.cn 公共 API。數億個預先計算的精準局面，對本機 CPU 零負擔。',
-      localPerformanceHint:
-        '進階設定（CPU 核心數、Hash 記憶體）用於微調本地運算引擎之效能。',
-      cloudPerformanceHint:
-        '在雲端模式下，所有評估皆由遠端伺服器運算完成。',
+      localPerformanceHint: '進階設定（CPU 核心數、Hash 記憶體）用於微調本地運算引擎之效能。',
+      cloudPerformanceHint: '在雲端模式下，所有評估皆由遠端伺服器運算完成。',
       notApplicableCloud: '在雲端模式下不適用',
       serverManaged: '由遠端伺服器自動配置',
     },
@@ -543,42 +539,35 @@ export const zhTW = {
           name: '完整版 Stockfish NNUE',
           badge: '推薦',
           size: '40 MB',
-          description:
-            '完整 40 MB 神經網路模型，提供極致戰術與局面掌控度。',
+          description: '完整 40 MB 神經網路模型，提供極致戰術與局面掌控度。',
         },
         'stockfish-nnue-light': {
           name: '輕量版 Stockfish NNUE',
           badge: '極速',
           size: '7 MB',
-          description:
-            '精簡 7 MB 版本，載入極快且記憶體佔用極低。',
+          description: '精簡 7 MB 版本，載入極快且記憶體佔用極低。',
         },
         'stockfish-classic-hce': {
           name: '經典版 Stockfish HCE',
           badge: '經典',
           size: '1.6 MB',
-          description:
-            '傳統啟發式算法引擎 (純手工評估，不使用神經網絡)。',
+          description: '傳統啟發式算法引擎 (純手工評估，不使用神經網絡)。',
         },
         'komodo-xiangqi': {
           name: 'Komodo 象棋',
           badge: '重視大局',
           size: '15 MB',
-          description:
-            '注重兵形結構、全局局面與子力長遠協同之引擎。',
+          description: '注重兵形結構、全局局面與子力長遠協同之引擎。',
         },
       },
     },
     compute: {
       title: '本地運算 vs 雲端運算',
-      description:
-        '在設備瀏覽器本地端運算與分載至雲端伺服器之間切換。',
+      description: '在設備瀏覽器本地端運算與分載至雲端伺服器之間切換。',
       localTitle: '本地端運算 (瀏覽器 / WASM)',
-      localDesc:
-        '完全在您設備的 CPU 核心上執行，無需網路連線。',
+      localDesc: '完全在您設備的 CPU 核心上執行，無需網路連線。',
       remoteTitle: '雲端伺服器運算',
-      remoteDesc:
-        '將重度深度運算分載至高效能多核心雲端伺服器。',
+      remoteDesc: '將重度深度運算分載至高效能多核心雲端伺服器。',
       endpointLabel: '遠端 API 端點 URL:',
     },
     gplSource: {
@@ -603,14 +592,10 @@ export const zhTW = {
     westernCategory: '西方國際風',
     fantasyCategory: '幻想創意風',
     personalizedCategory: '自由搭配',
-    chineseHelp:
-      '受古典美學與宮廷雅韻啟發的和諧雅致套裝。',
-    westernHelp:
-      '融合國際象棋聯合會 (WXF) 符號、國際象棋圖標與現代俱樂部棋盤。',
-    fantasyHelp:
-      '創意世界與趣味童真：探索象棋別具一格的藝術表現。',
-    personalizedHelp:
-      '自由搭配您的專屬棋具：棋盤與棋子材質可獨立自由選擇。',
+    chineseHelp: '受古典美學與宮廷雅韻啟發的和諧雅致套裝。',
+    westernHelp: '融合國際象棋聯合會 (WXF) 符號、國際象棋圖標與現代俱樂部棋盤。',
+    fantasyHelp: '創意世界與趣味童真：探索象棋別具一格的藝術表現。',
+    personalizedHelp: '自由搭配您的專屬棋具：棋盤與棋子材質可獨立自由選擇。',
     boardTheme: '1. 棋盤材質',
     pieceTheme: '2. 棋子材質',
     boardLabel: '棋盤',
@@ -675,8 +660,7 @@ export const zhTW = {
       },
       'child-drawing': {
         name: '童趣手繪',
-        description:
-          '色彩繽紛的彩鉛蠟筆插畫風格，楚河漢界童趣盎然。',
+        description: '色彩繽紛的彩鉛蠟筆插畫風格，楚河漢界童趣盎然。',
         badge: '童趣',
       },
     },
@@ -686,7 +670,7 @@ export const zhTW = {
       'slate-dark': { name: '深色岩板棋盤' },
       'vintage-leather': { name: '復古棕色皮革棋盤' },
       'classic-wood': { name: '經典原木棋盤' },
-      'bamboo': { name: '天然楠竹棋盤' },
+      bamboo: { name: '天然楠竹棋盤' },
       'ink-parchment': { name: '水墨宣紙棋盤' },
       'imperial-jade': { name: '青瓷碧玉棋盤' },
       'red-lacquer': { name: '宮廷硃砂金漆棋盤' },
@@ -731,7 +715,8 @@ export const zhTW = {
     claimDrawTooltip: '雙方連續60回合（120步）無吃子，可判為和棋（自然限著）',
     restart: '新對局',
     fallbackAlertTitle: '應急備用引擎已啟用（約 500 Elo）',
-    fallbackAlertDesc: 'Fairy-Stockfish WASM 無法啟動（SharedArrayBuffer 未啟用或缺少安全標頭）。目前著法由 1 層啟發式備用評估器計算。',
+    fallbackAlertDesc:
+      'Fairy-Stockfish WASM 無法啟動（SharedArrayBuffer 未啟用或缺少安全標頭）。目前著法由 1 層啟發式備用評估器計算。',
     bots: {
       easy: {
         name: '李新手',
@@ -795,7 +780,6 @@ export const zhTW = {
     sourceDetails:
       '此獨立壓縮檔包含完整的 C++ 原始碼、WebAssembly 修補程式、WSL2/Linux 建置指令稿及用於象棋的 NNUE 神經網路。',
     nnueCredits: '象棋神經網路由 Fairy-Stockfish 與 Stockfish 貢獻者提供。',
-    appNotice:
-      'Xiangqi Forge 為獨立的 Web 前端，透過標準 UCI 文字協定與引擎通訊。',
+    appNotice: 'Xiangqi Forge 為獨立的 Web 前端，透過標準 UCI 文字協定與引擎通訊。',
   },
 } satisfies TranslationDictionary;

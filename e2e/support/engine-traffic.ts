@@ -94,7 +94,13 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
         this.postMessage = (message: unknown) => {
           const command = (message as { command?: unknown } | null)?.command;
           if (typeof command === 'string') {
-            traffic.push({ engine, role, direction: 'sent', text: command, atMs: performance.now() });
+            traffic.push({
+              engine,
+              role,
+              direction: 'sent',
+              text: command,
+              atMs: performance.now(),
+            });
           }
           post(message);
         };
@@ -107,16 +113,22 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
           if (data?.type !== 'uci' || typeof data.line !== 'string') return;
           const line = data.line;
           if (line.startsWith('bestmove ')) {
-            traffic.push({ engine, role, direction: 'received', text: line, atMs: performance.now() });
+            traffic.push({
+              engine,
+              role,
+              direction: 'received',
+              text: line,
+              atMs: performance.now(),
+            });
           } else if (line.startsWith('info ') && line.includes(' score ')) {
             const pvMarker = ' pv ';
             const pvIndex = line.indexOf(pvMarker);
             const text =
               pvIndex === -1
                 ? line
-                : `${line.slice(0, pvIndex + pvMarker.length)}${line
-                    .slice(pvIndex + pvMarker.length)
-                    .split(' ', 1)[0] ?? ''}`;
+                : `${line.slice(0, pvIndex + pvMarker.length)}${
+                    line.slice(pvIndex + pvMarker.length).split(' ', 1)[0] ?? ''
+                  }`;
             traffic.push({ engine, role, direction: 'received', text, atMs: performance.now() });
           }
         });
@@ -141,7 +153,8 @@ export async function recordDisplayChanges(page: Page): Promise<void> {
     // document and read the two elements again after each relevant mutation.
     new MutationObserver(() => {
       const atMs = performance.now();
-      const fen = document.querySelector('[data-testid="board-area"]')?.getAttribute('data-fen') ?? '';
+      const fen =
+        document.querySelector('[data-testid="board-area"]')?.getAttribute('data-fen') ?? '';
       if (fen && fen !== lastFen) {
         lastFen = fen;
         changes.push({ atMs, kind: 'position', fen });
@@ -228,7 +241,7 @@ export function reconstructSearches(traffic: TrafficEntry[]): EngineSearch[] {
       } else if (entry.text.startsWith('go')) {
         if (current) {
           throw new Error(
-            `"${entry.text}" was sent to ${worker} while its search of ${current.fen} was still running`
+            `"${entry.text}" was sent to ${worker} while its search of ${current.fen} was still running`,
           );
         }
         const fen = position.get(worker);
@@ -289,26 +302,35 @@ export function attributionErrors(capture: AnalysisCapture, fens: string[]): str
   const errors: string[] = [];
   const reported = (fen: string | undefined): string => {
     const scores = fen ? searchesOf(searches, fen).flatMap((search) => search.scoresRed) : [];
-    return scores.length > 0 ? `it reported ${[...new Set(scores)].join(', ')}` : 'it never analysed it';
+    return scores.length > 0
+      ? `it reported ${[...new Set(scores)].join(', ')}`
+      : 'it never analysed it';
   };
 
   capture.graph.forEach((value, ply) => {
     if (value === null) return;
     const fen = fens[ply];
     if (!fen || !wasReportedFor(searches, fen, value)) {
-      errors.push(`graph, position ${ply}: shows ${value}, but for that position the engine says otherwise (${reported(fen)})`);
+      errors.push(
+        `graph, position ${ply}: shows ${value}, but for that position the engine says otherwise (${reported(fen)})`,
+      );
     }
   });
 
   if (capture.bar && !wasReportedFor(searches, capture.bar.fen, capture.bar.scoreRed)) {
     errors.push(
-      `evaluation bar: shows ${capture.bar.scoreRed} for ${capture.bar.fen}, but for that position the engine says otherwise (${reported(capture.bar.fen)})`
+      `evaluation bar: shows ${capture.bar.scoreRed} for ${capture.bar.fen}, but for that position the engine says otherwise (${reported(capture.bar.fen)})`,
     );
   }
 
   const arrow = capture.arrow;
-  if (arrow && !searchesOf(searches, capture.fen).some((search) => search.firstMoves.includes(arrow))) {
-    errors.push(`best-move arrow: shows ${arrow} on position ${capture.ply}, a move the engine never proposed for it`);
+  if (
+    arrow &&
+    !searchesOf(searches, capture.fen).some((search) => search.firstMoves.includes(arrow))
+  ) {
+    errors.push(
+      `best-move arrow: shows ${arrow} on position ${capture.ply}, a move the engine never proposed for it`,
+    );
   }
 
   return errors;
@@ -331,7 +353,7 @@ export function opponentSearchesOf(searches: EngineSearch[], fen: string): Engin
 /** True when the analysis instance reported `scoreRed` at some point while searching `fen`. */
 export function wasReportedFor(searches: EngineSearch[], fen: string, scoreRed: number): boolean {
   return searchesOf(searches, fen).some((search) =>
-    search.scoresRed.some((score) => Math.abs(score - scoreRed) < 1e-9)
+    search.scoresRed.some((score) => Math.abs(score - scoreRed) < 1e-9),
   );
 }
 
@@ -349,7 +371,7 @@ export function wasReportedFor(searches: EngineSearch[], fen: string, scoreRed: 
 export function prematureBarReadings(
   changes: DisplayChange[],
   searches: EngineSearch[],
-  limits: { minDepth: number; maxWaitMs: number; toleranceMs: number }
+  limits: { minDepth: number; maxWaitMs: number; toleranceMs: number },
 ): string[] {
   const errors: string[] = [];
 
@@ -361,7 +383,7 @@ export function prematureBarReadings(
     const allowed = searchesOf(searches, change.fen).some((search) => {
       const isLast = search.bestMove !== null && same(search.scoresRed.at(-1));
       const isDeep = search.scoresRed.some(
-        (score, index) => same(score) && (search.depths[index] ?? 0) >= limits.minDepth
+        (score, index) => same(score) && (search.depths[index] ?? 0) >= limits.minDepth,
       );
       const waitIsOver =
         search.firstReportAtMs !== null &&
@@ -371,7 +393,9 @@ export function prematureBarReadings(
     });
 
     if (!allowed) {
-      errors.push(`the bar showed ${change.scoreRed} at ${Math.round(change.atMs)} ms for ${change.fen}`);
+      errors.push(
+        `the bar showed ${change.scoreRed} at ${Math.round(change.atMs)} ms for ${change.fen}`,
+      );
     }
   }
 

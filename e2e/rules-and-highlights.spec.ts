@@ -15,7 +15,9 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
     await xiangqi.goto();
   });
 
-  test('should display selection ring and legal destination targets when clicking a piece', async ({ page }) => {
+  test('should display selection ring and legal destination targets when clicking a piece', async ({
+    page,
+  }) => {
     // Switch to local human-vs-human mode
     await xiangqi.selectGameMode('humanVsHumanLocal');
 
@@ -38,7 +40,9 @@ test.describe('Xiangqi Rules & Visual Highlights E2E', () => {
     await expect(xiangqi.selectedSquareHighlight).toBeVisible();
   });
 
-  test('should reject illegal moves (Pawn moving backwards or Elephant crossing river)', async ({ page }) => {
+  test('should reject illegal moves (Pawn moving backwards or Elephant crossing river)', async ({
+    page,
+  }) => {
     // Switch to local human-vs-human mode
     await xiangqi.selectGameMode('humanVsHumanLocal');
 

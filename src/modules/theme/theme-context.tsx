@@ -8,7 +8,13 @@
  * @packageDocumentation
  */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
-import { ThemeMode, ThemeModeSchema, ResolvedTheme, ThemeOptionInfo, ThemeContextValue } from './types';
+import {
+  ThemeMode,
+  ThemeModeSchema,
+  ResolvedTheme,
+  ThemeOptionInfo,
+  ThemeContextValue,
+} from './types';
 
 /** Local-storage key used to persist the selected theme mode. */
 export const THEME_STORAGE_KEY = 'xiangqi-forge_theme';
@@ -113,7 +119,10 @@ export function getSystemPreferredTheme(): ResolvedTheme {
 }
 
 /** Resolves a selected theme mode to a concrete light or dark appearance. */
-export function resolveTheme(mode: ThemeMode, systemPreference: ResolvedTheme = getSystemPreferredTheme()): ResolvedTheme {
+export function resolveTheme(
+  mode: ThemeMode,
+  systemPreference: ResolvedTheme = getSystemPreferredTheme(),
+): ResolvedTheme {
   if (mode === 'system') {
     return systemPreference;
   }
@@ -142,7 +151,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (typeof mediaQuery.addEventListener === 'function') {
         mediaQuery.addEventListener('change', handleMediaChange);
         return () => mediaQuery.removeEventListener('change', handleMediaChange);
-      } else if (typeof (mediaQuery as { addListener?: (fn: (e: MediaQueryListEvent) => void) => void }).addListener === 'function') {
+      } else if (
+        typeof (mediaQuery as { addListener?: (fn: (e: MediaQueryListEvent) => void) => void })
+          .addListener === 'function'
+      ) {
         const legacyQuery = mediaQuery as {
           addListener: (fn: (e: MediaQueryListEvent) => void) => void;
           removeListener: (fn: (e: MediaQueryListEvent) => void) => void;
@@ -179,12 +191,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     saveStoredTheme(themeToSet);
   }, []);
 
-  const value = useMemo<ThemeContextValue>(() => ({
-    theme,
-    resolvedTheme,
-    setTheme,
-    availableThemes: THEME_OPTIONS,
-  }), [theme, resolvedTheme, setTheme]);
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      theme,
+      resolvedTheme,
+      setTheme,
+      availableThemes: THEME_OPTIONS,
+    }),
+    [theme, resolvedTheme, setTheme],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
@@ -193,7 +208,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
   if (!context) {
-    const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const isDark =
+      typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
     return {
       theme: 'system',
       resolvedTheme: isDark ? 'dark' : 'light',

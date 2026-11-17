@@ -59,7 +59,10 @@ export const LabAnalysisPanel: React.FC<LabAnalysisPanelProps> = ({
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
               {t('ui.lab.analysisEngine')}{' '}
-              <strong data-testid="lab-analysis-engine" className="text-slate-800 dark:text-slate-200">
+              <strong
+                data-testid="lab-analysis-engine"
+                className="text-slate-800 dark:text-slate-200"
+              >
                 {engineNames[engineMode]}
               </strong>
             </p>
@@ -77,7 +80,9 @@ export const LabAnalysisPanel: React.FC<LabAnalysisPanelProps> = ({
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs font-bold text-slate-700 dark:text-slate-300">{t('ui.lab.aidsTitle')}</div>
+        <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
+          {t('ui.lab.aidsTitle')}
+        </div>
         <ul className="flex flex-col gap-1.5">
           {ANALYSIS_AIDS.map((aid) => {
             const on = aids[aid];
@@ -89,10 +94,16 @@ export const LabAnalysisPanel: React.FC<LabAnalysisPanelProps> = ({
                 className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800"
               >
                 <div className="min-w-0">
-                  <div id={labelId} className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <div
+                    id={labelId}
+                    className="text-xs font-semibold text-slate-800 dark:text-slate-200"
+                  >
                     {t(`ui.lab.aids.${aid}.label`)}
                   </div>
-                  <div id={hintId} className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  <div
+                    id={hintId}
+                    className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug"
+                  >
                     {t(`ui.lab.aids.${aid}.hint`)}
                   </div>
                 </div>

@@ -82,7 +82,7 @@ export function evaluateXiangqiStatic(game: XiangqiGame): number {
 export function runFallbackSearch(
   fen: string,
   onInfo: (line: string) => void,
-  onBestMove: (line: string) => void
+  onBestMove: (line: string) => void,
 ) {
   const game = new XiangqiGame(fen);
   const turn = game.getTurn();
@@ -119,6 +119,8 @@ export function runFallbackSearch(
   const uciBest = formatUciMove(bestMove.from, bestMove.to);
   const cpFromTurn = turn === 'red' ? bestScore : -bestScore;
 
-  onInfo(`info depth 3 seldepth 4 multipv 1 score cp ${Math.round(cpFromTurn)} nodes 120 nps 60000 time 5 pv ${uciBest}`);
+  onInfo(
+    `info depth 3 seldepth 4 multipv 1 score cp ${Math.round(cpFromTurn)} nodes 120 nps 60000 time 5 pv ${uciBest}`,
+  );
   onBestMove(`bestmove ${uciBest}`);
 }

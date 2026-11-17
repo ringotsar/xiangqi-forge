@@ -11,13 +11,13 @@ import { PieceColor } from '../xiangqi-core/types';
 
 /** Quality category assigned to a move during game review. */
 export type MoveClassification =
-  | 'brilliant'   // !! Coup brillant (optimal <= 10 cp + sacrifice matériel réel + maintien de l'avantage / sauvetage de nulle)
-  | 'best'        // ! Meilleur coup / coup précis (conservation quasi parfaite de l'évaluation avec écart significatif)
-  | 'excellent'   // Excellent coup (< 30 cp loss)
-  | 'good'        // Bon coup (< 30 cp loss)
-  | 'inaccuracy'  // ?! Imprécision / douteux (perte de 30 à 90 centipions)
-  | 'mistake'     // ? Erreur (perte typique de 90 à 200 centipions)
-  | 'blunder';    // ?? Gaffe (perte supérieure à environ 200 à 300 centipions)
+  | 'brilliant' // !! Coup brillant (optimal <= 10 cp + sacrifice matériel réel + maintien de l'avantage / sauvetage de nulle)
+  | 'best' // ! Meilleur coup / coup précis (conservation quasi parfaite de l'évaluation avec écart significatif)
+  | 'excellent' // Excellent coup (< 30 cp loss)
+  | 'good' // Bon coup (< 30 cp loss)
+  | 'inaccuracy' // ?! Imprécision / douteux (perte de 30 à 90 centipions)
+  | 'mistake' // ? Erreur (perte typique de 90 à 200 centipions)
+  | 'blunder'; // ?? Gaffe (perte supérieure à environ 200 à 300 centipions)
 
 /** Symbolic annotation glyphs used to label move quality. */
 export type AnnotationGlyph = '??' | '?' | '?!' | '!' | '!!' | '!?';
@@ -82,7 +82,8 @@ export const ANNOTATION_GLYPHS: Record<AnnotationGlyph, AnnotationGlyphDefinitio
     classification: 'best',
     name: 'Meilleur coup / coup précis',
     shortName: 'Coup précis',
-    description: "Conservation quasi parfaite de l'évaluation avec un écart significatif sur le deuxième meilleur coup.",
+    description:
+      "Conservation quasi parfaite de l'évaluation avec un écart significatif sur le deuxième meilleur coup.",
     maxLossCp: 10,
     colorClass: 'text-emerald-600 dark:text-emerald-400',
     badgeBgClass: 'bg-emerald-100 dark:bg-emerald-950/80',
@@ -94,7 +95,8 @@ export const ANNOTATION_GLYPHS: Record<AnnotationGlyph, AnnotationGlyphDefinitio
     classification: 'brilliant',
     name: 'Brillant',
     shortName: 'Brillant',
-    description: "Coup optimal (<= 10 cp) avec sacrifice matériel réel, maintenant une position gagnante ou sauvant une nulle compromise.",
+    description:
+      'Coup optimal (<= 10 cp) avec sacrifice matériel réel, maintenant une position gagnante ou sauvant une nulle compromise.',
     maxLossCp: 10,
     colorClass: 'text-cyan-600 dark:text-cyan-400',
     badgeBgClass: 'bg-cyan-100 dark:bg-cyan-950/80',
@@ -148,7 +150,7 @@ export interface ReviewedMove {
 /** Aggregate review results for both sides and the game's critical moves. */
 export interface GameReviewData {
   totalPlies: number;
-  accuracyRed: number;   // 0 to 100%
+  accuracyRed: number; // 0 to 100%
   accuracyBlack: number; // 0 to 100%
   countsRed: Record<MoveClassification, number>;
   countsBlack: Record<MoveClassification, number>;

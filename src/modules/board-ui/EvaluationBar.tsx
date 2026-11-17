@@ -18,10 +18,7 @@ interface EvaluationBarProps {
 }
 
 /** Visualizes the engine's current evaluation as a board-side advantage bar. */
-export const EvaluationBar: React.FC<EvaluationBarProps> = ({
-  evaluation,
-  isFlipped = false,
-}) => {
+export const EvaluationBar: React.FC<EvaluationBarProps> = ({ evaluation, isFlipped = false }) => {
   const { t, formatEvaluationScore } = useI18n();
   // Compute percentage from Red's perspective (0% = totally Black advantage, 100% = totally Red advantage)
   let redPercentage = 50;

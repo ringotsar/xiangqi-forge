@@ -56,7 +56,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCoordinates: true,
-        })
+        }),
       );
 
       // SVG viewBox should reflect the updated width 584 and height 640
@@ -85,7 +85,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
           board: game.getBoard(),
           marginX: customMarginX,
           showCoordinates: true,
-        })
+        }),
       );
 
       expect(html).toContain(`viewBox="0 0 ${expectedWidth} 640"`);
@@ -100,7 +100,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCoordinates: true,
-        })
+        }),
       );
 
       // Container group exists
@@ -128,7 +128,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCoordinates: false,
-        })
+        }),
       );
 
       // Container group and testids must not be rendered
@@ -144,7 +144,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
           board: game.getBoard(),
           isFlipped: false,
           showCoordinates: true,
-        })
+        }),
       );
 
       const blackHtml = ReactDOMServer.renderToString(
@@ -152,7 +152,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
           board: game.getBoard(),
           isFlipped: true,
           showCoordinates: true,
-        })
+        }),
       );
 
       // Both must render 10 rows and 9 columns
@@ -164,7 +164,9 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       // In Red view, row 0 (rank 1) is at y = 572 + 4 = 576
       expect(redHtml).toContain('y="576" text-anchor="middle" font-size="12" font-weight="600">1<');
       // In Black view, row 0 (rank 1) is at y = 68 + 4 = 72 (top)
-      expect(blackHtml).toContain('y="72" text-anchor="middle" font-size="12" font-weight="600">1<');
+      expect(blackHtml).toContain(
+        'y="72" text-anchor="middle" font-size="12" font-weight="600">1<',
+      );
 
       // Verify column coordinates sit well outside pieces in top margin (y=35) and bottom margin (y=611)
       expect(redHtml).toContain('y="35"');
@@ -176,7 +178,6 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
 
   describe('GameControls & ThemeSelector Coordinates Toggle Controls', () => {
     it('should render coordinate toggle button in GameControls with active state', () => {
-      let toggleCount = 0;
       const mockContextValue: BoardPieceThemeContextValue = {
         themeState: {
           category: 'chinese',
@@ -189,9 +190,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         styleMode: 'traditional',
         showCoordinates: true,
         setShowCoordinates: () => {},
-        toggleCoordinates: () => {
-          toggleCount++;
-        },
+        toggleCoordinates: () => {},
         isPopoverOpen: false,
         openPopover: () => {},
         closePopover: () => {},
@@ -218,8 +217,8 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
             onNext: () => {},
             onLast: () => {},
             onFlip: () => {},
-          })
-        )
+          }),
+        ),
       );
 
       expect(html).toContain('data-testid="btn-toggle-coordinates"');
@@ -255,8 +254,8 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         React.createElement(
           BoardPieceThemeContext.Provider,
           { value: mockContextValue },
-          React.createElement(ThemeSelector, null)
-        )
+          React.createElement(ThemeSelector, null),
+        ),
       );
 
       expect(html).toContain('data-testid="theme-toggle-coordinates"');

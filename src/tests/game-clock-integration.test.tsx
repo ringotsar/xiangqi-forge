@@ -7,13 +7,23 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
-import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
+import {
+  useGameModeController,
+  type GameModeController,
+} from '../modules/game-mode/useGameModeController';
+import {
+  useXiangqiGameSession,
+  type XiangqiGameSession,
+} from '../modules/xiangqi-core/useXiangqiGameSession';
 import { usePgnExport } from '../modules/pgn-export';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';
-import { BOT_DIFFICULTY_PRESETS, DEFAULT_BOT_CUSTOM_SETTINGS, GAME_OVER_MODAL_DELAY_MS } from '../modules/solo-game/constants';
+import {
+  BOT_DIFFICULTY_PRESETS,
+  DEFAULT_BOT_CUSTOM_SETTINGS,
+  GAME_OVER_MODAL_DELAY_MS,
+} from '../modules/solo-game/constants';
 
 // React requires this flag for client-rendered act() tests.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -27,14 +37,22 @@ let host: HTMLDivElement;
 function Harness() {
   session = useXiangqiGameSession({ initialPgnString: '' });
   controller = useGameModeController({ ...session });
-  pgnText = usePgnExport({ parsedPgn: session.parsedPgn, gameMode: controller.gameMode, gameResult: controller.gameResult }).currentPgnText;
+  pgnText = usePgnExport({
+    parsedPgn: session.parsedPgn,
+    gameMode: controller.gameMode,
+    gameResult: controller.gameResult,
+  }).currentPgnText;
   return <div />;
 }
 
 async function advance(ms: number) {
-  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 }
-function choose(control: TimeControl) { act(() => controller.setTimeControl(control)); }
+function choose(control: TimeControl) {
+  act(() => controller.setTimeControl(control));
+}
 function playRed() {
   act(() => controller.handleSquareClick({ col: 1, row: 2 }));
   act(() => controller.handleSquareClick({ col: 4, row: 2 }));
@@ -87,7 +105,12 @@ describe('Game clock lifecycle', () => {
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
     act(() => controller.startHumanVsHumanLocalGame());
     await advance(1000);
-    expect(controller.gameResult).toMatchObject({ reason: 'timeout', winner: 'black', resultScore: '0-1', totalPlies: 0 });
+    expect(controller.gameResult).toMatchObject({
+      reason: 'timeout',
+      winner: 'black',
+      resultScore: '0-1',
+      totalPlies: 0,
+    });
     expect(controller.isGameOverModalOpen).toBe(true);
     expect(controller.clock.activeColor).toBeNull();
     expect(controller.clock.remainingMs).toEqual({ red: 0, black: 1000 });
@@ -107,7 +130,11 @@ describe('Game clock lifecycle', () => {
     await advance(500);
     playRed();
     await advance(2000);
-    expect(controller.gameResult).toMatchObject({ winner: 'red', resultScore: '1-0', totalPlies: 1 });
+    expect(controller.gameResult).toMatchObject({
+      winner: 'red',
+      resultScore: '1-0',
+      totalPlies: 1,
+    });
     expect(controller.clock.remainingMs.red).toBe(2500);
   });
 
@@ -151,7 +178,10 @@ describe('Game clock lifecycle', () => {
     playBlack();
     act(() => controller.handleUndo());
     expect(session.totalPlies).toBe(1);
-    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 59000, black: 60000 } });
+    expect(controller.clock).toMatchObject({
+      activeColor: 'black',
+      remainingMs: { red: 59000, black: 60000 },
+    });
   });
 
   it('keeps analysis undo and restart as navigation, without changing the recorded game or clock', () => {
@@ -237,20 +267,37 @@ describe('Game clock lifecycle', () => {
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
     act(() => controller.startSoloGame('red'));
     await advance(1000);
-    expect(controller.gameResult).toMatchObject({ winner: 'bot', resultScore: '0-1', reason: 'timeout' });
+    expect(controller.gameResult).toMatchObject({
+      winner: 'bot',
+      resultScore: '0-1',
+      reason: 'timeout',
+    });
   });
 
   it('cancels bot on timeout and discards its late move', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
     act(() => controller.startSoloGame('black'));
     expect(controller.isBotThinking).toBe(true);
-    expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining({ movetimeMs: 800 }));
+    expect(opponentEngine.requestMove).toHaveBeenCalledWith(
+      expect.objectContaining({ movetimeMs: 800 }),
+    );
     await advance(1000);
-    expect(controller.gameResult).toMatchObject({ winner: 'human', resultScore: '0-1', reason: 'timeout' });
+    expect(controller.gameResult).toMatchObject({
+      winner: 'human',
+      resultScore: '0-1',
+      reason: 'timeout',
+    });
     expect(controller.isBotThinking).toBe(false);
-    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveMove({ uci: 'b3e3' });
+    });
     expect(session.totalPlies).toBe(0);
     expect(controller.gameResult?.reason).toBe('timeout');
   });
@@ -258,20 +305,28 @@ describe('Game clock lifecycle', () => {
   it.each([
     { roll: 0.1, color: 'red', botRequests: 0 },
     { roll: 0.9, color: 'black', botRequests: 1 },
-  ])('keeps the $color side and the correct PGN record for a random solo start', ({ roll, color, botRequests }) => {
-    vi.spyOn(Math, 'random').mockReturnValue(roll);
-    act(() => controller.startSoloGame('random'));
+  ])(
+    'keeps the $color side and the correct PGN record for a random solo start',
+    ({ roll, color, botRequests }) => {
+      vi.spyOn(Math, 'random').mockReturnValue(roll);
+      act(() => controller.startSoloGame('random'));
 
-    expect(controller.actualHumanColor).toBe(color);
-    expect(controller.matchStatus).toBe('playing');
-    expect(controller.clock.activeColor).toBe('red');
-    expect(pgnText).toContain(`[${color === 'red' ? 'RedType' : 'BlackType'} "human"]`);
-    expect(opponentEngine.requestMove).toHaveBeenCalledTimes(botRequests);
-  });
+      expect(controller.actualHumanColor).toBe(color);
+      expect(controller.matchStatus).toBe('playing');
+      expect(controller.clock.activeColor).toBe('red');
+      expect(pgnText).toContain(`[${color === 'red' ? 'RedType' : 'BlackType'} "human"]`);
+      expect(opponentEngine.requestMove).toHaveBeenCalledTimes(botRequests);
+    },
+  );
 
   it('cancels an in-flight solo move on returning to its lobby, then restarts from that lobby', async () => {
     let resolveOldMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveOldMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOldMove = resolve;
+        }),
+    );
     choose(TIME_CONTROLS[0]!);
     act(() => controller.setPlayerSideChoice('black'));
     act(() => controller.startSoloGame());
@@ -284,7 +339,9 @@ describe('Game clock lifecycle', () => {
     expect(controller.clock.activeColor).toBeNull();
     expect(session.parsedPgn.headers['Site']).toBe('Xiangqi Forge Web');
     expect(session.parsedPgn.headers).not.toHaveProperty('Result');
-    await act(async () => { resolveOldMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveOldMove({ uci: 'b3e3' });
+    });
     expect(session.totalPlies).toBe(0);
     expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
 
@@ -313,11 +370,18 @@ describe('Game clock lifecycle', () => {
 
   it('restores Red’s clock when taking back the bot’s lone opening move as Black', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
     choose(TIME_CONTROLS[0]!);
     act(() => controller.startSoloGame('black'));
     await advance(900);
-    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveMove({ uci: 'b3e3' });
+    });
     expect(session.totalPlies).toBe(1);
     expect(controller.clock.activeColor).toBe('black');
 
@@ -330,7 +394,12 @@ describe('Game clock lifecycle', () => {
 
   it('keeps the fresh bot search when restarting a solo match during the previous search', async () => {
     let resolveOldMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveOldMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOldMove = resolve;
+        }),
+    );
     choose(TIME_CONTROLS[0]!);
     act(() => controller.setPlayerSideChoice('black'));
     act(() => controller.startSoloGame());
@@ -342,7 +411,9 @@ describe('Game clock lifecycle', () => {
     expect(controller.clock.activeColor).toBe('red');
     expect(session.totalPlies).toBe(0);
 
-    await act(async () => { resolveOldMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveOldMove({ uci: 'b3e3' });
+    });
     expect(controller.isBotThinking).toBe(true);
     expect(session.totalPlies).toBe(0);
     expect(controller.clock.activeColor).toBe('red');
@@ -351,10 +422,17 @@ describe('Game clock lifecycle', () => {
 
   it('discards an old bot move after restarting a match', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
     act(() => controller.startSoloGame('black'));
     act(() => controller.startHumanVsHumanLocalGame());
-    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveMove({ uci: 'b3e3' });
+    });
     expect(controller.gameMode).toBe('humanVsHumanLocal');
     expect(session.totalPlies).toBe(0);
     expect(controller.clock.activeColor).toBe('red');
@@ -363,13 +441,23 @@ describe('Game clock lifecycle', () => {
   it('credits the bot increment and hands the clock to the human', async () => {
     choose(TIME_CONTROLS[0]!);
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
     act(() => controller.startSoloGame('black'));
     // The engine answers after the bot's minimum delay: the move is played at once.
     await advance(1500);
-    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveMove({ uci: 'b3e3' });
+    });
     expect(session.totalPlies).toBe(1);
-    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 59500, black: 60000 } });
+    expect(controller.clock).toMatchObject({
+      activeColor: 'black',
+      remainingMs: { red: 59500, black: 60000 },
+    });
     await advance(1000);
     expect(controller.clock.remainingMs.black).toBe(59000);
   });
@@ -378,20 +466,31 @@ describe('Game clock lifecycle', () => {
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
     act(() => controller.startBotVsBotGame());
     await advance(1000);
-    expect(controller.gameResult).toMatchObject({ winner: 'black', reason: 'timeout', resultScore: '0-1' });
+    expect(controller.gameResult).toMatchObject({
+      winner: 'black',
+      reason: 'timeout',
+      resultScore: '0-1',
+    });
     expect(controller.isBotThinking).toBe(false);
   });
 
   it('restarts a bot-vs-bot search once and ignores the previous game’s answer', async () => {
     let resolveOldMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveOldMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOldMove = resolve;
+        }),
+    );
     act(() => controller.startBotVsBotGame());
     expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
 
     act(() => controller.handleRestart());
     expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
     expect(controller.isBotThinking).toBe(true);
-    await act(async () => { resolveOldMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveOldMove({ uci: 'b3e3' });
+    });
     expect(session.totalPlies).toBe(0);
     expect(controller.isBotThinking).toBe(true);
     expect(controller.clock.activeColor).toBe('red');
@@ -414,7 +513,12 @@ describe('Game clock lifecycle', () => {
 
   it('confirms a pending mode change in the same tick and rejects a late bot reply', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
     act(() => controller.startSoloGame('black'));
     expect(controller.isBotThinking).toBe(true);
     const cancelsBefore = vi.mocked(opponentEngine.cancel).mock.calls.length;
@@ -431,17 +535,25 @@ describe('Game clock lifecycle', () => {
     expect(controller.isBotThinking).toBe(false);
     expect(vi.mocked(opponentEngine.cancel).mock.calls.length).toBeGreaterThan(cancelsBefore);
 
-    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveMove({ uci: 'b3e3' });
+    });
     expect(session.totalPlies).toBe(0);
     expect(controller.gameResult).toBeNull();
   });
 
   it('cancels a delayed game-over modal when leaving the ended match', async () => {
     act(() => controller.startHumanVsHumanLocalGame());
-    act(() => controller.handleGameOver({
-      winner: 'red', reason: 'checkmate', resultScore: '1-0',
-      terminationCode: 'checkmate', totalPlies: 0, date: '2026.11.09',
-    }));
+    act(() =>
+      controller.handleGameOver({
+        winner: 'red',
+        reason: 'checkmate',
+        resultScore: '1-0',
+        terminationCode: 'checkmate',
+        totalPlies: 0,
+        date: '2026.11.09',
+      }),
+    );
     expect(controller.gameResult?.reason).toBe('checkmate');
     expect(controller.isGameOverModalOpen).toBe(false);
     expect(pgnText).toContain('[Result "1-0"]');
@@ -456,12 +568,19 @@ describe('Game clock lifecycle', () => {
 
   it('runs consecutive bot-vs-bot turns with the matching active camp', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
     choose(TIME_CONTROLS[0]!);
     act(() => controller.startBotVsBotGame());
     // The engine answers after the bot's minimum delay: the move is played at once.
     await advance(1300);
-    await act(async () => { resolveMove({ uci: 'b3e3' }); });
+    await act(async () => {
+      resolveMove({ uci: 'b3e3' });
+    });
     expect(session.totalPlies).toBe(1);
     expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
     expect(controller.clock.activeColor).toBe('black');
@@ -485,7 +604,12 @@ describe('Game clock lifecycle', () => {
 
   it('restores the human turn and discards a bot reply after undo during search', async () => {
     let resolveMove!: (move: { uci: string }) => void;
-    vi.mocked(opponentEngine.requestMove).mockImplementation(() => new Promise((resolve) => { resolveMove = resolve; }));
+    vi.mocked(opponentEngine.requestMove).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
     choose(TIME_CONTROLS[0]!);
     act(() => controller.startSoloGame('red'));
     await advance(500);
@@ -495,7 +619,9 @@ describe('Game clock lifecycle', () => {
     expect(session.totalPlies).toBe(0);
     expect(controller.clock.remainingMs).toEqual({ red: 60000, black: 60000 });
     expect(controller.clock.activeColor).toBe('red');
-    await act(async () => { resolveMove({ uci: 'b8e8' }); });
+    await act(async () => {
+      resolveMove({ uci: 'b8e8' });
+    });
     expect(session.totalPlies).toBe(0);
     expect(controller.isBotThinking).toBe(false);
   });
@@ -503,28 +629,65 @@ describe('Game clock lifecycle', () => {
   it('freezes clocks for every non-timeout result and never overwrites the first result', async () => {
     act(() => controller.startHumanVsHumanLocalGame());
     await advance(500);
-    act(() => controller.handleGameOver({ winner: 'red', reason: 'checkmate', resultScore: '1-0', terminationCode: 'checkmate', totalPlies: 0, date: '2026.11.09' }, 0));
+    act(() =>
+      controller.handleGameOver(
+        {
+          winner: 'red',
+          reason: 'checkmate',
+          resultScore: '1-0',
+          terminationCode: 'checkmate',
+          totalPlies: 0,
+          date: '2026.11.09',
+        },
+        0,
+      ),
+    );
     const stopped = controller.clock.remainingMs;
     await advance(900000);
-    act(() => controller.handleGameOver({ winner: 'black', reason: 'timeout', resultScore: '0-1', terminationCode: 'timeout', totalPlies: 0, date: '2026.11.09' }, 0));
+    act(() =>
+      controller.handleGameOver(
+        {
+          winner: 'black',
+          reason: 'timeout',
+          resultScore: '0-1',
+          terminationCode: 'timeout',
+          totalPlies: 0,
+          date: '2026.11.09',
+        },
+        0,
+      ),
+    );
     expect(controller.gameResult?.reason).toBe('checkmate');
     expect(controller.clock.activeColor).toBeNull();
     expect(controller.clock.remainingMs).toEqual(stopped);
   });
 
-
   it('keeps the first game result when two endings arrive in the same tick', () => {
     act(() => controller.startHumanVsHumanLocalGame());
     const cancelsBefore = vi.mocked(opponentEngine.cancel).mock.calls.length;
     act(() => {
-      controller.handleGameOver({
-        winner: 'red', reason: 'checkmate', resultScore: '1-0',
-        terminationCode: 'checkmate', totalPlies: 0, date: '2026.11.09',
-      }, 0);
-      controller.handleGameOver({
-        winner: 'black', reason: 'timeout', resultScore: '0-1',
-        terminationCode: 'timeout', totalPlies: 0, date: '2026.11.09',
-      }, 0);
+      controller.handleGameOver(
+        {
+          winner: 'red',
+          reason: 'checkmate',
+          resultScore: '1-0',
+          terminationCode: 'checkmate',
+          totalPlies: 0,
+          date: '2026.11.09',
+        },
+        0,
+      );
+      controller.handleGameOver(
+        {
+          winner: 'black',
+          reason: 'timeout',
+          resultScore: '0-1',
+          terminationCode: 'timeout',
+          totalPlies: 0,
+          date: '2026.11.09',
+        },
+        0,
+      );
     });
     expect(controller.gameResult).toMatchObject({ winner: 'red', reason: 'checkmate' });
     expect(controller.clock.activeColor).toBeNull();
@@ -551,12 +714,11 @@ describe('Game clock lifecycle', () => {
     expect(session.totalPlies).toBe(2);
     expect(controller.clock.activeColor).toBe('red');
   });
-
 });
 
 describe('what the bot is asked to search with', () => {
   it.each(['easy', 'medium', 'hard', 'expert'] as const)(
-    'asks the opponent\'s engine with the search limits of the %s bot',
+    "asks the opponent's engine with the search limits of the %s bot",
     (difficulty) => {
       const preset = BOT_DIFFICULTY_PRESETS[difficulty];
       act(() => controller.setBotDifficulty(difficulty));
@@ -570,12 +732,12 @@ describe('what the bot is asked to search with', () => {
           movetimeMs: preset.movetimeMs,
           multiPv: preset.multiPv,
           level: preset.skillLevel,
-        })
+        }),
       );
-    }
+    },
   );
 
-  it('asks the opponent\'s engine with the limits the player set for the custom bot of the laboratory', () => {
+  it("asks the opponent's engine with the limits the player set for the custom bot of the laboratory", () => {
     act(() =>
       controller.setCustomBotSettings({
         ...DEFAULT_BOT_CUSTOM_SETTINGS,
@@ -585,13 +747,13 @@ describe('what the bot is asked to search with', () => {
         minMoveDelaySeconds: 0,
         multiPv: 3,
         skillLevel: 7,
-      })
+      }),
     );
     act(() => controller.selectMode('lab'));
     act(() => controller.startSoloGame('black'));
 
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(
-      expect.objectContaining({ nodes: 5000, depth: 6, movetimeMs: 1500, multiPv: 3, level: 7 })
+      expect.objectContaining({ nodes: 5000, depth: 6, movetimeMs: 1500, multiPv: 3, level: 7 }),
     );
   });
 });
@@ -601,12 +763,20 @@ describe('pace of the bot', () => {
   function pendingMove(): { answer: (uci: string) => Promise<void> } {
     let resolveMove!: (move: { uci: string }) => void;
     vi.mocked(opponentEngine.requestMove).mockImplementation(
-      () => new Promise((resolve) => { resolveMove = resolve; })
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
     );
-    return { answer: (uci) => act(async () => { resolveMove({ uci }); }) };
+    return {
+      answer: (uci) =>
+        act(async () => {
+          resolveMove({ uci });
+        }),
+    };
   }
 
-  it('holds a move found early until the bot\'s minimum delay has passed, on the bot\'s clock', async () => {
+  it("holds a move found early until the bot's minimum delay has passed, on the bot's clock", async () => {
     const engine = pendingMove();
     choose(TIME_CONTROLS[0]!);
     // Maître Zhang, the default bot, takes at least 800 ms over a move.
@@ -626,7 +796,10 @@ describe('pace of the bot', () => {
     expect(session.totalPlies).toBe(1);
     expect(controller.isBotThinking).toBe(false);
     // One minute, plus the one-second increment, minus the 800 ms of the delay.
-    expect(controller.clock).toMatchObject({ activeColor: 'black', remainingMs: { red: 60200, black: 60000 } });
+    expect(controller.clock).toMatchObject({
+      activeColor: 'black',
+      remainingMs: { red: 60200, black: 60000 },
+    });
   });
 
   it.each(['easy', 'medium', 'hard', 'expert'] as const)(
@@ -642,12 +815,14 @@ describe('pace of the bot', () => {
       expect(session.totalPlies).toBe(0);
       await advance(1);
       expect(session.totalPlies).toBe(1);
-    }
+    },
   );
 
   it('plays at once the move of a bot without a minimum delay', async () => {
     const engine = pendingMove();
-    act(() => controller.setCustomBotSettings({ ...DEFAULT_BOT_CUSTOM_SETTINGS, minMoveDelaySeconds: 0 }));
+    act(() =>
+      controller.setCustomBotSettings({ ...DEFAULT_BOT_CUSTOM_SETTINGS, minMoveDelaySeconds: 0 }),
+    );
     act(() => controller.selectMode('lab'));
     act(() => controller.startSoloGame('black'));
 
@@ -659,7 +834,11 @@ describe('pace of the bot', () => {
   it('applies the minimum delay the player set for the custom bot', async () => {
     const engine = pendingMove();
     act(() =>
-      controller.setCustomBotSettings({ ...DEFAULT_BOT_CUSTOM_SETTINGS, movetimeSeconds: 5, minMoveDelaySeconds: 2.5 })
+      controller.setCustomBotSettings({
+        ...DEFAULT_BOT_CUSTOM_SETTINGS,
+        movetimeSeconds: 5,
+        minMoveDelaySeconds: 2.5,
+      }),
     );
     act(() => controller.selectMode('lab'));
     act(() => controller.startSoloGame('black'));
@@ -671,11 +850,15 @@ describe('pace of the bot', () => {
     expect(session.totalPlies).toBe(1);
   });
 
-  it('never waits longer than the bot\'s maximum thinking time', async () => {
+  it("never waits longer than the bot's maximum thinking time", async () => {
     const engine = pendingMove();
     // A minimum of 3 s with a maximum of 1 s: the maximum wins.
     act(() =>
-      controller.setCustomBotSettings({ ...DEFAULT_BOT_CUSTOM_SETTINGS, movetimeSeconds: 1, minMoveDelaySeconds: 3 })
+      controller.setCustomBotSettings({
+        ...DEFAULT_BOT_CUSTOM_SETTINGS,
+        movetimeSeconds: 1,
+        minMoveDelaySeconds: 3,
+      }),
     );
     act(() => controller.selectMode('lab'));
     act(() => controller.startSoloGame('black'));
@@ -693,7 +876,9 @@ describe('pace of the bot', () => {
     choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
     act(() => controller.setBotDifficulty('hard'));
     act(() => controller.startSoloGame('black'));
-    expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining({ movetimeMs: 800 }));
+    expect(opponentEngine.requestMove).toHaveBeenCalledWith(
+      expect.objectContaining({ movetimeMs: 800 }),
+    );
 
     await advance(100);
     await engine.answer('b3e3');

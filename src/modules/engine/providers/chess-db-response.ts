@@ -30,7 +30,12 @@ export interface ParsedChessDbResult {
  */
 export function parseChessDbResponse(text: string): ParsedChessDbResult {
   const trimmed = text.trim();
-  if (!trimmed || trimmed.startsWith('unknown') || trimmed.startsWith('nobestmove') || trimmed.startsWith('invalid')) {
+  if (
+    !trimmed ||
+    trimmed.startsWith('unknown') ||
+    trimmed.startsWith('nobestmove') ||
+    trimmed.startsWith('invalid')
+  ) {
     return { moves: [], status: 'unknown' };
   }
 

@@ -33,7 +33,8 @@ export const fr = {
     app: {
       review: 'Revue de partie',
       reviewTitle: 'Lancer la revue de partie',
-      reviewTooltip: "Analyser automatiquement tous les coups et calculer les glyphes d'annotation (!!, !, ?!, ?, ??)",
+      reviewTooltip:
+        "Analyser automatiquement tous les coups et calculer les glyphes d'annotation (!!, !, ?!, ?, ??)",
       matchTitle: 'Partie de Xiangqi',
     },
     sidebar: {
@@ -41,12 +42,14 @@ export const fr = {
       modeHumanVsBot: 'Jouer contre l’ordinateur',
       modeHumanVsBotShort: 'vs Ordinateur',
       modeHumanVsBotSubtitle: 'Fairy-Stockfish 14',
-      modeHumanVsBotDescription: 'Partie en direct contre Fairy-Stockfish avec une difficulté réglable',
+      modeHumanVsBotDescription:
+        'Partie en direct contre Fairy-Stockfish avec une difficulté réglable',
       modeHumanVsBotBadge: 'Robot',
       modeAnalysis: 'Analyse et revue',
       modeAnalysisShort: 'Analyse',
       modeAnalysisSubtitle: 'Exploration libre et moteur',
-      modeAnalysisDescription: 'Revoir des parties, naviguer librement, importer des PGN et étudier avec Fairy-Stockfish',
+      modeAnalysisDescription:
+        'Revoir des parties, naviguer librement, importer des PGN et étudier avec Fairy-Stockfish',
       modeAnalysisBadge: 'Moteur',
       modeHumanVsHumanLocal: 'Deux joueurs (PvP)',
       modeHumanVsHumanLocalShort: 'Deux joueurs',
@@ -88,9 +91,11 @@ export const fr = {
       seconds: 'Secondes',
       increment: 'Ajout / coup (s)',
       submitCustom: 'Valider la cadence personnalisée',
-      validationError: 'Durée : de 1 seconde à 180 minutes. Incrément : de 0 à 600 secondes (entiers).',
+      validationError:
+        'Durée : de 1 seconde à 180 minutes. Incrément : de 0 à 600 secondes (entiers).',
       nextGame: 'Prochaine partie :',
-      nextGameDetails: 'L’ajout de temps est crédité après chaque coup joué. La pendule démarre au lancement de la partie et continue en arrière-plan.',
+      nextGameDetails:
+        'L’ajout de temps est crédité après chaque coup joué. La pendule démarre au lancement de la partie et continue en arrière-plan.',
       startNew: 'Nouvelle partie avec cette cadence',
       restart: 'Recommencer avec cette cadence',
       red: 'Rouges',
@@ -125,8 +130,10 @@ export const fr = {
       blunderExplanation: 'perte de plus de 200 à 300 centipions (chute de 2 à 3 pions).',
       mistakeExplanation: 'perte typique d’environ 90 à 200 centipions.',
       inaccuracyExplanation: 'perte d’environ 30 à 90 centipions.',
-      bestExplanation: 'conservation quasi parfaite avec un écart significatif sur le deuxième coup.',
-      brilliantExplanation: 'coup optimal (≤ 10 cp) avec sacrifice matériel réel, maintenant une position gagnante ou sauvant une nulle compromise.',
+      bestExplanation:
+        'conservation quasi parfaite avec un écart significatif sur le deuxième coup.',
+      brilliantExplanation:
+        'coup optimal (≤ 10 cp) avec sacrifice matériel réel, maintenant une position gagnante ou sauvant une nulle compromise.',
       firstMistake: 'Examiner la première erreur (coup {move})',
       freeAnalysis: 'Passer en mode Analyse libre (échiquier complet)',
       replayGame: 'Rejouer une partie',
@@ -149,21 +156,31 @@ export const fr = {
       move: 'Coup',
       bestMove: 'Meilleur coup :',
       interesting: 'Intéressant',
-      bestGlyphTooltip: 'Meilleur coup / coup précis : conservation quasi parfaite de l’évaluation avec un écart significatif sur le deuxième meilleur coup.',
+      bestGlyphTooltip:
+        'Meilleur coup / coup précis : conservation quasi parfaite de l’évaluation avec un écart significatif sur le deuxième meilleur coup.',
       inaccuracyGlyphTooltip: 'Imprécision / douteux : perte d’environ 30 à 90 centipions.',
       mistakeGlyphTooltip: 'Erreur : perte typique d’environ 90 à 200 centipions.',
-      blunderGlyphTooltip: 'Gaffe : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions).',
-      brilliantGlyphTooltip: 'Brillant : coup exceptionnel qui renverse la situation de façon décisive.',
+      blunderGlyphTooltip:
+        'Gaffe : perte supérieure à environ 200 à 300 centipions (chute de 2 à 3 pions).',
+      brilliantGlyphTooltip:
+        'Brillant : coup exceptionnel qui renverse la situation de façon décisive.',
       clearGlyph: 'Effacer le glyphe d’annotation',
       glyphsForMove: 'Glyphes du coup',
-      blunderMoveExplanation: 'Gaffe (??) : perte supérieure à {pawns} pions d’avantage ({cp} centipions).',
+      blunderMoveExplanation:
+        'Gaffe (??) : perte supérieure à {pawns} pions d’avantage ({cp} centipions).',
       mistakeMoveExplanation: 'Erreur (?) : perte typique de {pawns} pions ({cp} centipions).',
-      inaccuracyMoveExplanation: 'Imprécision / douteux (?!) : perte d’environ {pawns} pions ({cp} centipions).',
-      brilliantSavingMoveExplanation: 'Coup brillant (!!) : sacrifice matériel réel et optimal sauvant une position compromise !',
-      brilliantWinningMoveExplanation: 'Coup brillant (!!) : sacrifice matériel réel et optimal scellant un avantage décisif !',
-      bestMoveGapExplanation: 'Meilleur coup / coup précis (!) : conservation quasi parfaite de l’évaluation avec un écart de {gap} centipions sur le 2e coup.',
-      bestMoveNoGapExplanation: 'Meilleur coup / coup précis (!) : conservation quasi parfaite de l’évaluation.',
-      excellentMoveExplanation: 'Excellent coup : très faible perte d’évaluation ({cp} centipions).',
+      inaccuracyMoveExplanation:
+        'Imprécision / douteux (?!) : perte d’environ {pawns} pions ({cp} centipions).',
+      brilliantSavingMoveExplanation:
+        'Coup brillant (!!) : sacrifice matériel réel et optimal sauvant une position compromise !',
+      brilliantWinningMoveExplanation:
+        'Coup brillant (!!) : sacrifice matériel réel et optimal scellant un avantage décisif !',
+      bestMoveGapExplanation:
+        'Meilleur coup / coup précis (!) : conservation quasi parfaite de l’évaluation avec un écart de {gap} centipions sur le 2e coup.',
+      bestMoveNoGapExplanation:
+        'Meilleur coup / coup précis (!) : conservation quasi parfaite de l’évaluation.',
+      excellentMoveExplanation:
+        'Excellent coup : très faible perte d’évaluation ({cp} centipions).',
       goodMoveExplanation: 'Bon coup : maintien d’une position solide.',
     },
     database: {
@@ -194,13 +211,16 @@ export const fr = {
       skillLevel: 'Niveau de compétence (Skill Level UCI)',
       nodes: 'Positions calculées par coup (nœuds)',
       nodesUnlimited: 'Sans limite',
-      nodesHint: 'Fixe la force du robot de la même façon sur tous les appareils. Le calcul s’arrête à la première limite atteinte : positions, profondeur ou temps.',
+      nodesHint:
+        'Fixe la force du robot de la même façon sur tous les appareils. Le calcul s’arrête à la première limite atteinte : positions, profondeur ou temps.',
       candidateLines: 'Coups candidats (MultiPV)',
-      candidateLinesHint: 'Avec 1, le robot joue toujours le meilleur coup trouvé. Avec plusieurs, il choisit parmi eux selon le niveau de compétence.',
+      candidateLinesHint:
+        'Avec 1, le robot joue toujours le meilleur coup trouvé. Avec plusieurs, il choisit parmi eux selon le niveau de compétence.',
       searchDepth: 'Profondeur de calcul (Search Depth)',
       maxThinkingTime: 'Temps maximum de réflexion par coup',
       minMoveDelay: 'Délai minimum avant de jouer',
-      minMoveDelayHint: 'Le robot attend au moins ce délai avant de jouer, même s’il a déjà trouvé son coup. Ce délai ne dépasse jamais le temps maximum de réflexion.',
+      minMoveDelayHint:
+        'Le robot attend au moins ce délai avant de jouer, même s’il a déjà trouvé son coup. Ce délai ne dépasse jamais le temps maximum de réflexion.',
       drawThreshold: 'Seuil d’acceptation de la nulle',
       beginner: 'Débutant',
       club: 'Club',
@@ -215,7 +235,8 @@ export const fr = {
       drawEven: 'Nulle si mené ou à égalité',
       default: 'Défaut',
       aggressive: 'Combatif',
-      drawExplanation: 'Le robot accepte la nulle s’il est mené ou si son avantage ne dépasse pas ce seuil.',
+      drawExplanation:
+        'Le robot accepte la nulle s’il est mené ou si son avantage ne dépasse pas ce seuil.',
       pawns: 'pions',
       reset: 'Réinitialiser',
       apply: 'Appliquer',
@@ -230,7 +251,8 @@ export const fr = {
       playingBlack: 'Vous jouez Noir',
       randomSide: 'Camp aléatoire',
       drawOfferTooEarly: 'Il est trop tôt pour convenir d’une nulle (minimum {moves} demi-coups).',
-      drawRefused: '{bot} refuse la nulle : le moteur estime avoir l’avantage (+{advantage}) et préfère continuer la partie.',
+      drawRefused:
+        '{bot} refuse la nulle : le moteur estime avoir l’avantage (+{advantage}) et préfère continuer la partie.',
     },
     gameOver: {
       redVictory: 'Victoire des Rouges !',
@@ -364,7 +386,8 @@ export const fr = {
     speedAnalysis: '3,0s (Analyse)',
     changeStyle: 'Changer le style des pièces',
     themeLabel: 'Thème',
-    themeTooltip: 'Changer le thème du plateau et des pièces (Chinois, Occidental, Fantaisie, Personnalisé)',
+    themeTooltip:
+      'Changer le thème du plateau et des pièces (Chinois, Occidental, Fantaisie, Personnalisé)',
     themeChinese: 'Chinois',
     themeWxf: 'WXF',
     themeIcons: 'Icônes',
@@ -405,9 +428,11 @@ export const fr = {
   },
   pgnModal: {
     databaseBadge: 'Base de données',
-    databaseSubtitle: 'Explorez les 10 parties historiques mémorables ou importez un fichier PGN personnalisé',
+    databaseSubtitle:
+      'Explorez les 10 parties historiques mémorables ou importez un fichier PGN personnalisé',
     title: 'Charger une partie de Xiangqi',
-    description: 'Collez un texte PGN au format Xiangqi ou glissez-déposez un fichier .pgn ci-dessous.',
+    description:
+      'Collez un texte PGN au format Xiangqi ou glissez-déposez un fichier .pgn ci-dessous.',
     dropzone: 'Glissez-déposez un fichier PGN ou cliquez pour parcourir',
     dropzoneActive: 'Déposez votre fichier ici...',
     browse: 'Parcourir les fichiers',
@@ -441,7 +466,8 @@ export const fr = {
     applyButton: 'Appliquer les paramètres',
     advanced: {
       title: 'Réglages avancés',
-      summary: 'Nombre de lignes d’analyse, profondeur, temps de réflexion, cœurs du processeur et mémoire',
+      summary:
+        'Nombre de lignes d’analyse, profondeur, temps de réflexion, cœurs du processeur et mémoire',
     },
     eloEstimation: {
       title: 'Niveau estimé du moteur',
@@ -637,12 +663,14 @@ export const fr = {
       },
       'chinese-ink': {
         name: 'Encre & Parchemin',
-        description: 'Papier de riz sépia antique et calligraphie traditionnelle à l’encre noire et cinnabre.',
+        description:
+          'Papier de riz sépia antique et calligraphie traditionnelle à l’encre noire et cinnabre.',
         badge: 'Zen',
       },
       'chinese-jade': {
         name: 'Jade Impérial',
-        description: 'Échiquier de jade vert céladon et pièces précieuses rubis et néphrite serties d’or.',
+        description:
+          'Échiquier de jade vert céladon et pièces précieuses rubis et néphrite serties d’or.',
         badge: 'Prestige',
       },
       'chinese-lacquer': {
@@ -652,12 +680,14 @@ export const fr = {
       },
       'western-tournament': {
         name: 'Tournoi WXF International',
-        description: 'Notation officielle WXF bilingue sur échiquier en noyer classique de compétition.',
+        description:
+          'Notation officielle WXF bilingue sur échiquier en noyer classique de compétition.',
         badge: 'Officiel',
       },
       'western-icons': {
         name: 'Échiquier Graphique Illustré',
-        description: 'Icônes occidentales vectorielles universelles (Couronne, Garde, Cavalier, Tour, Canon, Pion).',
+        description:
+          'Icônes occidentales vectorielles universelles (Couronne, Garde, Cavalier, Tour, Canon, Pion).',
         badge: 'Accessible',
       },
       'western-marble': {
@@ -686,7 +716,7 @@ export const fr = {
       'slate-dark': { name: 'Ardoise sombre' },
       'vintage-leather': { name: 'Cuir fauve vintage' },
       'classic-wood': { name: 'Bois Classique' },
-      'bamboo': { name: 'Bambou Naturel' },
+      bamboo: { name: 'Bambou Naturel' },
       'ink-parchment': { name: 'Parchemin & Encre' },
       'imperial-jade': { name: 'Jade Céladon' },
       'red-lacquer': { name: 'Laque Impériale & Or' },
@@ -706,7 +736,8 @@ export const fr = {
   },
   interruptModal: {
     title: 'Interrompre la partie en cours ?',
-    description: 'Une partie est actuellement en cours. Si vous changez de mode de jeu, la partie actuelle sera interrompue et votre progression sera perdue.',
+    description:
+      'Une partie est actuellement en cours. Si vous changez de mode de jeu, la partie actuelle sera interrompue et votre progression sera perdue.',
     targetModeLabel: 'Nouveau mode sélectionné :',
     confirmButton: 'Interrompre et changer',
     cancelButton: 'Continuer la partie',
@@ -730,7 +761,8 @@ export const fr = {
     claimDrawTooltip: '60 coups complets (120 demi-coups) sans capture (自然限着)',
     restart: 'Nouvelle partie',
     fallbackAlertTitle: 'Moteur de secours actif (~500 Elo)',
-    fallbackAlertDesc: 'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.',
+    fallbackAlertDesc:
+      'Fairy-Stockfish WASM n’a pas pu démarrer (SharedArrayBuffer désactivé ou headers de sécurité absents). Les coups sont calculés par l’évaluateur heuristique à 1 coup.',
     bots: {
       easy: {
         name: 'Novice Li',
@@ -740,7 +772,8 @@ export const fr = {
       medium: {
         name: 'Maître Zhang',
         title: 'Joueur de Club',
-        description: 'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
+        description:
+          'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
       },
       hard: {
         name: 'Commandant Chen',
@@ -793,7 +826,8 @@ export const fr = {
     repositoryLink: 'Consulter sur GitHub',
     sourceDetails:
       'Cette archive autonome contient l’ensemble du code source C++, les patchs pour le WebAssembly, les scripts de build pour WSL2/Linux et le réseau de neurones NNUE utilisé pour le Xiangqi.',
-    nnueCredits: 'Réseau neuronal Xiangqi par les contributeurs de Fairy-Stockfish et de Stockfish.',
+    nnueCredits:
+      'Réseau neuronal Xiangqi par les contributeurs de Fairy-Stockfish et de Stockfish.',
     appNotice:
       'Xiangqi Forge est une interface web indépendante qui communique avec le moteur via le protocole UCI standard.',
   },

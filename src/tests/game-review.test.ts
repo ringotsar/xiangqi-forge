@@ -62,14 +62,14 @@ describe('Game Review & Analysis System', () => {
       expect(classifyMove(20, 50, 30, true)).toBe('excellent');
     });
 
-    it('?! (Imprécision / douteux) : perte d\'environ 30 à 90 centipions', () => {
+    it("?! (Imprécision / douteux) : perte d'environ 30 à 90 centipions", () => {
       expect(classifyMove(30, 50, 20, true)).toBe('inaccuracy');
       expect(classifyMove(50, 50, 0, true)).toBe('inaccuracy');
       expect(classifyMove(75, 50, -25, true)).toBe('inaccuracy');
       expect(classifyMove(90, 50, -40, true)).toBe('inaccuracy');
     });
 
-    it('? (Erreur) : perte typique d\'environ 90 à 200 centipions', () => {
+    it("? (Erreur) : perte typique d'environ 90 à 200 centipions", () => {
       expect(classifyMove(91, 50, -41, true)).toBe('mistake');
       expect(classifyMove(120, 50, -70, true)).toBe('mistake');
       expect(classifyMove(150, 50, -100, true)).toBe('mistake');

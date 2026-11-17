@@ -20,10 +20,7 @@ interface FlagProps {
 }
 
 /** Renders the French flag as an accessible SVG icon. */
-export const FlagFrance: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagFrance: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
@@ -40,10 +37,7 @@ export const FlagFrance: React.FC<FlagProps> = ({
 );
 
 /** Renders the United Kingdom flag as an accessible SVG icon. */
-export const FlagUK: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagUK: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 60 40"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
@@ -73,10 +67,7 @@ export const FlagUK: React.FC<FlagProps> = ({
 );
 
 /** Renders the German flag as an accessible SVG icon. */
-export const FlagGermany: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagGermany: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
@@ -93,10 +84,7 @@ export const FlagGermany: React.FC<FlagProps> = ({
 );
 
 /** Renders the Taiwan flag as an accessible SVG icon. */
-export const FlagTaiwan: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagTaiwan: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
@@ -125,10 +113,7 @@ export const FlagTaiwan: React.FC<FlagProps> = ({
 );
 
 /** Renders the Chinese flag as an accessible SVG icon. */
-export const FlagChina: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagChina: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
@@ -171,10 +156,7 @@ export const FlagChina: React.FC<FlagProps> = ({
 );
 
 /** Renders the Vietnamese flag as an accessible SVG icon. */
-export const FlagVietnam: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagVietnam: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
@@ -192,10 +174,7 @@ export const FlagVietnam: React.FC<FlagProps> = ({
 );
 
 /** Renders the Spanish flag as an accessible SVG icon. */
-export const FlagSpain: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagSpain: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}
@@ -219,10 +198,7 @@ export const FlagSpain: React.FC<FlagProps> = ({
 );
 
 /** Renders the Russian flag as an accessible SVG icon. */
-export const FlagRussia: React.FC<FlagProps> = ({
-  className = 'w-5 h-3.5',
-  title,
-}) => (
+export const FlagRussia: React.FC<FlagProps> = ({ className = 'w-5 h-3.5', title }) => (
   <svg
     viewBox="0 0 30 20"
     className={`inline-block rounded-[2px] shadow-sm flex-shrink-0 border border-slate-700/60 overflow-hidden ${className}`}

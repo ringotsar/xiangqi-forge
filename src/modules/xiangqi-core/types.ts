@@ -37,10 +37,10 @@ export interface Move {
   to: Position;
   piece: Piece;
   captured?: Piece | undefined;
-  uci: string;         // Standard 1-based (e.g. b1c3) or 0-based
-  uciRaw?: string | undefined;      // As entered if parsed from PGN
-  wxf: string;         // World Xiangqi Federation (e.g. C2.5, H2+3)
-  chinese: string;     // Traditional Chinese notation (e.g. 炮二平五)
+  uci: string; // Standard 1-based (e.g. b1c3) or 0-based
+  uciRaw?: string | undefined; // As entered if parsed from PGN
+  wxf: string; // World Xiangqi Federation (e.g. C2.5, H2+3)
+  chinese: string; // Traditional Chinese notation (e.g. 炮二平五)
   isCheck: boolean;
   isCheckmate: boolean;
   isStalemate: boolean;

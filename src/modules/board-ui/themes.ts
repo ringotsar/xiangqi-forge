@@ -98,7 +98,7 @@ export const BOARD_THEMES: Record<string, BoardTheme> = {
     lastMoveHighlight: 'rgba(59, 130, 246, 0.45)',
     checkAura: 'rgba(239, 68, 68, 0.75)',
   },
-  'bamboo': {
+  bamboo: {
     id: 'bamboo',
     name: 'Bambou Naturel',
     category: 'chinese',
@@ -172,7 +172,7 @@ export const BOARD_THEMES: Record<string, BoardTheme> = {
   },
 
   // Western Boards
-  'walnut': {
+  walnut: {
     id: 'walnut',
     name: 'Noyer Tournoi',
     category: 'western',
@@ -250,7 +250,8 @@ export const BOARD_THEMES: Record<string, BoardTheme> = {
     id: 'child-drawing-board',
     name: "Dessin d'Enfant",
     category: 'fantasy',
-    description: 'Feuille de dessin canson aux tracés feutre et crayon, rivière animée de poissons et décorations naïves.',
+    description:
+      'Feuille de dessin canson aux tracés feutre et crayon, rivière animée de poissons et décorations naïves.',
     boardBg: '#faf7ee',
     bgGradient: ['#fffef9', '#fbf8f0', '#f6f1e3', '#ebe4ce'],
     boardBorder: '#e11d48',
@@ -367,7 +368,8 @@ export const PIECE_THEMES: Record<string, PieceTheme> = {
     id: 'chess-icons',
     name: 'Icônes Échecs Illustrées',
     category: 'western',
-    description: 'Piktogrammes vectoriels illustrés (Couronne, Garde, Éléphant, Cavalier, Tour, Canon, Pion).',
+    description:
+      'Piktogrammes vectoriels illustrés (Couronne, Garde, Éléphant, Cavalier, Tour, Canon, Pion).',
     styleMode: 'icons',
     fontFamily: '"Inter", sans-serif',
     redDiscGradient: ['#fffdfa', '#f7eedb', '#e2caa2', '#c8ad81'],
@@ -420,7 +422,8 @@ export const PIECE_THEMES: Record<string, PieceTheme> = {
     id: 'child-drawing-pieces',
     name: "Dessin d'Enfant (Crayons)",
     category: 'fantasy',
-    description: 'Disques de papier découpé aux bordures feutre, ornés de pictogrammes naïfs colorés et parfaitement distincts.',
+    description:
+      'Disques de papier découpé aux bordures feutre, ornés de pictogrammes naïfs colorés et parfaitement distincts.',
     styleMode: 'icons',
     iconSet: 'child-drawing',
     fontFamily: '"Comic Sans MS", "Chalkboard SE", "Inter", sans-serif',
@@ -465,7 +468,8 @@ export const CHINESE_PRESETS: ThemePreset[] = [
     id: 'chinese-ink',
     name: 'Encre & Parchemin',
     category: 'chinese',
-    description: 'Papier de riz sépia antique et calligraphie traditionnelle à l’encre noire et cinnabre.',
+    description:
+      'Papier de riz sépia antique et calligraphie traditionnelle à l’encre noire et cinnabre.',
     boardThemeId: 'ink-parchment',
     pieceThemeId: 'ink-calligraphy',
     badge: 'Zen',
@@ -474,7 +478,8 @@ export const CHINESE_PRESETS: ThemePreset[] = [
     id: 'chinese-jade',
     name: 'Jade Impérial',
     category: 'chinese',
-    description: 'Échiquier de jade vert céladon et pièces précieuses rubis et néphrite serties d’or.',
+    description:
+      'Échiquier de jade vert céladon et pièces précieuses rubis et néphrite serties d’or.',
     boardThemeId: 'imperial-jade',
     pieceThemeId: 'carved-jade',
     badge: 'Prestige',
@@ -496,7 +501,8 @@ export const WESTERN_PRESETS: ThemePreset[] = [
     id: 'western-tournament',
     name: 'Tournoi WXF International',
     category: 'western',
-    description: 'Notation officielle WXF bilingue sur échiquier en noyer classique de compétition.',
+    description:
+      'Notation officielle WXF bilingue sur échiquier en noyer classique de compétition.',
     boardThemeId: 'walnut',
     pieceThemeId: 'western-wood',
     badge: 'Officiel',
@@ -505,7 +511,8 @@ export const WESTERN_PRESETS: ThemePreset[] = [
     id: 'western-icons',
     name: 'Échiquier Graphique Illustré',
     category: 'western',
-    description: 'Icônes occidentales vectorielles universelles (Couronne, Garde, Cavalier, Tour, Canon, Pion).',
+    description:
+      'Icônes occidentales vectorielles universelles (Couronne, Garde, Cavalier, Tour, Canon, Pion).',
     boardThemeId: 'classic-wood',
     pieceThemeId: 'chess-icons',
     badge: 'Accessible',
@@ -543,7 +550,8 @@ export const FANTASY_PRESETS: ThemePreset[] = [
     id: 'child-drawing',
     name: "Dessin d'Enfant",
     category: 'fantasy',
-    description: 'Univers naïf et joyeux aux feutres et crayons de couleur, disques de papier découpé et rivière illustrée.',
+    description:
+      'Univers naïf et joyeux aux feutres et crayons de couleur, disques de papier découpé et rivière illustrée.',
     boardThemeId: 'child-drawing-board',
     pieceThemeId: 'child-drawing-pieces',
     badge: 'Nouveau',
@@ -659,10 +667,7 @@ export function loadStoredBoardPieceTheme(): BoardPieceThemeState {
 /** Persists the active board and piece theme selection. */
 export function saveStoredBoardPieceTheme(state: BoardPieceThemeState): void {
   try {
-    getThemeStorage().setItem(
-      BOARD_PIECE_THEME_STORAGE_KEY,
-      JSON.stringify(state)
-    );
+    getThemeStorage().setItem(BOARD_PIECE_THEME_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota or disabled storage errors
   }
@@ -682,10 +687,7 @@ export function loadStoredShowCoordinates(): boolean {
 /** Persists whether board coordinates should be displayed. */
 export function saveStoredShowCoordinates(show: boolean): void {
   try {
-    getThemeStorage().setItem(
-      BOARD_SHOW_COORDINATES_STORAGE_KEY,
-      show ? 'true' : 'false'
-    );
+    getThemeStorage().setItem(BOARD_SHOW_COORDINATES_STORAGE_KEY, show ? 'true' : 'false');
   } catch {
     // Ignore storage quota or disabled storage errors
   }

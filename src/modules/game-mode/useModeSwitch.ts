@@ -86,7 +86,7 @@ export function useModeSwitch({
       clearGameOverModalTimer,
       setIsGameOverModalOpen,
       setPendingModeChange,
-    ]
+    ],
   );
 
   const selectMode = useCallback(
@@ -98,7 +98,7 @@ export function useModeSwitch({
       }
       applyModeChange(newMode);
     },
-    [gameMode, checkIsGameInProgress, applyModeChange, setPendingModeChange]
+    [gameMode, checkIsGameInProgress, applyModeChange, setPendingModeChange],
   );
 
   const confirmPendingModeChange = useCallback(() => {

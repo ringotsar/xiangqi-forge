@@ -8,10 +8,7 @@
  * @packageDocumentation
  */
 import { Piece, PieceColor, Position } from './types';
-import {
-  BOARD_COLS,
-  BOARD_ROWS,
-} from './constants';
+import { BOARD_COLS, BOARD_ROWS } from './constants';
 import { cloneBoard, findKing, isInPalace, isInsideBoard } from './board';
 
 /**
@@ -48,10 +45,7 @@ export function isFlyingGeneral(board: (Piece | null)[][]): boolean {
  * @param from Source square of the piece.
  * @returns Candidate destination squares; an empty list is returned for an empty source.
  */
-export function getPseudoLegalMoves(
-  board: (Piece | null)[][],
-  from: Position
-): Position[] {
+export function getPseudoLegalMoves(board: (Piece | null)[][], from: Position): Position[] {
   const piece = board[from.row]?.[from.col];
   if (!piece) return [];
 
@@ -274,7 +268,7 @@ export function isKingInCheck(board: (Piece | null)[][], kingColor: PieceColor):
       const p = board[r]?.[c];
       if (p && p.color === enemyColor) {
         const moves = getPseudoLegalMoves(board, { col: c, row: r });
-        if (moves.some(m => m.col === kingPos.col && m.row === kingPos.row)) {
+        if (moves.some((m) => m.col === kingPos.col && m.row === kingPos.row)) {
           return true;
         }
       }
@@ -297,13 +291,13 @@ export function isMoveLegal(
   board: (Piece | null)[][],
   from: Position,
   to: Position,
-  turn: PieceColor
+  turn: PieceColor,
 ): boolean {
   const piece = board[from.row]?.[from.col];
   if (!piece || piece.color !== turn) return false;
 
   const pseudoMoves = getPseudoLegalMoves(board, from);
-  const isPseudoValid = pseudoMoves.some(m => m.col === to.col && m.row === to.row);
+  const isPseudoValid = pseudoMoves.some((m) => m.col === to.col && m.row === to.row);
   if (!isPseudoValid) return false;
 
   // Make move on clone
@@ -329,7 +323,7 @@ export function isMoveLegal(
  */
 export function generateLegalMoves(
   board: (Piece | null)[][],
-  turn: PieceColor
+  turn: PieceColor,
 ): { from: Position; to: Position }[] {
   const legalMoves: { from: Position; to: Position }[] = [];
 
