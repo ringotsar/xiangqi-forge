@@ -14,7 +14,7 @@
 | 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
-| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2b fusionnés ; 2c : trois hooks extraits, cible de taille non atteinte ; 2d planifié) |
+| 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2b fusionnés ; 2c : PR #29 fusionnée, cible atteinte localement dans l'étape de suivi ; 2d planifié) |
 | 6 | CI et checks requis | 1–2 j | moyen (E2E) | droits admin pour protection | ✅ Livré (ci.yml + E2E + deploy) |
 | 7 | Rotation du deploy hook exposé | 0,5–1 j | sécurité / déploiement | accès Cloudflare | ✅ Livré (ancien hook supprimé côté Cloudflare, confirmé par l'utilisateur le 2026-11-16) |
 | 8 | Polices locales et CSP | 2–3 j | moyen (WASM/API) | — | ⬜ |
@@ -128,8 +128,8 @@ src/modules/pgn-parser` vide ; `AGENTS.md` à jour.
 # Point 2 — Dégonfler les « god objects » (4 fichiers, 4 sous-chantiers)
 
 **Statut : 🔄 En cours** — 2a fusionné via la PR #25 ; 2b livré via les PR #26
-et #27 (cible atteinte). 2c a commencé avec trois hooks livrés en PR incrémentale ;
-sa cible de taille reste à atteindre dans une étape ultérieure. 2d reste planifié.
+et #27 (cible atteinte). 2c : PR incrémentale #29 fusionnée, étape de suivi sur une
+branche distincte avec cible ≤700 atteinte localement (CI à valider). 2d reste planifié.
 
 ## Avancement 2a
 
@@ -172,28 +172,37 @@ sa cible de taille reste à atteindre dans une étape ultérieure. 2d reste plan
 - 2c et 2d étaient hors de cette PR. La CI de la PR #27, puis celle de `main`, ont
   exécuté avec succès Playwright (Chromium non installé localement).
 
-## Avancement 2c — découpage prudent du contrôleur (branche courante)
+## Avancement 2c — découpage prudent du contrôleur (étape de suivi)
 
-- Base : `useGameModeController.ts` **1 247 lignes** après la PR #27.
-  Trois hooks sont extraits sans changer l'API `GameModeController` :
-  `useModeSwitch.ts` (`578a146`, confirmations et transitions),
-  `useGameOverController.ts` (`08d74b5`, résultat synchrone, PGN, timer de modale),
-  `useBotMoveScheduler.ts` (`8061941`, requêtes, temporisation et annulation du bot).
-  `useBotRequestGate` est créé avant le hook de fin de partie, puis l'ordonnanceur
-  est créé après lui : cela évite la dépendance circulaire
-  `handleGameOver` ↔ `cancelPendingBot` / `triggerBotMove`.
-- Quatre tests d'intégration supplémentaires verrouillent la confirmation dans le même
-  tick et le rejet d'une réponse tardive, l'annulation de la modale différée, la
-  première issue de partie face à deux terminaisons simultanées et l'absence de
-  recherche bot supplémentaire sur des rendus d'horloge/configuration. Aucune suite
-  existante affaiblie. `npm run typecheck`, **842 tests / 56 fichiers** et `npm run build`
-  réussissent localement ; les E2E de cette branche restent à valider en CI.
-- **Cible ≤700 non atteinte** : le contrôleur compte encore **1 019 lignes**.
-  `executeMove`, setup de session, undo/restart/resign/draw et leur orchestration
-  restent dedans. Décision utilisateur : livrer ces trois hooks dans une **PR
-  incrémentale**, sans déclarer 2c terminé ni réviser la cible. Une étape ultérieure
-  évaluera les extractions supplémentaires et les tests nécessaires ; ne pas déplacer
-  ces actions seulement pour atteindre un nombre de lignes.
+- **Étape 1 (PR #29, fusionnée)** : `useGameModeController.ts` **1 247 → 1 019 lignes**
+  après la PR #27. Trois hooks extraits sans changer l'API `GameModeController` :
+  `useModeSwitch.ts` (confirmations et transitions), `useGameOverController.ts`
+  (résultat synchrone, PGN, timer de modale), `useBotMoveScheduler.ts` (requêtes,
+  temporisation et annulation du bot). `useBotRequestGate` précède le hook de résultat,
+  et l'ordonnanceur le suit pour éviter le cycle `handleGameOver` ↔
+  `cancelPendingBot` / `triggerBotMove`. Quatre tests d'intégration supplémentaires ;
+  typecheck, **842 tests / 56 fichiers**, build et CI (Playwright compris) verts.
+  Décision utilisateur : livrer cette étape en **PR incrémentale** et traiter la cible
+  ≤700 dans une étape distincte, sans déplacer `executeMove` pour le seul métrique.
+- **Étape de suivi (branche courante)** : `useMatchSetup.ts` (`4b433f4`) reprend la
+  préparation des lobbies et parties, les records déjà localisés et la transition
+  effective vers l'analyse. Il annule l'ancienne requête bot, remet le résultat à
+  zéro et synchronise mode, statut, camp et ply avant le rendu ; le bot démarre après
+  l'horloge s'il joue Rouge au premier tour. `useMatchActions.ts` (`d00144c`) reprend les
+  commandes undo/restart/resign/draw : undo rétablit l'horloge avant le PGN, restart
+  réutilise le même setup et les issues passent par `useGameOverController` et
+  `game-flow.ts` purs. Les deux extractions répondent à des responsabilités du jeu,
+  pas à un découpage mécanique par lignes.
+- Onze tests de régression supplémentaires couvrent démarrage aléatoire, lobby/PGN,
+  mode solo mémorisé, bot tardif après restart (solo et bot-vs-bot), analyse, undo,
+  notification de nulle et premier résultat dans le même tick. L'API publique,
+  `executeMove`, la sélection et les coups du plateau, les refs synchrones et
+  l'annulation du bot restent sous l'orchestration du contrôleur. Hook order : gate,
+  résultat, ordonnanceur, setup, transitions, commandes (voir `AGENTS.md` §5.7).
+- **Cible ≤700 atteinte localement : 671 lignes**. Typage, **853 tests / 56 fichiers**,
+  build et contrôle i18n passent ; couverture ciblée : `useMatchSetup.ts` et
+  `useMatchActions.ts` à **100 % des lignes**. E2E de l'étape de suivi à valider en CI
+  (Chromium absent localement). 2d reste planifié séparément.
 
 ## Constat global
 
@@ -201,7 +210,7 @@ sa cible de taille reste à atteindre dans une étape ultérieure. 2d reste plan
 |---|---|---|
 | `board-ui/XiangqiBoard.tsx` | 1 976 → 1 693 (SVG) → 1 458 (drag) → 1 506 (merge `main`, animation cheval) → **648** (couches) | Dessin dans `board-drawing.tsx`, grille dans `BoardGrid.tsx`, highlights dans `BoardHighlights.tsx`, coordonnées dans `BoardCoordinates.tsx`, gestuelle dans `useBoardDrag.ts` ; pièces, animations, overlays de drag et re-exports publics restent dans le plateau |
 | `engine/engine-service.ts` | ~1 299 | Façade publique + protocole UCI, 2 workers locaux, ChessDB (HTTP), Custom API (HTTP, l. 1111/1192), fallback, debounce `EVALUATION_DEBOUNCE_MS` (:74), LRU `completedAnalyses` (`COMPLETED_ANALYSIS_CAPACITY=2000`, :85), uci-debug-log, listeners |
-| `game-mode/useGameModeController.ts` | 1 247 → **1 019** (2c en cours) | Transitions protégées dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, requêtes bot dans `useBotMoveScheduler.ts` ; setup de session, coups, horloge, undo/restart/resign/draw restent dans le contrôleur |
+| `game-mode/useGameModeController.ts` | 1 247 → 1 019 (PR #29) → **671** (suivi 2c, cible atteinte localement) | Transitions dans `useModeSwitch.ts`, résultat/modale dans `useGameOverController.ts`, bot dans `useBotMoveScheduler.ts`, lobbies/records dans `useMatchSetup.ts`, undo/restart/resign/draw dans `useMatchActions.ts` ; `executeMove`, interactions du plateau, horloge et API restent dans le contrôleur |
 | `App.tsx` | 717 avant 2a → 618 après | Coordinateur ; dérivation joueurs/noms/horloges extraite en 2a, JSX encore volumineux |
 
 Argumentation : coût cognitif et de conflits git élevé ; la règle `App.tsx` « keep it thin »
@@ -248,25 +257,32 @@ E2E inchangés.
    `board-coordinates`, `board-markup-parity`, `board-layers` verts **sans modifier un seul
    sélecteur E2E**. Cible `XiangqiBoard.tsx` ≤ 800 lignes : **648 lignes** sur cette branche.
 
-## Sous-chantier 2c — `useGameModeController.ts` : extraire 3 hooks (risque moyen)
+## Sous-chantier 2c — `useGameModeController.ts` : extractions par responsabilités (risque moyen)
 
-**Statut : 🔄 En cours.** Trois hooks extraits et validés ; cible de taille **non atteinte**
-(1 019 > 700). Livraison incrémentale choisie ; suite à traiter séparément.
+**Statut : 🔄 Étape de suivi prête localement ; CI à valider.** PR #29 fusionnée
+(1 019 lignes) ; cinq hooks au total, cible **671 ≤700 atteinte** dans l'étape distincte.
 
 1. ✅ `useModeSwitch.ts` : `pendingModeChange`, `selectMode`, `applyModeChange`,
    `confirmPendingModeChange`, `cancelPendingModeChange`, `checkIsGameInProgress`.
-   La transition effective vers l'analyse est une action fournie par le contrôleur.
+   La transition effective vers l'analyse est fournie par `useMatchSetup`.
 2. ✅ `useGameOverController.ts` : `gameResult` state/ref, `handleGameOver`,
-   `gameOverModalTimerRef`, `isGameOverModalOpen`, `clearGameOverModalTimer`. Props étroites
-   (`stopClock`, `setMatchStatus`, …) ; `game-records.ts` reste pur et séparé.
+   `gameOverModalTimerRef`, `isGameOverModalOpen`, `clearGameOverModalTimer` ;
+   `game-records.ts` reste pur et séparé.
 3. ✅ `useBotMoveScheduler.ts` : `triggerBotMove`, `botRequestIdRef`, `botInFlightRef`,
    `isBotThinking`, `cancelPendingBot` ; le petit hook `useBotRequestGate` précède
    celui de fin de partie pour rompre le cycle de callbacks.
-4. Le reste (start solo, `executeMove`, `handleSquareClick/Drop`, undo/restart/resign/draw)
-   reste dans le contrôleur — `executeMove` est trop entrelacé avec `recordMove`/validations
-   pour être sorti sans risque. Cible initiale ≤ 700 lignes : **non atteinte**.
-5. Les suites `game-mode-controller`, `game-flow`, `game-clock-integration`, `lab-mode`,
-   `human-vs-human-local` passent **sans affaiblissement** (AGENTS §3).
+4. ✅ `useMatchSetup.ts` : reset commun, `soloModeRef`, records localisés, lobbies,
+   départ des trois types de parties et retour à l'analyse. Le hook suit l'ordonnanceur
+   pour démarrer le bot sans cycle et précède `useModeSwitch` qui appelle ses actions.
+5. ✅ `useMatchActions.ts` : undo avec horloge et annulation de bot, restart via le
+   setup commun, abandon, offre de nulle et réclamation des 60 coups. Résultats purs
+   construits dans `game-flow.ts`, jamais dans le hook.
+6. ✅ Le contrôleur conserve `executeMove`, `handleSquareClick/Drop`, refs et horloge,
+   `resetModeState`, effets bot-vs-bot et API publique ; aucune extraction artificielle
+   du cœur d'exécution. **Cible initiale ≤700 atteinte**.
+7. ✅ Les suites `game-mode-controller`, `game-flow`, `game-clock-integration`, `lab-mode`,
+   `human-vs-human-local` passent (154 tests) ; 853 tests au total et build local
+   verts, aucune suite affaiblie (AGENTS §3). Playwright sera vérifié en CI.
 
 ## Sous-chantier 2d — `engine-service.ts` : fournisseurs derrière une interface
 ## (risque élevé, en dernier)
@@ -293,7 +309,7 @@ E2E inchangés.
 
 - Régressions comportementales sur le moteur → 2d en dernier, tests d'intégration happy-dom
   comme filet ; toute hypothèse cassée = retour arrière sur le sous-chantier, les autres
-  restent indépendants (4 PR séparées).
+  restent indépendants (plusieurs PR incrémentales pour 2b et 2c).
 - Renommage accidentel de testids → règle « zéro renommage » ; E2E vert comme garde.
 - Charge de review → livrer 2a→2d dans cet ordre, un commit propre par extraction.
 
@@ -304,8 +320,8 @@ Aucune suite de tests affaiblie ; `tsc --noEmit` clean ; `XiangqiBoard ≤ ~800`
 joueurs/horloges (~620 lignes après 2a ; ≤450 seulement si un découpage JSX séparé
 s'avère utile) ; `data-testid` E2E inchangés ; `AGENTS.md` §4 aligné sur les responsabilités.
 
-**Effort** : 2a ≈ 0,5 j ; 2b ≈ 1,5–2 j ; 2c ≈ 1,5 j ; 2d ≈ 2–3 j → **~6–8 jours** en
-4 PR indépendantes.
+**Effort estimé initialement** : 2a ≈ 0,5 j ; 2b ≈ 1,5–2 j ; 2c ≈ 1,5 j ;
+2d ≈ 2–3 j → **~6–8 jours** ; sous-chantiers indépendants, avec plusieurs PR pour 2b/2c.
 
 ---
 
@@ -577,10 +593,11 @@ dans les records PGN (titres d'événement, noms de joueurs), pas le contenu éd
    `TranslationDictionary` et aux **8 locales** (FR/EN réutilisent/traduisent ; DE/ES/RU/VI/ZH-CN/ZH-TW).
    Les noms de joueurs réutilisent `playerRow.human|localRed|localBlack` et les côtés
    `moveHistory.red|black` — aucune duplication.
-3. `useGameModeController.ts` : `recordLabels()` (useCallback, dépendance `t`) construit les labels
-   une fois par enregistrement ; tous les call sites (`soloGameRecord` started/lobby,
-   `twoPlayerGameRecord` ×2, `botVsBotGameRecord`) passent `labels` + tableaux de dépendances mis à
-   jour. `recordedBot` continue de localiser nom/titre du bot via `soloGame.bots.*`.
+3. `useGameModeController.ts` (au moment de la vague E ; depuis 2c, `useMatchSetup.ts`) :
+   `recordLabels()` (useCallback, dépendance `t`) construit les labels une fois par
+   enregistrement ; tous les call sites (`soloGameRecord` started/lobby,
+   `twoPlayerGameRecord` ×2, `botVsBotGameRecord`) passent `labels` + tableaux de dépendances
+   mis à jour. `recordedBot` localise nom/titre du bot via `soloGame.bots.*`.
 4. `usePgnExport.ts` : fallbacks localisés (`t('gameRecord.event*')`, `t('playerRow.human')`,
    `BOT_ENGINE_NAME` pour le noir) au lieu de français codé en dur ; dépendance `t` ajoutée au
    `useMemo` ; filename `partie_xiangqi_…` → `xiangqi_…` (neutre, sans langue).
