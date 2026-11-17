@@ -5,8 +5,8 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified on the 2d worker-characterization branch — `npm run typecheck`
-> clean, `npm run test` 890/890 green, `npm run build` OK. Playwright E2E not run
+> same commit. Last verified on the 2d worker-pool extraction — `npm run typecheck`
+> clean, `npm run test` 894/894 green, `npm run build` OK. Playwright E2E not run
 > locally (Chromium absent);
 > the CI workflow runs them on pull requests.
 
@@ -82,7 +82,7 @@ src/
 ├── tests/                        # ALL Vitest suites (not colocated with sources)
 └── modules/
     ├── xiangqi-core/             # Pure rules/board/game/FEN + useXiangqiGameSession hook
-    ├── engine/                   # UCI facade/parser, cancellable remote providers, fallback, settings, safe URLs
+    ├── engine/                   # UCI facade/parser, local worker pool, remote providers, fallback, settings, safe URLs
     ├── pgn-parser/               # PGN tokenizer → move tree → notation
     ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
     ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes
@@ -143,13 +143,16 @@ self-check illegality.
 
 ### 5.2 Engine boundary
 
-* TypeScript façade: `src/modules/engine/engine-service.ts` (analysis: worker pool, UCI lines,
-  debounce, completed-result cache, status, listeners, local fallback), `opponent-engine.ts`
-  (the bot's moves), `parser.ts` (UCI decoding plus compatibility re-export for ChessDB),
-  `uci-evaluation.ts` (shared MultiPV assembly), `settings.ts` (Zod schema). The
-  `providers/` directory owns the `AnalysisProvider` contract, ChessDB GET and Custom API
-  POST, their response parsing, URL checks at each network sink and per-provider
-  `AbortController`. Do not move the URL allowlists out of `safe-url.ts`.
+* TypeScript façade: `src/modules/engine/engine-service.ts` (analysis: search queue,
+  UCI output attribution, debounce, completed-result cache, status, listeners, local
+  fallback), `opponent-engine.ts` (the bot's moves), `parser.ts` (UCI decoding plus
+  compatibility re-export for ChessDB), `uci-evaluation.ts` (shared MultiPV assembly),
+  `settings.ts` (Zod schema). The `providers/` directory owns the `AnalysisProvider`
+  contract, ChessDB GET and Custom API POST, their response parsing, URL checks at each
+  network sink and per-provider `AbortController`. `local-worker-provider.ts` owns the
+  HCE/NNUE worker pool, handshake/readiness, errors and termination; it reports UCI lines
+  and lifecycle events to the façade via callbacks. Do not move the URL allowlists out
+  of `safe-url.ts`.
 
 * Remote providers return `Promise<EngineEvaluation>` and emit scored `onProgress`
   reports before completion; the façade alone publishes to listeners and admits final
@@ -159,7 +162,8 @@ self-check illegality.
   Unknown ChessDB positions and network/URL failures use an uncached local substitute;
   a schema-invalid or empty Custom API response remains a non-result. Keep best-move
   listeners and progressive MultiPV behaviour. Covered by `engine-providers.test.ts`.
-  Worker lifecycle and routing have **not** moved into a provider yet.
+  The local pool/handshake has moved; worker search scheduling and output routing
+  remain in the façade until a separate extraction.
 
 * Actual UCI process: `public/engine/engine-worker.js`, plain JS, loaded as
   `new Worker('/engine/engine-worker.js?engine=hce|nnue')`. Don't port it to TS or "fix" it;
@@ -207,9 +211,9 @@ self-check illegality.
   one before sending the next `go` (or retires a failed worker and releases its queue).
   The worker that received a `go` therefore stays listened to, and is the one sent `stop`,
   until that `bestmove` — even after the user selected another engine or enabled fallback
-  (`workerSearchEngine` vs `activeWorkerEngine`). Routing output or `stop` by the active
-  engine alone blocks every later search. Covered by `engine-switch.test.ts` and
-  `local-worker-contract.test.ts`.
+  (`workerSearchEngine` vs `localWorkers.activeEngine`). Routing output or `stop` by the active
+  engine alone blocks every later search. Covered by `engine-switch.test.ts`,
+  `local-worker-contract.test.ts` and `local-worker-provider.test.ts`.
 
 * **The display does not follow the engine depth by depth.** The rules live in
   `analysis-display.ts` (pure, thresholds documented next to their constants) and are applied
