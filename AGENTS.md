@@ -33,7 +33,7 @@ WASM Stockfish engine and the optional cloud analysis calls.
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons | 
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
-| E2E | Playwright 1.65, Chromium project, Page Object in `e2e/pages/` | 
+| E2E | Playwright 1.65, `chromium-ui` + `chromium-engine` projects, Page Object in `e2e/pages/` | 
 
 **Runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react`.
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import
@@ -54,8 +54,8 @@ so the installed Bun can parse the lockfile. Scripts are the source of truth (`p
 | Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) | 
 | Type-check + build | `bun run build` (runs `tsc` first, then `vite build`) | 
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
-| E2E | `bun run test:e2e` (starts its own Vite on `127.0.0.1:5173`), `test:e2e:ui`, `test:e2e:headed` | 
-| CI / CD (automated) | `.github/workflows/ci.yml` (3 parallel jobs: checks, unit-tests, e2e + deploy hook on `main`; see `docs/ci-cd-architecture.md`) | 
+| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:ui`, `test:e2e:headed` | 
+| CI / CD (automated) | `.github/workflows/ci.yml` (3 gate jobs: checks, unit-tests, e2e + informational sonar + deploy hook on `main`; see `docs/ci-cd-architecture.md`) | 
 
 A change is **done** only when:
 

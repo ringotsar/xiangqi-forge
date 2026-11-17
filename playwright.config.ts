@@ -1,14 +1,22 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const isCI = !!process.env.CI;
+
 /**
  * See https://playwright.dev/docs/test-configuration.
+ *
+ * CI speed strategy (see docs/ci-cd-architecture.md):
+ * - UI specs run on 2 workers in parallel (CI runners have 2-4 vCPUs).
+ * - engine-analysis.spec.ts drives the real multithreaded Stockfish WASM
+ *   workers with strict timing assertions, so it runs alone, after the UI
+ *   project, on a single worker: no CPU contention, no flaky timing reads.
  */
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  ...(process.env.CI ? { workers: 1 } : {}),
+  forbidOnly: isCI,
+  retries: isCI ? 2 : 0,
+  ...(isCI ? { workers: 2 } : {}),
   reporter: [
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
@@ -20,19 +28,37 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5173',
     trace: 'on-first-retry',
-    screenshot: 'on',
+    // Successful screenshots are discarded in CI (only playwright-report/ is
+    // uploaded as an artifact), so capture them only on failure to save the
+    // per-test disk I/O.
+    screenshot: isCI ? 'only-on-failure' : 'on',
     video: 'retain-on-failure',
   },
   projects: [
     {
-      name: 'chromium',
+      name: 'chromium-ui',
+      testIgnore: /engine-analysis\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'chromium-engine',
+      testMatch: /engine-analysis\.spec\.ts/,
+      dependencies: ['chromium-ui'],
+      fullyParallel: false,
+      workers: 1,
       use: { ...devices['Desktop Chrome'] },
     },
   ],
   webServer: {
-    command: 'npx vite --host 127.0.0.1 --port 5173',
+    // In CI, serve the production bundle instead of the dev server: every
+    // page load is faster (no on-the-fly transform) and the suite validates
+    // exactly what players receive. Requires `bun run build` (or
+    // `bun run build:vite`) before `bun run test:e2e` in CI.
+    command: isCI
+      ? 'bun run preview -- --host 127.0.0.1 --port 5173 --strictPort'
+      : 'npx vite --host 127.0.0.1 --port 5173',
     url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !isCI,
     timeout: 30_000,
     stdout: 'pipe',
     stderr: 'pipe',

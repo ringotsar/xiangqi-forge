@@ -1,6 +1,8 @@
 # Analyse des tests E2E en CI/CD et pistes d'amélioration
 
 > Document d'analyse technique. Base : commit `2572968` de `main` (branche `arena/1845d369-xiangqi-forge`), état au 2026-11-16.
+>
+> **Suivi d'implémentation (2026-11-17)** : le Point 1 (`vite preview` en CI, avec `--strictPort`) et le Point 2 (cache Chromium + 2 projets `chromium-ui` / `chromium-engine`, UI à 2 workers, engine séquentiel via `dependencies`) sont implémentés dans `playwright.config.ts` et `.github/workflows/ci.yml` — voir `docs/ci-cd-architecture.md`. Le Point 3 (`{ force: true }` et drag-and-drop réel) reste ouvert.
 
 ## Glossaire CI/CD de référence (`.github/workflows/ci.yml`)
 
