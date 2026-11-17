@@ -113,14 +113,7 @@ export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: B
   return (
     <>
       {/* Board Background */}
-      <rect
-        x="0"
-        y="0"
-        width={width}
-        height={height}
-        fill="url(#boardWoodGradient)"
-        rx="12"
-      />
+      <rect x="0" y="0" width={width} height={height} fill="url(#boardWoodGradient)" rx="12" />
 
       {/* Outer Frame (Traditional wood boards only) */}
       {!boardTheme.isChildDrawing && (
@@ -149,9 +142,7 @@ export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: B
       )}
 
       {/* Child Drawing Board Margin Doodles */}
-      {boardTheme.isChildDrawing && (
-        <ChildDrawingDoodles width={width} marginX={marginX} />
-      )}
+      {boardTheme.isChildDrawing && <ChildDrawingDoodles width={width} marginX={marginX} />}
 
       {/* Horizontal Traverse Lines (10 lines) */}
       {Array.from({ length: 10 }).map((_, r) => {
@@ -227,14 +218,26 @@ export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: B
           return (
             <g key={`col_${c}`} filter="url(#handDrawnFilter)">
               <path
-                d={getHandDrawnLinePath(southBottom.x, southBottom.y, southBank.x, southBank.y, c * 29 + 7)}
+                d={getHandDrawnLinePath(
+                  southBottom.x,
+                  southBottom.y,
+                  southBank.x,
+                  southBank.y,
+                  c * 29 + 7,
+                )}
                 stroke="#dc2626"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 fill="none"
               />
               <path
-                d={getHandDrawnLinePath(northBank.x, northBank.y, northTop.x, northTop.y, c * 29 + 11)}
+                d={getHandDrawnLinePath(
+                  northBank.x,
+                  northBank.y,
+                  northTop.x,
+                  northTop.y,
+                  c * 29 + 11,
+                )}
                 stroke="#2563eb"
                 strokeWidth="2.5"
                 strokeLinecap="round"
@@ -267,91 +270,114 @@ export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: B
       })}
 
       {/* Child Drawing: Bordures externes de la grille sur lesquelles reposent les pièces au début */}
-      {boardTheme.isChildDrawing && (() => {
-        const pTL = posToCoords(0, 9);
-        const pTR = posToCoords(8, 9);
-        const pBR = posToCoords(8, 0);
-        const pBL = posToCoords(0, 0);
+      {boardTheme.isChildDrawing &&
+        (() => {
+          const pTL = posToCoords(0, 9);
+          const pTR = posToCoords(8, 9);
+          const pBR = posToCoords(8, 0);
+          const pBL = posToCoords(0, 0);
 
-        const xLeft = Math.min(pTL.x, pTR.x, pBR.x, pBL.x);
-        const xRight = Math.max(pTL.x, pTR.x, pBR.x, pBL.x);
-        const yTop = Math.min(pTL.y, pTR.y, pBR.y, pBL.y);
-        const yBottom = Math.max(pTL.y, pTR.y, pBR.y, pBL.y);
+          const xLeft = Math.min(pTL.x, pTR.x, pBR.x, pBL.x);
+          const xRight = Math.max(pTL.x, pTR.x, pBR.x, pBL.x);
+          const yTop = Math.min(pTL.y, pTR.y, pBR.y, pBL.y);
+          const yBottom = Math.max(pTL.y, pTR.y, pBR.y, pBL.y);
 
-        const dOut = 4.0; // Ligne rouge extérieure décalée de 4px vers l'extérieur
+          const dOut = 4.0; // Ligne rouge extérieure décalée de 4px vers l'extérieur
 
-        return (
-          <g filter="url(#handDrawnFilter)" className="pointer-events-none" key="child_grid_outer_borders">
-            {/* === LIGNE EXTÉRIEURE ROUGE (doublant le bleu vers l'extérieur, strokeWidth 3.8) === */}
-            {/* Bordure supérieure rouge (Row 9) */}
-            <path
-              d={getHandDrawnLinePath(xLeft - dOut, yTop - dOut, xRight + dOut, yTop - dOut, 101)}
-              stroke="#dc2626"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Bordure droite rouge (Col 8) */}
-            <path
-              d={getHandDrawnLinePath(xRight + dOut, yTop - dOut, xRight + dOut, yBottom + dOut, 102)}
-              stroke="#dc2626"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Bordure inférieure rouge (Row 0) */}
-            <path
-              d={getHandDrawnLinePath(xRight + dOut, yBottom + dOut, xLeft - dOut, yBottom + dOut, 103)}
-              stroke="#dc2626"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Bordure gauche rouge (Col 0) */}
-            <path
-              d={getHandDrawnLinePath(xLeft - dOut, yBottom + dOut, xLeft - dOut, yTop - dOut, 104)}
-              stroke="#dc2626"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
+          return (
+            <g
+              filter="url(#handDrawnFilter)"
+              className="pointer-events-none"
+              key="child_grid_outer_borders"
+            >
+              {/* === LIGNE EXTÉRIEURE ROUGE (doublant le bleu vers l'extérieur, strokeWidth 3.8) === */}
+              {/* Bordure supérieure rouge (Row 9) */}
+              <path
+                d={getHandDrawnLinePath(xLeft - dOut, yTop - dOut, xRight + dOut, yTop - dOut, 101)}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure droite rouge (Col 8) */}
+              <path
+                d={getHandDrawnLinePath(
+                  xRight + dOut,
+                  yTop - dOut,
+                  xRight + dOut,
+                  yBottom + dOut,
+                  102,
+                )}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure inférieure rouge (Row 0) */}
+              <path
+                d={getHandDrawnLinePath(
+                  xRight + dOut,
+                  yBottom + dOut,
+                  xLeft - dOut,
+                  yBottom + dOut,
+                  103,
+                )}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure gauche rouge (Col 0) */}
+              <path
+                d={getHandDrawnLinePath(
+                  xLeft - dOut,
+                  yBottom + dOut,
+                  xLeft - dOut,
+                  yTop - dOut,
+                  104,
+                )}
+                stroke="#dc2626"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
 
-            {/* === LIGNE PRINCIPALE BLEUE (axe de la grille sur lequel reposent les pièces, strokeWidth 3.8) === */}
-            {/* Bordure supérieure bleue (Row 9, sous les pièces du haut) */}
-            <path
-              d={getHandDrawnLinePath(xLeft, yTop, xRight, yTop, 105)}
-              stroke="#2563eb"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Bordure droite bleue (Col 8, sous les pièces de droite) */}
-            <path
-              d={getHandDrawnLinePath(xRight, yTop, xRight, yBottom, 106)}
-              stroke="#2563eb"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Bordure inférieure bleue (Row 0, sous les pièces du bas) */}
-            <path
-              d={getHandDrawnLinePath(xRight, yBottom, xLeft, yBottom, 107)}
-              stroke="#2563eb"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
-            {/* Bordure gauche bleue (Col 0, sous les pièces de gauche) */}
-            <path
-              d={getHandDrawnLinePath(xLeft, yBottom, xLeft, yTop, 108)}
-              stroke="#2563eb"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </g>
-        );
-      })()}
+              {/* === LIGNE PRINCIPALE BLEUE (axe de la grille sur lequel reposent les pièces, strokeWidth 3.8) === */}
+              {/* Bordure supérieure bleue (Row 9, sous les pièces du haut) */}
+              <path
+                d={getHandDrawnLinePath(xLeft, yTop, xRight, yTop, 105)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure droite bleue (Col 8, sous les pièces de droite) */}
+              <path
+                d={getHandDrawnLinePath(xRight, yTop, xRight, yBottom, 106)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure inférieure bleue (Row 0, sous les pièces du bas) */}
+              <path
+                d={getHandDrawnLinePath(xRight, yBottom, xLeft, yBottom, 107)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              {/* Bordure gauche bleue (Col 0, sous les pièces de gauche) */}
+              <path
+                d={getHandDrawnLinePath(xLeft, yBottom, xLeft, yTop, 108)}
+                stroke="#2563eb"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </g>
+          );
+        })()}
 
       {/* River (楚河 漢界 or custom) */}
       {(() => {
@@ -426,9 +452,9 @@ export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: B
             const diagStripes = [
               { stroke: '#15803d', width: '2.8', offset: -4.0 },
               { stroke: '#facc15', width: '3.2', offset: -2.0 },
-              { stroke: '#f97316', width: '3.0', offset:  0.0 },
-              { stroke: '#dc2626', width: '3.0', offset:  2.0 },
-              { stroke: '#2563eb', width: '2.6', offset:  4.0 },
+              { stroke: '#f97316', width: '3.0', offset: 0.0 },
+              { stroke: '#dc2626', width: '3.0', offset: 2.0 },
+              { stroke: '#2563eb', width: '2.6', offset: 4.0 },
             ];
 
             return (
@@ -591,7 +617,7 @@ export function BoardGrid({ boardTheme, width, height, marginX, posToCoords }: B
       )}
 
       {/* Star / Cross Markers */}
-      {starPoints.map(pt => renderCrossMarker(pt.col, pt.row, pt.corners))}
+      {starPoints.map((pt) => renderCrossMarker(pt.col, pt.row, pt.corners))}
     </>
   );
 }

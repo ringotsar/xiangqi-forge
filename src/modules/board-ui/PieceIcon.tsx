@@ -26,11 +26,7 @@ export interface PieceIconProps {
  * Each piece is designed on a 100x100 canvas with full-figure character/object art,
  * bright joyful marker fills, and distinct, unmistakable silhouettes.
  */
-export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
-  type,
-  color,
-  pieceColor,
-}) => {
+export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({ type, color, pieceColor }) => {
   const isRed =
     pieceColor === 'red' ||
     color.includes('dc') ||
@@ -89,13 +85,34 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 />
 
                 {/* 3 Large Pearl Balls on the Peak Tips */}
-                <circle cx="18" cy="27" r="6.5" fill="#ffffff" stroke={strokeColor} strokeWidth="3" />
+                <circle
+                  cx="18"
+                  cy="27"
+                  r="6.5"
+                  fill="#ffffff"
+                  stroke={strokeColor}
+                  strokeWidth="3"
+                />
                 <circle cx="18" cy="27" r="2" fill={accentColor} />
 
-                <circle cx="50" cy="12" r="8" fill="#ffffff" stroke={strokeColor} strokeWidth="3.5" />
+                <circle
+                  cx="50"
+                  cy="12"
+                  r="8"
+                  fill="#ffffff"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                />
                 <circle cx="50" cy="12" r="3" fill="#f59e0b" />
 
-                <circle cx="82" cy="27" r="6.5" fill="#ffffff" stroke={strokeColor} strokeWidth="3" />
+                <circle
+                  cx="82"
+                  cy="27"
+                  r="6.5"
+                  fill="#ffffff"
+                  stroke={strokeColor}
+                  strokeWidth="3"
+                />
                 <circle cx="82" cy="27" r="2" fill={accentColor} />
 
                 {/* Joyful Center Star on Crown */}
@@ -137,7 +154,14 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 <circle cx="50" cy="14" r="3" fill="#facc15" stroke={strokeColor} strokeWidth="2" />
 
                 {/* Round Smiling Face */}
-                <circle cx="50" cy="38" r="16" fill="#fde68a" stroke={strokeColor} strokeWidth="3.5" />
+                <circle
+                  cx="50"
+                  cy="38"
+                  r="16"
+                  fill="#fde68a"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                />
 
                 {/* Eyes with Sparkle */}
                 <circle cx="44" cy="36" r="2.5" fill="#1e293b" />
@@ -150,7 +174,13 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 <circle cx="61" cy="42" r="3.5" fill="#fb7185" opacity="0.75" />
 
                 {/* Big Smile */}
-                <path d="M 45 42 Q 50 47 55 42" fill="none" stroke="#78350f" strokeWidth="2" strokeLinecap="round" />
+                <path
+                  d="M 45 42 Q 50 47 55 42"
+                  fill="none"
+                  stroke="#78350f"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
 
                 {/* Little Armored Tunic */}
                 <path
@@ -194,37 +224,114 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
             return (
               <g>
                 {/* 4 Sturdy Round Feet */}
-                <rect x="26" y="70" width="10" height="20" rx="4" fill="#94a3b8" stroke={strokeColor} strokeWidth="3" />
+                <rect
+                  x="26"
+                  y="70"
+                  width="10"
+                  height="20"
+                  rx="4"
+                  fill="#94a3b8"
+                  stroke={strokeColor}
+                  strokeWidth="3"
+                />
                 <circle cx="31" cy="88" r="2" fill="#ffffff" />
 
-                <rect x="40" y="68" width="10" height="22" rx="4" fill="#cbd5e1" stroke={strokeColor} strokeWidth="3" />
+                <rect
+                  x="40"
+                  y="68"
+                  width="10"
+                  height="22"
+                  rx="4"
+                  fill="#cbd5e1"
+                  stroke={strokeColor}
+                  strokeWidth="3"
+                />
                 <circle cx="45" cy="88" r="2" fill="#ffffff" />
 
-                <rect x="56" y="68" width="10" height="22" rx="4" fill="#cbd5e1" stroke={strokeColor} strokeWidth="3" />
+                <rect
+                  x="56"
+                  y="68"
+                  width="10"
+                  height="22"
+                  rx="4"
+                  fill="#cbd5e1"
+                  stroke={strokeColor}
+                  strokeWidth="3"
+                />
                 <circle cx="61" cy="88" r="2" fill="#ffffff" />
 
-                <rect x="70" y="70" width="10" height="20" rx="4" fill="#94a3b8" stroke={strokeColor} strokeWidth="3" />
+                <rect
+                  x="70"
+                  y="70"
+                  width="10"
+                  height="20"
+                  rx="4"
+                  fill="#94a3b8"
+                  stroke={strokeColor}
+                  strokeWidth="3"
+                />
                 <circle cx="75" cy="88" r="2" fill="#ffffff" />
 
                 {/* Chunky Round Elephant Body */}
-                <ellipse cx="50" cy="58" rx="26" ry="20" fill="#e2e8f0" stroke={strokeColor} strokeWidth="3.5" />
+                <ellipse
+                  cx="50"
+                  cy="58"
+                  rx="26"
+                  ry="20"
+                  fill="#e2e8f0"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                />
 
                 {/* Little Tail on Left */}
-                <path d="M 24 54 Q 14 62 18 72" fill="none" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" />
+                <path
+                  d="M 24 54 Q 14 62 18 72"
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
                 <circle cx="18" cy="72" r="2" fill={strokeColor} />
 
                 {/* Decorative Saddle Blanket */}
-                <path d="M 38 42 Q 50 38 62 42 L 64 56 Q 50 60 36 56 Z" fill={accentColor} stroke={strokeColor} strokeWidth="2" />
+                <path
+                  d="M 38 42 Q 50 38 62 42 L 64 56 Q 50 60 36 56 Z"
+                  fill={accentColor}
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                />
                 <circle cx="50" cy="49" r="3" fill="#facc15" />
 
                 {/* Curved White Tusk */}
-                <path d="M 72 58 Q 84 62 82 50" fill="#ffffff" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" />
+                <path
+                  d="M 72 58 Q 84 62 82 50"
+                  fill="#ffffff"
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
 
                 {/* Elephant Head with Big Floppy Ear */}
-                <circle cx="68" cy="42" r="16" fill="#e2e8f0" stroke={strokeColor} strokeWidth="3.5" />
+                <circle
+                  cx="68"
+                  cy="42"
+                  r="16"
+                  fill="#e2e8f0"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                />
 
                 {/* Pink Inner Ear */}
-                <ellipse cx="58" cy="44" rx="8" ry="11" fill="#f472b6" opacity="0.8" stroke={strokeColor} strokeWidth="2.5" />
+                <ellipse
+                  cx="58"
+                  cy="44"
+                  rx="8"
+                  ry="11"
+                  fill="#f472b6"
+                  opacity="0.8"
+                  stroke={strokeColor}
+                  strokeWidth="2.5"
+                />
 
                 {/* Happy Eye */}
                 <circle cx="73" cy="38" r="2.5" fill="#1e293b" />
@@ -249,7 +356,10 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
             // ==========================================
             const horseColor = isRed ? '#dc2626' : '#091d9d';
             return (
-              <g id="cheval-inkscape" transform="translate(50, 50) scale(0.115) translate(-356.4, -266.7)">
+              <g
+                id="cheval-inkscape"
+                transform="translate(50, 50) scale(0.115) translate(-356.4, -266.7)"
+              >
                 <path
                   id="path2"
                   style={{ fill: horseColor }}
@@ -267,7 +377,16 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
             return (
               <g>
                 {/* Stone Base Platform */}
-                <rect x="18" y="78" width="64" height="12" rx="3" fill="#cbd5e1" stroke={strokeColor} strokeWidth="3.5" />
+                <rect
+                  x="18"
+                  y="78"
+                  width="64"
+                  height="12"
+                  rx="3"
+                  fill="#cbd5e1"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                />
 
                 {/* Main Castle Tower Body */}
                 <path
@@ -279,9 +398,33 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 />
 
                 {/* Hand-drawn Brick Pattern Lines */}
-                <line x1="30" y1="48" x2="70" y2="48" stroke="#94a3b8" strokeWidth="2" strokeDasharray="8 6" />
-                <line x1="28" y1="58" x2="72" y2="58" stroke="#94a3b8" strokeWidth="2" strokeDasharray="6 8" />
-                <line x1="26" y1="68" x2="74" y2="68" stroke="#94a3b8" strokeWidth="2" strokeDasharray="8 6" />
+                <line
+                  x1="30"
+                  y1="48"
+                  x2="70"
+                  y2="48"
+                  stroke="#94a3b8"
+                  strokeWidth="2"
+                  strokeDasharray="8 6"
+                />
+                <line
+                  x1="28"
+                  y1="58"
+                  x2="72"
+                  y2="58"
+                  stroke="#94a3b8"
+                  strokeWidth="2"
+                  strokeDasharray="6 8"
+                />
+                <line
+                  x1="26"
+                  y1="68"
+                  x2="74"
+                  y2="68"
+                  stroke="#94a3b8"
+                  strokeWidth="2"
+                  strokeDasharray="8 6"
+                />
 
                 {/* Arched Castle Gateway Door */}
                 <path
@@ -303,7 +446,15 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 />
 
                 {/* High Flagpole & Fluttering Pennant */}
-                <line x1="50" y1="24" x2="50" y2="6" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" />
+                <line
+                  x1="50"
+                  y1="24"
+                  x2="50"
+                  y2="6"
+                  stroke={strokeColor}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
                 <path
                   d="M 50 6 L 74 13 L 50 20 Z"
                   fill="#facc15"
@@ -332,7 +483,16 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 />
 
                 {/* Muzzle Rim */}
-                <ellipse cx="66" cy="39" rx="5" ry="7" transform="rotate(-36 66 39)" fill="#facc15" stroke={strokeColor} strokeWidth="3" />
+                <ellipse
+                  cx="66"
+                  cy="39"
+                  rx="5"
+                  ry="7"
+                  transform="rotate(-36 66 39)"
+                  fill="#facc15"
+                  stroke={strokeColor}
+                  strokeWidth="3"
+                />
 
                 {/* Breech Round Knob */}
                 <circle cx="24" cy="72" r="5" fill="#facc15" stroke={strokeColor} strokeWidth="3" />
@@ -356,10 +516,22 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 />
 
                 {/* Carriage Trail Frame on Ground */}
-                <path d="M 32 72 L 14 86 H 24" stroke={strokeColor} strokeWidth="3.5" strokeLinecap="round" />
+                <path
+                  d="M 32 72 L 14 86 H 24"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
 
                 {/* Large Round Spoked Carriage Wheel */}
-                <circle cx="44" cy="68" r="18" fill="#ffffff" stroke={strokeColor} strokeWidth="4" />
+                <circle
+                  cx="44"
+                  cy="68"
+                  r="18"
+                  fill="#ffffff"
+                  stroke={strokeColor}
+                  strokeWidth="4"
+                />
 
                 {/* 6 Wheel Spokes */}
                 <line x1="44" y1="50" x2="44" y2="86" stroke={strokeColor} strokeWidth="2.5" />
@@ -367,7 +539,14 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 <line x1="28" y1="77" x2="60" y2="59" stroke={strokeColor} strokeWidth="2.5" />
 
                 {/* Wheel Center Hub */}
-                <circle cx="44" cy="68" r="5" fill="#facc15" stroke={strokeColor} strokeWidth="2.5" />
+                <circle
+                  cx="44"
+                  cy="68"
+                  r="5"
+                  fill="#facc15"
+                  stroke={strokeColor}
+                  strokeWidth="2.5"
+                />
               </g>
             );
           }
@@ -389,7 +568,14 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 />
 
                 {/* Round Smiling Face */}
-                <circle cx="50" cy="30" r="16" fill="#fde68a" stroke={strokeColor} strokeWidth="3.5" />
+                <circle
+                  cx="50"
+                  cy="30"
+                  r="16"
+                  fill="#fde68a"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                />
 
                 {/* Two Happy Dot Eyes with Sparkle */}
                 <circle cx="44" cy="28" r="2.5" fill="#1e293b" />
@@ -420,10 +606,22 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                   strokeLinejoin="round"
                 />
                 {/* Waving hand fingers */}
-                <circle cx="18" cy="27" r="3" fill="#fde68a" stroke={strokeColor} strokeWidth="1.5" />
+                <circle
+                  cx="18"
+                  cy="27"
+                  r="3"
+                  fill="#fde68a"
+                  stroke={strokeColor}
+                  strokeWidth="1.5"
+                />
 
                 {/* Other Arm Resting Down */}
-                <path d="M 66 50 Q 76 60 74 70" stroke={strokeColor} strokeWidth="3.5" strokeLinecap="round" />
+                <path
+                  d="M 66 50 Q 76 60 74 70"
+                  stroke={strokeColor}
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
 
                 {/* Colorful T-shirt */}
                 <path
@@ -434,7 +632,13 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                   strokeLinejoin="round"
                 />
                 {/* T-shirt Collar */}
-                <path d="M 44 46 Q 50 52 56 46" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+                <path
+                  d="M 44 46 Q 50 52 56 46"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
 
                 {/* Little Shorts */}
                 <path
@@ -446,11 +650,43 @@ export const ChildDrawingPieceIcon: React.FC<PieceIconProps> = ({
                 />
 
                 {/* Two Little Legs & Shoes */}
-                <line x1="42" y1="78" x2="42" y2="88" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
-                <ellipse cx="40" cy="89" rx="5" ry="3" fill="#ffffff" stroke={strokeColor} strokeWidth="2" />
+                <line
+                  x1="42"
+                  y1="78"
+                  x2="42"
+                  y2="88"
+                  stroke="#fde68a"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+                <ellipse
+                  cx="40"
+                  cy="89"
+                  rx="5"
+                  ry="3"
+                  fill="#ffffff"
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                />
 
-                <line x1="58" y1="78" x2="58" y2="88" stroke="#fde68a" strokeWidth="4" strokeLinecap="round" />
-                <ellipse cx="60" cy="89" rx="5" ry="3" fill="#ffffff" stroke={strokeColor} strokeWidth="2" />
+                <line
+                  x1="58"
+                  y1="78"
+                  x2="58"
+                  y2="88"
+                  stroke="#fde68a"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+                <ellipse
+                  cx="60"
+                  cy="89"
+                  rx="5"
+                  ry="3"
+                  fill="#ffffff"
+                  stroke={strokeColor}
+                  strokeWidth="2"
+                />
               </g>
             );
           }
@@ -607,10 +843,7 @@ export const PieceIcon: React.FC<PieceIconProps> = ({
           {/* Tower Body */}
           <path d="M 6.5 18 L 7.5 10 H 16.5 L 17.5 18 Z" fill={color} />
           {/* Crenellated Battlements */}
-          <path
-            d="M 5 5 H 8 V 8 H 10.5 V 5 H 13.5 V 8 H 16 V 5 H 19 V 10 H 5 Z"
-            fill={color}
-          />
+          <path d="M 5 5 H 8 V 8 H 10.5 V 5 H 13.5 V 8 H 16 V 5 H 19 V 10 H 5 Z" fill={color} />
           {/* Center Arrow-Slit Window */}
           <rect x="11" y="11" width="2" height="3.5" rx="1" fill={highlightColor} />
           {/* Gateway Archway */}
@@ -628,31 +861,10 @@ export const PieceIcon: React.FC<PieceIconProps> = ({
           {/* Breech Knob */}
           <circle cx="6" cy="16.5" r="1.8" fill={color} />
           {/* Carriage Wheel */}
-          <circle
-            cx="10"
-            cy="16"
-            r="4.5"
-            fill={highlightColor}
-            stroke={color}
-            strokeWidth="1.8"
-          />
+          <circle cx="10" cy="16" r="4.5" fill={highlightColor} stroke={color} strokeWidth="1.8" />
           <circle cx="10" cy="16" r="1.3" fill={color} />
-          <line
-            x1="10"
-            y1="11.8"
-            x2="10"
-            y2="20.2"
-            stroke={color}
-            strokeWidth="1.2"
-          />
-          <line
-            x1="5.8"
-            y1="16"
-            x2="14.2"
-            y2="16"
-            stroke={color}
-            strokeWidth="1.2"
-          />
+          <line x1="10" y1="11.8" x2="10" y2="20.2" stroke={color} strokeWidth="1.2" />
+          <line x1="5.8" y1="16" x2="14.2" y2="16" stroke={color} strokeWidth="1.2" />
           {/* Carriage Trail Frame */}
           <path d="M 6 17 L 3 20 H 6 L 8.5 18" fill={color} />
         </g>

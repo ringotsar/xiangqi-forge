@@ -30,6 +30,7 @@ concurrency:
 
 jobs:
   checks:
+    # Keep the existing status check name stable for branch protection.
     name: Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -53,6 +54,11 @@ jobs:
           chmod +x /usr/local/bin/osv-scanner
           osv-scanner scan -L bun.lock
 
+      - name: Setup Node.js (LTS 22)
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
       - name: Setup Bun (1.4.4)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -69,11 +75,30 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
+      - name: Lint TypeScript and React Hooks (ESLint)
+        run: bun run lint
+
+      - name: Check formatting (Prettier)
+        run: bun run format:check
+
       - name: Type-check (TypeScript)
         run: bun run typecheck
 
       - name: Verify i18n JSX Text Literals
         run: bun run check:jsx-literals
+
+      - name: Lint GitHub Actions workflows (actionlint v1.7.12)
+        shell: bash
+        run: |
+          tool_dir="$RUNNER_TEMP/actionlint"
+          archive="$tool_dir/actionlint.tar.gz"
+          mkdir -p "$tool_dir"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            -o "$archive"
+          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$tool_dir" actionlint
+          PATH="$tool_dir:$PATH" bun run lint:workflows
 
   unit-tests:
     name: Unit & Integration Tests (Vitest)

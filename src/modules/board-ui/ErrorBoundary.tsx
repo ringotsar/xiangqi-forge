@@ -75,9 +75,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </svg>
             </div>
             <h2 className="text-lg font-bold text-white">{ui.common.unexpectedError}</h2>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              {ui.common.appInterrupted}
-            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">{ui.common.appInterrupted}</p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
               <button
                 type="button"

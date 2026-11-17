@@ -107,9 +107,15 @@ export function useMatchActions({
   const handleUndo = useCallback(() => {
     if (gameMode === 'botVsBot') return;
     if (isLiveGame(gameMode)) {
-      if (gameResultRef.current || !checkClock() || currentPly === 0 || currentPly !== parsedPgn.mainLine.length) return;
-      const targetPly = isSoloMode(gameMode) && !isBotThinking
-        ? Math.max(0, currentPly - 2) : currentPly - 1;
+      if (
+        gameResultRef.current ||
+        !checkClock() ||
+        currentPly === 0 ||
+        currentPly !== parsedPgn.mainLine.length
+      )
+        return;
+      const targetPly =
+        isSoloMode(gameMode) && !isBotThinking ? Math.max(0, currentPly - 2) : currentPly - 1;
       if (!undoClockToPly(targetPly)) return;
       latestPlyRef.current = targetPly;
     }
@@ -223,19 +229,26 @@ export function useMatchActions({
     handleGameOver(
       resignationResult(
         { mode: gameMode, humanColor: actualHumanColor, turn: currentTurn },
-        { totalPlies: currentPly }
-      )
+        { totalPlies: currentPly },
+      ),
     );
-  }, [gameMode, isBotThinking, actualHumanColor, currentTurn, currentPly, handleGameOver, checkClock, gameResultRef]);
+  }, [
+    gameMode,
+    isBotThinking,
+    actualHumanColor,
+    currentTurn,
+    currentPly,
+    handleGameOver,
+    checkClock,
+    gameResultRef,
+  ]);
 
   /** Offer a draw to the opponent or agree one between local players. */
   const handleOfferDraw = useCallback(() => {
     if (!isLiveGame(gameMode) || isBotThinking || gameResultRef.current || !checkClock()) return;
 
     if (currentPly < 10) {
-      setDrawOfferNotification(
-        t('ui.soloGame.drawOfferTooEarly').replace('{moves}', '10')
-      );
+      setDrawOfferNotification(t('ui.soloGame.drawOfferTooEarly').replace('{moves}', '10'));
       setTimeout(() => setDrawOfferNotification(null), 4000);
       return;
     }
@@ -251,7 +264,9 @@ export function useMatchActions({
     const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
     // Judged on the last position of the game, whichever move is being looked at.
-    const evalObj = getEvaluationUpTo ? getEvaluationUpTo(latestPlyRef.current) : (currentEvaluation ?? null);
+    const evalObj = getEvaluationUpTo
+      ? getEvaluationUpTo(latestPlyRef.current)
+      : (currentEvaluation ?? null);
 
     // The bot accepts if it is losing or if its advantage is below or equal to its threshold.
     // It only refuses if its advantage strictly exceeds the configured threshold.
@@ -265,7 +280,7 @@ export function useMatchActions({
       setDrawOfferNotification(
         t('ui.soloGame.drawRefused')
           .replace('{bot}', botName)
-          .replace('{advantage}', advantageText)
+          .replace('{advantage}', advantageText),
       );
       setTimeout(() => setDrawOfferNotification(null), 4500);
     }

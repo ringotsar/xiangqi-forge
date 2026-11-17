@@ -31,7 +31,9 @@ function geometry(flipped = false, marginX = 68, marginY = 68) {
 describe('BoardGrid', () => {
   it('retains the classic wooden frame, palace diagonals, river text and cross markers', () => {
     const html = ReactDOMServer.renderToStaticMarkup(
-      <svg><BoardGrid boardTheme={BOARD_THEMES['classic-wood']} {...geometry()} /></svg>
+      <svg>
+        <BoardGrid boardTheme={BOARD_THEMES['classic-wood']} {...geometry()} />
+      </svg>,
     );
     expect(html).toContain('fill="url(#boardWoodGradient)"');
     expect(html).toContain('width="560" height="616"');
@@ -45,7 +47,9 @@ describe('BoardGrid', () => {
   it('keeps the child-drawn double border, river paths and margins under a flipped perspective', () => {
     const child = BOARD_THEMES['child-drawing-board'];
     const html = ReactDOMServer.renderToStaticMarkup(
-      <svg><BoardGrid boardTheme={child} {...geometry(true, 80, 72)} /></svg>
+      <svg>
+        <BoardGrid boardTheme={child} {...geometry(true, 80, 72)} />
+      </svg>,
     );
     expect(html).toContain('filter="url(#handDrawnFilter)"');
     expect(html).toContain('transform="translate(576, 22)"'); // Right sun moves with board width 608.
@@ -56,16 +60,17 @@ describe('BoardGrid', () => {
 
 describe('BoardCoordinates', () => {
   it('keeps coordinates above pieces and reverses column numbering on flip', () => {
-    const render = (isFlipped: boolean) => ReactDOMServer.renderToStaticMarkup(
-      <svg>
-        <BoardCoordinates
-          {...geometry(isFlipped)}
-          cellSize={56}
-          isFlipped={isFlipped}
-          boardTheme={BOARD_THEMES['classic-wood']}
-        />
-      </svg>
-    );
+    const render = (isFlipped: boolean) =>
+      ReactDOMServer.renderToStaticMarkup(
+        <svg>
+          <BoardCoordinates
+            {...geometry(isFlipped)}
+            cellSize={56}
+            isFlipped={isFlipped}
+            boardTheme={BOARD_THEMES['classic-wood']}
+          />
+        </svg>,
+      );
     const red = render(false);
     const black = render(true);
     expect(red.match(/data-testid="coord-col-/g)).toHaveLength(9);
@@ -93,10 +98,17 @@ describe('BoardHighlights', () => {
   };
 
   it('retains move, check, selection, legal/capture and shortened PV overlays', () => {
-    const html = ReactDOMServer.renderToStaticMarkup(<svg><BoardHighlights {...base} /></svg>);
+    const html = ReactDOMServer.renderToStaticMarkup(
+      <svg>
+        <BoardHighlights {...base} />
+      </svg>,
+    );
     for (const testId of [
-      'king-in-check-warning', 'selected-square-highlight', 'legal-target-4-2',
-      'legal-target-4-9', 'engine-best-move-arrow',
+      'king-in-check-warning',
+      'selected-square-highlight',
+      'legal-target-4-2',
+      'legal-target-4-9',
+      'engine-best-move-arrow',
     ]) {
       expect(html).toContain(`data-testid="${testId}"`);
     }
@@ -109,20 +121,35 @@ describe('BoardHighlights', () => {
 
   it('hides PV arrows for zero-length moves, then shows flip classes and a hidden arrow when flipped', () => {
     const still = ReactDOMServer.renderToStaticMarkup(
-      <svg><BoardHighlights {...base} pvMove={{ uci: 'b2b2', from, to: from }} /></svg>
+      <svg>
+        <BoardHighlights {...base} pvMove={{ uci: 'b2b2', from, to: from }} />
+      </svg>,
     );
     expect(still).not.toContain('data-testid="engine-best-move-arrow"');
 
     const flipped = ReactDOMServer.renderToStaticMarkup(
-      <svg><BoardHighlights {...base} isFlippingActive /></svg>
+      <svg>
+        <BoardHighlights {...base} isFlippingActive />
+      </svg>,
     );
     expect(flipped).toContain('xiangqi-piece-flipping');
-    expect(flipped).toContain('data-testid="engine-best-move-arrow" data-uci="b2e2" class="pointer-events-none transition-opacity duration-200" style="opacity:0"');
+    expect(flipped).toContain(
+      'data-testid="engine-best-move-arrow" data-uci="b2e2" class="pointer-events-none transition-opacity duration-200" style="opacity:0"',
+    );
   });
 
   it('renders no optional overlays without check, last move, selection or PV', () => {
     const html = ReactDOMServer.renderToStaticMarkup(
-      <svg><BoardHighlights {...base} lastMove={null} pvMove={null} isInCheck={false} selectedPos={null} legalDestinations={[]} /></svg>
+      <svg>
+        <BoardHighlights
+          {...base}
+          lastMove={null}
+          pvMove={null}
+          isInCheck={false}
+          selectedPos={null}
+          legalDestinations={[]}
+        />
+      </svg>,
     );
     expect(html).toBe('<svg></svg>');
   });
@@ -132,7 +159,12 @@ describe('board layer composition', () => {
   it('keeps the grid and highlights below hit targets, pieces and coordinate labels', () => {
     const board = new XiangqiGame().getBoard();
     const html = ReactDOMServer.renderToStaticMarkup(
-      <XiangqiBoard board={board} selectedPos={from} legalDestinations={[to]} showCapturedPieces={false} />
+      <XiangqiBoard
+        board={board}
+        selectedPos={from}
+        legalDestinations={[to]}
+        showCapturedPieces={false}
+      />,
     );
     const indices = [
       'fill="url(#boardWoodGradient)"',

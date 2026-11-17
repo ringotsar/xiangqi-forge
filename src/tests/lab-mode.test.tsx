@@ -13,7 +13,10 @@ import {
   type GameMode,
   type GameModeController,
 } from '../modules/game-mode';
-import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
+import {
+  useXiangqiGameSession,
+  type XiangqiGameSession,
+} from '../modules/xiangqi-core/useXiangqiGameSession';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
 import {
@@ -96,9 +99,17 @@ describe('a game in the laboratory', () => {
   function pendingMove(): { answer: (uci: string) => Promise<void> } {
     let resolveMove!: (move: { uci: string }) => void;
     vi.mocked(opponentEngine.requestMove).mockImplementation(
-      () => new Promise((resolve) => { resolveMove = resolve; })
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
     );
-    return { answer: (uci) => act(async () => { resolveMove({ uci }); }) };
+    return {
+      answer: (uci) =>
+        act(async () => {
+          resolveMove({ uci });
+        }),
+    };
   }
 
   beforeEach(() => {
@@ -154,7 +165,7 @@ describe('a game in the laboratory', () => {
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining(LAB_REQUEST));
   });
 
-  it('asks the custom bot for its reply after the person\'s move', () => {
+  it("asks the custom bot for its reply after the person's move", () => {
     act(() => controller.selectMode('lab'));
     act(() => controller.startSoloGame('red'));
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
@@ -166,7 +177,7 @@ describe('a game in the laboratory', () => {
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(expect.objectContaining(LAB_REQUEST));
   });
 
-  it('takes back the person\'s move and the bot\'s reply together', async () => {
+  it("takes back the person's move and the bot's reply together", async () => {
     const engine = pendingMove();
     act(() => controller.selectMode('lab'));
     act(() => controller.startSoloGame('red'));
@@ -188,7 +199,11 @@ describe('a game in the laboratory', () => {
 
     act(() => controller.handleResign());
 
-    expect(controller.gameResult).toMatchObject({ winner: 'bot', reason: 'resignation', resultScore: '0-1' });
+    expect(controller.gameResult).toMatchObject({
+      winner: 'bot',
+      reason: 'resignation',
+      resultScore: '0-1',
+    });
   });
 
   it('keeps the difficulty picked among the bots for the games played outside the laboratory', () => {
@@ -204,7 +219,12 @@ describe('a game in the laboratory', () => {
     act(() => controller.startSoloGame('black'));
     const preset = BOT_DIFFICULTY_PRESETS.easy;
     expect(opponentEngine.requestMove).toHaveBeenLastCalledWith(
-      expect.objectContaining({ nodes: preset.nodes, depth: preset.depth, multiPv: preset.multiPv, level: preset.skillLevel })
+      expect.objectContaining({
+        nodes: preset.nodes,
+        depth: preset.depth,
+        multiPv: preset.multiPv,
+        level: preset.skillLevel,
+      }),
     );
   });
 
@@ -236,7 +256,9 @@ describe('a game in the laboratory', () => {
     act(() => controller.startSoloGame('black'));
 
     expect(controller.gameMode).toBe('lab');
-    expect(opponentEngine.requestMove).toHaveBeenLastCalledWith(expect.objectContaining(LAB_REQUEST));
+    expect(opponentEngine.requestMove).toHaveBeenLastCalledWith(
+      expect.objectContaining(LAB_REQUEST),
+    );
   });
 
   it('asks before leaving a laboratory game in progress', () => {
@@ -277,8 +299,8 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
       root.render(
         <LanguageProvider>
           <SoloGamePanel {...baseProps} {...props} />
-        </LanguageProvider>
-      )
+        </LanguageProvider>,
+      ),
     );
   }
 
@@ -310,7 +332,9 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
     const onOpenCustomSettings = vi.fn();
     renderPanel({ opponentChoice: 'settings', onOpenCustomSettings });
 
-    act(() => host.querySelector<HTMLButtonElement>('[data-testid="lab-opponent-settings-btn"]')?.click());
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[data-testid="lab-opponent-settings-btn"]')?.click(),
+    );
 
     expect(onOpenCustomSettings).toHaveBeenCalledTimes(1);
   });
@@ -319,7 +343,13 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
     const onStartNewGame = vi.fn();
     renderPanel({ opponentChoice: 'settings', onStartNewGame });
 
-    for (const testId of ['solo-panel', 'solo-side-red', 'solo-side-random', 'solo-side-black', 'active-time-control']) {
+    for (const testId of [
+      'solo-panel',
+      'solo-side-red',
+      'solo-side-random',
+      'solo-side-black',
+      'active-time-control',
+    ]) {
       expect(host.querySelector(`[data-testid="${testId}"]`), testId).not.toBeNull();
     }
     act(() => host.querySelector<HTMLButtonElement>('[data-testid="solo-start-btn"]')?.click());
@@ -332,7 +362,10 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
     expect(host.querySelector('[data-testid="lab-opponent"]')).toBeNull();
     expect(host.querySelector('[data-testid="lab-opponent-settings-btn"]')).toBeNull();
     for (const difficulty of ['easy', 'medium', 'hard', 'expert']) {
-      expect(host.querySelector(`[data-testid="solo-difficulty-${difficulty}"]`), difficulty).not.toBeNull();
+      expect(
+        host.querySelector(`[data-testid="solo-difficulty-${difficulty}"]`),
+        difficulty,
+      ).not.toBeNull();
     }
   });
 
@@ -346,7 +379,12 @@ describe('SoloGamePanel: the opponent of the laboratory', () => {
 
   it('calls onConfigureNewGame without passing any mouse event arguments when clicking restart/change bot', () => {
     const onConfigureNewGame = vi.fn();
-    renderPanel({ difficulty: 'medium', matchStatus: 'playing', gameInProgress: true, onConfigureNewGame });
+    renderPanel({
+      difficulty: 'medium',
+      matchStatus: 'playing',
+      gameInProgress: true,
+      onConfigureNewGame,
+    });
     act(() => host.querySelector<HTMLButtonElement>('[data-testid="solo-start-btn"]')?.click());
 
     expect(onConfigureNewGame).toHaveBeenCalledTimes(1);

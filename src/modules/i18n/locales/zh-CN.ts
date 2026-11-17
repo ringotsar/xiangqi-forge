@@ -126,7 +126,8 @@ export const zhCN = {
       mistakeExplanation: '通常损失约 90 至 200 厘兵。',
       inaccuracyExplanation: '损失约 30 至 90 厘兵。',
       bestExplanation: '几乎完全保持评估优势，且明显优于第二选择。',
-      brilliantExplanation: '最佳着法（≤ 10 cp），伴随真实的子力牺牲，保持胜势或挽救濒临失败的和棋。',
+      brilliantExplanation:
+        '最佳着法（≤ 10 cp），伴随真实的子力牺牲，保持胜势或挽救濒临失败的和棋。',
       firstMistake: '查看第一个错误（第 {move} 着）',
       freeAnalysis: '切换到自由分析模式（完整棋盘）',
       replayGame: '重新开始对局',
@@ -161,7 +162,8 @@ export const zhCN = {
       inaccuracyMoveExplanation: '不精准 / 可疑着法（?!）：损失约 {pawns} 个兵（{cp} 厘兵）。',
       brilliantSavingMoveExplanation: '妙着（!!）：真实且最佳的弃子，挽救了岌岌可危的局面！',
       brilliantWinningMoveExplanation: '妙着（!!）：真实且最佳的弃子，确立了决定性优势！',
-      bestMoveGapExplanation: '最佳 / 精准着法（!）：几乎完全保持评估优势，且比第二选择高 {gap} 厘兵。',
+      bestMoveGapExplanation:
+        '最佳 / 精准着法（!）：几乎完全保持评估优势，且比第二选择高 {gap} 厘兵。',
       bestMoveNoGapExplanation: '最佳 / 精准着法（!）：几乎完全保持评估优势。',
       excellentMoveExplanation: '优秀着法：评估损失极小（{cp} 厘兵）。',
       goodMoveExplanation: '好棋：保持稳固局面。',
@@ -194,13 +196,16 @@ export const zhCN = {
       skillLevel: '技能等级（UCI Skill Level）',
       nodes: '每步计算的局面数（节点）',
       nodesUnlimited: '不限',
-      nodesHint: '在所有设备上以相同方式设定电脑的棋力。计算在最先达到的限制处停止：局面数、深度或时间。',
+      nodesHint:
+        '在所有设备上以相同方式设定电脑的棋力。计算在最先达到的限制处停止：局面数、深度或时间。',
       candidateLines: '候选着法（MultiPV）',
-      candidateLinesHint: '设为 1 时，电脑总是走找到的最佳着法。设为多个时，电脑会根据技能等级在其中选择。',
+      candidateLinesHint:
+        '设为 1 时，电脑总是走找到的最佳着法。设为多个时，电脑会根据技能等级在其中选择。',
       searchDepth: '搜索深度（Search Depth）',
       maxThinkingTime: '每步最大思考时间',
       minMoveDelay: '走棋前的最短等待时间',
-      minMoveDelayHint: '即使已经找到着法，电脑也至少等待这段时间才走棋。等待时间不会超过最长思考时间。',
+      minMoveDelayHint:
+        '即使已经找到着法，电脑也至少等待这段时间才走棋。等待时间不会超过最长思考时间。',
       drawThreshold: '接受和棋阈值',
       beginner: '初学者',
       club: '俱乐部',
@@ -431,8 +436,7 @@ export const zhCN = {
   },
   engineModal: {
     headerTitle: '1. 引擎计算与性能设置 ⚙️',
-    headerSubtitle:
-      '这些设置直接控制分配给引擎的计算算力，以及其探索走法树的方式。',
+    headerSubtitle: '这些设置直接控制分配给引擎的计算算力，以及其探索走法树的方式。',
     closeAriaLabel: '关闭对话框',
     resetSuccess: '已成功恢复默认参数！',
     resetButtonTooltip: '恢复推荐的默认设置',
@@ -463,8 +467,7 @@ export const zhCN = {
       title: '多路分析线数 (MultiPV)',
       badgeOne: '条路径',
       badgeMultiple: '条路径',
-      description:
-        '设定同时计算并展示的最佳变化分支数量 (通常为 1 至 5 条线)。',
+      description: '设定同时计算并展示的最佳变化分支数量 (通常为 1 至 5 条线)。',
       recommended: '条线 (推荐)',
       lineUnit: '条线',
       linesUnit: '条线',
@@ -473,8 +476,7 @@ export const zhCN = {
       title: '计算深度 (Search Depth)',
       unlimited: '无限制 (∞)',
       unit: '层 (半步)',
-      description:
-        '设定引擎向前推演的最大半步深度 (例如 18、22、26、30 层或无限制)。',
+      description: '设定引擎向前推演的最大半步深度 (例如 18、22、26、30 层或无限制)。',
       defaultLabel: '18 (默认)',
     },
     searchTime: {
@@ -482,8 +484,7 @@ export const zhCN = {
       infinite: '无限 (∞)',
       unitOne: '秒',
       unitMultiple: '秒',
-      description:
-        '限定引擎在给定局面上的最大计算时间 (例如 4、8、12 秒或无限)。',
+      description: '限定引擎在给定局面上的最大计算时间 (例如 4、8、12 秒或无限)。',
       fastLabel: '2秒 (快速)',
       defaultLabel: '4秒 (默认)',
       deepLabel: '12秒 (深度)',
@@ -492,8 +493,7 @@ export const zhCN = {
       title: '处理器核心数 (Threads)',
       badgeOne: '个专属核心',
       badgeMultiple: '个专属核心',
-      description:
-        '分配用于多线程并行计算的 CPU 逻辑或物理核心数 (通常为 1 至 16 核心)。',
+      description: '分配用于多线程并行计算的 CPU 逻辑或物理核心数 (通常为 1 至 16 核心)。',
       detectedHost: '检测到主机硬件:',
       logicalCores: '个逻辑核心',
       unitOne: '核心',
@@ -509,16 +509,14 @@ export const zhCN = {
       title: '引擎分析模式',
       fairyHceTitle: 'Fairy-Stockfish HCE',
       fairyHceBadge: '本地 (1.6 MB)',
-      fairyHceDesc:
-        '内置传统启发式算法引擎 (Handcrafted Evaluation)。无需联网，瞬间载入，低能耗。',
+      fairyHceDesc: '内置传统启发式算法引擎 (Handcrafted Evaluation)。无需联网，瞬间载入，低能耗。',
       fairyNnueTitle: 'Fairy-Stockfish NNUE',
       fairyNnueBadge: '本地 (~12 MB)',
       fairyNnueDesc:
         '专为中国象棋训练的深度神经网络。战术与大局观精准度极高，浏览器内 100% 离线隐私保护。',
       chessDbTitle: 'ChessDB 云端棋库',
       chessDbBadge: '公共云端',
-      chessDbDesc:
-        '全球领先象棋云库 (chessdb.cn)。瞬间获取超级计算机计算的开局库与残局库。',
+      chessDbDesc: '全球领先象棋云库 (chessdb.cn)。瞬间获取超级计算机计算的开局库与残局库。',
       customApiTitle: '自定义 API 服务器',
       customApiBadge: '私有云端',
       customApiDesc:
@@ -527,10 +525,8 @@ export const zhCN = {
       endpointPlaceholder: 'https://api.xiangqi-forge.app/engine/v1',
       chessDbNote:
         '直接查询免费的 chessdb.cn 公共接口。包含数亿个预先计算的高精度局面，对本地 CPU 零负担。',
-      localPerformanceHint:
-        '高级设置（CPU 核心数、Hash 内存）用于微调本地引擎的计算性能。',
-      cloudPerformanceHint:
-        '在云端模式下，所有计算均由远程专用服务器执行。',
+      localPerformanceHint: '高级设置（CPU 核心数、Hash 内存）用于微调本地引擎的计算性能。',
+      cloudPerformanceHint: '在云端模式下，所有计算均由远程专用服务器执行。',
       notApplicableCloud: '在云端模式下不适用',
       serverManaged: '由远程服务器托管',
     },
@@ -543,42 +539,35 @@ export const zhCN = {
           name: '完整版 Stockfish NNUE',
           badge: '推荐',
           size: '40 MB',
-          description:
-            '完整 40 MB 神经网络模型，提供顶尖战术与局面判断力。',
+          description: '完整 40 MB 神经网络模型，提供顶尖战术与局面判断力。',
         },
         'stockfish-nnue-light': {
           name: '轻量版 Stockfish NNUE',
           badge: '极速',
           size: '7 MB',
-          description:
-            '轻量 7 MB 版本，极速加载，内存占用极小。',
+          description: '轻量 7 MB 版本，极速加载，内存占用极小。',
         },
         'stockfish-classic-hce': {
           name: '经典版 Stockfish HCE',
           badge: '经典',
           size: '1.6 MB',
-          description:
-            '纯传统算法引擎 (非神经网络，纯手工评估)。',
+          description: '纯传统算法引擎 (非神经网络，纯手工评估)。',
         },
         'komodo-xiangqi': {
           name: 'Komodo 象棋',
           badge: '阵型大局',
           size: '15 MB',
-          description:
-            '侧重兵型结构、全局局面与子力长远协同的引擎。',
+          description: '侧重兵型结构、全局局面与子力长远协同的引擎。',
         },
       },
     },
     compute: {
       title: '本地计算 vs 云端计算',
-      description:
-        '在设备浏览器本地计算与云端算力服务器之间切换。',
+      description: '在设备浏览器本地计算与云端算力服务器之间切换。',
       localTitle: '本地计算 (浏览器 / WASM)',
-      localDesc:
-        '完全在您设备的 CPU 核心上运行，无需互联网连接。',
+      localDesc: '完全在您设备的 CPU 核心上运行，无需互联网连接。',
       remoteTitle: '云端计算 (远程服务器)',
-      remoteDesc:
-        '将深度重度计算卸载至平台高性能多核服务器。',
+      remoteDesc: '将深度重度计算卸载至平台高性能多核服务器。',
       endpointLabel: '远程 API 接口 URL:',
     },
     gplSource: {
@@ -603,14 +592,10 @@ export const zhCN = {
     westernCategory: '西方',
     fantasyCategory: '奇幻',
     personalizedCategory: '自定义',
-    chineseHelp:
-      '受古典美学与中国宫廷意蕴启发的优雅套装。',
-    westernHelp:
-      '适配国际象棋联合会 (WXF) 记谱法、图标及俱乐部棋盘的西方主题。',
-    fantasyHelp:
-      '创意奇幻世界：探索象棋别具一格的趣味艺术表达。',
-    personalizedHelp:
-      '自由搭配：分别为棋盘和棋子选择不同主题。',
+    chineseHelp: '受古典美学与中国宫廷意蕴启发的优雅套装。',
+    westernHelp: '适配国际象棋联合会 (WXF) 记谱法、图标及俱乐部棋盘的西方主题。',
+    fantasyHelp: '创意奇幻世界：探索象棋别具一格的趣味艺术表达。',
+    personalizedHelp: '自由搭配：分别为棋盘和棋子选择不同主题。',
     boardTheme: '1. 棋盘主题',
     pieceTheme: '2. 棋子主题',
     boardLabel: '棋盘',
@@ -675,8 +660,7 @@ export const zhCN = {
       },
       'child-drawing': {
         name: '童趣手绘',
-        description:
-          '彩色铅笔与马克笔手绘风格，活泼可爱。',
+        description: '彩色铅笔与马克笔手绘风格，活泼可爱。',
         badge: '趣味',
       },
     },
@@ -686,7 +670,7 @@ export const zhCN = {
       'slate-dark': { name: '深色板岩棋盘' },
       'vintage-leather': { name: '复古棕色皮革棋盘' },
       'classic-wood': { name: '经典实木棋盘' },
-      'bamboo': { name: '天然楠竹棋盘' },
+      bamboo: { name: '天然楠竹棋盘' },
       'ink-parchment': { name: '水墨宣纸棋盘' },
       'imperial-jade': { name: '青瓷玉石棋盘' },
       'red-lacquer': { name: '宫廷朱红金漆棋盘' },
@@ -731,7 +715,8 @@ export const zhCN = {
     claimDrawTooltip: '双方连续60回合（120步）无吃子，可判为和棋（自然限着）',
     restart: '新对局',
     fallbackAlertTitle: '应急备用引擎已激活（约 500 Elo）',
-    fallbackAlertDesc: 'Fairy-Stockfish WASM 无法启动（SharedArrayBuffer 未启用或缺少安全标头）。当前着法由 1 层启发式备用评估器计算。',
+    fallbackAlertDesc:
+      'Fairy-Stockfish WASM 无法启动（SharedArrayBuffer 未启用或缺少安全标头）。当前着法由 1 层启发式备用评估器计算。',
     bots: {
       easy: {
         name: '李新手',
@@ -795,7 +780,6 @@ export const zhCN = {
     sourceDetails:
       '该自包含归档包含完整的 C++ 源码树、WebAssembly 补丁、WSL2/Linux 构建脚本以及用于象棋的 NNUE 神经网络。',
     nnueCredits: '象棋神经网络由 Fairy-Stockfish 与 Stockfish 贡献者提供。',
-    appNotice:
-      'Xiangqi Forge 是一个独立的 Web 前端，通过标准 UCI 文本协议与引擎交互。',
+    appNotice: 'Xiangqi Forge 是一个独立的 Web 前端，通过标准 UCI 文本协议与引擎交互。',
   },
 } satisfies TranslationDictionary;

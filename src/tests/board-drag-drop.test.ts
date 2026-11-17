@@ -22,7 +22,7 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
           board,
           isFlipped: false,
           activeTurn: 'red',
-        })
+        }),
       );
 
       // SVG element must have touch-none to prevent browser scroll/zoom on touch drag
@@ -37,7 +37,7 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
           board,
           isFlipped: false,
           activeTurn: 'red',
-        })
+        }),
       );
 
       expect(html).not.toContain('data-testid="suspended-drag-piece"');
@@ -63,8 +63,8 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
             x: 124,
             y: 460,
             radius: 24,
-          })
-        )
+          }),
+        ),
       );
 
       expect(html).toContain('cursor-pointer');
@@ -84,8 +84,8 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
             y: 350,
             radius: 24,
             isSuspended: true,
-          })
-        )
+          }),
+        ),
       );
 
       expect(html).toContain('pointer-events-none');
@@ -107,8 +107,8 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
             y: 460,
             radius: 24,
             opacity: 0.32,
-          })
-        )
+          }),
+        ),
       );
 
       expect(html).toContain('opacity:0.32');
@@ -145,8 +145,8 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
         { col: 4, row: 0, isFlipped: false }, // Red King
         { col: 1, row: 2, isFlipped: false }, // Red Cannon
         { col: 4, row: 9, isFlipped: false }, // Black King
-        { col: 0, row: 0, isFlipped: true },  // Flipped view
-        { col: 8, row: 9, isFlipped: true },  // Flipped view
+        { col: 0, row: 0, isFlipped: true }, // Flipped view
+        { col: 8, row: 9, isFlipped: true }, // Flipped view
       ];
 
       for (const { col, row, isFlipped } of testCases) {
@@ -218,7 +218,7 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
         React.createElement(XiangqiBoard, {
           board,
           isFlipped: false,
-        })
+        }),
       );
 
       // Check intersection-0-0 has r="28" (half of cellSize), pointer-events="all", and cursor-pointer

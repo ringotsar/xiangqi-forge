@@ -18,11 +18,9 @@ function getGitExecutablePath(): string | null {
 }
 
 function getGitCommitMetadata(gitExecutablePath: string): { hash: string; timestamp: string } {
-  const output = execFileSync(
-    gitExecutablePath,
-    ['show', '-s', '--format=%h %cI', 'HEAD'],
-    { encoding: 'utf8' },
-  ).trim();
+  const output = execFileSync(gitExecutablePath, ['show', '-s', '--format=%h %cI', 'HEAD'], {
+    encoding: 'utf8',
+  }).trim();
   const separatorIndex = output.indexOf(' ');
 
   if (separatorIndex < 1 || separatorIndex === output.length - 1) {
@@ -52,11 +50,10 @@ function getDevelopmentMetadata(): {
 
     return {
       ...getGitCommitMetadata(gitExecutablePath),
-      hasUncommittedChanges: execFileSync(
-        gitExecutablePath,
-        ['status', '--porcelain', '--untracked-files=normal'],
-        { encoding: 'utf8' },
-      ).trim().length > 0,
+      hasUncommittedChanges:
+        execFileSync(gitExecutablePath, ['status', '--porcelain', '--untracked-files=normal'], {
+          encoding: 'utf8',
+        }).trim().length > 0,
     };
   } catch (error) {
     console.warn(
@@ -69,9 +66,10 @@ function getDevelopmentMetadata(): {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
-  const appVersion = command === 'serve'
-    ? getDevelopmentMetadata()
-    : { hash: '', timestamp: '', hasUncommittedChanges: false };
+  const appVersion =
+    command === 'serve'
+      ? getDevelopmentMetadata()
+      : { hash: '', timestamp: '', hasUncommittedChanges: false };
 
   return {
     plugins: [tailwindcss(), react()],
@@ -103,12 +101,15 @@ export default defineConfig(({ command }) => {
           comments: {
             legal: false,
           },
-          minify: process.env.NODE_ENV === 'production' ? {
-            compress: {
-              dropConsole: true,
-              dropDebugger: true,
-            },
-          } : false,
+          minify:
+            process.env.NODE_ENV === 'production'
+              ? {
+                  compress: {
+                    dropConsole: true,
+                    dropDebugger: true,
+                  },
+                }
+              : false,
         },
       },
     },
@@ -119,12 +120,7 @@ export default defineConfig(({ command }) => {
         reporter: ['text', 'lcov', 'json-summary'],
         reportsDirectory: './coverage',
         include: ['src/**/*.ts', 'src/**/*.tsx'],
-        exclude: [
-          'src/**/*.d.ts',
-          'src/tests/**',
-          'src/main.tsx',
-          'src/modules/i18n/locales/**',
-        ],
+        exclude: ['src/**/*.d.ts', 'src/tests/**', 'src/main.tsx', 'src/modules/i18n/locales/**'],
       },
     },
   };

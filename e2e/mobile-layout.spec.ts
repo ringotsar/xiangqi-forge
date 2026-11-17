@@ -21,11 +21,12 @@ async function expectNoHorizontalOverflow(page: Page) {
   });
 
   expect(overflow.scrollWidth, 'document should not scroll horizontally').toBeLessThanOrEqual(
-    overflow.clientWidth + 1
+    overflow.clientWidth + 1,
   );
-  expect(overflow.bodyScrollWidth, 'body should not be wider than the viewport').toBeLessThanOrEqual(
-    overflow.clientWidth + 1
-  );
+  expect(
+    overflow.bodyScrollWidth,
+    'body should not be wider than the viewport',
+  ).toBeLessThanOrEqual(overflow.clientWidth + 1);
 }
 
 test.describe('Mobile layout', () => {

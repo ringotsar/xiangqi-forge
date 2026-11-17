@@ -41,7 +41,9 @@ export interface ClockSnapshot {
 /** Formats a non-negative duration as a clock display string. */
 export function formatClockTime(milliseconds: number): string {
   const seconds = Math.ceil(Math.max(0, milliseconds) / 1000);
-  return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+  return `${Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
 /**
@@ -75,9 +77,17 @@ export class MatchClock {
   snapshot(now: number): ClockSnapshot {
     const remainingMs = { ...this.remainingMs };
     if (this.activeColor) {
-      remainingMs[this.activeColor] = Math.max(0, remainingMs[this.activeColor] - Math.max(0, now - this.startedAt));
+      remainingMs[this.activeColor] = Math.max(
+        0,
+        remainingMs[this.activeColor] - Math.max(0, now - this.startedAt),
+      );
     }
-    return { remainingMs, activeColor: this.activeColor, flaggedColor: this.flaggedColor, control: { ...this.control } };
+    return {
+      remainingMs,
+      activeColor: this.activeColor,
+      flaggedColor: this.flaggedColor,
+      control: { ...this.control },
+    };
   }
 
   /** Settles the deadline before accepting a move, including when browser timers were suspended. */
@@ -143,7 +153,7 @@ export function describeControl(control: TimeControl): string {
 /** Formats a time-control description using the supplied translation callback. */
 export function describeLocalizedControl(
   control: TimeControl,
-  translate: (path: string) => string
+  translate: (path: string) => string,
 ): string {
   const label = translate(`ui.timeControl.presets.${control.id}`);
   const minutes = Math.floor(control.initialSeconds / 60);

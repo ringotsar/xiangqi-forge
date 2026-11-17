@@ -35,6 +35,9 @@ graph TD
         Checks --> OSV[OSV-Scanner Vulnérabilités]
         Checks --> Types[tsc --noEmit]
         Checks --> I18n[check:jsx-literals]
+        Checks --> Lint[ESLint]
+        Checks --> Format[Prettier]
+        Checks --> Workflows[actionlint]
     end
 
     subgraph "Unit Tests (Parallèle)"
@@ -46,7 +49,7 @@ graph TD
     Artifact -.-> Sonar[Job: SonarCloud<br/>informationnel, ~3min]
 
     subgraph "E2E Tests (2 runners en parallèle)"
-        E2E --> UI[Leg ui: chromium-ui<br/>25 tests, 2 workers]
+        E2E --> UI[Leg ui: chromium-ui + axe<br/>2 workers]
         E2E --> Engine[Leg engine: chromium-engine<br/>14 tests, 1 worker]
     end
 
@@ -59,12 +62,15 @@ graph TD
 
 ## 3. Détail des Jobs
 
-### A. Job `checks` (Fast Feedback — ~30 s, timeout: 5 min)
-Exécute tous les contrôles sans exécution de code applicatif lourd, 100% sous Bun (sans téléchargement superflu de Node.js) :
+### A. Job `checks` (Fast Feedback — timeout : 5 min)
+Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Les nouvelles étapes conservent le nom existant du job pour ne pas casser le check obligatoire de `main` :
 * **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés.
 * **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev avec une version binaire strictement épinglée pour sécuriser la chaîne d'approvisionnement.
 * **Vérification de type (`tsc --noEmit`)** : Compile le projet avec les options TypeScript les plus strictes sans émettre de code. C'est l'unique passage de `tsc` du pipeline : le job `e2e` ne le répète pas.
-* **Audit i18n (`bun run check:jsx-literals`)** : Vérifie l'absence de chaînes de caractères codées en dur dans le JSX afin de garantir la complétude des 8 dictionnaires de langues.
+* **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture, sans bloquer la CI.
+* **ESLint (`bun run lint`)** : Applique les règles TypeScript et React Hooks, dont l'ordre des hooks et les dépendances des effets. Les règles de format restent dans Prettier.
+* **Prettier (`bun run format:check`)** : Vérifie le formatage sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
+* **actionlint (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows. La CI télécharge la version 1.7.12 et vérifie son empreinte SHA-256 avant de l'exécuter. En local, installer la même version sur le `PATH` ; aucun hook Git n'est requis.
 
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min, timeout: 10 min)
 Valide la logique métier et publie la couverture pour le job `sonar` :
@@ -80,7 +86,7 @@ Démarre après `unit-tests` (`needs: [unit-tests]`), en parallèle du job `e2e`
 Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
 * **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert par le job `checks`, qui est un gate). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
 * **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` basé sur la version exacte de `@playwright/test` (et non sur `bun.lock`, qui change à chaque bump de dépendance). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
-* **Leg `ui` (`bun run test:e2e:chromium-ui`)** : les 25 tests purement UI du projet `chromium-ui`, sur 2 workers en parallèle.
+* **Leg `ui` (`bun run test:e2e:chromium-ui`)** : tests UI existants et deux audits axe ciblés sur la page d'analyse et la modale des paramètres moteur (WCAG 2.1 A/AA, thème clair). Les détails des violations sont joints au rapport Playwright en cas d'échec. Pas de runner supplémentaire.
 * **Leg `engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * Captures d'écran uniquement en cas d'échec en CI.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).

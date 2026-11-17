@@ -147,7 +147,9 @@ describe('XiangqiAudioService Preferences and State Management', () => {
     try {
       window.localStorage.removeItem(SOUND_STORAGE_KEYS.ENABLED);
       window.localStorage.removeItem(SOUND_STORAGE_KEYS.VOLUME);
-    } catch {}
+    } catch {
+      // Some environments disallow storage access.
+    }
   });
 
   it('should toggle sound enabled state and notify subscribers', () => {
@@ -214,10 +216,7 @@ describe('XiangqiAudioService Preferences and State Management', () => {
   it('should resume an iOS "interrupted" AudioContext', () => {
     const interruptedMock = createMockAudioContext();
     (interruptedMock.ctx as unknown as { state: string }).state = 'interrupted';
-    audioService.setAudioContextForTesting(
-      interruptedMock.ctx,
-      interruptedMock.ctx.createGain()
-    );
+    audioService.setAudioContextForTesting(interruptedMock.ctx, interruptedMock.ctx.createGain());
 
     audioService.ensureAudioContext();
 
@@ -253,7 +252,9 @@ describe('XiangqiAudioService Preferences and State Management', () => {
     try {
       window.localStorage.setItem(SOUND_STORAGE_KEYS.ENABLED, 'invalid-bool');
       window.localStorage.setItem(SOUND_STORAGE_KEYS.VOLUME, 'invalid-num');
-    } catch {}
+    } catch {
+      // Defaults also apply when storage is unavailable.
+    }
 
     const settings = audioService.getSettings();
     expect(settings).toBeDefined();

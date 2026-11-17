@@ -36,10 +36,14 @@ export const MEMORABLE_GAMES_DATA: GameEntry[] = [
     event: '《百局象棋谱》 (Baihuan Qipu, 1808)',
     site: 'Chine impériale',
     date: '1808.01.01',
-    shortDescription: 'Considérée comme l’énigme suprême du xiangqi. 7 pièces actives de chaque côté.',
-    context: 'Étude publiée dans le recueil Baihuan Qipu (《百局象棋谱》) en 1808 par Sanle Jushi. Elle figure au sommet des « Quatre grandes finales de l’Antiquité » du xiangqi chinois.',
-    configuration: '7 pièces actives de chaque côté (3 pions et 2 chariots contre 3 pions et 2 chariots, avec rois et conseillers).',
-    historicalSignificance: 'Considérée comme l\'énigme suprême du xiangqi. Elle servait traditionnellement de défi d\'argent dans les rues chinoises. Sous une apparente simplicité, elle recèle des centaines de variantes pièges où le moindre faux pas conduit à la défaite, bien que le résultat théorique parfait soit une partie nulle.',
+    shortDescription:
+      'Considérée comme l’énigme suprême du xiangqi. 7 pièces actives de chaque côté.',
+    context:
+      'Étude publiée dans le recueil Baihuan Qipu (《百局象棋谱》) en 1808 par Sanle Jushi. Elle figure au sommet des « Quatre grandes finales de l’Antiquité » du xiangqi chinois.',
+    configuration:
+      '7 pièces actives de chaque côté (3 pions et 2 chariots contre 3 pions et 2 chariots, avec rois et conseillers).',
+    historicalSignificance:
+      "Considérée comme l'énigme suprême du xiangqi. Elle servait traditionnellement de défi d'argent dans les rues chinoises. Sous une apparente simplicité, elle recèle des centaines de variantes pièges où le moindre faux pas conduit à la défaite, bien que le résultat théorique parfait soit une partie nulle.",
     longDescription: `### Contexte
 Étude publiée dans le recueil *Baihuan Qipu* (《百局象棋谱》, « Manuel des cent parties de xiangqi ») en 1808 par Sanle Jushi. Elle trône au panthéon des chefs-d'œuvre séculaires de la littérature échiquéenne chinoise.
 
@@ -95,10 +99,14 @@ Considérée comme l'énigme suprême du xiangqi. Elle servait traditionnellemen
     event: 'Manuel Ming Shi Shen Mi Ji (《适情雅趣》, 1570)',
     site: 'Chine Ming',
     date: '1570.01.01',
-    shortDescription: 'Lutte asymétrique entre chariots et chevaux avec une course de pions vers le palais adverse.',
-    context: 'Manuel Ming Shi Shen Mi Ji (《适情雅趣》, 1570) rédigé par Xu Zhi. Également documentée sous le nom de Ye Ma Cao Tian ou Le Galop des coursiers sauvages.',
-    configuration: 'Lutte asymétrique entre chariots et chevaux avec une course de pions vers le palais adverse.',
-    historicalSignificance: 'L\'une des « quatre grandes finales » de l\'Antiquité. Cette étude codifie les principes fondamentaux de la coordination entre chariot et cheval (Ju Ma) et la géométrie des sauts de cheval face aux réseaux de mat.',
+    shortDescription:
+      'Lutte asymétrique entre chariots et chevaux avec une course de pions vers le palais adverse.',
+    context:
+      'Manuel Ming Shi Shen Mi Ji (《适情雅趣》, 1570) rédigé par Xu Zhi. Également documentée sous le nom de Ye Ma Cao Tian ou Le Galop des coursiers sauvages.',
+    configuration:
+      'Lutte asymétrique entre chariots et chevaux avec une course de pions vers le palais adverse.',
+    historicalSignificance:
+      "L'une des « quatre grandes finales » de l'Antiquité. Cette étude codifie les principes fondamentaux de la coordination entre chariot et cheval (Ju Ma) et la géométrie des sauts de cheval face aux réseaux de mat.",
     longDescription: `### Contexte
 Manuel Ming *Shi Shen Mi Ji* (《适情雅趣》, 1570). Recueil canonique compilant l'essence des compositions tactiques de la Chine des Ming.
 
@@ -146,10 +154,14 @@ L'une des « quatre grandes finales » de l'Antiquité (四大江湖名局). Cet
     event: 'Confrontation interrégionale Nord-Sud',
     site: 'Hong Kong',
     date: '1931.05.10',
-    shortDescription: 'Duel légendaire Nord contre Sud : Canon de coin audacieux contre Canon central.',
-    context: 'Confrontation interrégionale entre le Nord et le Sud de la Chine disputée à Hong Kong en 1931.',
-    configuration: 'Ouverture du Canon de coin (拐角炮) par les Rouges contre la riposte classique au Canon central (当头炮) des Noirs.',
-    historicalSignificance: 'À une époque où les parties n\'étaient pas encore standardisées par une fédération nationale, ce duel a marqué les esprits par l\'emploi audacieux de l\'ouverture du Canon de coin contre le Canon central. Il a posé les bases de la transition du jeu traditionnel vers les compétitions modernes du XXᵉ siècle.',
+    shortDescription:
+      'Duel légendaire Nord contre Sud : Canon de coin audacieux contre Canon central.',
+    context:
+      'Confrontation interrégionale entre le Nord et le Sud de la Chine disputée à Hong Kong en 1931.',
+    configuration:
+      'Ouverture du Canon de coin (拐角炮) par les Rouges contre la riposte classique au Canon central (当头炮) des Noirs.',
+    historicalSignificance:
+      "À une époque où les parties n'étaient pas encore standardisées par une fédération nationale, ce duel a marqué les esprits par l'emploi audacieux de l'ouverture du Canon de coin contre le Canon central. Il a posé les bases de la transition du jeu traditionnel vers les compétitions modernes du XXᵉ siècle.",
     longDescription: `### Contexte
 Confrontation interrégionale entre le Nord et le Sud de la Chine organisée à Hong Kong en 1931. Peng Shusheng (« Le Saint du Nord-Ouest ») défie Zhou Dexi (« Le Roi des Sept Provinces »).
 
@@ -197,10 +209,14 @@ Déploiement asymétrique débutant par l'audacieuse ouverture du Canon de coin 
     event: 'Championnat national de Chine (Pékin, 1960)',
     site: 'Pékin',
     date: '1960.10.29',
-    shortDescription: 'La partie la plus célèbre du XXᵉ siècle. Hu Ronghua (15 ans) détrône le maître Yang Guanlin.',
-    context: 'Championnat national de Chine, Pékin, 1960. Yang Guanlin régnait sans partage sur le xiangqi national depuis près d\'une décennie.',
-    configuration: 'Blancs/Rouges : Yang Guanlin — Noirs : Hu Ronghua. Résultat : Victoire de Hu Ronghua (0-1).',
-    historicalSignificance: 'La partie la plus célèbre du XXᵉ siècle. Yang Guanlin régnait sans partage sur le xiangqi national. Hu Ronghua, alors âgé de 15 ans seulement, déploie une défense d\'écrans de chevaux d\'une précision tactique stupéfiante, renverse l\'attaque méthodique du maître et s\'empare du titre. Cette victoire marque le début d\'une domination de 20 ans.',
+    shortDescription:
+      'La partie la plus célèbre du XXᵉ siècle. Hu Ronghua (15 ans) détrône le maître Yang Guanlin.',
+    context:
+      "Championnat national de Chine, Pékin, 1960. Yang Guanlin régnait sans partage sur le xiangqi national depuis près d'une décennie.",
+    configuration:
+      'Blancs/Rouges : Yang Guanlin — Noirs : Hu Ronghua. Résultat : Victoire de Hu Ronghua (0-1).',
+    historicalSignificance:
+      "La partie la plus célèbre du XXᵉ siècle. Yang Guanlin régnait sans partage sur le xiangqi national. Hu Ronghua, alors âgé de 15 ans seulement, déploie une défense d'écrans de chevaux d'une précision tactique stupéfiante, renverse l'attaque méthodique du maître et s'empare du titre. Cette victoire marque le début d'une domination de 20 ans.",
     longDescription: `### Contexte
 Championnat national de Chine, Pékin, 1960. La légende vivante Yang Guanlin, détenteur du titre et maître absolu de la stratégie positionnelle, affronte un adolescent de 15 ans au foulard rouge, Hu Ronghua.
 
@@ -255,10 +271,14 @@ La partie la plus célèbre du XXᵉ siècle. Yang Guanlin régnait sans partage
     event: 'Championnat national de Chine (1962)',
     site: 'Chine',
     date: '1962.05.15',
-    shortDescription: '« Le combat du Dragon et du Tigre » : neutralisation modèle d’une offensive brutale au centre.',
-    context: 'Championnat national de Chine, 1962. Surnommé « Le combat du Dragon et du Tigre » (龙虎斗).',
-    configuration: 'Blancs/Rouges : Hu Ronghua — Noirs : Wang Jialiang. Modèle théorique de réfutation contre assauts prématurés.',
-    historicalSignificance: 'Surnommé « Le combat du Dragon et du Tigre ». Wang Jialiang, maître de l\'attaque directe originaire du Nord-Est, utilise une variante ultra-agressive du canon central. Hu Ronghua neutralise méthodiquement l\'initiative par des contre-sacrifices de pièces légères. La partie est devenue le modèle théorique de référence pour réfuter les assauts prématurés sur la colonne centrale.',
+    shortDescription:
+      '« Le combat du Dragon et du Tigre » : neutralisation modèle d’une offensive brutale au centre.',
+    context:
+      'Championnat national de Chine, 1962. Surnommé « Le combat du Dragon et du Tigre » (龙虎斗).',
+    configuration:
+      'Blancs/Rouges : Hu Ronghua — Noirs : Wang Jialiang. Modèle théorique de réfutation contre assauts prématurés.',
+    historicalSignificance:
+      "Surnommé « Le combat du Dragon et du Tigre ». Wang Jialiang, maître de l'attaque directe originaire du Nord-Est, utilise une variante ultra-agressive du canon central. Hu Ronghua neutralise méthodiquement l'initiative par des contre-sacrifices de pièces légères. La partie est devenue le modèle théorique de référence pour réfuter les assauts prématurés sur la colonne centrale.",
     longDescription: `### Contexte
 Championnat national de Chine, 1962. Cette partie anthologique est passée à la postérité sous le surnom légendaire de « Combat du Dragon et du Tigre » (*Long Hu Dou*).
 
@@ -314,10 +334,14 @@ Surnommé « Le combat du Dragon et du Tigre ». Wang Jialiang, maître de l'att
     event: 'Championnat national de Chine (1980)',
     site: 'Chine',
     date: '1980.11.20',
-    shortDescription: 'La fin d’une dynastie : Liu Dahua met un terme aux 10 titres consécutifs de Hu Ronghua.',
-    context: 'Championnat national de Chine, 1980. Contexte psychologique d\'une intensité dramatique sans équivalent.',
-    configuration: 'Blancs/Rouges : Hu Ronghua — Noirs : Liu Dahua. Victoire des Noirs brisant deux décennies d\'invincibilité.',
-    historicalSignificance: 'La fin d\'une dynastie. Après 10 titres consécutifs de champion de Chine remportés par Hu Ronghua entre 1960 et 1979, Liu Dahua parvient à le surclasser dans une lutte positionnelle tendue. Cette partie a marqué un tournant psychologique en prouvant que le « Roi Hu » n\'était pas invincible.',
+    shortDescription:
+      'La fin d’une dynastie : Liu Dahua met un terme aux 10 titres consécutifs de Hu Ronghua.',
+    context:
+      "Championnat national de Chine, 1980. Contexte psychologique d'une intensité dramatique sans équivalent.",
+    configuration:
+      "Blancs/Rouges : Hu Ronghua — Noirs : Liu Dahua. Victoire des Noirs brisant deux décennies d'invincibilité.",
+    historicalSignificance:
+      "La fin d'une dynastie. Après 10 titres consécutifs de champion de Chine remportés par Hu Ronghua entre 1960 et 1979, Liu Dahua parvient à le surclasser dans une lutte positionnelle tendue. Cette partie a marqué un tournant psychologique en prouvant que le « Roi Hu » n'était pas invincible.",
     longDescription: `### Contexte
 Championnat national de Chine, 1980. Après dix couronnes consécutives conquises sans discontinuer entre 1960 et 1979, la souveraineté de Hu Ronghua semblait inexpugnable.
 
@@ -369,10 +393,14 @@ La fin d'une dynastie. Après 10 titres consécutifs de champion de Chine rempor
     event: 'Coupe Wuyang (Wuyang Cup, 1982)',
     site: 'Guangzhou',
     date: '1982.01.15',
-    shortDescription: 'Chef-d’œuvre de patience et de blocus en finale de pions et chariots par le champion du Nord.',
-    context: 'Coupe Wuyang (Wuyang Cup) 1982 à Guangzhou. Tournoi de prestige réunissant exclusivement les champions nationaux.',
-    configuration: 'Blancs/Rouges : Li Laiqun — Noirs : Hu Ronghua. Finale technique de chariots et pions.',
-    historicalSignificance: 'La Coupe Wuyang (Wuyang Cup) réunissait exclusivement les champions nationaux. Li Laiqun, représentant de l\'école tactique du Nord et futur quadruple champion de Chine, y signe un chef-d\'œuvre de patience et de manœuvres de blocus en finale de pions et chariots, consacrant l\'avènement de l\'école analytique moderne.',
+    shortDescription:
+      'Chef-d’œuvre de patience et de blocus en finale de pions et chariots par le champion du Nord.',
+    context:
+      'Coupe Wuyang (Wuyang Cup) 1982 à Guangzhou. Tournoi de prestige réunissant exclusivement les champions nationaux.',
+    configuration:
+      'Blancs/Rouges : Li Laiqun — Noirs : Hu Ronghua. Finale technique de chariots et pions.',
+    historicalSignificance:
+      "La Coupe Wuyang (Wuyang Cup) réunissait exclusivement les champions nationaux. Li Laiqun, représentant de l'école tactique du Nord et futur quadruple champion de Chine, y signe un chef-d'œuvre de patience et de manœuvres de blocus en finale de pions et chariots, consacrant l'avènement de l'école analytique moderne.",
     longDescription: `### Contexte
 La Coupe Wuyang (*Wuyang Cup*) réunissait sur invitation exclusive les vainqueurs du titre de champion de Chine, sous les yeux des foules enthousiastes de Guangzhou en 1982.
 
@@ -426,10 +454,14 @@ La Coupe Wuyang (Wuyang Cup) réunissait exclusivement les champions nationaux. 
     event: 'Championnat national individuel (Qingdao, 1993)',
     site: 'Qingdao',
     date: '1993.11.08',
-    shortDescription: 'L’opposition de styles : Le Fantôme de jade (18 ans) étouffe Le Cheval rapide de Lingnan.',
-    context: 'Championnat national individuel de Chine, Qingdao, 1993. Deux coéquipiers cantonais incarnant des philosophies de jeu opposées.',
-    configuration: 'Blancs/Rouges : Lü Qin — Noirs : Xu Yinchuan. Opposition radicale entre vitesse d\'attaque et froideur en finale.',
-    historicalSignificance: 'L\'opposition de style par excellence. D\'un côté, Lü Qin (« Le Cheval rapide de Lingnan »), réputé pour son jeu direct et ultra-rapide ; de l\'autre, Xu Yinchuan (« Le Fantôme de jade »), âgé de 18 ans, reconnu pour sa froideur en finale. Xu Yinchuan défend une position comprimée avec une économie de moyens exemplaire avant de punir un excès d\'agressivité en finale de pièces lourdes, remportant son premier titre national.',
+    shortDescription:
+      'L’opposition de styles : Le Fantôme de jade (18 ans) étouffe Le Cheval rapide de Lingnan.',
+    context:
+      'Championnat national individuel de Chine, Qingdao, 1993. Deux coéquipiers cantonais incarnant des philosophies de jeu opposées.',
+    configuration:
+      "Blancs/Rouges : Lü Qin — Noirs : Xu Yinchuan. Opposition radicale entre vitesse d'attaque et froideur en finale.",
+    historicalSignificance:
+      "L'opposition de style par excellence. D'un côté, Lü Qin (« Le Cheval rapide de Lingnan »), réputé pour son jeu direct et ultra-rapide ; de l'autre, Xu Yinchuan (« Le Fantôme de jade »), âgé de 18 ans, reconnu pour sa froideur en finale. Xu Yinchuan défend une position comprimée avec une économie de moyens exemplaire avant de punir un excès d'agressivité en finale de pièces lourdes, remportant son premier titre national.",
     longDescription: `### Contexte
 Championnat national individuel disputé à Qingdao en 1993. Les deux plus grands génies du Guangdong s'affrontent pour la couronne suprême.
 
@@ -476,7 +508,7 @@ L'opposition de style par excellence. D'un côté, Lü Qin (« Le Cheval rapide 
     year: 2012,
     period: 'Ère informatique moderne (2012)',
     category: 'modern-masters',
-    categoryLabel: 'Ligue nationale d\'élite',
+    categoryLabel: "Ligue nationale d'élite",
     redPlayer: 'Xu Yinchuan',
     blackPlayer: 'Wang Tianyi',
     result: '1-0',
@@ -484,10 +516,14 @@ L'opposition de style par excellence. D'un côté, Lü Qin (« Le Cheval rapide 
     event: 'Ligue nationale de xiangqi (象甲联赛, 2012)',
     site: 'Chine',
     date: '2012.06.18',
-    shortDescription: 'Le passage de témoin contemporain : classicisme positionnel contre calcul assisté par IA.',
-    context: 'Ligue nationale de xiangqi, 2012. Le champion établi Xu Yinchuan face au météore de la nouvelle génération, Wang Tianyi.',
-    configuration: 'Blancs/Rouges : Xu Yinchuan — Noirs : Wang Tianyi. Duel au sommet entre deux ères du xiangqi.',
-    historicalSignificance: 'Le passage de témoin contemporain. Xu Yinchuan, maître incontesté des années 1990 et 2000, affronte l\'ascension fulgurante de Wang Tianyi, joueur numéro 1 mondial de l\'ère informatique. Cette confrontation illustre l\'intégration des calculs profonds et de la préparation assistée par logiciel face au style positionnel classique.',
+    shortDescription:
+      'Le passage de témoin contemporain : classicisme positionnel contre calcul assisté par IA.',
+    context:
+      'Ligue nationale de xiangqi, 2012. Le champion établi Xu Yinchuan face au météore de la nouvelle génération, Wang Tianyi.',
+    configuration:
+      'Blancs/Rouges : Xu Yinchuan — Noirs : Wang Tianyi. Duel au sommet entre deux ères du xiangqi.',
+    historicalSignificance:
+      "Le passage de témoin contemporain. Xu Yinchuan, maître incontesté des années 1990 et 2000, affronte l'ascension fulgurante de Wang Tianyi, joueur numéro 1 mondial de l'ère informatique. Cette confrontation illustre l'intégration des calculs profonds et de la préparation assistée par logiciel face au style positionnel classique.",
     longDescription: `### Contexte
 Ligue nationale de xiangqi (象甲联赛), 2012. Xu Yinchuan, quintuple champion de Chine, fait face à l'ouragan Wang Tianyi, sur le point de s'installer sur le trône de numéro 1 mondial pendant plus d'une décennie.
 
@@ -545,10 +581,14 @@ Le passage de témoin contemporain. Xu Yinchuan, maître incontesté des années
     event: 'Championnat national individuel (1994)',
     site: 'Chine',
     date: '1994.09.25',
-    shortDescription: 'Sacrifice d’anthologie d’un chariot pour ouvrir les lignes du palais adverse.',
-    context: 'Championnat national individuel de Chine, 1994. Tao Hanming, grand maître populaire, défie le champion du monde Xu Tianhong.',
-    configuration: 'Blancs/Rouges : Xu Tianhong — Noirs : Tao Hanming. Démonstration tactique offensive d\'anthologie.',
-    historicalSignificance: 'Une démonstration d\'attaque mémorable menée par Tao Hanming, l\'un des rares champions d\'origine populaire (« joueur amateur » devenu grand maître). Face à la solidité de Xu Tianhong, Tao sacrifie un chariot pour ouvrir les lignes du palais adverse dans une suite tactique spectaculaire qui figure dans la plupart des anthologies de combinaisons modernes.',
+    shortDescription:
+      'Sacrifice d’anthologie d’un chariot pour ouvrir les lignes du palais adverse.',
+    context:
+      'Championnat national individuel de Chine, 1994. Tao Hanming, grand maître populaire, défie le champion du monde Xu Tianhong.',
+    configuration:
+      "Blancs/Rouges : Xu Tianhong — Noirs : Tao Hanming. Démonstration tactique offensive d'anthologie.",
+    historicalSignificance:
+      "Une démonstration d'attaque mémorable menée par Tao Hanming, l'un des rares champions d'origine populaire (« joueur amateur » devenu grand maître). Face à la solidité de Xu Tianhong, Tao sacrifie un chariot pour ouvrir les lignes du palais adverse dans une suite tactique spectaculaire qui figure dans la plupart des anthologies de combinaisons modernes.",
     longDescription: `### Contexte
 Championnat national individuel de Chine, 1994. Xu Tianhong (« Le Bouclier de fer »), champion du monde et réputé pour sa solidité défensive imprenable, est défié par Tao Hanming (« Le Tigre de Changbai »).
 
@@ -605,9 +645,11 @@ Une démonstration d'attaque mémorable menée par Tao Hanming, l'un des rares c
     site: 'Guangzhou',
     date: '2023.05.12',
     shortDescription: 'Ouverture classique canon central contre défense cheval unilatéral.',
-    context: 'Duel d\'anthologie d\'ouverture entre les légendes Li Laiqun et Hu Ronghua.',
-    configuration: 'Canon central rouge (Zhong Pao) contre la défense du cheval isolé sur l\'aile (Dan Ti Pao).',
-    historicalSignificance: 'Étude canonique des déséquilibres dynamiques en début de partie entre deux des plus grands théoriciens de l\'histoire.',
+    context: "Duel d'anthologie d'ouverture entre les légendes Li Laiqun et Hu Ronghua.",
+    configuration:
+      "Canon central rouge (Zhong Pao) contre la défense du cheval isolé sur l'aile (Dan Ti Pao).",
+    historicalSignificance:
+      "Étude canonique des déséquilibres dynamiques en début de partie entre deux des plus grands théoriciens de l'histoire.",
     longDescription: `### Contexte
 Confrontation théorique de haut vol au Championnat National de Xiangqi illustrant le choc d'ouvertures entre le canon central offensif et la défense élastique du cheval unilatéral.
 
@@ -662,7 +704,8 @@ Référence absolue pour comprendre la gestion des colonnes semi-ouvertes et l'a
     shortDescription: 'Bataille de grands maîtres au sommet mondial entre les numéros 1 et 2.',
     context: 'Finale des Tencent Xiangqi Masters 2022 à Shenzhen.',
     configuration: 'Duel des deux meilleurs joueurs mondiaux en activité (Elo 2785 contre 2770).',
-    historicalSignificance: 'Modèle absolu de pénétration de chariot en profondeur et de sacrifice tactique central sous assistance informatique.',
+    historicalSignificance:
+      'Modèle absolu de pénétration de chariot en profondeur et de sacrifice tactique central sous assistance informatique.',
     longDescription: `### Contexte
 La finale la plus attendue de l'année 2022 opposant le numéro 1 mondial absolu Wang Tianyi à son plus grand rival contemporain, Zheng Weitong.
 
@@ -715,9 +758,10 @@ Démonstration de la puissance de calcul moderne : Wang Tianyi infiltre son char
     site: 'Xiangqi Forge Puzzle',
     date: '2024.01.01',
     shortDescription: 'Position FEN tactique avec coup de mat imparable.',
-    context: 'Exercice d\'entraînement tactique illustrant la géométrie unique du canon de xiangqi.',
-    configuration: 'Position personnalisée FEN avec saut de canon par-dessus l\'éléphant adverse.',
-    historicalSignificance: 'Puzzle canonique d\'apprentissage de la mécanique de saut du canon pour porter l\'estocade.',
+    context: "Exercice d'entraînement tactique illustrant la géométrie unique du canon de xiangqi.",
+    configuration: "Position personnalisée FEN avec saut de canon par-dessus l'éléphant adverse.",
+    historicalSignificance:
+      "Puzzle canonique d'apprentissage de la mécanique de saut du canon pour porter l'estocade.",
     longDescription: `### Contexte
 Problème tactique d'évaluation rapide illustrant les propriétés singulières du canon (*Pao*), capable de sauter par-dessus une pièce intermédiaire pour infliger le mat.
 

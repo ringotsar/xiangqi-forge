@@ -6,13 +6,16 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
-import { useXiangqiGameSession, type XiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
+import {
+  useXiangqiGameSession,
+  type XiangqiGameSession,
+} from '../modules/xiangqi-core/useXiangqiGameSession';
 import { SAMPLE_GAMES } from '../modules/game-database';
 
 describe('useXiangqiGameSession Hook', () => {
   const renderSessionHook = (
     options?: Parameters<typeof useXiangqiGameSession>[0],
-    callback?: (session: XiangqiGameSession) => void
+    callback?: (session: XiangqiGameSession) => void,
   ): XiangqiGameSession => {
     let capturedSession: XiangqiGameSession | null = null;
 

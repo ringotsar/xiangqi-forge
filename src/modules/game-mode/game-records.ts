@@ -95,8 +95,12 @@ function emptyRecord(headers: ParsedPgn['headers'], metadata: ParsedPgn['metadat
  * @returns The record, with no move.
  */
 export function soloGameRecord(
-  game: { readonly bot: RecordedBot; readonly humanColor: PieceColor; readonly stage: 'lobby' | 'started' },
-  context: RecordContext
+  game: {
+    readonly bot: RecordedBot;
+    readonly humanColor: PieceColor;
+    readonly stage: 'lobby' | 'started';
+  },
+  context: RecordContext,
 ): ParsedPgn {
   const { bot, stage } = game;
   const { labels } = context;
@@ -147,7 +151,7 @@ export function soloGameRecord(
           }
         : { blackEngine: BOT_ENGINE_NAME, blackTitle: bot.title }),
       ...(stage === 'lobby' ? { fen: INITIAL_XIANGQI_FEN } : {}),
-    }
+    },
   );
 }
 
@@ -189,7 +193,7 @@ export function twoPlayerGameRecord(context: RecordContext): ParsedPgn {
       redType: 'human',
       whiteType: 'human',
       blackType: 'human',
-    }
+    },
   );
 }
 
@@ -248,6 +252,6 @@ export function botVsBotGameRecord(bot: RecordedBot, context: RecordContext): Pa
       blackTitle: bot.title,
       redElo: elo,
       blackElo: elo,
-    }
+    },
   );
 }

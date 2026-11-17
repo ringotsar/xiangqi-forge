@@ -8,15 +8,7 @@
  * @packageDocumentation
  */
 import React, { useEffect, useState } from 'react';
-import {
-  Users,
-  Clock3,
-  Download,
-  Flag,
-  Handshake,
-  RefreshCw,
-  Scale,
-} from 'lucide-react';
+import { Users, Clock3, Download, Flag, Handshake, RefreshCw, Scale } from 'lucide-react';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
@@ -65,7 +57,9 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
   onClaim60MovesDraw,
 }) => {
   const { t } = useI18n();
-  const [selectedTimeControlId, setSelectedTimeControlId] = useState<TimeControl['id']>(timeControl.id);
+  const [selectedTimeControlId, setSelectedTimeControlId] = useState<TimeControl['id']>(
+    timeControl.id,
+  );
 
   const isSetup = matchStatus ? matchStatus === 'setup' : !isGameStarted;
   const isEnded = matchStatus ? matchStatus === 'ended' : Boolean(hasEndedGame);
@@ -149,7 +143,10 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
               <Clock3 className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
               <label htmlFor="time-control">{t('humanVsHumanLocal.timeControlTitle')}</label>
             </div>
-            <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
+            <span
+              data-testid="active-time-control"
+              className="text-[11px] text-slate-500 font-mono"
+            >
               {describeLocalizedControl(timeControl, t)}
             </span>
           </div>
@@ -173,11 +170,33 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'custom-minutes', label: t('humanVsHumanLocal.customMinutes'), value: customMinutes, set: setCustomMinutes, max: 180 },
-                  { id: 'custom-seconds', label: t('humanVsHumanLocal.customSeconds'), value: customSeconds, set: setCustomSeconds, max: 59 },
-                  { id: 'custom-increment', label: t('humanVsHumanLocal.customIncrement'), value: customIncrement, set: setCustomIncrement, max: 600 },
+                  {
+                    id: 'custom-minutes',
+                    label: t('humanVsHumanLocal.customMinutes'),
+                    value: customMinutes,
+                    set: setCustomMinutes,
+                    max: 180,
+                  },
+                  {
+                    id: 'custom-seconds',
+                    label: t('humanVsHumanLocal.customSeconds'),
+                    value: customSeconds,
+                    set: setCustomSeconds,
+                    max: 59,
+                  },
+                  {
+                    id: 'custom-increment',
+                    label: t('humanVsHumanLocal.customIncrement'),
+                    value: customIncrement,
+                    set: setCustomIncrement,
+                    max: 600,
+                  },
                 ].map((field) => (
-                  <label key={field.id} htmlFor={field.id} className="text-[11px] flex flex-col gap-1">
+                  <label
+                    key={field.id}
+                    htmlFor={field.id}
+                    className="text-[11px] flex flex-col gap-1"
+                  >
                     <span>{field.label}</span>
                     <input
                       id={field.id}
@@ -199,12 +218,20 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
               >
                 {t('humanVsHumanLocal.validateCustom')}
               </button>
-              {customError && <p role="alert" className="text-xs text-red-600">{customError}</p>}
+              {customError && (
+                <p role="alert" className="text-xs text-red-600">
+                  {customError}
+                </p>
+              )}
             </form>
           )}
 
-          <p data-testid="next-time-control" className="text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
-            {t('ui.timeControl.nextGame')} {describeLocalizedControl(timeControl, t)}. {t('ui.timeControl.nextGameDetails')}
+          <p
+            data-testid="next-time-control"
+            className="text-[11px] text-slate-500 dark:text-slate-400 pt-0.5"
+          >
+            {t('ui.timeControl.nextGame')} {describeLocalizedControl(timeControl, t)}.{' '}
+            {t('ui.timeControl.nextGameDetails')}
           </p>
         </div>
 

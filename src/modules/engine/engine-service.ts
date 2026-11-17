@@ -32,7 +32,11 @@ import {
 } from './providers/analysis-provider';
 import { ChessDbProvider } from './providers/chess-db-provider';
 import { RemoteApiProvider } from './providers/remote-api-provider';
-import { LocalWorkerProvider, type LocalEngineType, type LocalSearchEnd } from './providers/local-worker-provider';
+import {
+  LocalWorkerProvider,
+  type LocalEngineType,
+  type LocalSearchEnd,
+} from './providers/local-worker-provider';
 
 export type { LocalEngineType } from './providers/local-worker-provider';
 
@@ -92,7 +96,7 @@ export const COMPLETED_ANALYSIS_CAPACITY = 2000;
  */
 export function resolveLocalEngineTarget(
   engineMode?: string,
-  model?: string
+  model?: string,
 ): LocalEngineType | null {
   if (engineMode === 'chessdb' || engineMode === 'custom-api') {
     return null;
@@ -302,7 +306,7 @@ export class EngineService {
     // 4-5. Threads and Hash, bounded on phones to protect memory and battery.
     const resources = resolveEffectiveEngineResources(
       this.settings.threads,
-      this.settings.hashSizeMb
+      this.settings.hashSizeMb,
     );
     this.sendCommand(`setoption name Threads value ${resources.threads}`);
     this.sendCommand(`setoption name Hash value ${resources.hashSizeMb}`);
@@ -383,7 +387,10 @@ export class EngineService {
       this.stop();
       this.localWorkers.deactivate();
       this.setStatus('ready');
-    } else if (this.localWorkers.activeEngine !== nextTarget || !this.localWorkers.has(nextTarget)) {
+    } else if (
+      this.localWorkers.activeEngine !== nextTarget ||
+      !this.localWorkers.has(nextTarget)
+    ) {
       this.stop();
       this.localWorkers.select(nextTarget);
     } else {
@@ -415,7 +422,10 @@ export class EngineService {
       this.stop();
       this.localWorkers.deactivate();
       this.setStatus('ready');
-    } else if (this.localWorkers.activeEngine !== nextTarget || !this.localWorkers.has(nextTarget)) {
+    } else if (
+      this.localWorkers.activeEngine !== nextTarget ||
+      !this.localWorkers.has(nextTarget)
+    ) {
       this.stop();
       this.localWorkers.select(nextTarget);
     } else {
@@ -432,16 +442,21 @@ export class EngineService {
   }
 
   /** The provider has retired the failed worker and released any search it owned. */
-  private handleWorkerFailure(engineType: LocalEngineType, failedSearch: LocalSearchEnd | null): void {
+  private handleWorkerFailure(
+    engineType: LocalEngineType,
+    failedSearch: LocalSearchEnd | null,
+  ): void {
     const isActiveWorker = this.localWorkers.activeEngine === engineType;
     const requestId = this.evaluationRequestId;
-    const retryFen = failedSearch &&
+    const retryFen =
+      failedSearch &&
       !failedSearch.superseded &&
       isActiveWorker &&
       this.analysisInFlight &&
       !this.analysisInFlight.interrupted &&
       this.analysisInFlight.fen === this.currentFen
-      ? this.currentFen : null;
+        ? this.currentFen
+        : null;
 
     // Late output was detached by the provider: it must not complete a new search.
     this.pendingLocalSearches.delete(engineType);
@@ -473,10 +488,7 @@ export class EngineService {
     if (this.status === 'ready' || this.status === 'loading') return;
     this.setStatus('loading');
 
-    const targetEngine = resolveLocalEngineTarget(
-      this.settings.engineMode,
-      this.settings.model
-    );
+    const targetEngine = resolveLocalEngineTarget(this.settings.engineMode, this.settings.model);
 
     if (!targetEngine) {
       this.setStatus('ready');
@@ -508,9 +520,7 @@ export class EngineService {
 
   public handleUciOutput(line: string, source: UciResponseSource = this.getActiveUciSource()) {
     const activeSearchId = this.activeUciSearch?.id ?? null;
-    const responseSearch = line.startsWith('bestmove ')
-      ? this.getResponseSearch(source)
-      : null;
+    const responseSearch = line.startsWith('bestmove ') ? this.getResponseSearch(source) : null;
     if (line.startsWith('bestmove ')) {
       this.logUciResponse(line, source, responseSearch, activeSearchId);
     }
@@ -525,7 +535,11 @@ export class EngineService {
     if (line.startsWith('info ')) {
       if (isSuperseded) return;
       const evaluation = mergeUciInfo(
-        line, this.currentFen, this.currentTurn, this.currentEvaluation, this.multiPvLines
+        line,
+        this.currentFen,
+        this.currentTurn,
+        this.currentEvaluation,
+        this.multiPvLines,
       );
       if (evaluation) this.notifyEval(evaluation);
     } else if (line.startsWith('bestmove ')) {
@@ -619,8 +633,10 @@ export class EngineService {
 
   private getActiveUciSource(): UciResponseSource {
     if (this.useFallback) return 'fallback';
-    return this.localWorkers.activeEngine ??
-      (this.localWorkers.has('hce') ? 'hce' : this.localWorkers.has('nnue') ? 'nnue' : 'unknown');
+    return (
+      this.localWorkers.activeEngine ??
+      (this.localWorkers.has('hce') ? 'hce' : this.localWorkers.has('nnue') ? 'nnue' : 'unknown')
+    );
   }
 
   private getUciEngineName(source: UciResponseSource): string {
@@ -673,7 +689,7 @@ export class EngineService {
     line: string,
     source: UciResponseSource,
     responseSearch: UciSearchContext | null,
-    activeSearchId: number | null
+    activeSearchId: number | null,
   ): void {
     if (!this.isUciDebugEnabled()) return;
 
@@ -683,9 +699,8 @@ export class EngineService {
       searchId: responseSearch?.id ?? null,
       activeSearchId,
       stoppedSearch: responseSearch?.stopped ?? false,
-      possiblyStale: responseSearch !== null &&
-        activeSearchId !== null &&
-        responseSearch.id !== activeSearchId,
+      possiblyStale:
+        responseSearch !== null && activeSearchId !== null && responseSearch.id !== activeSearchId,
       fen: responseSearch?.fen ?? this.activeUciSearch?.fen ?? null,
       response: line,
     });
@@ -777,7 +792,7 @@ export class EngineService {
   private startEvaluation(
     fen: string,
     customDepth: number | undefined,
-    requestId = this.evaluationRequestId
+    requestId = this.evaluationRequestId,
   ): void {
     const targetDepth = customDepth ?? this.settings.depth;
     const timeLimitMs = this.settings.searchTimeSeconds * 1000;
@@ -788,13 +803,28 @@ export class EngineService {
     if (this.settings.engineMode === 'chessdb') {
       this.isCalculating = true;
       // ChessDB ignores customDepth; its local substitute uses the configured depth.
-      void this.startProviderEvaluation(this.chessDbProvider, fen, this.settings.depth, timeLimitMs, requestId);
+      void this.startProviderEvaluation(
+        this.chessDbProvider,
+        fen,
+        this.settings.depth,
+        timeLimitMs,
+        requestId,
+      );
       return;
     }
 
-    if (this.settings.engineMode === 'custom-api' || (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')) {
+    if (
+      this.settings.engineMode === 'custom-api' ||
+      (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')
+    ) {
       this.isCalculating = true;
-      void this.startProviderEvaluation(this.remoteApiProvider, fen, targetDepth, timeLimitMs, requestId);
+      void this.startProviderEvaluation(
+        this.remoteApiProvider,
+        fen,
+        targetDepth,
+        timeLimitMs,
+        requestId,
+      );
       return;
     }
 
@@ -806,7 +836,7 @@ export class EngineService {
       runFallbackSearch(
         fen,
         (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
-        (bestLine) => this.handleUciOutput(bestLine, 'fallback')
+        (bestLine) => this.handleUciOutput(bestLine, 'fallback'),
       );
       return;
     }
@@ -818,19 +848,13 @@ export class EngineService {
     fen: string,
     depth: number,
     timeLimitMs: number,
-    requestId: number
+    requestId: number,
   ): Promise<void> {
     const ready = await this.waitForLocalEngineReady();
-    if (
-      requestId !== this.evaluationRequestId ||
-      this.currentFen !== fen
-    ) return;
+    if (requestId !== this.evaluationRequestId || this.currentFen !== fen) return;
 
     await this.localWorkers.waitForSearchCompletion();
-    if (
-      requestId !== this.evaluationRequestId ||
-      this.currentFen !== fen
-    ) return;
+    if (requestId !== this.evaluationRequestId || this.currentFen !== fen) return;
 
     if (!ready || this.useFallback || !this.worker) {
       this.analysisInFlight = null;
@@ -839,7 +863,7 @@ export class EngineService {
       runFallbackSearch(
         fen,
         (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
-        (bestLine) => this.handleUciOutput(bestLine, 'fallback')
+        (bestLine) => this.handleUciOutput(bestLine, 'fallback'),
       );
       return;
     }
@@ -864,7 +888,7 @@ export class EngineService {
     fen: string,
     depth: number,
     timeLimitMs: number,
-    requestId: number
+    requestId: number,
   ): Promise<void> {
     this.beginUciSearch(fen, provider.name);
     this.activeRemoteProvider = provider;
@@ -905,7 +929,8 @@ export class EngineService {
       if (!isCurrentRequest()) return;
       // Malformed/empty API data is a non-result, not a network failure. A
       // cancelled search cannot start a substitute search or populate the cache.
-      if (error instanceof NoProviderEvaluationError || error instanceof ProviderCancelledError) return;
+      if (error instanceof NoProviderEvaluationError || error instanceof ProviderCancelledError)
+        return;
       this.fallbackToLocalEvaluation(fen, depth);
     } finally {
       if (isCurrentRequest()) this.activeRemoteProvider = null;
@@ -925,7 +950,7 @@ export class EngineService {
         runFallbackSearch(
           fen,
           (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
-          (bestLine) => this.handleUciOutput(bestLine, 'fallback')
+          (bestLine) => this.handleUciOutput(bestLine, 'fallback'),
         );
       }
     }

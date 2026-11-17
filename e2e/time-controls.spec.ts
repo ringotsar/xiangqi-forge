@@ -27,8 +27,12 @@ test.describe('Cadences et défaite au temps', () => {
     const cadence = page.getByLabel('Cadence de la prochaine partie');
     await expect(cadence.locator('option')).toHaveCount(6);
     await expect(cadence.locator('option')).toHaveText([
-      'Bullet · 1 min + 1 s', 'Blitz · 3 min + 2 s', 'Rapide · 10 min + 5 s',
-      'Classique · 20 min + 5 s', 'Tournoi · 45 min + 10 s', 'Personnalisé',
+      'Bullet · 1 min + 1 s',
+      'Blitz · 3 min + 2 s',
+      'Rapide · 10 min + 5 s',
+      'Classique · 20 min + 5 s',
+      'Tournoi · 45 min + 10 s',
+      'Personnalisé',
     ]);
     await cadence.selectOption('bullet');
     await page.getByTestId('human-vs-human-local-start-btn').click();
@@ -44,7 +48,9 @@ test.describe('Cadences et défaite au temps', () => {
     await expect(page.getByTestId('clock-red').getByRole('timer')).toHaveText('00:59');
   });
 
-  test('la cadence choisie en configuration d’avant-partie s’applique au démarrage et est masquée pendant la partie', async ({ page }) => {
+  test('la cadence choisie en configuration d’avant-partie s’applique au démarrage et est masquée pendant la partie', async ({
+    page,
+  }) => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.selectGameMode('humanVsHumanLocal');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
@@ -82,7 +88,9 @@ test.describe('Cadences et défaite au temps', () => {
     await expect(page.getByTestId('clock-black').getByRole('timer')).toHaveText('00:01');
   });
 
-  test('une reprise restaure la pendule et le trait sans cumuler les incréments', async ({ page }) => {
+  test('une reprise restaure la pendule et le trait sans cumuler les incréments', async ({
+    page,
+  }) => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.selectGameMode('humanVsHumanLocal');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('bullet');

@@ -8,7 +8,10 @@ import { parseFen } from '../modules/xiangqi-core/board';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 import { Piece } from '../modules/xiangqi-core/types';
-import { PERSPECTIVE_FLIP_DURATION_MS, MOVE_ANIMATION_DURATION_MS } from '../modules/board-ui/constants';
+import {
+  PERSPECTIVE_FLIP_DURATION_MS,
+  MOVE_ANIMATION_DURATION_MS,
+} from '../modules/board-ui/constants';
 
 describe('Xiangqi Piece Movement & Sliding Animation', () => {
   describe('Deterministic Piece IDs & Identity Preservation', () => {
@@ -38,7 +41,7 @@ describe('Xiangqi Piece Movement & Sliding Animation', () => {
       }
 
       // All 32 IDs must be mutually unique
-      const idSet = new Set(pieces1.map(p => p.id));
+      const idSet = new Set(pieces1.map((p) => p.id));
       expect(idSet.size).toBe(32);
     });
 
@@ -256,7 +259,7 @@ describe('Xiangqi Piece Movement & Sliding Animation', () => {
   describe('Knight L-Shaped Waypoint Trajectory (Option A)', () => {
     const calculateHorsePivot = (
       from: { col: number; row: number },
-      to: { col: number; row: number }
+      to: { col: number; row: number },
     ): { col: number; row: number } => {
       const dCol = to.col - from.col;
       const dRow = to.row - from.row;

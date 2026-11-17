@@ -9,7 +9,15 @@
  * @packageDocumentation
  */
 import React, { useEffect, useCallback } from 'react';
-import { Scale, Download, ExternalLink, X, ShieldCheck, FileCode, CheckCircle2 } from 'lucide-react';
+import {
+  Scale,
+  Download,
+  ExternalLink,
+  X,
+  ShieldCheck,
+  FileCode,
+  CheckCircle2,
+} from 'lucide-react';
 import { useI18n } from '../i18n';
 
 /** Properties defining the open state and dismiss handler for the license modal. */
@@ -35,7 +43,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({ isOpen, onClose }) =
         onClose();
       }
     },
-    [onClose]
+    [onClose],
   );
 
   useEffect(() => {

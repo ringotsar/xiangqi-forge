@@ -5,10 +5,10 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified on the phase-0 mobile pass — `npm run typecheck` clean,
-> `npm run test` 924/924 green, `npm run build` and `npm run check:jsx-literals` OK.
-> Playwright E2E not run locally (browsers absent); the CI workflow runs the desktop and
-> mobile projects on pull requests.
+> same commit. Last verified on the phase-0 mobile pass — `npm run typecheck`, `npm run lint`,
+> `npm run format:check`, `npm run test` (926/926) and `npm run build` are green. Use the commands
+> in §3 to verify a change. Playwright E2E was not run locally (browsers absent); the CI
+> workflow runs the desktop, mobile and accessibility projects on pull requests.
 
 ## 1. SCOPE
 
@@ -33,16 +33,18 @@ WASM Stockfish engine and the optional cloud analysis calls.
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons | 
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
-| E2E | Playwright 1.65, `chromium-ui` + `chromium-engine` + `mobile-chrome` + `mobile-safari` projects, Page Object in `e2e/pages/` |
+| E2E | Playwright 1.65, `chromium-ui` (including axe accessibility scans) + `chromium-engine` + `mobile-chrome` + `mobile-safari`, Page Object in `e2e/pages/` |
+| Static checks | ESLint (TypeScript + React Hooks), Prettier, actionlint (workflows) |
 
 **Runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react`.
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import
 or assume them. Class names are composed with template strings. Add a dependency only when the
 task truly needs it, and explain why in the PR.
 
-**Package manager:** Bun 1.4.4 is preferred (`bun.lock` is committed); `npm` works identically
-and is what Playwright's `webServer` uses. Cloudflare Pages builds must set `BUN_VERSION=1.4.4`
-so the installed Bun can parse the lockfile. Scripts are the source of truth (`package.json`).
+**Toolchain:** Bun 1.4.4 is preferred for dependencies (`bun.lock` is committed) and CI uses
+Node.js 22 LTS (22.13 or later) for tooling. `npm run` scripts also work on supported Node versions.
+Cloudflare Pages builds must set `BUN_VERSION=1.4.4` so Bun can parse the lockfile.
+Scripts are the source of truth (`package.json`).
 
 > ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test`
 > (or `npm test`).
@@ -53,8 +55,10 @@ so the installed Bun can parse the lockfile. Scripts are the source of truth (`p
 | ----- | ----- | 
 | Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) | 
 | Type-check + build | `bun run build` (runs `tsc` first, then `vite build`) | 
+| Lint and format | `bun run lint`, `bun run format:check`; `bun run format` applies fixes locally |
+| Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 on `PATH` |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
-| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:ui` (watch UI mode), `test:e2e:headed` | 
+| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
 | CI / CD (automated) | `.github/workflows/ci.yml` (3 gate jobs: checks, unit-tests, e2e + informational sonar + deploy hook on `main`; see `docs/ci-cd-architecture.md`) | 
 
 A change is **done** only when:
@@ -72,7 +76,8 @@ A change is **done** only when:
    (`vite.config.ts`), so logging is useless in prod and misleading in dev — surface problems
    through component state/error UI instead.
 
-There is **no ESLint/Prettier/Biome config** in this repo; formatting is by convention (§8).
+Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
+`bun run lint:workflows` in `checks`, without modifying files. No Git hooks are required.
 
 ## 4. REPO MAP
 
@@ -102,7 +107,7 @@ src/
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
 | `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
-| `e2e/*.spec.ts` | 7 feature specs (board gameplay, rules & highlights, PGN/database, solo game, laboratory, time controls, engine analysis). | 
+| `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog in `chromium-ui`. |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. | 
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
@@ -559,9 +564,9 @@ regexes into this doc — the code and its tests are the contract.
 * Use `z.infer` for anything crossing a boundary; derive types from schemas rather than
   duplicating them.
 
-* Formatting: 2-space indent, single quotes, semicolons, trailing commas in multiline literals.
+* Formatting: use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline
+  literals). `.prettierignore` excludes vendored engines, generated files and out-of-scope paths.
   Named exports and per-module barrels throughout; `App.tsx` is the only default export.
-  Match the file you touch.
 
 * Imports use **relative paths** (`../modules/...`). No path alias is configured (a former
   `@/*` alias was removed) — don't introduce one.
@@ -604,7 +609,7 @@ regexes into this doc — the code and its tests are the contract.
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
 
-* \[ \] `tsc --noEmit` clean; `bun run test` green; new tests cover the change.
+* \[ \] Typecheck, lint, format check and `bun run test` green; new tests cover the change.
 
 * \[ \] UI strings translated in all 8 languages; tests updated where they assert copy.
 

@@ -170,9 +170,9 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
       if (event.key !== 'Tab' || !panel) return;
 
-      const focusable = Array.from(
-        panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      ).filter((element) => element.getClientRects().length > 0);
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (element) => element.getClientRects().length > 0,
+      );
 
       if (focusable.length === 0) {
         event.preventDefault();
@@ -209,8 +209,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   if (!isOpen) return null;
 
-  const alignmentClass =
-    align === 'center' ? 'items-center' : 'items-end sm:items-center';
+  const alignmentClass = align === 'center' ? 'items-center' : 'items-end sm:items-center';
 
   return (
     <div
@@ -232,11 +231,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         ref={panelRef}
         tabIndex={-1}
         className={`outline-none ${panelClassName}`}
-        style={
-          keyboardInset > 0
-            ? { maxHeight: `calc(100dvh - ${keyboardInset}px)` }
-            : undefined
-        }
+        style={keyboardInset > 0 ? { maxHeight: `calc(100dvh - ${keyboardInset}px)` } : undefined}
       >
         {children}
       </div>

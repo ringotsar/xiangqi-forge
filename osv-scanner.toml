@@ -1,7 +1,7 @@
 # GHSA-fc5q-39xc-vjpf / CVE-2026-112366: ReDoS with untrusted extglob patterns.
-# picomatch 4.0.7 is a transitive Vite/Vitest dev/build dependency, not shipped
-# in the static app. Revisit when a patched version is released or at expiry.
+# picomatch 4.0.7 is a transitive tooling dependency (Vite, Vitest and
+# typescript-eslint), not shipped in the static app. Revisit at expiry or when patched.
 [[IgnoredVulns]]
 id = "GHSA-fc5q-39xc-vjpf"
 effectiveUntil = 2026-12-17
-reason = "Vite/Vitest only use trusted glob patterns during dev/build; no patched picomatch release exists yet."
+reason = "Build, test and lint tooling use only trusted repository glob patterns; no patched picomatch release exists yet."

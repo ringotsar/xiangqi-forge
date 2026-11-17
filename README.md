@@ -24,6 +24,7 @@
   - [Installation](#installation)
   - [Development Server](#development-server)
   - [Production Build](#production-build)
+  - [Local Quality Checks](#local-quality-checks)
   - [Running Tests](#running-tests)
 - [Configuration & Settings](#configuration--settings)
 - [Xiangqi Rules & Piece Guide](#xiangqi-rules--piece-guide)
@@ -181,10 +182,9 @@ xiangqi-forge/
 
 ### Prerequisites
 
-You can use either [Bun](https://bun.sh/) (recommended) or [Node.js](https://nodejs.org/) (v18+).
-
-- **Bun**: `curl -fsSL https://bun.sh/install | bash` (or `powershell -c "irm bun.sh/install.ps1 | iex"` on Windows)
-- **Node.js**: `v18.0.0` or higher with `npm`, `pnpm`, or `yarn`.
+CI uses [Bun](https://bun.sh/) 1.4.4 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
+(22.13 or later) for development tools. See `package.json` for other supported Node majors.
+Use Bun to preserve the committed `bun.lock`; the scripts also work with npm.
 
 ### Installation
 
@@ -262,10 +262,25 @@ in **Settings → Environment variables** for both Production and Preview. The c
 > normally, with the commit badge in the dev footer simply left empty. This does not
 > affect production builds, which never call git.
 >
-> The package declares `packageManager: bun@1.4.4` and `engines: { node: >=18 }`;
-> production assets are served with `Cross-Origin-Opener-Policy: same-origin` and
+> The package declares `packageManager: bun@1.4.4`.
+> Production assets are served with `Cross-Origin-Opener-Policy: same-origin` and
 > `Cross-Origin-Embedder-Policy: require-corp` (required for the threaded WASM engine) —
 > set both by `public/_headers` on Cloudflare and by `vite.config.ts` for `dev`/`preview`.
+
+### Local Quality Checks
+
+```bash
+bun run lint           # ESLint: TypeScript and React Hooks
+bun run format         # Prettier: write formatted files
+bun run format:check   # Prettier: check only, as in CI
+bun run lint:workflows # Requires actionlint on PATH
+```
+
+Use [actionlint 1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) to match CI.
+ESLint and Prettier are installed from `bun.lock`. VS Code recommends both extensions and
+formats supported files on save once the Prettier extension is installed. No Git hook is required.
+Keep the vendored `public/engine/` files and generated outputs out of formatting.
+GitHub Actions runs the read-only checks in the existing `checks` job.
 
 ### Running Tests
 
@@ -305,7 +320,10 @@ bun run test:e2e:ui   # interactive UI mode
 ```
 
 E2E specs live in `e2e/` and drive the app through the `e2e/pages/XiangqiPage.ts` Page Object —
-update that class when a `data-testid` changes.
+update that class when a `data-testid` changes. The Chromium UI project includes two axe scans
+for automated WCAG 2.1 A/AA checks on the analysis board and engine settings dialog in light mode.
+Run those on their own with `bun run test:e2e:chromium-ui e2e/accessibility.spec.ts`.
+These scans do not replace manual accessibility testing, including keyboard navigation.
 
 ### Mobile & tablet
 

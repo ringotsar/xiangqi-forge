@@ -47,7 +47,11 @@ export function BoardCoordinates({
               y={bottomY}
               textAnchor="middle"
               fontSize={boardTheme.isChildDrawing ? '13' : '12'}
-              fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+              fontFamily={
+                boardTheme.isChildDrawing
+                  ? '"Comic Sans MS", "Chalkboard SE", sans-serif'
+                  : undefined
+              }
               fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
             >
               {labelBottom}
@@ -57,7 +61,11 @@ export function BoardCoordinates({
               y={topY}
               textAnchor="middle"
               fontSize={boardTheme.isChildDrawing ? '13' : '12'}
-              fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+              fontFamily={
+                boardTheme.isChildDrawing
+                  ? '"Comic Sans MS", "Chalkboard SE", sans-serif'
+                  : undefined
+              }
               fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
             >
               {labelTop}
@@ -86,7 +94,11 @@ export function BoardCoordinates({
               y={coords.y + 4}
               textAnchor="middle"
               fontSize={boardTheme.isChildDrawing ? '13' : '12'}
-              fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+              fontFamily={
+                boardTheme.isChildDrawing
+                  ? '"Comic Sans MS", "Chalkboard SE", sans-serif'
+                  : undefined
+              }
               fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
             >
               {label}
@@ -96,7 +108,11 @@ export function BoardCoordinates({
               y={coords.y + 4}
               textAnchor="middle"
               fontSize={boardTheme.isChildDrawing ? '13' : '12'}
-              fontFamily={boardTheme.isChildDrawing ? '"Comic Sans MS", "Chalkboard SE", sans-serif' : undefined}
+              fontFamily={
+                boardTheme.isChildDrawing
+                  ? '"Comic Sans MS", "Chalkboard SE", sans-serif'
+                  : undefined
+              }
               fontWeight={boardTheme.isChildDrawing ? '900' : '600'}
             >
               {label}

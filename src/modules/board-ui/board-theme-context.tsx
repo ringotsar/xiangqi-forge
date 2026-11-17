@@ -48,14 +48,12 @@ export interface BoardPieceThemeContextValue {
 export const BoardPieceThemeContext = createContext<BoardPieceThemeContextValue | null>(null);
 
 /** Provides board and piece theme state to its descendants. */
-export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themeState, setThemeState] = useState<BoardPieceThemeState>(() =>
-    loadStoredBoardPieceTheme()
+    loadStoredBoardPieceTheme(),
   );
   const [showCoordinates, setShowCoordinates] = useState<boolean>(() =>
-    loadStoredShowCoordinates()
+    loadStoredShowCoordinates(),
   );
   const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
 
@@ -70,27 +68,21 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
 
   const currentBoardTheme = useMemo(
     () => getBoardTheme(themeState.boardThemeId),
-    [themeState.boardThemeId]
+    [themeState.boardThemeId],
   );
 
   const currentPieceTheme = useMemo(
     () => getPieceTheme(themeState.pieceThemeId),
-    [themeState.pieceThemeId]
+    [themeState.pieceThemeId],
   );
 
   const styleMode: PieceStyleMode = currentPieceTheme.styleMode;
 
   const openPopover = useCallback(() => setIsPopoverOpen(true), []);
   const closePopover = useCallback(() => setIsPopoverOpen(false), []);
-  const togglePopover = useCallback(
-    () => setIsPopoverOpen((prev) => !prev),
-    []
-  );
+  const togglePopover = useCallback(() => setIsPopoverOpen((prev) => !prev), []);
 
-  const toggleCoordinates = useCallback(
-    () => setShowCoordinates((prev) => !prev),
-    []
-  );
+  const toggleCoordinates = useCallback(() => setShowCoordinates((prev) => !prev), []);
 
   const setPreset = useCallback((presetId: string) => {
     const preset = ALL_PRESETS.find((p) => p.id === presetId);
@@ -187,13 +179,11 @@ export const BoardPieceThemeProvider: React.FC<{ children: React.ReactNode }> = 
       setBoardTheme,
       setPieceTheme,
       setCategory,
-    ]
+    ],
   );
 
   return (
-    <BoardPieceThemeContext.Provider value={value}>
-      {children}
-    </BoardPieceThemeContext.Provider>
+    <BoardPieceThemeContext.Provider value={value}>{children}</BoardPieceThemeContext.Provider>
   );
 };
 

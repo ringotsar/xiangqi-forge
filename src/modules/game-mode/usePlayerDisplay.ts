@@ -68,23 +68,16 @@ export function usePlayerDisplay({
     });
   }, [
     gameMode,
-    metadata.red,
-    metadata.black,
-    metadata.redElo,
-    metadata.blackElo,
+    metadata,
     humanColor,
     botName,
-    difficulty.elo,
-    difficulty.depth,
-    persona.avatar,
+    difficulty,
+    persona,
     botDifficulty,
     isBotThinking,
     currentTurn,
     matchStatus,
-    clock.remainingMs.red,
-    clock.remainingMs.black,
-    clock.activeColor,
-    clock.flaggedColor,
+    clock,
     t,
   ]);
 }

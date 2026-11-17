@@ -5,13 +5,13 @@
  *
  * @packageDocumentation
  */
-import {
-  buildSafeChessDbUrl,
-  SAFE_CHESSDB_URL_REGEX,
-  SAFE_FEN_REGEX,
-} from '../safe-url';
+import { buildSafeChessDbUrl, SAFE_CHESSDB_URL_REGEX, SAFE_FEN_REGEX } from '../safe-url';
 import type { EngineEvaluation } from '../types';
-import { ensureProviderActive, type AnalysisOptions, type AnalysisProvider } from './analysis-provider';
+import {
+  ensureProviderActive,
+  type AnalysisOptions,
+  type AnalysisProvider,
+} from './analysis-provider';
 import { parseChessDbResponse } from './chess-db-response';
 import { ProviderEvaluation } from './provider-evaluation';
 
@@ -37,7 +37,10 @@ export class ChessDbProvider implements AnalysisProvider {
 
     // Keep the strict allowlist and pattern at the network sink (tssecurity:S8476).
     if (!safeUrl || !SAFE_CHESSDB_URL_REGEX.test(safeUrl)) {
-      console.warn('[Xiangqi Forge Engine] Blocked unsafe or malformed ChessDB URL request:', rawEndpoint);
+      console.warn(
+        '[Xiangqi Forge Engine] Blocked unsafe or malformed ChessDB URL request:',
+        rawEndpoint,
+      );
       throw new Error('Unsafe ChessDB URL');
     }
 
@@ -60,7 +63,9 @@ export class ChessDbProvider implements AnalysisProvider {
       for (let i = 0; i < maxLines; i++) {
         const move = parsed.moves[i];
         if (move) {
-          evaluation.addInfo(`info depth ${move.depth} multipv ${i + 1} score cp ${move.scoreCp} pv ${move.uci}`);
+          evaluation.addInfo(
+            `info depth ${move.depth} multipv ${i + 1} score cp ${move.scoreCp} pv ${move.uci}`,
+          );
           ensureProviderActive(controller.signal);
         }
       }

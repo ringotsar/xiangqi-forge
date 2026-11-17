@@ -68,7 +68,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should compute +3 pour Rouge when Red captures a Horse (4) and Black captures a Pawn (1)', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Remove Black Horse at col 1 row 9 (b0 / H)
       board[9]![1] = null;
@@ -99,7 +99,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should compute +5 pour Noir when Black captures a Chariot (9) and Red captures a Horse (4)', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Remove Red Chariot at col 0 row 0
       board[0]![0] = null;
@@ -126,7 +126,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should handle fractional differentials with Cannons (4.5) cleanly', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Remove Black Cannon (4.5)
       board[7]![1] = null;
@@ -145,14 +145,14 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should group multiple captured pieces of identical type with accurate counts', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Remove two Black Soldiers
       board[6]![0] = null;
       board[6]![2] = null;
 
       const analysis = computeMaterialAnalysis(board);
-      const soldierGroup = analysis.redCaptured.find(g => g.type === 'p');
+      const soldierGroup = analysis.redCaptured.find((g) => g.type === 'p');
       expect(soldierGroup).toBeDefined();
       expect(soldierGroup?.count).toBe(2);
       expect(soldierGroup?.totalValue).toBe(2);
@@ -165,7 +165,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       const html = ReactDOMServer.renderToString(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="captured-pieces-top"');
@@ -179,7 +179,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           isFlipped: false,
-        })
+        }),
       );
 
       // Top is Black
@@ -194,7 +194,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           isFlipped: true,
-        })
+        }),
       );
 
       // Top is Red
@@ -205,7 +205,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should render the material advantage badge (+3) for Rouge when Red is ahead', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Black lost a Horse (4), Red lost a Soldier (1) -> Red +3
       board[9]![1] = null;
@@ -215,7 +215,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         React.createElement(XiangqiBoard, {
           board,
           isFlipped: false,
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="material-diff-red"');
@@ -225,7 +225,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should render the material advantage badge (+5) for Noir when Black is ahead', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Red lost a Chariot (9), Black lost a Horse (4) -> Black +5
       board[0]![0] = null;
@@ -235,7 +235,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         React.createElement(XiangqiBoard, {
           board,
           isFlipped: false,
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="material-diff-black"');
@@ -245,7 +245,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should render miniature piece tokens with correct color and character symbols', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Black lost a Horse (傌)
       board[9]![1] = null;
@@ -253,7 +253,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       const html = ReactDOMServer.renderToString(
         React.createElement(XiangqiBoard, {
           board,
-        })
+        }),
       );
 
       // Token for Black Horse exists in captured pieces
@@ -264,7 +264,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should render multiplier badge when multiple pieces of the same type are captured', () => {
       const game = new XiangqiGame();
-      const board = game.getBoard().map(row => row ? [...row] : []);
+      const board = game.getBoard().map((row) => (row ? [...row] : []));
 
       // Black lost two Soldiers
       board[6]![0] = null;
@@ -273,7 +273,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       const html = ReactDOMServer.renderToString(
         React.createElement(XiangqiBoard, {
           board,
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="captured-count-black-p"');
@@ -286,7 +286,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCapturedPieces: false,
-        })
+        }),
       );
 
       expect(html).not.toContain('data-testid="captured-pieces-top"');
@@ -303,7 +303,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           redPlayer: { name: 'Li Laiqun', elo: '2610' },
           blackPlayer: { name: 'Hu Ronghua', elo: '2680' },
           isFlipped: false,
-        })
+        }),
       );
 
       // Top compartment (Black) displays Hu Ronghua and Elo (2680)
@@ -325,7 +325,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           redPlayer: { name: 'Li Laiqun', elo: '2610' },
           blackPlayer: { name: 'Hu Ronghua', elo: '2680' },
           isFlipped: true,
-        })
+        }),
       );
 
       // Top is now Red (Li Laiqun)
@@ -339,7 +339,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       const html = ReactDOMServer.renderToString(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
-        })
+        }),
       );
 
       expect(html).not.toContain('data-testid="captured-mode-toggle-top"');
@@ -353,7 +353,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       const html = ReactDOMServer.renderToString(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
-        })
+        }),
       );
 
       // Full height container without scrollable overflow
@@ -379,7 +379,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       const html = ReactDOMServer.renderToString(
         React.createElement(GameContextBar, {
           metadata,
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="game-context-bar"');
@@ -410,7 +410,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
             flagged: false,
             low: false,
           },
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="clock-red"');
@@ -442,7 +442,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
             flagged: false,
             low: false,
           },
-        })
+        }),
       );
 
       expect(html).toContain('data-testid="clock-red"');
@@ -461,7 +461,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
           activeTurn: 'red',
           redPlayer: { name: 'Joueur Humain' },
           blackPlayer: { name: 'Maître Zhang' },
-        })
+        }),
       );
       expect(untimedHtml).toContain('Au trait');
 
@@ -484,7 +484,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
             flagged: false,
             low: false,
           },
-        })
+        }),
       );
       expect(timedHtml).toContain('data-testid="clock-red"');
       expect(timedHtml).not.toContain('Au trait');
@@ -508,7 +508,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
             flagged: false,
             low: false,
           },
-        })
+        }),
       );
       expect(botThinkingHtml).toContain('RÉFLEXION');
       expect(botThinkingHtml).not.toContain('Au trait');
@@ -523,10 +523,11 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
             blackPlayer: {
               name: 'Fairy-Stockfish 14',
               subtitle: 'Grand Maître NNUE',
-              description: '~2400 Elo · Prof 20\nPuissance maximale du réseau neuronal Fairy-Stockfish NNUE.',
+              description:
+                '~2400 Elo · Prof 20\nPuissance maximale du réseau neuronal Fairy-Stockfish NNUE.',
               isBot: true,
             },
-          })
+          }),
         );
 
         // Info trigger must exist
@@ -552,7 +553,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
               description: '~2400 Elo · Prof 20',
               isBot: true,
             },
-          })
+          }),
         );
 
         expect(html).toContain('data-testid="player-info-trigger-red"');
@@ -568,7 +569,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
             board: game.getBoard(),
             redPlayer: { name: 'Joueur Humain' },
             blackPlayer: { name: 'Adversaire' },
-          })
+          }),
         );
 
         expect(html).not.toContain('data-testid="player-info-trigger-red"');

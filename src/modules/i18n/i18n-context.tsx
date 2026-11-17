@@ -8,7 +8,12 @@
  * @packageDocumentation
  */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
-import { SupportedLanguage, SupportedLanguageSchema, LanguageInfo, TranslationDictionary } from './types';
+import {
+  SupportedLanguage,
+  SupportedLanguageSchema,
+  LanguageInfo,
+  TranslationDictionary,
+} from './types';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES_INFO } from './translations';
 import {
   formatLocalizedNumber,
@@ -177,7 +182,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const t = useCallback(
     (path: string): string => resolveTranslation(translations, path),
-    [translations]
+    [translations],
   );
 
   const decimalSeparator = useMemo(() => getDecimalSeparator(language), [language]);
@@ -185,30 +190,29 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const formatNumber = useCallback(
     (value: number, options?: Intl.NumberFormatOptions): string =>
       formatLocalizedNumber(value, language, options),
-    [language]
+    [language],
   );
 
   const formatDecimal = useCallback(
     (value: number, options?: DecimalFormatOptions): string =>
       formatLocalizedDecimal(value, language, options),
-    [language]
+    [language],
   );
 
   const formatScore = useCallback(
-    (score: EngineScore | null | undefined): string =>
-      formatEvaluationScore(score, language),
-    [language]
+    (score: EngineScore | null | undefined): string => formatEvaluationScore(score, language),
+    [language],
   );
 
   const formatPercentage = useCallback(
     (value: number, maxDecimals: number = 1): string =>
       formatLocalizedPercentage(value, language, maxDecimals),
-    [language]
+    [language],
   );
 
   const formatDiff = useCallback(
     (val: number): string => formatMaterialDiff(val, language),
-    [language]
+    [language],
   );
 
   const contextValue = useMemo<I18nContextValue>(
@@ -239,7 +243,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       formatScore,
       formatPercentage,
       formatDiff,
-    ]
+    ],
   );
 
   return <I18nContext.Provider value={contextValue}>{children}</I18nContext.Provider>;
@@ -267,8 +271,7 @@ export const useI18n = (): I18nContextValue => {
         formatEvaluationScore(score, DEFAULT_LANGUAGE),
       formatPercentage: (value: number, maxDecimals: number = 1): string =>
         formatLocalizedPercentage(value, DEFAULT_LANGUAGE, maxDecimals),
-      formatMaterialDiff: (val: number): string =>
-        formatMaterialDiff(val, DEFAULT_LANGUAGE),
+      formatMaterialDiff: (val: number): string => formatMaterialDiff(val, DEFAULT_LANGUAGE),
     };
   }
   return ctx;

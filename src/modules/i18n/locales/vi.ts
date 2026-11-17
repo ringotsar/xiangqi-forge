@@ -46,7 +46,8 @@ export const vi = {
       modeAnalysis: 'Phân tích & xem lại',
       modeAnalysisShort: 'Phân tích',
       modeAnalysisSubtitle: 'Tự do khám phá & engine',
-      modeAnalysisDescription: 'Xem lại ván cờ, tự do điều hướng, nhập PGN và nghiên cứu với Fairy-Stockfish',
+      modeAnalysisDescription:
+        'Xem lại ván cờ, tự do điều hướng, nhập PGN và nghiên cứu với Fairy-Stockfish',
       modeAnalysisBadge: 'Engine',
       modeHumanVsHumanLocal: 'Hai người chơi (PvP)',
       modeHumanVsHumanLocalShort: 'Hai người chơi',
@@ -88,9 +89,11 @@ export const vi = {
       seconds: 'Giây',
       increment: 'Cộng thêm / nước (giây)',
       submitCustom: 'Áp dụng thời gian tùy chỉnh',
-      validationError: 'Thời lượng: từ 1 giây đến 180 phút. Thời gian cộng thêm: số nguyên từ 0 đến 600 giây.',
+      validationError:
+        'Thời lượng: từ 1 giây đến 180 phút. Thời gian cộng thêm: số nguyên từ 0 đến 600 giây.',
       nextGame: 'Ván tiếp theo:',
-      nextGameDetails: 'Thời gian cộng thêm sau mỗi nước đi. Đồng hồ bắt đầu khi ván cờ khởi động và tiếp tục chạy nền.',
+      nextGameDetails:
+        'Thời gian cộng thêm sau mỗi nước đi. Đồng hồ bắt đầu khi ván cờ khởi động và tiếp tục chạy nền.',
       startNew: 'Ván mới với thời gian này',
       restart: 'Chơi lại với thời gian này',
       red: 'Đỏ',
@@ -125,8 +128,10 @@ export const vi = {
       blunderExplanation: 'mất hơn 200 đến 300 centipawn (tương đương 2 đến 3 tốt).',
       mistakeExplanation: 'mức mất thường khoảng 90 đến 200 centipawn.',
       inaccuracyExplanation: 'mất khoảng 30 đến 90 centipawn.',
-      bestExplanation: 'duy trì đánh giá gần như hoàn hảo và cách biệt đáng kể với lựa chọn thứ hai.',
-      brilliantExplanation: 'nước đi tối ưu (≤ 10 cp) có hy sinh quân thực sự, giữ thế thắng hoặc cứu vãn thế hòa nguy hiểm.',
+      bestExplanation:
+        'duy trì đánh giá gần như hoàn hảo và cách biệt đáng kể với lựa chọn thứ hai.',
+      brilliantExplanation:
+        'nước đi tối ưu (≤ 10 cp) có hy sinh quân thực sự, giữ thế thắng hoặc cứu vãn thế hòa nguy hiểm.',
       firstMistake: 'Xem sai lầm đầu tiên (nước {move})',
       freeAnalysis: 'Chuyển sang chế độ phân tích tự do (bàn cờ đầy đủ)',
       replayGame: 'Chơi lại ván cờ',
@@ -149,19 +154,27 @@ export const vi = {
       move: 'Nước',
       bestMove: 'Tốt nhất:',
       interesting: 'Thú vị',
-      bestGlyphTooltip: 'Nước tốt nhất / chính xác: giữ đánh giá gần như hoàn hảo và vượt trội rõ rệt so với lựa chọn thứ hai.',
+      bestGlyphTooltip:
+        'Nước tốt nhất / chính xác: giữ đánh giá gần như hoàn hảo và vượt trội rõ rệt so với lựa chọn thứ hai.',
       inaccuracyGlyphTooltip: 'Thiếu chính xác / đáng ngờ: mất khoảng 30 đến 90 centipawn.',
       mistakeGlyphTooltip: 'Sai lầm: mức mất thường khoảng 90 đến 200 centipawn.',
-      blunderGlyphTooltip: 'Sai lầm nghiêm trọng: mất hơn khoảng 200 đến 300 centipawn (tương đương 2 đến 3 tốt).',
-      brilliantGlyphTooltip: 'Nước xuất sắc: nước đi đặc biệt giúp xoay chuyển cục diện quyết định.',
+      blunderGlyphTooltip:
+        'Sai lầm nghiêm trọng: mất hơn khoảng 200 đến 300 centipawn (tương đương 2 đến 3 tốt).',
+      brilliantGlyphTooltip:
+        'Nước xuất sắc: nước đi đặc biệt giúp xoay chuyển cục diện quyết định.',
       clearGlyph: 'Xóa ký hiệu chú giải',
       glyphsForMove: 'Ký hiệu của nước đi',
-      blunderMoveExplanation: 'Sai lầm nghiêm trọng (??): mất lợi thế hơn {pawns} tốt ({cp} centipawn).',
+      blunderMoveExplanation:
+        'Sai lầm nghiêm trọng (??): mất lợi thế hơn {pawns} tốt ({cp} centipawn).',
       mistakeMoveExplanation: 'Sai lầm (?): mức mất thường là {pawns} tốt ({cp} centipawn).',
-      inaccuracyMoveExplanation: 'Thiếu chính xác / đáng ngờ (?!): mất khoảng {pawns} tốt ({cp} centipawn).',
-      brilliantSavingMoveExplanation: 'Nước xuất sắc (!!): hy sinh quân thực sự và tối ưu để cứu thế cờ nguy hiểm!',
-      brilliantWinningMoveExplanation: 'Nước xuất sắc (!!): hy sinh quân thực sự và tối ưu để tạo ưu thế quyết định!',
-      bestMoveGapExplanation: 'Nước tốt nhất / chính xác (!): giữ đánh giá gần như hoàn hảo, hơn lựa chọn thứ hai {gap} centipawn.',
+      inaccuracyMoveExplanation:
+        'Thiếu chính xác / đáng ngờ (?!): mất khoảng {pawns} tốt ({cp} centipawn).',
+      brilliantSavingMoveExplanation:
+        'Nước xuất sắc (!!): hy sinh quân thực sự và tối ưu để cứu thế cờ nguy hiểm!',
+      brilliantWinningMoveExplanation:
+        'Nước xuất sắc (!!): hy sinh quân thực sự và tối ưu để tạo ưu thế quyết định!',
+      bestMoveGapExplanation:
+        'Nước tốt nhất / chính xác (!): giữ đánh giá gần như hoàn hảo, hơn lựa chọn thứ hai {gap} centipawn.',
       bestMoveNoGapExplanation: 'Nước tốt nhất / chính xác (!): giữ đánh giá gần như hoàn hảo.',
       excellentMoveExplanation: 'Nước xuất sắc: mức mất đánh giá rất nhỏ ({cp} centipawn).',
       goodMoveExplanation: 'Nước đi tốt: duy trì thế cờ vững chắc.',
@@ -194,13 +207,16 @@ export const vi = {
       skillLevel: 'Cấp độ kỹ năng (UCI Skill Level)',
       nodes: 'Số thế cờ tính mỗi nước (nút)',
       nodesUnlimited: 'Không giới hạn',
-      nodesHint: 'Đặt sức cờ của bot giống nhau trên mọi thiết bị. Việc tính toán dừng ở giới hạn đạt được đầu tiên: số thế cờ, độ sâu hoặc thời gian.',
+      nodesHint:
+        'Đặt sức cờ của bot giống nhau trên mọi thiết bị. Việc tính toán dừng ở giới hạn đạt được đầu tiên: số thế cờ, độ sâu hoặc thời gian.',
       candidateLines: 'Nước đi ứng viên (MultiPV)',
-      candidateLinesHint: 'Với 1, bot luôn đi nước tốt nhất tìm được. Với nhiều hơn, bot chọn trong số đó theo cấp độ kỹ năng.',
+      candidateLinesHint:
+        'Với 1, bot luôn đi nước tốt nhất tìm được. Với nhiều hơn, bot chọn trong số đó theo cấp độ kỹ năng.',
       searchDepth: 'Độ sâu tìm kiếm (Search Depth)',
       maxThinkingTime: 'Thời gian suy nghĩ tối đa mỗi nước',
       minMoveDelay: 'Thời gian chờ tối thiểu trước khi đi',
-      minMoveDelayHint: 'Bot chờ ít nhất khoảng thời gian này trước khi đi, ngay cả khi đã tìm được nước đi. Thời gian chờ không bao giờ vượt quá thời gian suy nghĩ tối đa.',
+      minMoveDelayHint:
+        'Bot chờ ít nhất khoảng thời gian này trước khi đi, ngay cả khi đã tìm được nước đi. Thời gian chờ không bao giờ vượt quá thời gian suy nghĩ tối đa.',
       drawThreshold: 'Ngưỡng chấp nhận hòa',
       beginner: 'Người mới',
       club: 'Câu lạc bộ',
@@ -230,7 +246,8 @@ export const vi = {
       playingBlack: 'Bạn chơi quân Đen',
       randomSide: 'Bên ngẫu nhiên',
       drawOfferTooEarly: 'Còn quá sớm để đồng ý hòa (cần ít nhất {moves} nửa nước).',
-      drawRefused: '{bot} từ chối hòa: engine đánh giá đang có lợi thế (+{advantage}) và muốn tiếp tục.',
+      drawRefused:
+        '{bot} từ chối hòa: engine đánh giá đang có lợi thế (+{advantage}) và muốn tiếp tục.',
     },
     gameOver: {
       redVictory: 'Đỏ chiến thắng!',
@@ -550,8 +567,7 @@ export const vi = {
           name: 'Stockfish NNUE rút gọn',
           badge: 'Nhanh',
           size: '7 MB',
-          description:
-            'Phiên bản nhẹ 7 MB tải cực nhanh với mức tiêu thụ bộ nhớ tối thiểu.',
+          description: 'Phiên bản nhẹ 7 MB tải cực nhanh với mức tiêu thụ bộ nhớ tối thiểu.',
         },
         'stockfish-classic-hce': {
           name: 'Stockfish Cổ điển HCE',
@@ -564,8 +580,7 @@ export const vi = {
           name: 'Komodo Cờ tướng',
           badge: 'Thế trận',
           size: '15 MB',
-          description:
-            'Động cơ tập trung vào cấu trúc chốt, thế trận và phối hợp quân dài hạn.',
+          description: 'Động cơ tập trung vào cấu trúc chốt, thế trận và phối hợp quân dài hạn.',
         },
       },
     },
@@ -574,11 +589,9 @@ export const vi = {
       description:
         'Chuyển đổi giữa tính toán cục bộ trên trình duyệt thiết bị hoặc chuyển tải lên máy chủ đám mây.',
       localTitle: 'Tính toán cục bộ (Trình duyệt / WASM)',
-      localDesc:
-        'Chạy hoàn toàn trên các nhân CPU của thiết bị mà không cần kết nối internet.',
+      localDesc: 'Chạy hoàn toàn trên các nhân CPU của thiết bị mà không cần kết nối internet.',
       remoteTitle: 'Tính toán đám mây (Máy chủ từ xa)',
-      remoteDesc:
-        'Chuyển các phân tích nặng sang máy chủ đám mây đa nhân tần số cao.',
+      remoteDesc: 'Chuyển các phân tích nặng sang máy chủ đám mây đa nhân tần số cao.',
       endpointLabel: 'URL cổng API từ xa:',
     },
     gplSource: {
@@ -603,8 +616,7 @@ export const vi = {
     westernCategory: 'Phương Tây',
     fantasyCategory: 'Kỳ ảo',
     personalizedCategory: 'Tùy chỉnh',
-    chineseHelp:
-      'Bộ cờ hài hòa lấy cảm hứng từ mỹ thuật cổ điển và hoàng cung phương Đông.',
+    chineseHelp: 'Bộ cờ hài hòa lấy cảm hứng từ mỹ thuật cổ điển và hoàng cung phương Đông.',
     westernHelp:
       'Chủ đề phương Tây phù hợp với ký hiệu quốc tế WXF, biểu tượng minh họa và bàn cờ câu lạc bộ.',
     fantasyHelp:
@@ -662,7 +674,8 @@ export const vi = {
       },
       'western-marble': {
         name: 'Đá cẩm thạch & Thạch cao',
-        description: 'Bàn cẩm thạch hiện đại tinh giản với quân cờ thạch anh và đá alabaster đánh bóng.',
+        description:
+          'Bàn cẩm thạch hiện đại tinh giản với quân cờ thạch anh và đá alabaster đánh bóng.',
       },
       'western-studio': {
         name: 'Studio đá phiến tối',
@@ -686,7 +699,7 @@ export const vi = {
       'slate-dark': { name: 'Bàn đá phiến tối' },
       'vintage-leather': { name: 'Bàn da nâu cổ điển' },
       'classic-wood': { name: 'Gỗ cổ điển' },
-      'bamboo': { name: 'Tre tự nhiên' },
+      bamboo: { name: 'Tre tự nhiên' },
       'ink-parchment': { name: 'Giấy cổ & Mực nho' },
       'imperial-jade': { name: 'Ngọc bích Cung đình' },
       'red-lacquer': { name: 'Sơn mài Chu sa & Vàng' },
@@ -728,10 +741,12 @@ export const vi = {
     offerDraw: 'Cầu hòa',
     offerDrawTooltip: 'Đề nghị hòa với {bot}',
     claimDraw60: 'Yêu cầu hòa cờ (60 nước)',
-    claimDrawTooltip: '60 nước đi đầy đủ (120 nước đơn) không có quân nào bị bắt (Tự nhiên hạn trước)',
+    claimDrawTooltip:
+      '60 nước đi đầy đủ (120 nước đơn) không có quân nào bị bắt (Tự nhiên hạn trước)',
     restart: 'Ván cờ mới',
     fallbackAlertTitle: 'Động cơ dự phòng khẩn cấp đang hoạt động (~500 Elo)',
-    fallbackAlertDesc: 'Fairy-Stockfish WASM không thể khởi động (SharedArrayBuffer bị vô hiệu hóa hoặc thiếu tiêu đề bảo mật). Các nước đi được tính toán bởi thuật toán dự phòng 1 nước.',
+    fallbackAlertDesc:
+      'Fairy-Stockfish WASM không thể khởi động (SharedArrayBuffer bị vô hiệu hóa hoặc thiếu tiêu đề bảo mật). Các nước đi được tính toán bởi thuật toán dự phòng 1 nước.',
     bots: {
       easy: {
         name: 'Tập sự Lý',
@@ -741,12 +756,14 @@ export const vi = {
       medium: {
         name: 'Sư phụ Trương',
         title: 'Kỳ thủ Câu lạc bộ',
-        description: 'Trình độ câu lạc bộ vững chắc: không mắc sai lầm chiến thuật thô thiển, lối chơi cân bằng.',
+        description:
+          'Trình độ câu lạc bộ vững chắc: không mắc sai lầm chiến thuật thô thiển, lối chơi cân bằng.',
       },
       hard: {
         name: 'Chỉ huy Trần',
         title: 'Kiện tướng Khu vực',
-        description: 'Đẳng cấp kiện tướng: tầm nhìn chiến thuật sắc bén và tính toán nước đi sâu sắc.',
+        description:
+          'Đẳng cấp kiện tướng: tầm nhìn chiến thuật sắc bén và tính toán nước đi sâu sắc.',
       },
       expert: {
         name: 'Fairy-Stockfish 14',
@@ -772,7 +789,8 @@ export const vi = {
     resign: 'Xin thua',
     offerDraw: 'Cầu hòa',
     claimDraw60: 'Yêu cầu hòa cờ (60 nước)',
-    claimDrawTooltip: '60 nước đi đầy đủ (120 nước đơn) không có quân nào bị bắt (Tự nhiên hạn trước)',
+    claimDrawTooltip:
+      '60 nước đi đầy đủ (120 nước đơn) không có quân nào bị bắt (Tự nhiên hạn trước)',
     newGame: 'Ván mới',
     customMinutes: 'Phút',
     customSeconds: 'Giây',

@@ -60,9 +60,11 @@ export class UciDebugLog {
    * @returns `true` only in a development build opened with `?debugUci=1`.
    */
   public isEnabled(): boolean {
-    return import.meta.env.DEV &&
+    return (
+      import.meta.env.DEV &&
       typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get(UCI_DEBUG_QUERY_PARAMETER) === '1';
+      new URLSearchParams(window.location.search).get(UCI_DEBUG_QUERY_PARAMETER) === '1'
+    );
   }
 
   /**
@@ -112,10 +114,7 @@ export class UciDebugLog {
       time: new Date(timestamp).toISOString(),
       ...event,
     }));
-    console.info(
-      '[Xiangqi Forge UCI debug dump]',
-      JSON.stringify({ events: formattedEvents })
-    );
+    console.info('[Xiangqi Forge UCI debug dump]', JSON.stringify({ events: formattedEvents }));
   }
 }
 

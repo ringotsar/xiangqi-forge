@@ -35,7 +35,7 @@ function renderDrawer() {
         <LanguageProvider>
           <Sidebar {...props} mobileOpen />
         </LanguageProvider>
-      </ThemeProvider>
+      </ThemeProvider>,
     );
   });
 }
@@ -77,7 +77,7 @@ describe('mobile drawer focus', () => {
 
     renderDrawer();
     const focusables = host.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), a[href], select, input, [tabindex]:not([tabindex="-1"])'
+      'button:not([disabled]), a[href], select, input, [tabindex]:not([tabindex="-1"])',
     );
     const first = focusables[0]!;
     const last = focusables[focusables.length - 1]!;
@@ -85,7 +85,7 @@ describe('mobile drawer focus', () => {
     first.focus();
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true })
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true }),
       );
     });
     expect(document.activeElement).toBe(last);

@@ -45,7 +45,7 @@ test.describe('Engine analysis with the real engine', () => {
   async function captureWhen(
     description: string,
     isReached: (capture: AnalysisCapture, searches: EngineSearch[]) => boolean,
-    timeout = 20_000
+    timeout = 20_000,
   ): Promise<AnalysisCapture> {
     let capture: AnalysisCapture | undefined;
     await expect
@@ -54,7 +54,7 @@ test.describe('Engine analysis with the real engine', () => {
           capture = await xiangqi.captureAnalysis();
           return isReached(capture, reconstructSearches(capture.traffic));
         },
-        { message: description, timeout, intervals: [100] }
+        { message: description, timeout, intervals: [100] },
       )
       .toBe(true);
     return capture!;
@@ -65,19 +65,25 @@ test.describe('Engine analysis with the real engine', () => {
     (fen: string, engine?: EngineName) =>
     (_capture: AnalysisCapture, searches: EngineSearch[]): boolean =>
       searchesOf(searches, fen).some(
-        (search) => search.scoresRed.length > 0 && (!engine || search.engine === engine)
+        (search) => search.scoresRed.length > 0 && (!engine || search.engine === engine),
       );
 
   /**
    * The interface shows an evaluation of the displayed position. The first reports
    * of a search are not shown, so this comes later than `hasReportedOn`.
    */
-  const showsDisplayedPosition = (capture: AnalysisCapture): boolean => capture.bar?.fen === capture.fen;
+  const showsDisplayedPosition = (capture: AnalysisCapture): boolean =>
+    capture.bar?.fen === capture.fen;
 
   /** The engine has finished analysing the displayed position and the interface shows it. */
-  const hasFinishedDisplayedPosition = (capture: AnalysisCapture, searches: EngineSearch[]): boolean => {
+  const hasFinishedDisplayedPosition = (
+    capture: AnalysisCapture,
+    searches: EngineSearch[],
+  ): boolean => {
     const last = searchesOf(searches, capture.fen).at(-1);
-    return !!last && last.bestMove !== null && !capture.searching && capture.bar?.fen === capture.fen;
+    return (
+      !!last && last.bestMove !== null && !capture.searching && capture.bar?.fen === capture.fen
+    );
   };
 
   /** Asserts that the interface shows the final result of the last search of the displayed position. */
@@ -85,14 +91,20 @@ test.describe('Engine analysis with the real engine', () => {
     const search = searchesOf(reconstructSearches(capture.traffic), capture.fen).at(-1)!;
     const finalScore = search.scoresRed.at(-1);
 
-    expect(search.scoresRed.length, 'the engine reported on the displayed position').toBeGreaterThan(0);
+    expect(
+      search.scoresRed.length,
+      'the engine reported on the displayed position',
+    ).toBeGreaterThan(0);
     expect(capture.bar, 'evaluation bar').toEqual({ fen: capture.fen, scoreRed: finalScore });
     expect(capture.graph[capture.ply], 'evaluation graph, displayed position').toBe(finalScore);
     expect(capture.arrow, 'best-move arrow').toBe(search.firstMoves.at(-1));
   }
 
   test('shows what the engine concluded about the starting position', async () => {
-    const capture = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+    const capture = await captureWhen(
+      'analysis of the starting position is complete',
+      hasFinishedDisplayedPosition,
+    );
 
     const searches = reconstructSearches(capture.traffic);
     expect(searches.map((search) => search.engine)).toEqual(['hce']);
@@ -112,7 +124,10 @@ test.describe('Engine analysis with the real engine', () => {
     expect(justAfter.ply).toBe(1);
     expect(attributionErrors(justAfter, fens)).toEqual([]);
 
-    const settled = await captureWhen('analysis of the second position is complete', hasFinishedDisplayedPosition);
+    const settled = await captureWhen(
+      'analysis of the second position is complete',
+      hasFinishedDisplayedPosition,
+    );
     const searches = reconstructSearches(settled.traffic);
 
     // The scenario really interrupted the first analysis.
@@ -122,7 +137,9 @@ test.describe('Engine analysis with the real engine', () => {
     expectFinalVerdictDisplayed(settled);
   });
 
-  test('holding the arrow keys through the game never gives a position the evaluation of another one', async ({ page }) => {
+  test('holding the arrow keys through the game never gives a position the evaluation of another one', async ({
+    page,
+  }) => {
     const fens = await xiangqi.collectPositionFens();
     expect(fens.length).toBeGreaterThan(10);
     const lastPly = fens.length - 1;
@@ -150,13 +167,20 @@ test.describe('Engine analysis with the real engine', () => {
     // Jump to the end of the game and let the engine finish there.
     await xiangqi.btnLastMove.click();
     expect((await look()).ply).toBe(lastPly);
-    const settled = await captureWhen('analysis of the last position is complete', hasFinishedDisplayedPosition);
+    const settled = await captureWhen(
+      'analysis of the last position is complete',
+      hasFinishedDisplayedPosition,
+    );
     expect(attributionErrors(settled, fens)).toEqual([]);
     expectFinalVerdictDisplayed(settled);
 
     const searches = reconstructSearches(settled.traffic);
-    const analysedPlies = fens.flatMap((fen, ply) => (searchesOf(searches, fen).length > 0 ? [ply] : []));
-    const skippedPlies = fens.flatMap((fen, ply) => (searchesOf(searches, fen).length === 0 ? [ply] : []));
+    const analysedPlies = fens.flatMap((fen, ply) =>
+      searchesOf(searches, fen).length > 0 ? [ply] : [],
+    );
+    const skippedPlies = fens.flatMap((fen, ply) =>
+      searchesOf(searches, fen).length === 0 ? [ply] : [],
+    );
 
     // The scenario really interrupted analyses and really skipped positions.
     expect(searches.filter((search) => search.stopped).length).toBeGreaterThanOrEqual(2);
@@ -164,7 +188,8 @@ test.describe('Engine analysis with the real engine', () => {
     expect(skippedPlies.length).toBeGreaterThan(0);
 
     // Analysed positions have a value, positions the engine never saw have none.
-    for (const ply of [0, 3, 6, lastPly]) expect(settled.graph[ply], `position ${ply}`).not.toBeNull();
+    for (const ply of [0, 3, 6, lastPly])
+      expect(settled.graph[ply], `position ${ply}`).not.toBeNull();
     for (const ply of skippedPlies) expect(settled.graph[ply], `position ${ply}`).toBeNull();
   });
 
@@ -177,7 +202,10 @@ test.describe('Engine analysis with the real engine', () => {
 
   test('the evaluation bar skips the first, unreliable reports of the engine when the page is opened', async () => {
     // The engine is still being downloaded and started when the position is displayed.
-    const settled = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+    const settled = await captureWhen(
+      'analysis of the starting position is complete',
+      hasFinishedDisplayedPosition,
+    );
     const searches = reconstructSearches(settled.traffic);
     const search = searchesOf(searches, settled.fen).at(-1)!;
     const readings = (await xiangqi.displayChanges()).filter((change) => change.kind === 'bar');
@@ -193,14 +221,22 @@ test.describe('Engine analysis with the real engine', () => {
   });
 
   test('the evaluation bar skips the first, unreliable reports of the engine on a new position', async () => {
-    await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+    await captureWhen(
+      'analysis of the starting position is complete',
+      hasFinishedDisplayedPosition,
+    );
     const mark = (await xiangqi.displayChanges()).length;
 
     await xiangqi.btnNextMove.click();
-    const settled = await captureWhen('analysis of the second position is complete', hasFinishedDisplayedPosition);
+    const settled = await captureWhen(
+      'analysis of the second position is complete',
+      hasFinishedDisplayedPosition,
+    );
     const searches = reconstructSearches(settled.traffic);
     const search = searchesOf(searches, settled.fen).at(-1)!;
-    const readings = (await xiangqi.displayChanges()).slice(mark).filter((change) => change.kind === 'bar');
+    const readings = (await xiangqi.displayChanges())
+      .slice(mark)
+      .filter((change) => change.kind === 'bar');
 
     // The engine really started with shallow reports, and the bar took fewer
     // values than the engine sent.
@@ -222,11 +258,17 @@ test.describe('Engine analysis with the real engine', () => {
     const maxReadingsPerPosition = 3;
 
     // The starting position, analysed while the engine starts, then four more.
-    let settled = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+    let settled = await captureWhen(
+      'analysis of the starting position is complete',
+      hasFinishedDisplayedPosition,
+    );
     const fens = [settled.fen];
     for (let ply = 1; ply <= 4; ply++) {
       await xiangqi.btnNextMove.click();
-      settled = await captureWhen(`analysis of position ${ply} is complete`, hasFinishedDisplayedPosition);
+      settled = await captureWhen(
+        `analysis of position ${ply} is complete`,
+        hasFinishedDisplayedPosition,
+      );
       expectFinalVerdictDisplayed(settled);
       fens.push(settled.fen);
     }
@@ -241,17 +283,27 @@ test.describe('Engine analysis with the real engine', () => {
       mostScoresReported = Math.max(mostScoresReported, new Set(reports).size);
 
       expect(readings.length, `values taken by the bar for ${fen}`).toBeGreaterThan(0);
-      expect(readings.length, `values taken by the bar for ${fen}`).toBeLessThanOrEqual(maxReadingsPerPosition);
+      expect(readings.length, `values taken by the bar for ${fen}`).toBeLessThanOrEqual(
+        maxReadingsPerPosition,
+      );
     }
 
     // On one position at least, the engine reported more scores than the bar may take.
     expect(mostScoresReported).toBeGreaterThan(maxReadingsPerPosition);
   });
 
-  test('coming back to a position the engine has finished analysing shows its verdict at once, without a new analysis', async ({ page }) => {
-    const first = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+  test('coming back to a position the engine has finished analysing shows its verdict at once, without a new analysis', async ({
+    page,
+  }) => {
+    const first = await captureWhen(
+      'analysis of the starting position is complete',
+      hasFinishedDisplayedPosition,
+    );
     await xiangqi.btnNextMove.click();
-    const second = await captureWhen('analysis of the second position is complete', hasFinishedDisplayedPosition);
+    const second = await captureWhen(
+      'analysis of the second position is complete',
+      hasFinishedDisplayedPosition,
+    );
     expect(second.fen).not.toBe(first.fen);
     const mark = (await xiangqi.displayChanges()).length;
 
@@ -279,8 +331,13 @@ test.describe('Engine analysis with the real engine', () => {
     expectFinalVerdictDisplayed(later);
 
     // The bar went to each verdict in one step.
-    const readings = (await xiangqi.displayChanges()).slice(mark).filter((change) => change.kind === 'bar');
-    expect(readings.map(({ fen, scoreRed }) => ({ fen, scoreRed }))).toEqual([first.bar, second.bar]);
+    const readings = (await xiangqi.displayChanges())
+      .slice(mark)
+      .filter((change) => change.kind === 'bar');
+    expect(readings.map(({ fen, scoreRed }) => ({ fen, scoreRed }))).toEqual([
+      first.bar,
+      second.bar,
+    ]);
   });
 
   test('coming back to a position whose analysis was interrupted completes it', async () => {
@@ -296,7 +353,10 @@ test.describe('Engine analysis with the real engine', () => {
     expect(justBack.bar?.fen).toBe(fens[0]);
     expect(attributionErrors(justBack, fens)).toEqual([]);
 
-    const settled = await captureWhen('analysis of the starting position is complete', hasFinishedDisplayedPosition);
+    const settled = await captureWhen(
+      'analysis of the starting position is complete',
+      hasFinishedDisplayedPosition,
+    );
     const searches = searchesOf(reconstructSearches(settled.traffic), fens[0]!);
     expect(searches.some((search) => search.stopped)).toBe(true);
     expect(searches.at(-1)?.stopped).toBe(false);
@@ -305,7 +365,10 @@ test.describe('Engine analysis with the real engine', () => {
 
   test('changing engine during an analysis hands the position over to the new engine', async () => {
     const fens = await xiangqi.collectPositionFens();
-    await captureWhen('the first engine reports on the starting position', hasReportedOn(fens[0]!, 'hce'));
+    await captureWhen(
+      'the first engine reports on the starting position',
+      hasReportedOn(fens[0]!, 'hce'),
+    );
 
     await xiangqi.switchEngine('fairy-nnue');
     await expect(xiangqi.engineStatusBar).toContainText('Fairy NNUE');
@@ -313,13 +376,17 @@ test.describe('Engine analysis with the real engine', () => {
     const handedOver = await captureWhen(
       'the new engine reports on the starting position and the bar shows its score',
       (capture, searches) => {
-        const nnue = searchesOf(searches, fens[0]!).filter((search) => search.engine === 'nnue').at(-1);
-        return !!nnue && nnue.scoresRed.length > 0 && capture.bar?.scoreRed === nnue.scoresRed.at(-1);
+        const nnue = searchesOf(searches, fens[0]!)
+          .filter((search) => search.engine === 'nnue')
+          .at(-1);
+        return (
+          !!nnue && nnue.scoresRed.length > 0 && capture.bar?.scoreRed === nnue.scoresRed.at(-1)
+        );
       },
-      30_000
+      30_000,
     );
     const hceSearch = searchesOf(reconstructSearches(handedOver.traffic), fens[0]!).find(
-      (search) => search.engine === 'hce'
+      (search) => search.engine === 'hce',
     )!;
     // The switch really happened mid-analysis, and the engine being left was stopped.
     expect(hceSearch.stopped).toBe(true);
@@ -328,18 +395,32 @@ test.describe('Engine analysis with the real engine', () => {
 
     // The new engine keeps following the game.
     await xiangqi.btnNextMove.click();
-    const followed = await captureWhen('the new engine reports on the second position', hasReportedOn(fens[1]!, 'nnue'));
-    expect(searchesOf(reconstructSearches(followed.traffic), fens[1]!).every((search) => search.engine === 'nnue')).toBe(true);
+    const followed = await captureWhen(
+      'the new engine reports on the second position',
+      hasReportedOn(fens[1]!, 'nnue'),
+    );
+    expect(
+      searchesOf(reconstructSearches(followed.traffic), fens[1]!).every(
+        (search) => search.engine === 'nnue',
+      ),
+    ).toBe(true);
 
     // And switching back, again mid-analysis, works the same way.
     await xiangqi.switchEngine('fairy-hce');
     await expect(xiangqi.engineStatusBar).toContainText('Fairy HCE');
-    const back = await captureWhen('the first engine reports on the second position', hasReportedOn(fens[1]!, 'hce'), 30_000);
+    const back = await captureWhen(
+      'the first engine reports on the second position',
+      hasReportedOn(fens[1]!, 'hce'),
+      30_000,
+    );
     expect(attributionErrors(back, fens)).toEqual([]);
   });
 
   /** The engine has analysed the displayed position to the end, whether or not anything shows it. */
-  const hasAnalysedDisplayedPosition = (capture: AnalysisCapture, searches: EngineSearch[]): boolean => {
+  const hasAnalysedDisplayedPosition = (
+    capture: AnalysisCapture,
+    searches: EngineSearch[],
+  ): boolean => {
     const last = searchesOf(searches, capture.fen).at(-1);
     return !!last && last.bestMove !== null && last.scoresRed.length > 0;
   };
@@ -355,7 +436,9 @@ test.describe('Engine analysis with the real engine', () => {
     expect(capture.graph).toEqual([]);
   }
 
-  test('a game against the bot shows no evaluation bar, best-move arrow or evaluation graph', async ({ page }) => {
+  test('a game against the bot shows no evaluation bar, best-move arrow or evaluation graph', async ({
+    page,
+  }) => {
     await expect(xiangqi.evaluationBar).toBeVisible();
     await expect(xiangqi.evaluationGraph).toBeVisible();
 
@@ -368,7 +451,10 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
 
     // The engine does have an opinion on the position the player is looking at.
-    const playing = await captureWhen('the position after the bot\'s move is analysed', hasAnalysedDisplayedPosition);
+    const playing = await captureWhen(
+      "the position after the bot's move is analysed",
+      hasAnalysedDisplayedPosition,
+    );
     expect(playing.ply).toBe(2);
     await expectNoAnalysisAid(playing);
 
@@ -377,14 +463,19 @@ test.describe('Engine analysis with the real engine', () => {
     await expectNoAnalysisAid(await xiangqi.captureAnalysis());
   });
 
-  test('a two-player game shows no evaluation bar, best-move arrow or evaluation graph', async ({ page }) => {
+  test('a two-player game shows no evaluation bar, best-move arrow or evaluation graph', async ({
+    page,
+  }) => {
     await xiangqi.selectGameMode('humanVsHumanLocal');
     await expectNoAnalysisAid(await xiangqi.captureAnalysis());
 
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-red-1')).toBeVisible();
 
-    const playing = await captureWhen('the position after the first move is analysed', hasAnalysedDisplayedPosition);
+    const playing = await captureWhen(
+      'the position after the first move is analysed',
+      hasAnalysedDisplayedPosition,
+    );
     expect(playing.ply).toBe(1);
     await expectNoAnalysisAid(playing);
   });
@@ -394,7 +485,10 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(xiangqi.evaluationBar).toHaveCount(0);
 
     await xiangqi.selectGameMode('analysis');
-    const analysed = await captureWhen('analysis of the displayed position is complete', hasFinishedDisplayedPosition);
+    const analysed = await captureWhen(
+      'analysis of the displayed position is complete',
+      hasFinishedDisplayedPosition,
+    );
     await expect(xiangqi.evaluationBar).toBeVisible();
     await expect(xiangqi.evaluationGraph).toBeVisible();
     await expect(xiangqi.bestMoveArrow).toHaveCount(1);
@@ -405,7 +499,9 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(xiangqi.evaluationGraph).toBeVisible();
   });
 
-  test('changing engine while the bot is thinking does not stop the bot from playing', async ({ page }) => {
+  test('changing engine while the bot is thinking does not stop the bot from playing', async ({
+    page,
+  }) => {
     await xiangqi.selectGameMode('humanVsBot');
     // Longest thinking time, so that the engine is changed while the bot is still computing.
     await page.getByTestId('solo-difficulty-expert').click();
@@ -416,7 +512,7 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(page.getByTestId('move-red-1')).toBeVisible();
     const fenAfterFirstMove = await xiangqi.displayedFen();
     await captureWhen('the bot search has started', (_capture, searches) =>
-      opponentSearchesOf(searches, fenAfterFirstMove).some((search) => search.scoresRed.length > 0)
+      opponentSearchesOf(searches, fenAfterFirstMove).some((search) => search.scoresRed.length > 0),
     );
 
     await xiangqi.switchEngine('fairy-nnue');
@@ -441,7 +537,9 @@ test.describe('Engine analysis with the real engine', () => {
     expect(secondBotSearches[0]?.bestMove).not.toBeNull();
   });
 
-  test('the bot chooses its move on an engine of its own while the analysis follows the game', async ({ page }) => {
+  test('the bot chooses its move on an engine of its own while the analysis follows the game', async ({
+    page,
+  }) => {
     await xiangqi.selectGameMode('humanVsBot');
     // A bot that chooses among several lines, and searches long enough for the
     // two searches of the same position to overlap.
@@ -468,7 +566,7 @@ test.describe('Engine analysis with the real engine', () => {
     expect(moveSearch.go).toBe('go depth 14 nodes 150000 movetime 3000');
     const linesAsked = capture.traffic.filter(
       (entry) =>
-        entry.role === 'opponent' && entry.direction === 'sent' && entry.text.includes('MultiPV')
+        entry.role === 'opponent' && entry.direction === 'sent' && entry.text.includes('MultiPV'),
     );
     expect(linesAsked.map((entry) => entry.text)).toEqual(['setoption name MultiPV value 2']);
 
@@ -483,12 +581,14 @@ test.describe('Engine analysis with the real engine', () => {
     // The engine's own handicap option is never used: the move is chosen by the
     // application, so the analysis is never left with a reduced strength.
     const weakening = capture.traffic.filter(
-      (entry) => entry.direction === 'sent' && entry.text.includes('Skill Level')
+      (entry) => entry.direction === 'sent' && entry.text.includes('Skill Level'),
     );
     expect(weakening).toEqual([]);
 
     // The opponent's engine is only ever asked about positions where the bot is to move.
-    const opponentFens = searches.filter((search) => search.role === 'opponent').map((search) => search.fen);
+    const opponentFens = searches
+      .filter((search) => search.role === 'opponent')
+      .map((search) => search.fen);
     expect(opponentFens).toEqual([fenAfterFirstMove]);
   });
 });

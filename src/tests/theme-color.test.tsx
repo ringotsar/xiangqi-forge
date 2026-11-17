@@ -34,7 +34,7 @@ function renderProvider() {
     root.render(
       <ThemeProvider>
         <ThemeButtons />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
   });
 }
