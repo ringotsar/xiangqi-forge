@@ -138,12 +138,11 @@ export interface GameModeController {
 }
 
 /**
- * Controller hook encapsulating Game Modes ('analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab'),
- * Fairy-Stockfish bot turns, move execution, permission enforcement, undo, resign, and draw negotiation.
- */
-/**
- * Coordinates mode changes with active games, confirmations, and game resets.
+ * Orchestrates game modes, clocks, move execution and the public match actions.
  *
+ * @remarks
+ * Setup, protected switches, results, bot scheduling and player controls are
+ * delegated to focused hooks; this controller keeps `executeMove` and board input.
  * @param options Current game state and callbacks for mode transitions.
  * @returns Mode-controller state and actions for the application shell.
  */

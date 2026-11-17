@@ -4,9 +4,9 @@
  *
  * @remarks
  * Everything here is pure: a function receives the position and the facts of
- * the game and returns a value. `useGameModeController` owns the state, the
- * clock and the engine, and calls these functions to decide what a move or an
- * action of a player means for the game.
+ * the game and returns a value. `useGameModeController` coordinates state and
+ * clock; it, `useMatchActions` and `useBotMoveScheduler` call these functions to
+ * decide what a move or a player's action means for the game.
  *
  * A result carries a stable, language-independent `terminationCode` (and
  * optional `terminationParams`, e.g. the bot that claimed a draw). The code is

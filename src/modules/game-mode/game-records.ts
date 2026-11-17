@@ -3,8 +3,8 @@
  * kind of game the application can start.
  *
  * @remarks
- * Pure functions: `useGameModeController` supplies the players and the time
- * control and stores the record. The user-facing strings embedded in a record
+ * Pure functions: `useMatchSetup` supplies the players and the time control
+ * and stores the record. The user-facing strings embedded in a record
  * (event titles, player names) arrive via {@link RecordLabels}, already
  * localized by the caller — no language literal lives in this module.
  *

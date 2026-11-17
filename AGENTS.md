@@ -6,7 +6,7 @@ Working rules for AI agents (and humans) changing this codebase.
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
 > same commit. Last verified: 2026-11-16 — `npm run typecheck` clean, `npm run test`
-> 821/821 green, `npm run build` OK. Playwright E2E not run locally (Chromium absent);
+> 853/853 green, `npm run build` OK. Playwright E2E not run locally (Chromium absent);
 > the CI workflow runs them on pull requests.
 
 ## 1. SCOPE
@@ -327,15 +327,20 @@ currently uses both namespaces, so don't invent a third.
 `useGameModeController` coordinates the game mode, clock, session and selection. Its
 `useModeSwitch.ts` hook owns pending confirmation and protected transitions, while
 `useGameOverController.ts` owns the immediate result guard, PGN result headers and delayed
-modal timer. `useBotMoveScheduler.ts` owns the opponent request, pacing and cancellation:
-call `useBotRequestGate` before the result hook so game over can cancel the bot, then
-`useBotMoveScheduler` after it so the bot can report an ending. Do not reverse that order
-or create a circular callback dependency. Preserve the synchronous mode, pending-change
-and result refs across same-tick actions; cancel old requests on timeout, undo, reset,
-mode change or unmount. The controller retains `executeMove`, the clock integration and
-its public API. What a move or a player's action means for the game is decided by pure
-functions of `game-mode/`, which receive the position and the facts of the game and return a
-value:
+modal timer. `useBotMoveScheduler.ts` owns the opponent request, pacing and cancellation.
+`useMatchSetup.ts` owns the common session reset, localized record setup, mode-specific
+lobbies/starts and the transition to analysis; `useMatchActions.ts` owns undo, restart,
+resignation and draw controls. Restart delegates to those same session starters; undo
+restores the clock before changing the PGN. Keep the hook order: `useBotRequestGate`
+before the result hook so game over can cancel the bot; `useBotMoveScheduler` after the
+result hook so the bot can report an ending; `useMatchSetup` after the scheduler so a new
+bot game can request a move; `useModeSwitch` after setup so it can call its starters.
+Do not create circular callback dependencies. Preserve the synchronous mode, match,
+colour, ply, pending-change and result refs across same-tick actions; cancel old requests
+on timeout, undo, restart, reset, mode change or unmount. The controller retains
+`executeMove`, board click/drop handling, clock integration, `resetModeState` and its public
+API. What a move or a player's action means for the game is decided by pure functions of
+`game-mode/`, which receive the position and the facts of the game and return a value:
 
 * `game-flow.ts` — `recordMove` (adds a move to the line), `outcomeAfterMove` (checkmate,
   stalemate, mandatory draw after 80 moves without a capture: the single place that tells
@@ -345,7 +350,7 @@ value:
   whether offered or claimable);
 * `game-records.ts` — the empty record (PGN headers and metadata) of each kind of game;
   user-facing record strings (event titles, player names, side tags) are passed in as
-  localized `RecordLabels` by the caller (which builds them from `t()`) — the builders
+  localized `RecordLabels` by `useMatchSetup` (which builds them from `t()`) — the builders
   stay pure and carry no UI copy; `BOT_ENGINE_NAME` is a proper engine name, not UI copy;
 * `bot-move.ts` — `resolveBotMove`: the engine's answer when it is legal, otherwise a
   replacement, so that a game never stops on an empty or illegal answer.
