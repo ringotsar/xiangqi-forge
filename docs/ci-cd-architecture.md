@@ -22,7 +22,7 @@ Afin de préserver les minutes d'exécution GitHub Actions et d'éviter les dép
 * Configuration IDE locale (`.vscode/**`, `*.code-workspace`)
 * Métadonnées Git (`.gitignore`)
 
-Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI, SonarCloud extrait), cibles : `unit-tests` ~1 min, `e2e` ~4 min 30, total pipeline ~5 min.
+Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI, SonarCloud extrait), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), `sonar` ~1 min en parallèle, total pipeline ~5 min au lieu de 6 min 40.
 
 ```mermaid
 graph TD
