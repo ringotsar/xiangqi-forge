@@ -86,11 +86,12 @@ test.describe('Mobile layout', () => {
   });
 
   test('selects and deselects a piece with a tap', async ({ page }) => {
-    const cannon = page.getByTestId('intersection-1-7');
-    await cannon.tap({ force: true });
+    // Internal row 2 is Red's cannon rank (row 0 is Red's back rank).
+    await page.getByTestId('intersection-1-2').tap({ force: true });
     await expect(page.getByTestId('selected-square-highlight')).toBeVisible();
 
-    await cannon.tap({ force: true });
+    // Empty square outside the cannon's lines: a second tap clears the selection.
+    await page.getByTestId('intersection-4-5').tap({ force: true });
     await expect(page.getByTestId('selected-square-highlight')).toBeHidden();
   });
 

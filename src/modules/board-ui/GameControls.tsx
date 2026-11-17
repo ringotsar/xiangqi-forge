@@ -113,7 +113,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
 
   return (
     <div
-      className={`flex items-center justify-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs transition-colors ${className}`}
+      className={`flex flex-wrap items-center justify-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs transition-colors ${className}`}
     >
       <button
         type="button"
