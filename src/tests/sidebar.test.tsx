@@ -29,9 +29,14 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
         <LanguageProvider>
           <Sidebar {...defaultProps} {...props} />
         </LanguageProvider>
-      </ThemeProvider>
+      </ThemeProvider>,
     );
   };
+
+  it.each([false, true])('names the language selector when isCollapsed=%s', (isCollapsed) => {
+    const html = renderSidebar({ isCollapsed });
+    expect(html).toContain('aria-label="Choisir la langue : Français"');
+  });
 
   describe('Expanded Mode Rendering', () => {
     it('should render the brand and development version in the footer when expanded', () => {
@@ -45,8 +50,12 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).not.toContain('WASM NNUE');
       expect(html).toContain('Version dev');
       expect(html).toContain('data-testid="dev-version"');
-      expect(html.includes('data-testid="dev-version-changes"')).toBe(__APP_HAS_UNCOMMITTED_CHANGES__);
-      expect(html).toMatch(/data-testid="dev-commit-timestamp"[^>]*>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}<\/span>/);
+      expect(html.includes('data-testid="dev-version-changes"')).toBe(
+        __APP_HAS_UNCOMMITTED_CHANGES__,
+      );
+      expect(html).toMatch(
+        /data-testid="dev-commit-timestamp"[^>]*>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}<\/span>/,
+      );
       expect(html).toMatch(/data-testid="dev-version"[\s\S]*?>[a-f0-9]{7,40}</);
     });
 
@@ -84,7 +93,9 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       const html = renderSidebar({ isCollapsed: true });
       expect(html).toContain('w-[68px]');
       // Brand title should be hidden in compact mode
-      expect(html).not.toContain('font-extrabold text-sm tracking-tight text-slate-900 dark:text-white truncate');
+      expect(html).not.toContain(
+        'font-extrabold text-sm tracking-tight text-slate-900 dark:text-white truncate',
+      );
     });
 
     it('should render compact mode buttons and action buttons', () => {

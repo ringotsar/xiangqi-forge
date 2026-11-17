@@ -65,7 +65,7 @@ export function getEloCategory(elo: number): EloCategory {
  */
 export function estimateEngineElo(
   settings: EngineSettings,
-  hardwareCores = 4
+  hardwareCores = 4,
 ): EloEstimationResult {
   const mode = settings.engineMode ?? 'fairy-hce';
 
@@ -125,7 +125,7 @@ export function estimateEngineElo(
 
   // Depth scaling:
   // Steeper drops below reference depth 18, moderate gains above.
-  let depthDelta = 0;
+  let depthDelta: number;
   if (effDepth <= 18) {
     const penaltyPerPly = isNnue ? 55 : 50;
     depthDelta = -(18 - effDepth) * penaltyPerPly;
@@ -154,16 +154,14 @@ export function estimateEngineElo(
 
   // MultiPV penalty:
   // Exploring multiple lines prevents aggressive alpha-beta pruning
-  const multiPvPenalties = isNnue
-    ? [0, 0, -60, -100, -135, -165]
-    : [0, 0, -45, -80, -110, -135];
+  const multiPvPenalties = isNnue ? [0, 0, -60, -100, -135, -165] : [0, 0, -45, -80, -110, -135];
   const clampedMpv = Math.max(1, Math.min(5, settings.multiPv));
   const mpvDelta = multiPvPenalties[clampedMpv] ?? 0;
 
   // Threads scaling:
   // Parallel Lazy SMP speedup bounded by client hardware cores
   const effectiveThreads = Math.max(1, Math.min(settings.threads, hardwareCores));
-  let threadDelta = 0;
+  let threadDelta: number;
   if (effectiveThreads <= 1) {
     threadDelta = isNnue ? -30 : -25;
   } else if (effectiveThreads === 2) {
@@ -178,7 +176,7 @@ export function estimateEngineElo(
 
   // Hash table memory scaling:
   // Larger hash buffers mitigate evictions in middlegame / endgames
-  let hashDelta = 0;
+  let hashDelta: number;
   if (settings.hashSizeMb <= 16) {
     hashDelta = isNnue ? -30 : -25;
   } else if (settings.hashSizeMb <= 32) {
@@ -202,7 +200,7 @@ export function estimateEngineElo(
   const category = getEloCategory(elo);
   const progressPercent = Math.min(
     100,
-    Math.max(5, Math.round(((elo - 800) / (3200 - 800)) * 100))
+    Math.max(5, Math.round(((elo - 800) / (3200 - 800)) * 100)),
   );
 
   return {

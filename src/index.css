@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -75,13 +75,17 @@
 .xiangqi-piece {
   transform-box: view-box;
   transform-origin: 0 0;
-  transition: transform 280ms cubic-bezier(0.35, 0, 0.15, 1), opacity 220ms ease;
+  transition:
+    transform 280ms cubic-bezier(0.35, 0, 0.15, 1),
+    opacity 220ms ease;
   will-change: transform;
 }
 
 /* Perspective flip ("Vue Rouge" / "Vue Noir") animation across target squares */
 .xiangqi-piece-flipping {
-  transition: transform var(--flip-duration, 660ms) cubic-bezier(0.35, 0, 0.15, 1), opacity 220ms ease !important;
+  transition:
+    transform var(--flip-duration, 660ms) cubic-bezier(0.35, 0, 0.15, 1),
+    opacity 220ms ease !important;
   will-change: transform;
 }
 
@@ -139,4 +143,3 @@
 .dark {
   --slider-track: #1e293b;
 }
-

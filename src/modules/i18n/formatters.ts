@@ -45,7 +45,9 @@ export function getDecimalSeparator(lang: SupportedLanguage): string {
   } catch {
     // Fallback if formatToParts is unavailable
   }
-  return lang === 'fr' || lang === 'de' || lang === 'es' || lang === 'ru' || lang === 'vi' ? ',' : '.';
+  return lang === 'fr' || lang === 'de' || lang === 'es' || lang === 'ru' || lang === 'vi'
+    ? ','
+    : '.';
 }
 
 /** Precision settings accepted by locale-aware decimal formatting. */
@@ -61,7 +63,7 @@ export interface DecimalFormatOptions {
 export function formatLocalizedNumber(
   value: number,
   lang: SupportedLanguage,
-  options?: Intl.NumberFormatOptions
+  options?: Intl.NumberFormatOptions,
 ): string {
   const locale = getLocaleForLanguage(lang);
   return new Intl.NumberFormat(locale, options).format(value);
@@ -73,7 +75,7 @@ export function formatLocalizedNumber(
 export function formatLocalizedDecimal(
   value: number,
   lang: SupportedLanguage,
-  options?: DecimalFormatOptions
+  options?: DecimalFormatOptions,
 ): string {
   const minDecimals = options?.minDecimals ?? 0;
   const maxDecimals = options?.maxDecimals ?? 2;
@@ -98,7 +100,7 @@ export function formatLocalizedDecimal(
  */
 export function formatEvaluationScore(
   score: EngineScore | null | undefined,
-  lang: SupportedLanguage
+  lang: SupportedLanguage,
 ): string {
   if (!score) {
     return formatLocalizedDecimal(0, lang, {
@@ -136,7 +138,7 @@ export function formatEvaluationScore(
 export function formatLocalizedPercentage(
   value: number,
   lang: SupportedLanguage,
-  maxDecimals: number = 1
+  maxDecimals: number = 1,
 ): string {
   const rounded = Math.round(value * Math.pow(10, maxDecimals)) / Math.pow(10, maxDecimals);
   const isInteger = rounded % 1 === 0;

@@ -30,7 +30,10 @@ import { botMoveHoldMs, resolveBotMove } from '../modules/game-mode/bot-move';
 import { BOT_DIFFICULTY_PRESETS } from '../modules/solo-game/constants';
 import { TRANSLATIONS } from '../modules/i18n';
 import type { SupportedLanguage } from '../modules/i18n/types';
-import { useGameModeController, type GameModeController } from '../modules/game-mode/useGameModeController';
+import {
+  useGameModeController,
+  type GameModeController,
+} from '../modules/game-mode/useGameModeController';
 import type { GameMode } from '../modules/game-mode/types';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import type { EngineEvaluation } from '../modules/engine/types';
@@ -66,11 +69,15 @@ type Ending = keyof (typeof ONE_MOVE_FROM)['red'];
 const reaches: Record<Ending, (after: XiangqiGame) => boolean> = {
   checkmate: (after) => after.isCheckmate(),
   stalemate: (after) => after.isStalemate(),
-  moveLimit: (after) => !after.isCheckmate() && !after.isStalemate() && after.getTermination() !== null,
+  moveLimit: (after) =>
+    !after.isCheckmate() && !after.isStalemate() && after.getTermination() !== null,
 };
 
 /** Plays, from the position of `color`, the move that brings `ending` about. */
-function play(color: PieceColor, ending: Ending): { before: XiangqiGame; move: Move; after: XiangqiGame } {
+function play(
+  color: PieceColor,
+  ending: Ending,
+): { before: XiangqiGame; move: Move; after: XiangqiGame } {
   const before = new XiangqiGame(ONE_MOVE_FROM[color][ending]);
   for (const candidate of before.getLegalMoves()) {
     const after = before.clone();
@@ -117,7 +124,11 @@ describe('recordMove', () => {
   const move = firstMove(game);
 
   it('numbers the first move of a game and gives it no parent', () => {
-    const { mainLine, node } = recordMove([], { move, uci: move.uci, turn: 'red', author: 'human' }, 123);
+    const { mainLine, node } = recordMove(
+      [],
+      { move, uci: move.uci, turn: 'red', author: 'human' },
+      123,
+    );
 
     expect(mainLine).toEqual([node]);
     expect(node).toEqual({
@@ -135,11 +146,31 @@ describe('recordMove', () => {
 
   it('chains each move to the one before it and counts moves by pairs', () => {
     const first = recordMove([], { move, uci: move.uci, turn: 'red', author: 'human' }, 1);
-    const second = recordMove(first.mainLine, { move, uci: move.uci, turn: 'black', author: 'bot' }, 2);
-    const third = recordMove(second.mainLine, { move, uci: move.uci, turn: 'red', author: 'human' }, 3);
+    const second = recordMove(
+      first.mainLine,
+      { move, uci: move.uci, turn: 'black', author: 'bot' },
+      2,
+    );
+    const third = recordMove(
+      second.mainLine,
+      { move, uci: move.uci, turn: 'red', author: 'human' },
+      3,
+    );
 
-    expect(second.node).toMatchObject({ id: 'bot_2_2', ply: 2, moveNumber: 1, turn: 'black', parentId: first.node.id });
-    expect(third.node).toMatchObject({ id: 'custom_3_3', ply: 3, moveNumber: 2, turn: 'red', parentId: second.node.id });
+    expect(second.node).toMatchObject({
+      id: 'bot_2_2',
+      ply: 2,
+      moveNumber: 1,
+      turn: 'black',
+      parentId: first.node.id,
+    });
+    expect(third.node).toMatchObject({
+      id: 'custom_3_3',
+      ply: 3,
+      moveNumber: 2,
+      turn: 'red',
+      parentId: second.node.id,
+    });
     expect(third.mainLine.map((node) => node.ply)).toEqual([1, 2, 3]);
   });
 
@@ -151,13 +182,26 @@ describe('recordMove', () => {
 
   it('replaces the moves that followed when given a line cut at an earlier position', () => {
     const first = recordMove([], { move, uci: move.uci, turn: 'red', author: 'human' }, 1);
-    const second = recordMove(first.mainLine, { move, uci: move.uci, turn: 'black', author: 'human' }, 2);
+    const second = recordMove(
+      first.mainLine,
+      { move, uci: move.uci, turn: 'black', author: 'human' },
+      2,
+    );
 
-    const replayed = recordMove(second.mainLine.slice(0, 1), { move, uci: 'other', turn: 'black', author: 'human' }, 9);
+    const replayed = recordMove(
+      second.mainLine.slice(0, 1),
+      { move, uci: 'other', turn: 'black', author: 'human' },
+      9,
+    );
 
     expect(replayed.mainLine).toHaveLength(2);
     expect(replayed.mainLine[0]).toBe(first.node);
-    expect(replayed.node).toMatchObject({ id: 'custom_9_2', ply: 2, rawMove: 'other', parentId: first.node.id });
+    expect(replayed.node).toMatchObject({
+      id: 'custom_9_2',
+      ply: 2,
+      rawMove: 'other',
+      parentId: first.node.id,
+    });
   });
 });
 
@@ -177,15 +221,27 @@ describe('outcomeAfterMove', () => {
     const move = firstMove(game);
     game.makeMove(move.from, move.to);
 
-    for (const mode of ['humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'analysis', 'lab'] as const) {
+    for (const mode of [
+      'humanVsBot',
+      'humanVsHumanLocal',
+      'botVsBot',
+      'analysis',
+      'lab',
+    ] as const) {
       expect(outcomeAfterMove(game, context({ mode }))).toBeNull();
     }
   });
 
   describe('against the bot', () => {
     it('gives the person the win when the person mates, whichever colour the person plays', () => {
-      const asRed = outcomeAfterMove(play('red', 'checkmate').after, context({ mode: 'humanVsBot', mover: 'red', humanColor: 'red' }));
-      const asBlack = outcomeAfterMove(play('black', 'checkmate').after, context({ mode: 'humanVsBot', mover: 'black', humanColor: 'black' }));
+      const asRed = outcomeAfterMove(
+        play('red', 'checkmate').after,
+        context({ mode: 'humanVsBot', mover: 'red', humanColor: 'red' }),
+      );
+      const asBlack = outcomeAfterMove(
+        play('black', 'checkmate').after,
+        context({ mode: 'humanVsBot', mover: 'black', humanColor: 'black' }),
+      );
 
       expect(asRed).toEqual({
         winner: 'human',
@@ -201,11 +257,11 @@ describe('outcomeAfterMove', () => {
     it('gives the bot the win, and names it, when the bot mates', () => {
       const asBlack = outcomeAfterMove(
         play('black', 'checkmate').after,
-        context({ mode: 'humanVsBot', mover: 'black', author: 'bot', humanColor: 'red' })
+        context({ mode: 'humanVsBot', mover: 'black', author: 'bot', humanColor: 'red' }),
       );
       const asRed = outcomeAfterMove(
         play('red', 'checkmate').after,
-        context({ mode: 'humanVsBot', mover: 'red', author: 'bot', humanColor: 'black' })
+        context({ mode: 'humanVsBot', mover: 'red', author: 'bot', humanColor: 'black' }),
       );
 
       expect(asBlack).toEqual({
@@ -220,10 +276,13 @@ describe('outcomeAfterMove', () => {
     });
 
     it('counts a stalemate as a win for the side that brought it about', () => {
-      const byPerson = outcomeAfterMove(play('red', 'stalemate').after, context({ mode: 'humanVsBot', mover: 'red', humanColor: 'red' }));
+      const byPerson = outcomeAfterMove(
+        play('red', 'stalemate').after,
+        context({ mode: 'humanVsBot', mover: 'red', humanColor: 'red' }),
+      );
       const byBot = outcomeAfterMove(
         play('black', 'stalemate').after,
-        context({ mode: 'humanVsBot', mover: 'black', author: 'bot', humanColor: 'red' })
+        context({ mode: 'humanVsBot', mover: 'black', author: 'bot', humanColor: 'red' }),
       );
 
       expect(byPerson).toMatchObject({
@@ -253,23 +312,38 @@ describe('outcomeAfterMove', () => {
       for (const [position, overrides] of cases) {
         const inLab = outcomeAfterMove(position, context({ ...overrides, mode: 'lab' }));
         expect(inLab).not.toBeNull();
-        expect(inLab).toEqual(outcomeAfterMove(position, context({ ...overrides, mode: 'humanVsBot' })));
+        expect(inLab).toEqual(
+          outcomeAfterMove(position, context({ ...overrides, mode: 'humanVsBot' })),
+        );
       }
       expect(
-        outcomeAfterMove(play('red', 'checkmate').after, context({ mode: 'lab', mover: 'red', humanColor: 'red' }))
+        outcomeAfterMove(
+          play('red', 'checkmate').after,
+          context({ mode: 'lab', mover: 'red', humanColor: 'red' }),
+        ),
       ).toMatchObject({ winner: 'human', terminationCode: 'checkmate' });
     });
   });
 
   describe('between two colours', () => {
     it('names the colour that mates in a two-player game', () => {
-      expect(outcomeAfterMove(play('red', 'checkmate').after, context({ mode: 'humanVsHumanLocal', mover: 'red' }))).toMatchObject({
+      expect(
+        outcomeAfterMove(
+          play('red', 'checkmate').after,
+          context({ mode: 'humanVsHumanLocal', mover: 'red' }),
+        ),
+      ).toMatchObject({
         winner: 'red',
         reason: 'checkmate',
         resultScore: '1-0',
         terminationCode: 'checkmate',
       });
-      expect(outcomeAfterMove(play('black', 'checkmate').after, context({ mode: 'humanVsHumanLocal', mover: 'black' }))).toMatchObject({
+      expect(
+        outcomeAfterMove(
+          play('black', 'checkmate').after,
+          context({ mode: 'humanVsHumanLocal', mover: 'black' }),
+        ),
+      ).toMatchObject({
         winner: 'black',
         resultScore: '0-1',
         terminationCode: 'checkmate',
@@ -277,7 +351,12 @@ describe('outcomeAfterMove', () => {
     });
 
     it('names the colour that stalemates in a two-player game', () => {
-      expect(outcomeAfterMove(play('black', 'stalemate').after, context({ mode: 'humanVsHumanLocal', mover: 'black' }))).toMatchObject({
+      expect(
+        outcomeAfterMove(
+          play('black', 'stalemate').after,
+          context({ mode: 'humanVsHumanLocal', mover: 'black' }),
+        ),
+      ).toMatchObject({
         winner: 'black',
         reason: 'stalemate',
         resultScore: '0-1',
@@ -288,14 +367,19 @@ describe('outcomeAfterMove', () => {
     it('gives the colour the win when the bot plays both sides', () => {
       const mate = outcomeAfterMove(
         play('black', 'checkmate').after,
-        context({ mode: 'botVsBot', mover: 'black', author: 'bot' })
+        context({ mode: 'botVsBot', mover: 'black', author: 'bot' }),
       );
       const stalemate = outcomeAfterMove(
         play('red', 'stalemate').after,
-        context({ mode: 'botVsBot', mover: 'red', author: 'bot' })
+        context({ mode: 'botVsBot', mover: 'red', author: 'bot' }),
       );
 
-      expect(mate).toMatchObject({ winner: 'black', reason: 'checkmate', resultScore: '0-1', terminationCode: 'checkmate' });
+      expect(mate).toMatchObject({
+        winner: 'black',
+        reason: 'checkmate',
+        resultScore: '0-1',
+        terminationCode: 'checkmate',
+      });
       expect(stalemate).toMatchObject({
         winner: 'red',
         reason: 'stalemate',
@@ -315,24 +399,49 @@ describe('outcomeAfterMove', () => {
       date: TODAY,
     };
 
-    expect(outcomeAfterMove(play('red', 'moveLimit').after, context({ mode: 'humanVsHumanLocal', mover: 'red' }))).toEqual(expected);
     expect(
-      outcomeAfterMove(play('black', 'moveLimit').after, context({ mode: 'humanVsBot', mover: 'black', author: 'bot' }))
+      outcomeAfterMove(
+        play('red', 'moveLimit').after,
+        context({ mode: 'humanVsHumanLocal', mover: 'red' }),
+      ),
+    ).toEqual(expected);
+    expect(
+      outcomeAfterMove(
+        play('black', 'moveLimit').after,
+        context({ mode: 'humanVsBot', mover: 'black', author: 'bot' }),
+      ),
     ).toEqual(expected);
   });
 });
 
 describe('botDrawStance', () => {
   it('takes a draw up to the threshold and refuses above it', () => {
-    expect(botDrawStance(evaluationFor(1.2), 'red', 120)).toEqual({ scoreCp: 120, scorePawns: 1.2, accepts: true });
-    expect(botDrawStance(evaluationFor(1.21), 'red', 120)).toMatchObject({ scoreCp: 121, accepts: false });
+    expect(botDrawStance(evaluationFor(1.2), 'red', 120)).toEqual({
+      scoreCp: 120,
+      scorePawns: 1.2,
+      accepts: true,
+    });
+    expect(botDrawStance(evaluationFor(1.21), 'red', 120)).toMatchObject({
+      scoreCp: 121,
+      accepts: false,
+    });
   });
 
   it('reads the evaluation from the side the bot plays', () => {
     // Red is two pawns ahead: good for a bot playing Red, bad for one playing Black.
-    expect(botDrawStance(evaluationFor(2), 'red', 120)).toMatchObject({ scoreCp: 200, accepts: false });
-    expect(botDrawStance(evaluationFor(2), 'black', 120)).toMatchObject({ scoreCp: -200, scorePawns: -2, accepts: true });
-    expect(botDrawStance(evaluationFor(-2), 'black', 120)).toMatchObject({ scoreCp: 200, accepts: false });
+    expect(botDrawStance(evaluationFor(2), 'red', 120)).toMatchObject({
+      scoreCp: 200,
+      accepts: false,
+    });
+    expect(botDrawStance(evaluationFor(2), 'black', 120)).toMatchObject({
+      scoreCp: -200,
+      scorePawns: -2,
+      accepts: true,
+    });
+    expect(botDrawStance(evaluationFor(-2), 'black', 120)).toMatchObject({
+      scoreCp: 200,
+      accepts: false,
+    });
   });
 
   it('takes a draw when it is behind, however small the threshold', () => {
@@ -345,7 +454,7 @@ describe('botDrawStance', () => {
   });
 });
 
-describe('results of a player\'s action', () => {
+describe("results of a player's action", () => {
   const context = { totalPlies: 30, now: NOW };
 
   it('states a draw claimed under the 60-move rule, naming the bot when it claimed', () => {
@@ -358,7 +467,9 @@ describe('results of a player\'s action', () => {
       date: TODAY,
     });
     expect(claimedDrawResult('Maître Zhang', context).terminationCode).toBe('draw_claim_60');
-    expect(claimedDrawResult('Maître Zhang', context).terminationParams?.player).toBe('Maître Zhang');
+    expect(claimedDrawResult('Maître Zhang', context).terminationParams?.player).toBe(
+      'Maître Zhang',
+    );
   });
 
   it('states an agreed draw, naming the bot when it accepted', () => {
@@ -371,11 +482,15 @@ describe('results of a player\'s action', () => {
       date: TODAY,
     });
     expect(agreedDrawResult('Maître Zhang', context).terminationCode).toBe('draw_agreed');
-    expect(agreedDrawResult('Maître Zhang', context).terminationParams?.player).toBe('Maître Zhang');
+    expect(agreedDrawResult('Maître Zhang', context).terminationParams?.player).toBe(
+      'Maître Zhang',
+    );
   });
 
   it('gives the bot the win when the person resigns, whoever is to move', () => {
-    expect(resignationResult({ mode: 'humanVsBot', humanColor: 'red', turn: 'black' }, context)).toEqual({
+    expect(
+      resignationResult({ mode: 'humanVsBot', humanColor: 'red', turn: 'black' }, context),
+    ).toEqual({
       winner: 'bot',
       reason: 'resignation',
       resultScore: '0-1',
@@ -383,7 +498,9 @@ describe('results of a player\'s action', () => {
       totalPlies: 30,
       date: TODAY,
     });
-    expect(resignationResult({ mode: 'humanVsBot', humanColor: 'black', turn: 'black' }, context)).toMatchObject({
+    expect(
+      resignationResult({ mode: 'humanVsBot', humanColor: 'black', turn: 'black' }, context),
+    ).toMatchObject({
       winner: 'bot',
       resultScore: '1-0',
     });
@@ -391,29 +508,39 @@ describe('results of a player\'s action', () => {
 
   it('tells a resignation and a loss on time in the laboratory as against the bot', () => {
     expect(resignationResult({ mode: 'lab', humanColor: 'red', turn: 'black' }, context)).toEqual(
-      resignationResult({ mode: 'humanVsBot', humanColor: 'red', turn: 'black' }, context)
+      resignationResult({ mode: 'humanVsBot', humanColor: 'red', turn: 'black' }, context),
     );
-    expect(resignationResult({ mode: 'lab', humanColor: 'red', turn: 'black' }, context)).toMatchObject({
+    expect(
+      resignationResult({ mode: 'lab', humanColor: 'red', turn: 'black' }, context),
+    ).toMatchObject({
       winner: 'bot',
       terminationCode: 'resignation',
     });
-    expect(timeoutResult({ mode: 'lab', humanColor: 'black', flagged: 'black' }, context)).toMatchObject({
+    expect(
+      timeoutResult({ mode: 'lab', humanColor: 'black', flagged: 'black' }, context),
+    ).toMatchObject({
       winner: 'bot',
       resultScore: '1-0',
     });
-    expect(timeoutResult({ mode: 'lab', humanColor: 'black', flagged: 'red' }, context)).toMatchObject({
+    expect(
+      timeoutResult({ mode: 'lab', humanColor: 'black', flagged: 'red' }, context),
+    ).toMatchObject({
       winner: 'human',
       resultScore: '0-1',
     });
   });
 
   it('has the side to move resign in a two-player game', () => {
-    expect(resignationResult({ mode: 'humanVsHumanLocal', humanColor: 'red', turn: 'red' }, context)).toMatchObject({
+    expect(
+      resignationResult({ mode: 'humanVsHumanLocal', humanColor: 'red', turn: 'red' }, context),
+    ).toMatchObject({
       winner: 'black',
       resultScore: '0-1',
       terminationCode: 'resignation',
     });
-    expect(resignationResult({ mode: 'humanVsHumanLocal', humanColor: 'red', turn: 'black' }, context)).toMatchObject({
+    expect(
+      resignationResult({ mode: 'humanVsHumanLocal', humanColor: 'red', turn: 'black' }, context),
+    ).toMatchObject({
       winner: 'red',
       resultScore: '1-0',
       terminationCode: 'resignation',
@@ -421,7 +548,9 @@ describe('results of a player\'s action', () => {
   });
 
   it('gives the win to the side whose clock is still running', () => {
-    expect(timeoutResult({ mode: 'humanVsHumanLocal', humanColor: 'red', flagged: 'red' }, context)).toEqual({
+    expect(
+      timeoutResult({ mode: 'humanVsHumanLocal', humanColor: 'red', flagged: 'red' }, context),
+    ).toEqual({
       winner: 'black',
       reason: 'timeout',
       resultScore: '0-1',
@@ -429,18 +558,24 @@ describe('results of a player\'s action', () => {
       totalPlies: 30,
       date: TODAY,
     });
-    expect(timeoutResult({ mode: 'botVsBot', humanColor: 'red', flagged: 'black' }, context)).toMatchObject({
+    expect(
+      timeoutResult({ mode: 'botVsBot', humanColor: 'red', flagged: 'black' }, context),
+    ).toMatchObject({
       winner: 'red',
       resultScore: '1-0',
     });
   });
 
   it('tells a loss on time of the person from one of the bot', () => {
-    expect(timeoutResult({ mode: 'humanVsBot', humanColor: 'black', flagged: 'black' }, context)).toMatchObject({
+    expect(
+      timeoutResult({ mode: 'humanVsBot', humanColor: 'black', flagged: 'black' }, context),
+    ).toMatchObject({
       winner: 'bot',
       resultScore: '1-0',
     });
-    expect(timeoutResult({ mode: 'humanVsBot', humanColor: 'black', flagged: 'red' }, context)).toMatchObject({
+    expect(
+      timeoutResult({ mode: 'humanVsBot', humanColor: 'black', flagged: 'red' }, context),
+    ).toMatchObject({
       winner: 'human',
       resultScore: '0-1',
     });
@@ -520,7 +655,10 @@ describe('record of a new game', () => {
       RedTitle: 'Débutant',
       RedElo: '1200',
     });
-    expect(Object.keys(record.headers).filter((key) => key.startsWith('Black'))).toEqual(['Black', 'BlackType']);
+    expect(Object.keys(record.headers).filter((key) => key.startsWith('Black'))).toEqual([
+      'Black',
+      'BlackType',
+    ]);
     expect(record.metadata).toMatchObject({
       red: 'Novice Li',
       black: labels.humanName,
@@ -538,13 +676,39 @@ describe('record of a new game', () => {
   });
 
   it('keeps the headers in the order they are written to a PGN file', () => {
-    expect(Object.keys(soloGameRecord({ bot, humanColor: 'red', stage: 'started' }, context).headers)).toEqual([
-      'Event', 'Site', 'Date', 'Round', 'Red', 'Black', 'Result', 'RedType', 'BlackType',
-      'BlackEngine', 'BlackTitle', 'BlackElo', 'TimeControl',
+    expect(
+      Object.keys(soloGameRecord({ bot, humanColor: 'red', stage: 'started' }, context).headers),
+    ).toEqual([
+      'Event',
+      'Site',
+      'Date',
+      'Round',
+      'Red',
+      'Black',
+      'Result',
+      'RedType',
+      'BlackType',
+      'BlackEngine',
+      'BlackTitle',
+      'BlackElo',
+      'TimeControl',
     ]);
-    expect(Object.keys(soloGameRecord({ bot, humanColor: 'black', stage: 'lobby' }, context).headers)).toEqual([
-      'Event', 'Site', 'Date', 'Round', 'Red', 'Black', 'RedType', 'BlackType',
-      'RedEngine', 'RedTitle', 'RedElo', 'FEN', 'TimeControl',
+    expect(
+      Object.keys(soloGameRecord({ bot, humanColor: 'black', stage: 'lobby' }, context).headers),
+    ).toEqual([
+      'Event',
+      'Site',
+      'Date',
+      'Round',
+      'Red',
+      'Black',
+      'RedType',
+      'BlackType',
+      'RedEngine',
+      'RedTitle',
+      'RedElo',
+      'FEN',
+      'TimeControl',
     ]);
   });
 
@@ -556,7 +720,11 @@ describe('record of a new game', () => {
     expect(lobby.headers['Site']).toBe('Xiangqi Forge Web');
     expect(lobby.headers['FEN']).toBe(INITIAL_XIANGQI_FEN);
     expect(lobby.headers).not.toHaveProperty('Result');
-    expect(lobby.metadata).toMatchObject({ site: 'Xiangqi Forge Web', fen: INITIAL_XIANGQI_FEN, result: '*' });
+    expect(lobby.metadata).toMatchObject({
+      site: 'Xiangqi Forge Web',
+      fen: INITIAL_XIANGQI_FEN,
+      result: '*',
+    });
 
     expect(started.headers).not.toHaveProperty('FEN');
     expect(started.metadata).not.toHaveProperty('fen');
@@ -632,7 +800,9 @@ describe('record of a new game', () => {
 
   it('writes the time control of the game', () => {
     const blitz = { id: 'blitz', initialSeconds: 180, incrementSeconds: 2 } as const;
-    expect(twoPlayerGameRecord({ timeControl: blitz, labels, now: NOW }).headers['TimeControl']).toBe('180+2');
+    expect(
+      twoPlayerGameRecord({ timeControl: blitz, labels, now: NOW }).headers['TimeControl'],
+    ).toBe('180+2');
   });
 });
 
@@ -681,7 +851,9 @@ describe('record of a new game in another language', () => {
     });
 
     for (const record of records) {
-      const embedded = [...Object.values(record.headers), ...Object.values(record.metadata)].join('\n');
+      const embedded = [...Object.values(record.headers), ...Object.values(record.metadata)].join(
+        '\n',
+      );
       for (const french of FRENCH_SUBSTRINGS) {
         expect(embedded, `record embeds French "${french}"`).not.toContain(french);
       }
@@ -700,7 +872,7 @@ describe('record of a new game in another language', () => {
 });
 
 describe('resolveBotMove', () => {
-  it('plays the engine\'s move when it is legal', () => {
+  it("plays the engine's move when it is legal", () => {
     const game = new XiangqiGame();
     const move = firstMove(game);
 
@@ -709,7 +881,9 @@ describe('resolveBotMove', () => {
 
   it('replaces an empty, absent or illegal answer by a legal move', () => {
     const game = new XiangqiGame();
-    const legal = game.getLegalMoves().map((candidate) => game.clone().makeMove(candidate.from, candidate.to)?.uci);
+    const legal = game
+      .getLegalMoves()
+      .map((candidate) => game.clone().makeMove(candidate.from, candidate.to)?.uci);
 
     for (const answer of ['', '(none)', 'a1a1', 'e1e9', 'nonsense']) {
       const chosen = resolveBotMove(game, answer);
@@ -746,14 +920,18 @@ describe('resolveBotMove', () => {
 });
 
 describe('botMoveHoldMs', () => {
-  it('waits for what is left of the bot\'s minimum delay', () => {
-    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150 })).toBe(650);
+  it("waits for what is left of the bot's minimum delay", () => {
+    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150 })).toBe(
+      650,
+    );
     expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 0 })).toBe(800);
   });
 
   it('does not wait when the engine took as long as the minimum delay, or longer', () => {
     expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 800 })).toBe(0);
-    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 1900 })).toBe(0);
+    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 1900 })).toBe(
+      0,
+    );
   });
 
   it('does not wait for a bot without a minimum delay', () => {
@@ -762,13 +940,19 @@ describe('botMoveHoldMs', () => {
 
   it('never waits beyond the thinking time the move was allowed', () => {
     // Little time left on the clock: 400 ms were allowed, the bot's pace is 1 s.
-    expect(botMoveHoldMs({ minMoveDelayMs: 1000, allowedThinkingMs: 400, elapsedMs: 100 })).toBe(300);
+    expect(botMoveHoldMs({ minMoveDelayMs: 1000, allowedThinkingMs: 400, elapsedMs: 100 })).toBe(
+      300,
+    );
     expect(botMoveHoldMs({ minMoveDelayMs: 1000, allowedThinkingMs: 400, elapsedMs: 400 })).toBe(0);
   });
 
   it('rounds a fraction of a millisecond up, so that the delay is never cut short', () => {
-    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150.4 })).toBe(650);
-    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 149.6 })).toBe(651);
+    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 150.4 })).toBe(
+      650,
+    );
+    expect(botMoveHoldMs({ minMoveDelayMs: 800, allowedThinkingMs: 2000, elapsedMs: 149.6 })).toBe(
+      651,
+    );
   });
 });
 
@@ -845,7 +1029,11 @@ describe('useGameModeController: a move that ends the game', () => {
   it('ends a game against the bot when the person mates, without asking the bot for a reply', () => {
     const requestMove = vi.spyOn(opponentEngine, 'requestMove').mockImplementation(neverAnswers);
     const { before, move } = play('red', 'checkmate');
-    const { controller, record } = render({ mode: 'humanVsBot', position: before, humanColor: 'red' });
+    const { controller, record } = render({
+      mode: 'humanVsBot',
+      position: before,
+      humanColor: 'red',
+    });
 
     controller.startSoloGame('red', 'easy');
     controller.executeMove(move.from, move.to, move);
@@ -923,15 +1111,24 @@ describe('useGameModeController: a move that ends the game', () => {
       totalPlies: 1,
       date: TODAY,
     });
-    expect(record()?.mainLine.at(-1)).toMatchObject({ rawMove: move.uci, ply: 1, turn: 'red', parentId: null });
+    expect(record()?.mainLine.at(-1)).toMatchObject({
+      rawMove: move.uci,
+      ply: 1,
+      turn: 'red',
+      parentId: null,
+    });
     expect(record()?.mainLine.at(-1)?.id.startsWith('bot_')).toBe(true);
   });
 
-  it('declares the draw of the 80-move limit after the bot\'s move when it did not claim one earlier', async () => {
+  it("declares the draw of the 80-move limit after the bot's move when it did not claim one earlier", async () => {
     const { before, move } = play('red', 'moveLimit');
     vi.spyOn(opponentEngine, 'requestMove').mockResolvedValue({ uci: move.uci });
     // The bot plays Black and is five pawns ahead: it does not claim the draw it is entitled to.
-    const { controller } = render({ mode: 'humanVsBot', humanColor: 'red', evaluation: evaluationFor(-5) });
+    const { controller } = render({
+      mode: 'humanVsBot',
+      humanColor: 'red',
+      evaluation: evaluationFor(-5),
+    });
 
     controller.startSoloGame('red', 'easy');
     await botPlays(controller, before);
@@ -947,7 +1144,11 @@ describe('useGameModeController: a move that ends the game', () => {
   it('has the bot claim the draw instead of moving when it is not clearly ahead', async () => {
     const requestMove = vi.spyOn(opponentEngine, 'requestMove').mockImplementation(neverAnswers);
     const { before } = play('red', 'moveLimit');
-    const { controller } = render({ mode: 'humanVsBot', humanColor: 'red', evaluation: evaluationFor(0.5) });
+    const { controller } = render({
+      mode: 'humanVsBot',
+      humanColor: 'red',
+      evaluation: evaluationFor(0.5),
+    });
 
     controller.startSoloGame('red', 'easy');
     await controller.triggerBotMove(before, []);
@@ -961,12 +1162,14 @@ describe('useGameModeController: a move that ends the game', () => {
     expect(requestMove).not.toHaveBeenCalled();
   });
 
-  it('plays a legal move and reports the answer when the engine\'s move cannot be played', async () => {
+  it("plays a legal move and reports the answer when the engine's move cannot be played", async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(opponentEngine, 'requestMove').mockResolvedValue({ uci: 'a1a1' });
     const reportInvalidMove = vi.spyOn(opponentEngine, 'reportInvalidMove');
     const position = new XiangqiGame();
-    const legal = position.getLegalMoves().map((candidate) => position.clone().makeMove(candidate.from, candidate.to)?.uci);
+    const legal = position
+      .getLegalMoves()
+      .map((candidate) => position.clone().makeMove(candidate.from, candidate.to)?.uci);
     const { controller, record } = render({ mode: 'humanVsBot', humanColor: 'red' });
 
     controller.startSoloGame('red', 'easy');
@@ -978,7 +1181,7 @@ describe('useGameModeController: a move that ends the game', () => {
     expect(controller.gameResult).toBeNull();
   });
 
-  it('reports nothing when the engine\'s move is played as answered', async () => {
+  it("reports nothing when the engine's move is played as answered", async () => {
     const position = new XiangqiGame();
     const move = firstMove(position);
     vi.spyOn(opponentEngine, 'requestMove').mockResolvedValue({ uci: move.uci });

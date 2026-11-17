@@ -14,7 +14,10 @@ export class ProviderEvaluation {
   private readonly multiPvLines = new Map<number, EnginePvInfo>();
   private reportedInfo = false;
 
-  constructor(private readonly fen: string, private readonly opts: AnalysisOptions) {
+  constructor(
+    private readonly fen: string,
+    private readonly opts: AnalysisOptions,
+  ) {
     this.latest = opts.previousEvaluation ?? null;
   }
 

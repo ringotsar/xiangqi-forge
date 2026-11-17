@@ -24,7 +24,7 @@ function getSourceFiles(dir: string): string[] {
 function extractImportSpecifiers(source: string): string[] {
   const specifiers: string[] = [];
   const regex = /(?:import|export)\s+(?:[\s\S]*?from\s+)?['"]([^'"]+)['"]/g;
-  let match: RegExpExecArray | null = null;
+  let match: RegExpExecArray | null;
   while ((match = regex.exec(source)) !== null) {
     const spec = match[1];
     if (spec) {
@@ -35,11 +35,7 @@ function extractImportSpecifiers(source: string): string[] {
 }
 
 describe('Module architecture boundaries', () => {
-  const pureModules = [
-    'src/modules/xiangqi-core',
-    'src/modules/engine',
-    'src/modules/pgn-parser',
-  ];
+  const pureModules = ['src/modules/xiangqi-core', 'src/modules/engine', 'src/modules/pgn-parser'];
 
   // UI, game flow, and high-level modules strictly forbidden for core, engine, and parser
   const FORBIDDEN_MODULES_PATTERN =

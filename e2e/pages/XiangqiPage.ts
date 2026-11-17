@@ -60,7 +60,9 @@ export class XiangqiPage {
     this.soloStartBtn = page.getByTestId('solo-start-btn');
     this.humanVsHumanLocalPanel = page.getByTestId('human-vs-human-local-panel');
     this.humanVsHumanLocalStartBtn = page.getByTestId('human-vs-human-local-start-btn');
-    this.humanVsHumanLocalClaimDraw60Btn = page.getByTestId('human-vs-human-local-claim-draw-60-btn');
+    this.humanVsHumanLocalClaimDraw60Btn = page.getByTestId(
+      'human-vs-human-local-claim-draw-60-btn',
+    );
     this.gameOverModal = page.getByTestId('game-over-modal');
     this.gameOverTitle = page.getByTestId('game-over-title');
     this.btnFlipBoard = page.getByTestId('btn-flip-board');

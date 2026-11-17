@@ -11,11 +11,7 @@ import { useState, useCallback, type Dispatch, type SetStateAction } from 'react
 import type { ParsedPgn } from '../pgn-parser/types';
 import type { EngineEvaluation } from '../engine/types';
 import { useI18n } from '../i18n';
-import {
-  type GameReviewData,
-  type MoveClassification,
-  generateGameReview,
-} from './index';
+import { type GameReviewData, type MoveClassification, generateGameReview } from './index';
 
 /** Options controlling the game review data and evaluation input. */
 export interface UseGameReviewSessionOptions {
@@ -77,7 +73,7 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
       parsedPgn.mainLine,
       getEvaluations(),
       parsedPgn.initialFen,
-      language
+      language,
     );
 
     // 2. Map classifications to standard Xiangqi/Chess NAG symbols for move table

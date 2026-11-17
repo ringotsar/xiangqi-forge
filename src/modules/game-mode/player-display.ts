@@ -75,9 +75,7 @@ export function derivePlayerViews({
     if (isSolo) return botColor === color ? botName : labels.human;
     if (gameMode === 'humanVsHumanLocal') {
       const name = metadata[color];
-      return name && name !== '?'
-        ? name
-        : color === 'red' ? labels.localRed : labels.localBlack;
+      return name && name !== '?' ? name : color === 'red' ? labels.localRed : labels.localBlack;
     }
     if (gameMode === 'botVsBot') {
       return `${botName} (${color === 'red' ? labels.sideRed : labels.sideBlack})`;

@@ -15,7 +15,9 @@ test.describe('Laboratory E2E', () => {
     await xiangqi.goto();
   });
 
-  test('should open on the custom bot and its settings, then play a game against it', async ({ page }) => {
+  test('should open on the custom bot and its settings, then play a game against it', async ({
+    page,
+  }) => {
     await xiangqi.selectGameMode('lab');
     await expect(page.getByTestId('sidebar-mode-lab')).toBeVisible();
     await expect(xiangqi.soloPanel).toBeVisible();
@@ -99,7 +101,9 @@ test.describe('Laboratory E2E', () => {
     await expect(xiangqi.evaluationGraph).toBeVisible();
   });
 
-  test('should keep the aids out of a game against one of the bots, and find the switches as they were left', async ({ page }) => {
+  test('should keep the aids out of a game against one of the bots, and find the switches as they were left', async ({
+    page,
+  }) => {
     await xiangqi.selectGameMode('lab');
     await page.getByTestId('lab-aid-evaluationBar').click();
     await page.getByTestId('lab-aid-engineBanner').click();
@@ -114,15 +118,19 @@ test.describe('Laboratory E2E', () => {
 
     await xiangqi.selectGameMode('lab');
     await expect(page.getByTestId('lab-aid-evaluationBar')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('lab-aid-bestMoveArrow')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByTestId('lab-aid-bestMoveArrow')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
     await expect(xiangqi.evaluationBar).toHaveCount(1);
     await expect(xiangqi.engineStatusBar).toHaveCount(1);
-
   });
 
-  test('should open the analysis settings on the engine choice, the other settings folded', async ({ page }) => {
+  test('should open the analysis settings on the engine choice, the other settings folded', async ({
+    page,
+  }) => {
     const folded = ['multipv', 'depth', 'search-time', 'threads', 'hash'].map((name) =>
-      page.getByTestId(`engine-setting-${name}`)
+      page.getByTestId(`engine-setting-${name}`),
     );
 
     await xiangqi.selectGameMode('lab');

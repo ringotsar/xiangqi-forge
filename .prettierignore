@@ -1,0 +1,22 @@
+# Vendored engines, generated outputs and lockfiles
+public/engine/
+dist/
+dist-ssr/
+build/
+out/
+coverage/
+playwright-report/
+test-results/
+/results.sarif
+.cache/
+.vite/
+bun.lock
+
+# Keep formatting scope aligned with the CI path filters.
+*.md
+docs/
+.vscode/
+*.code-workspace
+
+# Existing maintenance tools are outside the formatting migration.
+scripts/

@@ -76,10 +76,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   // Keyboard navigation shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
 
@@ -141,11 +138,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         type="button"
         data-testid="btn-play-pause"
         onClick={onTogglePlay}
-        title={
-          isPlaying
-            ? t('gameControls.pause')
-            : t('gameControls.play')
-        }
+        title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
         className={`flex-1 max-w-[64px] h-8 rounded-lg transition-colors font-semibold flex items-center justify-center gap-1.5 ${
           isPlaying
             ? 'bg-amber-600 hover:bg-amber-500 text-white shadow-xs shadow-amber-900/40'
@@ -239,9 +232,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
   const { soundEnabled, toggleSound } = useXiangqiAudio();
   const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isSoloGame);
-  const canFlipBoard = gameMode
-    ? gameMode === 'analysis' || gameMode === 'botVsBot'
-    : !isSoloGame;
+  const canFlipBoard = gameMode ? gameMode === 'analysis' || gameMode === 'botVsBot' : !isSoloGame;
 
   const handleOpenTheme = () => {
     if (onOpenThemeSelector) {
@@ -254,10 +245,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   // Keyboard shortcut: 'f' or 'F' to flip board
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
       if (canFlipBoard && (e.key === 'f' || e.key === 'F')) {
@@ -296,9 +284,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
               }`}
             />
             <span className="truncate">
-              {isFlipped
-                ? t('gameControls.flipViewBlack')
-                : t('gameControls.flipViewRed')}
+              {isFlipped ? t('gameControls.flipViewBlack') : t('gameControls.flipViewRed')}
             </span>
           </button>
         )}
@@ -309,9 +295,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           data-testid="btn-toggle-coordinates"
           onClick={toggleCoordinates}
           title={
-            showCoordinates
-              ? t('gameControls.hideCoordinates')
-              : t('gameControls.showCoordinates')
+            showCoordinates ? t('gameControls.hideCoordinates') : t('gameControls.showCoordinates')
           }
           className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
             showCoordinates
@@ -329,11 +313,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           data-testid="btn-toggle-sound"
           data-sound-enabled={soundEnabled ? 'true' : 'false'}
           onClick={toggleSound}
-          title={
-            soundEnabled
-              ? t('gameControls.soundEnabled')
-              : t('gameControls.soundMuted')
-          }
+          title={soundEnabled ? t('gameControls.soundEnabled') : t('gameControls.soundMuted')}
           className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
             soundEnabled
               ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -346,9 +326,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
             <VolumeX className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           )}
           <span className="truncate">
-            {soundEnabled
-              ? t('gameControls.soundOn')
-              : t('gameControls.soundOff')}
+            {soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
           </span>
         </button>
 
@@ -356,9 +334,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
         <button
           type="button"
           onClick={handleOpenTheme}
-          title={t(
-            'gameControls.themeTooltip'
-          )}
+          title={t('gameControls.themeTooltip')}
           className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors group shrink-0"
         >
           <Palette className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400 group-hover:scale-110 transition-transform" />
@@ -367,14 +343,12 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
             {themeState?.category === 'personalized'
               ? t('themeModal.personalized')
               : themeState?.presetId
-              ? t(
-                  `themeModal.presets.${themeState.presetId}.name`
-                )
-              : styleMode === 'traditional'
-              ? t('gameControls.themeChinese')
-              : styleMode === 'western'
-              ? t('gameControls.themeWxf')
-              : t('gameControls.themeIcons')}
+                ? t(`themeModal.presets.${themeState.presetId}.name`)
+                : styleMode === 'traditional'
+                  ? t('gameControls.themeChinese')
+                  : styleMode === 'western'
+                    ? t('gameControls.themeWxf')
+                    : t('gameControls.themeIcons')}
           </span>
         </button>
       </div>

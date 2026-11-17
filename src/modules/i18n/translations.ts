@@ -8,16 +8,7 @@
  * @packageDocumentation
  */
 import type { SupportedLanguage, LanguageInfo, TranslationDictionary } from './types';
-import {
-  fr,
-  en,
-  de,
-  es,
-  ru,
-  zhCN,
-  zhTW,
-  vi,
-} from './locales';
+import { fr, en, de, es, ru, zhCN, zhTW, vi } from './locales';
 
 export { fr, en, de, es, ru, zhCN, zhTW, vi };
 

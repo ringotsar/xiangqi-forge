@@ -232,7 +232,10 @@ describe('EngineService: switching engine during a search', () => {
   it('resumes local analysis after a detour through a cloud provider', async () => {
     const hce = await startHceSearch();
     // The cloud request never answers during this test.
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
 
     engine.updateSettings({ engineMode: 'chessdb' });
     expect(hce.searchCommands()).toEqual(['stop']);
@@ -255,8 +258,8 @@ describe('EngineService: switching engine during a search', () => {
         () =>
           new Promise<Response>((_resolve, reject) => {
             failCloudRequest = reject;
-          })
-      )
+          }),
+      ),
     );
 
     engine.updateSettings({ engineMode: 'chessdb' });

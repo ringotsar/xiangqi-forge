@@ -123,11 +123,11 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
   const [isFallbackActive, setIsFallbackActive] = useState<boolean>(() =>
-    engineService.isFallbackMode()
+    engineService.isFallbackMode(),
   );
   const [evaluationsByFen, setEvaluationsByFen] = useState<Record<string, EngineEvaluation>>({});
   const [engineSettings, setEngineSettings] = useState<EngineSettings>(() =>
-    engineService.getSettings()
+    engineService.getSettings(),
   );
   // Position the engine is known to be working on, for the `isSearching` flags
   const [searchingFen, setSearchingFen] = useState<string | null>(null);
@@ -143,7 +143,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   // Latest reliable report on each position, shown or not, with the settings
   // count it was obtained under: what computations read.
   const reliableByFenRef = useRef<Map<string, { evaluation: EngineEvaluation; epoch: number }>>(
-    new Map()
+    new Map(),
   );
   const positionFensRef = useRef(positionFens);
   positionFensRef.current = positionFens;
@@ -255,6 +255,8 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   useEffect(() => {
     displayWaitRef.current = { fen: displayedFen, firstReportAt: null };
     withheldRef.current = null;
+    const reliableByFen = reliableByFenRef.current;
+    const keptByFen = keptByFenRef.current;
 
     return () => {
       if (displayWaitTimerRef.current !== null) {
@@ -264,11 +266,11 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       // The position is being left: what the engine last found about it, which
       // the indicators may have left out, becomes its evaluation. Nothing is
       // done after a settings change, where the report comes from other settings.
-      const latest = reliableByFenRef.current.get(displayedFen);
+      const latest = reliableByFen.get(displayedFen);
       if (
         latest &&
         latest.epoch === settingsEpochRef.current &&
-        latest.evaluation !== keptByFenRef.current.get(displayedFen)
+        latest.evaluation !== keptByFen.get(displayedFen)
       ) {
         keepEvaluation(latest.evaluation);
       }
@@ -290,7 +292,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const keptPositionEvaluation = evaluationsByFen[displayedFen] ?? null;
   const positionEvaluation = useMemo(
     () => withSearchingFlag(keptPositionEvaluation, isSearchingDisplayedFen),
-    [keptPositionEvaluation, isSearchingDisplayedFen]
+    [keptPositionEvaluation, isSearchingDisplayedFen],
   );
 
   // Hold the last evaluation shown while the displayed position has none yet
@@ -301,7 +303,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const heldEvaluation = heldEvaluationRef.current;
   const displayedEvaluation = useMemo(
     () => positionEvaluation ?? withSearchingFlag(heldEvaluation, isSearchingDisplayedFen),
-    [positionEvaluation, heldEvaluation, isSearchingDisplayedFen]
+    [positionEvaluation, heldEvaluation, isSearchingDisplayedFen],
   );
 
   // Per-ply view of the per-position evaluations, for the move list consumers
@@ -319,7 +321,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   // Chronological evaluation history array for the graph
   const evalHistory = useMemo(
     () => positionFens.map((_, ply) => evalCache[ply]?.score?.scoreRed ?? null),
-    [positionFens, evalCache]
+    [positionFens, evalCache],
   );
 
   const clearEvalCache = useCallback(() => {
@@ -382,7 +384,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 /** Returns `evaluation` with the given `isSearching` flag, reusing the object when it already matches. */
 function withSearchingFlag(
   evaluation: EngineEvaluation | null,
-  isSearching: boolean
+  isSearching: boolean,
 ): EngineEvaluation | null {
   if (!evaluation || evaluation.isSearching === isSearching) return evaluation;
   return { ...evaluation, isSearching };

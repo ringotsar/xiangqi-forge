@@ -11,13 +11,16 @@ import {
 } from '../../scripts/deploy-prod.mjs';
 
 describe('Cloudflare Production Deploy Script (scripts/deploy-prod.mjs)', () => {
-  const VALID_HOOK = 'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abcdef12-3456-7890-abcd-ef1234567890';
+  const VALID_HOOK =
+    'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abcdef12-3456-7890-abcd-ef1234567890';
 
   describe('maskDeployHookUrl', () => {
     it('masks the secret hook identifier at the end of the pathname', () => {
       const parsed = new URL(VALID_HOOK);
       const masked = maskDeployHookUrl(parsed);
-      expect(masked).toContain('https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abcd***');
+      expect(masked).toContain(
+        'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abcd***',
+      );
       expect(masked).not.toContain('ef1234567890');
     });
 
@@ -39,15 +42,21 @@ describe('Cloudflare Production Deploy Script (scripts/deploy-prod.mjs)', () => 
     });
 
     it('rejects non-HTTPS protocols', () => {
-      expect(validateDeployHookUrl('http://api.cloudflare.com/client/v4/deploy').error).toContain('must use HTTPS');
+      expect(validateDeployHookUrl('http://api.cloudflare.com/client/v4/deploy').error).toContain(
+        'must use HTTPS',
+      );
     });
 
     it('rejects foreign hostnames', () => {
-      expect(validateDeployHookUrl('https://evil.com/client/v4/deploy').error).toContain('must target "api.cloudflare.com"');
+      expect(validateDeployHookUrl('https://evil.com/client/v4/deploy').error).toContain(
+        'must target "api.cloudflare.com"',
+      );
     });
 
     it('rejects paths that do not start with /client/v4/', () => {
-      expect(validateDeployHookUrl('https://api.cloudflare.com/other/path').error).toContain('must start with "/client/v4/"');
+      expect(validateDeployHookUrl('https://api.cloudflare.com/other/path').error).toContain(
+        'must start with "/client/v4/"',
+      );
     });
 
     it('accepts valid Cloudflare deploy hook URLs', () => {
@@ -88,9 +97,12 @@ describe('Cloudflare Production Deploy Script (scripts/deploy-prod.mjs)', () => 
       expect(result.success).toBe(true);
       expect(result.statusCode).toBe(200);
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch).toHaveBeenCalledWith(VALID_HOOK, expect.objectContaining({
-        method: 'POST',
-      }));
+      expect(mockFetch).toHaveBeenCalledWith(
+        VALID_HOOK,
+        expect.objectContaining({
+          method: 'POST',
+        }),
+      );
 
       // Invariant: logs must never print the unmasked secret token
       const fullLog = logs.join('\n');

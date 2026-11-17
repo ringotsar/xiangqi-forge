@@ -17,7 +17,10 @@ import type { PieceColor } from '../modules/xiangqi-core';
 const MODES: GameMode[] = ['analysis', 'humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'lab'];
 const COLORS: PieceColor[] = ['red', 'black'];
 
-function labelsFor(language: 'fr' | 'en', difficulty: BotDifficulty = 'medium'): PlayerDisplayLabels {
+function labelsFor(
+  language: 'fr' | 'en',
+  difficulty: BotDifficulty = 'medium',
+): PlayerDisplayLabels {
   const dictionary = TRANSLATIONS[language];
   return {
     human: dictionary.playerRow.human,
@@ -38,7 +41,7 @@ const BOT_NAME = 'Zhang';
 
 function views(
   overrides: Partial<Omit<PlayerDisplayInput, 'labels'>> = {},
-  labels: PlayerDisplayLabels = labelsFor('fr')
+  labels: PlayerDisplayLabels = labelsFor('fr'),
 ) {
   return derivePlayerViews({
     gameMode: 'analysis',
@@ -94,12 +97,20 @@ describe.each(MODES)('%s player views', (gameMode) => {
           break;
       }
 
-      const redIsBot = gameMode === 'botVsBot' ||
+      const redIsBot =
+        gameMode === 'botVsBot' ||
         ((gameMode === 'humanVsBot' || gameMode === 'lab') && humanColor === 'black');
-      const blackIsBot = gameMode === 'botVsBot' ||
+      const blackIsBot =
+        gameMode === 'botVsBot' ||
         ((gameMode === 'humanVsBot' || gameMode === 'lab') && humanColor === 'red');
-      expect([result.redDisplayName, result.blackDisplayName]).toEqual([expectedRed, expectedBlack]);
-      expect([result.redPlayer.name, result.blackPlayer.name]).toEqual([expectedRed, expectedBlack]);
+      expect([result.redDisplayName, result.blackDisplayName]).toEqual([
+        expectedRed,
+        expectedBlack,
+      ]);
+      expect([result.redPlayer.name, result.blackPlayer.name]).toEqual([
+        expectedRed,
+        expectedBlack,
+      ]);
       expect([result.isRedBot, result.isBlackBot]).toEqual([redIsBot, blackIsBot]);
       expect([result.redPlayer.isBot, result.blackPlayer.isBot]).toEqual([redIsBot, blackIsBot]);
       expect(result.redPlayer.elo).toBe(redIsBot && gameMode !== 'botVsBot' ? 1450 : '2100');
@@ -109,45 +120,58 @@ describe.each(MODES)('%s player views', (gameMode) => {
 });
 
 describe('solo bot presentation', () => {
-  it.each(['fr', 'en'] as const)('uses the %s labels, avatar and estimated depth/Elo for the solo bot only', (language) => {
-    const labels = labelsFor(language);
-    for (const gameMode of ['humanVsBot', 'lab'] as const) {
-      for (const humanColor of COLORS) {
-        const result = views({ gameMode, humanColor }, labels);
-        const bot = humanColor === 'red' ? result.blackPlayer : result.redPlayer;
-        const human = humanColor === 'red' ? result.redPlayer : result.blackPlayer;
-        expect(bot).toMatchObject({
-          name: BOT_NAME,
-          avatar: '🤖',
-          elo: 1450,
-          subtitle: labels.botTitle,
-          description: `~1450 Elo · ${labels.depthLabel.replace(':', '').trim()} 8\n${labels.botDescription}`,
-          isBot: true,
-        });
-        expect(human).toMatchObject({
-          name: labels.human,
-          avatar: undefined,
-          subtitle: undefined,
-          description: undefined,
-          isBot: false,
-        });
+  it.each(['fr', 'en'] as const)(
+    'uses the %s labels, avatar and estimated depth/Elo for the solo bot only',
+    (language) => {
+      const labels = labelsFor(language);
+      for (const gameMode of ['humanVsBot', 'lab'] as const) {
+        for (const humanColor of COLORS) {
+          const result = views({ gameMode, humanColor }, labels);
+          const bot = humanColor === 'red' ? result.blackPlayer : result.redPlayer;
+          const human = humanColor === 'red' ? result.redPlayer : result.blackPlayer;
+          expect(bot).toMatchObject({
+            name: BOT_NAME,
+            avatar: '🤖',
+            elo: 1450,
+            subtitle: labels.botTitle,
+            description: `~1450 Elo · ${labels.depthLabel.replace(':', '').trim()} 8\n${labels.botDescription}`,
+            isBot: true,
+          });
+          expect(human).toMatchObject({
+            name: labels.human,
+            avatar: undefined,
+            subtitle: undefined,
+            description: undefined,
+            isBot: false,
+          });
+        }
       }
-    }
-  });
+    },
+  );
 
   it('shows only the Elo/depth line when the localized bot description is empty', () => {
     const labels = labelsFor('en');
     const result = views({ gameMode: 'lab' }, { ...labels, botDescription: '' });
-    expect(result.blackPlayer.description).toBe(`~1450 Elo · ${labels.depthLabel.replace(':', '').trim()} 8`);
+    expect(result.blackPlayer.description).toBe(
+      `~1450 Elo · ${labels.depthLabel.replace(':', '').trim()} 8`,
+    );
   });
 
   it('keeps both bot-vs-bot avatars and subtitles empty and preserves PGN Elo values', () => {
     const result = views({ gameMode: 'botVsBot', isBotThinking: true });
     expect(result.redPlayer).toMatchObject({
-      elo: '2100', avatar: undefined, subtitle: undefined, description: undefined, isThinking: true,
+      elo: '2100',
+      avatar: undefined,
+      subtitle: undefined,
+      description: undefined,
+      isThinking: true,
     });
     expect(result.blackPlayer).toMatchObject({
-      elo: '2200', avatar: undefined, subtitle: undefined, description: undefined, isThinking: false,
+      elo: '2200',
+      avatar: undefined,
+      subtitle: undefined,
+      description: undefined,
+      isThinking: false,
     });
   });
 });
@@ -156,7 +180,12 @@ describe('turn and clock indicators', () => {
   it.each(COLORS)('marks the %s bot as thinking only on its own turn', (botColor) => {
     const humanColor = botColor === 'red' ? 'black' : 'red';
     for (const currentTurn of COLORS) {
-      const result = views({ gameMode: 'humanVsBot', humanColor, currentTurn, isBotThinking: true });
+      const result = views({
+        gameMode: 'humanVsBot',
+        humanColor,
+        currentTurn,
+        isBotThinking: true,
+      });
       expect(result.redPlayer.isThinking).toBe(botColor === 'red' && currentTurn === 'red');
       expect(result.blackPlayer.isThinking).toBe(botColor === 'black' && currentTurn === 'black');
     }
@@ -176,15 +205,32 @@ describe('turn and clock indicators', () => {
     expect(result.blackClock).toBeUndefined();
   });
 
-  it.each(['playing', 'ended'] as const)('shows both clocks during %s, with active/flagged and low-time states', (matchStatus) => {
-    const result = views({
-      matchStatus,
-      clock: { remainingMs: { red: 10_000, black: 0 }, activeColor: 'red', flaggedColor: 'black' },
-    });
-    expect(result.redClock).toEqual({ remainingMs: 10_000, active: true, flagged: false, low: true });
-    expect(result.blackClock).toEqual({ remainingMs: 0, active: false, flagged: true, low: true });
-    expect(views({ matchStatus }).redClock?.low).toBe(false);
-  });
+  it.each(['playing', 'ended'] as const)(
+    'shows both clocks during %s, with active/flagged and low-time states',
+    (matchStatus) => {
+      const result = views({
+        matchStatus,
+        clock: {
+          remainingMs: { red: 10_000, black: 0 },
+          activeColor: 'red',
+          flaggedColor: 'black',
+        },
+      });
+      expect(result.redClock).toEqual({
+        remainingMs: 10_000,
+        active: true,
+        flagged: false,
+        low: true,
+      });
+      expect(result.blackClock).toEqual({
+        remainingMs: 0,
+        active: false,
+        flagged: true,
+        low: true,
+      });
+      expect(views({ matchStatus }).redClock?.low).toBe(false);
+    },
+  );
 
   it('leaves the metadata and clock snapshot untouched', () => {
     const metadata = Object.freeze({ ...METADATA });

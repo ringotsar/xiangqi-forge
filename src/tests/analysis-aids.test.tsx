@@ -38,7 +38,12 @@ const ALL_OFF: AnalysisAidSwitches = {
 
 describe('aidsShownInMode', () => {
   it('names the four aids, in the order they are offered', () => {
-    expect(ANALYSIS_AIDS).toEqual(['evaluationBar', 'bestMoveArrow', 'evaluationGraph', 'engineBanner']);
+    expect(ANALYSIS_AIDS).toEqual([
+      'evaluationBar',
+      'bestMoveArrow',
+      'evaluationGraph',
+      'engineBanner',
+    ]);
   });
 
   it('shows no aid in a game played by a human, whatever the switches of the laboratory', () => {
@@ -56,19 +61,24 @@ describe('aidsShownInMode', () => {
     expect(aidsShownInMode('botVsBot', ALL_ON)).toEqual({ ...ALL_ON, engineBanner: false });
   });
 
-  it.each(ANALYSIS_AIDS)('shows the %s in the laboratory when its switch is on, and only then', (aid) => {
-    const onlyThisOne = withAidSwitched(ALL_OFF, aid, true);
-    expect(aidsShownInMode('lab', onlyThisOne)).toEqual(onlyThisOne);
-    expect(aidsShownInMode('lab', onlyThisOne)[aid]).toBe(true);
+  it.each(ANALYSIS_AIDS)(
+    'shows the %s in the laboratory when its switch is on, and only then',
+    (aid) => {
+      const onlyThisOne = withAidSwitched(ALL_OFF, aid, true);
+      expect(aidsShownInMode('lab', onlyThisOne)).toEqual(onlyThisOne);
+      expect(aidsShownInMode('lab', onlyThisOne)[aid]).toBe(true);
 
-    const allButThisOne = withAidSwitched(ALL_ON, aid, false);
-    expect(aidsShownInMode('lab', allButThisOne)).toEqual(allButThisOne);
-    expect(aidsShownInMode('lab', allButThisOne)[aid]).toBe(false);
-  });
+      const allButThisOne = withAidSwitched(ALL_ON, aid, false);
+      expect(aidsShownInMode('lab', allButThisOne)).toEqual(allButThisOne);
+      expect(aidsShownInMode('lab', allButThisOne)[aid]).toBe(false);
+    },
+  );
 
   it('starts the laboratory with every aid off, like any game against the bot', () => {
     expect(LAB_AIDS_AT_START).toEqual(ALL_OFF);
-    expect(aidsShownInMode('lab', LAB_AIDS_AT_START)).toEqual(aidsShownInMode('humanVsBot', LAB_AIDS_AT_START));
+    expect(aidsShownInMode('lab', LAB_AIDS_AT_START)).toEqual(
+      aidsShownInMode('humanVsBot', LAB_AIDS_AT_START),
+    );
   });
 
   it('answers for every mode', () => {
@@ -115,17 +125,20 @@ describe('LabAnalysisPanel', () => {
       root.render(
         <LanguageProvider>
           <LabAnalysisPanel {...all} />
-        </LanguageProvider>
-      )
+        </LanguageProvider>,
+      ),
     );
     return all;
   };
-  const switchOf = (aid: AnalysisAid) => host.querySelector<HTMLButtonElement>(`[data-testid="lab-aid-${aid}"]`)!;
+  const switchOf = (aid: AnalysisAid) =>
+    host.querySelector<HTMLButtonElement>(`[data-testid="lab-aid-${aid}"]`)!;
 
   it('offers one switch per aid, each named and explained', () => {
     show();
     const switches = [...host.querySelectorAll('[role="switch"]')];
-    expect(switches.map((s) => s.getAttribute('data-testid'))).toEqual(ANALYSIS_AIDS.map((aid) => `lab-aid-${aid}`));
+    expect(switches.map((s) => s.getAttribute('data-testid'))).toEqual(
+      ANALYSIS_AIDS.map((aid) => `lab-aid-${aid}`),
+    );
     for (const s of switches) {
       const label = host.querySelector(`#${s.getAttribute('aria-labelledby')}`);
       const hint = host.querySelector(`#${s.getAttribute('aria-describedby')}`);
@@ -165,13 +178,19 @@ describe('LabAnalysisPanel', () => {
 
   it('names the analysis engine in use and opens its settings', () => {
     const props = show({ engineMode: 'fairy-nnue' });
-    expect(host.querySelector('[data-testid="lab-analysis-engine"]')?.textContent).toBe('Fairy-Stockfish NNUE');
+    expect(host.querySelector('[data-testid="lab-analysis-engine"]')?.textContent).toBe(
+      'Fairy-Stockfish NNUE',
+    );
 
-    act(() => host.querySelector<HTMLButtonElement>('[data-testid="lab-analysis-settings-btn"]')!.click());
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[data-testid="lab-analysis-settings-btn"]')!.click(),
+    );
     expect(props.onOpenAnalysisSettings).toHaveBeenCalledTimes(1);
     expect(props.onAidChange).not.toHaveBeenCalled();
 
     show({ engineMode: 'chessdb' });
-    expect(host.querySelector('[data-testid="lab-analysis-engine"]')?.textContent).toBe('ChessDB Cloud');
+    expect(host.querySelector('[data-testid="lab-analysis-engine"]')?.textContent).toBe(
+      'ChessDB Cloud',
+    );
   });
 });

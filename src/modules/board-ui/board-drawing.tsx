@@ -13,7 +13,13 @@ import type { FC } from 'react';
  * Deterministically generates an organic hand-drawn Bézier path between two points.
  * Simulates the natural curvature, micro-wobble and pressure of children's felt-tip markers.
  */
-export function getHandDrawnLinePath(x1: number, y1: number, x2: number, y2: number, seed: number = 0): string {
+export function getHandDrawnLinePath(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  seed: number = 0,
+): string {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy);
@@ -104,8 +110,12 @@ export const ChildDrawingRiver: FC<{
       <g stroke="#0284c7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none">
         {/* R */}
         <path d={`M ${startX + 1} ${y} Q ${startX + 0.5} ${y + 10} ${startX + 1} ${y + 20}`} />
-        <path d={`M ${startX + 1} ${y} Q ${startX + 11} ${y - 1} ${startX + 11} ${y + 7.5} Q ${startX + 11} ${y + 11.5} ${startX + 1} ${y + 11.5}`} />
-        <path d={`M ${startX + 3} ${y + 11.5} Q ${startX + 7.5} ${y + 15} ${startX + 12} ${y + 20}`} />
+        <path
+          d={`M ${startX + 1} ${y} Q ${startX + 11} ${y - 1} ${startX + 11} ${y + 7.5} Q ${startX + 11} ${y + 11.5} ${startX + 1} ${y + 11.5}`}
+        />
+        <path
+          d={`M ${startX + 3} ${y + 11.5} Q ${startX + 7.5} ${y + 15} ${startX + 12} ${y + 20}`}
+        />
 
         {/* I */}
         <path d={`M ${startX + 19} ${y} L ${startX + 26} ${y}`} />
@@ -124,20 +134,37 @@ export const ChildDrawingRiver: FC<{
         {/* È (accent grave: tilted from upper-left down to lower-right) */}
         <path d={`M ${startX + 70} ${y} Q ${startX + 69.5} ${y + 10} ${startX + 70} ${y + 20}`} />
         <path d={`M ${startX + 70} ${y} Q ${startX + 76} ${y - 0.5} ${startX + 80} ${y}`} />
-        <path d={`M ${startX + 70} ${y + 10} Q ${startX + 75} ${y + 9.5} ${startX + 78} ${y + 10}`} />
-        <path d={`M ${startX + 70} ${y + 20} Q ${startX + 76} ${y + 19.5} ${startX + 81} ${y + 20}`} />
-        <path d={`M ${startX + 72} ${y - 6} Q ${startX + 74.5} ${y - 3} ${startX + 77} ${y - 0.5}`} strokeWidth="2.8" />
+        <path
+          d={`M ${startX + 70} ${y + 10} Q ${startX + 75} ${y + 9.5} ${startX + 78} ${y + 10}`}
+        />
+        <path
+          d={`M ${startX + 70} ${y + 20} Q ${startX + 76} ${y + 19.5} ${startX + 81} ${y + 20}`}
+        />
+        <path
+          d={`M ${startX + 72} ${y - 6} Q ${startX + 74.5} ${y - 3} ${startX + 77} ${y - 0.5}`}
+          strokeWidth="2.8"
+        />
 
         {/* R */}
         <path d={`M ${startX + 89} ${y} Q ${startX + 88.5} ${y + 10} ${startX + 89} ${y + 20}`} />
-        <path d={`M ${startX + 89} ${y} Q ${startX + 99} ${y - 1} ${startX + 99} ${y + 7.5} Q ${startX + 99} ${y + 11.5} ${startX + 89} ${y + 11.5}`} />
-        <path d={`M ${startX + 91} ${y + 11.5} Q ${startX + 95.5} ${y + 15} ${startX + 100} ${y + 20}`} />
+        <path
+          d={`M ${startX + 89} ${y} Q ${startX + 99} ${y - 1} ${startX + 99} ${y + 7.5} Q ${startX + 99} ${y + 11.5} ${startX + 89} ${y + 11.5}`}
+        />
+        <path
+          d={`M ${startX + 91} ${y + 11.5} Q ${startX + 95.5} ${y + 15} ${startX + 100} ${y + 20}`}
+        />
 
         {/* E */}
-        <path d={`M ${startX + 108} ${y} Q ${startX + 107.5} ${y + 10} ${startX + 108} ${y + 20}`} />
+        <path
+          d={`M ${startX + 108} ${y} Q ${startX + 107.5} ${y + 10} ${startX + 108} ${y + 20}`}
+        />
         <path d={`M ${startX + 108} ${y} Q ${startX + 114} ${y - 0.5} ${startX + 118} ${y}`} />
-        <path d={`M ${startX + 108} ${y + 10} Q ${startX + 113} ${y + 9.5} ${startX + 116} ${y + 10}`} />
-        <path d={`M ${startX + 108} ${y + 20} Q ${startX + 114} ${y + 19.5} ${startX + 119} ${y + 20}`} />
+        <path
+          d={`M ${startX + 108} ${y + 10} Q ${startX + 113} ${y + 9.5} ${startX + 116} ${y + 10}`}
+        />
+        <path
+          d={`M ${startX + 108} ${y + 20} Q ${startX + 114} ${y + 19.5} ${startX + 119} ${y + 20}`}
+        />
       </g>
     </g>
   );
@@ -164,7 +191,13 @@ const ChildDrawingSun: FC<{ x: number; rayKeyPrefix: string }> = ({ x, rayKeyPre
     <circle cx="0" cy="0" r="8" fill="#facc15" stroke="#f59e0b" strokeWidth="1.4" />
     <circle cx="-2.5" cy="-2" r="0.9" fill="#78350f" />
     <circle cx="2.5" cy="-2" r="0.9" fill="#78350f" />
-    <path d="M -3 1.5 Q 0 4.5 3 1.5" fill="none" stroke="#78350f" strokeWidth="1.1" strokeLinecap="round" />
+    <path
+      d="M -3 1.5 Q 0 4.5 3 1.5"
+      fill="none"
+      stroke="#78350f"
+      strokeWidth="1.1"
+      strokeLinecap="round"
+    />
   </g>
 );
 

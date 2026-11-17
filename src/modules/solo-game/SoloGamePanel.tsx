@@ -110,9 +110,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
 
   const currentBotName = t(`soloGame.bots.${difficulty}.name`);
   const currentBotTitle = t(`soloGame.bots.${difficulty}.title`);
-  const currentBotDesc = t(
-    `soloGame.bots.${difficulty}.description`
-  );
+  const currentBotDesc = t(`soloGame.bots.${difficulty}.description`);
 
   // Custom cadence form state
   const [customMinutes, setCustomMinutes] = useState<string>('5');
@@ -127,12 +125,21 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
     {
       id: 'nodes',
       label: t('ui.customDifficulty.nodes'),
-      value: customSettings.nodes > 0
-        ? formatNumber(customSettings.nodes)
-        : t('ui.customDifficulty.nodesUnlimited'),
+      value:
+        customSettings.nodes > 0
+          ? formatNumber(customSettings.nodes)
+          : t('ui.customDifficulty.nodesUnlimited'),
     },
-    { id: 'multiPv', label: t('ui.customDifficulty.candidateLines'), value: String(customSettings.multiPv) },
-    { id: 'skillLevel', label: t('ui.customDifficulty.skillLevel'), value: `${customSettings.skillLevel} / 20` },
+    {
+      id: 'multiPv',
+      label: t('ui.customDifficulty.candidateLines'),
+      value: String(customSettings.multiPv),
+    },
+    {
+      id: 'skillLevel',
+      label: t('ui.customDifficulty.skillLevel'),
+      value: `${customSettings.skillLevel} / 20`,
+    },
     {
       id: 'depth',
       label: t('ui.customDifficulty.searchDepth'),
@@ -158,9 +165,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
     >
       <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
       <div className="flex flex-col gap-0.5">
-        <span className="font-bold">
-          {t('soloGame.fallbackAlertTitle')}
-        </span>
+        <span className="font-bold">{t('soloGame.fallbackAlertTitle')}</span>
         <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
           {t('soloGame.fallbackAlertDesc')}
         </span>
@@ -252,7 +257,9 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
                   <div className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight">
                     {currentBotName}
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400">{currentBotTitle}</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    {currentBotTitle}
+                  </div>
                 </div>
               </div>
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[11px]">
@@ -310,9 +317,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
                     title={`${botName} (${botTitle}) - ${botDescription}`}
                   >
                     <span className="text-base leading-none select-none">{p.avatar}</span>
-                    <span className="truncate w-full text-center text-[10px]">
-                      {botTitle}
-                    </span>
+                    <span className="truncate w-full text-center text-[10px]">{botTitle}</span>
                   </button>
                 );
               })}
@@ -404,7 +409,10 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
               <Clock3 className="w-3.5 h-3.5 text-amber-500" />
               <label htmlFor="time-control">{t('soloGame.timeControlTitle')}</label>
             </div>
-            <span data-testid="active-time-control" className="text-[11px] text-slate-500 font-mono">
+            <span
+              data-testid="active-time-control"
+              className="text-[11px] text-slate-500 font-mono"
+            >
               {describeLocalizedControl(timeControl, t)}
             </span>
           </div>
@@ -428,11 +436,33 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'custom-minutes', label: t('ui.timeControl.minutes'), value: customMinutes, set: setCustomMinutes, max: 180 },
-                  { id: 'custom-seconds', label: t('ui.timeControl.seconds'), value: customSeconds, set: setCustomSeconds, max: 59 },
-                  { id: 'custom-increment', label: t('ui.timeControl.increment'), value: customIncrement, set: setCustomIncrement, max: 600 },
+                  {
+                    id: 'custom-minutes',
+                    label: t('ui.timeControl.minutes'),
+                    value: customMinutes,
+                    set: setCustomMinutes,
+                    max: 180,
+                  },
+                  {
+                    id: 'custom-seconds',
+                    label: t('ui.timeControl.seconds'),
+                    value: customSeconds,
+                    set: setCustomSeconds,
+                    max: 59,
+                  },
+                  {
+                    id: 'custom-increment',
+                    label: t('ui.timeControl.increment'),
+                    value: customIncrement,
+                    set: setCustomIncrement,
+                    max: 600,
+                  },
                 ].map((field) => (
-                  <label key={field.id} htmlFor={field.id} className="text-[11px] flex flex-col gap-1">
+                  <label
+                    key={field.id}
+                    htmlFor={field.id}
+                    className="text-[11px] flex flex-col gap-1"
+                  >
                     <span>{field.label}</span>
                     <input
                       id={field.id}
@@ -454,7 +484,11 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
               >
                 {t('ui.timeControl.submitCustom')}
               </button>
-              {customError && <p role="alert" className="text-xs text-red-600">{customError}</p>}
+              {customError && (
+                <p role="alert" className="text-xs text-red-600">
+                  {customError}
+                </p>
+              )}
             </form>
           )}
         </div>
@@ -474,7 +508,12 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
         <div className="hidden" aria-hidden="true">
           <button data-testid="solo-resign-btn" type="button" disabled={true} onClick={onResign} />
           <button data-testid="solo-draw-btn" type="button" disabled={true} onClick={onOfferDraw} />
-          <button data-testid="solo-claim-draw-60-btn" type="button" disabled={true} onClick={onClaim60MovesDraw} />
+          <button
+            data-testid="solo-claim-draw-60-btn"
+            type="button"
+            disabled={true}
+            onClick={onClaim60MovesDraw}
+          />
         </div>
       </div>
     );
@@ -499,7 +538,13 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
           ) : (
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{playerSide === 'red' ? t('ui.soloGame.playingRed') : playerSide === 'black' ? t('ui.soloGame.playingBlack') : t('ui.soloGame.randomSide')}</span>
+              <span>
+                {playerSide === 'red'
+                  ? t('ui.soloGame.playingRed')
+                  : playerSide === 'black'
+                    ? t('ui.soloGame.playingBlack')
+                    : t('ui.soloGame.randomSide')}
+              </span>
             </span>
           )}
         </div>
@@ -524,9 +569,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
         >
           <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="flex flex-col gap-0.5">
-            <span className="font-bold">
-              {t('soloGame.fallbackAlertTitle')}
-            </span>
+            <span className="font-bold">{t('soloGame.fallbackAlertTitle')}</span>
             <span className="text-[11px] text-amber-800/90 dark:text-amber-300/80 leading-normal">
               {t('soloGame.fallbackAlertDesc')}
             </span>

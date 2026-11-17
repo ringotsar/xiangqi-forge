@@ -8,7 +8,14 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useRef,
+  useState,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react';
 import type { PieceColor } from '../xiangqi-core/types';
 import type { XiangqiGame } from '../xiangqi-core/game';
 import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
@@ -16,7 +23,11 @@ import type { EngineEvaluation } from '../engine/types';
 import { engineService } from '../engine/engine-service';
 import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
 import type { BotCustomSettings, BotPresetDifficulty, GameResult } from '../solo-game/types';
-import { DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP, getDifficultyConfig, getBotPersona } from '../solo-game/constants';
+import {
+  DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
+  getDifficultyConfig,
+  getBotPersona,
+} from '../solo-game/constants';
 import { botDrawStance, claimedDrawResult, outcomeAfterMove, recordMove } from './game-flow';
 import { botMoveHoldMs, resolveBotMove } from './bot-move';
 import { opponentDifficultyInMode } from './opponent-choice';
@@ -93,14 +104,19 @@ export function useBotMoveScheduler({
 
       // Check if 60-moves rule (自然限着) can be claimed by the bot
       if (gameInstance.canClaim60MovesDraw()) {
-        const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
-        const evalObj = getEvaluationUpTo ? getEvaluationUpTo(mainLine.length) : (currentEvaluation ?? null);
+        const thresholdCp =
+          persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
+        const evalObj = getEvaluationUpTo
+          ? getEvaluationUpTo(mainLine.length)
+          : (currentEvaluation ?? null);
         const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
 
         if (botDrawStance(evalObj, botColor, thresholdCp).accepts) {
           gameInstance.claim60MovesDraw();
           handleGameOver(
-            claimedDrawResult(isSoloMode(modeRef.current) ? botName : null, { totalPlies: mainLine.length })
+            claimedDrawResult(isSoloMode(modeRef.current) ? botName : null, {
+              totalPlies: mainLine.length,
+            }),
           );
           return;
         }
@@ -108,14 +124,17 @@ export function useBotMoveScheduler({
 
       const requestId = ++botRequestIdRef.current;
       botInFlightRef.current = requestId;
-      const isCurrentRequest = () => requestId === botRequestIdRef.current && !gameResultRef.current;
+      const isCurrentRequest = () =>
+        requestId === botRequestIdRef.current && !gameResultRef.current;
       setIsBotThinking(true);
       try {
         const diffConfig = getDifficultyConfig(difficulty, customBotSettings);
         const mover = gameInstance.getTurn();
         // Keep a safety margin for delivering the move before the flag falls.
-        const allowedThinkingMs = Math.max(1, Math.min(diffConfig.movetimeMs,
-          Math.floor(getRemainingMs(mover) * 0.8)));
+        const allowedThinkingMs = Math.max(
+          1,
+          Math.min(diffConfig.movetimeMs, Math.floor(getRemainingMs(mover) * 0.8)),
+        );
         const askedAtMs = Date.now();
         const res = await opponentEngine.requestMove({
           fen: gameInstance.getFen(),
@@ -136,14 +155,18 @@ export function useBotMoveScheduler({
           elapsedMs: Date.now() - askedAtMs,
         });
         if (holdMs > 0) {
-          await new Promise<void>((resolve) => { setTimeout(resolve, holdMs); });
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, holdMs);
+          });
           if (!isCurrentRequest() || !checkClock()) return;
         }
 
         // An empty or illegal answer is replaced, so that the game goes on.
         const chosen = resolveBotMove(gameInstance, res.uci);
         if (chosen?.source !== 'engine') {
-          console.warn(`[Bot move] Engine move invalid or empty (${res.uci}), replaced by a fallback move`);
+          console.warn(
+            `[Bot move] Engine move invalid or empty (${res.uci}), replaced by a fallback move`,
+          );
           opponentEngine.reportInvalidMove(res.uci, gameInstance.getFen());
         }
         if (!chosen) {
@@ -186,6 +209,12 @@ export function useBotMoveScheduler({
       }
     },
     [
+      modeRef,
+      gameResultRef,
+      latestPlyRef,
+      botInFlightRef,
+      botRequestIdRef,
+      setIsBotThinking,
       pickedDifficulty,
       customBotSettings,
       handleGameOver,
@@ -198,7 +227,7 @@ export function useBotMoveScheduler({
       currentEvaluation,
       actualHumanColor,
       t,
-    ]
+    ],
   );
 
   return { triggerBotMove };

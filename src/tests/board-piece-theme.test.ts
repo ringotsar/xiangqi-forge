@@ -128,9 +128,16 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
         for (const preset of ALL_PRESETS) {
           const translatedPreset = themeTranslations.presets[preset.id];
           expect(translatedPreset?.name, `${language}: ${preset.id} name`).toBeTruthy();
-          expect(translatedPreset?.description, `${language}: ${preset.id} description`).toBeTruthy();
-          expect(translatedPreset?.name).not.toBe(TRANSLATIONS.fr.themeModal.presets[preset.id]?.name);
-          expect(translatedPreset?.description).not.toBe(TRANSLATIONS.fr.themeModal.presets[preset.id]?.description);
+          expect(
+            translatedPreset?.description,
+            `${language}: ${preset.id} description`,
+          ).toBeTruthy();
+          expect(translatedPreset?.name).not.toBe(
+            TRANSLATIONS.fr.themeModal.presets[preset.id]?.name,
+          );
+          expect(translatedPreset?.description).not.toBe(
+            TRANSLATIONS.fr.themeModal.presets[preset.id]?.description,
+          );
         }
 
         for (const board of Object.values(BOARD_THEMES)) {
@@ -266,7 +273,7 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
 
       getThemeStorage().setItem(
         BOARD_PIECE_THEME_STORAGE_KEY,
-        JSON.stringify({ category: 'unknown_cat', boardThemeId: 'nonexistent' })
+        JSON.stringify({ category: 'unknown_cat', boardThemeId: 'nonexistent' }),
       );
       expect(loadStoredBoardPieceTheme()).toEqual(DEFAULT_THEME_STATE);
     });
@@ -337,8 +344,8 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
         React.createElement(
           BoardPieceThemeContext.Provider,
           { value: mockContextValue },
-          React.createElement(ThemeSelector, null)
-        )
+          React.createElement(ThemeSelector, null),
+        ),
       );
 
       // Verify that the dialog is open and displays all tabs
@@ -384,9 +391,9 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
           React.createElement(
             BoardPieceThemeContext.Provider,
             { value: mockContextValue },
-            React.createElement(ThemeSelector, null)
-          )
-        )
+            React.createElement(ThemeSelector, null),
+          ),
+        ),
       );
 
       // Verify German dialog header, tabs (including Fantasie), preset names, and footer

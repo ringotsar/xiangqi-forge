@@ -80,7 +80,10 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
     onClose();
   };
 
-  const calculatedElo = Math.min(2800, Math.max(1000, 1000 + form.skillLevel * 70 + form.depth * 25));
+  const calculatedElo = Math.min(
+    2800,
+    Math.max(1000, 1000 + form.skillLevel * 70 + form.depth * 25),
+  );
   const drawThresholdCp = form.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
   const drawThresholdPawns = drawThresholdCp / 100;
 
@@ -103,7 +106,10 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               <Sliders className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="custom-difficulty-title" className="text-base font-bold text-slate-900 dark:text-white">
+              <h2
+                id="custom-difficulty-title"
+                className="text-base font-bold text-slate-900 dark:text-white"
+              >
                 {t('ui.customDifficulty.title')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -147,7 +153,9 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               max="20"
               step="1"
               value={form.skillLevel}
-              onChange={(e) => setForm({ ...form, skillLevel: Number.parseInt(e.target.value, 10) })}
+              onChange={(e) =>
+                setForm({ ...form, skillLevel: Number.parseInt(e.target.value, 10) })
+              }
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
@@ -165,7 +173,9 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
                 data-testid="custom-node-limit-value"
                 className="font-mono text-amber-600 dark:text-amber-400 font-bold"
               >
-                {form.nodes > 0 ? formatNumber(form.nodes) : t('ui.customDifficulty.nodesUnlimited')}
+                {form.nodes > 0
+                  ? formatNumber(form.nodes)
+                  : t('ui.customDifficulty.nodesUnlimited')}
               </span>
             </div>
             <input
@@ -232,12 +242,20 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               max="10"
               step="0.5"
               value={form.movetimeSeconds}
-              onChange={(e) => setForm({ ...form, movetimeSeconds: Number.parseFloat(e.target.value) })}
+              onChange={(e) =>
+                setForm({ ...form, movetimeSeconds: Number.parseFloat(e.target.value) })
+              }
               className="w-full accent-amber-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400">
-              <span>{formatDecimal(0.5, { minDecimals: 1, maxDecimals: 1 })}s ({t('ui.customDifficulty.instantBlitz')})</span>
-              <span>{formatDecimal(2.0, { minDecimals: 1, maxDecimals: 1 })}s ({t('ui.customDifficulty.classical')})</span>
+              <span>
+                {formatDecimal(0.5, { minDecimals: 1, maxDecimals: 1 })}s (
+                {t('ui.customDifficulty.instantBlitz')})
+              </span>
+              <span>
+                {formatDecimal(2.0, { minDecimals: 1, maxDecimals: 1 })}s (
+                {t('ui.customDifficulty.classical')})
+              </span>
               <span>10s ({t('ui.customDifficulty.relaxed')})</span>
             </div>
           </div>
@@ -314,27 +332,31 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
               aria-labelledby="engine-model-label"
               className="grid grid-cols-2 gap-2 text-xs"
             >
-              {(['stockfish-nnue-full', 'stockfish-nnue-light', 'stockfish-classic-hce'] as EngineModelId[]).map(
-                (modelId) => {
-                  const info = translations.engineModal.model.models[modelId];
-                  const isSelected = form.model === modelId;
-                  return (
-                    <button
-                      key={modelId}
-                      type="button"
-                      onClick={() => setForm({ ...form, model: modelId })}
-                      className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all ${
-                        isSelected
-                          ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 font-semibold'
-                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      <span className="font-bold text-[11px] truncate">{info.name}</span>
-                      <span className="text-[10px] text-slate-400">{info.badge}</span>
-                    </button>
-                  );
-                }
-              )}
+              {(
+                [
+                  'stockfish-nnue-full',
+                  'stockfish-nnue-light',
+                  'stockfish-classic-hce',
+                ] as EngineModelId[]
+              ).map((modelId) => {
+                const info = translations.engineModal.model.models[modelId];
+                const isSelected = form.model === modelId;
+                return (
+                  <button
+                    key={modelId}
+                    type="button"
+                    onClick={() => setForm({ ...form, model: modelId })}
+                    className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all ${
+                      isSelected
+                        ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 font-semibold'
+                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="font-bold text-[11px] truncate">{info.name}</span>
+                    <span className="text-[10px] text-slate-400">{info.badge}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -343,7 +365,12 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
             <div className="flex items-center justify-between text-xs font-semibold">
               <label htmlFor="draw-threshold">{t('ui.customDifficulty.drawThreshold')}</label>
               <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">
-                {formatDecimal(drawThresholdPawns, { minDecimals: 2, maxDecimals: 2, signDisplay: 'always' })} {t('ui.customDifficulty.pawns')} ({drawThresholdCp} cp)
+                {formatDecimal(drawThresholdPawns, {
+                  minDecimals: 2,
+                  maxDecimals: 2,
+                  signDisplay: 'always',
+                })}{' '}
+                {t('ui.customDifficulty.pawns')} ({drawThresholdCp} cp)
               </span>
             </div>
             <input

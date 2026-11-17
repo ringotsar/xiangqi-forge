@@ -18,7 +18,12 @@ import { showsAnalysisAids, type GameMode } from './types';
  * - `engineBanner`: the engine's score in figures, the depth reached, its
  *   status and the lines it considers.
  */
-export const ANALYSIS_AIDS = ['evaluationBar', 'bestMoveArrow', 'evaluationGraph', 'engineBanner'] as const;
+export const ANALYSIS_AIDS = [
+  'evaluationBar',
+  'bestMoveArrow',
+  'evaluationGraph',
+  'engineBanner',
+] as const;
 
 /** One of the analysis aids. */
 export type AnalysisAid = (typeof ANALYSIS_AIDS)[number];
@@ -58,7 +63,10 @@ export const LAB_AIDS_AT_START: AnalysisAidSwitches = {
  * aidsShownInMode('lab', { ...LAB_AIDS_AT_START, evaluationBar: true }).evaluationBar; // true
  * ```
  */
-export function aidsShownInMode(mode: GameMode, labSwitches: AnalysisAidSwitches): AnalysisAidSwitches {
+export function aidsShownInMode(
+  mode: GameMode,
+  labSwitches: AnalysisAidSwitches,
+): AnalysisAidSwitches {
   if (mode === 'lab') return labSwitches;
   const shown = showsAnalysisAids(mode);
   return {
@@ -73,6 +81,10 @@ export function aidsShownInMode(mode: GameMode, labSwitches: AnalysisAidSwitches
  * Returns the switches with one aid turned on or off; the others keep their
  * position.
  */
-export function withAidSwitched(switches: AnalysisAidSwitches, aid: AnalysisAid, on: boolean): AnalysisAidSwitches {
+export function withAidSwitched(
+  switches: AnalysisAidSwitches,
+  aid: AnalysisAid,
+  on: boolean,
+): AnalysisAidSwitches {
   return { ...switches, [aid]: on };
 }

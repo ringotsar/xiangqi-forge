@@ -17,7 +17,7 @@ export function mergeUciInfo(
   fen: string,
   turn: PieceColor,
   previous: EngineEvaluation | null,
-  multiPvLines: Map<number, EnginePvInfo>
+  multiPvLines: Map<number, EnginePvInfo>,
 ): EngineEvaluation | null {
   const parsed = parseUciInfoLine(line, fen, turn);
   if (!parsed?.score) return null;
@@ -33,9 +33,7 @@ export function mergeUciInfo(
   };
   multiPvLines.set(mpvIndex, linePv);
 
-  const sortedLines = Array.from(multiPvLines.values()).sort(
-    (a, b) => a.multipv - b.multipv
-  );
+  const sortedLines = Array.from(multiPvLines.values()).sort((a, b) => a.multipv - b.multipv);
 
   if (mpvIndex !== 1 && previous) {
     return { ...previous, lines: sortedLines };

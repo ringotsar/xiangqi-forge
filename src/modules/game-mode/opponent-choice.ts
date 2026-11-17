@@ -27,6 +27,9 @@ import type { GameMode } from './types';
  * opponentDifficultyInMode('humanVsBot', 'easy'); // 'easy'
  * ```
  */
-export function opponentDifficultyInMode(mode: GameMode, pickedDifficulty: BotPresetDifficulty): BotDifficulty {
+export function opponentDifficultyInMode(
+  mode: GameMode,
+  pickedDifficulty: BotPresetDifficulty,
+): BotDifficulty {
   return mode === 'lab' ? 'custom' : pickedDifficulty;
 }

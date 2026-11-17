@@ -132,7 +132,7 @@ export const ANALYSIS_DISPLAY_REFRESH_MS = 5000;
 export function mayRefresh(
   incoming: EngineEvaluation,
   shown: EngineEvaluation,
-  shownForMs: number
+  shownForMs: number,
 ): boolean {
   return (
     !incoming.isSearching ||
@@ -170,7 +170,7 @@ export function mayRefresh(
 export function mayReplace(
   incoming: EngineEvaluation,
   kept: EngineEvaluation | undefined,
-  sameSettings: boolean
+  sameSettings: boolean,
 ): boolean {
   if (!kept || !sameSettings || !incoming.isSearching) return true;
   return incoming.depth >= kept.depth;

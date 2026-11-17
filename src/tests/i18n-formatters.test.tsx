@@ -279,7 +279,7 @@ describe('i18n Decimal Separators & Number Formatters', () => {
       const html = ReactDOMServer.renderToString(
         <LanguageProvider>
           <TestComponent />
-        </LanguageProvider>
+        </LanguageProvider>,
       );
       // Under default LanguageProvider (fr), initial render uses French format
       expect(html).toContain('<span id="sep">,</span>');
@@ -302,7 +302,7 @@ describe('i18n Decimal Separators & Number Formatters', () => {
           hashSizeMb: 64,
           model: 'stockfish-nnue-full',
         },
-        'fr'
+        'fr',
       );
       expect(customFr.description).toBe('Paramètres sur mesure (Niveau 12, Profondeur 10, 2,5s)');
 
@@ -319,7 +319,7 @@ describe('i18n Decimal Separators & Number Formatters', () => {
           hashSizeMb: 64,
           model: 'stockfish-nnue-full',
         },
-        'en'
+        'en',
       );
       expect(customEn.description).toBe('Paramètres sur mesure (Niveau 12, Profondeur 10, 2.5s)');
     });

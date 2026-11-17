@@ -33,7 +33,8 @@ export const de = {
     app: {
       review: 'Partieanalyse',
       reviewTitle: 'Partieanalyse starten',
-      reviewTooltip: 'Alle Züge automatisch analysieren und Bewertungszeichen berechnen (!!, !, ?!, ?, ??)',
+      reviewTooltip:
+        'Alle Züge automatisch analysieren und Bewertungszeichen berechnen (!!, !, ?!, ?, ??)',
       matchTitle: 'Xiangqi-Partie',
     },
     sidebar: {
@@ -41,12 +42,14 @@ export const de = {
       modeHumanVsBot: 'Gegen den Computer spielen',
       modeHumanVsBotShort: 'vs. Computer',
       modeHumanVsBotSubtitle: 'Fairy-Stockfish 14',
-      modeHumanVsBotDescription: 'Partie gegen Fairy-Stockfish mit einstellbarem Schwierigkeitsgrad',
+      modeHumanVsBotDescription:
+        'Partie gegen Fairy-Stockfish mit einstellbarem Schwierigkeitsgrad',
       modeHumanVsBotBadge: 'Bot',
       modeAnalysis: 'Analyse & Rezension',
       modeAnalysisShort: 'Analyse',
       modeAnalysisSubtitle: 'Freies Erkunden & Engine',
-      modeAnalysisDescription: 'Partien ansehen, frei navigieren, PGN importieren und mit Fairy-Stockfish studieren',
+      modeAnalysisDescription:
+        'Partien ansehen, frei navigieren, PGN importieren und mit Fairy-Stockfish studieren',
       modeAnalysisBadge: 'Engine',
       modeHumanVsHumanLocal: 'Zwei Spieler (PvP)',
       modeHumanVsHumanLocalShort: 'Zwei Spieler',
@@ -88,9 +91,11 @@ export const de = {
       seconds: 'Sekunden',
       increment: 'Zugabe / Zug (s)',
       submitCustom: 'Benutzerdefinierte Bedenkzeit übernehmen',
-      validationError: 'Dauer: 1 Sekunde bis 180 Minuten. Zugabe: ganze Zahlen von 0 bis 600 Sekunden.',
+      validationError:
+        'Dauer: 1 Sekunde bis 180 Minuten. Zugabe: ganze Zahlen von 0 bis 600 Sekunden.',
       nextGame: 'Nächste Partie:',
-      nextGameDetails: 'Die Zugabe wird nach jedem Zug gutgeschrieben. Die Uhr startet mit der Partie und läuft im Hintergrund weiter.',
+      nextGameDetails:
+        'Die Zugabe wird nach jedem Zug gutgeschrieben. Die Uhr startet mit der Partie und läuft im Hintergrund weiter.',
       startNew: 'Neue Partie mit dieser Bedenkzeit',
       restart: 'Mit dieser Bedenkzeit neu starten',
       red: 'Rot',
@@ -122,11 +127,13 @@ export const de = {
       mistake: 'Fehler',
       blunder: 'Patzer',
       annotationGuide: 'Erklärung der Bewertungszeichen',
-      blunderExplanation: 'Verlust von mehr als 200 bis 300 Centipawns (Rückgang um 2 bis 3 Bauern).',
+      blunderExplanation:
+        'Verlust von mehr als 200 bis 300 Centipawns (Rückgang um 2 bis 3 Bauern).',
       mistakeExplanation: 'typischer Verlust von etwa 90 bis 200 Centipawns.',
       inaccuracyExplanation: 'Verlust von etwa 30 bis 90 Centipawns.',
       bestExplanation: 'nahezu perfekte Bewertung mit deutlichem Abstand zum zweitbesten Zug.',
-      brilliantExplanation: 'optimaler Zug (≤ 10 cp) mit echtem Materialopfer, der eine Gewinnstellung hält oder ein gefährdetes Remis rettet.',
+      brilliantExplanation:
+        'optimaler Zug (≤ 10 cp) mit echtem Materialopfer, der eine Gewinnstellung hält oder ein gefährdetes Remis rettet.',
       firstMistake: 'Ersten Fehler prüfen (Zug {move})',
       freeAnalysis: 'Zur freien Analyse wechseln (vollständiges Brett)',
       replayGame: 'Partie erneut spielen',
@@ -149,21 +156,30 @@ export const de = {
       move: 'Zug',
       bestMove: 'Bester Zug:',
       interesting: 'Interessant',
-      bestGlyphTooltip: 'Bester / präziser Zug: nahezu perfekte Bewertung mit deutlichem Abstand zum zweitbesten Zug.',
+      bestGlyphTooltip:
+        'Bester / präziser Zug: nahezu perfekte Bewertung mit deutlichem Abstand zum zweitbesten Zug.',
       inaccuracyGlyphTooltip: 'Ungenauigkeit / fragwürdig: Verlust von etwa 30 bis 90 Centipawns.',
       mistakeGlyphTooltip: 'Fehler: typischer Verlust von etwa 90 bis 200 Centipawns.',
-      blunderGlyphTooltip: 'Patzer: Verlust von mehr als etwa 200 bis 300 Centipawns (Rückgang um 2 bis 3 Bauern).',
-      brilliantGlyphTooltip: 'Glänzender Zug: außergewöhnlicher Zug, der die Stellung entscheidend wendet.',
+      blunderGlyphTooltip:
+        'Patzer: Verlust von mehr als etwa 200 bis 300 Centipawns (Rückgang um 2 bis 3 Bauern).',
+      brilliantGlyphTooltip:
+        'Glänzender Zug: außergewöhnlicher Zug, der die Stellung entscheidend wendet.',
       clearGlyph: 'Bewertungszeichen löschen',
       glyphsForMove: 'Bewertungszeichen für Zug',
-      blunderMoveExplanation: 'Patzer (??): Verlust von mehr als {pawns} Bauern Vorteil ({cp} Centipawns).',
+      blunderMoveExplanation:
+        'Patzer (??): Verlust von mehr als {pawns} Bauern Vorteil ({cp} Centipawns).',
       mistakeMoveExplanation: 'Fehler (?): typischer Verlust von {pawns} Bauern ({cp} Centipawns).',
-      inaccuracyMoveExplanation: 'Ungenauigkeit / fragwürdig (?!): Verlust von etwa {pawns} Bauern ({cp} Centipawns).',
-      brilliantSavingMoveExplanation: 'Glänzender Zug (!!): ein echtes, optimales Materialopfer, das eine gefährdete Stellung rettet!',
-      brilliantWinningMoveExplanation: 'Glänzender Zug (!!): ein echtes, optimales Materialopfer, das einen entscheidenden Vorteil sichert!',
-      bestMoveGapExplanation: 'Bester / präziser Zug (!): nahezu perfekte Bewertung mit {gap} Centipawns Abstand zum zweitbesten Zug.',
+      inaccuracyMoveExplanation:
+        'Ungenauigkeit / fragwürdig (?!): Verlust von etwa {pawns} Bauern ({cp} Centipawns).',
+      brilliantSavingMoveExplanation:
+        'Glänzender Zug (!!): ein echtes, optimales Materialopfer, das eine gefährdete Stellung rettet!',
+      brilliantWinningMoveExplanation:
+        'Glänzender Zug (!!): ein echtes, optimales Materialopfer, das einen entscheidenden Vorteil sichert!',
+      bestMoveGapExplanation:
+        'Bester / präziser Zug (!): nahezu perfekte Bewertung mit {gap} Centipawns Abstand zum zweitbesten Zug.',
       bestMoveNoGapExplanation: 'Bester / präziser Zug (!): nahezu perfekte Bewertung.',
-      excellentMoveExplanation: 'Ausgezeichneter Zug: sehr geringer Bewertungsverlust ({cp} Centipawns).',
+      excellentMoveExplanation:
+        'Ausgezeichneter Zug: sehr geringer Bewertungsverlust ({cp} Centipawns).',
       goodMoveExplanation: 'Guter Zug: hält eine solide Stellung.',
     },
     database: {
@@ -194,13 +210,16 @@ export const de = {
       skillLevel: 'Spielstärke (UCI Skill Level)',
       nodes: 'Berechnete Stellungen pro Zug (Knoten)',
       nodesUnlimited: 'Unbegrenzt',
-      nodesHint: 'Legt die Spielstärke des Bots auf jedem Gerät gleich fest. Die Suche endet bei der ersten erreichten Grenze: Stellungen, Tiefe oder Zeit.',
+      nodesHint:
+        'Legt die Spielstärke des Bots auf jedem Gerät gleich fest. Die Suche endet bei der ersten erreichten Grenze: Stellungen, Tiefe oder Zeit.',
       candidateLines: 'Kandidatenzüge (MultiPV)',
-      candidateLinesHint: 'Bei 1 spielt der Bot immer den besten gefundenen Zug. Bei mehreren wählt er je nach Spielstärke unter ihnen aus.',
+      candidateLinesHint:
+        'Bei 1 spielt der Bot immer den besten gefundenen Zug. Bei mehreren wählt er je nach Spielstärke unter ihnen aus.',
       searchDepth: 'Berechnungstiefe (Search Depth)',
       maxThinkingTime: 'Maximale Bedenkzeit pro Zug',
       minMoveDelay: 'Mindestwartezeit vor einem Zug',
-      minMoveDelayHint: 'Der Bot wartet mindestens so lange, bevor er zieht, auch wenn er seinen Zug bereits gefunden hat. Die Wartezeit überschreitet nie die maximale Bedenkzeit.',
+      minMoveDelayHint:
+        'Der Bot wartet mindestens so lange, bevor er zieht, auch wenn er seinen Zug bereits gefunden hat. Die Wartezeit überschreitet nie die maximale Bedenkzeit.',
       drawThreshold: 'Schwelle für Remisannahme',
       beginner: 'Anfänger',
       club: 'Verein',
@@ -215,7 +234,8 @@ export const de = {
       drawEven: 'Remis bei Rückstand oder Gleichstand',
       default: 'Standard',
       aggressive: 'Kämpferisch',
-      drawExplanation: 'Der Bot akzeptiert ein Remis, wenn er zurückliegt oder sein Vorteil diesen Schwellenwert nicht überschreitet.',
+      drawExplanation:
+        'Der Bot akzeptiert ein Remis, wenn er zurückliegt oder sein Vorteil diesen Schwellenwert nicht überschreitet.',
       pawns: 'Bauern',
       reset: 'Zurücksetzen',
       apply: 'Übernehmen',
@@ -230,7 +250,8 @@ export const de = {
       playingBlack: 'Du spielst Schwarz',
       randomSide: 'Zufällige Seite',
       drawOfferTooEarly: 'Für ein Remis ist es noch zu früh (mindestens {moves} Halbzüge).',
-      drawRefused: '{bot} lehnt das Remis ab: Die Engine sieht einen Vorteil (+{advantage}) und möchte weiterspielen.',
+      drawRefused:
+        '{bot} lehnt das Remis ab: Die Engine sieht einen Vorteil (+{advantage}) und möchte weiterspielen.',
     },
     gameOver: {
       redVictory: 'Rot gewinnt!',
@@ -406,7 +427,8 @@ export const de = {
   },
   pgnModal: {
     databaseBadge: 'Datenbank',
-    databaseSubtitle: 'Durchsuche die 10 denkwürdigen Partien oder importiere eine eigene PGN-Datei',
+    databaseSubtitle:
+      'Durchsuche die 10 denkwürdigen Partien oder importiere eine eigene PGN-Datei',
     title: 'Xiangqi-Partie laden',
     description: 'Fügen Sie Xiangqi-PGN-Text ein oder ziehen Sie eine .pgn-Datei hierher.',
     dropzone: 'PGN-Datei hier ablegen oder zum Durchsuchen klicken',
@@ -638,7 +660,8 @@ export const de = {
       },
       'chinese-ink': {
         name: 'Tusche & Pergament',
-        description: 'Antikes Reispapierbrett mit traditioneller schwarzer und zinnoberroter Kalligrafie.',
+        description:
+          'Antikes Reispapierbrett mit traditioneller schwarzer und zinnoberroter Kalligrafie.',
         badge: 'Zen',
       },
       'chinese-jade': {
@@ -653,21 +676,25 @@ export const de = {
       },
       'western-tournament': {
         name: 'Internationales WXF-Turnier',
-        description: 'Klassisches Walnuss-Turnierbrett mit zweisprachiger offizieller WXF-Notation.',
+        description:
+          'Klassisches Walnuss-Turnierbrett mit zweisprachiger offizieller WXF-Notation.',
         badge: 'Offiziell',
       },
       'western-icons': {
         name: 'Illustriertes Schachbrett',
-        description: 'Universelle westliche Symbole für Krone, Wächter, Elefant, Pferd, Turm, Kanone und Bauer.',
+        description:
+          'Universelle westliche Symbole für Krone, Wächter, Elefant, Pferd, Turm, Kanone und Bauer.',
         badge: 'Einsteigerfreundlich',
       },
       'western-marble': {
         name: 'Marmor & Alabaster',
-        description: 'Schlichtes modernes Marmorbrett mit Figuren aus poliertem Quarz und Alabaster.',
+        description:
+          'Schlichtes modernes Marmorbrett mit Figuren aus poliertem Quarz und Alabaster.',
       },
       'western-studio': {
         name: 'Dunkles Schieferstudio',
-        description: 'Modernes dunkles Brett mit kontrastreicher schwarzer und weißer Beschriftung.',
+        description:
+          'Modernes dunkles Brett mit kontrastreicher schwarzer und weißer Beschriftung.',
         badge: 'OLED',
       },
       'western-vintage': {
@@ -687,7 +714,7 @@ export const de = {
       'slate-dark': { name: 'Dunkles Schieferbrett' },
       'vintage-leather': { name: 'Vintage-Fauvelederbrett' },
       'classic-wood': { name: 'Klassisches Holz' },
-      'bamboo': { name: 'Natürlicher Bambus' },
+      bamboo: { name: 'Natürlicher Bambus' },
       'ink-parchment': { name: 'Pergament & Tusche' },
       'imperial-jade': { name: 'Seladon-Jade' },
       'red-lacquer': { name: 'Kaiserlack & Gold' },
@@ -707,7 +734,8 @@ export const de = {
   },
   interruptModal: {
     title: 'Laufende Partie abbrechen?',
-    description: 'Ein Spiel ist derzeit im Gange. Wenn Sie den Spielmodus wechseln, wird die aktuelle Partie abgebrochen und Ihr Fortschritt geht verloren.',
+    description:
+      'Ein Spiel ist derzeit im Gange. Wenn Sie den Spielmodus wechseln, wird die aktuelle Partie abgebrochen und Ihr Fortschritt geht verloren.',
     targetModeLabel: 'Ausgewählter Modus:',
     confirmButton: 'Abbrechen & Wechseln',
     cancelButton: 'Weiterspielen',
@@ -731,7 +759,8 @@ export const de = {
     claimDrawTooltip: '60 volle Züge (120 Halbzüge) ohne Schlagzug (自然限着)',
     restart: 'Neues Spiel',
     fallbackAlertTitle: 'Notfall-Fallback-Engine aktiv (~500 Elo)',
-    fallbackAlertDesc: 'Fairy-Stockfish WASM konnte nicht gestartet werden (SharedArrayBuffer deaktiviert oder Sicherheits-Header fehlen). Züge werden durch den 1-Halbzug-Heuristik-Fallback berechnet.',
+    fallbackAlertDesc:
+      'Fairy-Stockfish WASM konnte nicht gestartet werden (SharedArrayBuffer deaktiviert oder Sicherheits-Header fehlen). Züge werden durch den 1-Halbzug-Heuristik-Fallback berechnet.',
     bots: {
       easy: {
         name: 'Novize Li',
@@ -741,7 +770,8 @@ export const de = {
       medium: {
         name: 'Meister Zhang',
         title: 'Vereinsspieler',
-        description: 'Solides Vereinsniveau: keine groben taktischen Fehler, ausgewogenes Positionsspiel.',
+        description:
+          'Solides Vereinsniveau: keine groben taktischen Fehler, ausgewogenes Positionsspiel.',
       },
       hard: {
         name: 'Kommandant Chen',

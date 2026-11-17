@@ -26,7 +26,7 @@ class FakeWorker {
 
   static for(build: 'hce' | 'nnue'): FakeWorker {
     const worker = FakeWorker.instances.find(
-      (instance) => new URL(instance.url, 'http://localhost').searchParams.get('engine') === build
+      (instance) => new URL(instance.url, 'http://localhost').searchParams.get('engine') === build,
     );
     if (!worker) throw new Error(`No ${build} analysis worker`);
     return worker;
@@ -219,19 +219,34 @@ describe('local analysis worker contract', () => {
     service.evaluate(FEN_B);
     await advance(EVALUATION_DEBOUNCE_MS);
 
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({
-      direction: 'sent', engine: 'Fairy-Stockfish HCE', command: 'stop', searchId: 1,
-    }));
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direction: 'sent',
+        engine: 'Fairy-Stockfish HCE',
+        command: 'stop',
+        searchId: 1,
+      }),
+    );
     hce.emit('bestmove h2e2');
     await advance(0);
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({
-      direction: 'received', engine: 'Fairy-Stockfish HCE', response: 'bestmove h2e2',
-      fen: FEN_A, searchId: 1, stoppedSearch: true,
-    }));
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({
-      direction: 'sent', engine: 'Fairy-Stockfish NNUE',
-      command: `position fen ${FEN_B}`, searchId: 2,
-    }));
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direction: 'received',
+        engine: 'Fairy-Stockfish HCE',
+        response: 'bestmove h2e2',
+        fen: FEN_A,
+        searchId: 1,
+        stoppedSearch: true,
+      }),
+    );
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direction: 'sent',
+        engine: 'Fairy-Stockfish NNUE',
+        command: `position fen ${FEN_B}`,
+        searchId: 2,
+      }),
+    );
   });
 
   it('ignores bestmove from the selected worker until the worker that received go has answered', async () => {
@@ -396,7 +411,7 @@ describe('local analysis worker contract', () => {
       hce.emit(info(999, 'h2e2'));
       hce.emit('bestmove h2e2');
       expect(service.getCurrentEvaluation()).toBe(last);
-    }
+    },
   );
 
   it('releases a failed old search without disabling a healthy newly selected worker', async () => {

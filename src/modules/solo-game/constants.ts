@@ -7,7 +7,13 @@
  *
  * @packageDocumentation
  */
-import type { BotDifficultyConfig, BotDifficulty, BotCustomSettings, BotPresetDifficulty, BotPersona } from './types';
+import type {
+  BotDifficultyConfig,
+  BotDifficulty,
+  BotCustomSettings,
+  BotPresetDifficulty,
+  BotPersona,
+} from './types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
 import type { SupportedLanguage } from '../i18n/types';
 
@@ -36,7 +42,8 @@ export const BOT_PERSONAS: Record<BotDifficulty, BotPersona> = {
     title: 'Joueur de Club',
     avatar: '🏮',
     color: 'border-blue-400 dark:border-blue-600',
-    description: 'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
+    description:
+      'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
     drawAcceptanceThresholdCp: 120,
   },
   hard: {
@@ -69,12 +76,17 @@ export const BOT_PERSONAS: Record<BotDifficulty, BotPersona> = {
 };
 
 /** The difficulties of the built-in bots, weakest first, in the order they are offered. */
-export const BOT_PRESET_DIFFICULTIES: readonly BotPresetDifficulty[] = ['easy', 'medium', 'hard', 'expert'];
+export const BOT_PRESET_DIFFICULTIES: readonly BotPresetDifficulty[] = [
+  'easy',
+  'medium',
+  'hard',
+  'expert',
+];
 
 /** Returns a difficulty persona with any custom draw policy applied. */
 export function getBotPersona(
   difficulty: BotDifficulty,
-  customSettings?: BotCustomSettings
+  customSettings?: BotCustomSettings,
 ): BotPersona {
   const base = BOT_PERSONAS[difficulty];
   if (difficulty === 'custom' && customSettings?.drawAcceptanceThresholdCp !== undefined) {
@@ -140,7 +152,8 @@ export const BOT_DIFFICULTY_PRESETS: Record<BotPresetDifficulty, BotDifficultyCo
     multiPv: 4,
     skillLevel: 10,
     elo: 1500,
-    description: 'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
+    description:
+      'Niveau club solide : pas d’erreurs tactiques grossières, jeu positionnel équilibré.',
     drawAcceptanceThresholdCp: BOT_PERSONAS.medium.drawAcceptanceThresholdCp,
   },
   hard: {
@@ -209,7 +222,7 @@ export const DEFAULT_BOT_CUSTOM_SETTINGS: BotCustomSettings = {
 export function getDifficultyConfig(
   difficulty: BotDifficulty,
   customSettings?: BotCustomSettings,
-  language: SupportedLanguage = 'fr'
+  language: SupportedLanguage = 'fr',
 ): BotDifficultyConfig {
   if (difficulty !== 'custom') {
     return BOT_DIFFICULTY_PRESETS[difficulty];

@@ -68,7 +68,8 @@ describe('remote analysis providers', () => {
   it('streams ChessDB MultiPV for the searched FEN, then caches only the completed result', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      text: async () => 'move:a9a8,score:40,depth:22|move:h9g7,score:12,depth:18|move:b9c7,score:8,depth:17',
+      text: async () =>
+        'move:a9a8,score:40,depth:22|move:h9g7,score:12,depth:18|move:b9c7,score:8,depth:17',
     });
     vi.stubGlobal('fetch', fetchMock);
     const bestMoves: string[] = [];
@@ -79,11 +80,13 @@ describe('remote analysis providers', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(new URL(fetchMock.mock.calls[0]?.[0] as string).searchParams.get('board')).toBe(FEN_B);
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'GET' });
-    expect(published.map((evaluation) => ({
-      fen: evaluation.fen,
-      lines: evaluation.lines?.map((line) => line.multipv),
-      isSearching: evaluation.isSearching,
-    }))).toEqual([
+    expect(
+      published.map((evaluation) => ({
+        fen: evaluation.fen,
+        lines: evaluation.lines?.map((line) => line.multipv),
+        isSearching: evaluation.isSearching,
+      })),
+    ).toEqual([
       { fen: FEN_B, lines: [1], isSearching: true },
       { fen: FEN_B, lines: [1, 2], isSearching: true },
       { fen: FEN_B, lines: [1, 2], isSearching: false },
@@ -110,16 +113,18 @@ describe('remote analysis providers', () => {
     engine.updateSettings({ engineMode: 'chessdb' });
 
     await search(FEN_A);
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({
-      direction: 'received',
-      engine: 'ChessDB',
-      fen: FEN_A,
-      searchId: 1,
-      activeSearchId: 1,
-      response: 'bestmove b2e2',
-      stoppedSearch: false,
-      possiblyStale: false,
-    }));
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direction: 'received',
+        engine: 'ChessDB',
+        fen: FEN_A,
+        searchId: 1,
+        activeSearchId: 1,
+        response: 'bestmove b2e2',
+        stoppedSearch: false,
+        possiblyStale: false,
+      }),
+    );
   });
 
   it('sends the existing POST payload and preserves each Custom API info line and ponder move', async () => {
@@ -141,7 +146,9 @@ describe('remote analysis providers', () => {
     });
 
     await search(FEN_A);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://custom-engine.example.com/engine/v1/evaluate');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://custom-engine.example.com/engine/v1/evaluate',
+    );
     const request = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(request.method).toBe('POST');
     expect(request.headers).toEqual({ 'Content-Type': 'application/json' });
@@ -205,7 +212,8 @@ describe('remote analysis providers', () => {
 
   it('discards a ChessDB response after switching providers for the same position', async () => {
     const chessDbBody = deferred<string>();
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({ ok: true, text: () => chessDbBody.promise })
       .mockResolvedValueOnce({
         ok: true,
@@ -226,7 +234,8 @@ describe('remote analysis providers', () => {
   });
 
   it('does not cache a partial API response without bestmove when the old FEN had a completed result', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({ infoLines: [info(1, 30, 'b2e2')], bestmove: 'b2e2' }),
@@ -253,7 +262,8 @@ describe('remote analysis providers', () => {
   });
 
   it('treats an empty but schema-valid API response as a non-result, even with a prior evaluation', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({ infoLines: [info(1, 30, 'b2e2')], bestmove: 'b2e2' }),
@@ -277,7 +287,9 @@ describe('remote analysis providers', () => {
   });
 
   it('still notifies best-move listeners for an API response with no scored info', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ bestmove: 'b2e2' }) });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ bestmove: 'b2e2' }) });
     vi.stubGlobal('fetch', fetchMock);
     engine.updateSettings({ engineMode: 'custom-api' });
     const bestMoves: string[] = [];
@@ -330,7 +342,9 @@ describe('remote analysis providers', () => {
   });
 
   it('does not publish or fallback on a schema-invalid Custom API response', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ infoLines: 23 }) });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ infoLines: 23 }) });
     vi.stubGlobal('fetch', fetchMock);
     engine.setFallback(true);
     engine.updateSettings({ engineMode: 'custom-api' });
@@ -345,7 +359,10 @@ describe('remote analysis providers', () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     engine.setFallback(true);
-    engine.updateSettings({ engineMode: 'chessdb', chessDbEndpointUrl: 'https://evil.example/chessdb.php' });
+    engine.updateSettings({
+      engineMode: 'chessdb',
+      chessDbEndpointUrl: 'https://evil.example/chessdb.php',
+    });
 
     await search(FEN_A);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -395,7 +412,8 @@ describe('AnalysisProvider contract', () => {
   it.each(['chessdb', 'custom-api'] as const)(
     '%s owns its AbortController and rejects a cancelled body without emitting anything',
     async (name) => {
-      const provider: AnalysisProvider = name === 'chessdb' ? new ChessDbProvider() : new RemoteApiProvider();
+      const provider: AnalysisProvider =
+        name === 'chessdb' ? new ChessDbProvider() : new RemoteApiProvider();
       const body = deferred<string | object>();
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
@@ -413,14 +431,16 @@ describe('AnalysisProvider contract', () => {
       expect(signal?.aborted).toBe(false);
       provider.cancel();
       expect(signal?.aborted).toBe(true);
-      body.resolve(name === 'chessdb'
-        ? 'move:b2e2,score:40,depth:22'
-        : { infoLines: [info(1, 40, 'b2e2')], bestmove: 'b2e2' });
+      body.resolve(
+        name === 'chessdb'
+          ? 'move:b2e2,score:40,depth:22'
+          : { infoLines: [info(1, 40, 'b2e2')], bestmove: 'b2e2' },
+      );
 
       await expect(pending).rejects.toBeInstanceOf(ProviderCancelledError);
       expect(onProgress).not.toHaveBeenCalled();
       expect(onBestMove).not.toHaveBeenCalled();
-    }
+    },
   );
 
   it('rejects an injected ChessDB FEN before opening a network request', async () => {
@@ -429,8 +449,12 @@ describe('AnalysisProvider contract', () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    await expect(provider.evaluate('bad?fen&action=delete', options())).rejects.toThrow('Unsafe ChessDB FEN');
-    await expect(provider.evaluate('a'.repeat(201), options())).rejects.toThrow('Unsafe ChessDB FEN');
+    await expect(provider.evaluate('bad?fen&action=delete', options())).rejects.toThrow(
+      'Unsafe ChessDB FEN',
+    );
+    await expect(provider.evaluate('a'.repeat(201), options())).rejects.toThrow(
+      'Unsafe ChessDB FEN',
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

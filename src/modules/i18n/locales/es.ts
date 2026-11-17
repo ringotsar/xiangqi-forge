@@ -33,7 +33,8 @@ export const es = {
     app: {
       review: 'Revisión de partida',
       reviewTitle: 'Iniciar revisión de partida',
-      reviewTooltip: 'Analizar automáticamente todas las jugadas y calcular los símbolos de anotación (!!, !, ?!, ?, ??)',
+      reviewTooltip:
+        'Analizar automáticamente todas las jugadas y calcular los símbolos de anotación (!!, !, ?!, ?, ??)',
       matchTitle: 'Partida de Xiangqi',
     },
     sidebar: {
@@ -46,7 +47,8 @@ export const es = {
       modeAnalysis: 'Análisis y revisión',
       modeAnalysisShort: 'Análisis',
       modeAnalysisSubtitle: 'Exploración libre y motor',
-      modeAnalysisDescription: 'Revisar partidas, navegar libremente, importar PGN y estudiar con Fairy-Stockfish',
+      modeAnalysisDescription:
+        'Revisar partidas, navegar libremente, importar PGN y estudiar con Fairy-Stockfish',
       modeAnalysisBadge: 'Motor',
       modeHumanVsHumanLocal: 'Dos jugadores (PvP)',
       modeHumanVsHumanLocalShort: 'Dos jugadores',
@@ -88,9 +90,11 @@ export const es = {
       seconds: 'Segundos',
       increment: 'Incremento / jugada (s)',
       submitCustom: 'Aplicar control de tiempo personalizado',
-      validationError: 'Duración: de 1 segundo a 180 minutos. Incremento: números enteros de 0 a 600 segundos.',
+      validationError:
+        'Duración: de 1 segundo a 180 minutos. Incremento: números enteros de 0 a 600 segundos.',
       nextGame: 'Próxima partida:',
-      nextGameDetails: 'El incremento se añade después de cada jugada. El reloj comienza al iniciar la partida y sigue funcionando en segundo plano.',
+      nextGameDetails:
+        'El incremento se añade después de cada jugada. El reloj comienza al iniciar la partida y sigue funcionando en segundo plano.',
       startNew: 'Nueva partida con este control de tiempo',
       restart: 'Reiniciar con este control de tiempo',
       red: 'Rojos',
@@ -125,8 +129,10 @@ export const es = {
       blunderExplanation: 'pérdida de más de 200 a 300 centipeones (caída de 2 a 3 peones).',
       mistakeExplanation: 'pérdida típica de unos 90 a 200 centipeones.',
       inaccuracyExplanation: 'pérdida de unos 30 a 90 centipeones.',
-      bestExplanation: 'conservación casi perfecta de la evaluación, con una diferencia significativa respecto a la segunda jugada.',
-      brilliantExplanation: 'jugada óptima (≤ 10 cp) con un sacrificio material real, que mantiene una posición ganadora o salva unas tablas comprometidas.',
+      bestExplanation:
+        'conservación casi perfecta de la evaluación, con una diferencia significativa respecto a la segunda jugada.',
+      brilliantExplanation:
+        'jugada óptima (≤ 10 cp) con un sacrificio material real, que mantiene una posición ganadora o salva unas tablas comprometidas.',
       firstMistake: 'Examinar el primer error (jugada {move})',
       freeAnalysis: 'Cambiar al modo de análisis libre (tablero completo)',
       replayGame: 'Volver a jugar la partida',
@@ -149,21 +155,29 @@ export const es = {
       move: 'Jugada',
       bestMove: 'Mejor:',
       interesting: 'Interesante',
-      bestGlyphTooltip: 'Mejor jugada / precisa: conserva casi toda la evaluación y supera claramente a la segunda opción.',
+      bestGlyphTooltip:
+        'Mejor jugada / precisa: conserva casi toda la evaluación y supera claramente a la segunda opción.',
       inaccuracyGlyphTooltip: 'Imprecisión / dudosa: pérdida de unos 30 a 90 centipeones.',
       mistakeGlyphTooltip: 'Error: pérdida típica de unos 90 a 200 centipeones.',
-      blunderGlyphTooltip: 'Grave error: pérdida de más de 200 a 300 centipeones (caída de 2 a 3 peones).',
+      blunderGlyphTooltip:
+        'Grave error: pérdida de más de 200 a 300 centipeones (caída de 2 a 3 peones).',
       brilliantGlyphTooltip: 'Brillante: jugada excepcional que cambia decisivamente la posición.',
       clearGlyph: 'Borrar el símbolo de anotación',
       glyphsForMove: 'Símbolos de la jugada',
-      blunderMoveExplanation: 'Grave error (??): pérdida de más de {pawns} peones de ventaja ({cp} centipeones).',
+      blunderMoveExplanation:
+        'Grave error (??): pérdida de más de {pawns} peones de ventaja ({cp} centipeones).',
       mistakeMoveExplanation: 'Error (?): pérdida típica de {pawns} peones ({cp} centipeones).',
-      inaccuracyMoveExplanation: 'Imprecisión / dudosa (?!): pérdida de unos {pawns} peones ({cp} centipeones).',
-      brilliantSavingMoveExplanation: 'Jugada brillante (!!): sacrificio material real y óptimo que salva una posición comprometida.',
-      brilliantWinningMoveExplanation: 'Jugada brillante (!!): sacrificio material real y óptimo que asegura una ventaja decisiva.',
-      bestMoveGapExplanation: 'Mejor jugada / precisa (!): conserva casi toda la evaluación, con una diferencia de {gap} centipeones respecto a la segunda.',
+      inaccuracyMoveExplanation:
+        'Imprecisión / dudosa (?!): pérdida de unos {pawns} peones ({cp} centipeones).',
+      brilliantSavingMoveExplanation:
+        'Jugada brillante (!!): sacrificio material real y óptimo que salva una posición comprometida.',
+      brilliantWinningMoveExplanation:
+        'Jugada brillante (!!): sacrificio material real y óptimo que asegura una ventaja decisiva.',
+      bestMoveGapExplanation:
+        'Mejor jugada / precisa (!): conserva casi toda la evaluación, con una diferencia de {gap} centipeones respecto a la segunda.',
       bestMoveNoGapExplanation: 'Mejor jugada / precisa (!): conserva casi toda la evaluación.',
-      excellentMoveExplanation: 'Excelente jugada: pérdida de evaluación muy pequeña ({cp} centipeones).',
+      excellentMoveExplanation:
+        'Excelente jugada: pérdida de evaluación muy pequeña ({cp} centipeones).',
       goodMoveExplanation: 'Buena jugada: mantiene una posición sólida.',
     },
     database: {
@@ -194,13 +208,16 @@ export const es = {
       skillLevel: 'Nivel de habilidad (UCI Skill Level)',
       nodes: 'Posiciones calculadas por jugada (nodos)',
       nodesUnlimited: 'Sin límite',
-      nodesHint: 'Fija la fuerza del bot por igual en todos los dispositivos. El cálculo se detiene en el primer límite alcanzado: posiciones, profundidad o tiempo.',
+      nodesHint:
+        'Fija la fuerza del bot por igual en todos los dispositivos. El cálculo se detiene en el primer límite alcanzado: posiciones, profundidad o tiempo.',
       candidateLines: 'Jugadas candidatas (MultiPV)',
-      candidateLinesHint: 'Con 1, el bot siempre juega la mejor jugada encontrada. Con varias, elige entre ellas según el nivel de habilidad.',
+      candidateLinesHint:
+        'Con 1, el bot siempre juega la mejor jugada encontrada. Con varias, elige entre ellas según el nivel de habilidad.',
       searchDepth: 'Profundidad de cálculo (Search Depth)',
       maxThinkingTime: 'Tiempo máximo para pensar por jugada',
       minMoveDelay: 'Espera mínima antes de jugar',
-      minMoveDelayHint: 'El bot espera al menos este tiempo antes de jugar, aunque ya haya encontrado su jugada. La espera nunca supera el tiempo máximo de reflexión.',
+      minMoveDelayHint:
+        'El bot espera al menos este tiempo antes de jugar, aunque ya haya encontrado su jugada. La espera nunca supera el tiempo máximo de reflexión.',
       drawThreshold: 'Umbral para aceptar tablas',
       beginner: 'Principiante',
       club: 'Club',
@@ -215,7 +232,8 @@ export const es = {
       drawEven: 'Tablas si va perdiendo o igualado',
       default: 'Predeterminado',
       aggressive: 'Combativo',
-      drawExplanation: 'El bot acepta tablas si va perdiendo o si su ventaja no supera este umbral.',
+      drawExplanation:
+        'El bot acepta tablas si va perdiendo o si su ventaja no supera este umbral.',
       pawns: 'peones',
       reset: 'Restablecer',
       apply: 'Aplicar',
@@ -230,7 +248,8 @@ export const es = {
       playingBlack: 'Juegas con negros',
       randomSide: 'Color aleatorio',
       drawOfferTooEarly: 'Es demasiado pronto para acordar tablas (mínimo {moves} medias jugadas).',
-      drawRefused: '{bot} rechaza las tablas: el motor considera que tiene ventaja (+{advantage}) y prefiere continuar.',
+      drawRefused:
+        '{bot} rechaza las tablas: el motor considera que tiene ventaja (+{advantage}) y prefiere continuar.',
     },
     gameOver: {
       redVictory: '¡Ganan los rojos!',
@@ -364,7 +383,8 @@ export const es = {
     speedAnalysis: '3,0s (Análisis)',
     changeStyle: 'Cambiar estilo de piezas',
     themeLabel: 'Tema',
-    themeTooltip: 'Cambiar tema del tablero y las piezas (Chino, Occidental, Fantasía, Personalizado)',
+    themeTooltip:
+      'Cambiar tema del tablero y las piezas (Chino, Occidental, Fantasía, Personalizado)',
     themeChinese: 'Chino',
     themeWxf: 'WXF',
     themeIcons: 'Iconos',
@@ -405,7 +425,8 @@ export const es = {
   },
   pgnModal: {
     databaseBadge: 'Base de datos',
-    databaseSubtitle: 'Explora las 10 partidas históricas memorables o importa un archivo PGN personalizado',
+    databaseSubtitle:
+      'Explora las 10 partidas históricas memorables o importa un archivo PGN personalizado',
     title: 'Cargar partida de Xiangqi',
     description: 'Pega un texto PGN de Xiangqi o arrastra y suelta un archivo .pgn a continuación.',
     dropzone: 'Arrastra y suelta un archivo PGN o haz clic para explorar',
@@ -441,7 +462,8 @@ export const es = {
     applyButton: 'Aplicar ajustes',
     advanced: {
       title: 'Ajustes avanzados',
-      summary: 'Número de líneas de análisis, profundidad, tiempo de reflexión, núcleos del procesador y memoria',
+      summary:
+        'Número de líneas de análisis, profundidad, tiempo de reflexión, núcleos del procesador y memoria',
     },
     eloEstimation: {
       title: 'Nivel estimado del motor',
@@ -550,15 +572,13 @@ export const es = {
           name: 'Stockfish NNUE Ligero',
           badge: 'Rápido',
           size: '7 MB',
-          description:
-            'Versión ligera de 7 MB con carga ultrarrápida y consumo mínimo de memoria.',
+          description: 'Versión ligera de 7 MB con carga ultrarrápida y consumo mínimo de memoria.',
         },
         'stockfish-classic-hce': {
           name: 'Stockfish Clásico HCE',
           badge: 'Clásico',
           size: '1,6 MB',
-          description:
-            'Motor algorítmico tradicional sin red neuronal (evaluación clásica pura).',
+          description: 'Motor algorítmico tradicional sin red neuronal (evaluación clásica pura).',
         },
         'komodo-xiangqi': {
           name: 'Komodo Xiangqi',
@@ -577,8 +597,7 @@ export const es = {
       localDesc:
         'Se ejecuta enteramente en los núcleos de tu procesador sin requerir conexión a internet.',
       remoteTitle: 'Cómputo en la Nube (Servidor Remoto)',
-      remoteDesc:
-        'Delega análisis pesados a servidores en la nube multinúcleo de alta frecuencia.',
+      remoteDesc: 'Delega análisis pesados a servidores en la nube multinúcleo de alta frecuencia.',
       endpointLabel: 'URL del endpoint de API remota:',
     },
     gplSource: {
@@ -637,12 +656,14 @@ export const es = {
       },
       'chinese-ink': {
         name: 'Tinta y Pergamino',
-        description: 'Papel de arroz sepia antiguo con caligrafía tradicional en tinta negra y cinabrio.',
+        description:
+          'Papel de arroz sepia antiguo con caligrafía tradicional en tinta negra y cinabrio.',
         badge: 'Zen',
       },
       'chinese-jade': {
         name: 'Jade Imperial',
-        description: 'Tablero de jade verde celadón con piezas de rubí y nefrita engastadas en oro.',
+        description:
+          'Tablero de jade verde celadón con piezas de rubí y nefrita engastadas en oro.',
         badge: 'Prestigio',
       },
       'chinese-lacquer': {
@@ -657,7 +678,8 @@ export const es = {
       },
       'western-icons': {
         name: 'Tablero de Ajedrez Ilustrado',
-        description: 'Iconos occidentales universales para corona, guardia, elefante, caballo, torre, cañón y peón.',
+        description:
+          'Iconos occidentales universales para corona, guardia, elefante, caballo, torre, cañón y peón.',
         badge: 'Accesible',
       },
       'western-marble': {
@@ -686,7 +708,7 @@ export const es = {
       'slate-dark': { name: 'Tablero de pizarra oscura' },
       'vintage-leather': { name: 'Tablero de cuero leonado vintage' },
       'classic-wood': { name: 'Madera Clásica' },
-      'bamboo': { name: 'Bambú Natural' },
+      bamboo: { name: 'Bambú Natural' },
       'ink-parchment': { name: 'Pergamino y Tinta' },
       'imperial-jade': { name: 'Jade Celadón' },
       'red-lacquer': { name: 'Laca Imperial y Oro' },
@@ -731,7 +753,8 @@ export const es = {
     claimDrawTooltip: '60 jugadas completas (120 medios movimientos) sin capturas (自然限着)',
     restart: 'Nueva partida',
     fallbackAlertTitle: 'Motor de respaldo de emergencia activo (~500 Elo)',
-    fallbackAlertDesc: 'Fairy-Stockfish WASM no se pudo inicializar (SharedArrayBuffer deshabilitado o faltan encabezados de seguridad). Los movimientos se calculan mediante el evaluador heurístico de 1 jugada.',
+    fallbackAlertDesc:
+      'Fairy-Stockfish WASM no se pudo inicializar (SharedArrayBuffer deshabilitado o faltan encabezados de seguridad). Los movimientos se calculan mediante el evaluador heurístico de 1 jugada.',
     bots: {
       easy: {
         name: 'Novato Li',
@@ -741,7 +764,8 @@ export const es = {
       medium: {
         name: 'Maestro Zhang',
         title: 'Jugador de Club',
-        description: 'Sólido nivel de club: sin errores tácticos graves, juego posicional equilibrado.',
+        description:
+          'Sólido nivel de club: sin errores tácticos graves, juego posicional equilibrado.',
       },
       hard: {
         name: 'Comandante Chen',

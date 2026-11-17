@@ -45,10 +45,7 @@ describe('EvaluationBar Component', () => {
     host.remove();
   });
 
-  const renderBar = (props: {
-    evaluation: EngineEvaluation | null;
-    isFlipped?: boolean;
-  }) => {
+  const renderBar = (props: { evaluation: EngineEvaluation | null; isFlipped?: boolean }) => {
     act(() => {
       root.render(
         <LanguageProvider>
@@ -56,7 +53,7 @@ describe('EvaluationBar Component', () => {
             evaluation={props.evaluation}
             {...(props.isFlipped !== undefined ? { isFlipped: props.isFlipped } : {})}
           />
-        </LanguageProvider>
+        </LanguageProvider>,
       );
     });
   };
@@ -77,15 +74,12 @@ describe('EvaluationBar Component', () => {
   });
 
   it('displays M0 and fills 98% Red when Red has delivered checkmate', () => {
-    const mateRedWon = createMockEvaluation(
-      '3k4R/4P4/9/9/9/9/9/9/9/5K3 b - - 0 1',
-      {
-        type: 'mate',
-        value: 0,
-        scoreRed: 10000,
-        formatted: 'M0',
-      }
-    );
+    const mateRedWon = createMockEvaluation('3k4R/4P4/9/9/9/9/9/9/9/5K3 b - - 0 1', {
+      type: 'mate',
+      value: 0,
+      scoreRed: 10000,
+      formatted: 'M0',
+    });
 
     renderBar({ evaluation: mateRedWon });
 
@@ -105,15 +99,12 @@ describe('EvaluationBar Component', () => {
   });
 
   it('displays -M0 and fills 98% Black when Black has delivered checkmate', () => {
-    const mateBlackWon = createMockEvaluation(
-      '5k3/9/9/9/9/9/9/9/4p4/3K4r r - - 0 1',
-      {
-        type: 'mate',
-        value: 0,
-        scoreRed: -10000,
-        formatted: '-M0',
-      }
-    );
+    const mateBlackWon = createMockEvaluation('5k3/9/9/9/9/9/9/9/4p4/3K4r r - - 0 1', {
+      type: 'mate',
+      value: 0,
+      scoreRed: -10000,
+      formatted: '-M0',
+    });
 
     renderBar({ evaluation: mateBlackWon });
 
