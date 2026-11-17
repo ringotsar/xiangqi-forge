@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 /**
- * Characterizes the public EngineService/worker boundary before extracting the
- * local worker provider. Fake workers make delayed handshakes, stop acknowledgements,
+ * Characterizes the public EngineService/worker boundary across the local
+ * provider extraction. Fake workers make delayed handshakes, stop acknowledgements,
  * failures and the observable UCI command order deterministic.
  *
  * @packageDocumentation
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineService, EVALUATION_DEBOUNCE_MS } from '../modules/engine/engine-service';
+import { uciDebugLog } from '../modules/engine/uci-debug-log';
 import type { EngineEvaluation } from '../modules/engine/types';
 import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
 import { XiangqiGame } from '../modules/xiangqi-core/game';
@@ -206,6 +207,31 @@ describe('local analysis worker contract', () => {
     expect(published[0]?.score.scoreRed).toBe(-0.4); // Black's +40 is -0.40 for Red
     expect(published[1]?.bestMove).toBe('a9a8');
     expect(hce.searchedFens()).toEqual([FEN_A]);
+  });
+
+  it('preserves the owning worker and FEN in the UCI trace after a switch', async () => {
+    vi.spyOn(uciDebugLog, 'isEnabled').mockReturnValue(true);
+    const record = vi.spyOn(uciDebugLog, 'record').mockImplementation(() => {});
+    const hce = await startHceSearch();
+    service.updateSettings({ engineMode: 'fairy-nnue' });
+    const nnue = FakeWorker.for('nnue');
+    nnue.becomeReady();
+    service.evaluate(FEN_B);
+    await advance(EVALUATION_DEBOUNCE_MS);
+
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({
+      direction: 'sent', engine: 'Fairy-Stockfish HCE', command: 'stop', searchId: 1,
+    }));
+    hce.emit('bestmove h2e2');
+    await advance(0);
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({
+      direction: 'received', engine: 'Fairy-Stockfish HCE', response: 'bestmove h2e2',
+      fen: FEN_A, searchId: 1, stoppedSearch: true,
+    }));
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({
+      direction: 'sent', engine: 'Fairy-Stockfish NNUE',
+      command: `position fen ${FEN_B}`, searchId: 2,
+    }));
   });
 
   it('ignores bestmove from the selected worker until the worker that received go has answered', async () => {
