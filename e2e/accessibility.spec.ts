@@ -48,6 +48,44 @@ test.describe('Accessibility', () => {
     await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
   });
 
+  test('setup screens for humanVsBot, humanVsHumanLocal, and lab (light, dark, and custom cadence dialog)', async ({
+    page,
+  }, testInfo) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    for (const mode of ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const) {
+      await xiangqi.openModeFromHome(mode);
+      await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
+      if (mode === 'lab') {
+        // Also audit the checked switch visual state
+        await page.getByTestId('lab-aid-evaluationBar').click();
+      }
+      await expectNoViolations(new AxeBuilder({ page }), testInfo);
+
+      // Switch to dark theme and re-audit
+      await page.getByTestId('dark-mode-toggle').click();
+      if (!(await page.locator('html').evaluate((el) => el.classList.contains('dark')))) {
+        await page.getByTestId('dark-mode-toggle').click();
+      }
+      await expect(page.locator('html')).toHaveClass(/dark/);
+      await expectNoViolations(new AxeBuilder({ page }), testInfo);
+
+      // Restore light theme for the next mode
+      await page.getByTestId('dark-mode-toggle').click();
+      if (await page.locator('html').evaluate((el) => el.classList.contains('dark'))) {
+        await page.getByTestId('dark-mode-toggle').click();
+      }
+      await xiangqi.setupBackHomeBtn.click();
+    }
+
+    // Audit the custom cadence dialog in light mode
+    await xiangqi.homePlayLocalBtn.click();
+    await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
+    await expect(xiangqi.customCadenceModal).toBeVisible();
+    await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+  });
+
   test('analysis board page', async ({ page }, testInfo) => {
     await new XiangqiPage(page).goto();
 

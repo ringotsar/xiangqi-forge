@@ -16,9 +16,11 @@ test.describe('Human vs bot E2E', () => {
   });
 
   test('should open human-vs-bot panel and configure game options', async ({ page }) => {
-    // Switch to human-vs-bot mode
+    // Switch to human-vs-bot mode (opens the boardless setup screen)
     await xiangqi.selectGameMode('humanVsBot');
+    await expect(xiangqi.setupScreen).toBeVisible();
     await expect(xiangqi.soloPanel).toBeVisible();
+    await expect(xiangqi.boardSvg).toHaveCount(0);
 
     // Four bots to pick from; the custom bot and its settings are the laboratory's
     await expect(page.locator('[data-testid^="solo-difficulty-"]')).toHaveCount(4);
@@ -34,7 +36,10 @@ test.describe('Human vs bot E2E', () => {
     await easyDiffBtn.click();
     await expect(easyDiffBtn).toHaveClass(/bg-amber-500/);
 
-    // Resign and Draw buttons are disabled before the game starts
+    // Launching the game reveals the board; Resign and Draw stay disabled before the first ply
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.setupScreen).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
     await expect(xiangqi.soloResignBtn).toBeDisabled();
     await expect(xiangqi.soloDrawBtn).toBeDisabled();
   });

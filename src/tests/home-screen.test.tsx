@@ -173,8 +173,9 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('enters humanVsBot and humanVsHumanLocal setup screens and returns home directly', () => {
-    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+  it('enters humanVsBot and humanVsHumanLocal setup screens without rendering the board and returns home directly', () => {
+    const initSpy = vi.spyOn(engineService, 'init').mockResolvedValue();
+    const evaluateSpy = vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
 
     act(() => {
       root.render(<App />);
@@ -182,17 +183,26 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
 
     clickTestId('home-action-humanVsBot');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
+    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('solo-panel')).not.toBeNull();
+    expect(byTestId('board-area')).toBeNull();
+    expect(byTestId('xiangqi-board-svg')).toBeNull();
+    expect(initSpy).not.toHaveBeenCalled();
+    expect(evaluateSpy).not.toHaveBeenCalled();
 
-    clickTestId('sidebar-go-home');
+    clickTestId('setup-back-home');
     expect(byTestId('home-screen')).not.toBeNull();
     expect(byTestId('interrupt-game-modal')).toBeNull();
 
     clickTestId('home-action-humanVsHumanLocal');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
+    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('human-vs-human-local-panel')).not.toBeNull();
+    expect(byTestId('board-area')).toBeNull();
+    expect(initSpy).not.toHaveBeenCalled();
+    expect(evaluateSpy).not.toHaveBeenCalled();
 
-    clickTestId('sidebar-go-home');
+    clickTestId('setup-back-home');
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
@@ -222,13 +232,15 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-more-modal')).toBeNull();
     expect(byTestId('home-screen')).not.toBeNull();
 
-    // Laboratory opens setup
+    // Laboratory opens the boardless setup screen
     clickTestId('home-btn-more');
     clickTestId('home-more-lab');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
+    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
     expect(byTestId('lab-analysis')).not.toBeNull();
+    expect(byTestId('board-area')).toBeNull();
 
-    clickTestId('sidebar-go-home');
+    clickTestId('setup-back-home');
     expect(byTestId('home-screen')).not.toBeNull();
 
     // Bot vs Bot starts directly on the board

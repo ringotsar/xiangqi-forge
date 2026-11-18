@@ -23,6 +23,9 @@ export class XiangqiPage {
   readonly homeThemeBtn: Locator;
   readonly homeEngineSettingsBtn: Locator;
   readonly homeLicenseBtn: Locator;
+  readonly setupScreen: Locator;
+  readonly setupBackHomeBtn: Locator;
+  readonly customCadenceModal: Locator;
   readonly sidebarGoHomeBtn: Locator;
   readonly boardSvg: Locator;
   readonly soloPanel: Locator;
@@ -87,6 +90,9 @@ export class XiangqiPage {
     this.homeThemeBtn = page.getByTestId('home-btn-theme');
     this.homeEngineSettingsBtn = page.getByTestId('home-btn-engine-settings');
     this.homeLicenseBtn = page.getByTestId('home-btn-license');
+    this.setupScreen = page.getByTestId('setup-screen');
+    this.setupBackHomeBtn = page.getByTestId('setup-back-home');
+    this.customCadenceModal = page.getByTestId('custom-cadence-modal');
     this.sidebarGoHomeBtn = page.getByTestId('sidebar-go-home');
     this.boardSvg = page.getByTestId('xiangqi-board-svg');
     this.soloPanel = page.getByTestId('solo-panel');
@@ -245,9 +251,38 @@ export class XiangqiPage {
   }
 
   /**
-   * Switches game mode via the sidebar mode list.
+   * Opens a game mode from the landing screen (using the More sheet for secondary modes).
+   */
+  async openModeFromHome(
+    mode: 'analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab',
+  ) {
+    if (mode === 'humanVsBot') {
+      await this.homePlayBotBtn.click();
+    } else if (mode === 'humanVsHumanLocal') {
+      await this.homePlayLocalBtn.click();
+    } else if (mode === 'analysis') {
+      await this.homeAnalysisBtn.click();
+    } else {
+      await this.homeMoreBtn.click();
+      await this.page.getByTestId(`home-more-${mode}`).click();
+    }
+  }
+
+  /**
+   * Switches game mode from any top-level screen (`board`, `setup`, or `home`).
    */
   async selectGameMode(mode: 'analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab') {
+    if (await this.setupScreen.isVisible()) {
+      const currentMode = await this.setupScreen.getAttribute('data-mode');
+      if (currentMode === mode) return;
+      await this.setupBackHomeBtn.click();
+      await this.openModeFromHome(mode);
+      return;
+    }
+    if (await this.homeScreen.isVisible()) {
+      await this.openModeFromHome(mode);
+      return;
+    }
     const option = this.page.getByTestId(`sidebar-mode-${mode}`);
     await expect(option).toBeVisible();
     await option.click();

@@ -19,7 +19,7 @@ test.describe('Laboratory E2E', () => {
     page,
   }) => {
     await xiangqi.selectGameMode('lab');
-    await expect(page.getByTestId('sidebar-mode-lab')).toBeVisible();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
     await expect(xiangqi.soloPanel).toBeVisible();
 
     // The opponent is the custom bot, with its settings; no bot to pick from
@@ -36,11 +36,13 @@ test.describe('Laboratory E2E', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('custom-difficulty-modal')).toHaveCount(0);
 
-    // Nothing can be played before the game is started
-    await xiangqi.playMove(1, 2, 4, 2);
-    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+    // The board is hidden during setup and mounts cleanly when starting the game
+    await expect(xiangqi.boardSvg).toHaveCount(0);
 
     await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.setupScreen).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(page.getByTestId('sidebar-mode-lab')).toBeVisible();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-red-1')).toBeVisible();
 
@@ -65,14 +67,18 @@ test.describe('Laboratory E2E', () => {
 
     await xiangqi.selectGameMode('lab');
     await expect(page.getByTestId('lab-analysis')).toBeVisible();
+    await expect(xiangqi.boardSvg).toHaveCount(0);
 
-    // Every aid is off to begin with
+    // Every aid starts off on setup; starting the match shows the board with zero aids
     for (const aid of names) {
       await expect(switchOf(aid)).toHaveAttribute('aria-checked', 'false');
       await expect(aids[aid]).toHaveCount(0);
     }
 
-    // One at a time: the aid switched on shows, the others do not
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    // One at a time on the board: the aid switched on shows, the others do not
     for (const aid of names) {
       await switchOf(aid).click();
       await expect(switchOf(aid)).toHaveAttribute('aria-checked', 'true');
@@ -87,7 +93,6 @@ test.describe('Laboratory E2E', () => {
     // All four together, and they stay during the game
     for (const aid of names) await switchOf(aid).click();
     for (const aid of names) await expect(aids[aid]).toHaveCount(1);
-    await xiangqi.soloStartBtn.click();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
     await expect(xiangqi.evaluationBar).toBeVisible();
@@ -104,24 +109,32 @@ test.describe('Laboratory E2E', () => {
   test('should keep the aids out of a game against one of the bots, and find the switches as they were left', async ({
     page,
   }) => {
+    // Pick initial aids on the Laboratory setup screen; they stay unmounted until play begins
     await xiangqi.selectGameMode('lab');
     await page.getByTestId('lab-aid-evaluationBar').click();
     await page.getByTestId('lab-aid-engineBanner').click();
-    await expect(xiangqi.evaluationBar).toHaveCount(1);
-    await expect(xiangqi.engineStatusBar).toHaveCount(1);
+    await expect(xiangqi.boardSvg).toHaveCount(0);
 
+    // Switch to humanVsBot and start a game: no analysis panel or aids appear
     await xiangqi.selectGameMode('humanVsBot');
     await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
+    await expect(page.getByTestId('lab-analysis')).toHaveCount(0);
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.boardSvg).toBeVisible();
     await expect(page.getByTestId('lab-analysis')).toHaveCount(0);
     await expect(xiangqi.evaluationBar).toHaveCount(0);
     await expect(xiangqi.engineStatusBar).toHaveCount(0);
 
+    // Switch back to Laboratory (confirming leave), verify switches kept their values and mount on Start
     await xiangqi.selectGameMode('lab');
+    await page.getByTestId('interrupt-game-confirm-btn').click();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
     await expect(page.getByTestId('lab-aid-evaluationBar')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('lab-aid-bestMoveArrow')).toHaveAttribute(
       'aria-checked',
       'false',
     );
+    await xiangqi.soloStartBtn.click();
     await expect(xiangqi.evaluationBar).toHaveCount(1);
     await expect(xiangqi.engineStatusBar).toHaveCount(1);
   });

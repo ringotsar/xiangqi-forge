@@ -133,6 +133,7 @@ export interface GameModeController {
   readonly startBotVsBotGame: () => void;
   readonly selectMode: (newMode: GameMode, force?: boolean) => void;
   readonly requestGoHome: (force?: boolean) => void;
+  readonly requestReconfigure: (force?: boolean) => void;
   readonly pendingModeChange: NavigationTarget | null;
   readonly confirmPendingModeChange: () => void;
   readonly cancelPendingModeChange: () => void;
@@ -338,6 +339,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     checkIsGameInProgress,
     selectMode,
     requestGoHome,
+    requestReconfigure,
     confirmPendingModeChange,
     cancelPendingModeChange,
   } = useModeSwitch({
@@ -710,6 +712,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     startBotVsBotGame,
     selectMode,
     requestGoHome,
+    requestReconfigure,
     get pendingModeChange(): NavigationTarget | null {
       return pendingModeChangeRef.current ?? pendingModeChange;
     },
