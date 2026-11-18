@@ -98,10 +98,10 @@ export interface MobileBoardSheetProps {
 }
 
 const PLAYBACK_SPEEDS = [
-  { value: 2500, label: '0.5x' },
-  { value: 1500, label: '1x' },
-  { value: 800, label: '2x' },
-  { value: 400, label: '3x' },
+  { value: 600, labelKey: 'gameControls.speedFast' },
+  { value: 1200, labelKey: 'gameControls.speedNormal' },
+  { value: 2000, labelKey: 'gameControls.speedSlow' },
+  { value: 3000, labelKey: 'gameControls.speedAnalysis' },
 ] as const;
 
 /**
@@ -363,7 +363,7 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
                         value={speed.value}
                         className="bg-white dark:bg-slate-900"
                       >
-                        {speed.label}
+                        {t(speed.labelKey)}
                       </option>
                     ))}
                   </select>

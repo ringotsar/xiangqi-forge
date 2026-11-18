@@ -81,7 +81,7 @@ describe('MobileBoardSheet', () => {
     totalPlies: parsedGame.mainLine.length,
     onSelectPly: vi.fn(),
     onAnnotateMove: vi.fn(),
-    playbackSpeed: 1500,
+    playbackSpeed: 1200,
     onSpeedChange: vi.fn(),
     evaluation: null,
     engineStatus: 'ready' as const,
@@ -139,7 +139,9 @@ describe('MobileBoardSheet', () => {
   });
 
   it('offers display options including coordinates, sound and flip', () => {
-    render({ ...baseProps(), activeTab: 'options' as const });
+    const onFlipBoard = vi.fn();
+    const onClose = vi.fn();
+    render({ ...baseProps(), activeTab: 'options' as const, onFlipBoard, onClose });
     for (const id of [
       'btn-sheet-open-themes',
       'btn-toggle-coordinates',
@@ -148,5 +150,108 @@ describe('MobileBoardSheet', () => {
     ]) {
       expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
     }
+
+    act(() => {
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-toggle-coordinates"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-toggle-sound"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-flip-board"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-open-themes"]')!.click();
+    });
+    expect(onFlipBoard).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('wires analysis moves-tab utilities and aligns playback speed with desktop presets', () => {
+    const onStartReview = vi.fn();
+    const onDownloadPgn = vi.fn();
+    const onOpenDatabase = vi.fn();
+    const onOpenImport = vi.fn();
+    const onSpeedChange = vi.fn();
+    const onClose = vi.fn();
+    render({
+      ...baseProps(),
+      onStartReview,
+      onDownloadPgn,
+      onOpenDatabase,
+      onOpenImport,
+      onSpeedChange,
+      onClose,
+    });
+
+    const speedSelect = host.querySelector<HTMLSelectElement>(
+      '[data-testid="select-playback-speed"]',
+    )!;
+    expect(speedSelect.value).toBe('1200');
+    act(() => {
+      speedSelect.value = '600';
+      speedSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(onSpeedChange).toHaveBeenCalledWith(600);
+
+    act(() => {
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-download-pgn"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-start-game-review-table"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-open-database"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-open-import"]')!.click();
+    });
+    expect(onDownloadPgn).toHaveBeenCalledTimes(1);
+    expect(onStartReview).toHaveBeenCalledTimes(1);
+    expect(onOpenDatabase).toHaveBeenCalledTimes(1);
+    expect(onOpenImport).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('renders analysis, laboratory aids, live reconfigure/draw fallback, and falls back when analysis is hidden', () => {
+    const onOpenAnalysisSettings = vi.fn();
+    const onOpenCustomOpponent = vi.fn();
+    const onReconfigure = vi.fn();
+    const onOfferDraw = vi.fn();
+
+    // Analysis tab mounts non-conflicting sheet-engine-status-bar and evaluation-graph.
+    render({ ...baseProps(), activeTab: 'analysis', onOpenAnalysisSettings });
+    expect(host.querySelector('[data-testid="sheet-engine-status-bar"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="engine-status-bar"]')).toBeNull();
+    expect(host.querySelector('[data-testid="evaluation-graph"]')).not.toBeNull();
+
+    // Lab aids tab mounts aid switches and custom opponent trigger.
+    render({
+      ...baseProps(),
+      gameMode: 'lab',
+      activeTab: 'aids',
+      onOpenAnalysisSettings,
+      onOpenCustomOpponent,
+    });
+    expect(host.querySelector('[data-testid="lab-analysis"]')).not.toBeNull();
+    act(() => {
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-custom-opponent"]')!.click();
+    });
+    expect(onOpenCustomOpponent).toHaveBeenCalledTimes(1);
+
+    // Live humanVsBot match with activeTab='analysis' and all aids off falls back to 'moves'
+    // and exposes reconfigure + mutual-draw fallback when 60-move claim replaces bar draw.
+    render({
+      ...baseProps(),
+      gameMode: 'humanVsBot',
+      matchStatus: 'playing',
+      activeTab: 'analysis',
+      aids: {
+        engineBanner: false,
+        evaluationBar: false,
+        evaluationGraph: false,
+        bestMoveArrow: false,
+      },
+      canClaim60MovesDraw: true,
+      canOfferDraw: true,
+      canFlipBoard: false,
+      onReconfigure,
+      onOfferDraw,
+    });
+    expect(host.querySelector('[data-testid="mobile-sheet-tab-analysis"]')).toBeNull();
+    act(() => {
+      host.querySelector<HTMLButtonElement>('[data-testid="solo-start-btn"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="solo-draw-btn"]')!.click();
+    });
+    expect(onReconfigure).toHaveBeenCalledTimes(1);
+    expect(onOfferDraw).toHaveBeenCalledTimes(1);
   });
 });

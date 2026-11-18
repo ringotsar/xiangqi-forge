@@ -45,7 +45,9 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
       await xiangqi.gotoHome();
       await xiangqi.openModeFromHome(mode);
       if (await xiangqi.setupScreen.isVisible()) {
-        await xiangqi.soloStartBtn.click();
+        const startBtn =
+          mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn;
+        await startBtn.click();
       }
       await expect(xiangqi.boardSvg).toBeVisible();
       await xiangqi.expectNoViewportScroll();
@@ -53,23 +55,22 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
   });
 
   test('the right column scrolls internally without expanding the document', async ({ page }) => {
-    // Load a long game so the move list has many rows to scroll.
-    await page.getByTestId('btn-open-import').click();
-    await page.getByTestId('tab-import').click();
-    await page
-      .getByTestId('pgn-textarea')
-      .fill(
-        '[Event "W-17 long game"]\n[Red "R"]\n[Black "B"]\n[Result "*"]\n\n' +
-          Array.from({ length: 40 }, (_, i) =>
-            i % 2 === 0 ? `1. ${'h'}${i} e${i}` : `1... e${i} h${i}`,
-          ).join(' '),
-      );
-    await page.getByTestId('btn-submit-pgn').click();
+    // Load a long memorable game so the move list genuinely overflows internally.
+    await xiangqi.btnOpenDatabase.click();
+    await expect(xiangqi.pgnModal).toBeVisible();
+    await page.getByTestId('game-item-yang-vs-hu-1960').click();
+    await xiangqi.btnLoadDatabaseGame.click();
+    await expect(xiangqi.pgnModal).toBeHidden();
     await expect(xiangqi.boardSvg).toBeVisible();
 
-    // The move list is scrollable on its own; the document itself must not scroll.
+    // The move list scrolls inside its own box while the page stays zero-scroll.
     const table = xiangqi.moveHistoryTable;
     await expect(table).toBeVisible();
+    const scrolledInternally = await table.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollHeight > el.clientHeight && el.scrollTop > 0;
+    });
+    expect(scrolledInternally).toBe(true);
     await xiangqi.expectNoViewportScroll();
   });
 });

@@ -63,6 +63,9 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
   const [isReviewLoading, setIsReviewLoading] = useState<boolean>(false);
 
   const startGameReview = useCallback(() => {
+    if (isReviewLoading) {
+      return;
+    }
     if (parsedPgn.mainLine.length === 0) {
       if (onReviewStarted) {
         onReviewStarted();
@@ -116,13 +119,20 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
         }
       })
       .catch(() => {
-        // A failed review must never leave the loading indicator stuck on screen.
-        setIsReviewLoading(false);
+        // Swallow unexpected review errors; `finally` clears the loading flag below.
       })
       .finally(() => {
         setIsReviewLoading(false);
       });
-  }, [parsedPgn, getEvaluations, language, setParsedPgn, setCurrentPly, onReviewStarted]);
+  }, [
+    isReviewLoading,
+    parsedPgn,
+    getEvaluations,
+    language,
+    setParsedPgn,
+    setCurrentPly,
+    onReviewStarted,
+  ]);
 
   const resetGameReview = useCallback(() => {
     setGameReviewData(null);

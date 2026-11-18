@@ -182,4 +182,168 @@ describe('MobileBoardActionBar', () => {
     });
     expect(onOpenSheet).toHaveBeenCalledWith('moves');
   });
+
+  it('includes the visible move count in compact aria-label and avoids conflicting aria-labels on labeled buttons (WCAG 2.5.3)', () => {
+    // Compact analysis moves trigger carries totalPlies as visible text and inside aria-label.
+    render(defaultProps({ gameMode: 'analysis', totalPlies: 58, currentPly: 0 }));
+    const compactMoves = host.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-mobile-sheet-moves"]',
+    )!;
+    expect(compactMoves.getAttribute('aria-label')).toContain('58');
+
+    // Without plies, compact moves trigger still has a plain aria-label without trailing count.
+    render(defaultProps({ gameMode: 'analysis', totalPlies: 0, currentPly: 0, isPlaying: true }));
+    expect(
+      host
+        .querySelector<HTMLButtonElement>('[data-testid="btn-mobile-sheet-moves"]')
+        ?.getAttribute('aria-label'),
+    ).toBeTruthy();
+
+    // Every button that renders visible label text relies on that visible text for its accessible name.
+    const labeledConfigs: Array<Partial<React.ComponentProps<typeof MobileBoardActionBar>>> = [
+      { gameMode: 'humanVsBot', matchStatus: 'playing', totalPlies: 4, currentPly: 4 },
+      { gameMode: 'humanVsBot', matchStatus: 'ended', totalPlies: 4, currentPly: 4 },
+      {
+        gameMode: 'humanVsHumanLocal',
+        matchStatus: 'playing',
+        canClaim60MovesDraw: true,
+        canUndo: true,
+        canResign: true,
+      },
+      { gameMode: 'humanVsHumanLocal', matchStatus: 'ended', totalPlies: 6, currentPly: 6 },
+      { gameMode: 'lab', matchStatus: 'playing', activeLabAidCount: 3, totalPlies: 2 },
+      { gameMode: 'lab', matchStatus: 'ended', activeLabAidCount: 0, totalPlies: 2 },
+      { gameMode: 'botVsBot', matchStatus: 'playing', isPlaying: true, totalPlies: 2 },
+    ];
+    for (const cfg of labeledConfigs) {
+      render(defaultProps(cfg));
+      for (const btn of Array.from(host.querySelectorAll('button'))) {
+        const text = (btn.textContent ?? '').trim();
+        const ariaLabel = btn.getAttribute('aria-label');
+        if (text.length > 0 && ariaLabel !== null) {
+          expect(ariaLabel.toLowerCase()).toContain(text.toLowerCase());
+        }
+      }
+    }
+  });
+
+  it('uses a compact multi-column grid in landscape rail mode', () => {
+    render(defaultProps({ layout: 'rail', gameMode: 'analysis', totalPlies: 4 }));
+    const analysisRow = host.querySelector('.board-action-row');
+    expect(analysisRow?.className).toContain('grid-cols-3');
+
+    render(defaultProps({ layout: 'rail', gameMode: 'humanVsBot', matchStatus: 'playing' }));
+    const matchRow = host.querySelector('.board-action-row');
+    expect(matchRow?.className).toContain('grid-cols-2');
+  });
+
+  it('exposes local two-player draw, 60-move claim, resign and reconfigure controls', () => {
+    const onOfferDraw = vi.fn();
+    const onClaim60MovesDraw = vi.fn();
+    const onResign = vi.fn();
+    const onReconfigure = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'humanVsHumanLocal',
+        matchStatus: 'playing',
+        canOfferDraw: true,
+        canResign: true,
+        onOfferDraw,
+        onResign,
+      }),
+    );
+    act(() => {
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-local-draw"]')!.click();
+      host.querySelector<HTMLButtonElement>('[data-testid="btn-local-resign"]')!.click();
+    });
+    expect(onOfferDraw).toHaveBeenCalledTimes(1);
+    expect(onResign).toHaveBeenCalledTimes(1);
+
+    render(
+      defaultProps({
+        gameMode: 'humanVsHumanLocal',
+        matchStatus: 'playing',
+        canClaim60MovesDraw: true,
+        onClaim60MovesDraw,
+      }),
+    );
+    act(() => {
+      host
+        .querySelector<HTMLButtonElement>('[data-testid="human-vs-human-local-claim-draw-60-btn"]')!
+        .click();
+    });
+    expect(onClaim60MovesDraw).toHaveBeenCalledTimes(1);
+
+    render(
+      defaultProps({
+        gameMode: 'humanVsHumanLocal',
+        matchStatus: 'ended',
+        totalPlies: 4,
+        onReconfigure,
+      }),
+    );
+    act(() => {
+      host
+        .querySelector<HTMLButtonElement>('[data-testid="human-vs-human-local-reconfigure-btn"]')!
+        .click();
+    });
+    expect(onReconfigure).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles hardware keyboard shortcuts and ignores them inside inputs or open dialogs', () => {
+    const onFirst = vi.fn();
+    const onPrev = vi.fn();
+    const onNext = vi.fn();
+    const onLast = vi.fn();
+    const onTogglePlay = vi.fn();
+    const onFlipBoard = vi.fn();
+    render(
+      defaultProps({
+        gameMode: 'analysis',
+        currentPly: 2,
+        totalPlies: 5,
+        canFlipBoard: true,
+        onFirst,
+        onPrev,
+        onNext,
+        onLast,
+        onTogglePlay,
+        onFlipBoard,
+      }),
+    );
+
+    const fire = (key: string, target: EventTarget = window) => {
+      act(() => {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      });
+    };
+
+    fire('ArrowLeft');
+    fire('ArrowRight');
+    fire('ArrowUp');
+    fire('ArrowDown');
+    fire(' ');
+    fire('f');
+    expect(onPrev).toHaveBeenCalledTimes(1);
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(onFirst).toHaveBeenCalledTimes(1);
+    expect(onLast).toHaveBeenCalledTimes(1);
+    expect(onTogglePlay).toHaveBeenCalledTimes(1);
+    expect(onFlipBoard).toHaveBeenCalledTimes(1);
+
+    // Ignored when focus is inside an input or when a modal dialog is open.
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    fire('ArrowLeft', input);
+    input.remove();
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.appendChild(dialog);
+    fire('ArrowRight');
+    dialog.remove();
+
+    expect(onPrev).toHaveBeenCalledTimes(1);
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
 });

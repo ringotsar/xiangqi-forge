@@ -97,13 +97,24 @@ test.describe('Accessibility', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await xiangqi.goto();
 
-    // Audit the zero-scroll board shell with the mobile action bar mounted.
+    // Audit the zero-scroll analysis shell with the mobile header, eval strip and action bar.
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
 
-    // Audit the superimposed bottom sheet (focus trap, role=dialog).
+    // Audit every superimposed bottom-sheet tab (moves, analysis, options).
     await page.getByTestId('btn-mobile-sheet-moves').click();
     await expect(page.getByTestId('mobile-board-sheet')).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+    await page.getByTestId('mobile-sheet-tab-analysis').click();
+    await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+    await page.getByTestId('mobile-sheet-tab-options').click();
+    await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+    await page.getByTestId('btn-close-mobile-sheet').click();
+
+    // Audit a live solo match action bar (visible text labels + count badge).
+    await xiangqi.selectGameMode('lab');
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expectNoViolations(new AxeBuilder({ page }), testInfo);
   });
 
   test('engine settings dialog', async ({ page }, testInfo) => {
