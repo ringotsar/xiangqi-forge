@@ -17,7 +17,7 @@ import {
   describeLocalizedControl,
   type ClockSnapshot,
   type TimeControl,
-} from './clock';
+} from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
 
 export { describeControl };

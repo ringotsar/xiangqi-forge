@@ -23,16 +23,25 @@ import {
   AlertTriangle,
   FlaskConical,
 } from 'lucide-react';
-import { BotDifficulty, BotPresetDifficulty, PlayerSideChoice, BotCustomSettings } from './types';
-import { getDifficultyConfig, BOT_PRESET_DIFFICULTIES, BOT_PERSONAS } from './constants';
+import {
+  BotDifficulty,
+  BotPresetDifficulty,
+  PlayerSideChoice,
+  BotCustomSettings,
+} from '@xiangqi-forge/core/solo-game';
+import {
+  getDifficultyConfig,
+  BOT_PRESET_DIFFICULTIES,
+  BOT_PERSONAS,
+} from '@xiangqi-forge/core/solo-game';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
   describeLocalizedControl,
   type TimeControl,
-} from '../time-control/clock';
+} from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import type { MatchStatus } from '../game-mode/types';
+import type { MatchStatus } from '@xiangqi-forge/core/game-mode';
 
 /**
  * How the opponent is chosen in the panel: `difficulties` offers the four built-in

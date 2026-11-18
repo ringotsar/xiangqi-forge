@@ -15,7 +15,7 @@ import ReactDOMServer from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { BOARD_THEMES } from '../modules/board-ui/themes';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 
 const board = new XiangqiGame().getBoard();
 const from = { col: 1, row: 2 };

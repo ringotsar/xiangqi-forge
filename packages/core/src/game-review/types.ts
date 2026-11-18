@@ -127,6 +127,45 @@ export const CLASSIFICATION_TO_GLYPH: Record<MoveClassification, string | null> 
   blunder: '??',
 };
 
+/**
+ * Stable, language-independent codes describing why a move received its review verdict.
+ *
+ * @remarks
+ * Mirrors the `TerminationCode` pattern (`AGENTS.md` §5.7): `reviewGame` records both
+ * the structured code + numeric parameters and the localized explanation so web and
+ * native views can re-localize or attach domain annotations without parsing text.
+ */
+export const ReviewExplanationCode = {
+  BLUNDER: 'blunder',
+  MISTAKE: 'mistake',
+  INACCURACY: 'inaccuracy',
+  BRILLIANT_SAVING: 'brilliant_saving',
+  BRILLIANT_WINNING: 'brilliant_winning',
+  BEST_WITH_GAP: 'best_with_gap',
+  BEST_NO_GAP: 'best_no_gap',
+  EXCELLENT: 'excellent',
+  GOOD: 'good',
+} as const;
+
+/** Stable machine code for a reviewed move's primary explanation. */
+export type ReviewExplanationCode =
+  (typeof ReviewExplanationCode)[keyof typeof ReviewExplanationCode];
+
+/** Typed numeric/string parameters accompanying a {@link ReviewExplanationCode}. */
+export interface ReviewExplanationParams {
+  readonly lossCp?: number | undefined;
+  readonly gapCp?: number | undefined;
+}
+
+/**
+ * Extensible structured domain annotation attached to a reviewed move (for example
+ * opening book transitions, tactical motifs, or endgame classifications in post-roadmap phases).
+ */
+export interface ReviewAnnotation {
+  readonly code: string;
+  readonly params?: Readonly<Record<string, string | number>> | undefined;
+}
+
 /** Evaluation and annotation details for one reviewed move. */
 export interface ReviewedMove {
   ply: number;
@@ -144,6 +183,12 @@ export interface ReviewedMove {
   isSacrifice?: boolean | undefined;
   bestMoveUci?: string | undefined;
   bestMoveWxf?: string | undefined;
+  /** Stable machine explanation code independent of UI language. */
+  explanationCode: ReviewExplanationCode;
+  /** Optional typed parameters referenced when formatting {@link explanationCode}. */
+  explanationParams?: ReviewExplanationParams | undefined;
+  /** Optional supplementary structured annotations (empty/omitted when none apply). */
+  annotations?: readonly ReviewAnnotation[] | undefined;
   explanation?: string | undefined;
 }
 

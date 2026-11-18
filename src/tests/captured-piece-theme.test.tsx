@@ -10,7 +10,7 @@ import { MiniPieceToken } from '../modules/board-ui/CapturedPiecesCompartment';
 import { PieceView } from '../modules/board-ui/PieceView';
 import { PIECE_THEMES } from '../modules/board-ui/themes';
 import type { PieceTheme } from '../modules/board-ui/themes';
-import type { PieceColor, PieceType } from '../modules/xiangqi-core/types';
+import type { PieceColor, PieceType } from '@xiangqi-forge/core/xiangqi-core';
 import type { PieceStyleMode } from '../modules/board-ui/types';
 
 // Parse SVG without installing a browser global: PieceView's static renderer uses useEffect.

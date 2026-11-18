@@ -12,7 +12,7 @@ import {
   type LocalSearchEnd,
   type LocalWorkerCallbacks,
 } from '../modules/engine/providers/local-worker-provider';
-import type { EngineStatus } from '../modules/engine/types';
+import type { EngineStatus } from '@xiangqi-forge/core/engine';
 
 class FakeWorker {
   static instances: FakeWorker[] = [];

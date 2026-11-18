@@ -15,7 +15,7 @@
  *
  * @packageDocumentation
  */
-import { GameEntry } from './types';
+import type { GameEntry } from '@xiangqi-forge/core/game-database';
 
 /** Built-in collection of curated Xiangqi games and historical study positions. */
 export const MEMORABLE_GAMES_DATA: GameEntry[] = [

@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import {
   computeMaterialAnalysis,

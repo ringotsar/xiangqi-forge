@@ -4,9 +4,9 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'vitest';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import { isFlyingGeneral, isKingInCheck } from '../modules/xiangqi-core/rules';
-import { parseFen } from '../modules/xiangqi-core/board';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { isFlyingGeneral, isKingInCheck } from '@xiangqi-forge/core/xiangqi-core';
+import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('Xiangqi Legality & Rules Engine', () => {
   it('should detect Flying General (face-à-face des Généraux) violation', () => {

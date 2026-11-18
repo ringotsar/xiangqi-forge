@@ -6,9 +6,9 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { PieceIcon, ChildDrawingPieceIcon } from '../modules/board-ui/PieceIcon';
-import { PieceType } from '../modules/xiangqi-core/types';
+import { PieceType } from '@xiangqi-forge/core/xiangqi-core';
 import { PieceStyleMode } from '../modules/board-ui/types';
-import { TRANSLATIONS } from '../modules/i18n/translations';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 
 describe('Piece Theme & Icons', () => {
   it('should have localized piece names for all 7 Xiangqi piece types in every locale', () => {

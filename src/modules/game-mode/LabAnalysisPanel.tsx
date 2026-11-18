@@ -12,8 +12,12 @@
 import React from 'react';
 import { Activity, Settings } from 'lucide-react';
 import { useI18n } from '../i18n';
-import type { EngineMode } from '../engine/settings';
-import { ANALYSIS_AIDS, type AnalysisAid, type AnalysisAidSwitches } from './analysis-aids';
+import type { EngineMode } from '@xiangqi-forge/core/engine';
+import {
+  ANALYSIS_AID_DEFINITIONS,
+  type AnalysisAid,
+  type AnalysisAidSwitches,
+} from '@xiangqi-forge/core/game-mode';
 
 /** Props of {@link LabAnalysisPanel}. */
 export interface LabAnalysisPanelProps {
@@ -84,7 +88,7 @@ export const LabAnalysisPanel: React.FC<LabAnalysisPanelProps> = ({
           {t('ui.lab.aidsTitle')}
         </div>
         <ul className="flex flex-col gap-1.5">
-          {ANALYSIS_AIDS.map((aid) => {
+          {ANALYSIS_AID_DEFINITIONS.map(({ id: aid }) => {
             const on = aids[aid];
             const labelId = `lab-aid-${aid}-label`;
             const hintId = `lab-aid-${aid}-hint`;

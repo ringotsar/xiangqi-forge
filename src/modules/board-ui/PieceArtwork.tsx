@@ -9,8 +9,8 @@
  * @packageDocumentation
  */
 import React from 'react';
-import type { Piece } from '../xiangqi-core/types';
-import { CHINESE_PIECE_NAMES, WESTERN_PIECE_NAMES } from '../xiangqi-core/constants';
+import type { Piece } from '@xiangqi-forge/core/xiangqi-core';
+import { CHINESE_PIECE_NAMES, WESTERN_PIECE_NAMES } from '@xiangqi-forge/core/xiangqi-core';
 import type { PieceStyleMode } from './types';
 import type { PieceTheme } from './themes';
 import { PieceIcon } from './PieceIcon';

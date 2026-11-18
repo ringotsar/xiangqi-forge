@@ -18,13 +18,13 @@ import {
   SoloGamePanel,
 } from '../modules/solo-game';
 import { exportXiangqiPgn, downloadPgnFile, usePgnExport } from '../modules/pgn-export';
-import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { DEFAULT_TIME_CONTROL } from '@xiangqi-forge/core/time-control';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 import { engineService } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
-import { parsePgn } from '../modules/pgn-parser/parser';
-import type { ParsedPgn } from '../modules/pgn-parser/types';
+import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
+import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 
 describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
   describe('Difficulties & Engine Presets', () => {

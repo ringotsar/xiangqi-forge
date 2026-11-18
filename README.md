@@ -142,8 +142,11 @@ xiangqi-forge/
 ```bash
 xiangqi-forge/
 ├── index.html                     # Application HTML entry point & theme pre-loader
-├── package.json                   # Dependencies and npm/bun scripts
-├── tsconfig.json                  # Strict TypeScript configuration
+├── package.json                   # Bun workspaces root (`packages/*`, `apps/*`) & scripts
+├── packages/
+│   └── core/                      # `@xiangqi-forge/core` — pure, DOM-free TypeScript domain modules
+│       └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n, engine, solo-game, game-mode, game-review, game-database
+├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` paths)
 ├── vite.config.ts                 # Vite bundler configuration
 ├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
 ├── sonar-project.properties       # SonarQube analysis scope (sources/tests, engine excluded)
@@ -168,9 +171,9 @@ xiangqi-forge/
     │   ├── game-database/         # Memorable games data, categories, metadata
     │   ├── game-mode/             # Mode switching & interrupt modal
     │   ├── game-review/           # Move classification and accuracy report
-    │   ├── i18n/                  # LanguageContext, flags, translations (8 languages)
-    │   ├── pgn-parser/            # PGN parser, AST, move tree, error handling
-    │   ├── solo-game/             # Bots, their difficulties, panel of a game against a bot, game-over
+    │   ├── i18n/                  # LanguageContext, flags + `@xiangqi-forge/core/i18n` re-exports
+    │   ├── pgn-export/            # PGN download hook + `@xiangqi-forge/core/pgn-export` serializer
+    │   ├── solo-game/             # Solo game panel, game-over modal + core bot presets
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions

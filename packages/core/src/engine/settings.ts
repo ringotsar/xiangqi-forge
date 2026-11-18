@@ -1,9 +1,9 @@
 /**
- * Defines engine configuration schemas, defaults, and defensive persistence.
+ * Defines pure engine configuration schemas, defaults, normalization, and device resource limits.
  *
  * @remarks
- * This module validates settings at the storage boundary and does not own UI
- * controls or engine worker lifecycle.
+ * Free of `window`, `localStorage`, and Web Worker APIs so web and native shells share
+ * identical Zod validation and hardware clamping; storage adapters live outside `@xiangqi-forge/core`.
  *
  * @packageDocumentation
  */
@@ -216,8 +216,37 @@ export interface EngineResourceLimits {
   readonly maxHashSizeMb?: number;
 }
 
+/** Optional host capability snapshot inspected when computing mobile resource bounds. */
+export interface EngineHostInfo {
+  readonly userAgent?: string | undefined;
+  readonly mobileHint?: boolean | undefined;
+  readonly maxTouchPoints?: number | undefined;
+  readonly hardwareConcurrency?: number | undefined;
+}
+
+interface NavigatorLike {
+  readonly userAgent?: string;
+  readonly maxTouchPoints?: number;
+  readonly hardwareConcurrency?: number;
+  readonly userAgentData?: { readonly mobile?: boolean };
+}
+
+function readAmbientHostInfo(): EngineHostInfo | undefined {
+  const nav = (globalThis as { readonly navigator?: NavigatorLike }).navigator;
+  if (!nav) return undefined;
+  return {
+    userAgent: nav.userAgent,
+    mobileHint: nav.userAgentData?.mobile,
+    maxTouchPoints: nav.maxTouchPoints,
+    hardwareConcurrency: nav.hardwareConcurrency,
+  };
+}
+
 /**
- * Detects conservative engine limits for the current device.
+ * Detects conservative engine limits for the supplied or ambient host device.
+ *
+ * @param host Optional host descriptor; defaults to ambient `globalThis.navigator` when available.
+ * @returns Per-instance thread and transposition-table ceilings.
  *
  * @remarks
  * Mobile browsers expose few cores to a WebAssembly worker and kill tabs that
@@ -226,18 +255,21 @@ export interface EngineResourceLimits {
  * NNUE memory. iPadOS can use a Macintosh user agent, so multi-touch capability
  * is also checked for that identity. Ordinary desktop settings stay unchanged.
  */
-export function detectEngineResourceLimits(): EngineResourceLimits {
-  if (typeof navigator === 'undefined') return { isMobile: false };
+export function detectEngineResourceLimits(
+  host: EngineHostInfo | undefined = readAmbientHostInfo(),
+): EngineResourceLimits {
+  if (!host) return { isMobile: false };
 
-  const userAgent = navigator.userAgent ?? '';
-  const mobileHint = (navigator as unknown as { userAgentData?: { mobile?: boolean } })
-    .userAgentData?.mobile;
-  const desktopIdentifiedIPad = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+  const userAgent = host.userAgent ?? '';
+  const maxTouchPoints = host.maxTouchPoints ?? 0;
+  const desktopIdentifiedIPad = /Macintosh/i.test(userAgent) && maxTouchPoints > 1;
   const isMobile =
-    mobileHint === true || /Android|iPhone|iPad|iPod/i.test(userAgent) || desktopIdentifiedIPad;
+    host.mobileHint === true ||
+    /Android|iPhone|iPad|iPod/i.test(userAgent) ||
+    desktopIdentifiedIPad;
   if (!isMobile) return { isMobile: false };
 
-  const cores = navigator.hardwareConcurrency || 4;
+  const cores = host.hardwareConcurrency || 4;
   return {
     isMobile: true,
     maxThreads: Math.max(1, Math.min(4, cores - 1)),
@@ -279,54 +311,9 @@ export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
 export const HASH_SIZE_PRESETS = [16, 32, 64, 128, 256, 512, 1024, 2048] as const;
 
 /**
- * Clé de stockage local
+ * Persistence key shared across storage adapters for serialized engine settings.
  */
 export const ENGINE_SETTINGS_STORAGE_KEY = 'xiangqi-forge_stockfish_settings_v1';
-
-// In-memory fallback for non-browser or test environments
-let memoryStore: Record<string, string> = {};
-
-/**
- * Returns browser storage when available, otherwise a process-local memory store.
- *
- * @returns The storage-like interface used for persisted engine settings.
- */
-export function getStorage(): {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem: (key: string) => void;
-  clear?: () => void;
-} {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage;
-    }
-  } catch {
-    // ignore
-  }
-
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.getItem('__test__');
-      return localStorage;
-    }
-  } catch {
-    // Node.js 22+ experimental localStorage without --localstorage-file throws
-  }
-
-  return {
-    getItem: (key: string) => memoryStore[key] ?? null,
-    setItem: (key: string, value: string) => {
-      memoryStore[key] = value;
-    },
-    removeItem: (key: string) => {
-      delete memoryStore[key];
-    },
-    clear: () => {
-      memoryStore = {};
-    },
-  };
-}
 
 /**
  * Harmonise les paramètres pour assurer la cohérence entre engineMode, model et computeMode
@@ -374,65 +361,4 @@ export function normalizeEngineSettings(settings: Partial<EngineSettings>): Engi
   }
 
   return merged;
-}
-
-/**
- * Charger les paramètres depuis le stockage avec validation Zod et normalisation
- */
-export function loadEngineSettings(): EngineSettings {
-  try {
-    const storage = getStorage();
-    const raw = storage.getItem(ENGINE_SETTINGS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_ENGINE_SETTINGS };
-
-    const parsedJson: unknown = JSON.parse(raw);
-    const result = EngineSettingsSchema.safeParse(parsedJson);
-
-    if (result.success) {
-      return normalizeEngineSettings(result.data);
-    }
-
-    console.warn(
-      '[Xiangqi Forge Engine] Invalid settings in localStorage, resetting to defaults:',
-      result.error,
-    );
-    return { ...DEFAULT_ENGINE_SETTINGS };
-  } catch (err) {
-    console.warn('[Xiangqi Forge Engine] Error reading settings from localStorage:', err);
-    return { ...DEFAULT_ENGINE_SETTINGS };
-  }
-}
-
-/**
- * Enregistrer les paramètres dans le stockage avec validation Zod
- */
-export function saveEngineSettings(settings: EngineSettings): boolean {
-  const normalized = normalizeEngineSettings(settings);
-  const parseResult = EngineSettingsSchema.safeParse(normalized);
-  if (!parseResult.success) {
-    console.error('[Xiangqi Forge Engine] Attempted to save invalid settings:', parseResult.error);
-    return false;
-  }
-
-  try {
-    const storage = getStorage();
-    storage.setItem(ENGINE_SETTINGS_STORAGE_KEY, JSON.stringify(parseResult.data));
-    return true;
-  } catch (err) {
-    console.error('[Xiangqi Forge Engine] Failed to write settings to localStorage:', err);
-    return false;
-  }
-}
-
-/**
- * Réinitialiser les paramètres aux valeurs par défaut
- */
-export function resetEngineSettings(): EngineSettings {
-  try {
-    const storage = getStorage();
-    storage.removeItem(ENGINE_SETTINGS_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-  return { ...DEFAULT_ENGINE_SETTINGS };
 }

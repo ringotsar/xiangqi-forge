@@ -8,11 +8,12 @@
  * @packageDocumentation
  */
 import { useMemo, useCallback } from 'react';
-import type { ParsedPgn } from '../pgn-parser';
+import { exportXiangqiPgn } from '@xiangqi-forge/core/pgn-export';
+import { BOT_ENGINE_NAME } from '@xiangqi-forge/core/game-mode';
+import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 import type { GameMode } from '../game-mode';
 import type { GameResult } from '../solo-game';
-import { exportXiangqiPgn, downloadPgnFile } from './pgn-export';
-import { BOT_ENGINE_NAME } from '../game-mode/game-records';
+import { downloadPgnFile } from './download-pgn';
 import { useI18n } from '../i18n';
 
 /** Inputs used to compose a PGN export for the current game. */

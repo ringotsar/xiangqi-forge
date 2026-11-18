@@ -20,10 +20,10 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import type { XiangqiGame } from '../xiangqi-core/game';
-import type { Position, PieceColor, Move } from '../xiangqi-core/types';
-import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
-import type { EngineEvaluation } from '../engine/types';
+import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import type { Position, PieceColor, Move } from '@xiangqi-forge/core/xiangqi-core';
+import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import {
   type GameMode,
   type SoloMode,
@@ -48,11 +48,11 @@ import {
   TimeControlSchema,
   type TimeControl,
   type ClockSnapshot,
-} from '../time-control/clock';
+} from '@xiangqi-forge/core/time-control';
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
-import { outcomeAfterMove, recordMove, timeoutResult } from './game-flow';
-import { opponentDifficultyInMode } from './opponent-choice';
+import { outcomeAfterMove, recordMove, timeoutResult } from '@xiangqi-forge/core/game-mode';
+import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
 import { useModeSwitch } from './useModeSwitch';
 import { useMatchSetup } from './useMatchSetup';
 import { useMatchActions } from './useMatchActions';

@@ -1,13 +1,13 @@
 /**
- * Exposes the curated game collection, data contracts, and query service.
+ * Exposes curated Xiangqi games, sample-game records, and lookup/search functions.
  *
  * @remarks
- * This module is a read-only in-memory catalog; importing it must not initiate
- * network requests or persist user data.
+ * Re-exports pure catalogue contracts and `GameCatalog` from
+ * `@xiangqi-forge/core/game-database` alongside the web built-in dataset.
  *
  * @packageDocumentation
  */
-export * from './types';
+export * from '@xiangqi-forge/core/game-database';
 export * from './memorable-games-data';
 export * from './game-database';
 export * from './sample-games';

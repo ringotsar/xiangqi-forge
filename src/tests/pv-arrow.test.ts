@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { computePvArrow } from '../modules/board-ui/pv-arrow';
-import { Piece } from '../modules/xiangqi-core/types';
+import { Piece } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('Engine Best Move Arrow Geometry (computePvArrow)', () => {
   const posToCoords = (col: number, row: number) => ({

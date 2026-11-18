@@ -7,13 +7,22 @@
  *
  * @packageDocumentation
  */
-import { PgnMoveNode } from '../pgn-parser/types';
-import { EngineEvaluation } from '../engine/types';
+import type { PgnMoveNode } from '../pgn-parser/types';
+import type { EngineEvaluation } from '../engine/types';
+import { evaluateXiangqiStatic } from '../engine/fallback-evaluator';
 import { XiangqiGame } from '../xiangqi-core/game';
-import { evaluateXiangqiStatic, PIECE_VALUES } from '../engine/fallback-evaluator';
 import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
-import { Position } from '../xiangqi-core/types';
-import { MoveClassification, ReviewedMove, GameReviewData, CLASSIFICATION_TO_GLYPH } from './types';
+import { PIECE_CENTIPAWN_VALUES } from '../xiangqi-core/material';
+import type { Position } from '../xiangqi-core/types';
+import {
+  CLASSIFICATION_TO_GLYPH,
+  ReviewExplanationCode,
+  type GameReviewData,
+  type MoveClassification,
+  type ReviewExplanationCode as ReviewExplanationCodeType,
+  type ReviewExplanationParams,
+  type ReviewedMove,
+} from './types';
 import type { SupportedLanguage } from '../i18n/types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -36,9 +45,9 @@ export function isRealPieceSacrifice(
   if (!movingPiece) return false;
 
   const playerColor = movingPiece.color;
-  const movingVal = PIECE_VALUES[movingPiece.type] ?? 0;
+  const movingVal = PIECE_CENTIPAWN_VALUES[movingPiece.type] ?? 0;
   const capturedPiece = board[to.row]?.[to.col];
-  const capturedVal = capturedPiece ? (PIECE_VALUES[capturedPiece.type] ?? 0) : 0;
+  const capturedVal = capturedPiece ? (PIECE_CENTIPAWN_VALUES[capturedPiece.type] ?? 0) : 0;
 
   // Non-trivialité : simple échange égal (ex: Cavalier prend Cavalier protégé, Chariot prend Chariot)
   if (capturedVal === movingVal && capturedVal >= 400) {
@@ -53,8 +62,8 @@ export function isRealPieceSacrifice(
     lastMove.to.row === to.row &&
     lastMove.to.col === to.col &&
     lastMove.captured &&
-    movingVal === (PIECE_VALUES[lastMove.piece.type] ?? 0) &&
-    capturedVal === (PIECE_VALUES[lastMove.captured.type] ?? 0)
+    movingVal === (PIECE_CENTIPAWN_VALUES[lastMove.piece.type] ?? 0) &&
+    capturedVal === (PIECE_CENTIPAWN_VALUES[lastMove.captured.type] ?? 0)
   ) {
     return false;
   }
@@ -78,7 +87,7 @@ export function isRealPieceSacrifice(
 
     for (const att of attacksOnMovedPiece) {
       const attPiece = sim.getBoard()[att.from.row]?.[att.from.col];
-      const attVal = attPiece ? (PIECE_VALUES[attPiece.type] ?? 0) : 0;
+      const attVal = attPiece ? (PIECE_CENTIPAWN_VALUES[attPiece.type] ?? 0) : 0;
       if (attVal < minAttackerVal) {
         minAttackerVal = attVal;
         cheapestAttack = att;
@@ -114,7 +123,7 @@ export function isRealPieceSacrifice(
     const targetPiece = sim.getBoard()[opMove.to.row]?.[opMove.to.col];
     if (!targetPiece || targetPiece.color !== playerColor) continue;
 
-    const targetVal = PIECE_VALUES[targetPiece.type] ?? 0;
+    const targetVal = PIECE_CENTIPAWN_VALUES[targetPiece.type] ?? 0;
     if (targetVal < 200) continue;
 
     const netHangingLoss = targetVal - capturedVal;
@@ -212,6 +221,115 @@ export function calculateMoveAccuracy(lossCp: number): number {
   // Exponential decay curve: loss of 100cp gives ~75% accuracy, loss of 300cp gives ~40%
   const acc = 100 * Math.exp(-0.0032 * lossCp);
   return Math.max(0, Math.min(100, Math.round(acc * 10) / 10));
+}
+
+/**
+ * Derives a language-independent explanation code and typed parameters for a classified move.
+ *
+ * @param classification Move classification assigned by {@link classifyMove}.
+ * @param lossCp Centipawn loss from the moving side's perspective.
+ * @param scoreBeforeCp Red-perspective score before the move, in centipawns.
+ * @param scoreAfterCp Red-perspective score after the move, in centipawns.
+ * @param isRed Whether the moving side is Red.
+ * @param gapToSecondBestCp Optional centipawn gap between the top two engine lines.
+ * @returns Structured code and optional numeric parameters.
+ */
+export function resolveReviewExplanation(
+  classification: MoveClassification,
+  lossCp: number,
+  scoreBeforeCp: number,
+  scoreAfterCp: number,
+  isRed: boolean,
+  gapToSecondBestCp?: number,
+): { code: ReviewExplanationCodeType; params?: ReviewExplanationParams } {
+  switch (classification) {
+    case 'blunder':
+      return { code: ReviewExplanationCode.BLUNDER, params: { lossCp } };
+    case 'mistake':
+      return { code: ReviewExplanationCode.MISTAKE, params: { lossCp } };
+    case 'inaccuracy':
+      return { code: ReviewExplanationCode.INACCURACY, params: { lossCp } };
+    case 'brilliant': {
+      const isSaving = isRed
+        ? scoreBeforeCp <= -150 && scoreAfterCp >= -50
+        : scoreBeforeCp >= 150 && scoreAfterCp <= 50;
+      return {
+        code: isSaving
+          ? ReviewExplanationCode.BRILLIANT_SAVING
+          : ReviewExplanationCode.BRILLIANT_WINNING,
+      };
+    }
+    case 'best':
+      return gapToSecondBestCp !== undefined
+        ? { code: ReviewExplanationCode.BEST_WITH_GAP, params: { gapCp: gapToSecondBestCp } }
+        : { code: ReviewExplanationCode.BEST_NO_GAP };
+    case 'excellent':
+      return { code: ReviewExplanationCode.EXCELLENT, params: { lossCp } };
+    case 'good':
+      return { code: ReviewExplanationCode.GOOD };
+  }
+}
+
+/**
+ * Formats a structured review explanation code and parameters in the requested language.
+ *
+ * @param code Machine explanation code from {@link resolveReviewExplanation}.
+ * @param params Optional numeric parameters (`lossCp`, `gapCp`).
+ * @param language Target UI language.
+ * @returns Localized explanation string.
+ *
+ * @example
+ * ```ts
+ * formatReviewExplanation(ReviewExplanationCode.GOOD, undefined, 'en');
+ * ```
+ */
+export function formatReviewExplanation(
+  code: ReviewExplanationCodeType,
+  params: ReviewExplanationParams | undefined,
+  language: SupportedLanguage,
+): string {
+  const reviewText = TRANSLATIONS[language].ui.review;
+  const interpolate = (template: string, values: Record<string, string>): string =>
+    Object.entries(values).reduce(
+      (text, [key, value]) => text.replace(`{${key}}`, value),
+      template,
+    );
+
+  const lossCp = params?.lossCp ?? 0;
+  const lossPawnText = () =>
+    formatLocalizedDecimal(lossCp / 100, language, { minDecimals: 2, maxDecimals: 2 });
+
+  switch (code) {
+    case ReviewExplanationCode.BLUNDER:
+      return interpolate(reviewText.blunderMoveExplanation, {
+        pawns: lossPawnText(),
+        cp: String(lossCp),
+      });
+    case ReviewExplanationCode.MISTAKE:
+      return interpolate(reviewText.mistakeMoveExplanation, {
+        pawns: lossPawnText(),
+        cp: String(lossCp),
+      });
+    case ReviewExplanationCode.INACCURACY:
+      return interpolate(reviewText.inaccuracyMoveExplanation, {
+        pawns: lossPawnText(),
+        cp: String(lossCp),
+      });
+    case ReviewExplanationCode.BRILLIANT_SAVING:
+      return reviewText.brilliantSavingMoveExplanation;
+    case ReviewExplanationCode.BRILLIANT_WINNING:
+      return reviewText.brilliantWinningMoveExplanation;
+    case ReviewExplanationCode.BEST_WITH_GAP:
+      return interpolate(reviewText.bestMoveGapExplanation, {
+        gap: String(params?.gapCp ?? 0),
+      });
+    case ReviewExplanationCode.BEST_NO_GAP:
+      return reviewText.bestMoveNoGapExplanation;
+    case ReviewExplanationCode.EXCELLENT:
+      return interpolate(reviewText.excellentMoveExplanation, { cp: String(lossCp) });
+    case ReviewExplanationCode.GOOD:
+      return reviewText.goodMoveExplanation;
+  }
 }
 
 /**
@@ -333,51 +451,15 @@ export function generateGameReview(
     }
 
     const glyph = CLASSIFICATION_TO_GLYPH[classification] ?? undefined;
-
-    // Generate localized explanations with annotation glyphs
-    let explanation: string;
-    const reviewText = TRANSLATIONS[language].ui.review;
-    const formatExplanation = (template: string, values: Record<string, string>) =>
-      Object.entries(values).reduce(
-        (text, [key, value]) => text.replace(`{${key}}`, value),
-        template,
-      );
-    const lossPawnText = formatLocalizedDecimal(lossCp / 100, language, {
-      minDecimals: 2,
-      maxDecimals: 2,
-    });
-    if (classification === 'blunder') {
-      explanation = formatExplanation(reviewText.blunderMoveExplanation, {
-        pawns: lossPawnText,
-        cp: String(lossCp),
-      });
-    } else if (classification === 'mistake') {
-      explanation = formatExplanation(reviewText.mistakeMoveExplanation, {
-        pawns: lossPawnText,
-        cp: String(lossCp),
-      });
-    } else if (classification === 'inaccuracy') {
-      explanation = formatExplanation(reviewText.inaccuracyMoveExplanation, {
-        pawns: lossPawnText,
-        cp: String(lossCp),
-      });
-    } else if (classification === 'brilliant') {
-      const isSaving = isRed
-        ? scoreBeforeCp <= -150 && scoreAfterCp >= -50
-        : scoreBeforeCp >= 150 && scoreAfterCp <= 50;
-      explanation = isSaving
-        ? reviewText.brilliantSavingMoveExplanation
-        : reviewText.brilliantWinningMoveExplanation;
-    } else if (classification === 'best') {
-      explanation =
-        gapToSecondBestCp !== undefined
-          ? formatExplanation(reviewText.bestMoveGapExplanation, { gap: String(gapToSecondBestCp) })
-          : reviewText.bestMoveNoGapExplanation;
-    } else if (classification === 'excellent') {
-      explanation = formatExplanation(reviewText.excellentMoveExplanation, { cp: String(lossCp) });
-    } else {
-      explanation = reviewText.goodMoveExplanation;
-    }
+    const structured = resolveReviewExplanation(
+      classification,
+      lossCp,
+      scoreBeforeCp,
+      scoreAfterCp,
+      isRed,
+      gapToSecondBestCp,
+    );
+    const explanation = formatReviewExplanation(structured.code, structured.params, language);
 
     const reviewedMove: ReviewedMove = {
       ply,
@@ -394,6 +476,8 @@ export function generateGameReview(
       gapToSecondBestCp,
       isSacrifice,
       bestMoveWxf: cachedBefore?.pvMoves?.[0]?.wxf,
+      explanationCode: structured.code,
+      explanationParams: structured.params,
       explanation,
     };
 

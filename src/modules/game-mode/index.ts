@@ -2,19 +2,13 @@
  * Exposes game-mode definitions, setup panels, and transition coordination.
  *
  * @remarks
- * Consumers use this barrel for mode-related UI and state; Xiangqi move rules
- * remain in the core module.
+ * Re-exports pure mode definitions, declarative aid visibility, move/ending rules,
+ * PGN record builders, and player-display projections from
+ * `@xiangqi-forge/core/game-mode` alongside React controllers and web UI panels.
  *
  * @packageDocumentation
  */
-export * from './types';
-export * from './constants';
-export * from './game-flow';
-export * from './game-records';
-export * from './bot-move';
-export * from './opponent-choice';
-export * from './analysis-aids';
-export * from './player-display';
+export * from '@xiangqi-forge/core/game-mode';
 export * from './usePlayerDisplay';
 export * from './GameModeSelector';
 export * from './InterruptGameModal';

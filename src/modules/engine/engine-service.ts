@@ -10,28 +10,26 @@
  *
  * @packageDocumentation
  */
-import { EngineEvaluation, EngineOptions, EnginePvInfo, EngineStatus } from './types';
-import { parseBestmoveLine } from './parser';
-import { mergeUciInfo } from './uci-evaluation';
-import { runFallbackSearch } from './fallback-evaluator';
-import { PieceColor } from '../xiangqi-core/types';
-import { parseFen } from '../xiangqi-core/board';
 import {
-  EngineSettings,
-  loadEngineSettings,
-  saveEngineSettings,
-  resetEngineSettings,
-  normalizeEngineSettings,
-  resolveEffectiveEngineResources,
-} from './settings';
-import { uciDebugLog, type UciDebugEvent } from './uci-debug-log';
-import {
+  ChessDbProvider,
   NoProviderEvaluationError,
   ProviderCancelledError,
+  RemoteApiProvider,
+  mergeUciInfo,
+  normalizeEngineSettings,
+  parseBestmoveLine,
+  resolveEffectiveEngineResources,
+  runFallbackSearch,
   type AnalysisProvider,
-} from './providers/analysis-provider';
-import { ChessDbProvider } from './providers/chess-db-provider';
-import { RemoteApiProvider } from './providers/remote-api-provider';
+  type EngineEvaluation,
+  type EngineOptions,
+  type EnginePvInfo,
+  type EngineSettings,
+  type EngineStatus,
+} from '@xiangqi-forge/core/engine';
+import { parseFen, type PieceColor } from '@xiangqi-forge/core/xiangqi-core';
+import { loadEngineSettings, resetEngineSettings, saveEngineSettings } from './settings-storage';
+import { uciDebugLog, type UciDebugEvent } from './uci-debug-log';
 import {
   LocalWorkerProvider,
   type LocalEngineType,

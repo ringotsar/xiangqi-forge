@@ -1,13 +1,16 @@
 /**
- * Architecture boundary tests ensuring pure modules never import UI or higher-level modules.
+ * Architecture boundary tests guarding workspace isolation, `@xiangqi-forge/core`
+ * purity, bundler portability (Vite + Metro), and provenance separation.
  *
  * @packageDocumentation
  */
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import ts from 'typescript';
 
 function getSourceFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   const files: string[] = [];
   for (const entry of entries) {
@@ -34,8 +37,71 @@ function extractImportSpecifiers(source: string): string[] {
   return specifiers;
 }
 
+const FORBIDDEN_CORE_GLOBALS = new Set([
+  'window',
+  'document',
+  'localStorage',
+  'sessionStorage',
+  'Worker',
+  'SharedWorker',
+  'AudioContext',
+  'Blob',
+  'HTMLElement',
+  'SVGElement',
+  'CustomEvent',
+  'requestAnimationFrame',
+]);
+
+/** Walks the TypeScript AST so string literals, comments, and property names never cause false positives. */
+function findForbiddenGlobalOrBundlerUsages(filePath: string, source: string): string[] {
+  const sf = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const hits = new Set<string>();
+
+  function visit(node: ts.Node): void {
+    // Forbid Vite/webpack-specific dynamic module graphs (`import.meta.glob`, `import.meta.env`, `require.context`).
+    if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) {
+      const parent = node.parent;
+      if (ts.isPropertyAccessExpression(parent)) {
+        hits.add(`import.meta.${parent.name.text}`);
+      } else {
+        hits.add('import.meta');
+      }
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'require' &&
+      node.name.text === 'context'
+    ) {
+      hits.add('require.context');
+    }
+    if (ts.isIdentifier(node) && FORBIDDEN_CORE_GLOBALS.has(node.text)) {
+      const parent = node.parent;
+      const isPropertyName =
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        (ts.isPropertyAssignment(parent) && parent.name === node) ||
+        (ts.isPropertySignature(parent) && parent.name === node) ||
+        (ts.isMethodDeclaration(parent) && parent.name === node);
+      if (!isPropertyName) {
+        hits.add(node.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+
+  visit(sf);
+  return [...hits];
+}
+
 describe('Module architecture boundaries', () => {
-  const pureModules = ['src/modules/xiangqi-core', 'src/modules/engine', 'src/modules/pgn-parser'];
+  const cwd = process.cwd();
+  const pureFoundationDirs = [
+    'packages/core/src/xiangqi-core',
+    'packages/core/src/engine',
+    'packages/core/src/pgn-parser',
+    'src/modules/xiangqi-core',
+    'src/modules/engine',
+  ];
 
   // UI, game flow, and high-level modules strictly forbidden for core, engine, and parser
   const FORBIDDEN_MODULES_PATTERN =
@@ -44,18 +110,16 @@ describe('Module architecture boundaries', () => {
   it('ensures core, engine and pgn-parser never import UI or higher-level modules', () => {
     const violations: { file: string; importSpecifier: string }[] = [];
 
-    for (const modDir of pureModules) {
-      const rootPath = path.resolve(process.cwd(), modDir);
-      const files = getSourceFiles(rootPath);
+    for (const modDir of pureFoundationDirs) {
+      const files = getSourceFiles(path.resolve(cwd, modDir));
 
       for (const filePath of files) {
-        const content = fs.readFileSync(filePath, 'utf-8');
-        const imports = extractImportSpecifiers(content);
+        const imports = extractImportSpecifiers(fs.readFileSync(filePath, 'utf-8'));
 
         for (const spec of imports) {
           if (FORBIDDEN_MODULES_PATTERN.test(spec)) {
             violations.push({
-              file: path.relative(process.cwd(), filePath).replace(/\\/g, '/'),
+              file: path.relative(cwd, filePath).replace(/\\/g, '/'),
               importSpecifier: spec,
             });
           }
@@ -66,8 +130,51 @@ describe('Module architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
+  it('keeps @xiangqi-forge/core free of UI frameworks, host-app imports, Node builtins, DOM globals and bundler-only APIs', () => {
+    const coreFiles = getSourceFiles(path.resolve(cwd, 'packages/core/src'));
+    expect(coreFiles.length).toBeGreaterThan(0);
+
+    const FORBIDDEN_CORE_IMPORT =
+      /^(?:react|react-dom|react-native|expo(?:$|[-/])|lucide-react|node:)|(?:^|\/)(?:apps|src|board-ui|audio|theme)(?:$|\/)/;
+
+    const importViolations: { file: string; importSpecifier: string }[] = [];
+    const runtimeViolations: { file: string; symbol: string }[] = [];
+    const tsxFiles: string[] = [];
+
+    for (const filePath of coreFiles) {
+      const rel = path.relative(cwd, filePath).replace(/\\/g, '/');
+      if (filePath.endsWith('.tsx')) {
+        tsxFiles.push(rel);
+      }
+
+      const content = fs.readFileSync(filePath, 'utf-8');
+      for (const spec of extractImportSpecifiers(content)) {
+        if (FORBIDDEN_CORE_IMPORT.test(spec)) {
+          importViolations.push({ file: rel, importSpecifier: spec });
+        }
+      }
+
+      for (const symbol of findForbiddenGlobalOrBundlerUsages(rel, content)) {
+        runtimeViolations.push({ file: rel, symbol });
+      }
+    }
+
+    expect(tsxFiles).toEqual([]);
+    expect(importViolations).toEqual([]);
+    expect(runtimeViolations).toEqual([]);
+  });
+
+  it('keeps packages/core/tsconfig.json independent of DOM type libraries', () => {
+    const raw = fs.readFileSync(path.resolve(cwd, 'packages/core/tsconfig.json'), 'utf-8');
+    const parsed = JSON.parse(raw) as { compilerOptions?: { lib?: string[] } };
+    const libs = (parsed.compilerOptions?.lib ?? []).map((lib) => lib.toUpperCase());
+    expect(libs).toContain('ES2022');
+    expect(libs).not.toContain('DOM');
+    expect(libs).not.toContain('DOM.ITERABLE');
+  });
+
   it('keeps the player-display projection independent of UI, React and i18n', () => {
-    const filePath = path.resolve(process.cwd(), 'src/modules/game-mode/player-display.ts');
+    const filePath = path.resolve(cwd, 'packages/core/src/game-mode/player-display.ts');
     const imports = extractImportSpecifiers(fs.readFileSync(filePath, 'utf-8'));
     const forbidden = /(?:^|\/)(board-ui|i18n|theme|audio|game-review)(?:$|\/)|^react(?:$|\/)/;
     expect(imports.filter((specifier) => forbidden.test(specifier))).toEqual([]);
@@ -77,9 +184,8 @@ describe('Module architecture boundaries', () => {
     const AUDIO_PATTERN = /(?:^|\/)audio(?:$|\/)/;
     const violations: { file: string; importSpecifier: string }[] = [];
 
-    for (const modDir of pureModules) {
-      const rootPath = path.resolve(process.cwd(), modDir);
-      const files = getSourceFiles(rootPath);
+    for (const modDir of pureFoundationDirs) {
+      const files = getSourceFiles(path.resolve(cwd, modDir));
 
       for (const filePath of files) {
         // AGENTS.md §5.1 documents useXiangqiGameSession as the sole hook boundary coordinating timers and audio
@@ -87,13 +193,11 @@ describe('Module architecture boundaries', () => {
           continue;
         }
 
-        const content = fs.readFileSync(filePath, 'utf-8');
-        const imports = extractImportSpecifiers(content);
-
+        const imports = extractImportSpecifiers(fs.readFileSync(filePath, 'utf-8'));
         for (const spec of imports) {
           if (AUDIO_PATTERN.test(spec)) {
             violations.push({
-              file: path.relative(process.cwd(), filePath).replace(/\\/g, '/'),
+              file: path.relative(cwd, filePath).replace(/\\/g, '/'),
               importSpecifier: spec,
             });
           }
@@ -102,5 +206,22 @@ describe('Module architecture boundaries', () => {
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it('keeps unverified editorial game data out of shared packages (provenance.md §4)', () => {
+    const packageFiles = getSourceFiles(path.resolve(cwd, 'packages')).map((filePath) =>
+      path.relative(cwd, filePath).replace(/\\/g, '/'),
+    );
+    expect(packageFiles.filter((file) => file.includes('memorable-games-data'))).toEqual([]);
+  });
+
+  it('prevents material constants from being re-declared in board-ui', () => {
+    const capturedUi = fs.readFileSync(
+      path.resolve(cwd, 'src/modules/board-ui/captured-pieces.ts'),
+      'utf-8',
+    );
+    expect(capturedUi).not.toMatch(
+      /export\s+const\s+(?:PIECE_MATERIAL_VALUES|STARTING_PIECE_COUNTS)/,
+    );
   });
 });

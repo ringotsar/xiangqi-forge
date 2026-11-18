@@ -9,7 +9,7 @@ import {
   HumanVsHumanLocalPanel,
   type HumanVsHumanLocalPanelProps,
 } from '../modules/game-mode/HumanVsHumanLocalPanel';
-import { TIME_CONTROLS } from '../modules/time-control/clock';
+import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import { LanguageProvider } from '../modules/i18n';
 
 describe('HumanVsHumanLocalPanel Component', () => {

@@ -19,21 +19,21 @@ import {
   isWorthDisplaying,
   mayRefresh,
   mayReplace,
-} from '../modules/engine/analysis-display';
+} from '@xiangqi-forge/core/engine';
 import {
   COMPLETED_ANALYSIS_CAPACITY,
   EngineService,
   engineService,
   EVALUATION_DEBOUNCE_MS,
 } from '../modules/engine/engine-service';
-import type { EngineEvaluation } from '../modules/engine/types';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import { useEngineAnalysis, type EngineAnalysisSession } from '../modules/engine/useEngineAnalysis';
 import {
   useXiangqiGameSession,
   type XiangqiGameSession,
 } from '../modules/xiangqi-core/useXiangqiGameSession';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 
 // React requires this flag for client-rendered act() tests.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

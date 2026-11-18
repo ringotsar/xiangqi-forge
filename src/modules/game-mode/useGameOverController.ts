@@ -17,12 +17,12 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from 'react';
-import type { Position } from '../xiangqi-core/types';
-import type { ParsedPgn } from '../pgn-parser/types';
-import { GAME_OVER_MODAL_DELAY_MS } from '../solo-game/constants';
-import type { GameResult } from '../solo-game/types';
+import type { Position } from '@xiangqi-forge/core/xiangqi-core';
+import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
+import { GAME_OVER_MODAL_DELAY_MS } from '@xiangqi-forge/core/solo-game';
+import type { GameResult } from '@xiangqi-forge/core/solo-game';
 import { audioService } from '../audio';
-import type { MatchStatus } from './types';
+import type { MatchStatus } from '@xiangqi-forge/core/game-mode';
 
 interface UseGameOverControllerOptions {
   matchStatusRef: MutableRefObject<MatchStatus>;

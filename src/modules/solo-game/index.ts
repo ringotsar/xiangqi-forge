@@ -2,13 +2,12 @@
  * Exposes bot-game configuration types, setup UI, and result presentation.
  *
  * @remarks
- * Engine execution and game-state transitions remain in the engine and game
- * session layers respectively.
+ * Re-exports pure difficulty presets, personas, and termination contracts from
+ * `@xiangqi-forge/core/solo-game` alongside the web panels and modals.
  *
  * @packageDocumentation
  */
-export * from './types';
-export * from './constants';
+export * from '@xiangqi-forge/core/solo-game';
 export * from './SoloGamePanel';
 export * from './GameOverModal';
 export * from './CustomDifficultyModal';

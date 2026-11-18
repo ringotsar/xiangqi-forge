@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React from 'react';
-import { Piece } from '../xiangqi-core/types';
+import { Piece } from '@xiangqi-forge/core/xiangqi-core';
 import { PieceStyleMode, HorseMovementWaypoints, CannonMovementWaypoints } from './types';
 import { PieceTheme } from './themes';
 import { PieceArtwork } from './PieceArtwork';

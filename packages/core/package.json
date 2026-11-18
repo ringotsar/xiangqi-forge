@@ -1,0 +1,25 @@
+{
+  "name": "@xiangqi-forge/core",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    "./xiangqi-core": "./src/xiangqi-core/index.ts",
+    "./pgn-parser": "./src/pgn-parser/index.ts",
+    "./pgn-export": "./src/pgn-export/index.ts",
+    "./time-control": "./src/time-control/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./engine": "./src/engine/index.ts",
+    "./solo-game": "./src/solo-game/index.ts",
+    "./game-mode": "./src/game-mode/index.ts",
+    "./game-review": "./src/game-review/index.ts",
+    "./game-database": "./src/game-database/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

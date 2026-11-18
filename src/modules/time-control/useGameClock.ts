@@ -8,8 +8,8 @@
  * @packageDocumentation
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PieceColor } from '../xiangqi-core/types';
-import { MatchClock, type TimeControl } from './clock';
+import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
+import { MatchClock, type TimeControl } from '@xiangqi-forge/core/time-control';
 
 /**
  * Manages both players' clocks and reports the side that runs out of time.

@@ -18,12 +18,12 @@ import {
 import { usePgnExport } from '../modules/pgn-export';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
-import { TIME_CONTROLS, type TimeControl } from '../modules/time-control/clock';
+import { TIME_CONTROLS, type TimeControl } from '@xiangqi-forge/core/time-control';
 import {
   BOT_DIFFICULTY_PRESETS,
   DEFAULT_BOT_CUSTOM_SETTINGS,
   GAME_OVER_MODAL_DELAY_MS,
-} from '../modules/solo-game/constants';
+} from '@xiangqi-forge/core/solo-game';
 
 // React requires this flag for client-rendered act() tests.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
