@@ -83,6 +83,28 @@ export interface TranslationDictionary {
       localSummary: string;
       localRedFirst: string;
     };
+    board: {
+      actionBarLabel: string;
+      sheetTitle: string;
+      movesTab: string;
+      analysisTab: string;
+      aidsTab: string;
+      optionsTab: string;
+      openMovesSheet: string;
+      openAnalysisSheet: string;
+      openAidsSheet: string;
+      displayOptions: string;
+      shortUndo: string;
+      shortDraw: string;
+      shortClaimDraw: string;
+      shortResign: string;
+      shortReplay: string;
+      shortSetup: string;
+      shortRestart: string;
+      evalWaiting: string;
+      appearanceLabel: string;
+      languageLabel: string;
+    };
     sidebar: {
       selectMode: string;
       modeHumanVsBot: string;
