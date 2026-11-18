@@ -82,9 +82,9 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('Licence');
     });
 
-    it('should provide backward-compatible data-testid="game-mode-toggle" for E2E tests', () => {
+    it('should not render a redundant mode popover toggle next to the mode list', () => {
       const html = renderSidebar({ isCollapsed: false });
-      expect(html).toContain('data-testid="game-mode-toggle"');
+      expect(html).not.toContain('data-testid="game-mode-toggle"');
     });
   });
 
@@ -108,6 +108,11 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('data-testid="btn-open-import"');
       expect(html).toContain('data-testid="btn-open-engine-settings"');
       expect(html).toContain('data-testid="btn-open-license"');
+    });
+
+    it('should keep the mode popover trigger (data-testid="game-mode-toggle") when collapsed', () => {
+      const html = renderSidebar({ isCollapsed: true });
+      expect(html).toContain('data-testid="game-mode-toggle"');
     });
   });
 

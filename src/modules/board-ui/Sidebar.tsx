@@ -273,18 +273,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Section 1: Modes de jeu */}
           <div className="flex flex-col gap-1" ref={popoverRef}>
             {!isCollapsed ? (
-              <div className="relative px-2 py-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <span>{t('ui.sidebar.gameModes')}</span>
-                {/* Backwards compatibility toggle anchor for e2e tests */}
-                <button
-                  type="button"
-                  data-testid="game-mode-toggle"
-                  onClick={() => setCollapsedPopoverMode((prev) => !prev)}
-                  className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                  title={t('ui.sidebar.toggleMode')}
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                </button>
               </div>
             ) : (
               <div className="relative flex justify-center py-1">
@@ -305,15 +295,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
 
-            {/* Quick dropdown when data-testid="game-mode-toggle" is clicked */}
-            {collapsedPopoverMode && (
-              <div
-                className={
-                  isCollapsed
-                    ? 'absolute left-full top-2 ml-3 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150'
-                    : 'w-full rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 shadow-md p-1.5 my-1 z-30 animate-in fade-in duration-100'
-                }
-              >
+            {/* Quick dropdown when the collapsed popover trigger is clicked */}
+            {isCollapsed && collapsedPopoverMode && (
+              <div className="absolute left-full top-2 ml-3 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                 <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/80 mb-1">
                   {t('ui.sidebar.selectMode')}
                 </div>
