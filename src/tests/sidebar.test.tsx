@@ -110,9 +110,9 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
       expect(html).toContain('data-testid="btn-open-license"');
     });
 
-    it('should keep the mode popover trigger (data-testid="game-mode-toggle") when collapsed', () => {
+    it('should not render the removed mode popover toggle when collapsed either', () => {
       const html = renderSidebar({ isCollapsed: true });
-      expect(html).toContain('data-testid="game-mode-toggle"');
+      expect(html).not.toContain('data-testid="game-mode-toggle"');
     });
   });
 
