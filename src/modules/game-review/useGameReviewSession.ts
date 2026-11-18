@@ -35,6 +35,7 @@ export interface GameReviewSession {
   readonly setIsGameReviewModalOpen: (open: boolean) => void;
   readonly isGameReviewBannerVisible: boolean;
   readonly setIsGameReviewBannerVisible: (visible: boolean) => void;
+  readonly isReviewLoading: boolean;
   readonly startGameReview: () => void;
   readonly resetGameReview: () => void;
 }
@@ -59,6 +60,7 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
   const [gameReviewData, setGameReviewData] = useState<GameReviewData | null>(null);
   const [isGameReviewModalOpen, setIsGameReviewModalOpen] = useState<boolean>(false);
   const [isGameReviewBannerVisible, setIsGameReviewBannerVisible] = useState<boolean>(false);
+  const [isReviewLoading, setIsReviewLoading] = useState<boolean>(false);
 
   const startGameReview = useCallback(() => {
     if (parsedPgn.mainLine.length === 0) {
@@ -68,51 +70,65 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
       return;
     }
 
-    // 1. Generate full accuracy and move classification analysis
-    const review = generateGameReview(
-      parsedPgn.mainLine,
-      getEvaluations(),
-      parsedPgn.initialFen,
-      language,
-    );
+    setIsReviewLoading(true);
+    // Generate off the current render tick so the loading state can paint before
+    // the (synchronous) review computation resolves.
+    void Promise.resolve()
+      .then(() => {
+        // 1. Generate full accuracy and move classification analysis
+        const review = generateGameReview(
+          parsedPgn.mainLine,
+          getEvaluations(),
+          parsedPgn.initialFen,
+          language,
+        );
 
-    // 2. Map classifications to standard Xiangqi/Chess NAG symbols for move table
-    const annotatedMainLine = parsedPgn.mainLine.map((node, idx) => {
-      const reviewed = review.reviewedMoves[idx];
-      if (!reviewed) return node;
+        // 2. Map classifications to standard Xiangqi/Chess NAG symbols for move table
+        const annotatedMainLine = parsedPgn.mainLine.map((node, idx) => {
+          const reviewed = review.reviewedMoves[idx];
+          if (!reviewed) return node;
 
-      const nags = [...(node.nags || [])];
-      const nag = NAG_MAP[reviewed.classification];
-      if (nag && !nags.includes(nag)) {
-        nags.push(nag);
-      }
+          const nags = [...(node.nags || [])];
+          const nag = NAG_MAP[reviewed.classification];
+          if (nag && !nags.includes(nag)) {
+            nags.push(nag);
+          }
 
-      return {
-        ...node,
-        nags,
-        comment: reviewed.explanation ?? node.comment,
-      };
-    });
+          return {
+            ...node,
+            nags,
+            comment: reviewed.explanation ?? node.comment,
+          };
+        });
 
-    setParsedPgn((prev) => ({
-      ...prev,
-      mainLine: annotatedMainLine,
-    }));
+        setParsedPgn((prev) => ({
+          ...prev,
+          mainLine: annotatedMainLine,
+        }));
 
-    setGameReviewData(review);
-    setCurrentPly(0);
-    setIsGameReviewModalOpen(true);
-    setIsGameReviewBannerVisible(true);
+        setGameReviewData(review);
+        setCurrentPly(0);
+        setIsGameReviewModalOpen(true);
+        setIsGameReviewBannerVisible(true);
 
-    if (onReviewStarted) {
-      onReviewStarted();
-    }
+        if (onReviewStarted) {
+          onReviewStarted();
+        }
+      })
+      .catch(() => {
+        // A failed review must never leave the loading indicator stuck on screen.
+        setIsReviewLoading(false);
+      })
+      .finally(() => {
+        setIsReviewLoading(false);
+      });
   }, [parsedPgn, getEvaluations, language, setParsedPgn, setCurrentPly, onReviewStarted]);
 
   const resetGameReview = useCallback(() => {
     setGameReviewData(null);
     setIsGameReviewModalOpen(false);
     setIsGameReviewBannerVisible(false);
+    setIsReviewLoading(false);
   }, []);
 
   return {
@@ -122,6 +138,7 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
     setIsGameReviewModalOpen,
     isGameReviewBannerVisible,
     setIsGameReviewBannerVisible,
+    isReviewLoading,
     startGameReview,
     resetGameReview,
   };

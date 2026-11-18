@@ -469,3 +469,96 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 });
+
+test.describe('Mobile board shell (D11 / W-17)', () => {
+  let xiangqi: XiangqiPage;
+
+  test.beforeEach(async ({ page }) => {
+    xiangqi = new XiangqiPage(page);
+    await xiangqi.goto();
+  });
+
+  test('keeps the board shell zero-scroll across portrait widths and landscape', async ({
+    page,
+  }) => {
+    for (const viewport of [
+      ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(80);
+      await xiangqi.expectNoViewportScroll();
+      await expect(xiangqi.boardSvg).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+
+  test('analysis mode shows the compact eval strip and the navigation action bar', async ({
+    page,
+  }) => {
+    await expect(page.getByTestId('engine-status-bar')).toBeVisible();
+    await expect(page.getByTestId('compact-eval-score')).toBeVisible();
+
+    for (const id of [
+      'btn-first-move',
+      'btn-prev-move',
+      'btn-play-pause',
+      'btn-next-move',
+      'btn-last-move',
+      'btn-mobile-sheet-moves',
+    ]) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+  });
+
+  test('the moves bottom sheet opens, shows the move list and closes', async ({ page }) => {
+    await page.getByTestId('btn-mobile-sheet-moves').click();
+    const sheet = page.getByTestId('mobile-board-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(page.getByTestId('mobile-sheet-tab-moves')).toBeVisible();
+    await expect(page.getByTestId('move-history-table')).toBeVisible();
+
+    await page.getByTestId('btn-close-mobile-sheet').click();
+    await expect(sheet).toHaveCount(0);
+  });
+
+  test('the analysis tab of the sheet renders the evaluation graph', async ({ page }) => {
+    await page.getByTestId('btn-mobile-sheet-moves').click();
+    await page.getByTestId('mobile-sheet-tab-analysis').click();
+    await expect(page.getByTestId('evaluation-graph')).toBeVisible();
+    await page.getByTestId('btn-close-mobile-sheet').click();
+    await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+  });
+
+  test('a live human-vs-bot match exposes undo, draw, resign and moves', async ({ page }) => {
+    await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    for (const id of [
+      'btn-undo-move',
+      'solo-draw-btn',
+      'solo-resign-btn',
+      'btn-mobile-sheet-moves',
+    ]) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  test('botVsBot mode exposes play/pause, restart and navigation', async ({ page }) => {
+    await xiangqi.selectGameMode('botVsBot');
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    for (const id of [
+      'btn-play-pause',
+      'btn-restart-game',
+      'btn-prev-move',
+      'btn-next-move',
+      'btn-mobile-sheet-moves',
+    ]) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    await xiangqi.expectNoViewportScroll();
+  });
+});

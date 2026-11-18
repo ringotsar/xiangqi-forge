@@ -1,0 +1,487 @@
+/**
+ * Fixed bottom (portrait) / right-rail (landscape) action bar for the mobile zero-scroll
+ * board shell (D11 / W-17).
+ *
+ * Exposes each mode's primary match or navigation controls with guaranteed >=44x44px touch
+ * targets and opens the superimposed `MobileBoardSheet` for secondary panels (moves, PGN,
+ * MultiPV/graph, Laboratory analysis aids, and game review).
+ *
+ * @packageDocumentation
+ */
+
+import React, { useEffect } from 'react';
+import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
+import {
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Handshake,
+  List,
+  Pause,
+  Play,
+  RotateCcw,
+  Scale,
+  SlidersHorizontal,
+  Sparkles,
+  Undo2,
+  Wrench,
+} from 'lucide-react';
+import { useI18n } from '../i18n';
+
+export type MobileSheetTab = 'moves' | 'analysis' | 'aids' | 'options';
+
+export interface MobileBoardActionBarProps {
+  gameMode: GameMode;
+  matchStatus: MatchStatus;
+  currentPly: number;
+  totalPlies: number;
+  isPlaying: boolean;
+  canUndo: boolean;
+  canOfferDraw: boolean;
+  canClaim60MovesDraw: boolean;
+  canResign: boolean;
+  canFlipBoard: boolean;
+  activeLabAidCount: number;
+  isReviewLoading: boolean;
+  onFirst: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onLast: () => void;
+  onTogglePlay: () => void;
+  onUndo: () => void;
+  onOfferDraw: () => void;
+  onClaim60MovesDraw: () => void;
+  onResign: () => void;
+  onRestart: () => void;
+  onReconfigure: () => void;
+  onStartReview: () => void;
+  onFlipBoard: () => void;
+  onOpenSheet: (tab: MobileSheetTab) => void;
+}
+
+const ACTION_BTN_BASE =
+  'min-h-11 min-w-11 flex-1 px-1.5 py-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold leading-none transition-colors select-none disabled:opacity-40 disabled:pointer-events-none';
+
+const ACTION_BTN_NEUTRAL = `${ACTION_BTN_BASE} bg-slate-50 dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700`;
+
+const ACTION_BTN_DANGER = `${ACTION_BTN_BASE} bg-red-50/80 dark:bg-red-950/35 border-red-200/90 dark:border-red-900/60 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/60`;
+
+const ACTION_BTN_PRIMARY = `${ACTION_BTN_BASE} bg-red-700 hover:bg-red-600 border-red-700 text-white shadow-xs`;
+
+const ICON_BTN_NEUTRAL =
+  'min-h-11 min-w-11 flex-1 rounded-xl border bg-slate-50 dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 flex items-center justify-center transition-colors select-none disabled:opacity-40 disabled:pointer-events-none';
+
+/**
+ * Mode-specific mobile action bar with >=44x44px touch targets and zero layout drift.
+ */
+export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
+  gameMode,
+  matchStatus,
+  currentPly,
+  totalPlies,
+  isPlaying,
+  canUndo,
+  canOfferDraw,
+  canClaim60MovesDraw,
+  canResign,
+  canFlipBoard,
+  activeLabAidCount,
+  isReviewLoading,
+  onFirst,
+  onPrev,
+  onNext,
+  onLast,
+  onTogglePlay,
+  onUndo,
+  onOfferDraw,
+  onClaim60MovesDraw,
+  onResign,
+  onRestart,
+  onReconfigure,
+  onStartReview,
+  onFlipBoard,
+  onOpenSheet,
+}) => {
+  const { t } = useI18n();
+
+  const atStart = currentPly <= 0;
+  const atEnd = currentPly >= totalPlies;
+  const isEnded = matchStatus === 'ended';
+  const isLocal = gameMode === 'humanVsHumanLocal';
+  const playDisabled = gameMode === 'analysis' ? totalPlies === 0 : isEnded;
+
+  // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable ||
+        document.querySelector('[role="dialog"]')
+      ) {
+        return;
+      }
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        if (!atStart) onPrev();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        if (!atEnd) onNext();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!atStart) onFirst();
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (!atEnd) onLast();
+      } else if (event.key === ' ' && (gameMode === 'analysis' || gameMode === 'botVsBot')) {
+        event.preventDefault();
+        if (!playDisabled) onTogglePlay();
+      } else if ((event.key === 'f' || event.key === 'F') && canFlipBoard) {
+        event.preventDefault();
+        onFlipBoard();
+      }
+    };
+
+    globalThis.window.addEventListener('keydown', handleKeyDown);
+    return () => globalThis.window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    atStart,
+    atEnd,
+    gameMode,
+    playDisabled,
+    canFlipBoard,
+    onFirst,
+    onPrev,
+    onNext,
+    onLast,
+    onTogglePlay,
+    onFlipBoard,
+  ]);
+
+  const movesButton = (compactIconOnly = false) => (
+    <button
+      type="button"
+      data-testid="btn-mobile-sheet-moves"
+      onClick={() => onOpenSheet('moves')}
+      className={
+        compactIconOnly ? `${ICON_BTN_NEUTRAL} relative` : `${ACTION_BTN_NEUTRAL} relative`
+      }
+      aria-label={t('ui.board.openMovesSheet')}
+      title={t('ui.board.openMovesSheet')}
+    >
+      <List className="w-4 h-4 shrink-0" />
+      {!compactIconOnly && <span className="max-w-full truncate">{t('ui.board.movesTab')}</span>}
+      {totalPlies > 0 && (
+        <span
+          data-testid="mobile-moves-count"
+          className="absolute top-1 right-1 px-1 min-w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-[9px] font-mono font-extrabold flex items-center justify-center leading-none"
+        >
+          {totalPlies}
+        </span>
+      )}
+    </button>
+  );
+
+  const labAidsButton = () => {
+    const hasActiveAids = activeLabAidCount > 0;
+    const aidClasses = hasActiveAids
+      ? `${ACTION_BTN_BASE} relative bg-purple-50 dark:bg-purple-950/45 border-purple-300 dark:border-purple-700 text-purple-800 dark:text-purple-200 hover:bg-purple-100 dark:hover:bg-purple-950/70`
+      : `${ACTION_BTN_NEUTRAL} relative`;
+
+    return (
+      <button
+        type="button"
+        data-testid="btn-mobile-sheet-aids"
+        onClick={() => onOpenSheet('aids')}
+        className={aidClasses}
+        aria-label={t('ui.board.openAidsSheet')}
+        title={t('ui.board.openAidsSheet')}
+      >
+        <SlidersHorizontal className="w-4 h-4 shrink-0" />
+        <span className="max-w-full truncate">{t('ui.board.aidsTab')}</span>
+        <span
+          data-testid="mobile-lab-aids-count"
+          className={`absolute top-1 right-1 px-1 min-w-4 h-4 rounded-full text-[9px] font-mono font-extrabold flex items-center justify-center leading-none ${
+            hasActiveAids
+              ? 'bg-purple-700 text-white dark:bg-purple-400 dark:text-slate-950'
+              : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+          }`}
+        >
+          {activeLabAidCount}
+        </span>
+      </button>
+    );
+  };
+
+  const renderDrawAction = () => {
+    const claimTestId = isLocal
+      ? 'human-vs-human-local-claim-draw-60-btn'
+      : 'solo-claim-draw-60-btn';
+    const drawTestId = isLocal ? 'btn-local-draw' : 'solo-draw-btn';
+    const claimLabel = isLocal ? t('humanVsHumanLocal.claimDraw60') : t('soloGame.claimDraw60');
+    const drawLabel = isLocal ? t('humanVsHumanLocal.offerDraw') : t('soloGame.offerDraw');
+
+    if (canClaim60MovesDraw) {
+      return (
+        <button
+          type="button"
+          data-testid={claimTestId}
+          onClick={onClaim60MovesDraw}
+          className={`${ACTION_BTN_BASE} bg-emerald-50 dark:bg-emerald-950/45 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/70`}
+          aria-label={claimLabel}
+          title={claimLabel}
+        >
+          <Scale className="w-4 h-4 shrink-0" />
+          <span className="max-w-full truncate">{t('ui.board.shortClaimDraw')}</span>
+        </button>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        data-testid={drawTestId}
+        onClick={onOfferDraw}
+        disabled={!canOfferDraw}
+        className={ACTION_BTN_NEUTRAL}
+        aria-label={drawLabel}
+        title={drawLabel}
+      >
+        <Handshake className="w-4 h-4 shrink-0" />
+        <span className="max-w-full truncate">{t('ui.board.shortDraw')}</span>
+      </button>
+    );
+  };
+
+  const renderButtons = () => {
+    if (gameMode === 'analysis') {
+      const playClasses = isPlaying
+        ? 'min-h-11 min-w-11 flex-1 rounded-xl border bg-amber-700 hover:bg-amber-600 border-amber-700 text-white flex items-center justify-center transition-colors select-none'
+        : 'min-h-11 min-w-11 flex-1 rounded-xl border bg-blue-700 hover:bg-blue-600 border-blue-700 text-white flex items-center justify-center transition-colors select-none disabled:opacity-40 disabled:pointer-events-none';
+
+      return (
+        <>
+          <button
+            type="button"
+            data-testid="btn-first-move"
+            onClick={onFirst}
+            disabled={atStart}
+            className={ICON_BTN_NEUTRAL}
+            aria-label={t('gameControls.firstMove')}
+            title={t('gameControls.firstMove')}
+          >
+            <ChevronFirst className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            data-testid="btn-prev-move"
+            onClick={onPrev}
+            disabled={atStart}
+            className={ICON_BTN_NEUTRAL}
+            aria-label={t('gameControls.prevMove')}
+            title={t('gameControls.prevMove')}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            data-testid="btn-play-pause"
+            onClick={onTogglePlay}
+            disabled={playDisabled}
+            className={playClasses}
+            aria-label={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
+            title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
+          >
+            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            data-testid="btn-next-move"
+            onClick={onNext}
+            disabled={atEnd}
+            className={ICON_BTN_NEUTRAL}
+            aria-label={t('gameControls.nextMove')}
+            title={t('gameControls.nextMove')}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            data-testid="btn-last-move"
+            onClick={onLast}
+            disabled={atEnd}
+            className={ICON_BTN_NEUTRAL}
+            aria-label={t('gameControls.lastMove')}
+            title={t('gameControls.lastMove')}
+          >
+            <ChevronLast className="w-4 h-4" />
+          </button>
+          {movesButton(true)}
+        </>
+      );
+    }
+
+    if (gameMode === 'botVsBot') {
+      const botPlayClasses = isPlaying
+        ? `${ACTION_BTN_BASE} bg-amber-700 hover:bg-amber-600 border-amber-700 text-white`
+        : `${ACTION_BTN_BASE} bg-emerald-700 hover:bg-emerald-600 border-emerald-700 text-white`;
+
+      return (
+        <>
+          <button
+            type="button"
+            data-testid="btn-play-pause"
+            onClick={onTogglePlay}
+            disabled={playDisabled}
+            className={botPlayClasses}
+            aria-label={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
+            title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
+          >
+            {isPlaying ? (
+              <Pause className="w-4 h-4 shrink-0" />
+            ) : (
+              <Play className="w-4 h-4 shrink-0" />
+            )}
+            <span className="max-w-full truncate">
+              {isPlaying ? t('gameControls.pause') : t('gameControls.play')}
+            </span>
+          </button>
+          <button
+            type="button"
+            data-testid="btn-restart-game"
+            onClick={onRestart}
+            className={ACTION_BTN_NEUTRAL}
+            aria-label={t('soloGame.restart')}
+            title={t('soloGame.restart')}
+          >
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span className="max-w-full truncate">{t('ui.board.shortRestart')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="btn-prev-move"
+            onClick={onPrev}
+            disabled={atStart}
+            className={ICON_BTN_NEUTRAL}
+            aria-label={t('gameControls.prevMove')}
+            title={t('gameControls.prevMove')}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            data-testid="btn-next-move"
+            onClick={onNext}
+            disabled={atEnd}
+            className={ICON_BTN_NEUTRAL}
+            aria-label={t('gameControls.nextMove')}
+            title={t('gameControls.nextMove')}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          {movesButton(false)}
+        </>
+      );
+    }
+
+    if (isEnded) {
+      const reconfigureTestId = isLocal ? 'human-vs-human-local-reconfigure-btn' : 'solo-start-btn';
+      const reconfigureLabel = isLocal ? t('humanVsHumanLocal.newGame') : t('soloGame.changeBot');
+      return (
+        <>
+          <button
+            type="button"
+            data-testid="btn-restart-game"
+            onClick={onRestart}
+            className={ACTION_BTN_PRIMARY}
+            aria-label={t('soloGame.restart')}
+            title={t('soloGame.restart')}
+          >
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span className="max-w-full truncate">{t('ui.board.shortReplay')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid={reconfigureTestId}
+            onClick={onReconfigure}
+            className={ACTION_BTN_NEUTRAL}
+            aria-label={reconfigureLabel}
+            title={reconfigureLabel}
+          >
+            <Wrench className="w-4 h-4 shrink-0" />
+            <span className="max-w-full truncate">{t('ui.board.shortSetup')}</span>
+          </button>
+          {gameMode === 'lab' ? (
+            labAidsButton()
+          ) : (
+            <button
+              type="button"
+              data-testid="btn-mobile-review"
+              onClick={onStartReview}
+              disabled={totalPlies === 0 || isReviewLoading}
+              className={ACTION_BTN_NEUTRAL}
+              aria-label={t('ui.app.reviewTitle')}
+              title={t('ui.app.reviewTitle')}
+            >
+              <Sparkles className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span className="max-w-full truncate">{t('ui.app.review')}</span>
+            </button>
+          )}
+          {movesButton(false)}
+        </>
+      );
+    }
+
+    // Active match: humanVsBot, humanVsHumanLocal, or lab
+    const resignTestId = isLocal ? 'btn-local-resign' : 'solo-resign-btn';
+    const resignLabel = isLocal ? t('humanVsHumanLocal.resign') : t('soloGame.resign');
+    return (
+      <>
+        <button
+          type="button"
+          data-testid="btn-undo-move"
+          onClick={onUndo}
+          disabled={!canUndo}
+          className={ACTION_BTN_NEUTRAL}
+          aria-label={t('ui.board.shortUndo')}
+          title={t('ui.board.shortUndo')}
+        >
+          <Undo2 className="w-4 h-4 shrink-0" />
+          <span className="max-w-full truncate">{t('ui.board.shortUndo')}</span>
+        </button>
+        {gameMode === 'lab' && labAidsButton()}
+        {renderDrawAction()}
+        <button
+          type="button"
+          data-testid={resignTestId}
+          onClick={onResign}
+          disabled={!canResign}
+          className={ACTION_BTN_DANGER}
+          aria-label={resignLabel}
+          title={resignLabel}
+        >
+          <Flag className="w-4 h-4 shrink-0" />
+          <span className="max-w-full truncate">{t('ui.board.shortResign')}</span>
+        </button>
+        {movesButton(false)}
+      </>
+    );
+  };
+
+  return (
+    <nav
+      data-testid="mobile-action-bar"
+      aria-label={t('ui.board.actionBarLabel')}
+      className="board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,var(--safe-bottom))] pl-[max(0.375rem,var(--safe-left))] pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none"
+    >
+      <div className="board-action-row flex items-center gap-1 w-full min-w-0">
+        {renderButtons()}
+      </div>
+    </nav>
+  );
+};
