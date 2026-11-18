@@ -5,10 +5,15 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified on the phase-0 mobile pass — `npm run typecheck`, `npm run lint`,
-> `npm run format:check`, `npm run test` (926/926) and `npm run build` are green. Use the commands
-> in §3 to verify a change. Playwright E2E was not run locally (browsers absent); the CI
-> workflow runs the desktop, mobile and accessibility projects on pull requests.
+> same commit. Last verified in the pre-G0 preparation (2026-11-18), after a frozen Bun
+> 1.4.4 install — `npm run typecheck`, `lint`, `format:check`, `check:jsx-literals`,
+> `test:coverage` (985/985 across 66 files) and `build` are green. The move selector retains
+> 100% statement/branch/function/line coverage. Against the production bundle, 49 E2E passed
+> with a **local substituted Chromium 153**: 28 UI (including axe), 14 real-engine and 7
+> mobile-emulation cases. This is not the pinned Playwright browser/CI matrix: standard
+> Chromium/WebKit, Linux visual baselines and real-device G0 validation remain pending. See
+> [`docs/test-plans/g0-prevalidation-report.md`](docs/test-plans/g0-prevalidation-report.md)
+> for tooling differences, results and limits. Use the commands in §3 to verify a change.
 
 ## 1. SCOPE
 
@@ -59,7 +64,7 @@ Scripts are the source of truth (`package.json`).
 | Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 on `PATH` |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
 | E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
-| CI / CD (automated) | `.github/workflows/ci.yml` (4 gate jobs: checks, unit-tests, e2e, e2e-mobile + informational sonar + deploy hook on `main`; see `docs/architecture/ci-cd-architecture.md`) | 
+| CI / CD (automated) | `.github/workflows/ci.yml` (4 gate jobs: checks, unit-tests, e2e, e2e-mobile + informational sonar + deploy hook on `main`); `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/architecture/ci-cd-architecture.md`. |
 
 A change is **done** only when:
 
@@ -109,8 +114,9 @@ src/
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
 | `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
-| `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog in `chromium-ui`. |
-| `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. | 
+| `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
+| `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
+| `docs/test-plans/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). |
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
 not from deep file paths, when crossing module boundaries.
@@ -205,6 +211,14 @@ self-check illegality.
   public API, `custom-api` `POST /evaluate`). All settings are validated by
   `EngineSettingsSchema` before use; never widen a range without a test.
 
+* Mobile engine limits are resolved in `settings.ts`, not in a renderer: at most four threads
+  (reserve one reported core where possible) and 256 MiB of hash **per instance**, not a total
+  memory budget. An iPad may identify as `Macintosh`; that identity with more than one touch
+  point gets the mobile limits too. Do not cap ordinary Macs or Windows touch desktops.
+  `engine-resources.test.ts` covers the detection and effective bounds; real-device memory
+  validation is still necessary. Vite dev and preview both allow `.e2b.app` preview hosts and
+  retain COOP/COEP headers; do not disable origin isolation to get a browser test to pass.
+
 * **An evaluation belongs to the position named by its `fen` field, not to whatever is on
   screen when it arrives.** UCI output carries no position identifier and a worker keeps
   talking until it has processed `stop`, so `LocalWorkerProvider` marks the old search as
@@ -264,12 +278,14 @@ self-check illegality.
   limit is the one meant to be reached, because it gives the same strength on every device.
   The choice is made by the application in `opponent-level.ts` (pure, random source injected):
   with one line, or at level 20, the engine's own move is played; otherwise `pickMoveForLevel`
-  chooses among the lines of the last depth completed, with the formula Fairy-Stockfish uses
-  for its own `Skill Level`. That option is never sent to an engine, so no engine is ever left
-  weakened. To make a bot stronger or weaker, change its values in `BOT_DIFFICULTY_PRESETS`;
-  never add a strength rule to the engine façade or to the controller, and never make a difficulty
-  depend on an option only one engine has. The current values are a first setting, not a
-  calibration. Covered by `opponent-level.test.ts`, `opponent-engine.test.ts` and
+  chooses among the lines of the last depth completed by sampling a **first-party Boltzmann
+  distribution** over their centipawn scores (Gumbel-max, one draw per line): a lower level
+  raises the temperature and the largest admissible gap, so the bot both errs more often and
+  errs further. No engine-internal value, handicap option or engine-derived formula is used,
+  so no engine is ever left weakened. To make a bot stronger or weaker, change its values in
+  `BOT_DIFFICULTY_PRESETS`; never add a strength rule to the engine façade or controller, and
+  never make a difficulty depend on an option only one engine has. The current values are a
+  first setting, not a calibration. Covered by `opponent-level.test.ts`, `opponent-engine.test.ts` and
   `solo-game.test.ts`.
 
 * **A bot's pace is a setting too**: `minMoveDelayMs`, next to the search settings. The
@@ -460,9 +476,10 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
 
 * Do not write `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` for any of
   these. `humanVsBot` never means the pair of solo modes; `solo` never means one of them.
-* Do not write `level` for a difficulty. `level` is reserved for the skill level, a number
-  borrowed from the engine's `Skill Level` option (§5.2) and one of the settings a difficulty
-  is made of.
+* Do not write `level` for a difficulty. `level` is reserved for the skill level, the 0–20
+  input of the application's own choice rule (§5.2) and one of the settings a difficulty is
+  made of. The `skillLevel` field/key stays compatible; user-facing labels must not describe
+  it as a UCI option. No engine option or engine-derived formula is involved.
 * `Local` in `humanVsHumanLocal` leaves room for a mode played over a network: do not shorten
   it.
 * Two words are kept on purpose: `opponentEngine` is the engine instance that computes a bot's
@@ -484,6 +501,47 @@ pattern: declare in dependency order, wire the back-edge through a ref populated
 effect, and never reference a hook before its declaration. Covered by
 `src/tests/app-wiring.test.tsx` (mounts the real `App`, loads a different game through the
 import dialog).
+
+### 5.11 Provenance of code and embedded data
+
+**Original first-party code is proprietary** (root `LICENSE`, `package.json` uses
+`UNLICENSED`; roadmap decision `D18`). Do not apply these terms to third-party code or data,
+remove their notices, or infer that UCI isolation establishes GPL compliance. Qualified
+review of distributions with GPL components remains a release requirement (§7.2 of the roadmap).
+
+The repository ships first-party code alongside third-party engines. Every asset copied in —
+source, opening book (ECCO), endgame table, study collection, NNUE network, historical-game
+catalogue, binary, or generated dataset — must carry a **provenance record** before a new
+addition or update is merged. The provenance inventory explicitly records legacy gaps; this
+policy is not a claim that those gaps have been audited away. Keep the record in a
+`PROVENANCE.md` next to the asset (or in a header comment for a single file) and follow the
+template in
+[`docs/architecture/provenance.md`](docs/architecture/provenance.md): origin URL, exact version
+or commit, SPDX licence (or a documented `LicenseRef-...` for proprietary first-party code),
+retrieval date, checksum for binaries, and evidence of authorship, public-domain status or a
+compatible licence.
+
+* **Nothing GPL-derived in first-party code.** `src/`, `packages/core`, `packages/design`,
+  `packages/test-support` and `apps/mobile` must contain no code or data derived from GPL/AGPL
+  sources, and no unlicensed or opaque binary. A reimplementation is acceptable only when its
+  design is documented independently and its tests are written from the specification, not
+  from the upstream implementation. The reference case is `C-00`: `engine/opponent-level.ts`
+  now samples a first-party Boltzmann distribution (Gumbel-max) over `MultiPV` centipawn
+  scores; no engine-internal value, handicap option or `Skill::pick_best` rule remains.
+  These restrictions concern first-party code/data; the isolated third-party engine
+  distributions below keep their own terms under roadmap §7.2.
+* **Third-party engines stay isolated.** `public/engine/*` belongs to the web app only, is
+  never edited, and keeps its GPLv3 source offer (`LicenseModal`,
+  `scripts/package-engine-source.sh`). Android's Fairy-Stockfish subprocess and its NNUE
+  network stay out of shared/native iOS code; Android integration remains planned.
+  iOS builds must contain zero GPLv3 artefacts. The MIT notice of
+  `packages/rust-engine` (copyright Trần Bảo Cường) travels with every platform.
+* **Data added later follows the same rule.** Future opening/endgame/tactical detectors (`D17`,
+  [`docs/roadmap/deferred/pattern-detection-design.md`](docs/roadmap/deferred/pattern-detection-design.md))
+  must record provenance for every catalogue and reject datasets with unclear licensing (for
+  example `BOOK.DAT` of `xqbase/xqwlight` or an opaque `opening_book.bin`). See §7.2 of the
+  [roadmap](docs/roadmap/current/multi-platform-roadmap.md) and the provenance document for
+  the review checklist; `C-12` will turn these rules into CI guardrails.
 
 ## 6. TESTING CONVENTIONS
 
@@ -507,6 +565,27 @@ import dialog).
 
 * E2E: drive the app through `XiangqiPage` locators; never add CSS-path selectors. Keep specs
   independent so `fullyParallel` stays safe (they already avoid shared mutable state).
+  `goto()` waits for DOM content plus the rendered board, not optional third-party fonts.
+  Visual tests separately wait for `document.fonts.ready`. Use `tapIntersection()` for touch
+  hit-testing on the painted board: it taps real coordinates rather than forcing an event
+  through a covering piece/overlay. Legacy forced clicks are not proof of touch usability.
+
+* Snapshot comparisons are strict (`updateSnapshots: 'none'` locally and in CI).
+  `test:e2e:visual:update` explicitly uses `--update-snapshots=all`; never let a comparison
+  create missing references or auto-accept new images. The read-only manual workflow
+  `.github/workflows/visual-validation.yml` records Linux/browser metadata, uploads proposed
+  candidates for review, then compares the revision containing approved baselines. It neither
+  commits nor deploys and is not a fifth automatic CI gate. No baseline may be approved from
+  a local substituted browser. Guarded by `visual-validation-config.test.ts`.
+
+* Real-device Web validation has separate plans in `docs/test-plans/`: Chrome Android
+  (`web-android-test-plan.md`) and Safari iPhone/iPad (`web-safari-test-plan.md`). The shared
+  `mobile-test-plan.md` owns prerequisites, diagnostics and evidence conventions. Keep plan
+  revision, application version/SHA and execution campaign distinct. Preserve historical
+  `M-*` case identifiers; key results by platform, campaign and device. No device pass or
+  roadmap gate may be inferred from a documentation edit, unit test or browser emulation;
+  record evidence in the target plan's journal. These are test procedures, not a second
+  development backlog.
 
 * `engine-analysis.spec.ts` runs the real WASM engine, whose scores vary between machines:
   never hard-code a score or a move there. Assert that what is displayed matches what the
@@ -621,6 +700,9 @@ regexes into this doc — the code and its tests are the contract.
 * \[ \] Engine work still falls back gracefully; settings still Zod-validated.
 
 * \[ \] No edits under `public/engine/` or `scripts/`; no new runtime dependency without a reason.
+
+* \[ \] Every new or updated embedded dataset or binary carries a provenance record (§5.11);
+  no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.
 
 * \[ \] COOP/COEP headers, worker wiring, and build config intact unless the task is about them.
 

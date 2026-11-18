@@ -1,0 +1,140 @@
+name: Web visual validation
+
+# Deliberate, read-only runs: candidate images are reviewed before entering Git.
+# This workflow does not deploy or replace the existing CI merge/deployment gates.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Compare reviewed baselines or propose new ones (never auto-accepted)
+        required: true
+        type: choice
+        default: compare
+        options:
+          - compare
+          - propose
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    name: Chromium and WebKit visual evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VISUAL_MODE: ${{ inputs.mode }}
+    steps:
+      - name: Checkout the selected revision
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js (LTS 22)
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
+      - name: Setup Bun (1.4.4)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install frozen dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Build the production candidate
+        run: bun run build
+
+      - name: Install the pinned Playwright browsers and system dependencies
+        run: bunx playwright install --with-deps chromium webkit
+
+      - name: Record the environment and revision
+        shell: bash
+        run: |
+          mkdir -p .cache/visual-validation
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          import { chromium, webkit } from '@playwright/test';
+
+          const versions = {};
+          for (const [name, browserType] of Object.entries({ chromium, webkit })) {
+            const browser = await browserType.launch();
+            try {
+              versions[name] = browser.version();
+            } finally {
+              await browser.close();
+            }
+          }
+          const metadata = {
+            sha: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+            mode: process.env.VISUAL_MODE,
+            runId: process.env.GITHUB_RUN_ID,
+            runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            runnerImage: process.env.ImageOS,
+            runnerImageVersion: process.env.ImageVersion,
+            platform: process.platform,
+            architecture: process.arch,
+            node: process.version,
+            bun: execFileSync('bun', ['--version'], { encoding: 'utf8' }).trim(),
+            playwright: JSON.parse(readFileSync('node_modules/@playwright/test/package.json', 'utf8')).version,
+            lockSha256: createHash('sha256').update(readFileSync('bun.lock')).digest('hex'),
+            browsers: versions,
+          };
+          writeFileSync('.cache/visual-validation/environment.json', JSON.stringify(metadata, null, 2) + '\n');
+          NODE
+          fc-list | LC_ALL=C sort > .cache/visual-validation/system-fonts.txt
+
+      - name: Compare references or propose candidates
+        id: visual
+        shell: bash
+        run: |
+          case "$VISUAL_MODE" in
+            compare)
+              bun run test:e2e:visual --workers=1
+              ;;
+            propose)
+              bun run test:e2e:visual:update --workers=1
+              ;;
+            *)
+              echo "Unknown visual validation mode" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Explain the evidence
+        if: always()
+        env:
+          VISUAL_OUTCOME: ${{ steps.visual.outcome }}
+        shell: bash
+        run: |
+          {
+            echo '## Web visual evidence'
+            printf -- '- Mode: `%s`\n' "$VISUAL_MODE"
+            printf -- '- Test step: `%s`\n' "$VISUAL_OUTCOME"
+            printf -- '- Revision: `%s`\n' "$GITHUB_SHA"
+            echo '- Twelve images cover Chromium/WebKit, light/dark and three viewports.'
+            echo '- A propose run creates candidates only: it is not a successful comparison.'
+            echo '- Review candidates and environment metadata, commit approved references, then run compare on that revision.'
+            echo '- No Android/iPhone physical tests or G0 acceptance are implied.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload visual evidence for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-visual-${{ inputs.mode }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            .cache/visual-validation/
+            playwright-report/
+            test-results/
+            e2e/mobile-visual.spec.ts-snapshots/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
