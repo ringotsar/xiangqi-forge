@@ -1,0 +1,34 @@
+Xiangqi Forge — Proprietary Software Notice
+
+Copyright (c) the respective copyright holders. All rights reserved.
+
+This notice applies only to original first-party code and other original
+first-party material in Xiangqi Forge for which no separate terms are stated.
+The code is proprietary; it is not offered under an open-source license.
+
+Except as permitted by applicable law, by rights already granted, or by a
+separate written agreement with the relevant rights holders, no permission is
+granted to use, copy, modify, distribute, sublicense, sell, or otherwise exploit
+that first-party material. Access to the source code does not itself grant
+such a license. Rights provided by the repository hosting platform's terms
+are unaffected. This notice does not assign copyright between contributors.
+
+THIRD-PARTY MATERIAL
+
+Third-party software, data, networks, binaries, and notices are excluded from
+these proprietary terms. They remain subject to their own licenses and
+copyright notices, which take precedence for those materials. This notice
+does not restrict any rights granted by those licenses and does not purport
+to relicense third-party material or material whose provenance is unresolved.
+
+In particular, the bundled Fairy-Stockfish engine and its corresponding source
+archive under public/engine/ retain their GNU GPLv3 terms and notices. The
+corresponding source archive remains available in the application's license
+dialog at /engine/fairy-stockfish-nnue-src.zip. Dependencies and any separately
+licensed vendored components retain their own terms and attribution notices.
+See docs/architecture/provenance.md for the provenance policy and inventory.
+
+This notice expresses the licensing policy for first-party material; it is
+not a determination that any particular combination or distribution with
+third-party material is legally compliant. Third-party license obligations,
+including any applicable GPL obligations, must be reviewed before distribution.

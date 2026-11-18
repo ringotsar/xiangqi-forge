@@ -193,7 +193,7 @@ export const zhCN = {
       title: '自定义 Fairy-Stockfish 难度',
       description: '调整引擎强度和思考时间',
       estimatedStrength: '理论估算棋力',
-      skillLevel: '技能等级（UCI Skill Level）',
+      skillLevel: '技能等级',
       nodes: '每步计算的局面数（节点）',
       nodesUnlimited: '不限',
       nodesHint:
@@ -780,6 +780,7 @@ export const zhCN = {
     sourceDetails:
       '该自包含归档包含完整的 C++ 源码树、WebAssembly 补丁、WSL2/Linux 构建脚本以及用于象棋的 NNUE 神经网络。',
     nnueCredits: '象棋神经网络由 Fairy-Stockfish 与 Stockfish 贡献者提供。',
-    appNotice: 'Xiangqi Forge 是一个独立的 Web 前端，通过标准 UCI 文本协议与引擎交互。',
+    appNotice:
+      'Xiangqi Forge 的原创应用程序代码为专有代码。第三方组件保留各自的许可证。界面通过标准 UCI 消息与引擎通信。',
   },
 } satisfies TranslationDictionary;

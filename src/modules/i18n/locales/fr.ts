@@ -208,7 +208,7 @@ export const fr = {
       title: 'Difficulté personnalisée Fairy-Stockfish',
       description: 'Ajustez le niveau de force et le temps de calcul du robot',
       estimatedStrength: 'Force théorique estimée',
-      skillLevel: 'Niveau de compétence (Skill Level UCI)',
+      skillLevel: 'Niveau de compétence',
       nodes: 'Positions calculées par coup (nœuds)',
       nodesUnlimited: 'Sans limite',
       nodesHint:
@@ -829,6 +829,6 @@ export const fr = {
     nnueCredits:
       'Réseau neuronal Xiangqi par les contributeurs de Fairy-Stockfish et de Stockfish.',
     appNotice:
-      'Xiangqi Forge est une interface web indépendante qui communique avec le moteur via le protocole UCI standard.',
+      'Le code applicatif original de Xiangqi Forge est propriétaire. Les composants tiers conservent leurs propres licences. L’interface communique avec le moteur par messages UCI standard.',
   },
 } satisfies TranslationDictionary;

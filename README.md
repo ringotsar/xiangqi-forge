@@ -30,6 +30,7 @@
 - [Xiangqi Rules & Piece Guide](#xiangqi-rules--piece-guide)
 - [Historical Games Database](#historical-games-database)
 - [Internationalization (i18n)](#internationalization-i18n)
+- [License](#license)
 - [Contributing](#contributing)
 
 ---
@@ -347,8 +348,23 @@ Supported browser baseline: Safari iOS 16.4+, Chrome Android 111+, desktop Chrom
 recent versions. The viewport keeps pinch-zoom enabled (`viewport-fit=cover`, no
 `maximum-scale`), respects safe areas, and follows the system/theme colour in the status bar.
 
-The manual device checklist (safe areas, virtual keyboard, real touch, iOS audio, mobile engine),
-with severity levels and an execution log, lives in [`docs/test-plans/mobile-test-plan.md`](docs/test-plans/mobile-test-plan.md).
+Manual real-device validation has one executable plan per Web target:
+
+- [Web Android / Chrome](docs/test-plans/web-android-test-plan.md): Android navigation, touch,
+  virtual keyboard, engine stability and a per-build execution log.
+- [Web Safari / iPhone and iPad](docs/test-plans/web-safari-test-plan.md): safe areas, Safari
+  bars, keyboard zoom, interrupted audio, memory and a separate per-build execution log.
+
+The [shared mobile protocol](docs/test-plans/mobile-test-plan.md) holds the device matrix,
+public test data, diagnostics and evidence rules. Plan revisions are separate from the tested
+application version/SHA; every new build gets its own campaign. These documents contain no
+claimed physical-device passes until actual results and evidence are recorded.
+
+Visual comparisons are strict: missing references fail rather than being accepted automatically.
+The manual [Web visual validation workflow](.github/workflows/visual-validation.yml) separates
+`propose` (candidate images for review) from `compare` (reviewed references, no updates), records
+the Linux/browser environment, and never commits or deploys. See the shared protocol, §8.1,
+and the [local prevalidation report](docs/test-plans/g0-prevalidation-report.md) for current evidence.
 
 **Touch target exception.** Every interactive control is at least 44×44 px on coarse pointers,
 except board intersections. Their hit circles use `r = cellSize / 2`, so the 90 targets tile the
@@ -459,9 +475,30 @@ and stored in `src/modules/i18n/translations.ts` — a missing key in any langua
 
 ---
 
+## License
+
+The original application code is **proprietary**, not open source. See the root
+[`LICENSE`](LICENSE) for the scope and reserved rights (`license: "UNLICENSED"` in
+`package.json`). Access to the repository is not a general permission to reuse or distribute
+the application; rights already granted and rights under the hosting platform's terms remain
+unaffected.
+
+**Third-party components retain their own licenses.** In particular, the bundled
+Fairy-Stockfish engine remains GPLv3, and its corresponding source archive is still available
+from the application's License dialog at `/engine/fairy-stockfish-nnue-src.zip`. Dependencies
+and future MIT-licensed engine code keep their own notices; none is relicensed as proprietary.
+The [provenance policy and inventory](docs/architecture/provenance.md) identify boundaries and
+outstanding provenance checks. UCI messaging alone is not proof that a combined distribution
+is compliant; qualified review remains a release requirement, including for Web/Android with
+Fairy-Stockfish.
+
+---
+
 ## 🤝 Contributing
 
-Contributions, bug reports, and suggestions are welcome!
+Bug reports and suggestions are welcome. Before contributing source code, agree the applicable
+permissions and contribution terms with the relevant rights holders; submitting a change does
+not itself transfer copyright. The following workflow is for authorized contributors:
 
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)

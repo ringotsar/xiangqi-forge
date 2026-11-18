@@ -30,7 +30,9 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
   ],
   timeout: 45_000,
-  updateSnapshots: isCI ? (process.env.CI_STRICT_SNAPSHOTS ? 'none' : 'missing') : 'missing',
+  // Comparisons must fail when references are absent. Only the explicit
+  // test:e2e:visual:update command may create or replace reviewed baselines.
+  updateSnapshots: 'none',
   expect: {
     timeout: 10_000,
     toHaveScreenshot: {

@@ -204,7 +204,7 @@ export const en = {
       title: 'Custom Fairy-Stockfish Difficulty',
       description: 'Adjust the engine strength and thinking time',
       estimatedStrength: 'Estimated theoretical strength',
-      skillLevel: 'Skill Level (UCI)',
+      skillLevel: 'Skill Level',
       nodes: 'Positions searched per move (nodes)',
       nodesUnlimited: 'No limit',
       nodesHint:
@@ -814,6 +814,6 @@ export const en = {
       'This self-contained archive includes the complete C++ source tree, WebAssembly compatibility patches, WSL2/Linux build scripts, and the NNUE neural network used for Xiangqi.',
     nnueCredits: 'Xiangqi neural network by Fairy-Stockfish and Stockfish contributors.',
     appNotice:
-      'Xiangqi Forge is an independent web interface communicating with the engine via standard UCI protocol.',
+      'Xiangqi Forge’s original application code is proprietary. Third-party components retain their own licenses. The interface communicates with the engine through standard UCI messages.',
   },
 } satisfies TranslationDictionary;
