@@ -84,8 +84,8 @@ export interface BotDifficultyConfig {
   multiPv: number;
   /**
    * Choice level, 0 to 20: how often and how far the bot departs from the best
-   * of the reported lines (the rule of the engine's `Skill Level` option). No
-   * effect at 20 or when `multiPv` is 1.
+   * of the reported lines (the first-party choice rule in
+   * `engine/opponent-level.ts`). No effect at 20 or when `multiPv` is 1.
    */
   skillLevel: number;
   /** Strength shown to the player, in Elo points. An estimate, not a measurement. */

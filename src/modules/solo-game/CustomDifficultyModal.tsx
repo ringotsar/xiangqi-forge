@@ -125,7 +125,7 @@ export const CustomDifficultyModal: React.FC<CustomDifficultyModalProps> = ({
 
       {/* Settings Sliders */}
       <div className="space-y-4 max-h-[50dvh] overflow-y-auto modal-scroll pr-1">
-        {/* Skill Level (0 to 20) */}
+        {/* Choice level (0 to 20) */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs font-semibold">
             <label htmlFor="skill-level">{t('ui.customDifficulty.skillLevel')}</label>

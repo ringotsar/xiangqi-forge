@@ -47,7 +47,15 @@ export class XiangqiPage {
   readonly bestMoveArrow: Locator;
   readonly engineStatusBar: Locator;
   readonly btnOpenEngineSettings: Locator;
+  readonly btnOpenLicense: Locator;
+  readonly licenseModal: Locator;
+  readonly engineSourceDownload: Locator;
   readonly btnApplyEngineSettings: Locator;
+  readonly mobileHeader: Locator;
+  readonly mobileMenuButton: Locator;
+  readonly mobileCloseButton: Locator;
+  readonly sidebarBackdrop: Locator;
+  readonly engineSettingsDialog: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -91,11 +99,21 @@ export class XiangqiPage {
     this.bestMoveArrow = page.getByTestId('engine-best-move-arrow');
     this.engineStatusBar = page.getByTestId('engine-status-bar');
     this.btnOpenEngineSettings = page.getByTestId('btn-open-engine-settings');
+    this.btnOpenLicense = page.getByTestId('btn-open-license');
+    this.licenseModal = page.getByTestId('license-modal');
+    this.engineSourceDownload = page.getByTestId('download-gpl-zip');
     this.btnApplyEngineSettings = page.getByTestId('engine-settings-apply');
+    this.mobileHeader = page.getByTestId('mobile-header');
+    this.mobileMenuButton = page.getByTestId('btn-mobile-menu');
+    this.mobileCloseButton = page.getByTestId('btn-mobile-close');
+    this.sidebarBackdrop = page.getByTestId('sidebar-backdrop');
+    this.engineSettingsDialog = page.getByRole('dialog');
   }
 
   async goto() {
-    await this.page.goto('/');
+    // The rendered board is the readiness signal, not optional third-party font downloads.
+    // Visual tests separately wait for document.fonts.ready before capturing pixels.
+    await this.page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(this.boardSvg).toBeVisible();
   }
 
@@ -105,6 +123,16 @@ export class XiangqiPage {
 
   async clickIntersection(col: number, row: number) {
     await this.getIntersection(col, row).click({ force: true });
+  }
+
+  /** Taps the painted board at a square's centre without forcing events through overlays. */
+  async tapIntersection(col: number, row: number) {
+    const intersection = this.getIntersection(col, row);
+    await expect(intersection).toBeVisible();
+    await intersection.scrollIntoViewIfNeeded();
+    const box = await intersection.boundingBox();
+    if (!box) throw new Error(`Intersection ${col},${row} has no visible geometry`);
+    await this.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   }
 
   /**

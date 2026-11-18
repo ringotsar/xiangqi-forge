@@ -4,7 +4,8 @@
  * @remarks
  * Displays GNU GPLv3 license information for Fairy-Stockfish, provides the direct
  * download link for the complete corresponding WebAssembly and NNUE sources, and
- * clarifies the modular separation between the browser UI and the chess engine.
+ * distinguishes proprietary application code from third-party license terms.
+ * The UCI transport boundary is architectural, not a legal compliance finding.
  *
  * @packageDocumentation
  */
@@ -173,7 +174,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({ isOpen, onClose }) =
             </div>
           </section>
 
-          {/* Architecture decoupling notice */}
+          {/* First-party and third-party licensing notice */}
           <section className="border border-slate-200 dark:border-slate-800/80 rounded-xl p-3.5 bg-slate-50/50 dark:bg-slate-950/20 flex items-start gap-2.5">
             <ShieldCheck className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">

@@ -10,8 +10,8 @@
  *
  * A bot's strength is set by the limits of each request: nodes, depth, thinking
  * time and number of lines (`MultiPV`). When more than one line is asked for, the
- * move is chosen among them by `opponent-level.ts`; otherwise the engine's own
- * best move is played.
+ * move is chosen among them by the first-party rule in `opponent-level.ts`;
+ * otherwise the engine's own best move is played.
  *
  * @packageDocumentation
  */

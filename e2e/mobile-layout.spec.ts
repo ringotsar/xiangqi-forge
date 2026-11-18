@@ -1,12 +1,14 @@
 /**
  * Verifies the phone and tablet experience: no horizontal overflow, a reachable
- * drawer, dialogs that stay inside the dynamic viewport, and touch-sized
- * controls. Runs in the `mobile-chrome` and `mobile-safari` projects.
+ * drawer, compact dialogs and touch-sized controls. Browser emulation cannot
+ * validate a physical notch, software keyboard, interrupted audio or memory pressure.
+ * Runs in the `mobile-chrome` and `mobile-safari` projects.
  *
  * @packageDocumentation
  */
 
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { XiangqiPage } from './pages/XiangqiPage';
 
 const PORTRAIT_WIDTHS = [320, 360, 375, 390, 430];
 
@@ -29,10 +31,24 @@ async function expectNoHorizontalOverflow(page: Page) {
   ).toBeLessThanOrEqual(overflow.clientWidth + 1);
 }
 
+async function expectInsideViewport(page: Page, dialog: Locator) {
+  await expect(dialog).toBeVisible();
+  const box = await dialog.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(-1);
+  expect(box!.y).toBeGreaterThanOrEqual(-1);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width + 1);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height + 1);
+}
+
 test.describe('Mobile layout', () => {
+  let xiangqi: XiangqiPage;
+
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByTestId('xiangqi-board-svg')).toBeVisible();
+    xiangqi = new XiangqiPage(page);
+    await xiangqi.goto();
   });
 
   test('has no horizontal overflow at 320, 360, 375, 390 and 430 px', async ({ page }) => {
@@ -44,56 +60,83 @@ test.describe('Mobile layout', () => {
   });
 
   test('opens the drawer, traps the page behind it and closes it', async ({ page }) => {
-    const header = page.getByTestId('mobile-header');
-    await expect(header).toBeVisible();
+    await expect(xiangqi.mobileHeader).toBeVisible();
 
-    const menuButton = page.getByTestId('btn-mobile-menu');
-    const box = await menuButton.boundingBox();
+    const box = await xiangqi.mobileMenuButton.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
 
-    await menuButton.tap();
-    const closeButton = page.getByTestId('btn-mobile-close');
-    await expect(closeButton).toBeVisible();
+    await xiangqi.mobileMenuButton.tap();
+    await expect(xiangqi.mobileCloseButton).toBeVisible();
 
-    const closeBox = await closeButton.boundingBox();
+    const closeBox = await xiangqi.mobileCloseButton.boundingBox();
     expect(closeBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
     const viewport = page.viewportSize();
-    await page.getByTestId('sidebar-backdrop').tap({
+    await xiangqi.sidebarBackdrop.tap({
       position: { x: (viewport?.width ?? 400) - 10, y: 220 },
     });
-    await expect(closeButton).toBeHidden();
+    await expect(xiangqi.mobileCloseButton).toBeHidden();
   });
 
   test('keeps the PGN dialog inside the viewport and closes it with Escape', async ({ page }) => {
-    await page.getByTestId('btn-mobile-menu').tap();
-    await page.getByTestId('btn-open-import').tap();
-
-    const dialog = page.getByTestId('pgn-modal');
-    await expect(dialog).toBeVisible();
-
-    const box = await dialog.boundingBox();
-    const viewport = page.viewportSize();
-    expect(box).not.toBeNull();
-    expect(box!.y).toBeGreaterThanOrEqual(-1);
-    expect(box!.x).toBeGreaterThanOrEqual(-1);
-    expect(box!.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
-    expect(box!.height).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
+    await xiangqi.mobileMenuButton.tap();
+    await xiangqi.btnOpenImport.tap();
+    await expectInsideViewport(page, xiangqi.pgnModal);
     await expectNoHorizontalOverflow(page);
 
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    await expect(xiangqi.pgnModal).toBeHidden();
   });
 
-  test('selects and deselects a piece with a tap', async ({ page }) => {
+  test('selects and deselects a piece with an unforced touch on the painted board', async () => {
     // Internal row 2 is Red's cannon rank (row 0 is Red's back rank).
-    await page.getByTestId('intersection-1-2').tap({ force: true });
-    await expect(page.getByTestId('selected-square-highlight')).toBeVisible();
+    await xiangqi.tapIntersection(1, 2);
+    await expect(xiangqi.selectedSquareHighlight).toBeVisible();
 
     // Empty square outside the cannon's lines: a second tap clears the selection.
-    await page.getByTestId('intersection-4-5').tap({ force: true });
-    await expect(page.getByTestId('selected-square-highlight')).toBeHidden();
+    await xiangqi.tapIntersection(4, 5);
+    await expect(xiangqi.selectedSquareHighlight).toBeHidden();
+  });
+
+  test('keeps the drawer and PGN and engine actions reachable at 320x568', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expectNoHorizontalOverflow(page);
+
+    await xiangqi.mobileMenuButton.tap();
+    await expect(xiangqi.mobileCloseButton).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+    await xiangqi.btnOpenImport.tap();
+    await expectInsideViewport(page, xiangqi.pgnModal);
+    await xiangqi.pgnTextarea.fill('1. C2.5 H8+7 2. H2+3 R9+1 *');
+    await xiangqi.btnSubmitPgn.scrollIntoViewIfNeeded();
+    await expect(xiangqi.btnSubmitPgn).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+    await xiangqi.pgnModalClose.tap();
+
+    await xiangqi.mobileMenuButton.tap();
+    await xiangqi.btnOpenEngineSettings.tap();
+    await expectInsideViewport(page, xiangqi.engineSettingsDialog);
+    await xiangqi.btnApplyEngineSettings.scrollIntoViewIfNeeded();
+    await expect(xiangqi.btnApplyEngineSettings).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+    await xiangqi.btnApplyEngineSettings.tap();
+    await expect(xiangqi.engineSettingsDialog).toBeHidden();
+  });
+
+  test('exposes the isolation capabilities required by the threaded local engine', async ({
+    page,
+  }) => {
+    const capabilities = await page.evaluate(() => ({
+      secureContext: window.isSecureContext,
+      crossOriginIsolated: window.crossOriginIsolated,
+      sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+    }));
+    expect(capabilities).toEqual({
+      secureContext: true,
+      crossOriginIsolated: true,
+      sharedArrayBuffer: true,
+    });
   });
 
   test('stays usable after rotating to landscape (844x390)', async ({ page }) => {
@@ -101,10 +144,10 @@ test.describe('Mobile layout', () => {
     await page.waitForTimeout(150);
 
     await expectNoHorizontalOverflow(page);
-    await expect(page.getByTestId('mobile-header')).toBeVisible();
-    await expect(page.getByTestId('xiangqi-board-svg')).toBeVisible();
+    await expect(xiangqi.mobileHeader).toBeVisible();
+    await expect(xiangqi.boardSvg).toBeVisible();
 
-    const board = await page.getByTestId('xiangqi-board-svg').boundingBox();
+    const board = await xiangqi.boardSvg.boundingBox();
     expect(board).not.toBeNull();
     expect(board!.width).toBeLessThanOrEqual(844);
     expect(board!.height).toBeLessThanOrEqual(390);
