@@ -8,7 +8,9 @@ Working rules for AI agents (and humans) changing this codebase.
 > same commit. Last verified on the phase-0 mobile pass — `npm run typecheck`, `npm run lint`,
 > `npm run format:check`, `npm run test` (926/926) and `npm run build` are green. Use the commands
 > in §3 to verify a change. Playwright E2E was not run locally (browsers absent); the CI
-> workflow runs the desktop, mobile and accessibility projects on pull requests.
+> workflow runs the desktop, mobile and accessibility projects unless a PR changes only ordinary
+> comments in application `.ts` files and the production bundle is unchanged. Static checks and
+> Vitest still run; pushes to `main` that trigger CI retain the full pipeline.
 
 ## 1. SCOPE
 
