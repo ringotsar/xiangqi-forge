@@ -5,15 +5,17 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified in the pre-G0 preparation (2026-11-18), after a frozen Bun
-> 1.4.4 install — `npm run typecheck`, `lint`, `format:check`, `check:jsx-literals`,
-> `test:coverage` (985/985 across 66 files) and `build` are green. The move selector retains
-> 100% statement/branch/function/line coverage. Against the production bundle, 49 E2E passed
-> with a **local substituted Chromium 153**: 28 UI (including axe), 14 real-engine and 7
-> mobile-emulation cases. This is not the pinned Playwright browser/CI matrix: standard
-> Chromium/WebKit, Linux visual baselines and real-device G0 validation remain pending. See
-> [`docs/test-plans/g0-prevalidation-report.md`](docs/test-plans/g0-prevalidation-report.md)
-> for tooling differences, results and limits. Use the commands in §3 to verify a change.
+> same commit. Last verified for the captured-piece layout/theme fix (2026-11-18), after a
+> frozen Bun 1.4.4 install — `npm run typecheck`, `lint`, `format:check`, `check:jsx-literals`,
+> `test:coverage` (1008/1008 across 67 files) and `build` are green. The shared `PieceArtwork`
+> and move selector have 100% statement/branch/function/line coverage. Against the production
+> bundle, 37 E2E passed with a **local substituted Chromium 153**: 28 UI (including axe) and
+> 9 mobile-emulation cases, including captures in local human and human-vs-bot games. This
+> does not replace the pinned Playwright browser/CI matrix, reviewed visual references or
+> real-device validation of this fix; G0 stays open. See the local retest notes in the
+> [Android plan](docs/test-plans/web-android-test-plan.md), §9. The earlier
+> [pre-G0 report](docs/test-plans/g0-prevalidation-report.md) records the historical 985/49
+> results and tooling limits, not a new run of the engine suite for this fix. Use §3 to verify changes.
 
 ## 1. SCOPE
 
@@ -155,6 +157,14 @@ and all public re-exports. It passes geometry to the three drawing layers and th
 keep their order below targets/pieces (except coordinates above pieces) and retain every
 E2E `data-testid`. Do not put move-rule validation in the hook: it only filters against
 the provided legal destinations. Keep decoration free of game state.
+
+`PieceView.tsx` owns the animated, interactive wrapper; `PieceArtwork.tsx` owns the static
+SVG disc, rim, lettering and icons shared with `MiniPieceToken`. Do not reimplement captured
+piece artwork or infer icon mode from the optional `iconSet` (the default chess icons have
+no explicit set). `CapturedPiecesCompartment.tsx` must wrap identity, clocks and captured
+pieces within the available board width, including multiplier badges. Never hide page
+overflow to disguise clipped captures; `mobile-layout.spec.ts` checks the contents as well
+as document width after captures, with long names and both board orientations.
 
 The board-side player identities and clock badges are derived in the pure
 `game-mode/player-display.ts` from session data and already-localized labels;
