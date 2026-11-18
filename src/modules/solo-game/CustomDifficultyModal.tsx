@@ -9,14 +9,14 @@
  */
 import React, { useState, useEffect } from 'react';
 import { X, Sliders, Check, RotateCcw } from 'lucide-react';
-import { BotCustomSettings } from './types';
+import { BotCustomSettings } from '@xiangqi-forge/core/solo-game';
 import {
   BOT_NODE_LIMIT_STEPS,
   DEFAULT_BOT_CUSTOM_SETTINGS,
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
-} from './constants';
+} from '@xiangqi-forge/core/solo-game';
 import { MAX_CANDIDATE_LINES } from '../engine';
-import { EngineModelId } from '../engine/settings';
+import { EngineModelId } from '@xiangqi-forge/core/engine';
 import { useI18n } from '../i18n';
 import { ModalShell } from '../board-ui/ModalShell';
 

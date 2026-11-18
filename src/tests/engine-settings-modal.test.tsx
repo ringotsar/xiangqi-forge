@@ -9,7 +9,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineSettingsModal } from '../modules/board-ui/EngineSettingsModal';
-import { DEFAULT_ENGINE_SETTINGS, type EngineSettings } from '../modules/engine/settings';
+import { DEFAULT_ENGINE_SETTINGS, type EngineSettings } from '@xiangqi-forge/core/engine';
 import { LanguageProvider } from '../modules/i18n';
 
 // React requires this flag for client-rendered act() tests.

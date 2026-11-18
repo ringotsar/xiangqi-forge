@@ -14,8 +14,8 @@ import {
   EVALUATION_DEBOUNCE_MS,
 } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
-import { BOT_DIFFICULTY_PRESETS } from '../modules/solo-game/constants';
-import type { EngineEvaluation } from '../modules/engine/types';
+import { BOT_DIFFICULTY_PRESETS } from '@xiangqi-forge/core/solo-game';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import { useEngineAnalysis, type EngineAnalysisSession } from '../modules/engine/useEngineAnalysis';
 import {
   useGameModeController,
@@ -25,8 +25,8 @@ import {
   useXiangqiGameSession,
   type XiangqiGameSession,
 } from '../modules/xiangqi-core/useXiangqiGameSession';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../modules/audio';
 
 // React requires this flag for client-rendered act() tests.

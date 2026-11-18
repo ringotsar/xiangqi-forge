@@ -152,23 +152,22 @@ test.describe('Mobile layout', () => {
     await expect(xiangqi.engineSettingsDialog).toBeHidden();
   });
 
-  test('keeps live captures and clocks inside the board and uses the board piece icons', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.addInitScript(() => {
-      localStorage.setItem(
-        'xiangqi-forge_theme_configuration',
-        JSON.stringify({
-          category: 'personalized',
-          presetId: null,
-          boardThemeId: 'classic-wood',
-          pieceThemeId: 'chess-icons',
-        }),
-      );
-    });
-    for (const mode of ['humanVsHumanLocal', 'humanVsBot'] as const) {
+  for (const mode of ['humanVsHumanLocal', 'humanVsBot'] as const) {
+    test(`keeps live captures and clocks inside the board and uses the board piece icons (${mode})`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: 360, height: 800 });
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          'xiangqi-forge_theme_configuration',
+          JSON.stringify({
+            category: 'personalized',
+            presetId: null,
+            boardThemeId: 'classic-wood',
+            pieceThemeId: 'chess-icons',
+          }),
+        );
+      });
       await xiangqi.goto();
       await xiangqi.mobileMenuButton.tap();
       await xiangqi.selectGameMode(mode);
@@ -209,11 +208,10 @@ test.describe('Mobile layout', () => {
         await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
         await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
       }
-    }
-
-    // Perspective changes are intentionally unavailable during a human match;
-    // the imported-position regression below covers captures after flipping.
-  });
+      // Perspective changes are intentionally unavailable during a human match;
+      // the imported-position regression below covers captures after flipping.
+    });
+  }
 
   test('wraps all six captured piece groups, counts and long player names without overflow', async ({
     page,

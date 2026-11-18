@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React, { useEffect, useRef } from 'react';
-import { PgnMoveNode } from '../pgn-parser/types';
+import { PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import { PieceStyleMode } from './types';
 import { useI18n } from '../i18n';
 import { X, Tag } from 'lucide-react';

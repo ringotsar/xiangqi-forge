@@ -8,8 +8,8 @@
  * @packageDocumentation
  */
 import { useState, useCallback, type Dispatch, type SetStateAction } from 'react';
-import type { ParsedPgn } from '../pgn-parser/types';
-import type { EngineEvaluation } from '../engine/types';
+import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import { useI18n } from '../i18n';
 import { type GameReviewData, type MoveClassification, generateGameReview } from './index';
 

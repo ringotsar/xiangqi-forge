@@ -11,8 +11,8 @@
  *
  * @packageDocumentation
  */
-import type { Piece } from '../xiangqi-core/types';
-import type { EnginePvMove } from '../engine/types';
+import type { Piece } from '@xiangqi-forge/core/xiangqi-core';
+import type { EnginePvMove } from '@xiangqi-forge/core/engine';
 
 export type PvArrowType = 'straight' | 'path';
 

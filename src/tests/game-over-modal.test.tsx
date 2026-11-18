@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
 import { GameOverModal } from '../modules/solo-game/GameOverModal';
 import { LanguageProvider } from '../modules/i18n';
-import type { GameResult } from '../modules/solo-game/types';
+import type { GameResult } from '@xiangqi-forge/core/solo-game';
 
 const renderModal = (result: GameResult) =>
   ReactDOMServer.renderToString(

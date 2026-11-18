@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
-import { parsePgn } from '../modules/pgn-parser/parser';
+import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import {
   MoveHistoryTable,

@@ -17,7 +17,7 @@ import {
   maxReachableGapCp,
   pickMoveForLevel,
   type CandidateMove,
-} from '../modules/engine/opponent-level';
+} from '@xiangqi-forge/core/engine';
 
 /** Builds candidates named after their score, in centipawns for the side to move. */
 function candidatesCp(...scores: number[]): CandidateMove[] {

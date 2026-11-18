@@ -4,13 +4,13 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'vitest';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import {
   GameTermination,
   GameTerminationReason,
   type GameStatus,
-} from '../modules/xiangqi-core/termination';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+} from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('Xiangqi Game Termination & Stalemate vs Checkmate Abstraction', () => {
   describe('GameTermination Value Object & Factories', () => {

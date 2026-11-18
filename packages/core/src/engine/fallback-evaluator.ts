@@ -8,19 +8,20 @@
  * @packageDocumentation
  */
 import { XiangqiGame } from '../xiangqi-core/game';
-import { PieceType, Position } from '../xiangqi-core/types';
+import { PIECE_CENTIPAWN_VALUES } from '../xiangqi-core/material';
+import type { PieceType, Position } from '../xiangqi-core/types';
 import { formatUciMove } from '../xiangqi-core/coordinates';
 
-/** Material values used by the lightweight fallback evaluator, in centipawns. */
-export const PIECE_VALUES: Record<PieceType, number> = {
-  k: 10000,
-  r: 900,
-  c: 450,
-  h: 400,
-  e: 200,
-  a: 200,
-  p: 100, // +100 once crossed river
-};
+/**
+ * Material values used by the lightweight fallback evaluator, in centipawns.
+ *
+ * @remarks
+ * Alias of {@link PIECE_CENTIPAWN_VALUES} in `xiangqi-core` so evaluator,
+ * review, and UI material scales share a single canonical table. Soldiers
+ * receive an additional `+100` cp bonus in {@link evaluateXiangqiStatic} once
+ * across the river.
+ */
+export const PIECE_VALUES: Readonly<Record<PieceType, number>> = PIECE_CENTIPAWN_VALUES;
 
 /**
  * Evaluates material and a small set of positional heuristics from Red's perspective.

@@ -11,7 +11,7 @@ import {
   describeLocalizedControl,
   formatClockTime,
   toPgnTimeControl,
-} from '../modules/time-control/clock';
+} from '@xiangqi-forge/core/time-control';
 
 const bullet = TIME_CONTROLS[0]!;
 

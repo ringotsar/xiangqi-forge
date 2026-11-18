@@ -81,9 +81,19 @@ export interface GameFilter {
   isMemorableOnly?: boolean;
 }
 
+/** A curated game entry with presentation-ready display metadata. */
+export interface SampleGame extends GameEntry {
+  /** Short summary alias kept for compatibility with sample-game callers. */
+  description: string;
+}
+
+/** Category definition with stable machine identifier and default label. */
+export interface CategoryDefinition {
+  readonly id: GameCategory | 'all';
+  readonly label: string;
+}
+
 /** Display label and count for one game category. */
-export interface CategorySummary {
-  id: GameCategory | 'all';
-  label: string;
+export interface CategorySummary extends CategoryDefinition {
   count: number;
 }

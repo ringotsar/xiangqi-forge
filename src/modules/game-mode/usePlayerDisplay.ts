@@ -10,13 +10,13 @@
 import { useMemo } from 'react';
 import { useI18n } from '../i18n';
 import type { BotDifficulty } from '../solo-game';
-import { isSoloMode } from './types';
+import { isSoloMode } from '@xiangqi-forge/core/game-mode';
 import {
   derivePlayerViews,
   type PlayerDisplayInput,
   type PlayerDisplayLabels,
   type PlayerViews,
-} from './player-display';
+} from '@xiangqi-forge/core/game-mode';
 
 /** Display inputs plus the difficulty used to look up the bot's localized copy. */
 export type UsePlayerDisplayOptions = Omit<PlayerDisplayInput, 'labels'> & {

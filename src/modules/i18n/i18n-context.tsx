@@ -9,27 +9,28 @@
  */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  SupportedLanguage,
+  DEFAULT_LANGUAGE,
+  SUPPORTED_LANGUAGES_INFO,
   SupportedLanguageSchema,
-  LanguageInfo,
-  TranslationDictionary,
-} from './types';
-import { TRANSLATIONS, SUPPORTED_LANGUAGES_INFO } from './translations';
-import {
-  formatLocalizedNumber,
-  formatLocalizedDecimal,
+  TRANSLATIONS,
   formatEvaluationScore,
+  formatLocalizedDecimal,
+  formatLocalizedNumber,
   formatLocalizedPercentage,
   formatMaterialDiff,
   getDecimalSeparator,
+  lookupTranslation,
   type DecimalFormatOptions,
-} from './formatters';
-import type { EngineScore } from '../engine/types';
+  type LanguageInfo,
+  type SupportedLanguage,
+  type TranslationDictionary,
+} from '@xiangqi-forge/core/i18n';
+import type { EngineScore } from '@xiangqi-forge/core/engine';
+
+export { DEFAULT_LANGUAGE };
 
 /** Local-storage key used to persist the selected language. */
 export const STORAGE_KEY = 'xiangqi-forge_language';
-/** Language selected when no valid preference is stored. */
-export const DEFAULT_LANGUAGE: SupportedLanguage = 'fr';
 
 let memoryLanguageStore: Record<string, string> = {};
 
@@ -71,10 +72,6 @@ export function getLanguageStorage(): {
   };
 }
 
-function isRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null;
-}
-
 /**
  * Reports a missing translation key. In development the returned marker
  * (⚠path) makes the gap visible in the UI and the console warning points at
@@ -91,18 +88,7 @@ function reportMissingKey(path: string): string {
 
 /** Resolves a dot-notation path against a translation dictionary. */
 function resolveTranslation(translations: unknown, path: string): string {
-  const keys = path.split('.');
-  let current: unknown = translations;
-
-  for (const k of keys) {
-    if (isRecord(current) && k in current) {
-      current = current[k];
-    } else {
-      return reportMissingKey(path);
-    }
-  }
-
-  return typeof current === 'string' ? current : reportMissingKey(path);
+  return lookupTranslation(translations, path) ?? reportMissingKey(path);
 }
 
 /** Reads and validates the stored language, falling back to French when unavailable. */

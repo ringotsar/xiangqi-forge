@@ -5,10 +5,10 @@
  * @packageDocumentation
  */
 import { describe, it, expect, vi } from 'vitest';
-import { parseUciInfoLine, parseBestmoveLine, formatEngineScore } from '../modules/engine/parser';
+import { parseUciInfoLine, parseBestmoveLine, formatEngineScore } from '@xiangqi-forge/core/engine';
 import { EngineService } from '../modules/engine/engine-service';
-import { runFallbackSearch } from '../modules/engine/fallback-evaluator';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { runFallbackSearch } from '@xiangqi-forge/core/engine';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('Engine Parser & Service Integration', () => {
   it('should parse UCI info line with score, depth, nps and PV', () => {

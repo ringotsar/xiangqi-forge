@@ -1,17 +1,11 @@
 /**
- * Exposes the public Xiangqi rules, board, notation, and game-session API.
+ * Exposes the public Xiangqi rules, board, material, notation, and game-session API.
  *
  * @remarks
- * Consumers import through this barrel; pure domain exports must remain free of
- * browser and UI dependencies except for the explicitly stateful session hook.
+ * Re-exports pure domain logic from `@xiangqi-forge/core/xiangqi-core` together
+ * with the stateful React replay/selection session hook.
  *
  * @packageDocumentation
  */
-export * from './types';
-export * from './termination';
-export * from './constants';
-export * from './board';
-export * from './coordinates';
-export * from './rules';
-export * from './game';
+export * from '@xiangqi-forge/core/xiangqi-core';
 export * from './useXiangqiGameSession';

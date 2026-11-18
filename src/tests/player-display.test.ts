@@ -10,7 +10,7 @@ import {
   type PlayerDisplayInput,
   type PlayerDisplayLabels,
 } from '../modules/game-mode';
-import { TRANSLATIONS } from '../modules/i18n/translations';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 import type { BotDifficulty } from '../modules/solo-game';
 import type { PieceColor } from '../modules/xiangqi-core';
 

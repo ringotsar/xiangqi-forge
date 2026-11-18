@@ -12,9 +12,9 @@ import {
   ALLOWED_CHESSDB_HOSTS,
   buildSafeChessDbUrl,
   buildSafeRemoteEvaluateUrl,
-} from '../modules/engine/safe-url';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
-import { EngineSettingsSchema } from '../modules/engine/settings';
+} from '@xiangqi-forge/core/engine';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
+import { EngineSettingsSchema } from '@xiangqi-forge/core/engine';
 
 describe('Safe URL & Request Sanitization (SonarQube tssecurity:S8476 mitigation)', () => {
   describe('SAFE_FEN_REGEX', () => {

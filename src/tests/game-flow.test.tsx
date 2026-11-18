@@ -18,30 +18,30 @@ import {
   resignationResult,
   timeoutResult,
   type MoveContext,
-} from '../modules/game-mode/game-flow';
+} from '@xiangqi-forge/core/game-mode';
 import {
   BOT_ENGINE_NAME,
   soloGameRecord,
   botVsBotGameRecord,
   twoPlayerGameRecord,
   type RecordLabels,
-} from '../modules/game-mode/game-records';
-import { botMoveHoldMs, resolveBotMove } from '../modules/game-mode/bot-move';
-import { BOT_DIFFICULTY_PRESETS } from '../modules/solo-game/constants';
+} from '@xiangqi-forge/core/game-mode';
+import { botMoveHoldMs, resolveBotMove } from '@xiangqi-forge/core/game-mode';
+import { BOT_DIFFICULTY_PRESETS } from '@xiangqi-forge/core/solo-game';
 import { TRANSLATIONS } from '../modules/i18n';
-import type { SupportedLanguage } from '../modules/i18n/types';
+import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
 import {
   useGameModeController,
   type GameModeController,
 } from '../modules/game-mode/useGameModeController';
-import type { GameMode } from '../modules/game-mode/types';
+import type { GameMode } from '@xiangqi-forge/core/game-mode';
 import { opponentEngine } from '../modules/engine/opponent-engine';
-import type { EngineEvaluation } from '../modules/engine/types';
-import type { ParsedPgn, PgnMoveNode } from '../modules/pgn-parser/types';
-import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import type { Move, PieceColor } from '../modules/xiangqi-core/types';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
+import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
+import { DEFAULT_TIME_CONTROL } from '@xiangqi-forge/core/time-control';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import type { Move, PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import { useXiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
 
 const NOW = new Date('2026-03-04T05:06:07Z');

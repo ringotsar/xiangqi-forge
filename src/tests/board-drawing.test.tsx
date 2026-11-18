@@ -12,7 +12,7 @@ import {
 } from '../modules/board-ui/board-drawing';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { BOARD_THEMES } from '../modules/board-ui/themes';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('board drawing geometry', () => {
   it('draws four stable organic segments between the requested endpoints', () => {

@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { Trophy, Frown, Handshake, Download, RotateCcw, Sparkles, X } from 'lucide-react';
-import type { GameResult } from './types';
+import type { GameResult } from '@xiangqi-forge/core/solo-game';
 import { downloadPgnFile } from '../pgn-export';
 import { useI18n } from '../i18n';
 import { ModalShell } from '../board-ui/ModalShell';

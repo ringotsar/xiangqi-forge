@@ -103,6 +103,17 @@ describe('PR comment-only classification', () => {
     expect(isCommentOnlyPrDiff(repo, base)).toBe(true);
   });
 
+  it('accepts a comment-only edit inside packages/core/src', () => {
+    const coreFile = 'packages/core/src/xiangqi-core/material.ts';
+    mkdirSync(join(repo, 'packages/core/src/xiangqi-core'), { recursive: true });
+    writeFileSync(join(repo, coreFile), '// Old core comment\nexport const pawn = 100;\n');
+    base = commit('Add core module');
+
+    writeFileSync(join(repo, coreFile), '// Updated core comment\nexport const pawn = 100;\n');
+    simulatePrCheckout(commit('Clarify core comment'));
+    expect(isCommentOnlyPrDiff(repo, base)).toBe(true);
+  });
+
   it('does not forget a code change in an earlier PR commit', () => {
     writeFileSync(join(repo, source), '// Old\nexport const x = 2;\n');
     commit('Change code');

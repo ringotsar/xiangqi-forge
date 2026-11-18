@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { gameDatabase, SAMPLE_GAMES } from '../modules/game-database';
-import { parsePgn } from '../modules/pgn-parser/parser';
+import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
 import { PgnImportModal } from '../modules/board-ui/PgnImportModal';
 
 describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {

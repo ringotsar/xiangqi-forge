@@ -18,8 +18,8 @@ import {
   showsAnalysisAids,
   GAME_MODES,
 } from '../modules/game-mode';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('Game Mode Architecture (Future-Proof Mode Management)', () => {
   describe('Mode Definitions & Metadata', () => {
