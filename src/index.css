@@ -40,6 +40,78 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Écran d'accueil verrouillé sans défilement (D11 / W-15). */
+.home-screen {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Disposition deux colonnes sur paysage mobile de faible hauteur (ex. 844×390). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .home-screen .home-hub {
+    max-width: 48rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .home-screen .home-hero {
+    flex: 0 1 13.5rem;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .home-screen .home-logo {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .home-screen .home-actions {
+    flex: 1 1 20rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .home-screen .home-action-card,
+  .home-screen .home-more-btn {
+    min-height: 3.25rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .home-screen .home-action-hint {
+    display: none;
+  }
+}
+
+/* Compaction légère sur petits écrans portrait (< 600 px de haut, ex. 320×568). */
+@media (orientation: portrait) and (max-height: 600px) {
+  .home-screen .home-hub {
+    gap: 0.875rem;
+  }
+
+  .home-screen .home-logo {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .home-screen .home-actions {
+    gap: 0.5rem;
+  }
+
+  .home-screen .home-action-card {
+    min-height: 3.125rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
 /* Hauteur dynamique : 100vh ignore la barre d'URL mobile, 100dvh la suit. */
 .app-shell {
   min-height: 100vh;

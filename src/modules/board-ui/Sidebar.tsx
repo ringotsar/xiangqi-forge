@@ -20,6 +20,7 @@ import {
   Sparkles,
   X,
   FlaskConical,
+  Home,
   Scale,
 } from 'lucide-react';
 import { GameMode } from '@xiangqi-forge/core/game-mode';
@@ -42,6 +43,7 @@ function formatCommitTimestamp(timestamp: string): string {
 export interface SidebarProps {
   currentMode: GameMode;
   onSelectMode: (mode: GameMode) => void;
+  onGoHome?: (() => void) | undefined;
   onOpenDatabase: () => void;
   onOpenImport: () => void;
   onOpenEngineSettings: () => void;
@@ -56,6 +58,7 @@ export interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentMode,
   onSelectMode,
+  onGoHome,
   onOpenDatabase,
   onOpenImport,
   onOpenEngineSettings,
@@ -251,6 +254,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Scrollable Nav Content */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-2.5 flex flex-col gap-5">
+          {/* Return to Home */}
+          {onGoHome &&
+            (isCollapsed ? (
+              <div className="relative group flex justify-center pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                <button
+                  type="button"
+                  data-testid="sidebar-go-home"
+                  onClick={() => {
+                    onGoHome();
+                    if (onCloseMobile) onCloseMobile();
+                  }}
+                  aria-label={t('ui.home.returnToHome')}
+                  title={t('ui.home.returnToHome')}
+                  className="w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-700 dark:hover:text-red-300 transition-colors"
+                >
+                  <Home className="w-5 h-5 shrink-0" />
+                </button>
+                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
+                  {t('ui.home.returnToHome')}
+                </div>
+              </div>
+            ) : (
+              <div className="pb-2.5 border-b border-slate-100 dark:border-slate-800/80">
+                <button
+                  type="button"
+                  data-testid="sidebar-go-home"
+                  onClick={() => {
+                    onGoHome();
+                    if (onCloseMobile) onCloseMobile();
+                  }}
+                  className="w-full min-h-11 px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 text-slate-700 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-700 dark:hover:text-red-300 transition-colors group"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-red-500/10 text-red-700 dark:text-red-400 flex items-center justify-center shrink-0 group-hover:bg-red-700 group-hover:text-white transition-colors">
+                    <Home className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold truncate">{t('ui.home.navLabel')}</div>
+                    <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
+                      {t('ui.home.returnToHome')}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            ))}
+
           {/* Section 1: Modes de jeu */}
           <div className="flex flex-col gap-1">
             {!isCollapsed && (
