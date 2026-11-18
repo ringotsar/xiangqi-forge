@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useRef, useEffect } from 'react';
 import {
   Swords,
   Bot,
@@ -19,7 +19,6 @@ import {
   ChevronRight,
   Sparkles,
   X,
-  Layers,
   FlaskConical,
   Scale,
 } from 'lucide-react';
@@ -67,24 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { t } = useI18n();
-  const [collapsedPopoverMode, setCollapsedPopoverMode] = useState<boolean>(false);
-  const popoverRef = useRef<HTMLDivElement>(null);
   const asideRef = useRef<HTMLElement>(null);
-
-  // Close popover on outside click
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
-        setCollapsedPopoverMode(false);
-      }
-    }
-    if (collapsedPopoverMode) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [collapsedPopoverMode]);
 
   // Mobile drawer: move focus inside, trap Tab, close on Escape and restore focus.
   useEffect(() => {
@@ -190,7 +172,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const handleSelectModeInternal = (mode: GameMode) => {
     onSelectMode(mode);
-    setCollapsedPopoverMode(false);
     if (onCloseMobile) onCloseMobile();
   };
 
@@ -271,87 +252,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Scrollable Nav Content */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-2.5 flex flex-col gap-5">
           {/* Section 1: Modes de jeu */}
-          <div className="flex flex-col gap-1" ref={popoverRef}>
-            {!isCollapsed ? (
-              <div className="relative px-2 py-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="flex flex-col gap-1">
+            {!isCollapsed && (
+              <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <span>{t('ui.sidebar.gameModes')}</span>
-                {/* Backwards compatibility toggle anchor for e2e tests */}
-                <button
-                  type="button"
-                  data-testid="game-mode-toggle"
-                  onClick={() => setCollapsedPopoverMode((prev) => !prev)}
-                  className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                  title={t('ui.sidebar.toggleMode')}
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <div className="relative flex justify-center py-1">
-                {/* Collapsed Mode Popover Trigger button (has data-testid="game-mode-toggle") */}
-                <button
-                  type="button"
-                  data-testid="game-mode-toggle"
-                  onClick={() => setCollapsedPopoverMode((prev) => !prev)}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                    collapsedPopoverMode
-                      ? 'bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                  title={t('ui.sidebar.gameModes')}
-                >
-                  <Layers className="w-5 h-5" />
-                </button>
-              </div>
-            )}
-
-            {/* Quick dropdown when data-testid="game-mode-toggle" is clicked */}
-            {collapsedPopoverMode && (
-              <div
-                className={
-                  isCollapsed
-                    ? 'absolute left-full top-2 ml-3 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150'
-                    : 'w-full rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 shadow-md p-1.5 my-1 z-30 animate-in fade-in duration-100'
-                }
-              >
-                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/80 mb-1">
-                  {t('ui.sidebar.selectMode')}
-                </div>
-                <div className="flex flex-col gap-1">
-                  {modeDefinitions.map((mode) => {
-                    const Icon = mode.icon;
-                    const isSelected = mode.id === currentMode;
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        data-testid={`game-mode-option-${mode.id}`}
-                        onClick={() => handleSelectModeInternal(mode.id)}
-                        className={`w-full p-2 rounded-xl text-left flex items-center gap-2.5 transition-colors ${
-                          isSelected
-                            ? 'bg-amber-500/10 text-amber-900 dark:text-amber-200 font-bold'
-                            : 'hover:bg-slate-100 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                            isSelected
-                              ? mode.activeColor
-                              : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs truncate font-semibold">{mode.title}</div>
-                          <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
-                            {mode.subtitle}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
             )}
 
