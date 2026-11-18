@@ -271,7 +271,7 @@ Safari iOS, sans régression desktop.
 | W-10 | Capacités moteur mobile (`COI`, SAB, threads, HCE) | `local-worker-provider.ts`, `settings.ts`, `EngineBanner.tsx`, i18n | Threads bornés, fallback explicite, aucune erreur console | 🟨 |
 | W-11 | Polices, `prefers-reduced-motion`, filtres SVG | `index.html`, `index.css`, composants du plateau | LCP amélioré, animations réduites si demandé | ✅ |
 | W-12 | Projets Playwright `mobile-chrome` / `mobile-safari` + CI | `playwright.config.ts`, `e2e/mobile-layout.spec.ts`, `ci.yml` | Spec mobile verte sur Pixel 7 et iPhone 14 (WebKit) | 🟨 |
-| W-13 | Captures de référence clair/sombre, portrait/paysage | `e2e/`, baselines | Diff ≤ 1 %, zones dynamiques masquées | ⬜ |
+| W-13 | Captures de référence clair/sombre, portrait/paysage | `playwright.config.ts`, `e2e/mobile-visual.spec.ts`, `package.json` | Diff ≤ 1 %, zones dynamiques masquées, baselines Linux en CI | 🟨 |
 | W-14 | Documentation : matrice navigateurs, commandes mobiles, exception tactile | `README.md`, `AGENTS.md`, ce document | Docs à jour, statuts de phase à jour | ✅ |
 
 > Légende : ✅ critère couvert par les tests unitaires locaux ; 🟨 code livré, validation

@@ -30,8 +30,13 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
   ],
   timeout: 45_000,
+  updateSnapshots: isCI ? (process.env.CI_STRICT_SNAPSHOTS ? 'none' : 'missing') : 'missing',
   expect: {
     timeout: 10_000,
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.01,
+      animations: 'disabled',
+    },
   },
   use: {
     baseURL: 'http://127.0.0.1:5173',
@@ -45,7 +50,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium-ui',
-      testIgnore: [/engine-analysis\.spec\.ts/, /mobile-layout\.spec\.ts/],
+      testIgnore: [/engine-analysis\.spec\.ts/, /mobile-.*\.spec\.ts/],
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -58,12 +63,12 @@ export default defineConfig({
     },
     {
       name: 'mobile-chrome',
-      testMatch: /mobile-layout\.spec\.ts/,
+      testMatch: [/mobile-layout\.spec\.ts/, /mobile-visual\.spec\.ts/],
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'mobile-safari',
-      testMatch: /mobile-layout\.spec\.ts/,
+      testMatch: [/mobile-layout\.spec\.ts/, /mobile-visual\.spec\.ts/],
       use: { ...devices['iPhone 14'] },
     },
   ],

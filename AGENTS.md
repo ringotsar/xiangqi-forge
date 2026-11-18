@@ -58,7 +58,7 @@ Scripts are the source of truth (`package.json`).
 | Lint and format | `bun run lint`, `bun run format:check`; `bun run format` applies fixes locally |
 | Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 on `PATH` |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
-| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
+| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout and visual), `test:e2e:visual` / `test:e2e:visual:update`, `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
 | CI / CD (automated) | `.github/workflows/ci.yml` (3 gate jobs: checks, unit-tests, e2e + informational sonar + deploy hook on `main`; see `docs/ci-cd-architecture.md`) | 
 
 A change is **done** only when:
