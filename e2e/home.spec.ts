@@ -68,8 +68,15 @@ test.describe('Home screen (D11 / W-15)', () => {
     await xiangqi.setupBackHomeBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();
 
-    // Primary 2: Local 2-Player -> boardless setup -> start match -> Return-to-Home guarded by modal
-    await xiangqi.homePlayLocalBtn.click();
+    // Primary 2: Laboratory -> boardless setup -> back home
+    await xiangqi.homeLabBtn.click();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
+    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await xiangqi.setupBackHomeBtn.click();
+    await expect(xiangqi.homeScreen).toBeVisible();
+
+    // More -> Local 2-Player: boardless setup -> start match -> Return-to-Home guarded by modal
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await expect(xiangqi.setupScreen).toBeVisible();
     await expect(xiangqi.humanVsHumanLocalPanel).toBeVisible();
     await expect(xiangqi.boardSvg).toHaveCount(0);

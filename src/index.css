@@ -85,7 +85,8 @@ html {
     padding-bottom: 0.5rem;
   }
 
-  .home-screen .home-action-hint {
+  .home-screen .home-action-hint,
+  .home-screen .home-divider {
     display: none;
   }
 }

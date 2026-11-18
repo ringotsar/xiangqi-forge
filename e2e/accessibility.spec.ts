@@ -80,7 +80,7 @@ test.describe('Accessibility', () => {
     }
 
     // Audit the custom cadence dialog in light mode
-    await xiangqi.homePlayLocalBtn.click();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
     await expect(xiangqi.customCadenceModal).toBeVisible();
     await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);

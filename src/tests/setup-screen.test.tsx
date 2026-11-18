@@ -110,17 +110,17 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(engineService.init).not.toHaveBeenCalled();
     expect(engineService.evaluate).not.toHaveBeenCalled();
 
-    // humanVsHumanLocal setup
+    // humanVsHumanLocal setup (via More sheet)
     clickTestId('setup-back-home');
-    clickTestId('home-action-humanVsHumanLocal');
+    clickTestId('home-btn-more');
+    clickTestId('home-more-humanVsHumanLocal');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(engineService.init).not.toHaveBeenCalled();
 
-    // lab setup
+    // lab setup (primary home action)
     clickTestId('setup-back-home');
-    clickTestId('home-btn-more');
-    clickTestId('home-more-lab');
+    clickTestId('home-action-lab');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(engineService.init).not.toHaveBeenCalled();
@@ -231,7 +231,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
       root.render(<App />);
     });
 
-    clickTestId('home-action-humanVsHumanLocal');
+    clickTestId('home-btn-more');
+    clickTestId('home-more-humanVsHumanLocal');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
 
@@ -294,8 +295,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
       root.render(<App />);
     });
 
-    clickTestId('home-btn-more');
-    clickTestId('home-more-lab');
+    clickTestId('home-action-lab');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(byTestId('lab-opponent')).not.toBeNull();
