@@ -443,11 +443,16 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expectTouchTargets([page.getByTestId('btn-edit-custom-cadence')]);
     await xiangqi.expectNoViewportScroll();
 
-    // Start game -> board shows; reconfigure -> board hides and setup returns
+    // Start game -> zero-scroll board shows; reconfigure via the moves sheet -> setup returns
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.setupScreen).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
-    await xiangqi.soloStartBtn.scrollIntoViewIfNeeded();
+    await xiangqi.expectNoViewportScroll();
+    const movesSheetBtn = page.getByTestId('btn-mobile-sheet-moves');
+    await expectTouchTargets([movesSheetBtn]);
+    await movesSheetBtn.click();
+    await expect(page.getByTestId('mobile-board-sheet')).toBeVisible();
+    await expectTouchTargets([xiangqi.soloStartBtn]);
     await xiangqi.soloStartBtn.click();
     await page.getByTestId('interrupt-game-confirm-btn').click();
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsBot');

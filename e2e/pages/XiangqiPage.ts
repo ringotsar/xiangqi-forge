@@ -283,6 +283,11 @@ export class XiangqiPage {
       await this.openModeFromHome(mode);
       return;
     }
+    // On mobile viewports (< lg) the sidebar is an off-canvas drawer; open it first if closed.
+    if ((await this.mobileMenuButton.isVisible()) && !(await this.mobileCloseButton.isVisible())) {
+      await this.mobileMenuButton.click();
+      await expect(this.mobileCloseButton).toBeVisible();
+    }
     const option = this.page.getByTestId(`sidebar-mode-${mode}`);
     await expect(option).toBeVisible();
     await option.click();

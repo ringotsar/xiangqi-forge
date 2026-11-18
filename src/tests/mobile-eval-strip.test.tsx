@@ -139,4 +139,39 @@ describe('CompactEvalStrip', () => {
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
+
+  it('styles Black advantage, balanced, idle and error states accurately', () => {
+    // Black advantage (negative scoreRed)
+    render({
+      evaluation: makeEvaluation({
+        score: { type: 'cp', value: -220, scoreRed: -2.2, formatted: '-2.20' },
+      }),
+      engineStatus: 'ready',
+      onOpenDetails: vi.fn(),
+      onOpenSettings: vi.fn(),
+    });
+    expect(host.querySelector('[data-testid="compact-eval-score"]')?.className).toContain('sky');
+
+    // Equal position with no PV move falls back to idle label
+    render({
+      evaluation: makeEvaluation({
+        score: { type: 'cp', value: 0, scoreRed: 0, formatted: '0.00' },
+        pvMoves: [],
+        depth: 0,
+      }),
+      engineStatus: 'ready',
+      onOpenDetails: vi.fn(),
+      onOpenSettings: vi.fn(),
+    });
+    expect(host.querySelector('[data-testid="compact-eval-score"]')?.className).toContain('slate');
+
+    // Engine error displays placeholder score and fallback title
+    render({
+      evaluation: null,
+      engineStatus: 'error',
+      onOpenDetails: vi.fn(),
+      onOpenSettings: vi.fn(),
+    });
+    expect(host.querySelector('[data-testid="compact-eval-score"]')?.textContent).toBe('—');
+  });
 });

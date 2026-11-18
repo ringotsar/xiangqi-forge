@@ -44,13 +44,11 @@ import {
 import { LanguageProvider, useI18n } from './modules/i18n';
 import { ThemeProvider } from './modules/theme';
 import { ThemeSelector } from './modules/board-ui/ThemeSelector';
-import { DarkModeToggle } from './modules/board-ui/DarkModeToggle';
 import {
   BoardPieceThemeProvider,
   useBoardPieceTheme,
 } from './modules/board-ui/board-theme-context';
 import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
-import { useXiangqiAudio } from './modules/audio';
 import type { EngineEvaluation } from './modules/engine';
 import {
   SoloGamePanel,
@@ -77,19 +75,12 @@ import {
   type GameMode,
 } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
-import { Sparkles, Menu, RotateCcw, Hash, Volume2, VolumeX } from 'lucide-react';
+import { Sparkles, Menu, RotateCcw, SlidersHorizontal } from 'lucide-react';
 
 const XiangqiForgeAppContent: React.FC = () => {
   const { t } = useI18n();
-  const {
-    currentBoardTheme,
-    currentPieceTheme,
-    styleMode,
-    showCoordinates,
-    toggleCoordinates,
-    openPopover,
-  } = useBoardPieceTheme();
-  const { soundEnabled, toggleSound } = useXiangqiAudio();
+  const { currentBoardTheme, currentPieceTheme, styleMode, showCoordinates, openPopover } =
+    useBoardPieceTheme();
 
   // Top-level screen state (D11 / W-15): boots on the zero-scroll landing screen
   const [isAtHome, setIsAtHome] = useState<boolean>(true);
@@ -283,7 +274,23 @@ const XiangqiForgeAppContent: React.FC = () => {
   // the board SVG + compartments fitted to the stage's width and remaining height.
   const isDesktopViewport = useIsDesktopViewport();
   const isLandscapeMobile = useIsLandscapeMobile();
-  const gameModeKey = `${gameModeController.gameMode}:${gameSession.totalPlies}:${gameSession.currentPly}:${gameModeController.matchStatus}`;
+  let viewportVariant = 'portrait';
+  if (isDesktopViewport) {
+    viewportVariant = 'desktop';
+  } else if (isLandscapeMobile) {
+    viewportVariant = 'landscape';
+  }
+  const gameModeKey = [
+    appScreen,
+    viewportVariant,
+    gameModeController.gameMode,
+    gameSession.totalPlies,
+    gameSession.currentPly,
+    gameModeController.matchStatus,
+    aids.engineBanner ? 1 : 0,
+    aids.evaluationBar ? 1 : 0,
+    gameReviewSession.isGameReviewBannerVisible ? 1 : 0,
+  ].join(':');
   useBoardStageFit(boardStageRef, gameModeKey);
 
   const sharedModals = (
@@ -367,7 +374,10 @@ const XiangqiForgeAppContent: React.FC = () => {
   }
 
   // Mobile shell derived state for the fixed action bar (D11 / W-17).
-  const isPlaying = gameSession.isPlaying;
+  const isPlaying =
+    gameModeController.gameMode === 'botVsBot'
+      ? !gameModeController.isBotVsBotPaused && gameModeController.matchStatus === 'playing'
+      : gameSession.isPlaying;
   const canUndo =
     gameSession.currentPly > 0 &&
     gameSession.currentPly === gameSession.totalPlies &&
@@ -376,15 +386,13 @@ const XiangqiForgeAppContent: React.FC = () => {
     gameModeController.gameResult === null;
   const canOfferDraw =
     gameModeController.matchStatus === 'playing' &&
-    gameSession.currentPly > 0 &&
+    (gameModeController.gameMode === 'humanVsHumanLocal' || gameSession.totalPlies > 0) &&
     !gameModeController.isBotThinking;
   const canClaim60 = gameModeController.canClaim60MovesDraw;
   const canResign =
     gameModeController.matchStatus === 'playing' &&
     !gameModeController.isBotThinking &&
-    (gameModeController.gameMode === 'humanVsBot' ||
-      gameModeController.gameMode === 'humanVsHumanLocal' ||
-      gameModeController.gameMode === 'lab');
+    (gameModeController.gameMode === 'humanVsHumanLocal' || (isSolo && gameSession.totalPlies > 0));
   // Flip board is only offered in analysis/botVsBot contexts, never during a human match.
   const canFlipBoard =
     !isSolo &&
@@ -394,6 +402,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   // Mobile fixed action bar (shared between portrait stack and landscape right column).
   const mobileActionBar = (
     <MobileBoardActionBar
+      layout={isLandscapeMobile ? 'rail' : 'bar'}
       gameMode={gameModeController.gameMode}
       matchStatus={gameModeController.matchStatus}
       currentPly={gameSession.currentPly}
@@ -439,88 +448,81 @@ const XiangqiForgeAppContent: React.FC = () => {
       data-screen={appScreen}
       className="app-shell bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150"
     >
-      {/* Mobile Top Navbar (visible on screens < lg) */}
-      <header
-        data-testid="mobile-header"
-        className="lg:hidden bg-white/95 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 pt-[var(--safe-top)] pl-[var(--safe-left)] pr-[var(--safe-right)]"
-      >
-        <div className="h-14 px-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              data-testid="btn-mobile-menu"
-              aria-label={t('ui.common.openMenu')}
-              className="w-11 h-11 rounded-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
-              title={t('ui.common.openMenu')}
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="flex items-center gap-2">
-              <picture className="shrink-0 flex items-center justify-center">
-                <source type="image/svg+xml" srcSet="/logo_circle.svg" />
-                <img
-                  src="/logo_circle.png"
-                  alt="Xiangqi Forge Logo"
-                  className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
-                />
-              </picture>
-              <div className="flex flex-col">
-                <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight">
-                  Xiangqi Forge
-                </span>
-                <span className="text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight">
-                  象棋分析器
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <span className="hidden min-[360px]:inline-block max-w-[7rem] truncate text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-              {GAME_MODES[gameModeController.gameMode]?.badgeLabel ?? ''}
-            </span>
-            {canFlipBoard && (
+      {/* Mobile Top Navbar (mounted exclusively on viewports < lg to avoid duplicate testids) */}
+      {!isDesktopViewport && (
+        <header
+          data-testid="mobile-header"
+          className="lg:hidden bg-white/95 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shrink-0 pt-[var(--safe-top)] pl-[var(--safe-left)] pr-[var(--safe-right)]"
+        >
+          <div
+            className={`${isLandscapeMobile ? 'h-11' : 'h-12'} px-2.5 flex items-center justify-between gap-2 min-w-0`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
-                data-testid="btn-flip-board"
-                onClick={handleFlip}
-                className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
-                aria-label={t('gameControls.flipBoard')}
-                title={t('gameControls.flipBoard')}
+                onClick={() => setMobileMenuOpen(true)}
+                data-testid="btn-mobile-menu"
+                aria-label={t('ui.common.openMenu')}
+                className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
+                title={t('ui.common.openMenu')}
               >
-                <RotateCcw className="w-4 h-4" />
+                <Menu className="w-4 h-4" aria-hidden="true" />
               </button>
-            )}
-            <button
-              type="button"
-              data-testid="btn-toggle-coordinates"
-              onClick={() => toggleCoordinates()}
-              className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
-              aria-label={t('gameControls.coordinatesLabel')}
-              title={t('gameControls.coordinatesLabel')}
-            >
-              <Hash className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            </button>
-            <button
-              type="button"
-              data-testid="btn-toggle-sound"
-              data-sound-enabled={soundEnabled ? 'true' : 'false'}
-              onClick={() => toggleSound()}
-              className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
-              aria-label={soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
-              title={soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
-            >
-              {soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              ) : (
-                <VolumeX className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <div className="flex items-center gap-1.5 min-w-0">
+                <picture className="shrink-0 flex items-center justify-center">
+                  <source type="image/svg+xml" srcSet="/logo_circle.svg" />
+                  <img
+                    src="/logo_circle.png"
+                    alt="Xiangqi Forge Logo"
+                    className="w-7 h-7 object-contain shadow-sm rounded-full shrink-0"
+                  />
+                </picture>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-extrabold text-xs text-slate-900 dark:text-white leading-tight truncate">
+                    Xiangqi Forge
+                  </span>
+                  <span className="hidden min-[360px]:inline text-[9px] font-chinese text-red-600 dark:text-red-400 leading-tight truncate">
+                    象棋分析器
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="hidden min-[400px]:inline-block max-w-[7rem] truncate text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                {GAME_MODES[gameModeController.gameMode]?.badgeLabel ?? ''}
+              </span>
+              {canFlipBoard && (
+                <button
+                  type="button"
+                  data-testid="btn-flip-board"
+                  data-view={isFlipped ? 'black' : 'red'}
+                  data-flipped={isFlipped ? 'true' : 'false'}
+                  onClick={handleFlip}
+                  className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
+                  aria-label={t('gameControls.flipBoard')}
+                  title={t('gameControls.flipBoard')}
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                </button>
               )}
-            </button>
-            <DarkModeToggle />
+              <button
+                type="button"
+                data-testid="btn-mobile-sheet-options"
+                onClick={() => {
+                  setMobileSheetTab('options');
+                  setMobileSheetOpen(true);
+                }}
+                className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
+                aria-label={t('ui.board.displayOptions')}
+                title={t('ui.board.displayOptions')}
+              >
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Main Left Sidebar */}
       <Sidebar
@@ -545,12 +547,15 @@ const XiangqiForgeAppContent: React.FC = () => {
           }`}
         >
           {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
-          <section className="lg:col-span-7 flex flex-col gap-2 sm:gap-3 min-h-0 overflow-hidden flex-1">
-            {/* Game Context Header (Event, Site, Round, Date, Result) - hidden against the bot */}
-            {!isSolo && <GameContextBar metadata={gameSession.parsedPgn.metadata} />}
+          <section className="lg:col-span-7 flex flex-col gap-1.5 sm:gap-3 min-h-0 overflow-hidden flex-1">
+            {/* Game Context Header (desktop inline; inside the Moves sheet on mobile) */}
+            {isDesktopViewport && !isSolo && (
+              <GameContextBar metadata={gameSession.parsedPgn.metadata} />
+            )}
 
-            {/* Game Review Banner when active in Analysis mode */}
-            {gameModeController.gameMode === 'analysis' &&
+            {/* Game Review Banner (desktop inline; inside the Moves sheet on mobile) */}
+            {isDesktopViewport &&
+              gameModeController.gameMode === 'analysis' &&
               gameReviewSession.isGameReviewBannerVisible &&
               gameReviewSession.gameReviewData && (
                 <GameReviewBanner
@@ -590,7 +595,10 @@ const XiangqiForgeAppContent: React.FC = () => {
             >
               {/* Dynamic Vertical Eval Bar */}
               {aids.evaluationBar && (
-                <div className="board-eval-bar h-[min(420px,50dvh)] sm:h-[520px]">
+                <div
+                  className="board-eval-bar shrink-0"
+                  style={{ height: 'var(--board-svg-h, min(420px, 50dvh))' }}
+                >
                   <EvaluationBar
                     evaluation={engineAnalysis.displayedEvaluation}
                     isFlipped={isFlipped}
@@ -796,7 +804,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           {!isDesktopViewport && (
             <>
               {isLandscapeMobile ? (
-                <div className="w-[184px] sm:w-[208px] shrink-0 flex flex-col gap-2 min-h-0">
+                <div className="w-[196px] sm:w-[216px] shrink-0 flex flex-col gap-2 min-h-0">
                   {aids.engineBanner && (
                     <CompactEvalStrip
                       evaluation={engineAnalysis.displayedEvaluation}
