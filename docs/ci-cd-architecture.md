@@ -97,7 +97,7 @@ Démarre après le succès de `checks` (`needs: [checks]`). Valide l'intégratio
 Démarre après le succès de `checks` (`needs: [checks]`). Valide les résolutions mobiles (Pixel 7 Chromium + iPhone 14 WebKit) :
 * **Build de production (`bun run build:vite`)** : bundle de production servi par Vite preview.
 * **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` pour Chromium et WebKit.
-* **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : vérifications de responsive layout, contrôles tactiles et cohérence visuelle.
+* **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : vérifications de responsive layout, navigation drawer et contrôles tactiles (Pixel 7 Chromium + iPhone 14 WebKit). Les tests de régression visuelle (`mobile-visual.spec.ts`) sont isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML sous l'artifact `playwright-report-mobile`.
 
 ### F. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)

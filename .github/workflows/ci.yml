@@ -139,7 +139,7 @@ jobs:
         run: bun run coverage:summary
 
       - name: Upload Coverage for SonarCloud
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-lcov
           path: coverage/lcov.info
@@ -161,7 +161,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download Coverage (LCOV)
-        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: coverage-lcov
           path: coverage
@@ -240,7 +240,7 @@ jobs:
         run: bun run test:e2e:chromium-${{ matrix.project }}
 
       - name: Upload Playwright Report on Failure
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-${{ matrix.project }}
@@ -299,7 +299,7 @@ jobs:
         run: bun run test:e2e:mobile
 
       - name: Upload Playwright Report on Failure
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-mobile
