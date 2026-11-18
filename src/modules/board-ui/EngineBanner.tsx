@@ -24,6 +24,8 @@ interface EngineBannerProps {
   settings?: EngineSettings;
   /** Shows the button that opens the engine settings when given. */
   onOpenSettings?: () => void;
+  /** Overrides `data-testid` on the inner status bar when shown inside a secondary sheet. */
+  statusBarTestId?: string;
 }
 
 /** Shows the analysis engine's name, state, search figures and best lines. */
@@ -32,6 +34,7 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
   engineStatus,
   settings,
   onOpenSettings,
+  statusBarTestId = 'engine-status-bar',
 }) => {
   const { t, translations, formatEvaluationScore } = useI18n();
   const modes = translations.engineModal.modes;
@@ -51,7 +54,7 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
     <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-md dark:shadow-lg flex flex-col gap-2.5 transition-colors">
       {/* Engine Live Status Bar */}
       <div
-        data-testid="engine-status-bar"
+        data-testid={statusBarTestId}
         data-engine-status={engineStatus}
         data-searching={evaluation?.isSearching ? 'true' : 'false'}
         className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs transition-colors"

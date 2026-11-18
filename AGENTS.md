@@ -5,15 +5,16 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified for `W-16` (lot 2 of roadmap `D11`: boardless zero-scroll
-> `SetupScreen` on mobile & desktop for `humanVsBot`, `humanVsHumanLocal`, and `lab`,
-> `shouldRunEngineOnScreen` engine gating, and guarded reconfigure flows, 2026-11-18), after a
-> frozen Bun 1.4.4 install — `bun run typecheck` (root + DOM-free `packages/core`), `lint`,
-> `format:check`, `check:jsx-literals`, `test:coverage` (1073/1073 across 71 files) and `build`
-> are green. Under roadmap decision `D20`, `G0` stays open: `W-17`–`W-18` and Linux visual
-> baselines (`W-13`) remain ahead of the real-device Chrome Android retest (`G0-Android`), and
-> real-device Safari iPhone/iPad (`G0-Safari`) is `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone).
-> Use §3 to verify changes.
+> same commit. Last verified for `W-17` (lot 3 of roadmap `D11`: zero-scroll `100dvh`/`100dvh`
+> `board` shell across all 5 modes — mobile portrait, mobile landscape `844×390`, and desktop
+> `lg:` — with a single-line mobile evaluation strip, fixed ≥44 px action bar, `ModalShell`
+> mobile bottom-sheet drawers, height+width calibrated board stage, and `h-dvh overflow-hidden`
+> desktop shell, 2026-11-18), after a frozen Bun 1.4.4 install — `bun run typecheck` (root +
+> DOM-free `packages/core`), `lint`, `format:check`, `check:jsx-literals`, `test:coverage`
+> (1093/1093 across 75 files) and `build` are green. Under roadmap decision `D20`, `G0` stays
+> open: `W-18` and Linux visual baselines (`W-13`) remain ahead of the real-device Chrome
+> Android retest (`G0-Android`), and real-device Safari iPhone/iPad (`G0-Safari`) is
+> `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to verify changes.
 
 ## 1. SCOPE
 

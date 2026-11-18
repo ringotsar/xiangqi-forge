@@ -155,11 +155,11 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
   }, [mainLine]);
 
   return (
-    <div className="flex flex-col flex-1 overflow-hidden bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg shadow-inner transition-colors">
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg shadow-inner transition-colors">
       <div
         ref={containerRef}
         data-testid="move-history-table"
-        className="flex-1 overflow-y-auto max-h-[380px] p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain max-h-[42dvh] p-1 divide-y divide-slate-100 dark:divide-slate-800/60 text-sm"
       >
         {/* Starting Position Row */}
         <button

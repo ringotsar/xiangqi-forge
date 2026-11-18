@@ -166,8 +166,14 @@ html {
 
 /* Hauteur dynamique : 100vh ignore la barre d'URL mobile, 100dvh la suit. */
 .app-shell {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
   min-height: 100vh;
   min-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Évite le défilement chaîné entre une modale et la page (iOS). */
@@ -400,6 +406,7 @@ html {
   width: 100%;
   max-width: 584px;
   margin-inline: auto;
+  flex-shrink: 0;
 }
 
 /* Below 360 px the evaluation bar would shrink a board cell under 24 px. */
@@ -407,6 +414,33 @@ html {
   .board-eval-bar {
     display: none;
   }
+}
+
+/* The stage sizes the board SVG by both width and remaining height.
+   Layout direction is supplied by Tailwind classes on the board-area. */
+.board-stage {
+  min-height: 0;
+  min-width: 0;
+}
+
+.board-stage .xiangqi-board-container {
+  margin-inline: auto;
+  max-width: var(--board-svg-max-w, 584px);
+  width: 100%;
+  flex-shrink: 0;
+}
+
+/* Fixed compact eval strip and action bar heights for mobile shells. */
+.board-mobile-eval {
+  min-height: 32px;
+}
+
+.board-mobile-actions {
+  flex-shrink: 0;
+}
+
+.board-action-row {
+  min-height: 44px;
 }
 
 @media (orientation: landscape) and (max-height: 560px) {

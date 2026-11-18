@@ -118,6 +118,8 @@ export interface GameModeController {
   readonly gameResult: GameResult | null;
   readonly setGameResult: (result: GameResult | null) => void;
   readonly isBotThinking: boolean;
+  readonly isBotVsBotPaused: boolean;
+  readonly toggleBotVsBotPause: () => void;
   readonly drawOfferNotification: string | null;
   readonly setDrawOfferNotification: (notification: string | null) => void;
   readonly clearGameOverModalTimer: () => void;
@@ -623,10 +625,44 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     stopClock,
   ]);
 
+  // Pause flag for autonomous Bot vs Bot matches so the user can freeze & inspect live play.
+  const [isBotVsBotPaused, setIsBotVsBotPaused] = useState(false);
+
+  const toggleBotVsBotPause = useCallback(() => {
+    setIsBotVsBotPaused((prev) => {
+      const next = !prev;
+      return next;
+    });
+  }, []);
+
+  // Side effects keyed off the pause flag (kept out of the state updater); botVsBot only.
+  useEffect(() => {
+    if (gameMode !== 'botVsBot' || !isBotVsBotPaused) return;
+    cancelPendingBot();
+    setIsBotThinking(false);
+  }, [gameMode, isBotVsBotPaused, cancelPendingBot, setIsBotThinking]);
+
+  // When resuming a paused Bot vs Bot match, jump back to the latest committed ply
+  // so the auto-advance effect can schedule the next bot move.
+  useEffect(() => {
+    if (gameMode !== 'botVsBot' || isBotVsBotPaused || currentPly >= parsedPgn.mainLine.length) {
+      return;
+    }
+    setCurrentPly(parsedPgn.mainLine.length);
+  }, [gameMode, isBotVsBotPaused, currentPly, parsedPgn.mainLine.length, setCurrentPly]);
+
+  // Reset Bot vs Bot pause whenever leaving botVsBot or restarting at ply 0.
+  useEffect(() => {
+    if (gameMode !== 'botVsBot' || (matchStatus === 'playing' && parsedPgn.mainLine.length === 0)) {
+      setIsBotVsBotPaused(false);
+    }
+  }, [gameMode, matchStatus, parsedPgn.mainLine.length]);
+
   // Continue the autonomous match after each committed move, not after display ticks.
   useEffect(() => {
     if (
       gameMode === 'botVsBot' &&
+      !isBotVsBotPaused &&
       !isBotThinking &&
       !gameResultRef.current &&
       currentPly === parsedPgn.mainLine.length
@@ -635,6 +671,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     }
   }, [
     gameMode,
+    isBotVsBotPaused,
     isBotThinking,
     gameResultRef,
     currentPly,
@@ -700,6 +737,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     },
     setGameResult,
     isBotThinking,
+    isBotVsBotPaused,
+    toggleBotVsBotPause,
     get drawOfferNotification(): string | null {
       return drawOfferNotificationRef.current ?? drawOfferNotification;
     },
