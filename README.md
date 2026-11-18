@@ -278,7 +278,8 @@ bun run lint:workflows # Requires actionlint on PATH
 
 Use [actionlint 1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) to match CI.
 ESLint and Prettier are installed from `bun.lock`. VS Code recommends both extensions and
-formats supported files on save once the Prettier extension is installed. No Git hook is required.
+formats supported files on save once the Prettier extension is installed (configuré dans `.vscode/settings.json`).
+Pour éviter tout blocage en CI, pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur) avant de pousser vos commits.
 Keep the vendored `public/engine/` files and generated outputs out of formatting.
 GitHub Actions runs the read-only checks in the existing `checks` job.
 

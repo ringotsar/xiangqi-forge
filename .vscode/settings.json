@@ -1,8 +1,6 @@
 {
   "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "[javascript][javascriptreact][typescript][typescriptreact][css][html][json][jsonc][yaml]": {
-    "editor.formatOnSave": true
-  },
+  "editor.formatOnSave": true,
   "prettier.requireConfig": true,
   "sonarlint.analysisExcludesStandalone": "public/engine/**, dist/**, node_modules/**, playwright-report/**, test-results/**",
   "sonarlint.connectedMode.project": {
