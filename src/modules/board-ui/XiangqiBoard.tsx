@@ -10,7 +10,13 @@
 import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { Piece, Position } from '../xiangqi-core/types';
 import { PieceView } from './PieceView';
-import { PieceStyleMode, BoardTheme, PieceTheme, HorseMovementWaypoints, CannonMovementWaypoints } from './types';
+import {
+  PieceStyleMode,
+  BoardTheme,
+  PieceTheme,
+  HorseMovementWaypoints,
+  CannonMovementWaypoints,
+} from './types';
 import { CLASSIC_WOOD_BOARD } from './themes';
 import { EnginePvMove } from '../engine/types';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
@@ -397,13 +403,17 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               lastMove &&
               Boolean(lastMove.captured) &&
               (lastMove.piece?.type === 'c' ||
-                board[lastMove.to.row]?.[lastMove.to.col]?.type === 'c')
+                board[lastMove.to.row]?.[lastMove.to.col]?.type === 'c'),
             );
-            const currentCannonMoveSig = isLastMoveCannonCapture && lastMove
-              ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
-              : null;
+            const currentCannonMoveSig =
+              isLastMoveCannonCapture && lastMove
+                ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
+                : null;
 
-            if (currentCannonMoveSig && lastProcessedCannonMoveRef.current !== currentCannonMoveSig) {
+            if (
+              currentCannonMoveSig &&
+              lastProcessedCannonMoveRef.current !== currentCannonMoveSig
+            ) {
               lastProcessedCannonMoveRef.current = currentCannonMoveSig;
               isAltCannonKeyframeRef.current = !isAltCannonKeyframeRef.current;
             }
@@ -516,9 +526,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               }
 
               const cannonMovement =
-                piece.type === 'c' &&
-                lastMove?.to.col === col &&
-                lastMove?.to.row === row
+                piece.type === 'c' && lastMove?.to.col === col && lastMove?.to.row === row
                   ? cannonMovementForLastMove
                   : undefined;
 
