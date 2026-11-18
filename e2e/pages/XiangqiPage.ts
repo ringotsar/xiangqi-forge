@@ -10,7 +10,6 @@ import type { AnalysisCapture, DisplayChange } from '../support/engine-traffic';
 export class XiangqiPage {
   readonly page: Page;
   readonly boardSvg: Locator;
-  readonly gameModeToggle: Locator;
   readonly soloPanel: Locator;
   readonly soloResignBtn: Locator;
   readonly soloDrawBtn: Locator;
@@ -60,7 +59,6 @@ export class XiangqiPage {
   constructor(page: Page) {
     this.page = page;
     this.boardSvg = page.getByTestId('xiangqi-board-svg');
-    this.gameModeToggle = page.getByTestId('game-mode-toggle');
     this.soloPanel = page.getByTestId('solo-panel');
     this.soloResignBtn = page.getByTestId('solo-resign-btn');
     this.soloDrawBtn = page.getByTestId('solo-draw-btn');
@@ -144,11 +142,10 @@ export class XiangqiPage {
   }
 
   /**
-   * Switches game mode via the header dropdown.
+   * Switches game mode via the sidebar mode list.
    */
   async selectGameMode(mode: 'analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab') {
-    await this.gameModeToggle.click();
-    const option = this.page.getByTestId(`game-mode-option-${mode}`);
+    const option = this.page.getByTestId(`sidebar-mode-${mode}`);
     await expect(option).toBeVisible();
     await option.click();
   }
