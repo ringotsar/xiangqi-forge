@@ -2,10 +2,11 @@
  * Exposes Xiangqi PGN serialization, browser download, and export-hook APIs.
  *
  * @remarks
- * Serialization is kept separate from the browser download helper so callers can
- * generate PGN text without requiring DOM APIs.
+ * Re-exports pure serialization from `@xiangqi-forge/core/pgn-export` alongside
+ * the web download helper and React hook.
  *
  * @packageDocumentation
  */
-export * from './pgn-export';
+export * from '@xiangqi-forge/core/pgn-export';
+export * from './download-pgn';
 export * from './usePgnExport';

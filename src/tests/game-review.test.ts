@@ -11,9 +11,9 @@ import {
   ANNOTATION_GLYPHS,
   CLASSIFICATION_TO_GLYPH,
 } from '../modules/game-review';
-import { parsePgn } from '../modules/pgn-parser/parser';
+import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
 import { SAMPLE_GAMES } from '../modules/game-database';
-import { EngineEvaluation } from '../modules/engine/types';
+import { EngineEvaluation } from '@xiangqi-forge/core/engine';
 
 describe('Game Review & Analysis System', () => {
   describe('calculateMoveAccuracy', () => {
@@ -107,7 +107,7 @@ describe('Game Review & Analysis System', () => {
     });
 
     it('should verify isRealPieceSacrifice detects genuine piece sacrifices and rejects trivial trades', async () => {
-      const { XiangqiGame } = await import('../modules/xiangqi-core/game');
+      const { XiangqiGame } = await import('@xiangqi-forge/core/xiangqi-core');
       const { isRealPieceSacrifice } = await import('../modules/game-review');
 
       // Position standard initiale

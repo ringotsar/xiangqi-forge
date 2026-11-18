@@ -27,7 +27,7 @@ import {
   type BotCustomSettings,
   type SoloGamePanelProps,
 } from '../modules/solo-game';
-import { DEFAULT_TIME_CONTROL } from '../modules/time-control/clock';
+import { DEFAULT_TIME_CONTROL } from '@xiangqi-forge/core/time-control';
 import { LanguageProvider } from '../modules/i18n';
 
 // React requires this flag for client-rendered act() tests.

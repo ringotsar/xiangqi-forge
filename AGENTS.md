@@ -5,17 +5,14 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified for the captured-piece layout/theme fix (2026-11-18), after a
-> frozen Bun 1.4.4 install — `npm run typecheck`, `lint`, `format:check`, `check:jsx-literals`,
-> `test:coverage` (1008/1008 across 67 files) and `build` are green. The shared `PieceArtwork`
-> and move selector have 100% statement/branch/function/line coverage. Against the production
-> bundle, 37 E2E passed with a **local substituted Chromium 153**: 28 UI (including axe) and
-> 9 mobile-emulation cases, including captures in local human and human-vs-bot games. This
-> does not replace the pinned Playwright browser/CI matrix, reviewed visual references or
-> real-device validation of this fix; G0 stays open. See the local retest notes in the
-> [Android plan](docs/test-plans/web-android-test-plan.md), §9. The earlier
-> [pre-G0 report](docs/test-plans/g0-prevalidation-report.md) records the historical 985/49
-> results and tooling limits, not a new run of the engine suite for this fix. Use §3 to verify changes.
+> same commit. Last verified for `C-01` + `C-02` (`@xiangqi-forge/core` extraction) and the
+> `W-12` WebKit mobile-layout stabilization (2026-11-18), after a frozen Bun 1.4.4 install —
+> `bun run typecheck` (root + DOM-free `packages/core`), `lint`, `format:check`,
+> `check:jsx-literals`, `test:coverage` (1055/1055 across 69 files) and `build` are green (JS
+> +0.15%, CSS byte-identical). Under roadmap decision `D20`, `G0` stays open: real-device
+> Safari iPhone/iPad (`G0-Safari`) is `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone), real-device
+> Chrome Android (`G0-Android`) is `NON EXÉCUTÉ`, and Linux visual baselines (`W-13`) remain to
+> be proposed and reviewed. Use §3 to verify changes.
 
 ## 1. SCOPE
 
@@ -61,7 +58,8 @@ the roadmap.
 | E2E | Playwright 1.65, `chromium-ui` (including axe accessibility scans) + `chromium-engine` + `mobile-chrome` + `mobile-safari`, Page Object in `e2e/pages/` |
 | Static checks | ESLint (TypeScript + React Hooks), Prettier, actionlint (workflows) |
 
-**Runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react`.
+**External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus the
+internal workspace package `@xiangqi-forge/core`, whose sole dependency is `zod`).
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import
 or assume them. Class names are composed with template strings. Add a dependency only when the
 task truly needs it, and explain why in the PR.
@@ -79,7 +77,7 @@ Scripts are the source of truth (`package.json`).
 | Task | Command | 
 | ----- | ----- | 
 | Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) | 
-| Type-check + build | `bun run build` (runs `tsc` first, then `vite build`) | 
+| Type-check + build | `bun run build` (runs root `tsc`, DOM-free `packages/core` `tsc`, then `vite build`); `bun run typecheck` / `bun run typecheck:core` for type-checking only | 
 | Lint and format | `bun run lint`, `bun run format:check`; `bun run format` applies fixes locally |
 | Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 on `PATH` |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
@@ -113,28 +111,44 @@ still run. Pushes to `main` that trigger CI retain the full pipeline.
 ## 4. REPO MAP
 
 ```
+packages/
+└── core/                         # @xiangqi-forge/core — pure TS domain package (no DOM/React/Node/Worker/storage)
+    ├── tsconfig.json             # Strict non-DOM typecheck (lib: ["ES2022"])
+    ├── env.d.ts                  # Minimal portable WHATWG ambient contracts (fetch, URL, AbortController)
+    └── src/
+        ├── xiangqi-core/         # Pure rules/board/game/FEN/termination + canonical piece material values
+        ├── pgn-parser/           # PGN tokenizer → move tree → notation
+        ├── pgn-export/           # Pure PGN serializer (exportXiangqiPgn)
+        ├── time-control/         # Pure clock state, presets & Zod schemas
+        ├── i18n/                 # 8-language dictionaries, formatters, lookupTranslation & createLazySubcatalog
+        ├── engine/               # Pure UCI parser/evaluation, safe URLs, settings schemas, fallback, Elo, opponent-level, cloud providers
+        ├── solo-game/            # Bot difficulties & personas
+        ├── game-mode/            # Five modes, declarative ANALYSIS_AID_DEFINITIONS, pure player/clock display
+        ├── game-review/          # Move classification, accuracy scoring & structured ReviewExplanationCode
+        └── game-database/        # Pure GameCatalog & sample-game adapter (no unverified editorial data)
+
 src/
-├── App.tsx                       # Layout + state coordinator (keep it thin; extract hooks)
-├── tests/                        # ALL Vitest suites (not colocated with sources)
+├── App.tsx                       # Web layout + state coordinator (keep it thin; extract hooks)
+├── tests/                        # ALL Vitest suites (covering both packages/core and src/)
 └── modules/
-    ├── xiangqi-core/             # Pure rules/board/game/FEN + useXiangqiGameSession hook
-    ├── engine/                   # UCI facade/parser, local worker pool/queue, remote providers, fallback, settings, safe URLs
-    ├── pgn-parser/               # PGN tokenizer → move tree → notation
-    ├── pgn-export/               # PGN serializer, file download & usePgnExport hook
+    ├── xiangqi-core/             # Web hook (useXiangqiGameSession) + re-exports from @xiangqi-forge/core/xiangqi-core
+    ├── engine/                   # Web Worker provider, EngineService, OpponentEngine, localStorage settings, useEngineAnalysis
+    ├── pgn-export/               # Browser Blob download & usePgnExport hook + core serializer re-export
     ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes
-    ├── game-mode/                # Five modes, game flow, and pure player/clock display views + i18n hook
-    ├── solo-game/                # Bots, their difficulties & personas, panel of a solo game, game-over modal
-    ├── time-control/             # Clocks, time-control schema, forfeit handling
-    ├── game-review/              # Move classification & accuracy scoring
-    ├── game-database/            # Curated historical games, lookup/search & sample games adapter
+    ├── game-mode/                # Mode controllers/hooks, modals & Lab UI + core re-exports
+    ├── solo-game/                # Solo game panel & game-over modal + core re-exports
+    ├── time-control/             # useGameClock hook + core clock re-exports
+    ├── game-review/              # GameReviewPanel UI + core review re-exports
+    ├── game-database/            # Web-only memorable-games-data (quarantined per provenance.md §4), GameDatabase & modals
     ├── audio/                    # Procedural Web Audio SFX (no audio assets)
-    ├── i18n/                     # Language provider + typed dictionaries (8 languages)
-    └── theme/                    # Light/dark mode context
+    ├── i18n/                     # LanguageContext, CountryFlag SVG + core i18n re-exports
+    └── theme/                    # Light/dark & board/piece theme context
 
 ```
 
 | Path | Rule | 
 | ----- | ----- | 
+| `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
 | `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 

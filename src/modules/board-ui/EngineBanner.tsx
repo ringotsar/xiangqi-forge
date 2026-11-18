@@ -11,8 +11,8 @@
  * @packageDocumentation
  */
 import React from 'react';
-import { EngineEvaluation, EngineStatus } from '../engine/types';
-import { EngineSettings } from '../engine/settings';
+import { EngineEvaluation, EngineStatus } from '@xiangqi-forge/core/engine';
+import { EngineSettings } from '@xiangqi-forge/core/engine';
 import { Cpu, Activity, Zap, Settings, Cloud, Laptop, Globe, Brain } from 'lucide-react';
 import { useI18n } from '../i18n';
 

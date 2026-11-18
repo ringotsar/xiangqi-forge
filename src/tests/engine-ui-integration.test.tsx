@@ -8,9 +8,9 @@ import ReactDOMServer from 'react-dom/server';
 import { EngineSettingsModal } from '../modules/board-ui/EngineSettingsModal';
 import { LicenseModal } from '../modules/board-ui/LicenseModal';
 import { EngineService } from '../modules/engine/engine-service';
-import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '../modules/engine/settings';
+import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '@xiangqi-forge/core/engine';
 import { LanguageProvider } from '../modules/i18n';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 import { createReadyWorkerMock } from './fixtures/engine-worker';
 
 describe('Engine UI -> Background Engine Calculation Integration', () => {

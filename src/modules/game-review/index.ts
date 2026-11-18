@@ -2,13 +2,12 @@
  * Exposes move-review classification, review state, and review UI components.
  *
  * @remarks
- * Evaluation and classification stay in the review domain layer; React components
- * are presentation surfaces and must not alter Xiangqi rules.
+ * Re-exports pure move classification, accuracy scoring, and structured explanation
+ * contracts from `@xiangqi-forge/core/game-review` alongside the React hook and web UI.
  *
  * @packageDocumentation
  */
-export * from './types';
-export * from './accuracy';
+export * from '@xiangqi-forge/core/game-review';
 export * from './GameReviewModal';
 export * from './GameReviewBanner';
 export * from './useGameReviewSession';

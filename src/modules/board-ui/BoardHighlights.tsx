@@ -7,9 +7,9 @@
  * @packageDocumentation
  */
 import { useMemo } from 'react';
-import type { Piece, PieceColor, Position } from '../xiangqi-core/types';
-import type { EnginePvMove } from '../engine/types';
-import { findKing } from '../xiangqi-core/board';
+import type { Piece, PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
+import type { EnginePvMove } from '@xiangqi-forge/core/engine';
+import { findKing } from '@xiangqi-forge/core/xiangqi-core';
 import { computePvArrow } from './pv-arrow';
 
 /** Board-side highlight information for the last played move. */

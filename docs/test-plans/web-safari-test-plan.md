@@ -6,7 +6,7 @@
 
 **Produit :** Xiangqi Forge Web — phase 0 (`G0`) et non-régression `C-00`
 
-**Statut de campagne :** NON EXÉCUTÉ sur Safari iPhone/iPad réel
+**Statut de campagne (`G0-Safari`, décision `D20`) :** BLOQUÉ / NON EXÉCUTÉ — aucun iPhone ni iPad physique disponible (aucun cas promu `OK` ni `N/A` ; WebKit Playwright ne s'y substitue pas)
 
 > Ce plan concerne **Safari dans un onglet sur iPhone/iPad**, pas l’application iOS native.
 > Le WebKit de Playwright et un autre navigateur iOS ne remplacent pas cette validation.

@@ -24,10 +24,11 @@ import {
   isWorthDisplaying,
   mayRefresh,
   mayReplace,
-} from './analysis-display';
-import type { EngineEvaluation, EngineStatus } from './types';
-import type { EngineSettings } from './settings';
-import type { XiangqiGame } from '../xiangqi-core/game';
+  type EngineEvaluation,
+  type EngineSettings,
+  type EngineStatus,
+} from '@xiangqi-forge/core/engine';
+import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 
 /** Inputs that determine which position the engine hook should evaluate. */
 export interface UseEngineAnalysisOptions {

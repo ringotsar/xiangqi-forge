@@ -11,19 +11,23 @@
  *
  * @packageDocumentation
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SCAN_DIR = join(ROOT, 'src', 'modules');
+const SCAN_DIRS = [join(ROOT, 'src', 'modules'), join(ROOT, 'packages'), join(ROOT, 'apps')].filter(
+  existsSync,
+);
 
 /** Directories whose .tsx files are scanned. */
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__']);
 const isScannable = (file) =>
   file.endsWith('.tsx') && !file.includes('__tests__') && !file.includes('.test.');
 
 const collect = (dir, out = []) => {
   for (const entry of readdirSync(dir)) {
+    if (SKIP_DIRS.has(entry)) continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) collect(full, out);
     else if (isScannable(full)) out.push(full);
@@ -54,15 +58,17 @@ const looksLikeCopy = (text) =>
   text.split(/\s+/).filter((token) => WORD.test(stripEdges(token))).length >= 2;
 
 const findings = [];
-for (const file of collect(SCAN_DIR)) {
-  const source = readFileSync(file, 'utf8');
-  const lines = source.split('\n');
-  for (let n = 0; n < lines.length; n += 1) {
-    const line = lines[n];
-    for (const match of line.matchAll(JSX_TEXT)) {
-      const text = match[1].trim();
-      if (looksLikeCopy(text)) {
-        findings.push({ file: relative(ROOT, file), line: n + 1, text });
+for (const scanDir of SCAN_DIRS) {
+  for (const file of collect(scanDir)) {
+    const source = readFileSync(file, 'utf8');
+    const lines = source.split('\n');
+    for (let n = 0; n < lines.length; n += 1) {
+      const line = lines[n];
+      for (const match of line.matchAll(JSX_TEXT)) {
+        const text = match[1].trim();
+        if (looksLikeCopy(text)) {
+          findings.push({ file: relative(ROOT, file), line: n + 1, text });
+        }
       }
     }
   }

@@ -1,14 +1,12 @@
 /**
- * Exposes language types, dictionaries, flags, context, and locale formatters.
+ * Exposes language types, dictionaries, flags, React context, and locale formatters.
  *
  * @remarks
- * UI consumers import this public surface; dictionary content stays centralized
- * and language persistence is managed by the context provider.
+ * Re-exports pure dictionaries, formatters, and lazy sub-catalog loaders from
+ * `@xiangqi-forge/core/i18n` alongside web flag SVGs and the React provider.
  *
  * @packageDocumentation
  */
-export * from './types';
+export * from '@xiangqi-forge/core/i18n';
 export * from './flags';
-export * from './translations';
 export * from './i18n-context';
-export * from './formatters';

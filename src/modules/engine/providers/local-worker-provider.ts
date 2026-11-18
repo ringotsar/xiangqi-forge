@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import type { EngineStatus } from '../types';
+import type { EngineStatus } from '@xiangqi-forge/core/engine';
 
 /** Identifies the local Fairy-Stockfish WASM worker variant. */
 export type LocalEngineType = 'hce' | 'nnue';

@@ -11,7 +11,7 @@ import { XiangqiPage } from './pages/XiangqiPage';
 import {
   ANALYSIS_DISPLAY_MAX_WAIT_MS,
   ANALYSIS_DISPLAY_MIN_DEPTH,
-} from '../src/modules/engine/analysis-display';
+} from '@xiangqi-forge/core/engine';
 import {
   attributionErrors,
   prematureBarReadings,

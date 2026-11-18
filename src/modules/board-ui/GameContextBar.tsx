@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React from 'react';
-import { PgnMetadata } from '../xiangqi-core/types';
+import { PgnMetadata } from '@xiangqi-forge/core/xiangqi-core';
 import { Award, Calendar } from 'lucide-react';
 import { useI18n } from '../i18n';
 

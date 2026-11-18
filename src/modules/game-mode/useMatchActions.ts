@@ -10,10 +10,10 @@
  * @packageDocumentation
  */
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import type { XiangqiGame } from '../xiangqi-core/game';
-import type { PieceColor, Position } from '../xiangqi-core/types';
-import type { ParsedPgn } from '../pgn-parser/types';
-import type { EngineEvaluation } from '../engine/types';
+import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import type { PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
+import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import type { I18nContextValue } from '../i18n';
 import {
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
@@ -24,8 +24,19 @@ import {
   type GameResult,
   type PlayerSideChoice,
 } from '../solo-game';
-import { agreedDrawResult, botDrawStance, claimedDrawResult, resignationResult } from './game-flow';
-import { isLiveGame, isSoloMode, type GameMode, type MatchStatus, type SoloMode } from './types';
+import {
+  agreedDrawResult,
+  botDrawStance,
+  claimedDrawResult,
+  resignationResult,
+} from '@xiangqi-forge/core/game-mode';
+import {
+  isLiveGame,
+  isSoloMode,
+  type GameMode,
+  type MatchStatus,
+  type SoloMode,
+} from '@xiangqi-forge/core/game-mode';
 
 interface UseMatchActionsOptions {
   gameMode: GameMode;

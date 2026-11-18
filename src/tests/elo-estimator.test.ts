@@ -4,8 +4,8 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'vitest';
-import { estimateEngineElo, getEloCategory } from '../modules/engine/elo-estimator';
-import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '../modules/engine/settings';
+import { estimateEngineElo, getEloCategory } from '@xiangqi-forge/core/engine';
+import { DEFAULT_ENGINE_SETTINGS, EngineSettings } from '@xiangqi-forge/core/engine';
 
 describe('Engine Elo Estimator', () => {
   it('should evaluate ChessDB Cloud as supercomputer elo', () => {

@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import {
   BOARD_SHOW_COORDINATES_STORAGE_KEY,
   loadStoredShowCoordinates,

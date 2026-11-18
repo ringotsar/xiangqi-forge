@@ -75,3 +75,40 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
   'zh-TW': zhTW,
   vi,
 };
+
+/** Default application language when no valid user preference is stored. */
+export const DEFAULT_LANGUAGE: SupportedLanguage = 'fr';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+ * Looks up a dot-separated key path in any typed translation dictionary or domain sub-catalog.
+ *
+ * @param catalog Root translation dictionary or domain sub-catalog object.
+ * @param path Dot-notation key path (e.g. `'ui.common.cancel'`).
+ * @returns The localized string when found, or `undefined` when absent or pointing to a subtree.
+ *
+ * @remarks
+ * Never silently falls back to another language; platform adapters decide how missing keys are
+ * surfaced in development versus production (`AGENTS.md` §5.3).
+ *
+ * @example
+ * ```ts
+ * lookupTranslation(TRANSLATIONS.en, 'moveHistory.red'); // 'Red'
+ * lookupTranslation(TRANSLATIONS.en, 'ui.missing.key'); // undefined
+ * ```
+ */
+export function lookupTranslation(catalog: unknown, path: string): string | undefined {
+  if (!path) return undefined;
+  let current: unknown = catalog;
+  for (const segment of path.split('.')) {
+    if (isRecord(current) && Object.prototype.hasOwnProperty.call(current, segment)) {
+      current = current[segment];
+    } else {
+      return undefined;
+    }
+  }
+  return typeof current === 'string' ? current : undefined;
+}

@@ -7,9 +7,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineService, EVALUATION_DEBOUNCE_MS } from '../modules/engine/engine-service';
-import type { EngineEvaluation } from '../modules/engine/types';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 
 class MockWorker {
   static instances: MockWorker[] = [];

@@ -6,17 +6,17 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { useXiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
 import {
   useGameModeController,
   type GameModeController,
 } from '../modules/game-mode/useGameModeController';
-import type { GameMode } from '../modules/game-mode/types';
-import type { ParsedPgn } from '../modules/pgn-parser/types';
-import type { EngineEvaluation } from '../modules/engine/types';
+import type { GameMode } from '@xiangqi-forge/core/game-mode';
+import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import type { BotPresetDifficulty, BotCustomSettings } from '../modules/solo-game';
-import type { PieceColor } from '../modules/xiangqi-core/types';
+import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('useGameModeController Hook', () => {
   interface HarnessResult {

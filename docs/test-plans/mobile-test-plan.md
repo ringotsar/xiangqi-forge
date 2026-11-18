@@ -6,7 +6,7 @@
 
 **Périmètre :** phase 0 « Web responsive » et non-régression `C-00`
 
-**État :** plans préparés ; aucune campagne sur appareil réel consignée
+**État :** plans préparés ; sous-portes `D20` : `G0-Auto` E2E verts sur `main` (références visuelles `W-13` en attente), `G0-Android` `NON EXÉCUTÉ`, `G0-Safari` `BLOQUÉ` / `NON EXÉCUTÉ` (aucun iPhone disponible) ; `G0` global ouvert
 
 > La [roadmap multi-plateforme](../roadmap/current/multi-platform-roadmap.md) reste l’unique
 > backlog de développement et la référence des jalons. Ce document coordonne les preuves de

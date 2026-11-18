@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React from 'react';
-import { SupportedLanguage } from './types';
+import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
 
 interface FlagProps {
   className?: string | undefined;

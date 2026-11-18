@@ -22,7 +22,7 @@ import {
   FlaskConical,
   Scale,
 } from 'lucide-react';
-import { GameMode } from '../game-mode/types';
+import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { LanguageSelector } from './LanguageSelector';
 import { DarkModeToggle } from './DarkModeToggle';

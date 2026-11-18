@@ -9,7 +9,7 @@
  */
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { loadStoredLanguage } from '../i18n/i18n-context';
-import { TRANSLATIONS } from '../i18n/translations';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 
 interface Props {
   children: ReactNode;

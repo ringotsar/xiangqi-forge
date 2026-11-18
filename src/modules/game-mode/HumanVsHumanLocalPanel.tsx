@@ -14,10 +14,10 @@ import {
   TimeControlSchema,
   describeLocalizedControl,
   type TimeControl,
-} from '../time-control/clock';
+} from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import type { PieceColor } from '../xiangqi-core/types';
-import type { MatchStatus } from './types';
+import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
+import type { MatchStatus } from '@xiangqi-forge/core/game-mode';
 
 /** Player names and actions for a local player-versus-player game. */
 export interface HumanVsHumanLocalPanelProps {

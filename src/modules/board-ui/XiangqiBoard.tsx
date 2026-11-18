@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React, { useMemo, useRef, useEffect, useState } from 'react';
-import { Piece, Position } from '../xiangqi-core/types';
+import { Piece, Position } from '@xiangqi-forge/core/xiangqi-core';
 import { PieceView } from './PieceView';
 import {
   PieceStyleMode,
@@ -18,7 +18,7 @@ import {
   CannonMovementWaypoints,
 } from './types';
 import { CLASSIC_WOOD_BOARD } from './themes';
-import { EnginePvMove } from '../engine/types';
+import { EnginePvMove } from '@xiangqi-forge/core/engine';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 import { computeMaterialAnalysis } from './captured-pieces';
 import {

@@ -15,18 +15,19 @@
  *
  * @packageDocumentation
  */
-import type { PieceColor } from '../xiangqi-core/types';
-import { parseFen } from '../xiangqi-core/board';
-import { resolveLocalEngineTarget, type LocalEngineType } from './engine-service';
-import { resolveEffectiveEngineResources, type EngineSettings } from './settings';
-import { runFallbackSearch } from './fallback-evaluator';
-import { parseBestmoveLine, parseUciInfoLine } from './parser';
+import { parseFen, type PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import {
   choosesAmongLines,
   clampCandidateLines,
+  parseBestmoveLine,
+  parseUciInfoLine,
   pickMoveForLevel,
+  resolveEffectiveEngineResources,
+  runFallbackSearch,
   type CandidateMove,
-} from './opponent-level';
+  type EngineSettings,
+} from '@xiangqi-forge/core/engine';
+import { resolveLocalEngineTarget, type LocalEngineType } from './engine-service';
 import { uciDebugLog } from './uci-debug-log';
 
 /**
