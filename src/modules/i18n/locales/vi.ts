@@ -204,7 +204,7 @@ export const vi = {
       title: 'Độ khó Fairy-Stockfish tùy chỉnh',
       description: 'Điều chỉnh sức mạnh engine và thời gian tính toán',
       estimatedStrength: 'Sức mạnh lý thuyết ước tính',
-      skillLevel: 'Cấp độ kỹ năng (UCI Skill Level)',
+      skillLevel: 'Cấp độ kỹ năng',
       nodes: 'Số thế cờ tính mỗi nước (nút)',
       nodesUnlimited: 'Không giới hạn',
       nodesHint:
@@ -814,6 +814,6 @@ export const vi = {
       'Kho lưu trữ độc lập này bao gồm toàn bộ mã nguồn C++, các bản vá WebAssembly, tập lệnh biên dịch WSL2/Linux và mạng nơ-ron NNUE cho cờ tướng.',
     nnueCredits: 'Mạng nơ-ron cờ tướng bởi các cộng tác viên Fairy-Stockfish và Stockfish.',
     appNotice:
-      'Xiangqi Forge là giao diện web độc lập giao tiếp với công cụ qua giao thức UCI tiêu chuẩn.',
+      'Mã ứng dụng gốc của Xiangqi Forge là mã độc quyền. Các thành phần bên thứ ba giữ nguyên giấy phép riêng. Giao diện trao đổi với công cụ qua các thông điệp UCI tiêu chuẩn.',
   },
 } satisfies TranslationDictionary;

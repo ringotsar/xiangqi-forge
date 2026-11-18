@@ -49,9 +49,11 @@ thèmes et la géométrie vivent dans des paquets partagés, en un seul exemplai
 
 ### 0.3 Stratégie licences et moteurs (D0, D7, D15, D16)
 
-Le code propre de Xiangqi Forge conserve une licence dédiée (à poser à la racine en `C-00`),
-séparée des moteurs tiers. La stratégie moteurs concilie publication fermée sur les deux
-stores, conformité GPLv3 et fonctionnement 100 % hors-ligne :
+Le code applicatif original de Xiangqi Forge reste **propriétaire** (`D19`), avec notice
+[`LICENSE`](../../../LICENSE) à la racine et métadonnée `UNLICENSED`. Les moteurs et autres
+composants tiers conservent leurs propres licences ; ils ne sont pas relicenciés par cette notice.
+La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonctionnement
+100 % hors-ligne, sous réserve de la revue qualifiée de distribution (§7.2) :
 
 1. **Moteur Rust MIT commun (`packages/rust-engine`) embarqué partout** — vendorisation du
    crate `engine/` de `tranbaocuongwp-wq/co-tuong` (v0.8.2, commit `6ce53dd`, licence MIT,
@@ -118,6 +120,7 @@ stores, conformité GPLv3 et fonctionnement 100 % hors-ligne :
 - ✅ Audit de portabilité et comparatif d'options (archivé, repris en phase 1).
 - ✅ Arbitrage licences/moteurs (D0, D7, D15, D16) et audit du code source de `co-tuong/engine` v0.8.2 (§2.5.2).
 - 🟨 Phase 0 web responsive livrée en code (926/926 tests unitaires), validation E2E/tactile restante (W-02, W-04, W-08, W-10, W-12, W-13).
+- 🟨 `C-00` livré en code : notice propriétaire racine (`D19`), sélection de coups indépendante (Boltzmann / Gumbel-max), [règle de provenance](../../architecture/provenance.md) et libellés corrigés dans les 8 langues. Validation locale : 973/973 tests, couverture de `opponent-level.ts` à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI encore à valider. G0 et la revue de conformité de release ne sont pas déclarés acquis.
 - ⬜ Aucun crate Rust vendorisé, aucun paquet partagé, aucun port, aucune app native.
 
 ---
@@ -168,7 +171,7 @@ xiangqi-forge/
 ### 1.3 Règles de séquencement
 
 - **G0 :** consigner un run CI vert, les captures de référence reproductibles et les vérifications sur un vrai Android et un vrai iPhone (Safari). L'émulation WebKit ne remplace pas un iPhone.
-- Lancer `C-00` tôt : documenter la provenance du code et les preuves de réimplémentation si nécessaire. Dès G0, faire `N-02` avant le déplacement `C-15` et sans attendre le WASM de production `C-17`.
+- `C-00` lancé tôt : notice propriétaire (`D19`), spécification de réécriture indépendante et règle de provenance livrées en code ; validation E2E standard/CI restante. Ceci ne vaut pas avis juridique de conformité. Dès G0, faire `N-02` avant le déplacement `C-15` et sans attendre le WASM de production `C-17`.
 - Extraire progressivement le code partagé nécessaire à un premier parcours complet : ouvrir l'app, jouer hors-ligne, sauvegarder, quitter et reprendre. Le déplacement du web et son nouveau moteur WASM ne bloquent pas la première bêta Android.
 - Anticiper signature, identifiants et piste interne Google Play (`R-01`) dès le squelette Android.
 - **Décision iOS après la bêta Android :** confirmer ou reporter selon les retours utilisateurs, la valeur ajoutée face à Safari mobile, le temps disponible et l'accès à un iPhone et à l'outillage Apple. Si confirmé, refaire `N-02` sur iPhone réel, puis appliquer les validations natives iOS (dont l'absence de GPLv3 dans l'IPA). Sinon, maintenir Safari mobile et ne pas ouvrir de chantier de publication iOS.
@@ -378,9 +381,12 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
 - **Calibrage par famille de moteur** : indexer les presets de difficulté et `elo-estimator.ts`
   par famille (`rust`, `fairy-hce`, `fairy-nnue`), avec affichage honnête du plafond Elo local
   sur iOS et suggestion explicite de `chessdb` pour l'analyse grand maître.
-- **Sélection de coup clean-room** : remplacer dans `opponent-level.ts` la formule issue de
-  `Skill::pick_best` (Fairy-Stockfish `search.cpp`) par une sélection probabiliste propre
-  (softmax/Boltzmann en centipions sur les lignes `MultiPV`).
+- **Sélection de coup clean-room (livrée en `C-00`)** : `opponent-level.ts` échantillonne une
+  loi de Boltzmann (softmax / Gumbel-max en centipions sur les lignes `MultiPV`), avec
+  température et écart maximal pilotés par le niveau, sans constante interne ni formule issue de
+  `Skill::pick_best` (Fairy-Stockfish `search.cpp`). La règle de provenance associée est au
+  §5.11 d'[`AGENTS.md`](../../../AGENTS.md) et dans
+  [`docs/architecture/provenance.md`](../../architecture/provenance.md).
 - **Frontière UCI stricte et provenance d'évaluation** : `UciTransport` et `uci.rs` restent
   cantonnés au protocole UCI texte standard (toute analyse sémantique — revue, futurs motifs
   tactiques/d'ouverture/de finale — vit dans `packages/core` en TypeScript pour rester identique
@@ -428,14 +434,15 @@ Safari iOS, sans régression desktop.
 | W-07 | Barres d'outils, lecture, historique, graphe, formulaires | `GameControls.tsx`, `MoveHistoryTable.tsx`, `EvaluationGraph.tsx`, `EvaluationBar.tsx` | Cibles ≥ 44 px au doigt ; champs ≥ 16 px ; pas de débordement | ✅ |
 | W-08 | Modales PGN, réglages moteur, thème, fin de partie | `PgnImportModal.tsx`, `EngineSettingsModal.tsx`, `ThemeSelector.tsx`, modales solo/review | En-têtes adaptatifs, curseurs visibles sur Safari, contenu scrollable | 🟨 |
 | W-09 | Audio iOS (`interrupted`, retour au premier plan) | `audio-service.ts`, `audio.test.ts` | Son après tap et après verrouillage/déverrouillage | ✅ |
-| W-10 | Capacités moteur mobile (`COI`, SAB, threads, HCE) | `local-worker-provider.ts`, `settings.ts`, `EngineBanner.tsx`, i18n | Threads bornés, fallback explicite, aucune erreur console | 🟨 |
+| W-10 | Capacités moteur mobile (`COI`, SAB, threads, HCE) | `local-worker-provider.ts`, `settings.ts`, `engine-resources.test.ts`, `EngineBanner.tsx`, i18n | Threads/hash bornés, y compris iPad identifié comme Mac ; fallback explicite ; aucune erreur console | 🟨 |
 | W-11 | Polices, `prefers-reduced-motion`, filtres SVG | `index.html`, `index.css`, composants du plateau | LCP amélioré, animations réduites si demandé | ✅ |
-| W-12 | Projets Playwright `mobile-chrome` / `mobile-safari` + CI | `playwright.config.ts`, `e2e/mobile-layout.spec.ts`, `ci.yml` | Spec mobile verte sur Pixel 7 et iPhone 14 (WebKit) | 🟨 |
-| W-13 | Captures de référence clair/sombre, portrait/paysage | `playwright.config.ts`, `e2e/mobile-visual.spec.ts`, `package.json` | Diff ≤ 1 %, zones dynamiques masquées, baselines Linux en CI | 🟨 |
-| W-14 | Documentation : matrice navigateurs, commandes mobiles, exception tactile | `README.md`, `AGENTS.md`, ce document | Docs à jour, statuts de phase à jour | ✅ |
+| W-12 | Projets Playwright `mobile-chrome` / `mobile-safari` + CI | `playwright.config.ts`, `e2e/mobile-layout.spec.ts`, `ci.yml` | Sept scénarios mobiles verts par projet, dont compact 320×568, tap non forcé et COI/SAB ; Pixel 7 et iPhone 14 (WebKit) | 🟨 |
+| W-13 | Captures de référence clair/sombre, portrait/paysage | `playwright.config.ts`, `e2e/mobile-visual.spec.ts`, `package.json`, `.github/workflows/visual-validation.yml` | Diff ≤ 1 %, zones dynamiques masquées, baselines Linux proposées puis relues, comparaison stricte sans création implicite | 🟨 |
+| W-14 | Documentation : matrice navigateurs, commandes mobiles, exception tactile, plans par cible Web | `README.md`, `AGENTS.md`, `docs/test-plans/`, ce document | Docs à jour, statuts de phase à jour ; campagnes Android/Safari distinctes sans validation implicite | ✅ |
 
 > Légende : ✅ critère couvert par les tests unitaires locaux ; 🟨 code livré, validation
-> tactile/E2E encore attendue (nécessite Chromium/WebKit, absents du poste de développement) ;
+> tactile et/ou matrice E2E standard encore attendue. Un Chromium de substitution est utilisable
+> localement (§3.4), mais ne remplace ni le navigateur épinglé en CI ni WebKit/iPhone réel ;
 > ⬜ non commencé.
 
 ### 3.2 Détails techniques consolidés
@@ -456,23 +463,45 @@ Safari iOS, sans régression desktop.
 - **Tests** : `sidebar.test.tsx` doit passer de `lg:h-screen` à `lg:h-dvh` (mise à jour, pas
   suppression) ; `board-drag-drop.test.ts` doit passer de `r="26"` à `r="28"`.
 - **E2E** : le projet moteur (`engine-analysis.spec.ts`) reste **desktop Chromium uniquement** ;
-  les specs mobiles couvrent navigation, débordement, modales, tap/drag, rotation, locales.
+  les specs mobiles couvrent navigation, débordement, PGN, tap non forcé, actions compactes,
+  capacités COI/SAB et paysage. Drag physique, clavier, audio et locales restent à compléter
+  sur appareil selon les plans cibles ; le drag souris a son E2E desktop.
 
 ### 3.3 DoD de la phase 0
 
-- [x] `typecheck`, `test` (926/926), `build`, `check:jsx-literals` verts.
+- [x] `typecheck`, `test:coverage` (985/985), `build`, `check:jsx-literals` verts localement ; différences navigateur/outillage consignées au §3.4.
 - [ ] Aucun débordement horizontal à 320/360/375/390/430/844 px.
 - [ ] Toutes les modales utilisables clavier ouvert sur iPhone SE.
 - [x] Cibles ≥ 44 px partout, sauf intersections (≥ 24 px garanti et documenté dans `README.md`).
 - [ ] E2E desktop + mobile verts ; captures validées (W-12/W-13, à exécuter en CI).
 - [ ] Aucune régression desktop.
 
-> Le plan de validation manuelle sur appareils réels (matrice, cas M-01 → M-43, preuves et
-> journal d'exécution) est maintenu dans [`docs/test-plans/mobile-test-plan.md`](../../test-plans/mobile-test-plan.md).
+> La validation manuelle est séparée par cible :
+> - [Web Android / Chrome](../../test-plans/web-android-test-plan.md) ;
+> - [Web Safari / iPhone et iPad](../../test-plans/web-safari-test-plan.md).
+>
+> Le [protocole commun](../../test-plans/mobile-test-plan.md) garde matrice, prérequis, données et
+> diagnostics. Les IDs M-01 → M-43 restent stables ; M-44/M-45 couvrent `C-00`, M-46/M-47 les
+> préférences/horloges. Chaque plan a son journal par build/SHA et appareil. Aucun résultat
+> physique n’est déclaré par cette séparation documentaire ; `G0` et les statuts restent inchangés.
 >
 > Le détail des constats F1–F18 et des extraits de code se trouve dans le plan archivé
 > [`docs/roadmap/archive/responsive-mobile-chrome-safari-plan.md`](../archive/responsive-mobile-chrome-safari-plan.md), et l'annexe A ci-dessous en donne la
 > trace condensée.
+
+### 3.4 Prévalidation locale avant les appareils (2026-11-18)
+
+Le [relevé de prévalidation](../../test-plans/g0-prevalidation-report.md) consigne l’installation
+Bun 1.4.4 figée, les 985 tests/66 fichiers avec couverture, les contrôles statiques et le build.
+Sur le bundle de production, **49 E2E passent avec Chromium 153 de substitution** : 28 UI
+(dont axe), 14 moteur WASM réel et 7 mobiles émulés. Cela ne vaut pas un run de la CI standard,
+ni WebKit, ni appareil réel ; les changements sont encore ceux du worktree non committé.
+
+Le défaut iPad « identité Mac → limites desktop » est reproduit puis corrigé par tests. Les
+comparaisons visuelles sont strictes et un workflow manuel Linux de proposition/revue/comparaison
+est préparé, sans baseline acceptée, exécution distante ni déploiement. Les statuts de W-02,
+W-04, W-08, W-10, W-12, W-13 et C-00 restent inchangés ; **G0 demeure ouvert**. Aucun portage
+natif ni extraction partagée n’a été lancé avant la porte prévue au §1.3.
 
 ---
 
@@ -489,7 +518,7 @@ sont verts, le bundle JS initial varie de moins de 5 % et les ~900+ tests TS res
 
 | ID | Tâche | Détail | Critère | Statut |
 |---|---|---|---|---|
-| C-00 | Licence & hygiène moteur/données | Poser `LICENSE` racine ; réécrire `opponent-level.ts` en clean-room (sans `Skill::pick_best`) ; documenter la règle de provenance obligatoire pour toute donnée théorique embarquée dans `packages/*` (livres, finales, études) | `LICENSE` présent, zéro dérivation GPL dans `src/`, règle de provenance posée, tests verts | ⬜ |
+| C-00 | Licence & hygiène moteur/données | Poser `LICENSE` racine ; réécrire `opponent-level.ts` en clean-room (sans `Skill::pick_best`) ; documenter la règle de provenance obligatoire pour toute donnée théorique embarquée dans `packages/*` (livres, finales, études) | `LICENSE` présent, zéro dérivation GPL dans `src/`, règle de provenance posée, tests verts | 🟨 |
 | C-01 | Workspaces Bun | Racine workspaces, `packages/*`, `apps/*` (l'app peut rester à la racine jusqu'à C-15) | `bun install` reproductible, scripts inchangés | ⬜ |
 | C-02 | Extraire `packages/core` | Règles, constantes matérielles unifiées (fusion du doublon `fallback-evaluator`/`captured-pieces`), PGN, horloges, revue (`ReviewedMove` extensible par codes structurés), game modes (`ANALYSIS_AIDS` piloté par données), i18n (compatible sous-catalogues lazy Vite+Metro), parties pures du moteur, providers distants | Imports mis à jour, aucune constante métier restée dans l'UI, tests verts | ⬜ |
 | C-03 | Port stockage | `KeyValueStorage`, adaptateur `localStorage`, migration des contextes et réglages | Aucun `localStorage` hors adaptateur | ⬜ |
@@ -507,6 +536,17 @@ sont verts, le bundle JS initial varie de moins de 5 % et les ~900+ tests TS res
 | C-16 | Vendoriser `packages/rust-engine` | Importer `co-tuong/engine` v0.8.2 (`6ce53dd`) + notice MIT, élaguer, appliquer les 8 correctifs §2.5.2, écrire `uci.rs` (`a1..i10`, `MultiPV`, `go nodes`, `OwnBook`) | `cargo clippy -D warnings`, `cargo test --release`, `perft(5)` + perft milieu/finale verts | ⬜ |
 | C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, remplacement du fallback main-thread, presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut | ⬜ |
 | C-15 | Déplacer l'app web | `apps/web/` (PR finale dédiée, aucun changement fonctionnel) | Build et déploiement identiques | ⬜ |
+
+> **Validation de `C-00` (2026-11-18)** : `LICENSE` propriétaire présent, dérivation connue de
+> `Skill::pick_best` retirée, conception et provenance documentées. `npm run typecheck`,
+> `lint`, `format:check`, `check:jsx-literals`, `test` (973/973) et `build` verts ; 42 tests et
+> 100 % de couverture lignes/branches/fonctions sur `opponent-level.ts`. Deux E2E ciblés passent
+> localement (Chromium 153 fourni via npm, configuration locale hors dépôt, vidéo désactivée) :
+> `license.spec.ts` (notice propriétaire et ZIP GPL téléchargeable) et le parcours bot/analyse
+> indépendant de `engine-analysis.spec.ts` (aucune option UCI `Skill Level` envoyée).
+> Le statut reste 🟨 avant la matrice E2E standard/CI. Ni G0 (dont Safari réel) ni l'avis qualifié
+> de conformité de release ne sont validés par ces tests ; les lacunes de provenance existantes
+> restent explicites dans [l'inventaire](../../architecture/provenance.md).
 
 ### 4.2 Règles de migration
 
@@ -543,7 +583,8 @@ via C-17 pour Rust), sur `NativeRustUciTransport` (Android en phase 2 ; iOS si a
 
 ### 4.4 DoD de la phase 1
 
-- [ ] `LICENSE` racine en place ; `opponent-level.ts` réécrit sans dérivation GPL.
+- [x] `opponent-level.ts` réécrit sans dérivation GPL, avec règle de provenance documentée.
+- [x] `LICENSE` propriétaire racine en place ; licences tierces préservées (décision `D19`).
 - [ ] Aucune régression sur le web. Le mode Rust WASM et sa notice MIT sont validés séparément dans C-17.
 - [ ] `packages/rust-engine` : 0 `unsafe`, correctifs §2.5.2 appliqués, `perft(5)` + perft milieu/finale verts, contrat UCI validé ; mesure de force relative séparée dans C-17.
 - [ ] `packages/core` et `packages/design` sans dépendance DOM/React Native.
@@ -736,6 +777,8 @@ Les cibles sont à recalibrer après N-14.
 
 ### 7.2 Points de conformité
 
+**Code propre propriétaire (`D19`) :** la notice racine ne relicencie aucun moteur, dépendance ou donnée tiers. Faire vérifier la conformité de toute distribution Web/Android avec Fairy-Stockfish par un avis qualifié ; la frontière UCI/Worker/processus ne suffit pas à établir la simple agrégation.
+
 **Avant toute distribution de Fairy-Stockfish Android :** faire valider la stratégie de licence par un avis qualifié (le processus séparé ne suffit pas à établir la simple agrégation), vérifier les sources correspondant exactement au binaire et valider le lancement depuis un AAB signé installé via une piste interne sur une cible réellement en pages de 16 Ko. Si une preuve manque, distribuer Android avec Rust seul. Le contrôle iOS ne s'applique qu'en cas de build iOS.
 
 - **Android — Fairy-Stockfish GPLv3 (Variante A, sans OEX)** :
@@ -757,7 +800,9 @@ Les cibles sont à recalibrer après N-14.
     licence dans `packages/core`, `packages/design` et `apps/mobile` (`opponent-level.ts` nettoyé en
     `C-00` ; même exigence d'en-tête de provenance *clean-room* / domaine public / MIT-BSD-CC0 pour
     tout futur livre d'ouvertures ECCO, catalogue de finales ou recueil d'études, sur le modèle du
-    rejet de `BOOK.DAT` et `opening_book.bin` en §0.2).
+    rejet de `BOOK.DAT` et `opening_book.bin` en §0.2). La règle de provenance, son modèle de fiche
+    et l'inventaire sont consignés dans
+    [`docs/architecture/provenance.md`](../../architecture/provenance.md) (§5.11 d'[`AGENTS.md`](../../../AGENTS.md)).
 - **iOS — Zéro GPLv3** :
   - aucun binaire Fairy-Stockfish, aucun réseau `.nnue` GPLv3, aucune archive
     `fairy-stockfish-nnue-src.zip` et aucune mention de GPLv3 embarqué dans `LicenseModal` iOS ;
@@ -886,6 +931,7 @@ Les cibles sont à recalibrer après N-14.
 | D16 | Intégrer ChessDB et API personnalisée sur mobile et mettre ChessDB en avant sur iOS pour l'analyse de niveau grand maître (repli hors-ligne sur `rust`) | ✅ Accepté | 2026-11-18 | §0.3, `P-12` |
 | D17 | Différer la détection de motifs tactiques, d'ouverture et de finale après la feuille de route multi-plateforme ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)), tout en intégrant ses garde-fous anti-dette dès les phases 0–4 (cœur TS pur dans `packages/core`, tokens/primitives d'overlays dans `packages/design`, portabilité Vite+Metro, données *clean-room*, zéro blocage `G0`–`G4`) | ✅ Accepté | 2026-11-18 | §1.3, §2.3, §2.5.3, §4.5, §7.2 |
 | D18 | Ne pas figer le produit en « client-only pour toujours » : les comptes (éventuellement obligatoires), les fonctions payantes, les bases de données utilisateur et de problèmes restent des directions ouvertes, hors périmètre des phases 0–4. Toute introduction exige une décision dédiée, la mise à jour d'`AGENTS.md`, et la mise à jour légale associée | ✅ Accepté | 2026-11-18 | §0.4, §2.6, `AGENTS.md` §1 |
+| D19 | Code applicatif original **propriétaire** : notice `LICENSE` racine, métadonnée `UNLICENSED` ; licences et droits des composants tiers inchangés | ✅ Accepté | 2026-11-18 | Choix du responsable du projet ; `C-00` ; aucune attribution ou cession de droits inventée ; revue qualifiée de distribution GPL requise (§7.2) |
 
 ---
 
@@ -944,7 +990,7 @@ rattachés à `C-00`, `C-02`, `C-06`–`C-09`, `C-11`–`C-13`, `N-05`, `D11`, `
 | `src/modules/pgn-parser/`, `pgn-export/pgn-export.ts` | `packages/core/pgn` | déplacement |
 | `src/modules/game-database/`, `game-review/accuracy.ts`, `time-control/clock.ts` | `packages/core/...` | déplacement |
 | `src/modules/engine/` (parties pures + `chessdb`/`remote-api`) | `packages/core/engine` | déplacement |
-| `src/modules/engine/opponent-level.ts` | `packages/core/engine/opponent-level.ts` | réécriture clean-room (`C-00`) + déplacement |
+| `src/modules/engine/opponent-level.ts` | `packages/core/engine/opponent-level.ts` | réécriture clean-room (`C-00`, livrée) + déplacement |
 | `src/modules/game-mode/` (fonctions pures) | `packages/core/game-mode` | déplacement |
 | `src/modules/i18n/` (hors contextes) | `packages/core/i18n` | déplacement |
 | `src/modules/board-ui/themes.ts` (+ tokens sémantiques d'overlays) | `packages/design/themes.ts` | déplacement + extension |
@@ -1001,3 +1047,7 @@ bunx maestro test .maestro/
 | 2026-11-18 | Android prioritaire ; décision iOS après la bêta Android ; Safari mobile reste obligatoire. Essai Rust anticipé et publication Android indépendante de la parité et de Fairy-Stockfish. |
 | 2026-11-18 | Clarification du périmètre (`D18`) : `AGENTS.md` §1 et §0.4/§2.6 ne présentent plus « client-only, sans backend » comme un interdit définitif mais comme l'état de la v1 ; ajout de [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md) (comptes, paiements, bases de données) et des garde-fous de conception associés. |
 | 2026-11-18 | Intégration des garde-fous anti-dette (`D17`) pour la future détection de motifs tactiques, d'ouverture et de finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)) : séquencement hors `G0`–`G4` (§1.3), tokens et primitives d'overlays sans filtre SVG obligatoire (§2.3, `C-08`, `C-09`, `C-11`, `N-05`), frontière UCI et provenance d'évaluation (§2.5.3, `C-06`), unification matérielle, modèles structurés, discipline zéro allocation pour Hermes et portabilité Vite+Metro (`C-02`, `C-07`, `C-12`, `C-13`, §4.5), extensibilité UX/consentement (`D11`, `P-03`–`P-06`, `P-12`) et hygiène de provenance des données théoriques (`C-00`, §7.2) ; structuration de `docs/` (`architecture/`, `analyses/`, `roadmap/{current,deferred,archive}/`, `test-plans/`). |
+| 2026-11-18 | `C-00` livré en code (🟨) : notice propriétaire racine (`D19` accepté), métadonnée `UNLICENSED`, réécriture Boltzmann / Gumbel-max sans `Skill::pick_best`, politique et inventaire de provenance, libellés et notice applicative dans les 8 langues. 973 tests verts, couverture du sélecteur à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI, G0 réel et conformité de release non acquis. |
+| 2026-11-18 | Plans de validation séparés Web Android / Chrome et Web Safari / iPhone-iPad (version 1.0), protocole commun 2.0, IDs hérités conservés, campagnes et preuves par build/SHA et appareil, liens README/AGENTS/docs actualisés ; aucune exécution physique ni promotion de statut `G0`/`C-00`. |
+| 2026-11-18 | Préparation pré-G0 : installation Bun figée, correctif iPad à identité Mac (huit tests), E2E mobiles étendus à sept cas, références strictes et workflow visuel Linux manuel, relevé de preuves. 985 tests avec couverture et 49 E2E locaux sur bundle de production/Chromium 153 de substitution ; CI standard, WebKit, références relues et appareils réels restent attendus. Aucun statut de livraison ni G0 promu, aucun chantier natif/extraction ouvert. |
+| 2026-11-18 | Synchronisation avec les PR #45/#46 : conserver `D18` pour les directions serveur futures déjà acceptées sur `main` ; numéroter le choix de licence propriétaire `D19` et actualiser ses références, sans changer le choix ni le périmètre. |

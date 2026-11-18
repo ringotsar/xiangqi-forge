@@ -73,6 +73,19 @@ describe('LicenseModal: Open source distribution and license presentation', () =
     expect(downloadLink?.getAttribute('download')).toBe('fairy-stockfish-nnue-src.zip');
   });
 
+  it('distinguishes proprietary application code from third-party licenses', () => {
+    show(true);
+    expect(byId('license-modal')?.textContent).toContain('code applicatif original');
+    expect(byId('license-modal')?.textContent).toContain('propriétaire');
+    expect(byId('license-modal')?.textContent).toContain(
+      'composants tiers conservent leurs propres licences',
+    );
+    expect(byId('engine-gpl-source-section')?.textContent).not.toContain('propriétaire');
+    expect(byId('download-gpl-zip')?.getAttribute('href')).toBe(
+      '/engine/fairy-stockfish-nnue-src.zip',
+    );
+  });
+
   it('invokes onClose when clicking the header close button', () => {
     show(true);
     const closeBtn = byId('license-modal-close');

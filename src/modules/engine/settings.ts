@@ -221,9 +221,10 @@ export interface EngineResourceLimits {
  *
  * @remarks
  * Mobile browsers expose few cores to a WebAssembly worker and kill tabs that
- * reserve too much memory. Keeping one core for the interface and the hash
- * table under 256 MiB avoids thermal throttling and Safari tab crashes; the
- * desktop path is unchanged.
+ * reserve too much memory. Keeping one core for the interface and limiting each
+ * hash table to 256 MiB reduces memory pressure; it does not bound total WASM or
+ * NNUE memory. iPadOS can use a Macintosh user agent, so multi-touch capability
+ * is also checked for that identity. Ordinary desktop settings stay unchanged.
  */
 export function detectEngineResourceLimits(): EngineResourceLimits {
   if (typeof navigator === 'undefined') return { isMobile: false };
@@ -231,7 +232,9 @@ export function detectEngineResourceLimits(): EngineResourceLimits {
   const userAgent = navigator.userAgent ?? '';
   const mobileHint = (navigator as unknown as { userAgentData?: { mobile?: boolean } })
     .userAgentData?.mobile;
-  const isMobile = mobileHint === true || /Android|iPhone|iPad|iPod/i.test(userAgent);
+  const desktopIdentifiedIPad = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+  const isMobile =
+    mobileHint === true || /Android|iPhone|iPad|iPod/i.test(userAgent) || desktopIdentifiedIPad;
   if (!isMobile) return { isMobile: false };
 
   const cores = navigator.hardwareConcurrency || 4;

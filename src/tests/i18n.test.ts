@@ -127,6 +127,12 @@ describe('Internationalization (i18n) & Language Selection', () => {
       }
     });
 
+    it.each(languages)('does not label the app choice level as a UCI option (%s)', (language) => {
+      const label = TRANSLATIONS[language].ui.customDifficulty.skillLevel;
+      expect(label.trim().length).toBeGreaterThan(0);
+      expect(label).not.toMatch(/UCI/i);
+    });
+
     it('should provide localized copy for the newly translated UI sections', () => {
       const flattenEntries = (value: unknown): unknown[] =>
         value !== null && typeof value === 'object'
