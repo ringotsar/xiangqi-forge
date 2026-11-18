@@ -136,7 +136,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     });
   }
 
-  it('boots on HomeScreen without mounting the board or evaluating with the engine', () => {
+  it('boots on HomeScreen without mounting the board or starting the engine worker', () => {
+    const initSpy = vi.spyOn(engineService, 'init').mockResolvedValue();
     const evalSpy = vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const pauseSpy = vi.spyOn(engineService, 'pause');
 
@@ -151,21 +152,24 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-action-analysis')).not.toBeNull();
     expect(byTestId('home-btn-more')).not.toBeNull();
 
-    // Deferred engine startup (WA-UX-003): zero search or pause calls on initial home load
+    // Deferred engine startup (WA-UX-003): zero worker init, search, or pause calls on Home
+    expect(initSpy).not.toHaveBeenCalled();
     expect(evalSpy).not.toHaveBeenCalled();
     expect(pauseSpy).not.toHaveBeenCalled();
 
-    // Entering Analysis mounts the board and starts engine evaluation
+    // Entering Analysis mounts the board, initializes the engine once, and starts evaluation
     clickTestId('home-action-analysis');
     expect(byTestId('home-screen')).toBeNull();
     expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
     expect(byTestId('board-area')).not.toBeNull();
+    expect(initSpy).toHaveBeenCalledTimes(1);
     expect(evalSpy).toHaveBeenCalledTimes(1);
 
-    // Returning to Home unmounts the board and pauses the engine
+    // Returning to Home unmounts the board and pauses the engine without re-initializing
     clickTestId('sidebar-go-home');
     expect(byTestId('home-screen')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
+    expect(initSpy).toHaveBeenCalledTimes(1);
     expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 
