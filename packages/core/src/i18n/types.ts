@@ -77,6 +77,12 @@ export interface TranslationDictionary {
       importHint: string;
       boardTheme: string;
     };
+    setup: {
+      customCadenceTitle: string;
+      editCustomCadence: string;
+      localSummary: string;
+      localRedFirst: string;
+    };
     sidebar: {
       selectMode: string;
       modeHumanVsBot: string;

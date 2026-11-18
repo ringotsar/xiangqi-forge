@@ -56,6 +56,12 @@ export const de = {
       importHint: 'PGN-Notation oder FEN-Stellung einfügen',
       boardTheme: 'Brett- und Figurendesign',
     },
+    setup: {
+      customCadenceTitle: 'Eigene Bedenkzeit',
+      editCustomCadence: 'Eigene Bedenkzeit bearbeiten',
+      localSummary: 'Zu zweit an diesem Gerät spielen, mit eigener Uhr für jede Seite.',
+      localRedFirst: 'Rot zieht zuerst',
+    },
     sidebar: {
       selectMode: 'Modus auswählen',
       modeHumanVsBot: 'Gegen den Computer spielen',

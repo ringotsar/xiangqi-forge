@@ -6,13 +6,11 @@
  * engine protocols, and domain parsing remain within their respective modules.
  *
  * The session graph is acyclic at declaration time:
- * `gameSession` → `engineAnalysis` → `gameModeController` → `gameReviewSession`
- * → `usePgnExport`. The one mutually dependent pair (game mode controller ↔
- * game review session) is wired through `reviewResetRef`/`modeResetRef`,
- * populated in a `useEffect` once both hooks exist; they only fire on user
- * action (load PGN / start review), never during render. Cross-session
- * references must always capture a value declared earlier in this component,
- * or go through those refs.
+ * `gameSession` → `gameModeController` → `engineAnalysis` → `gameReviewSession`
+ * → `usePgnExport`. Cross-session callbacks that only fire on user action are
+ * wired through refs populated in a `useEffect` once all hooks exist, never
+ * during render, so `appScreen` gates `engineAnalysis` directly with zero
+ * transient worker spawns on `home` or `setup`.
  *
  * @packageDocumentation
  */
@@ -32,6 +30,7 @@ import { PgnImportModal } from './modules/board-ui/PgnImportModal';
 import { EngineSettingsModal } from './modules/board-ui/EngineSettingsModal';
 import { LicenseModal } from './modules/board-ui/LicenseModal';
 import { HomeScreen } from './modules/board-ui/HomeScreen';
+import { SetupScreen } from './modules/board-ui/SetupScreen';
 import { Sidebar } from './modules/board-ui/Sidebar';
 import { LanguageProvider, useI18n } from './modules/i18n';
 import { ThemeProvider } from './modules/theme';
@@ -42,7 +41,13 @@ import {
   useBoardPieceTheme,
 } from './modules/board-ui/board-theme-context';
 import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
-import { SoloGamePanel, GameOverModal, CustomDifficultyModal } from './modules/solo-game';
+import type { EngineEvaluation } from './modules/engine';
+import {
+  SoloGamePanel,
+  GameOverModal,
+  CustomDifficultyModal,
+  type PlayerSideChoice,
+} from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
 import {
   GAME_MODES,
@@ -54,7 +59,10 @@ import {
   withAidSwitched,
   LAB_AIDS_AT_START,
   LabAnalysisPanel,
+  modeUsesSetupScreen,
   resolveAppScreen,
+  shouldRunEngineOnScreen,
+  type AnalysisAid,
   type AnalysisAidSwitches,
   type GameMode,
 } from './modules/game-mode';
@@ -103,25 +111,19 @@ const XiangqiForgeAppContent: React.FC = () => {
 
   const handleFlip = useCallback(() => setIsFlipped((f) => !f), []);
 
-  // Cross-session reset callbacks, one per direction of the game-mode ↔
-  // game-review pair. Populated in a `useEffect` below, once both hooks
-  // exist; they only fire on user action (load PGN, start review), never
-  // during render. Created here, before either session, so hook order stays
-  // stable and no const is captured before its declaration.
+  // Cross-session callbacks populated in a `useEffect` once all hooks exist;
+  // they only fire on user action (load PGN, start review, offer draw, mode
+  // reset), never during render. Created here so hook order stays stable and
+  // `appScreen` can gate `useEngineAnalysis` directly without transient renders.
   const reviewResetRef = useRef<() => void>(() => {});
   const modeResetRef = useRef<() => void>(() => {});
+  const evalClearRef = useRef<() => void>(() => {});
+  const evalLookupRef = useRef<(ply: number) => EngineEvaluation | null>(() => null);
 
   // 1. Core Xiangqi Game Session (PGN data, ply position, piece selection, navigation & playback)
   const gameSession = useXiangqiGameSession();
 
-  // 2. Engine Analysis & Evaluation Session (deferred while on the landing screen)
-  const engineAnalysis = useEngineAnalysis({
-    currentGame: gameSession.currentGame,
-    positionFens: gameSession.positionFens,
-    enabled: !isAtHome,
-  });
-
-  // 3. Game Mode & Match Controller (analysis, human-vs-bot, laboratory, local human-vs-human, bot-vs-bot)
+  // 2. Game Mode & Match Controller (analysis, human-vs-bot, laboratory, local human-vs-human, bot-vs-bot)
   const gameModeController = useGameModeController({
     currentGame: gameSession.currentGame,
     currentPly: gameSession.currentPly,
@@ -133,16 +135,30 @@ const XiangqiForgeAppContent: React.FC = () => {
     selectedSquare: gameSession.selectedSquare,
     setSelectedSquare: gameSession.setSelectedSquare,
     setIsPlaying: gameSession.setIsPlaying,
-    getEvaluationUpTo: (ply) => engineAnalysis.getReliableEvaluationUpTo(ply),
+    getEvaluationUpTo: (ply) => evalLookupRef.current(ply),
     onBoardFlipChange: setIsFlipped,
     onGoHome: () => {
       setMobileMenuOpen(false);
       setIsAtHome(true);
     },
     onResetAuxiliaryState: () => {
-      engineAnalysis.clearEvalCache();
+      evalClearRef.current();
       reviewResetRef.current();
     },
+  });
+
+  // Active top-level screen (D11): home | setup | board
+  const appScreen = resolveAppScreen(
+    isAtHome,
+    gameModeController.gameMode,
+    gameModeController.matchStatus,
+  );
+
+  // 3. Engine Analysis & Evaluation Session (strictly limited to the active `board` screen)
+  const engineAnalysis = useEngineAnalysis({
+    currentGame: gameSession.currentGame,
+    positionFens: gameSession.positionFens,
+    enabled: shouldRunEngineOnScreen(appScreen),
   });
 
   // 4. Automated Game Review Session
@@ -156,11 +172,13 @@ const XiangqiForgeAppContent: React.FC = () => {
     },
   });
 
-  // Populate the cross-session callbacks now that both hooks exist. Runs
+  // Populate the cross-session callbacks now that all hooks exist. Runs
   // after every render; assignments are idempotent and fire no state update,
   // so this cannot loop. Until the first commit completes, the refs hold
   // no-op callbacks and are never invoked (user actions only).
   useEffect(() => {
+    evalClearRef.current = engineAnalysis.clearEvalCache;
+    evalLookupRef.current = engineAnalysis.getReliableEvaluationUpTo;
     reviewResetRef.current = gameReviewSession.resetGameReview;
     modeResetRef.current = () => {
       gameModeController.clearGameOverModalTimer();
@@ -205,12 +223,18 @@ const XiangqiForgeAppContent: React.FC = () => {
     });
   };
 
-  // Active top-level screen (D11): home | setup | board
-  const appScreen = resolveAppScreen(
-    isAtHome,
-    gameModeController.gameMode,
-    gameModeController.matchStatus,
-  );
+  const handleSoloSideChange = (side: PlayerSideChoice) => {
+    gameModeController.setPlayerSideChoice(side);
+    if (side === 'black') {
+      setIsFlipped(true);
+    } else if (side === 'red') {
+      setIsFlipped(false);
+    }
+  };
+
+  const handleLabAidChange = (aid: AnalysisAid, on: boolean) => {
+    setLabAids((current) => withAidSwitched(current, aid, on));
+  };
 
   // Presentation data lives in game-mode; App only wires the active sessions.
   const isSolo = isSoloMode(gameModeController.gameMode);
@@ -270,6 +294,43 @@ const XiangqiForgeAppContent: React.FC = () => {
           onOpenThemeSelector={openPopover}
           onOpenEngineSettings={() => setIsSettingsModalOpen(true)}
           onOpenLicense={() => setIsLicenseModalOpen(true)}
+        />
+        {sharedModals}
+      </>
+    );
+  }
+
+  if (appScreen === 'setup' && modeUsesSetupScreen(gameModeController.gameMode)) {
+    const startSetupGame =
+      gameModeController.gameMode === 'humanVsHumanLocal'
+        ? gameModeController.startHumanVsHumanLocalGame
+        : () => gameModeController.startSoloGame(gameModeController.playerSideChoice);
+
+    return (
+      <>
+        <SetupScreen
+          mode={gameModeController.gameMode}
+          onGoHome={() => gameModeController.requestGoHome()}
+          playerSide={gameModeController.playerSideChoice}
+          onSideChange={handleSoloSideChange}
+          difficulty={gameModeController.botDifficulty}
+          onDifficultyChange={gameModeController.setBotDifficulty}
+          customSettings={gameModeController.customBotSettings}
+          onOpenCustomSettings={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
+          timeControl={gameModeController.timeControl}
+          onTimeControlChange={gameModeController.setTimeControl}
+          engineMode={engineAnalysis.engineSettings.engineMode}
+          onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
+          labAids={labAids}
+          onLabAidChange={handleLabAidChange}
+          isFallbackActive={engineAnalysis.isFallbackActive}
+          onStartGame={startSetupGame}
+        />
+        <CustomDifficultyModal
+          isOpen={gameModeController.isCustomDifficultyModalOpen}
+          onClose={() => gameModeController.setIsCustomDifficultyModalOpen(false)}
+          currentSettings={gameModeController.customBotSettings}
+          onSave={gameModeController.setCustomBotSettings}
         />
         {sharedModals}
       </>
@@ -439,14 +500,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               <SoloGamePanel
                 opponentChoice={isLab ? 'settings' : 'difficulties'}
                 playerSide={gameModeController.playerSideChoice}
-                onSideChange={(side) => {
-                  gameModeController.setPlayerSideChoice(side);
-                  if (side === 'black') {
-                    setIsFlipped(true);
-                  } else if (side === 'red') {
-                    setIsFlipped(false);
-                  }
-                }}
+                onSideChange={handleSoloSideChange}
                 difficulty={gameModeController.botDifficulty}
                 onDifficultyChange={(diff) => {
                   gameModeController.setBotDifficulty(diff);
@@ -458,7 +512,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 onStartNewGame={() =>
                   gameModeController.startSoloGame(gameModeController.playerSideChoice)
                 }
-                onConfigureNewGame={() => gameModeController.setupSoloLobby()}
+                onConfigureNewGame={() => gameModeController.requestReconfigure()}
                 onDownloadPgn={handleDownloadPgn}
                 isBotThinking={gameModeController.isBotThinking}
                 gameInProgress={
@@ -484,9 +538,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 engineMode={engineAnalysis.engineSettings.engineMode}
                 onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
                 aids={labAids}
-                onAidChange={(aid, on) =>
-                  setLabAids((current) => withAidSwitched(current, aid, on))
-                }
+                onAidChange={handleLabAidChange}
               />
             )}
 
@@ -514,7 +566,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 currentTurn={gameSession.currentTurn}
                 currentPly={gameSession.currentPly}
                 drawNotification={gameModeController.drawOfferNotification}
-                onConfigureNewGame={gameModeController.setupHumanVsHumanLocalLobby}
+                onConfigureNewGame={() => gameModeController.requestReconfigure()}
                 canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
                 onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
               />

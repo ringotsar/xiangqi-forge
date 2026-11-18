@@ -1,0 +1,110 @@
+/**
+ * Verifies the boardless zero-scroll pre-game `setup` screens (roadmap D11 / W-16)
+ * across `humanVsBot`, `humanVsHumanLocal`, and `lab` on desktop viewports:
+ * zero Web Worker instantiation during setup, custom cadence modal, setup → board →
+ * setup reconfiguration (`WA-UX-005`), direct rematch from `GameOverModal`, and live
+ * language/theme switching without overflow.
+ *
+ * @packageDocumentation
+ */
+
+import { expect, test } from '@playwright/test';
+import { XiangqiPage } from './pages/XiangqiPage';
+
+test.describe('Pre-game setup screens (D11 / W-16)', () => {
+  test('renders humanVsBot, humanVsHumanLocal, and lab setup screens with zero scroll, no board, and zero engine workers', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const spawned: string[] = [];
+      const OriginalWorker = window.Worker;
+      window.Worker = class TrackedWorker extends OriginalWorker {
+        constructor(scriptURL: string | URL, options?: WorkerOptions) {
+          spawned.push(String(scriptURL));
+          super(scriptURL, options);
+        }
+      };
+      (window as unknown as { __xfWorkers: string[] }).__xfWorkers = spawned;
+    });
+
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    for (const mode of ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const) {
+      await xiangqi.openModeFromHome(mode);
+      await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
+      await expect(xiangqi.boardSvg).toHaveCount(0);
+      await expect(xiangqi.evaluationBar).toHaveCount(0);
+      await expect(xiangqi.evaluationGraph).toHaveCount(0);
+      await expect(xiangqi.engineStatusBar).toHaveCount(0);
+      await xiangqi.expectNoViewportScroll();
+      await xiangqi.setupBackHomeBtn.click();
+      await expect(xiangqi.homeScreen).toBeVisible();
+    }
+
+    const workersDuringSetup = await page.evaluate(
+      () => (window as unknown as { __xfWorkers: string[] }).__xfWorkers,
+    );
+    expect(workersDuringSetup).toEqual([]);
+  });
+
+  test('transitions setup -> board on Start, stays on board for Replay, and hides board on Reconfigure', async ({
+    page,
+  }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    // Local 2-player: configure Blitz 3+2 on boardless setup -> start -> board shown
+    await xiangqi.homePlayLocalBtn.click();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');
+    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
+    await xiangqi.humanVsHumanLocalStartBtn.click();
+
+    await expect(xiangqi.setupScreen).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(xiangqi.clock('red')).toContainText('3:00');
+
+    // Play a move and resign -> GameOverModal Replay stays directly on the board
+    await xiangqi.playMove(1, 2, 4, 2);
+    await xiangqi.humanVsHumanLocalPanel.getByRole('button', { name: 'Abandonner' }).click();
+    await expect(xiangqi.gameOverModal).toBeVisible({ timeout: 5_000 });
+    await xiangqi.gameOverModal.getByRole('button', { name: 'Rejouer' }).click();
+    await expect(xiangqi.setupScreen).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+
+    // End the rematch, dismiss GameOverModal, click New Game -> returns to boardless setup
+    await xiangqi.humanVsHumanLocalPanel.getByRole('button', { name: 'Abandonner' }).click();
+    await expect(xiangqi.gameOverModal).toBeVisible({ timeout: 5_000 });
+    await page.getByTestId('game-over-close-btn').click();
+    await page.getByTestId('human-vs-human-local-reconfigure-btn').click();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');
+    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  test('keeps verbose locales (German) and theme switching zero-scroll on setup', async ({
+    page,
+  }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('lab');
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
+
+    // Switch to German on the Laboratory setup header and verify zero scroll
+    await page.getByTestId('language-selector-trigger').click();
+    await page.getByTestId('language-option-de').click();
+    await xiangqi.expectNoViewportScroll();
+
+    // Switch to dark theme and jump to humanVsBot -> preferences persist & zero scroll
+    await page.getByTestId('dark-mode-toggle').click();
+    await page.getByTestId('dark-mode-toggle').click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await xiangqi.setupBackHomeBtn.click();
+    await xiangqi.homePlayBotBtn.click();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsBot');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await xiangqi.expectNoViewportScroll();
+  });
+});

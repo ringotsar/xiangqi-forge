@@ -17,6 +17,8 @@ interface LanguageSelectorProps {
   /** Enlarges the compact trigger to a 44×44 px coarse-pointer touch target. */
   touchTarget?: boolean;
   dropDirection?: 'up' | 'down';
+  /** Horizontal edge the compact menu anchors to (`'left'` by default). */
+  dropdownAlign?: 'left' | 'right';
 }
 
 const ASIAN_LANGUAGE_CODES: ReadonlySet<SupportedLanguage> = new Set<SupportedLanguage>([
@@ -31,6 +33,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   compact = false,
   touchTarget = false,
   dropDirection = 'down',
+  dropdownAlign = 'left',
 }) => {
   const { language, setLanguage, availableLanguages, currentLanguageInfo, t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
@@ -161,7 +164,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     defaultWidth = 'w-32';
   }
   const dropdownPositionClass = dropDirection === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5';
-  const dropdownWidthClass = compact ? 'left-0 w-48' : 'left-0 min-w-[170px] w-full';
+  const compactAnchorClass = dropdownAlign === 'right' ? 'right-0 w-48' : 'left-0 w-48';
+  const dropdownWidthClass = compact ? compactAnchorClass : 'left-0 min-w-[170px] w-full';
 
   const renderOption = (lang: LanguageInfo, flatIdx: number) => {
     const isSelected = lang.code === language;

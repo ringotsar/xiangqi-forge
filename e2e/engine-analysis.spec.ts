@@ -443,10 +443,12 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(xiangqi.evaluationGraph).toBeVisible();
 
     await xiangqi.selectGameMode('humanVsBot');
-    await expectNoAnalysisAid(await xiangqi.captureAnalysis());
+    await expect(xiangqi.boardArea).toHaveCount(0);
+    await expect(xiangqi.evaluationBar).toHaveCount(0);
 
     await page.getByTestId('solo-difficulty-easy').click();
     await xiangqi.soloStartBtn.click();
+    await expectNoAnalysisAid(await xiangqi.captureAnalysis());
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
 
@@ -467,6 +469,8 @@ test.describe('Engine analysis with the real engine', () => {
     page,
   }) => {
     await xiangqi.selectGameMode('humanVsHumanLocal');
+    await expect(xiangqi.boardArea).toHaveCount(0);
+    await xiangqi.humanVsHumanLocalStartBtn.click();
     await expectNoAnalysisAid(await xiangqi.captureAnalysis());
 
     await xiangqi.playMove(1, 2, 4, 2);

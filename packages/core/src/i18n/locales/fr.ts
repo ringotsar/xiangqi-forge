@@ -56,6 +56,12 @@ export const fr = {
       importHint: 'Coller un PGN ou une position FEN',
       boardTheme: 'Thème du plateau et des pièces',
     },
+    setup: {
+      customCadenceTitle: 'Cadence personnalisée',
+      editCustomCadence: 'Modifier la cadence personnalisée',
+      localSummary: 'Face à face sur le même appareil, avec pendule pour chaque camp.',
+      localRedFirst: 'Les Rouges jouent en premier',
+    },
     sidebar: {
       selectMode: 'Sélectionner le mode',
       modeHumanVsBot: 'Jouer contre l’ordinateur',

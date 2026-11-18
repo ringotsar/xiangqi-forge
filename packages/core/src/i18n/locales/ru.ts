@@ -56,6 +56,12 @@ export const ru = {
       importHint: 'Вставить запись PGN или позицию FEN',
       boardTheme: 'Оформление доски и фигур',
     },
+    setup: {
+      customCadenceTitle: 'Свой контроль времени',
+      editCustomCadence: 'Изменить свой контроль времени',
+      localSummary: 'Партия вдвоём на одном устройстве с отдельными часами для каждой стороны.',
+      localRedFirst: 'Красные ходят первыми',
+    },
     sidebar: {
       selectMode: 'Выбрать режим',
       modeHumanVsBot: 'Игра против компьютера',
