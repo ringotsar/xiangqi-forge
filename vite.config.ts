@@ -89,6 +89,7 @@ export default defineConfig(({ command }) => {
       },
     },
     preview: {
+      allowedHosts: ['.e2b.app'],
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',

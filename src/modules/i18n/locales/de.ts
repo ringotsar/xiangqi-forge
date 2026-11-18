@@ -207,7 +207,7 @@ export const de = {
       title: 'Benutzerdefinierter Fairy-Stockfish-Schwierigkeitsgrad',
       description: 'Engine-Stärke und Bedenkzeit anpassen',
       estimatedStrength: 'Geschätzte theoretische Spielstärke',
-      skillLevel: 'Spielstärke (UCI Skill Level)',
+      skillLevel: 'Spielstärke',
       nodes: 'Berechnete Stellungen pro Zug (Knoten)',
       nodesUnlimited: 'Unbegrenzt',
       nodesHint:
@@ -826,6 +826,6 @@ export const de = {
       'Dieses Archiv enthält den vollständigen C++-Quellbaum, WebAssembly-Patches, WSL2/Linux-Build-Skripte und das NNUE-Netzwerk für Xiangqi.',
     nnueCredits: 'Xiangqi-Netzwerk von den Entwicklern von Fairy-Stockfish und Stockfish.',
     appNotice:
-      'Xiangqi Forge ist eine unabhängige Weboberfläche, die über das Standard-UCI-Protokoll mit der Engine kommuniziert.',
+      'Der ursprüngliche Anwendungscode von Xiangqi Forge ist proprietär. Komponenten Dritter behalten ihre eigenen Lizenzen. Die Oberfläche kommuniziert über standardisierte UCI-Nachrichten mit der Engine.',
   },
 } satisfies TranslationDictionary;

@@ -24,6 +24,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | Document | Contenu |
 |---|---|
 | [`ci-cd-architecture.md`](./architecture/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
+| [`provenance.md`](./architecture/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
 
 ## Analyses techniques (`analyses/`)
 
@@ -57,4 +58,7 @@ Voir [`roadmap/archive/README.md`](./roadmap/archive/README.md) pour les documen
 
 | Document | Contenu |
 |---|---|
-| [`mobile-test-plan.md`](./test-plans/mobile-test-plan.md) | Protocole de validation manuelle sur téléphones et tablettes (matrice appareils, cas P0/P1, journal d'exécution) |
+| [`mobile-test-plan.md`](./test-plans/mobile-test-plan.md) | Point d’entrée commun : choix du plan, versions plan/build/campagne, matrice, données publiques et diagnostics, historique du plan combiné |
+| [`web-android-test-plan.md`](./test-plans/web-android-test-plan.md) | Plan exécutable Web Android / Chrome : gestes et navigation Android, clavier, moteur, cas P0/P1, critères de sortie et journal par build |
+| [`web-safari-test-plan.md`](./test-plans/web-safari-test-plan.md) | Plan exécutable Web Safari / iPhone et iPad : safe areas, clavier/zoom, audio interrompu, mémoire, cas P0/P1, critères de sortie et journal par build |
+| [`g0-prevalidation-report.md`](./test-plans/g0-prevalidation-report.md) | Relevé de préparation G0 : installation figée, contrôles statiques/unitaires, E2E locaux et limites ; ni backlog parallèle ni acceptation physique |
