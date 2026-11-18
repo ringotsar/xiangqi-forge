@@ -121,7 +121,7 @@ npm run test:e2e:mobile
 - Toucher réel : `tap()` n'est pas un doigt, pas de tremor, pas d'appui long, pas de multi-touch.
 - Audio : iOS `interrupted`, verrouillage, appel entrant.
 - Moteur : mémoire réelle, COI/SAB, lenteur réseau et thermique.
-- Captures de référence (W-13) : non livrées.
+- Captures de référence (W-13) : suite `e2e/mobile-visual.spec.ts` livrée (375×667, 390×844, 844×390 en clair/sombre, seuil 1 %, zones dynamiques masquées) ; baselines Linux à consolider en CI.
 - Accessibilité mobile : les scans axe de `main` sont desktop Chromium uniquement.
 
 ---
