@@ -13,10 +13,11 @@ import { useTheme, ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
 
 /** Toggles the application between its light and dark themes. */
-export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean }> = ({
-  className = '',
-  showLabel = false,
-}) => {
+export const DarkModeToggle: React.FC<{
+  className?: string;
+  showLabel?: boolean;
+  variant?: 'default' | 'homeSegmented';
+}> = ({ className = '', showLabel = false, variant = 'default' }) => {
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
 
@@ -58,6 +59,27 @@ export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean 
         <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
           {getLabel(theme)}
         </span>
+      </button>
+    );
+  }
+
+  if (variant === 'homeSegmented') {
+    return (
+      <button
+        type="button"
+        data-testid="dark-mode-toggle"
+        onClick={cycleTheme}
+        title={`${t('header.theme')} : ${getLabel(theme)}`}
+        aria-label={`${t('header.theme')} : ${getLabel(theme)}`}
+        className={`relative w-11 h-11 flex items-center justify-center shrink-0 text-[#C81D24] dark:text-[#EF4444] hover:bg-[#F5EFE4] dark:hover:bg-[#1E293B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600 ${className}`.trim()}
+      >
+        {theme === 'light' && <Sun className="w-[18px] h-[18px]" />}
+        {theme === 'dark' && <Moon className="w-[18px] h-[18px]" />}
+        {theme === 'system' && <Laptop className="w-[18px] h-[18px]" />}
+        <span
+          aria-hidden="true"
+          className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-[#C81D24] dark:bg-[#EF4444]"
+        />
       </button>
     );
   }

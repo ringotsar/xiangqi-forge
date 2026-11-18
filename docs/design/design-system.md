@@ -166,12 +166,12 @@ La maquette introduit un habillage identitaire léger qui encadre la composition
    - Fond : dégradé rouge cinabre (`#DC2626` → `#B80D14`) avec texture diagonale subtile de coup de pinceau et ombre teintée rouge (`0 10px 24px -6px rgba(185, 28, 28, 0.32)`).
    - Badge icône : cercle translucide sombre (`rgba(0, 0, 0, 0.16)`) avec icône `Bot` blanche, suivi d'un **séparateur vertical fin** (`rgba(255, 255, 255, 0.28)`) avant le bloc texte.
    - Textes blancs (titre gras + sous-titre légèrement adouci `rgba(255, 255, 255, 0.88)`), chevron droit blanc.
-2. **Niveau 2 — Cartes d'action secondaires (`Deux joueurs local`, `Analyse`)**
+2. **Niveau 2 — Cartes d'action secondaires (`Laboratoire`, `Analyse`)**
    - Fond `surface.card` (`#FFFDF9`), bordure `border.warm`, rayon `16–20 px` (`rounded-2xl`), ombre douce (`0 4px 14px rgba(15, 23, 42, 0.05)`).
-   - Badge icône : cercle plein crème abricot (`#FDF0DA`) avec icône linéaire en encre sombre (`Users`, `Sparkles`).
+   - Badge icône : cercle plein crème abricot (`#FDF0DA`) avec icône linéaire en encre sombre (`FlaskConical`, `Sparkles`).
    - Titre sombre, description en `text.secondary`, chevron droit sombre.
 3. **Niveau 3 — Pilule d'accès étendu (`••• Plus`)**
-   - Fond sable neutre (`#EDE6DA`), bordure `border.warm.muted`, texte centré, ouvrant une modale / *bottom-sheet* (`ModalShell`) contenant : *Mode Laboratoire*, *Bot vs Bot*, *Parties mémorables* et *Importer PGN / FEN*.
+   - Fond sable neutre (`#EDE6DA`), bordure `border.warm.muted`, texte centré, ouvrant une modale / *bottom-sheet* (`ModalShell`) contenant : *Deux joueurs local*, *Bot vs Bot*, *Parties mémorables* et *Importer PGN / FEN*.
 
 ### 6.3 Iconographie
 
@@ -182,7 +182,7 @@ La maquette introduit un habillage identitaire léger qui encadre la composition
 
 | Élément | Rayon | Bordure | Ombre |
 |---|---|---|---|
-| Cartes d'action (`Jouer`, `Local`, `Analyse`) | `18 px` (`rounded-2xl`) | `1 px` (`border.warm`) | Douce, diffusion verticale |
+| Cartes d'action (`Jouer`, `Laboratoire`, `Analyse`) | `18 px` (`rounded-2xl`) | `1 px` (`border.warm`) | Douce, diffusion verticale |
 | Bouton `Plus` | `16 px` | `1 px` (`border.warm.muted`) | Très légère ou nulle |
 | Pilules d'en-tête | `9999px` (capsule) | `1 px` (`border.warm`) | Légère (`shadow-sm`) |
 | Modales / Bottom-sheets (`ModalShell`) | `20–24 px` | `1 px` adaptée au thème | Prononcée avec voile d'arrière-plan |
