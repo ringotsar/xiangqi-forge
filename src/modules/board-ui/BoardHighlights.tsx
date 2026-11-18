@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 import type { Piece, PieceColor, Position } from '../xiangqi-core/types';
 import type { EnginePvMove } from '../engine/types';
 import { findKing } from '../xiangqi-core/board';
+import { computePvArrow } from './pv-arrow';
 
 /** Board-side highlight information for the last played move. */
 export interface BoardLastMove {
@@ -53,29 +54,8 @@ export function BoardHighlights({
 
   // PV Arrow coordinates
   const pvArrowData = useMemo(() => {
-    if (!pvMove) return null;
-    const start = posToCoords(pvMove.from.col, pvMove.from.row);
-    const end = posToCoords(pvMove.to.col, pvMove.to.row);
-
-    // Shorten line slightly so arrow head doesn't overlap piece center
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist === 0) return null;
-
-    const shortenEnd = 16;
-    const x2 = end.x - (dx / dist) * shortenEnd;
-    const y2 = end.y - (dy / dist) * shortenEnd;
-
-    return {
-      x1: start.x,
-      y1: start.y,
-      x2,
-      y2,
-      targetX: end.x,
-      targetY: end.y,
-    };
-  }, [pvMove, posToCoords]);
+    return computePvArrow(pvMove, board, posToCoords);
+  }, [pvMove, board, posToCoords]);
 
   return (
     <>
@@ -233,30 +213,59 @@ export function BoardHighlights({
           className="pointer-events-none transition-opacity duration-200"
           style={{ opacity: isFlippingActive ? 0 : 1 }}
         >
-          {/* Outer Glow */}
-          <line
-            x1={pvArrowData.x1}
-            y1={pvArrowData.y1}
-            x2={pvArrowData.x2}
-            y2={pvArrowData.y2}
-            stroke="#06b6d4"
-            strokeWidth="7"
-            strokeLinecap="round"
-            opacity="0.35"
-            filter="url(#auraGlow)"
-          />
-          {/* Core Arrow */}
-          <line
-            x1={pvArrowData.x1}
-            y1={pvArrowData.y1}
-            x2={pvArrowData.x2}
-            y2={pvArrowData.y2}
-            stroke="#06b6d4"
-            strokeWidth="4"
-            strokeLinecap="round"
-            markerEnd="url(#pvArrowHead)"
-            opacity="0.9"
-          />
+          {pvArrowData.type === 'straight' ? (
+            <>
+              {/* Outer Glow */}
+              <line
+                x1={pvArrowData.x1}
+                y1={pvArrowData.y1}
+                x2={pvArrowData.x2}
+                y2={pvArrowData.y2}
+                stroke="#06b6d4"
+                strokeWidth="7"
+                strokeLinecap="round"
+                opacity="0.35"
+                filter="url(#auraGlow)"
+              />
+              {/* Core Arrow */}
+              <line
+                x1={pvArrowData.x1}
+                y1={pvArrowData.y1}
+                x2={pvArrowData.x2}
+                y2={pvArrowData.y2}
+                stroke="#06b6d4"
+                strokeWidth="4"
+                strokeLinecap="round"
+                markerEnd="url(#pvArrowHead)"
+                opacity="0.9"
+              />
+            </>
+          ) : (
+            <>
+              {/* Outer Glow */}
+              <path
+                d={pvArrowData.d}
+                stroke="#06b6d4"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                opacity="0.35"
+                filter="url(#auraGlow)"
+              />
+              {/* Core Arrow */}
+              <path
+                d={pvArrowData.d}
+                stroke="#06b6d4"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                markerEnd="url(#pvArrowHead)"
+                opacity="0.9"
+              />
+            </>
+          )}
           {/* Target highlight ring */}
           <circle
             cx={pvArrowData.targetX}

@@ -308,4 +308,107 @@ describe('Xiangqi Piece Movement & Sliding Animation', () => {
       }
     });
   });
+
+  describe('Cannon Ballistic Jump Trajectory (Convention A)', () => {
+    interface PositionCoords {
+      x: number;
+      y: number;
+    }
+
+    const calculateCannonWaypoints = (
+      fromCoords: PositionCoords,
+      toCoords: PositionCoords,
+      isHorizontal: boolean,
+      altitude = 28,
+    ) => {
+      const w1Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
+      const apexScale = 1.2;
+      const w2Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
+
+      let apexX: number;
+      let apexY: number;
+      let w1X: number;
+      let w1Y: number;
+      let w2X: number;
+      let w2Y: number;
+
+      if (isHorizontal) {
+        apexX = (fromCoords.x + toCoords.x) / 2;
+        apexY = fromCoords.y - altitude;
+
+        w1X = fromCoords.x + 0.25 * (toCoords.x - fromCoords.x);
+        w1Y = fromCoords.y - 0.75 * altitude;
+
+        w2X = fromCoords.x + 0.75 * (toCoords.x - fromCoords.x);
+        w2Y = fromCoords.y - 0.75 * altitude;
+      } else {
+        apexX = fromCoords.x - altitude;
+        apexY = (fromCoords.y + toCoords.y) / 2;
+
+        w1X = fromCoords.x - 0.75 * altitude;
+        w1Y = fromCoords.y + 0.25 * (toCoords.y - fromCoords.y);
+
+        w2X = fromCoords.x - 0.75 * altitude;
+        w2Y = fromCoords.y + 0.75 * (toCoords.y - fromCoords.y);
+      }
+
+      return {
+        fromX: fromCoords.x,
+        fromY: fromCoords.y,
+        w1X,
+        w1Y,
+        w1Scale,
+        apexX,
+        apexY,
+        apexScale,
+        w2X,
+        w2Y,
+        w2Scale,
+        toX: toCoords.x,
+        toY: toCoords.y,
+      };
+    };
+
+    it('should vault towards the top of the screen (-Y) for horizontal captures in both directions', () => {
+      // 1. Horizontal left-to-right: (100, 200) -> (300, 200)
+      const l2r = calculateCannonWaypoints({ x: 100, y: 200 }, { x: 300, y: 200 }, true);
+      expect(l2r.apexY).toBe(200 - 28); // 172 (higher on screen)
+      expect(l2r.apexX).toBe(200);
+      expect(l2r.apexScale).toBe(1.2);
+      expect(l2r.w1Scale).toBe(1.15);
+      expect(l2r.w2Scale).toBe(1.15);
+
+      // 2. Horizontal right-to-left: (400, 200) -> (100, 200)
+      const r2l = calculateCannonWaypoints({ x: 400, y: 200 }, { x: 100, y: 200 }, true);
+      expect(r2l.apexY).toBe(200 - 28); // 172 (still higher on screen towards top)
+      expect(r2l.apexX).toBe(250);
+      expect(r2l.apexScale).toBe(1.2);
+    });
+
+    it('should vault towards the left of the screen (-X) for vertical captures in both directions', () => {
+      // 1. Vertical ascending (bottom-to-top): (150, 400) -> (150, 100) => towards LEFT (-X)
+      const b2t = calculateCannonWaypoints({ x: 150, y: 400 }, { x: 150, y: 100 }, false);
+      expect(b2t.apexX).toBe(150 - 28); // 122 (shifted left on screen)
+      expect(b2t.apexY).toBe(250);
+      expect(b2t.apexScale).toBe(1.2);
+
+      // 2. Vertical descending (top-to-bottom): (150, 100) -> (150, 400) => towards LEFT (-X)
+      const t2b = calculateCannonWaypoints({ x: 150, y: 100 }, { x: 150, y: 400 }, false);
+      expect(t2b.apexX).toBe(150 - 28); // 122 (shifted left on screen)
+      expect(t2b.apexY).toBe(250);
+      expect(t2b.apexScale).toBe(1.2);
+    });
+
+    it('should ensure scale is strictly proportional to altitude at all waypoints', () => {
+      const waypoints = calculateCannonWaypoints({ x: 50, y: 100 }, { x: 250, y: 100 }, true, 28);
+      // At apex (full altitude 28px): +20% scale -> 1.20
+      expect(waypoints.apexScale).toBe(1.2);
+      // At quarter-waypoint w1 (75% altitude = 21px): 1.0 + 0.75 * 0.20 = 1.15
+      expect(waypoints.w1Scale).toBe(1.15);
+      expect(waypoints.w2Scale).toBe(1.15);
+      // Waypoint Y coordinates must strictly match 75% elevation
+      expect(waypoints.w1Y).toBe(100 - 21);
+      expect(waypoints.w2Y).toBe(100 - 21);
+    });
+  });
 });

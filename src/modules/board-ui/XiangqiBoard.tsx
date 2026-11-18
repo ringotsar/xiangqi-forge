@@ -10,7 +10,7 @@
 import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { Piece, Position } from '../xiangqi-core/types';
 import { PieceView } from './PieceView';
-import { PieceStyleMode, BoardTheme, PieceTheme, HorseMovementWaypoints } from './types';
+import { PieceStyleMode, BoardTheme, PieceTheme, HorseMovementWaypoints, CannonMovementWaypoints } from './types';
 import { CLASSIC_WOOD_BOARD } from './themes';
 import { EnginePvMove } from '../engine/types';
 import { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
@@ -28,6 +28,8 @@ import { BoardHighlights, type BoardLastMove } from './BoardHighlights';
 export { PERSPECTIVE_FLIP_DURATION_MS } from './constants';
 export { computeMaterialAnalysis, PIECE_MATERIAL_VALUES } from './captured-pieces';
 export { CapturedPiecesCompartment };
+export { computePvArrow } from './pv-arrow';
+export type { PvArrowGeometry, PvArrowType } from './pv-arrow';
 /** Re-exports the player and clock property shapes used by the board compartments. */
 export type { PlayerDetails, CompartmentClockProps };
 
@@ -175,6 +177,8 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
   const prevFirstPieceIdRef = useRef<string | null>(null);
   const isAltHorseKeyframeRef = useRef(false);
   const lastProcessedHorseMoveRef = useRef<string | null>(null);
+  const isAltCannonKeyframeRef = useRef(false);
+  const lastProcessedCannonMoveRef = useRef<string | null>(null);
 
   const stablePieceList = useMemo(() => {
     const currentOnBoardIds = new Set<string>();
@@ -389,6 +393,83 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
               isAltHorseKeyframeRef.current = !isAltHorseKeyframeRef.current;
             }
 
+            const isLastMoveCannonCapture = Boolean(
+              lastMove &&
+              Boolean(lastMove.captured) &&
+              (lastMove.piece?.type === 'c' ||
+                board[lastMove.to.row]?.[lastMove.to.col]?.type === 'c')
+            );
+            const currentCannonMoveSig = isLastMoveCannonCapture && lastMove
+              ? `${lastMove.from.col},${lastMove.from.row}->${lastMove.to.col},${lastMove.to.row}`
+              : null;
+
+            if (currentCannonMoveSig && lastProcessedCannonMoveRef.current !== currentCannonMoveSig) {
+              lastProcessedCannonMoveRef.current = currentCannonMoveSig;
+              isAltCannonKeyframeRef.current = !isAltCannonKeyframeRef.current;
+            }
+
+            let cannonMovementForLastMove: CannonMovementWaypoints | undefined = undefined;
+            if (isLastMoveCannonCapture && lastMove && !isFlippingActive && canAnimate) {
+              const isHorizontal = lastMove.from.row === lastMove.to.row;
+              const isVertical = lastMove.from.col === lastMove.to.col;
+              if (isHorizontal || isVertical) {
+                const fromCoords = posToCoords(lastMove.from.col, lastMove.from.row);
+                const toCoords = posToCoords(lastMove.to.col, lastMove.to.row);
+                const altitude = 28;
+
+                let apexX: number;
+                let apexY: number;
+                let w1X: number;
+                let w1Y: number;
+                let w2X: number;
+                let w2Y: number;
+
+                const w1Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
+                const apexScale = 1.2;
+                const w2Scale = Number((1.0 + 0.75 * 0.2).toFixed(4));
+
+                if (isHorizontal) {
+                  // Convention A: Vault towards top of screen (-Y in SVG coords)
+                  apexX = (fromCoords.x + toCoords.x) / 2;
+                  apexY = fromCoords.y - altitude;
+
+                  w1X = fromCoords.x + 0.25 * (toCoords.x - fromCoords.x);
+                  w1Y = fromCoords.y - 0.75 * altitude;
+
+                  w2X = fromCoords.x + 0.75 * (toCoords.x - fromCoords.x);
+                  w2Y = fromCoords.y - 0.75 * altitude;
+                } else {
+                  // Vertical capture: always vault towards LEFT of screen (-X)
+                  apexX = fromCoords.x - altitude;
+                  apexY = (fromCoords.y + toCoords.y) / 2;
+
+                  w1X = fromCoords.x - 0.75 * altitude;
+                  w1Y = fromCoords.y + 0.25 * (toCoords.y - fromCoords.y);
+
+                  w2X = fromCoords.x - 0.75 * altitude;
+                  w2Y = fromCoords.y + 0.75 * (toCoords.y - fromCoords.y);
+                }
+
+                cannonMovementForLastMove = {
+                  fromX: fromCoords.x,
+                  fromY: fromCoords.y,
+                  w1X,
+                  w1Y,
+                  w1Scale,
+                  apexX,
+                  apexY,
+                  apexScale,
+                  w2X,
+                  w2Y,
+                  w2Scale,
+                  toX: toCoords.x,
+                  toY: toCoords.y,
+                  isAltKeyframe: isAltCannonKeyframeRef.current,
+                  moveSig: currentCannonMoveSig ?? undefined,
+                };
+              }
+            }
+
             return stablePieceList.map(({ piece, col, row, isAlive }) => {
               const { x, y } = posToCoords(col, row);
               const isSelected = selectedPos?.col === col && selectedPos?.row === row;
@@ -434,6 +515,13 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                 }
               }
 
+              const cannonMovement =
+                piece.type === 'c' &&
+                lastMove?.to.col === col &&
+                lastMove?.to.row === row
+                  ? cannonMovementForLastMove
+                  : undefined;
+
               return (
                 <PieceView
                   key={piece.id}
@@ -450,6 +538,7 @@ export const XiangqiBoard: React.FC<XiangqiBoardProps> = ({
                   isCaptured={!isAlive}
                   opacity={isBeingDragged ? 0.32 : 1}
                   horseMovement={horseMovement}
+                  cannonMovement={cannonMovement}
                   {...handlersFor(col, row, piece)}
                 />
               );

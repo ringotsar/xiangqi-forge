@@ -36,3 +36,30 @@ export interface HorseMovementWaypoints {
   readonly toY: number;
   readonly isAltKeyframe: boolean;
 }
+
+/**
+ * Waypoint coordinates and visual parameters for the ballistic jump of a capturing cannon.
+ *
+ * @remarks
+ * In Xiangqi, a cannon jumps over an intermediate screen piece during captures.
+ * Horizontal captures vault towards the top of the screen (-Y), and vertical captures
+ * always vault towards the left of the screen (-X).
+ * Scaling is strictly proportional to altitude (+20% max at apex).
+ */
+export interface CannonMovementWaypoints {
+  readonly fromX: number;
+  readonly fromY: number;
+  readonly w1X: number;
+  readonly w1Y: number;
+  readonly w1Scale: number;
+  readonly apexX: number;
+  readonly apexY: number;
+  readonly apexScale: number;
+  readonly w2X: number;
+  readonly w2Y: number;
+  readonly w2Scale: number;
+  readonly toX: number;
+  readonly toY: number;
+  readonly isAltKeyframe: boolean;
+  readonly moveSig?: string | undefined;
+}

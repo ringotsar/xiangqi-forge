@@ -66,7 +66,9 @@ html {
   .xiangqi-piece,
   .xiangqi-piece-flipping,
   .xiangqi-piece-horse-l-a,
-  .xiangqi-piece-horse-l-b {
+  .xiangqi-piece-horse-l-b,
+  .xiangqi-piece-cannon-jump-a,
+  .xiangqi-piece-cannon-jump-b {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
   }
@@ -180,6 +182,51 @@ html {
   transform-box: view-box;
   transform-origin: 0 0;
   animation: xiangqi-horse-l-step-b 310ms cubic-bezier(0.35, 0, 0.15, 1) both;
+  will-change: transform;
+}
+
+/* Xiangqi cannon ballistic jump animation (Convention A: zenithal 3D vault during captures) */
+@keyframes xiangqi-cannon-jump-a {
+  0% {
+    transform: translate(var(--cannon-from-x), var(--cannon-from-y)) scale(1);
+  }
+  25% {
+    transform: translate(var(--cannon-w1-x), var(--cannon-w1-y)) scale(var(--cannon-w1-scale, 1.15));
+  }
+  50% {
+    transform: translate(var(--cannon-apex-x), var(--cannon-apex-y)) scale(var(--cannon-apex-scale, 1.2));
+  }
+  75% {
+    transform: translate(var(--cannon-w2-x), var(--cannon-w2-y)) scale(var(--cannon-w2-scale, 1.15));
+  }
+  100% {
+    transform: translate(var(--cannon-to-x), var(--cannon-to-y)) scale(1);
+  }
+}
+
+@keyframes xiangqi-cannon-jump-b {
+  0% {
+    transform: translate(var(--cannon-from-x), var(--cannon-from-y)) scale(1);
+  }
+  25% {
+    transform: translate(var(--cannon-w1-x), var(--cannon-w1-y)) scale(var(--cannon-w1-scale, 1.15));
+  }
+  50% {
+    transform: translate(var(--cannon-apex-x), var(--cannon-apex-y)) scale(var(--cannon-apex-scale, 1.2));
+  }
+  75% {
+    transform: translate(var(--cannon-w2-x), var(--cannon-w2-y)) scale(var(--cannon-w2-scale, 1.15));
+  }
+  100% {
+    transform: translate(var(--cannon-to-x), var(--cannon-to-y)) scale(1);
+  }
+}
+
+.xiangqi-piece-cannon-jump-a,
+.xiangqi-piece-cannon-jump-b {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: none !important;
   will-change: transform;
 }
 

@@ -331,6 +331,135 @@ describe('useBoardDrag integrated with XiangqiBoard', () => {
     expect(onSquareClick).toHaveBeenCalledExactlyOnceWith(to);
   });
 
+  it('animates cannon jump with parabolic trajectory and proportional scale strictly on capture', () => {
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[2]?.[1];
+    if (!cannon) throw new Error('red cannon missing');
+    const cannonId = cannon.id;
+    const enemyPiece = board[6]?.[4];
+    if (!enemyPiece) throw new Error('enemy piece missing');
+
+    const { onSquareClick, onPieceDrop } = mount({ board });
+    const initialNode = get<SVGGElement>(`[data-piece-id="${cannonId}"]`);
+
+    // 1. Horizontal capture: (1, 2) -> (5, 2)
+    const fromH = { col: 1, row: 2 };
+    const toH = { col: 5, row: 2 };
+    const movedBoardH = board.map((row) => [...row]);
+    movedBoardH[fromH.row]![fromH.col] = null;
+    movedBoardH[toH.row]![toH.col] = cannon;
+
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={movedBoardH}
+          lastMove={{ from: fromH, to: toH, piece: cannon, captured: enemyPiece }}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />,
+      );
+    });
+
+    const movedNodeH = get<SVGGElement>(`[data-piece-id="${cannonId}"]`);
+    expect(movedNodeH).toBe(initialNode);
+    expect(
+      movedNodeH.classList.contains('xiangqi-piece-cannon-jump-a') ||
+        movedNodeH.classList.contains('xiangqi-piece-cannon-jump-b'),
+    ).toBe(true);
+
+    // Convention A: horizontal capture vaults towards top of screen (-Y in SVG coords)
+    const fromY = Number.parseFloat(movedNodeH.style.getPropertyValue('--cannon-from-y'));
+    const apexY = Number.parseFloat(movedNodeH.style.getPropertyValue('--cannon-apex-y'));
+    expect(apexY).toBeLessThan(fromY);
+    expect(movedNodeH.style.getPropertyValue('--cannon-apex-scale')).toBe('1.2');
+    expect(movedNodeH.style.getPropertyValue('--cannon-w1-scale')).toBe('1.15');
+    expect(movedNodeH.style.getPropertyValue('--cannon-w2-scale')).toBe('1.15');
+
+    // 2. Vertical capture: (1, 2) -> (1, 6)
+    const fromV = { col: 1, row: 2 };
+    const toV = { col: 1, row: 6 };
+    const movedBoardV = board.map((row) => [...row]);
+    movedBoardV[fromV.row]![fromV.col] = null;
+    movedBoardV[toV.row]![toV.col] = cannon;
+
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={movedBoardV}
+          lastMove={{ from: fromV, to: toV, piece: cannon, captured: enemyPiece }}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />,
+      );
+    });
+
+    const movedNodeV = get<SVGGElement>(`[data-piece-id="${cannonId}"]`);
+    expect(
+      movedNodeV.classList.contains('xiangqi-piece-cannon-jump-a') ||
+        movedNodeV.classList.contains('xiangqi-piece-cannon-jump-b'),
+    ).toBe(true);
+
+    // Ascending vertical capture (row 2 to row 6, towards top of screen) vaults towards LEFT (-X in SVG coords)
+    const fromX = Number.parseFloat(movedNodeV.style.getPropertyValue('--cannon-from-x'));
+    const apexX = Number.parseFloat(movedNodeV.style.getPropertyValue('--cannon-apex-x'));
+    expect(apexX).toBeLessThan(fromX);
+
+    // 3. Descending vertical capture: (1, 6) -> (1, 2) also vaults towards LEFT (-X in SVG coords)
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={board}
+          lastMove={{ from: toV, to: fromV, piece: cannon, captured: enemyPiece }}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />,
+      );
+    });
+
+    const movedNodeDesc = get<SVGGElement>(`[data-piece-id="${cannonId}"]`);
+    const fromXDesc = Number.parseFloat(movedNodeDesc.style.getPropertyValue('--cannon-from-x'));
+    const apexXDesc = Number.parseFloat(movedNodeDesc.style.getPropertyValue('--cannon-apex-x'));
+    expect(apexXDesc).toBeLessThan(fromXDesc);
+  });
+
+  it('animates standard linear slide without cannon jump class for non-capture cannon moves', () => {
+    const board = new XiangqiGame().getBoard();
+    const cannon = board[2]?.[1];
+    if (!cannon) throw new Error('red cannon missing');
+    const cannonId = cannon.id;
+
+    const { onSquareClick, onPieceDrop } = mount({ board });
+    const initialNode = get<SVGGElement>(`[data-piece-id="${cannonId}"]`);
+
+    // Normal move without capture: (1, 2) -> (4, 2)
+    const from = { col: 1, row: 2 };
+    const to = { col: 4, row: 2 };
+    const movedBoard = board.map((row) => [...row]);
+    movedBoard[from.row]![from.col] = null;
+    movedBoard[to.row]![to.col] = cannon;
+
+    act(() => {
+      root.render(
+        <XiangqiBoard
+          board={movedBoard}
+          lastMove={{ from, to, piece: cannon, captured: undefined }}
+          showCapturedPieces={false}
+          onSquareClick={onSquareClick}
+          onPieceDrop={onPieceDrop}
+        />,
+      );
+    });
+
+    const movedNode = get<SVGGElement>(`[data-piece-id="${cannonId}"]`);
+    expect(movedNode).toBe(initialNode);
+    expect(movedNode.classList.contains('xiangqi-piece-cannon-jump-a')).toBe(false);
+    expect(movedNode.classList.contains('xiangqi-piece-cannon-jump-b')).toBe(false);
+    expect(movedNode.classList.contains('xiangqi-piece-moving')).toBe(true);
+  });
+
   it('falls back to the second square-click callback when no drop callback is provided', () => {
     const { svg, cannon, onSquareClick, onPieceDrop } = mount({
       legalDestinations: [TO],
