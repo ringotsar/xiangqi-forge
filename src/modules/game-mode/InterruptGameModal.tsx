@@ -17,8 +17,9 @@ import {
   Swords,
   ArrowRight,
   FlaskConical,
+  Home,
 } from 'lucide-react';
-import type { GameMode } from '@xiangqi-forge/core/game-mode';
+import type { GameMode, NavigationTarget } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { ModalShell } from '../board-ui/ModalShell';
 
@@ -26,13 +27,15 @@ import { ModalShell } from '../board-ui/ModalShell';
 export interface InterruptGameModalProps {
   readonly isOpen: boolean;
   readonly currentMode: GameMode;
-  readonly targetMode: GameMode | null;
+  readonly targetMode: NavigationTarget | null;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
 
-const getModeIcon = (mode: GameMode, className = 'w-4 h-4'): React.ReactElement => {
-  switch (mode) {
+const getTargetIcon = (target: NavigationTarget, className = 'w-4 h-4'): React.ReactElement => {
+  switch (target) {
+    case 'home':
+      return <Home className={className} />;
     case 'humanVsBot':
       return <Bot className={className} />;
     case 'analysis':
@@ -44,8 +47,8 @@ const getModeIcon = (mode: GameMode, className = 'w-4 h-4'): React.ReactElement 
     case 'lab':
       return <FlaskConical className={className} />;
     default: {
-      const _exhaustiveCheck: never = mode;
-      throw new Error(`Unhandled game mode: ${String(_exhaustiveCheck)}`);
+      const _exhaustiveCheck: never = target;
+      throw new Error(`Unhandled navigation target: ${String(_exhaustiveCheck)}`);
     }
   }
 };
@@ -62,8 +65,10 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
 
   if (!isOpen) return null;
 
-  const getModeName = (mode: GameMode): string => {
-    switch (mode) {
+  const getTargetName = (target: NavigationTarget): string => {
+    switch (target) {
+      case 'home':
+        return t('ui.home.navLabel');
       case 'analysis':
         return t('ui.sidebar.modeAnalysis');
       case 'humanVsBot':
@@ -130,14 +135,14 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
           {/* Current mode */}
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
-              {getModeIcon(currentMode, 'w-3.5 h-3.5')}
+              {getTargetIcon(currentMode, 'w-3.5 h-3.5')}
             </div>
             <div className="min-w-0">
               <span className="text-[10px] uppercase font-semibold text-slate-400 block">
                 {t('ui.common.current')}
               </span>
               <span className="font-bold truncate block text-slate-700 dark:text-slate-300">
-                {getModeName(currentMode)}
+                {getTargetName(currentMode)}
               </span>
             </div>
           </div>
@@ -147,14 +152,14 @@ export const InterruptGameModal: React.FC<InterruptGameModalProps> = ({
           {/* Target mode */}
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-xs">
-              {targetMode ? getModeIcon(targetMode, 'w-3.5 h-3.5') : null}
+              {getTargetIcon(targetMode, 'w-3.5 h-3.5')}
             </div>
             <div className="min-w-0">
               <span className="text-[10px] uppercase font-semibold text-amber-600 dark:text-amber-400 block">
-                Cible
+                {t('interruptModal.targetModeLabel')}
               </span>
               <span className="font-bold truncate block text-slate-900 dark:text-white">
-                {getModeName(targetMode)}
+                {getTargetName(targetMode)}
               </span>
             </div>
           </div>

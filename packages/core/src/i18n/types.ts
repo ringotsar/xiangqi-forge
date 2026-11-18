@@ -58,6 +58,25 @@ export interface TranslationDictionary {
       reviewTooltip: string;
       matchTitle: string;
     };
+    home: {
+      navLabel: string;
+      returnToHome: string;
+      tagline: string;
+      primaryActionsLabel: string;
+      utilitiesLabel: string;
+      playBot: string;
+      playBotHint: string;
+      playLocal: string;
+      playLocalHint: string;
+      analysis: string;
+      analysisHint: string;
+      more: string;
+      moreTitle: string;
+      moreSubtitle: string;
+      databaseHint: string;
+      importHint: string;
+      boardTheme: string;
+    };
     sidebar: {
       selectMode: string;
       modeHumanVsBot: string;

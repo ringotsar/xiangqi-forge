@@ -71,6 +71,7 @@ async function prepareVisualPage(
 
   await page.emulateMedia({ colorScheme: theme });
   await page.goto('/');
+  await page.getByTestId('home-action-analysis').click();
 
   // Ensure core board SVG is rendered and mounted
   await expect(page.getByTestId('xiangqi-board-svg')).toBeVisible();

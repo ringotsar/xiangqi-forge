@@ -31,6 +31,7 @@ import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
 import { EngineSettingsModal } from './modules/board-ui/EngineSettingsModal';
 import { LicenseModal } from './modules/board-ui/LicenseModal';
+import { HomeScreen } from './modules/board-ui/HomeScreen';
 import { Sidebar } from './modules/board-ui/Sidebar';
 import { LanguageProvider, useI18n } from './modules/i18n';
 import { ThemeProvider } from './modules/theme';
@@ -53,7 +54,9 @@ import {
   withAidSwitched,
   LAB_AIDS_AT_START,
   LabAnalysisPanel,
+  resolveAppScreen,
   type AnalysisAidSwitches,
+  type GameMode,
 } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
 import { Sparkles, Menu } from 'lucide-react';
@@ -62,6 +65,9 @@ const XiangqiForgeAppContent: React.FC = () => {
   const { t } = useI18n();
   const { currentBoardTheme, currentPieceTheme, styleMode, showCoordinates, openPopover } =
     useBoardPieceTheme();
+
+  // Top-level screen state (D11 / W-15): boots on the zero-scroll landing screen
+  const [isAtHome, setIsAtHome] = useState<boolean>(true);
 
   // Board orientation and modal display states
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
@@ -108,10 +114,11 @@ const XiangqiForgeAppContent: React.FC = () => {
   // 1. Core Xiangqi Game Session (PGN data, ply position, piece selection, navigation & playback)
   const gameSession = useXiangqiGameSession();
 
-  // 2. Engine Analysis & Evaluation Session (depends on the game session only)
+  // 2. Engine Analysis & Evaluation Session (deferred while on the landing screen)
   const engineAnalysis = useEngineAnalysis({
     currentGame: gameSession.currentGame,
     positionFens: gameSession.positionFens,
+    enabled: !isAtHome,
   });
 
   // 3. Game Mode & Match Controller (analysis, human-vs-bot, laboratory, local human-vs-human, bot-vs-bot)
@@ -128,6 +135,10 @@ const XiangqiForgeAppContent: React.FC = () => {
     setIsPlaying: gameSession.setIsPlaying,
     getEvaluationUpTo: (ply) => engineAnalysis.getReliableEvaluationUpTo(ply),
     onBoardFlipChange: setIsFlipped,
+    onGoHome: () => {
+      setMobileMenuOpen(false);
+      setIsAtHome(true);
+    },
     onResetAuxiliaryState: () => {
       engineAnalysis.clearEvalCache();
       reviewResetRef.current();
@@ -166,14 +177,40 @@ const XiangqiForgeAppContent: React.FC = () => {
     gameResult: gameModeController.gameResult,
   });
 
-  // Handle loading new PGN from database or paste
+  const openDatabaseModal = useCallback(() => {
+    setModalInitialTab('database');
+    setIsImportModalOpen(true);
+  }, []);
+
+  const openImportModal = useCallback(() => {
+    setModalInitialTab('import');
+    setIsImportModalOpen(true);
+  }, []);
+
+  // Enter a mode directly from the landing screen (no live game is active on home)
+  const handleSelectModeFromHome = (mode: GameMode) => {
+    setIsAtHome(false);
+    if (mode !== 'analysis') {
+      gameModeController.selectMode(mode, true);
+    }
+  };
+
+  // Handle loading new PGN from database or paste (also leaves home into analysis on success)
   const handleLoadPgn = (pgnString: string) => {
     return gameSession.loadPgn(pgnString, () => {
+      setIsAtHome(false);
       gameModeController.resetModeState();
       engineAnalysis.clearEvalCache();
       gameReviewSession.resetGameReview();
     });
   };
+
+  // Active top-level screen (D11): home | setup | board
+  const appScreen = resolveAppScreen(
+    isAtHome,
+    gameModeController.gameMode,
+    gameModeController.matchStatus,
+  );
 
   // Presentation data lives in game-mode; App only wires the active sessions.
   const isSolo = isSoloMode(gameModeController.gameMode);
@@ -196,8 +233,54 @@ const XiangqiForgeAppContent: React.FC = () => {
       clock: gameModeController.clock,
     });
 
+  const sharedModals = (
+    <>
+      {/* PGN Import Modal */}
+      <PgnImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onLoadPgn={handleLoadPgn}
+        initialTab={modalInitialTab}
+      />
+
+      {/* Engine Settings Modal */}
+      <EngineSettingsModal
+        isOpen={isSettingsModalOpen}
+        onClose={() => setIsSettingsModalOpen(false)}
+        currentSettings={engineAnalysis.engineSettings}
+        onSave={engineAnalysis.updateEngineSettings}
+        onReset={engineAnalysis.resetEngineSettings}
+      />
+
+      {/* License & Source Code Modal */}
+      <LicenseModal isOpen={isLicenseModalOpen} onClose={() => setIsLicenseModalOpen(false)} />
+
+      {/* Board & Piece Theme Selector Modal (opened from home or board controls) */}
+      <ThemeSelector showTrigger={false} />
+    </>
+  );
+
+  if (appScreen === 'home') {
+    return (
+      <>
+        <HomeScreen
+          onSelectMode={handleSelectModeFromHome}
+          onOpenDatabase={openDatabaseModal}
+          onOpenImport={openImportModal}
+          onOpenThemeSelector={openPopover}
+          onOpenEngineSettings={() => setIsSettingsModalOpen(true)}
+          onOpenLicense={() => setIsLicenseModalOpen(true)}
+        />
+        {sharedModals}
+      </>
+    );
+  }
+
   return (
-    <div className="app-shell bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150">
+    <div
+      data-screen={appScreen}
+      className="app-shell bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row font-sans selection:bg-red-800 selection:text-white transition-colors duration-150"
+    >
       {/* Mobile Top Navbar (visible on screens < lg) */}
       <header
         data-testid="mobile-header"
@@ -248,14 +331,9 @@ const XiangqiForgeAppContent: React.FC = () => {
       <Sidebar
         currentMode={gameModeController.gameMode}
         onSelectMode={gameModeController.selectMode}
-        onOpenDatabase={() => {
-          setModalInitialTab('database');
-          setIsImportModalOpen(true);
-        }}
-        onOpenImport={() => {
-          setModalInitialTab('import');
-          setIsImportModalOpen(true);
-        }}
+        onGoHome={() => gameModeController.requestGoHome()}
+        onOpenDatabase={openDatabaseModal}
+        onOpenImport={openImportModal}
         onOpenEngineSettings={() => setIsSettingsModalOpen(true)}
         onOpenLicense={() => setIsLicenseModalOpen(true)}
         isCollapsed={isSidebarCollapsed}
@@ -569,31 +647,9 @@ const XiangqiForgeAppContent: React.FC = () => {
         }}
       />
 
-      {/* PGN Import Modal */}
-      <PgnImportModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        onLoadPgn={handleLoadPgn}
-        initialTab={modalInitialTab}
-      />
+      {sharedModals}
 
-      {/* Engine Settings Modal */}
-      <EngineSettingsModal
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-        currentSettings={engineAnalysis.engineSettings}
-        onSave={(newSettings) => {
-          engineAnalysis.updateEngineSettings(newSettings);
-        }}
-        onReset={() => {
-          engineAnalysis.resetEngineSettings();
-        }}
-      />
-
-      {/* License & Source Code Modal */}
-      <LicenseModal isOpen={isLicenseModalOpen} onClose={() => setIsLicenseModalOpen(false)} />
-
-      {/* Interrupt Game Confirmation Modal when switching mode during live play */}
+      {/* Interrupt Game Confirmation Modal when switching mode or returning home during live play */}
       <InterruptGameModal
         isOpen={gameModeController.pendingModeChange !== null}
         currentMode={gameModeController.gameMode}
@@ -601,9 +657,6 @@ const XiangqiForgeAppContent: React.FC = () => {
         onConfirm={gameModeController.confirmPendingModeChange}
         onCancel={gameModeController.cancelPendingModeChange}
       />
-
-      {/* Board & Piece Theme Selector Modal (opened from board controls) */}
-      <ThemeSelector showTrigger={false} />
     </div>
   );
 };
