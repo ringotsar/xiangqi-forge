@@ -27,7 +27,7 @@ physiques et les navigateurs réellement utilisés.
 
 ### Hors périmètre
 
-- Applications natives (phases 2 et suivantes de `docs/multi-platform-roadmap.md`).
+- Applications natives (phases 2 et suivantes de [`docs/roadmap/current/multi-platform-roadmap.md`](../roadmap/current/multi-platform-roadmap.md)).
 - Performance moteur fine et benchmark multi-appareils (phase ultérieure).
 - Synchronisation de comptes, backend, PWA hors installation simple.
 
@@ -235,7 +235,7 @@ Une exécution est **acceptée** si :
 2. aucun défaut **bloquant** ni **majeur** n'est ouvert ;
 3. les cas P1 sont exécutés ou explicitement reportés avec justification ;
 4. chaque résultat possède une preuve et une entrée dans le journal §10 ;
-5. la gate **G0** de `docs/multi-platform-roadmap.md` reste vérifiée.
+5. la gate **G0** de [`docs/roadmap/current/multi-platform-roadmap.md`](../roadmap/current/multi-platform-roadmap.md) reste vérifiée.
 
 ### Sévérités
 
