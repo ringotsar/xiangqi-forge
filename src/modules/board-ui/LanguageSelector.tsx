@@ -14,6 +14,8 @@ import { FlagIcon } from '../i18n/flags';
 interface LanguageSelectorProps {
   className?: string | undefined;
   compact?: boolean;
+  /** Enlarges the compact trigger to a 44×44 px coarse-pointer touch target. */
+  touchTarget?: boolean;
   dropDirection?: 'up' | 'down';
 }
 
@@ -27,6 +29,7 @@ const ASIAN_LANGUAGE_CODES: ReadonlySet<SupportedLanguage> = new Set<SupportedLa
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   className = '',
   compact = false,
+  touchTarget = false,
   dropDirection = 'down',
 }) => {
   const { language, setLanguage, availableLanguages, currentLanguageInfo, t } = useI18n();
@@ -150,7 +153,13 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     triggerRef.current?.focus();
   };
 
-  const defaultWidth = compact ? 'w-8' : className.includes('w-') ? '' : 'w-32';
+  const compactSizeClass = touchTarget ? 'w-11 h-11' : 'w-8 h-8';
+  let defaultWidth = '';
+  if (compact) {
+    defaultWidth = touchTarget ? 'w-11' : 'w-8';
+  } else if (!className.includes('w-')) {
+    defaultWidth = 'w-32';
+  }
   const dropdownPositionClass = dropDirection === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5';
   const dropdownWidthClass = compact ? 'left-0 w-48' : 'left-0 min-w-[170px] w-full';
 
@@ -161,6 +170,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     return (
       <li
         key={lang.code}
+        data-testid={`language-option-${lang.code}`}
         role="option"
         aria-selected={isSelected}
         onClick={() => handleSelectLanguage(lang.code)}
@@ -220,14 +230,17 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         <button
           ref={triggerRef}
           type="button"
+          data-testid="language-selector-trigger"
           onClick={() => setIsOpen((prev) => !prev)}
           onKeyDown={handleKeyDown}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           aria-label={`${t('header.selectLanguage')} : ${currentLanguageInfo.label}`}
           title={`${t('header.language')} : ${currentLanguageInfo.label}`}
-          className={`h-8 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
-            compact ? 'w-8 justify-center p-1.5' : 'w-full px-2.5 py-1.5 justify-between'
+          className={`rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+            compact
+              ? `${compactSizeClass} justify-center p-1.5`
+              : 'h-8 w-full px-2.5 py-1.5 justify-between'
           } ${
             isOpen
               ? 'ring-2 ring-red-500/50 border-red-500/50 bg-slate-200 dark:bg-slate-700/90'
@@ -259,7 +272,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             <ul
               role="listbox"
               aria-label={t('header.language')}
-              className="py-1 focus:outline-none max-h-72 overflow-y-auto"
+              className="py-1 focus:outline-none max-h-[min(18rem,calc(100dvh-4.5rem))] overflow-y-auto modal-scroll"
               onKeyDown={handleKeyDown}
             >
               {flatLanguages.map((lang, idx) => renderOption(lang, idx))}

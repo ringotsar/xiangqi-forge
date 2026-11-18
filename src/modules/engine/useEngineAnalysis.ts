@@ -38,6 +38,15 @@ export interface UseEngineAnalysisOptions {
    * position). Used to map per-position evaluations back onto the move list.
    */
   readonly positionFens: readonly string[];
+  /**
+   * Whether position evaluation is active; defaults to `true`.
+   *
+   * @remarks
+   * Pass `false` on screens without an active board (such as the landing screen)
+   * so no WASM engine worker is spawned on initial load and any running analysis
+   * is cleanly paused when leaving the board.
+   */
+  readonly enabled?: boolean | undefined;
 }
 
 /** Engine status, evaluation history, and settings actions returned by the hook. */
@@ -120,7 +129,7 @@ export interface EngineAnalysisSession {
  * latest reliable report on it becomes its evaluation.
  */
 export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnalysisSession {
-  const { currentGame, positionFens } = options;
+  const { currentGame, positionFens, enabled = true } = options;
 
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
   const [isFallbackActive, setIsFallbackActive] = useState<boolean>(() =>
@@ -278,16 +287,30 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     };
   }, [displayedFen, engineSettings, keepEvaluation]);
 
-  // Analyse every position displayed, in every game mode. The bot opponent
-  // chooses its moves with an engine of its own, so the analysis neither waits
-  // for it nor is interrupted by it.
+  // Tracks whether this hook has issued at least one evaluation so initial render
+  // with `enabled: false` stays completely side-effect-free on `engineService`.
+  const hasRequestedEvalRef = useRef(false);
+
+  // Analyse every position displayed when active. The bot opponent chooses its
+  // moves with an engine of its own, so the analysis neither waits for it nor is
+  // interrupted by it. When `enabled` is `false` (landing screen), no worker is
+  // spawned on load and any previously running search is paused.
   useEffect(() => {
+    if (!enabled) {
+      setSearchingFen(null);
+      if (hasRequestedEvalRef.current) {
+        hasRequestedEvalRef.current = false;
+        engineService.pause();
+      }
+      return;
+    }
     const fen = currentGame.getFen();
+    hasRequestedEvalRef.current = true;
     // Set before the request: a position already analysed to completion is
     // answered synchronously, and that answer says the engine is idle.
     setSearchingFen(fen);
     engineService.evaluate(fen);
-  }, [currentGame]);
+  }, [currentGame, enabled]);
 
   const isSearchingDisplayedFen = searchingFen === displayedFen;
   const keptPositionEvaluation = evaluationsByFen[displayedFen] ?? null;

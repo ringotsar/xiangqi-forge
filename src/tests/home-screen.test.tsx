@@ -1,0 +1,353 @@
+// @vitest-environment happy-dom
+/**
+ * Unit and DOM integration coverage for the D11 / W-15 landing screen (`HomeScreen`),
+ * pure `app-screen` navigation helpers, deferred engine activation, 8-locale i18n,
+ * and Return-to-Home live-match protection.
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  HOME_MORE_MODES,
+  HOME_PRIMARY_MODES,
+  MatchStatus,
+  modeUsesSetupScreen,
+  resolveAppScreen,
+  shouldRunEngineOnScreen,
+  type GameMode,
+} from '@xiangqi-forge/core/game-mode';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
+import App from '../App';
+import { audioService } from '../modules/audio';
+import { engineService } from '../modules/engine/engine-service';
+import { opponentEngine } from '../modules/engine/opponent-engine';
+import { SAMPLE_GAMES } from '../modules/game-database';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+describe('app-screen pure navigation rules (D11 / W-15)', () => {
+  it('partitions the five game modes between primary home actions and the More sheet', () => {
+    expect(HOME_PRIMARY_MODES).toEqual(['humanVsBot', 'humanVsHumanLocal', 'analysis']);
+    expect(HOME_MORE_MODES).toEqual(['lab', 'botVsBot']);
+    expect([...HOME_PRIMARY_MODES, ...HOME_MORE_MODES]).toHaveLength(5);
+  });
+
+  it('identifies the three modes that open a pre-game setup screen', () => {
+    expect(modeUsesSetupScreen('humanVsBot')).toBe(true);
+    expect(modeUsesSetupScreen('humanVsHumanLocal')).toBe(true);
+    expect(modeUsesSetupScreen('lab')).toBe(true);
+    expect(modeUsesSetupScreen('analysis')).toBe(false);
+    expect(modeUsesSetupScreen('botVsBot')).toBe(false);
+  });
+
+  it('projects isAtHome, mode, and matchStatus onto home | setup | board', () => {
+    const allModes: readonly GameMode[] = [
+      'analysis',
+      'humanVsBot',
+      'humanVsHumanLocal',
+      'botVsBot',
+      'lab',
+    ];
+    const allStatuses = Object.values(MatchStatus);
+
+    for (const mode of allModes) {
+      for (const status of allStatuses) {
+        expect(resolveAppScreen(true, mode, status)).toBe('home');
+      }
+    }
+
+    expect(resolveAppScreen(false, 'humanVsBot', MatchStatus.SETUP)).toBe('setup');
+    expect(resolveAppScreen(false, 'humanVsHumanLocal', MatchStatus.SETUP)).toBe('setup');
+    expect(resolveAppScreen(false, 'lab', MatchStatus.SETUP)).toBe('setup');
+
+    expect(resolveAppScreen(false, 'humanVsBot', MatchStatus.PLAYING)).toBe('board');
+    expect(resolveAppScreen(false, 'humanVsBot', MatchStatus.ENDED)).toBe('board');
+    expect(resolveAppScreen(false, 'humanVsHumanLocal', MatchStatus.PLAYING)).toBe('board');
+    expect(resolveAppScreen(false, 'lab', MatchStatus.PLAYING)).toBe('board');
+    expect(resolveAppScreen(false, 'analysis', MatchStatus.IDLE)).toBe('board');
+    expect(resolveAppScreen(false, 'analysis', MatchStatus.SETUP)).toBe('board');
+    expect(resolveAppScreen(false, 'botVsBot', MatchStatus.PLAYING)).toBe('board');
+  });
+
+  it('enables background engine evaluation only on the board screen', () => {
+    expect(shouldRunEngineOnScreen('home')).toBe(false);
+    expect(shouldRunEngineOnScreen('setup')).toBe(false);
+    expect(shouldRunEngineOnScreen('board')).toBe(true);
+  });
+
+  it('provides non-empty home translations across all supported locales', () => {
+    const entries = Object.entries(TRANSLATIONS);
+    expect(entries).toHaveLength(8);
+    for (const [code, dictionary] of entries) {
+      for (const [key, value] of Object.entries(dictionary.ui.home)) {
+        expect(value.trim().length, `${code}.ui.home.${key} must be non-empty`).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe('HomeScreen & shell integration (D11 / W-15)', () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.classList.remove('dark');
+    vi.spyOn(audioService, 'play').mockImplementation(() => {});
+    vi.spyOn(audioService, 'playMoveOutcome').mockImplementation(() => {});
+    vi.spyOn(opponentEngine, 'requestMove').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(opponentEngine, 'cancel').mockImplementation(() => {});
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    vi.restoreAllMocks();
+  });
+
+  function byTestId(id: string): HTMLElement | null {
+    return document.querySelector(`[data-testid="${id}"]`);
+  }
+
+  function clickTestId(id: string): void {
+    const el = byTestId(id);
+    if (!el) {
+      throw new Error(`element not found: [data-testid="${id}"]`);
+    }
+    act(() => {
+      el.click();
+    });
+  }
+
+  function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLTextAreaElement.prototype,
+      'value',
+    )?.set;
+    if (!setter) {
+      throw new Error('textarea value setter not found');
+    }
+    act(() => {
+      setter.call(textarea, value);
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  it('boots on HomeScreen without mounting the board or evaluating with the engine', () => {
+    const evalSpy = vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const pauseSpy = vi.spyOn(engineService, 'pause');
+
+    act(() => {
+      root.render(<App />);
+    });
+
+    expect(byTestId('home-screen')).not.toBeNull();
+    expect(byTestId('board-area')).toBeNull();
+    expect(byTestId('home-action-humanVsBot')).not.toBeNull();
+    expect(byTestId('home-action-humanVsHumanLocal')).not.toBeNull();
+    expect(byTestId('home-action-analysis')).not.toBeNull();
+    expect(byTestId('home-btn-more')).not.toBeNull();
+
+    // Deferred engine startup (WA-UX-003): zero search or pause calls on initial home load
+    expect(evalSpy).not.toHaveBeenCalled();
+    expect(pauseSpy).not.toHaveBeenCalled();
+
+    // Entering Analysis mounts the board and starts engine evaluation
+    clickTestId('home-action-analysis');
+    expect(byTestId('home-screen')).toBeNull();
+    expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
+    expect(byTestId('board-area')).not.toBeNull();
+    expect(evalSpy).toHaveBeenCalledTimes(1);
+
+    // Returning to Home unmounts the board and pauses the engine
+    clickTestId('sidebar-go-home');
+    expect(byTestId('home-screen')).not.toBeNull();
+    expect(byTestId('board-area')).toBeNull();
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('enters humanVsBot and humanVsHumanLocal setup screens and returns home directly', () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+
+    act(() => {
+      root.render(<App />);
+    });
+
+    clickTestId('home-action-humanVsBot');
+    expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
+    expect(byTestId('solo-panel')).not.toBeNull();
+
+    clickTestId('sidebar-go-home');
+    expect(byTestId('home-screen')).not.toBeNull();
+    expect(byTestId('interrupt-game-modal')).toBeNull();
+
+    clickTestId('home-action-humanVsHumanLocal');
+    expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
+    expect(byTestId('human-vs-human-local-panel')).not.toBeNull();
+
+    clickTestId('sidebar-go-home');
+    expect(byTestId('home-screen')).not.toBeNull();
+  });
+
+  it('opens the More sheet and routes to Laboratory and Bot vs Bot', () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+
+    act(() => {
+      root.render(<App />);
+    });
+
+    clickTestId('home-btn-more');
+    expect(byTestId('home-more-modal')).not.toBeNull();
+    expect(byTestId('home-more-lab')).not.toBeNull();
+    expect(byTestId('home-more-botVsBot')).not.toBeNull();
+    expect(byTestId('home-more-database')).not.toBeNull();
+    expect(byTestId('home-more-import')).not.toBeNull();
+
+    // Closing via Escape and via the close button both keep the user on Home
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(byTestId('home-more-modal')).toBeNull();
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    clickTestId('home-btn-more');
+    clickTestId('home-more-close');
+    expect(byTestId('home-more-modal')).toBeNull();
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    // Laboratory opens setup
+    clickTestId('home-btn-more');
+    clickTestId('home-more-lab');
+    expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
+    expect(byTestId('lab-analysis')).not.toBeNull();
+
+    clickTestId('sidebar-go-home');
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    // Bot vs Bot starts directly on the board
+    clickTestId('home-btn-more');
+    clickTestId('home-more-botVsBot');
+    expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
+    expect(byTestId('board-area')).not.toBeNull();
+  });
+
+  it('stays on Home when closing the famous-games modal and enters Analysis when loading a game or PGN', () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+
+    act(() => {
+      root.render(<App />);
+    });
+
+    // Open database modal from More and close without picking -> remains on Home
+    clickTestId('home-btn-more');
+    clickTestId('home-more-database');
+    expect(byTestId('pgn-modal')).not.toBeNull();
+    clickTestId('pgn-modal-close');
+    expect(byTestId('pgn-modal')).toBeNull();
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    // Pick a famous game -> leaves Home and enters Analysis board
+    clickTestId('home-btn-more');
+    clickTestId('home-more-database');
+    const firstLoadBtn = document.querySelector(
+      '[data-testid="btn-load-database-game"]',
+    ) as HTMLElement | null;
+    expect(firstLoadBtn).not.toBeNull();
+    act(() => {
+      firstLoadBtn!.click();
+    });
+    expect(byTestId('home-screen')).toBeNull();
+    expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
+
+    // Return home, then paste & import a PGN directly into Analysis
+    clickTestId('sidebar-go-home');
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    clickTestId('home-btn-more');
+    clickTestId('home-more-import');
+    const textarea = byTestId('pgn-textarea') as HTMLTextAreaElement | null;
+    const sample = SAMPLE_GAMES[1];
+    expect(textarea).not.toBeNull();
+    expect(sample).toBeDefined();
+    setTextareaValue(textarea!, sample!.pgn);
+    clickTestId('btn-submit-pgn');
+    expect(byTestId('home-screen')).toBeNull();
+    expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('0');
+  });
+
+  it('guards Return-to-Home with InterruptGameModal during an active live game', () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+
+    // Also exercises collapsed sidebar home button variant
+    localStorage.setItem('xiangqi_sidebar_collapsed', 'true');
+
+    act(() => {
+      root.render(<App />);
+    });
+
+    clickTestId('home-action-humanVsHumanLocal');
+    clickTestId('human-vs-human-local-start-btn');
+
+    // Request going home mid-match -> confirmation modal surfaces Home as target
+    clickTestId('sidebar-go-home');
+    const badge = byTestId('interrupt-game-target-badge');
+    expect(badge).not.toBeNull();
+    expect(badge?.textContent).toContain(TRANSLATIONS.fr.ui.home.navLabel);
+
+    // Cancel preserves the live match
+    clickTestId('interrupt-game-cancel-btn');
+    expect(byTestId('home-screen')).toBeNull();
+    expect(byTestId('board-area')).not.toBeNull();
+
+    // Confirm interrupts the live match and returns to Home
+    clickTestId('sidebar-go-home');
+    clickTestId('interrupt-game-confirm-btn');
+    expect(byTestId('home-screen')).not.toBeNull();
+  });
+
+  it('exposes live quick preferences (language, dark mode, theme, engine settings, license) on Home', () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    // Dark mode toggle cycles system -> light -> dark
+    clickTestId('dark-mode-toggle');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    clickTestId('dark-mode-toggle');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    // Language selector switches Home text in real time
+    clickTestId('language-selector-trigger');
+    clickTestId('language-option-en');
+    expect(byTestId('home-action-humanVsBot')?.textContent).toContain(
+      TRANSLATIONS.en.ui.home.playBot,
+    );
+
+    // Board & piece theme modal opens over Home
+    clickTestId('home-btn-theme');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    // Engine settings modal opens over Home
+    clickTestId('home-btn-engine-settings');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    // License modal opens over Home
+    clickTestId('home-btn-license');
+    expect(byTestId('license-modal')).not.toBeNull();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(byTestId('home-screen')).not.toBeNull();
+  });
+});

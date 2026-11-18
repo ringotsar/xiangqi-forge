@@ -625,6 +625,15 @@ export class EngineService {
     }
   }
 
+  /**
+   * Stops any running or debounced analysis and clears the tracked position so
+   * subsequent settings edits while off the board do not spawn a worker or search.
+   */
+  public pause(): void {
+    this.stop();
+    this.currentFen = null;
+  }
+
   private isUciDebugEnabled(): boolean {
     return uciDebugLog.isEnabled();
   }

@@ -278,3 +278,87 @@ test.describe('Mobile layout', () => {
     expect(board!.height).toBeLessThanOrEqual(390);
   });
 });
+
+test.describe('Mobile home screen (D11 / W-15)', () => {
+  const HOME_VIEWPORTS = [
+    { label: 'compact portrait 320x568', width: 320, height: 568 },
+    { label: 'Galaxy S26 portrait 360x780', width: 360, height: 780 },
+    { label: 'iPhone 14 portrait 390x844', width: 390, height: 844 },
+    { label: 'Pixel 7 / S26+ portrait 412x915', width: 412, height: 915 },
+    { label: 'compact landscape 844x390', width: 844, height: 390 },
+  ];
+
+  test('fits within 100dvh with zero scroll and all controls inside the viewport', async ({
+    page,
+  }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    for (const vp of HOME_VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await xiangqi.expectNoViewportScroll();
+
+      for (const control of [
+        xiangqi.homePlayBotBtn,
+        xiangqi.homePlayLocalBtn,
+        xiangqi.homeAnalysisBtn,
+        xiangqi.homeMoreBtn,
+        page.getByTestId('language-selector-trigger'),
+        page.getByTestId('dark-mode-toggle'),
+        xiangqi.homeThemeBtn,
+        xiangqi.homeEngineSettingsBtn,
+        xiangqi.homeLicenseBtn,
+      ]) {
+        await expectInsideViewport(page, control);
+      }
+    }
+  });
+
+  test('meets 44px touch targets on Home and inside the More sheet, and supports Return-to-Home', async ({
+    page,
+  }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    for (const control of [
+      xiangqi.homePlayBotBtn,
+      xiangqi.homePlayLocalBtn,
+      xiangqi.homeAnalysisBtn,
+      xiangqi.homeMoreBtn,
+      page.getByTestId('language-selector-trigger'),
+      page.getByTestId('dark-mode-toggle'),
+      xiangqi.homeThemeBtn,
+      xiangqi.homeEngineSettingsBtn,
+      xiangqi.homeLicenseBtn,
+    ]) {
+      const box = await control.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44 - 0.5);
+      expect(box!.height).toBeGreaterThanOrEqual(44 - 0.5);
+    }
+
+    await xiangqi.homeMoreBtn.click();
+    await expectInsideViewport(page, xiangqi.homeMoreModal);
+
+    for (const item of [
+      xiangqi.homeMoreLabBtn,
+      xiangqi.homeMoreBotVsBotBtn,
+      xiangqi.homeMoreDatabaseBtn,
+      xiangqi.homeMoreImportBtn,
+      xiangqi.homeMoreCloseBtn,
+    ]) {
+      const box = await item.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44 - 0.5);
+      expect(box!.height).toBeGreaterThanOrEqual(44 - 0.5);
+    }
+
+    // Enter Laboratory from More, then return to Home via the mobile drawer
+    await xiangqi.homeMoreLabBtn.click();
+    await expect(xiangqi.homeScreen).toBeHidden();
+    await xiangqi.mobileMenuButton.click();
+    await xiangqi.sidebarGoHomeBtn.click();
+    await expect(xiangqi.homeScreen).toBeVisible();
+    await xiangqi.expectNoViewportScroll();
+  });
+});

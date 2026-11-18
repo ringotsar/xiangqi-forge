@@ -27,6 +27,27 @@ async function expectNoViolations(audit: AxeBuilder, testInfo: TestInfo) {
 test.describe('Accessibility', () => {
   test.use({ colorScheme: 'light', reducedMotion: 'reduce' });
 
+  test('home page (light and dark)', async ({ page }, testInfo) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+    await expectNoViolations(new AxeBuilder({ page }), testInfo);
+
+    // Cycle theme system -> light -> dark and verify dark-mode contrast too
+    await page.getByTestId('dark-mode-toggle').click();
+    await page.getByTestId('dark-mode-toggle').click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expectNoViolations(new AxeBuilder({ page }), testInfo);
+  });
+
+  test('home more modes dialog', async ({ page }, testInfo) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+    await xiangqi.homeMoreBtn.click();
+    await expect(xiangqi.homeMoreModal).toBeVisible();
+
+    await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+  });
+
   test('analysis board page', async ({ page }, testInfo) => {
     await new XiangqiPage(page).goto();
 
