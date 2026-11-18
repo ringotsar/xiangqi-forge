@@ -12,17 +12,35 @@ Working rules for AI agents (and humans) changing this codebase.
 
 ## 1. SCOPE
 
-Xiangqi Forge is a **client-only SPA** for Chinese Chess (Xiangqi): board state, rules, move
-generation, FEN/PGN handling, and AI analysis. Everything runs in the browser — including the
-WASM Stockfish engine and the optional cloud analysis calls.
+**Current state (v1):** Xiangqi Forge is a **client-only SPA** for Chinese Chess (Xiangqi): board
+state, rules, move generation, FEN/PGN handling, and AI analysis. Everything runs in the browser
+— including the WASM Stockfish engine and the optional cloud analysis calls. The shipped app has
+no backend, no auth, no database and no SSR, and stores preferences in `localStorage` only
+(theme, language, engine/sound settings, sidebar state).
 
-* No backend, no auth, no database, no SSR, no server-side secrets.
+**This scope is a description of v1, not a permanent ban.** The product may later add a
+connected mode (possibly required), paid features, user data and problem/game databases. Those
+are **open directions**, not forbidden ones — they are simply out of scope until they get their
+own decision. See `docs/roadmap/deferred/server-features-and-accounts.md` and decision `D18` in
+the roadmap.
 
-* Persistence is `localStorage` only (theme, language, engine/sound settings, sidebar state).
+* **Do not pre-wire server capabilities in a feature branch.** Adding a backend, an auth
+  provider, a database, payments or SSR requires its own explicit decision (roadmap/ADR entry)
+  **and** an update to this file in the same PR. Until that decision exists: do not introduce
+  Next.js/SSR, Postgres/Drizzle, an auth SDK, a payment SDK, a state-management library, or a UI
+  kit "for future needs".
 
-* Do not introduce Next.js/SSR, Postgres/Drizzle, a state-management library, or a UI kit
-  "for future needs". If the product genuinely needs a full-stack mode, that is a separate
-  decision — not something to pre-wire in a feature branch.
+* **Keep the door open without building the hallway.** Core logic (`xiangqi-core`,
+  `pgn-parser`, engine façade) stays pure TypeScript with no React/DOM/storage imports, so it
+  can later run behind an API or on a server. Route persistence through the existing storage
+  modules instead of scattering new `localStorage` calls. No file, URL, schema or copy may
+  present « no account, forever offline » as an architectural guarantee: offline play and local
+  analysis remain a **product promise**, but the wording must not paint a future account model
+  into a corner.
+
+* **Legal follows the feature.** Any account, payment or personal-data feature updates, in the
+  same change: privacy policy, terms of use (and sales terms if paid), cookie/tracker inventory,
+  and the pre-publication checklist (`docs/roadmap/deferred/pre-publication-checklist.md`).
 
 ## 2. STACK (WHAT IS ACTUALLY INSTALLED)
 
