@@ -213,7 +213,7 @@ export class LocalWorkerProvider {
 
     this.callbacks.onStatus('loading');
     try {
-      const worker = new Worker(`/engine/engine-worker.js?engine=${engine}`);
+      const worker = new Worker(`/engine/engine-worker.js?engine=${engine}&role=analysis`);
       this.workers.set(engine, worker);
       this.workerReady.set(engine, false);
       this.uciReady.set(engine, false);
