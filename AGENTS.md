@@ -179,9 +179,10 @@ self-check illegality.
 
 * **Two engine instances, one job each.** `engineService` analyses positions for the display,
   the game review and the bot's draw decisions; `opponentEngine` chooses the bot's moves
-  in `humanVsBot`, `lab` and `botVsBot`. Each owns its workers (the opponent's are created with
-  `&role=opponent`, which the worker script ignores and the e2e recorder reads), its options
-  and its search queue, so neither stops, delays or reconfigures the other:
+  in `humanVsBot`, `lab` and `botVsBot`. Each owns its workers (the analysis ones created with
+  `&role=analysis`, the opponent's with `&role=opponent`, which the worker script ignores and
+  the e2e recorder reads), its options and its search queue, so neither stops, delays or
+  reconfigures the other:
   * never route a bot's move through `EngineService`, nor an analysis through
     `OpponentEngine`; nothing the opponent's instance reports may reach the display;
   * the opponent's instance takes its build, threads and hash size from the analysis settings

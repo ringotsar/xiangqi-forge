@@ -48,8 +48,8 @@ class MockWorker {
 
   /** The worker of the analysis engine. */
   static analysis(): MockWorker {
-    const worker = MockWorker.instances.find(
-      (candidate) => !candidate.url.includes('role=opponent'),
+    const worker = MockWorker.instances.find((candidate) =>
+      candidate.url.includes('role=analysis'),
     );
     if (!worker) throw new Error('no analysis worker was started');
     return worker;
@@ -731,7 +731,7 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     await startSearch();
 
     expect(MockWorker.instances.map((worker) => worker.url)).toEqual([
-      '/engine/engine-worker.js?engine=hce',
+      '/engine/engine-worker.js?engine=hce&role=analysis',
       '/engine/engine-worker.js?engine=hce&role=opponent',
     ]);
   });

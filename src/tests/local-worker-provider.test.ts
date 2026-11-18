@@ -89,7 +89,7 @@ beforeEach(() => {
     },
     onSearchCommand(command) {
       const worker = FakeWorker.instances.find((instance) =>
-        instance.url.endsWith(`engine=${provider.activeEngine}`),
+        instance.url.includes(`engine=${provider.activeEngine}`),
       );
       if (!worker) throw new Error('No selected worker for search command');
       worker.postMessage({ command });
@@ -124,7 +124,7 @@ describe('local worker pool and UCI handshake', () => {
   it('sends the handshake in order and settles readiness only after readyok', async () => {
     provider.select('hce');
     const hce = FakeWorker.instances[0]!;
-    expect(hce.url).toBe('/engine/engine-worker.js?engine=hce');
+    expect(hce.url).toBe('/engine/engine-worker.js?engine=hce&role=analysis');
     const ready = provider.waitUntilReady();
     hce.emit('uci', 'readyok'); // out of phase
     expect(hce.commands()).toEqual([]);
