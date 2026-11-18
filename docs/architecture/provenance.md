@@ -21,8 +21,9 @@ distribution reste exigée en §7.2 de la feuille de route, notamment pour Web/A
 Fairy-Stockfish. Le mode Rust seul reste le repli prévu pour Android si cette preuve manque.
 
 La règle ci-dessous couvre le code, les livres ECCO, tables de finales, études, réseaux NNUE,
-catalogues de parties, binaires et jeux de données générés. Elle s'applique à `src/` aujourd'hui
-et à `packages/*` et `apps/mobile` dès leur création.
+catalogues de parties, binaires et jeux de données générés. Elle s'applique à `src/`, à
+`packages/core` (`@xiangqi-forge/core`, `private: true`, `license: "UNLICENSED"`) et à tout
+futur paquet `packages/*` ou application `apps/mobile`.
 
 ## 2. Règle de revue
 
@@ -69,8 +70,8 @@ Une licence non identifiée n'est pas remplacée par la notice propriétaire du 
 | Élément | Origine / licence | Preuves disponibles et limites |
 |---|---|---|
 | Distribution Fairy-Stockfish WASM dans `public/engine/` | Fairy-Stockfish ; GPLv3 | Archive `fairy-stockfish-nnue-src.zip`, lien dans `LicenseModal`, recette `scripts/package-engine-source.sh`. Le commit C++ exact et la correspondance sources/réseau/binaires restent à vérifier pour la release (`R-03`). Aucun artefact modifié en `C-00`. |
-| `src/modules/engine/opponent-level.ts` | Création interne, spécification `C-00` du 2026-11-18 ; `LicenseRef-Xiangqi-Forge-Proprietary` | Conception au §5 et dans l'en-tête du module ; tests de contrat `opponent-level.test.ts`. La dérivation connue de la règle de handicap est retirée ; ce constat n'est pas une certification juridique. |
-| `src/modules/game-database/memorable-games-data.ts` | Catalogue historique et prose éditoriale en français ; droits à préciser | Les références des partitions et le statut des annotations ne sont pas suffisamment établis. Ne pas enrichir ni copier ce catalogue dans les futurs paquets sans fiche justifiée. Cette lacune reste à lever pour la conformité de release (§7.2/`R-03`). |
+| `packages/core/src/engine/opponent-level.ts` | Création interne, spécification `C-00` du 2026-11-18, déplacé dans `@xiangqi-forge/core` en `C-02` ; `LicenseRef-Xiangqi-Forge-Proprietary` | Conception au §5 et dans l'en-tête du module ; tests de contrat `opponent-level.test.ts`. La dérivation connue de la règle de handicap est retirée ; ce constat n'est pas une certification juridique. |
+| `src/modules/game-database/memorable-games-data.ts` | Catalogue historique et prose éditoriale en français ; droits à préciser | Les références des partitions et le statut des annotations ne sont pas suffisamment établis. Maintenu **hors de `packages/core`** en `C-02` (seul `GameCatalog` pur est extrait ; garde-fou automatisé dans `src/tests/module-boundaries.test.ts`). Ne pas enrichir ni copier ce catalogue dans `packages/*` sans fiche justifiée. Cette lacune reste à lever pour la conformité de release (§7.2/`R-03`). |
 | `packages/rust-engine` (futur `C-16`) | `engine/` de `tranbaocuongwp-wq/co-tuong` v0.8.2, commit `6ce53dd` ; MIT selon `D15` | À vérifier lors de la vendorisation, avec conservation de `LICENSE` et du copyright Trần Bảo Cường. Pas encore présent dans le dépôt. |
 | Fairy-Stockfish Android (futurs `P-01`/`P-02`) | Exécutable UCI et réseau `.nnue` GPLv3 | Pas encore présent. Fiche, sources exactes, flags NDK, SHA-256 et offre HTTPS à fournir avant distribution ; absent d'iOS. |
 

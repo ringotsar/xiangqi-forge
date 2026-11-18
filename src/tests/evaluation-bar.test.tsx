@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EvaluationBar } from '../modules/board-ui/EvaluationBar';
 import { LanguageProvider } from '../modules/i18n';
-import type { EngineEvaluation, EngineScore } from '../modules/engine/types';
+import type { EngineEvaluation, EngineScore } from '@xiangqi-forge/core/engine';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

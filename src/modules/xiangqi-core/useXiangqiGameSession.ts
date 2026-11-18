@@ -16,10 +16,13 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import { XiangqiGame } from './game';
-import { parsePgn } from '../pgn-parser/parser';
-import type { ParsedPgn } from '../pgn-parser/types';
-import type { Position, PieceColor, Piece } from './types';
+import {
+  XiangqiGame,
+  type Position,
+  type PieceColor,
+  type Piece,
+} from '@xiangqi-forge/core/xiangqi-core';
+import { parsePgn, type ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 import { SAMPLE_GAMES } from '../game-database';
 import { audioService } from '../audio';
 

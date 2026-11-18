@@ -16,10 +16,10 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from 'react';
-import { XiangqiGame } from '../xiangqi-core/game';
-import { INITIAL_XIANGQI_FEN } from '../xiangqi-core/constants';
-import type { PieceColor, Position } from '../xiangqi-core/types';
-import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
+import type { PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
+import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type {
   BotCustomSettings,
   BotDifficulty,
@@ -28,16 +28,21 @@ import type {
   PlayerSideChoice,
 } from '../solo-game';
 import { getDifficultyConfig } from '../solo-game';
-import type { TimeControl } from '../time-control/clock';
+import type { TimeControl } from '@xiangqi-forge/core/time-control';
 import {
   botVsBotGameRecord,
   soloGameRecord,
   twoPlayerGameRecord,
   type RecordedBot,
   type RecordLabels,
-} from './game-records';
-import { opponentDifficultyInMode } from './opponent-choice';
-import { isSoloMode, type GameMode, type MatchStatus, type SoloMode } from './types';
+} from '@xiangqi-forge/core/game-mode';
+import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
+import {
+  isSoloMode,
+  type GameMode,
+  type MatchStatus,
+  type SoloMode,
+} from '@xiangqi-forge/core/game-mode';
 
 interface UseMatchSetupOptions {
   modeRef: MutableRefObject<GameMode>;

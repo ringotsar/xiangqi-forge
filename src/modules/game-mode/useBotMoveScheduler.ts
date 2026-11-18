@@ -16,22 +16,31 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from 'react';
-import type { PieceColor } from '../xiangqi-core/types';
-import type { XiangqiGame } from '../xiangqi-core/game';
-import type { ParsedPgn, PgnMoveNode } from '../pgn-parser/types';
-import type { EngineEvaluation } from '../engine/types';
+import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
+import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import { engineService } from '../engine/engine-service';
 import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
-import type { BotCustomSettings, BotPresetDifficulty, GameResult } from '../solo-game/types';
+import type {
+  BotCustomSettings,
+  BotPresetDifficulty,
+  GameResult,
+} from '@xiangqi-forge/core/solo-game';
 import {
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getDifficultyConfig,
   getBotPersona,
-} from '../solo-game/constants';
-import { botDrawStance, claimedDrawResult, outcomeAfterMove, recordMove } from './game-flow';
-import { botMoveHoldMs, resolveBotMove } from './bot-move';
-import { opponentDifficultyInMode } from './opponent-choice';
-import { isSoloMode, type GameMode } from './types';
+} from '@xiangqi-forge/core/solo-game';
+import {
+  botDrawStance,
+  claimedDrawResult,
+  outcomeAfterMove,
+  recordMove,
+} from '@xiangqi-forge/core/game-mode';
+import { botMoveHoldMs, resolveBotMove } from '@xiangqi-forge/core/game-mode';
+import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
+import { isSoloMode, type GameMode } from '@xiangqi-forge/core/game-mode';
 
 /** Owns the in-flight request identity, thinking state and cancellation primitive. */
 export function useBotRequestGate() {

@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React from 'react';
-import { PieceType } from '../xiangqi-core/types';
+import { PieceType } from '@xiangqi-forge/core/xiangqi-core';
 
 /** Options for rendering an Xiangqi piece as an icon. */
 export interface PieceIconProps {

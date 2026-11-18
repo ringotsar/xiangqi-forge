@@ -8,11 +8,11 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CustomDifficultyModal } from '../modules/solo-game/CustomDifficultyModal';
-import { BOT_NODE_LIMIT_STEPS, DEFAULT_BOT_CUSTOM_SETTINGS } from '../modules/solo-game/constants';
-import { MAX_CANDIDATE_LINES } from '../modules/engine/opponent-level';
+import { BOT_NODE_LIMIT_STEPS, DEFAULT_BOT_CUSTOM_SETTINGS } from '@xiangqi-forge/core/solo-game';
+import { MAX_CANDIDATE_LINES } from '@xiangqi-forge/core/engine';
 import { LanguageProvider, TRANSLATIONS, useI18n } from '../modules/i18n';
-import type { BotCustomSettings } from '../modules/solo-game/types';
-import type { SupportedLanguage } from '../modules/i18n/types';
+import type { BotCustomSettings } from '@xiangqi-forge/core/solo-game';
+import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

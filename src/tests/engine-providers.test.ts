@@ -7,18 +7,18 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineService, EVALUATION_DEBOUNCE_MS } from '../modules/engine/engine-service';
-import { ChessDbProvider } from '../modules/engine/providers/chess-db-provider';
-import { RemoteApiProvider } from '../modules/engine/providers/remote-api-provider';
+import { ChessDbProvider } from '@xiangqi-forge/core/engine';
+import { RemoteApiProvider } from '@xiangqi-forge/core/engine';
 import {
   ProviderCancelledError,
   type AnalysisOptions,
   type AnalysisProvider,
-} from '../modules/engine/providers/analysis-provider';
-import { DEFAULT_ENGINE_SETTINGS } from '../modules/engine/settings';
-import type { EngineEvaluation } from '../modules/engine/types';
+} from '@xiangqi-forge/core/engine';
+import { DEFAULT_ENGINE_SETTINGS } from '@xiangqi-forge/core/engine';
+import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import { uciDebugLog } from '../modules/engine/uci-debug-log';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 
 const FEN_A = INITIAL_XIANGQI_FEN;
 const game = new XiangqiGame(FEN_A);

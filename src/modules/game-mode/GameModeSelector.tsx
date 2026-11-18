@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 import React, { useState, useRef, useEffect } from 'react';
-import { GameMode } from './types';
+import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { BookOpen, Bot, Users, Swords, ChevronDown, Check, FlaskConical } from 'lucide-react';
 import { useI18n } from '../i18n';
 

@@ -154,11 +154,18 @@ export function isCommentOnlyPrDiff(cwd: string, baseSha: string): boolean {
   const readBlob = (sha: string) =>
     decoder.decode(execFileSync('git', ['cat-file', 'blob', sha], { cwd }));
 
+  const isAppTypeScript = (candidate: string | undefined): candidate is string =>
+    Boolean(
+      candidate &&
+      (candidate.startsWith('src/modules/') || candidate.startsWith('packages/core/src/')) &&
+      candidate.endsWith('.ts') &&
+      !candidate.endsWith('.d.ts'),
+    );
+
   for (let i = 0; i < entries.length; i += 2) {
     const path = entries[i + 1];
     const change = /^:100644 100644 ([\da-f]+) ([\da-f]+) M$/.exec(entries[i] ?? '');
-    if (!path?.startsWith('src/modules/') || !path.endsWith('.ts') || path.endsWith('.d.ts'))
-      return false;
+    if (!isAppTypeScript(path)) return false;
     if (
       !change?.[1] ||
       !change[2] ||

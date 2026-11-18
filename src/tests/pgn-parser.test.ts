@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'vitest';
-import { parsePgn, tokenizePgn } from '../modules/pgn-parser/parser';
+import { parsePgn, tokenizePgn } from '@xiangqi-forge/core/pgn-parser';
 import { SAMPLE_GAMES } from '../modules/game-database';
 
 describe('PGN Parser Xiangqi', () => {

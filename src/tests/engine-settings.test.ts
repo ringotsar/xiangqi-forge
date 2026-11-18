@@ -5,20 +5,23 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
-  EngineSettingsSchema,
   DEFAULT_ENGINE_SETTINGS,
-  loadEngineSettings,
-  saveEngineSettings,
-  resetEngineSettings,
-  ENGINE_SETTINGS_STORAGE_KEY,
-  ENGINE_MODES_INFO,
   ENGINE_MODELS_INFO,
-  EngineSettings,
+  ENGINE_MODES_INFO,
+  ENGINE_SETTINGS_STORAGE_KEY,
+  EngineSettingsSchema,
+  parseChessDbResponse,
+  parseUciInfoLine,
+  type EngineSettings,
+} from '@xiangqi-forge/core/engine';
+import {
+  EngineService,
   getStorage,
-} from '../modules/engine/settings';
-import { EngineService } from '../modules/engine/engine-service';
-import { parseUciInfoLine, parseChessDbResponse } from '../modules/engine/parser';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
+  loadEngineSettings,
+  resetEngineSettings,
+  saveEngineSettings,
+} from '../modules/engine';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 import { createReadyWorkerMock } from './fixtures/engine-worker';
 
 describe('Engine Settings Zod Schema & Defaults', () => {

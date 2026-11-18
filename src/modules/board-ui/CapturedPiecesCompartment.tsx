@@ -8,13 +8,13 @@
  * @packageDocumentation
  */
 import React from 'react';
-import { PieceColor, PieceType } from '../xiangqi-core/types';
+import { PieceColor, PieceType } from '@xiangqi-forge/core/xiangqi-core';
 import { PieceStyleMode, PieceTheme } from './types';
 import { CapturedPieceGroup, formatDiffValue } from './captured-pieces';
 import { PieceArtwork } from './PieceArtwork';
 import { useI18n } from '../i18n/i18n-context';
 import { Bot, Cpu, Clock3, Info } from 'lucide-react';
-import { formatClockTime } from '../time-control/clock';
+import { formatClockTime } from '@xiangqi-forge/core/time-control';
 
 /** Maps piece types to their `ui.pieces.*` i18n key suffix. */
 const PIECE_NAME_KEYS: Record<PieceType, string> = {

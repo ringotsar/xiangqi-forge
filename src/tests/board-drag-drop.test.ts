@@ -7,9 +7,9 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { PieceView } from '../modules/board-ui/PieceView';
-import { Piece } from '../modules/xiangqi-core/types';
+import { Piece } from '@xiangqi-forge/core/xiangqi-core';
 
 describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', () => {
   const game = new XiangqiGame();

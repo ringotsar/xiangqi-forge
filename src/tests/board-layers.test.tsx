@@ -11,7 +11,7 @@ import { BoardCoordinates } from '../modules/board-ui/BoardCoordinates';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { getHandDrawnLinePath } from '../modules/board-ui/board-drawing';
 import { BOARD_THEMES } from '../modules/board-ui/themes';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 
 const from = { col: 1, row: 2 };
 const to = { col: 4, row: 2 };

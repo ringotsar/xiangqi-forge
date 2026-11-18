@@ -13,15 +13,15 @@ import {
   formatEvaluationScore,
   formatLocalizedPercentage,
   formatMaterialDiff,
-} from '../modules/i18n/formatters';
+} from '@xiangqi-forge/core/i18n';
 import { computeMaterialAnalysis, formatDiffValue } from '../modules/board-ui/captured-pieces';
-import { getDifficultyConfig } from '../modules/solo-game/constants';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
+import { getDifficultyConfig } from '@xiangqi-forge/core/solo-game';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { useI18n, LanguageProvider } from '../modules/i18n';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
-import type { SupportedLanguage } from '../modules/i18n/types';
-import type { EngineScore } from '../modules/engine/types';
+import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
+import type { EngineScore } from '@xiangqi-forge/core/engine';
 
 describe('i18n Decimal Separators & Number Formatters', () => {
   describe('getLocaleForLanguage and LANGUAGE_LOCALE_MAP', () => {

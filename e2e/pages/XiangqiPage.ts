@@ -127,7 +127,30 @@ export class XiangqiPage {
   async tapIntersection(col: number, row: number) {
     const intersection = this.getIntersection(col, row);
     await expect(intersection).toBeVisible();
-    await intersection.scrollIntoViewIfNeeded();
+    // Scroll the outer SVG instantaneously when a square sits outside the clear viewport
+    // (accounting for the sticky mobile header); calling Playwright's scrollIntoViewIfNeeded()
+    // directly on an SVGCircleElement can stall on WebKit's stability check while clocks tick.
+    await intersection.evaluate((element) => {
+      const header = document.querySelector('[data-testid="mobile-header"]');
+      const headerRect = header?.getBoundingClientRect();
+      const topInset =
+        headerRect && headerRect.height > 0 && headerRect.top <= 0
+          ? Math.max(0, headerRect.bottom)
+          : 0;
+      const rect = element.getBoundingClientRect();
+      if (
+        rect.top < topInset ||
+        rect.bottom > window.innerHeight ||
+        rect.left < 0 ||
+        rect.right > window.innerWidth
+      ) {
+        (element.ownerSVGElement ?? element).scrollIntoView({
+          block: 'center',
+          inline: 'nearest',
+          behavior: 'instant',
+        });
+      }
+    });
     const box = await intersection.boundingBox();
     if (!box) throw new Error(`Intersection ${col},${row} has no visible geometry`);
     await this.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);

@@ -18,7 +18,7 @@ import {
   ArrowRight,
   FlaskConical,
 } from 'lucide-react';
-import type { GameMode } from './types';
+import type { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { ModalShell } from '../board-ui/ModalShell';
 

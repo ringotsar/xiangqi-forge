@@ -120,8 +120,14 @@ export default defineConfig(({ command }) => {
         provider: 'v8',
         reporter: ['text', 'lcov', 'json-summary'],
         reportsDirectory: './coverage',
-        include: ['src/**/*.ts', 'src/**/*.tsx'],
-        exclude: ['src/**/*.d.ts', 'src/tests/**', 'src/main.tsx', 'src/modules/i18n/locales/**'],
+        include: ['src/**/*.ts', 'src/**/*.tsx', 'packages/core/src/**/*.ts'],
+        exclude: [
+          'src/**/*.d.ts',
+          'packages/core/src/**/*.d.ts',
+          'src/tests/**',
+          'src/main.tsx',
+          'packages/core/src/i18n/locales/**',
+        ],
       },
     },
   };

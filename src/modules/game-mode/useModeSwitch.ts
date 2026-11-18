@@ -9,9 +9,15 @@
  * @packageDocumentation
  */
 import { useCallback, useRef, useState, type MutableRefObject } from 'react';
-import type { XiangqiGame } from '../xiangqi-core/game';
-import type { GameResult } from '../solo-game/types';
-import { isLiveGame, isSoloMode, type GameMode, type MatchStatus, type SoloMode } from './types';
+import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import type { GameResult } from '@xiangqi-forge/core/solo-game';
+import {
+  isLiveGame,
+  isSoloMode,
+  type GameMode,
+  type MatchStatus,
+  type SoloMode,
+} from '@xiangqi-forge/core/game-mode';
 
 interface UseModeSwitchOptions {
   gameMode: GameMode;

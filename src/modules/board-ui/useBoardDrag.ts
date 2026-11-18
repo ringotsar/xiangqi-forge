@@ -9,7 +9,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import type { Piece, PieceColor, Position } from '../xiangqi-core/types';
+import type { Piece, PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../audio';
 
 interface DragState {

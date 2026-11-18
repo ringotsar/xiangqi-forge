@@ -4,10 +4,10 @@
  * @packageDocumentation
  */
 import { describe, it, expect } from 'vitest';
-import { parseFen } from '../modules/xiangqi-core/board';
-import { XiangqiGame } from '../modules/xiangqi-core/game';
-import { INITIAL_XIANGQI_FEN } from '../modules/xiangqi-core/constants';
-import { Piece } from '../modules/xiangqi-core/types';
+import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
+import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
+import { Piece } from '@xiangqi-forge/core/xiangqi-core';
 import {
   PERSPECTIVE_FLIP_DURATION_MS,
   MOVE_ANIMATION_DURATION_MS,

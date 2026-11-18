@@ -1,9 +1,9 @@
 /**
- * Serializes Xiangqi game data into PGN and provides an optional browser download.
+ * Serializes Xiangqi game data, headers, and optional annotations into PGN text.
  *
  * @remarks
- * Formatting is deterministic apart from default date metadata; DOM and Blob
- * access is confined to the explicit download function.
+ * Pure TypeScript formatting with no DOM, `Blob`, or platform download APIs;
+ * file saving belongs to platform adapters outside `@xiangqi-forge/core`.
  *
  * @packageDocumentation
  */
@@ -160,33 +160,4 @@ export function exportXiangqiPgn(options: ExportPgnOptions): string {
   }
 
   return `${tagLines}\n\n${formattedMoves}\n`;
-}
-
-/**
- * Starts a browser download containing the supplied PGN text.
- *
- * @param filename Desired file name; `.pgn` is appended when absent.
- * @param content PGN text to download.
- * @returns `true` when the download is initiated, or `false` when browser APIs are unavailable
- * or the download fails.
- */
-export function downloadPgnFile(filename: string, content: string): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return false;
-  }
-
-  try {
-    const blob = new Blob([content], { type: 'application/x-chess-pgn;charset=utf-8' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename.endsWith('.pgn') ? filename : `${filename}.pgn`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-    return true;
-  } catch {
-    return false;
-  }
 }

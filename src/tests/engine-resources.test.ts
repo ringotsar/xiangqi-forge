@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   detectEngineResourceLimits,
   resolveEffectiveEngineResources,
-} from '../modules/engine/settings';
+} from '@xiangqi-forge/core/engine';
 
 afterEach(() => {
   vi.unstubAllGlobals();

@@ -18,7 +18,7 @@ import {
   BarChart2,
   X,
 } from 'lucide-react';
-import { GameReviewData, MoveClassification } from './types';
+import { GameReviewData, MoveClassification } from '@xiangqi-forge/core/game-review';
 import { useI18n } from '../i18n';
 import { BLACK_PLAYER_COLOR } from '../board-ui/constants';
 
