@@ -112,6 +112,58 @@ html {
   }
 }
 
+/* Écran de configuration d'avant-partie sans échiquier et sans défilement (D11 / W-16). */
+.setup-screen {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Deux colonnes équilibrées sur paysage mobile de faible hauteur (ex. 844×390). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .setup-screen .setup-header {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .setup-screen .setup-card {
+    max-width: 50rem;
+    padding: 0.75rem 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.875rem;
+    align-items: center;
+  }
+
+  .setup-screen .setup-optional-hint,
+  .setup-screen .setup-compact-label {
+    display: none;
+  }
+
+  .setup-screen .setup-start-btn {
+    min-height: 2.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Compaction sur petits écrans portrait (< 620 px de haut, ex. 320×568) : zéro scroll y compris en Labo. */
+@media (orientation: portrait) and (max-height: 620px) {
+  .setup-screen .setup-optional-hint,
+  .setup-screen .setup-compact-label {
+    display: none;
+  }
+
+  .setup-screen .setup-start-btn {
+    min-height: 2.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
 /* Hauteur dynamique : 100vh ignore la barre d'URL mobile, 100dvh la suit. */
 .app-shell {
   min-height: 100vh;

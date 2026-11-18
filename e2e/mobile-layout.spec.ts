@@ -353,12 +353,119 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       expect(box!.height).toBeGreaterThanOrEqual(44 - 0.5);
     }
 
-    // Enter Laboratory from More, then return to Home via the mobile drawer
+    // Enter Laboratory from More (-> boardless setup), then return to Home via header back control
     await xiangqi.homeMoreLabBtn.click();
     await expect(xiangqi.homeScreen).toBeHidden();
-    await xiangqi.mobileMenuButton.click();
-    await xiangqi.sidebarGoHomeBtn.click();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
+    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await xiangqi.setupBackHomeBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  test('renders all three setup screens without board or scroll across portrait and landscape viewports', async ({
+    page,
+  }) => {
+    const viewports = [
+      { width: 320, height: 568, label: 'compact portrait 320x568' },
+      { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780' },
+      { width: 390, height: 844, label: 'iPhone 14 portrait 390x844' },
+      { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915' },
+      { width: 844, height: 390, label: 'mobile landscape 844x390' },
+    ];
+    const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
+
+    const xiangqi = new XiangqiPage(page);
+    await page.setViewportSize(viewports[0]);
+    await xiangqi.gotoHome();
+
+    for (const mode of modes) {
+      await xiangqi.openModeFromHome(mode);
+      await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
+      await expect(xiangqi.boardSvg).toHaveCount(0);
+
+      const startBtn =
+        mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn;
+
+      for (const vp of viewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await xiangqi.expectNoViewportScroll();
+        await expectNoHorizontalOverflow(page);
+        await expectInsideViewport(page, xiangqi.setupBackHomeBtn);
+        await expectInsideViewport(page, startBtn);
+      }
+
+      await xiangqi.setupBackHomeBtn.click();
+      await expect(xiangqi.homeScreen).toBeVisible();
+    }
+  });
+
+  test('enforces >= 44px touch targets, zero-scroll custom cadence modal, and setup <-> board return on mobile', async ({
+    page,
+  }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    const expectTouchTargets = async (locators: Locator[]) => {
+      for (const control of locators) {
+        await expectInsideViewport(page, control);
+        const box = await control.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.width).toBeGreaterThanOrEqual(44 - 0.5);
+        expect(box!.height).toBeGreaterThanOrEqual(44 - 0.5);
+      }
+    };
+
+    // 1. humanVsBot setup targets + custom cadence modal
+    await xiangqi.homePlayBotBtn.click();
+    await expectTouchTargets([
+      xiangqi.setupBackHomeBtn,
+      page.getByTestId('language-selector-trigger'),
+      page.getByTestId('dark-mode-toggle'),
+      page.getByTestId('solo-difficulty-easy'),
+      page.getByTestId('solo-difficulty-expert'),
+      page.getByTestId('solo-side-red'),
+      page.getByTestId('solo-side-random'),
+      page.getByTestId('solo-side-black'),
+      page.locator('#time-control'),
+      xiangqi.soloStartBtn,
+    ]);
+
+    await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
+    await expect(xiangqi.customCadenceModal).toBeVisible();
+    await expectInsideViewport(page, xiangqi.customCadenceModal);
+    await expectTouchTargets([
+      page.getByTestId('custom-cadence-close'),
+      page.getByTestId('custom-cadence-submit'),
+    ]);
+    await page.getByTestId('custom-cadence-submit').click();
+    await expect(xiangqi.customCadenceModal).toHaveCount(0);
+    await expectTouchTargets([page.getByTestId('btn-edit-custom-cadence')]);
+    await xiangqi.expectNoViewportScroll();
+
+    // Start game -> board shows; reconfigure -> board hides and setup returns
+    await xiangqi.soloStartBtn.click();
+    await expect(xiangqi.setupScreen).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await xiangqi.soloStartBtn.scrollIntoViewIfNeeded();
+    await xiangqi.soloStartBtn.click();
+    await page.getByTestId('interrupt-game-confirm-btn').click();
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsBot');
+    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await xiangqi.expectNoViewportScroll();
+
+    // 2. Laboratory setup targets (custom opponent button, engine button, and all four aid switches)
+    await xiangqi.setupBackHomeBtn.click();
+    await xiangqi.openModeFromHome('lab');
+    await expectTouchTargets([
+      page.getByTestId('lab-opponent-settings-btn'),
+      page.getByTestId('lab-analysis-settings-btn'),
+      page.getByTestId('lab-aid-evaluationBar'),
+      page.getByTestId('lab-aid-bestMoveArrow'),
+      page.getByTestId('lab-aid-evaluationGraph'),
+      page.getByTestId('lab-aid-engineBanner'),
+      xiangqi.soloStartBtn,
+    ]);
     await xiangqi.expectNoViewportScroll();
   });
 });

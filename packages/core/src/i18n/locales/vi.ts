@@ -55,6 +55,12 @@ export const vi = {
       importHint: 'Dán biên bản PGN hoặc thế cờ FEN',
       boardTheme: 'Giao diện bàn cờ và quân cờ',
     },
+    setup: {
+      customCadenceTitle: 'Thời gian tùy chỉnh',
+      editCustomCadence: 'Chỉnh thời gian tùy chỉnh',
+      localSummary: 'Thi đấu trực tiếp trên cùng thiết bị với đồng hồ riêng cho mỗi bên.',
+      localRedFirst: 'Quân Đỏ đi trước',
+    },
     sidebar: {
       selectMode: 'Chọn chế độ',
       modeHumanVsBot: 'Đấu với máy tính',

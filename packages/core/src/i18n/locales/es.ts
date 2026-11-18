@@ -56,6 +56,12 @@ export const es = {
       importHint: 'Pegar una partida PGN o posición FEN',
       boardTheme: 'Tema del tablero y las piezas',
     },
+    setup: {
+      customCadenceTitle: 'Control de tiempo personalizado',
+      editCustomCadence: 'Editar tiempo personalizado',
+      localSummary: 'Dos personas frente a frente en este dispositivo, con reloj para cada bando.',
+      localRedFirst: 'Las Rojas juegan primero',
+    },
     sidebar: {
       selectMode: 'Seleccionar modo',
       modeHumanVsBot: 'Jugar contra el ordenador',

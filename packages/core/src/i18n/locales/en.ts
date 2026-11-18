@@ -56,6 +56,12 @@ export const en = {
       importHint: 'Paste a PGN record or FEN position',
       boardTheme: 'Board and piece theme',
     },
+    setup: {
+      customCadenceTitle: 'Custom time control',
+      editCustomCadence: 'Edit custom time control',
+      localSummary: 'Play face to face on this device with an individual clock for each side.',
+      localRedFirst: 'Red moves first',
+    },
     sidebar: {
       selectMode: 'Select mode',
       modeHumanVsBot: 'Play vs Computer',
