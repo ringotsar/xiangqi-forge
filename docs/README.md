@@ -31,6 +31,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | Document | Contenu |
 |---|---|
 | [`ci-cd-e2e-analysis.md`](./analyses/ci-cd-e2e-analysis.md) | Durée mesurée des contrôles, bilan des E2E et améliorations prioritaires : protection de `main`, vérification du déploiement, caches et fiabilité des tests |
+| [`mobile-web-ux-remediation-strategy.md`](./analyses/mobile-web-ux-remediation-strategy.md) | Arbitrage d'ordonnancement : pourquoi et jusqu'où assainir l'ergonomie mobile web (`P0`/`P1`, `D11`) avant `W-13`, `G0-Android` et la reprise de la Phase 1 (`C-03+`) |
 
 ## Feuilles de route (`roadmap/`)
 
