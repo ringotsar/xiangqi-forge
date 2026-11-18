@@ -12,11 +12,12 @@ test.describe('Cadences et défaite au temps', () => {
     await page.clock.install({ time: new Date('2026-11-09T12:00:00Z') });
     await page.clock.pauseAt(new Date('2026-11-09T12:00:01Z'));
     await page.goto('/');
+    await page.getByTestId('home-action-analysis').click();
     await expect(page.getByTestId('xiangqi-board-svg')).toBeVisible();
   });
 
   test('le mode analyse ne contient aucune gestion de cadence', async ({ page }) => {
-    // Par défaut, l'application démarre en mode analyse (chess.com style: pas de pendule en analyse)
+    // En mode analyse (chess.com style: pas de pendule en analyse)
     await expect(page.getByLabel('Cadence de la prochaine partie')).toHaveCount(0);
     await expect(page.getByTestId('human-vs-human-local-panel')).toHaveCount(0);
   });

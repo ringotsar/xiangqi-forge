@@ -9,6 +9,21 @@ import type { AnalysisCapture, DisplayChange } from '../support/engine-traffic';
 
 export class XiangqiPage {
   readonly page: Page;
+  readonly homeScreen: Locator;
+  readonly homePlayBotBtn: Locator;
+  readonly homePlayLocalBtn: Locator;
+  readonly homeAnalysisBtn: Locator;
+  readonly homeMoreBtn: Locator;
+  readonly homeMoreModal: Locator;
+  readonly homeMoreLabBtn: Locator;
+  readonly homeMoreBotVsBotBtn: Locator;
+  readonly homeMoreDatabaseBtn: Locator;
+  readonly homeMoreImportBtn: Locator;
+  readonly homeMoreCloseBtn: Locator;
+  readonly homeThemeBtn: Locator;
+  readonly homeEngineSettingsBtn: Locator;
+  readonly homeLicenseBtn: Locator;
+  readonly sidebarGoHomeBtn: Locator;
   readonly boardSvg: Locator;
   readonly soloPanel: Locator;
   readonly soloResignBtn: Locator;
@@ -58,6 +73,21 @@ export class XiangqiPage {
 
   constructor(page: Page) {
     this.page = page;
+    this.homeScreen = page.getByTestId('home-screen');
+    this.homePlayBotBtn = page.getByTestId('home-action-humanVsBot');
+    this.homePlayLocalBtn = page.getByTestId('home-action-humanVsHumanLocal');
+    this.homeAnalysisBtn = page.getByTestId('home-action-analysis');
+    this.homeMoreBtn = page.getByTestId('home-btn-more');
+    this.homeMoreModal = page.getByTestId('home-more-modal');
+    this.homeMoreLabBtn = page.getByTestId('home-more-lab');
+    this.homeMoreBotVsBotBtn = page.getByTestId('home-more-botVsBot');
+    this.homeMoreDatabaseBtn = page.getByTestId('home-more-database');
+    this.homeMoreImportBtn = page.getByTestId('home-more-import');
+    this.homeMoreCloseBtn = page.getByTestId('home-more-close');
+    this.homeThemeBtn = page.getByTestId('home-btn-theme');
+    this.homeEngineSettingsBtn = page.getByTestId('home-btn-engine-settings');
+    this.homeLicenseBtn = page.getByTestId('home-btn-license');
+    this.sidebarGoHomeBtn = page.getByTestId('sidebar-go-home');
     this.boardSvg = page.getByTestId('xiangqi-board-svg');
     this.soloPanel = page.getByTestId('solo-panel');
     this.soloResignBtn = page.getByTestId('solo-resign-btn');
@@ -108,11 +138,61 @@ export class XiangqiPage {
     this.engineSettingsDialog = page.getByRole('dialog');
   }
 
-  async goto() {
-    // The rendered board is the readiness signal, not optional third-party font downloads.
-    // Visual tests separately wait for document.fonts.ready before capturing pixels.
+  /** Navigates to the zero-scroll landing screen (initial screen on load). */
+  async gotoHome() {
     await this.page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(this.homeScreen).toBeVisible();
+  }
+
+  /** Navigates to the app and enters the analysis board workspace. */
+  async goto() {
+    // The app boots on the landing screen (D11 / W-15); board-focused specs enter
+    // Analysis so the rendered board remains their readiness signal. Visual tests
+    // separately wait for document.fonts.ready before capturing pixels.
+    await this.gotoHome();
+    await this.homeAnalysisBtn.click();
     await expect(this.boardSvg).toBeVisible();
+  }
+
+  /** Asserts that the viewport cannot scroll vertically or horizontally (D11 invariant). */
+  async expectNoViewportScroll() {
+    const metrics = await this.page.evaluate(() => {
+      const root = document.documentElement;
+      const body = document.body;
+      const beforeY = window.scrollY;
+      window.scrollTo(0, 200);
+      const afterY = window.scrollY;
+      if (afterY !== beforeY) {
+        window.scrollTo(0, beforeY);
+      }
+      return {
+        scrollHeight: root.scrollHeight,
+        clientHeight: root.clientHeight,
+        bodyScrollHeight: body.scrollHeight,
+        scrollWidth: root.scrollWidth,
+        clientWidth: root.clientWidth,
+        bodyScrollWidth: body.scrollWidth,
+        scrolledY: afterY,
+      };
+    });
+
+    expect(
+      metrics.scrollHeight,
+      'document must not overflow viewport vertically',
+    ).toBeLessThanOrEqual(metrics.clientHeight + 1);
+    expect(
+      metrics.bodyScrollHeight,
+      'body must not overflow viewport vertically',
+    ).toBeLessThanOrEqual(metrics.clientHeight + 1);
+    expect(
+      metrics.scrollWidth,
+      'document must not overflow viewport horizontally',
+    ).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(
+      metrics.bodyScrollWidth,
+      'body must not overflow viewport horizontally',
+    ).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(metrics.scrolledY, 'window.scrollTo must not scroll the page').toBe(0);
   }
 
   getIntersection(col: number, row: number): Locator {

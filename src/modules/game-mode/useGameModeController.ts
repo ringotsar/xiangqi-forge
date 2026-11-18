@@ -26,6 +26,7 @@ import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import {
   type GameMode,
+  type NavigationTarget,
   type SoloMode,
   type MatchStatus,
   isLiveGame,
@@ -81,6 +82,7 @@ export interface UseGameModeControllerOptions {
   readonly getEvaluationUpTo?: ((ply: number) => EngineEvaluation | null) | undefined;
   readonly onBoardFlipChange?: ((flipped: boolean) => void) | undefined;
   readonly onResetAuxiliaryState?: (() => void) | undefined;
+  readonly onGoHome?: (() => void) | undefined;
   readonly initialGameMode?: GameMode | undefined;
   readonly initialHumanColor?: PieceColor | undefined;
   /** Bot picked when the controller is created; `medium` by default. */
@@ -130,7 +132,8 @@ export interface GameModeController {
   readonly startHumanVsHumanLocalGame: () => void;
   readonly startBotVsBotGame: () => void;
   readonly selectMode: (newMode: GameMode, force?: boolean) => void;
-  readonly pendingModeChange: GameMode | null;
+  readonly requestGoHome: (force?: boolean) => void;
+  readonly pendingModeChange: NavigationTarget | null;
   readonly confirmPendingModeChange: () => void;
   readonly cancelPendingModeChange: () => void;
   readonly isGameInProgress: boolean;
@@ -334,6 +337,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setPendingModeChange,
     checkIsGameInProgress,
     selectMode,
+    requestGoHome,
     confirmPendingModeChange,
     cancelPendingModeChange,
   } = useModeSwitch({
@@ -348,6 +352,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setupHumanVsHumanLocalLobby,
     startBotVsBotGame,
     enterAnalysisMode,
+    onGoHome: options.onGoHome,
   });
 
   /**
@@ -704,7 +709,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     startHumanVsHumanLocalGame,
     startBotVsBotGame,
     selectMode,
-    get pendingModeChange(): GameMode | null {
+    requestGoHome,
+    get pendingModeChange(): NavigationTarget | null {
       return pendingModeChangeRef.current ?? pendingModeChange;
     },
     confirmPendingModeChange,

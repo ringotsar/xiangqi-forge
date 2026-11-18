@@ -65,10 +65,11 @@ export const DarkModeToggle: React.FC<{ className?: string; showLabel?: boolean 
   return (
     <button
       type="button"
+      data-testid="dark-mode-toggle"
       onClick={cycleTheme}
       title={`${t('header.theme')} : ${getLabel(theme)}`}
       aria-label={`${t('header.theme')} : ${getLabel(theme)}`}
-      className={`w-8 h-8 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm flex items-center justify-center shrink-0 ${className}`}
+      className={`${className.includes('w-') ? '' : 'w-8 h-8'} p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm flex items-center justify-center shrink-0 ${className}`.trim()}
     >
       {theme === 'light' && <Sun className="w-4 h-4 text-amber-500" />}
       {theme === 'dark' && <Moon className="w-4 h-4 text-indigo-400" />}

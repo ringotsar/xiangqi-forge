@@ -16,6 +16,7 @@ import {
   isSoloMode,
   type GameMode,
   type MatchStatus,
+  type NavigationTarget,
   type SoloMode,
 } from '@xiangqi-forge/core/game-mode';
 
@@ -31,9 +32,10 @@ interface UseModeSwitchOptions {
   setupHumanVsHumanLocalLobby: () => void;
   startBotVsBotGame: () => void;
   enterAnalysisMode: () => void;
+  onGoHome?: (() => void) | undefined;
 }
 
-/** Guards an ongoing match and applies the caller's corresponding mode transition. */
+/** Guards an ongoing match and applies the caller's corresponding mode or home transition. */
 export function useModeSwitch({
   gameMode,
   modeRef,
@@ -46,13 +48,14 @@ export function useModeSwitch({
   setupHumanVsHumanLocalLobby,
   startBotVsBotGame,
   enterAnalysisMode,
+  onGoHome,
 }: UseModeSwitchOptions) {
-  const [pendingModeChange, setPendingModeChangeState] = useState<GameMode | null>(null);
-  const pendingModeChangeRef = useRef<GameMode | null>(null);
+  const [pendingModeChange, setPendingModeChangeState] = useState<NavigationTarget | null>(null);
+  const pendingModeChangeRef = useRef<NavigationTarget | null>(null);
 
-  const setPendingModeChange = useCallback((mode: GameMode | null) => {
-    pendingModeChangeRef.current = mode;
-    setPendingModeChangeState(mode);
+  const setPendingModeChange = useCallback((target: NavigationTarget | null) => {
+    pendingModeChangeRef.current = target;
+    setPendingModeChangeState(target);
   }, []);
 
   /** An active live match cannot be abandoned without confirmation. */
@@ -70,15 +73,18 @@ export function useModeSwitch({
   }, [currentGame, modeRef, matchStatusRef, gameResultRef]);
 
   const applyModeChange = useCallback(
-    (newMode: GameMode) => {
+    (target: NavigationTarget) => {
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
       setPendingModeChange(null);
-      if (isSoloMode(newMode)) {
-        setupSoloLobby(newMode);
-      } else if (newMode === 'humanVsHumanLocal') {
+      if (target === 'home') {
+        enterAnalysisMode();
+        onGoHome?.();
+      } else if (isSoloMode(target)) {
+        setupSoloLobby(target);
+      } else if (target === 'humanVsHumanLocal') {
         setupHumanVsHumanLocalLobby();
-      } else if (newMode === 'botVsBot') {
+      } else if (target === 'botVsBot') {
         startBotVsBotGame();
       } else {
         enterAnalysisMode();
@@ -89,6 +95,7 @@ export function useModeSwitch({
       setupHumanVsHumanLocalLobby,
       startBotVsBotGame,
       enterAnalysisMode,
+      onGoHome,
       clearGameOverModalTimer,
       setIsGameOverModalOpen,
       setPendingModeChange,
@@ -105,6 +112,17 @@ export function useModeSwitch({
       applyModeChange(newMode);
     },
     [gameMode, checkIsGameInProgress, applyModeChange, setPendingModeChange],
+  );
+
+  const requestGoHome = useCallback(
+    (force: boolean = false) => {
+      if (!force && checkIsGameInProgress()) {
+        setPendingModeChange('home');
+        return;
+      }
+      applyModeChange('home');
+    },
+    [checkIsGameInProgress, applyModeChange, setPendingModeChange],
   );
 
   const confirmPendingModeChange = useCallback(() => {
@@ -124,6 +142,7 @@ export function useModeSwitch({
     setPendingModeChange,
     checkIsGameInProgress,
     selectMode,
+    requestGoHome,
     confirmPendingModeChange,
     cancelPendingModeChange,
   };

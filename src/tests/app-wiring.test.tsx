@@ -71,10 +71,14 @@ function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
 }
 
 describe('App session wiring', () => {
-  it('renders the board and loads a different game through the import dialog', () => {
+  it('renders the landing screen, enters analysis, and loads a different game through the import dialog', () => {
     act(() => {
       root.render(<App />);
     });
+
+    // Initial boot lands on HomeScreen (D11 / W-15); click Analysis to enter the board workspace.
+    expect(document.querySelector('[data-testid="home-screen"]')).not.toBeNull();
+    click('[data-testid="home-action-analysis"]');
 
     const boardArea = () => document.querySelector('[data-testid="board-area"]');
     expect(boardArea()).not.toBeNull();

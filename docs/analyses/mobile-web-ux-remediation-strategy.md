@@ -66,7 +66,7 @@ type AppScreen = 'home' | 'setup' | 'board';
 | Écran | Quand il est affiché | Échiquier visible ? | Règle de scroll |
 |---|---|---|---|
 | **`home`** | Au chargement initial, ou après clic sur « Accueil » (confirmé via `InterruptGameModal` si une partie en direct est en cours) | Non | **Zéro scroll** (`h-dvh overflow-hidden`) |
-| **`setup`** | Modes à configuration préalable tant que `matchStatus === 'configuring'` : **`humanVsBot`**, **`humanVsHumanLocal`**, **`lab`** (mobile et desktop) | **Non** | **Zéro scroll** (`h-dvh overflow-hidden`) |
+| **`setup`** | Modes à configuration préalable tant que `matchStatus === MatchStatus.SETUP` (`'setup'`) : **`humanVsBot`**, **`humanVsHumanLocal`**, **`lab`** (mobile et desktop) | **Non** | **Zéro scroll** (`h-dvh overflow-hidden`) |
 | **`board`** | Partie démarrée ou terminée (`matchStatus === 'playing' \| 'ended'`) en `humanVsBot` / `humanVsHumanLocal` / `lab`, ou entrée directe en **`analysis`** et **`botVsBot`** (ainsi qu'après chargement d'une partie célèbre ou d'un PGN) | **Oui** | **Zéro scroll de page** (`h-dvh overflow-hidden`) ; seuls les tiroirs/modales ou la liste interne des coups sur desktop peuvent défiler dans leur propre conteneur (`overscroll-behavior: contain`) |
 
 > **Effet bénéfique sur le démarrage et la batterie :** tant que l'utilisateur est sur `home` (ou
@@ -94,8 +94,8 @@ mobile paysage (`844×390`) et desktop :
 
 ### 3.3 Écran `setup` — Configuration plein écran sans échiquier
 
-Affiché sur mobile et desktop tant que `matchStatus === 'configuring'` pour `humanVsBot`,
-`humanVsHumanLocal` et `lab` :
+Affiché sur mobile et desktop tant que `matchStatus === MatchStatus.SETUP` (`'setup'`) pour
+`humanVsBot`, `humanVsHumanLocal` et `lab` :
 
 - **En-tête compact** : bouton `← Accueil`, titre du mode, accès thème/langue.
 - **Corps centré sans scroll** (`max-w-lg` sur desktop, pleine largeur sur mobile, grilles denses
@@ -113,7 +113,7 @@ Affiché sur mobile et desktop tant que `matchStatus === 'configuring'` pour `hu
   - *Commencer la partie* → `matchStatus = 'playing'` → bascule immédiate sur `board` (l'échiquier
     apparaît, la configuration disparaît) ;
   - *Changer d'adversaire / Nouvelle configuration* (après la fin de partie ou confirmation
-    d'abandon) → `matchStatus = 'configuring'` → retour sur `setup` (l'échiquier est de nouveau
+    d'abandon) → `matchStatus = MatchStatus.SETUP` (`'setup'`) → retour sur `setup` (l'échiquier est de nouveau
     masqué) ;
   - *Rejouer (mêmes réglages)* depuis `GameOverModal` → relance directement sur `board`.
 
@@ -181,7 +181,7 @@ SonarCloud au vert, et produit une preview Cloudflare testable sur Galaxy S26 :
    (3 boutons principaux + menu « Plus » + préférences rapides), démarrage différé du moteur WASM,
    traductions 8 langues, mise à jour de `XiangqiPage` et des E2E existants.
 2. **`W-16` — Écrans `setup` plein écran sans échiquier et sans scroll (`humanVsBot`,
-   `humanVsHumanLocal`, `lab`)** : masquage complet du plateau pendant `configuring` (mobile et
+   `humanVsHumanLocal`, `lab`)** : masquage complet du plateau pendant `MatchStatus.SETUP` (`'setup'`, mobile et
    desktop), sélecteurs compacts tenant en `100dvh` (portrait, paysage, `320×568`, Galaxy S26),
    transitions `home ↔ setup ↔ board`, tests unitaires et E2E dédiés.
 3. **`W-17` — Shell `board` `100dvh` zéro scroll (style *Xiangqi One*) + mini-éval 1 ligne +
