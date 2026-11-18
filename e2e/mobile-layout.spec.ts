@@ -300,7 +300,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 
       for (const control of [
         xiangqi.homePlayBotBtn,
-        xiangqi.homePlayLocalBtn,
+        xiangqi.homeLabBtn,
         xiangqi.homeAnalysisBtn,
         xiangqi.homeMoreBtn,
         page.getByTestId('language-selector-trigger'),
@@ -322,7 +322,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 
     for (const control of [
       xiangqi.homePlayBotBtn,
-      xiangqi.homePlayLocalBtn,
+      xiangqi.homeLabBtn,
       xiangqi.homeAnalysisBtn,
       xiangqi.homeMoreBtn,
       page.getByTestId('language-selector-trigger'),
@@ -341,7 +341,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expectInsideViewport(page, xiangqi.homeMoreModal);
 
     for (const item of [
-      xiangqi.homeMoreLabBtn,
+      xiangqi.homeMorePlayLocalBtn,
       xiangqi.homeMoreBotVsBotBtn,
       xiangqi.homeMoreDatabaseBtn,
       xiangqi.homeMoreImportBtn,
@@ -353,10 +353,10 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       expect(box!.height).toBeGreaterThanOrEqual(44 - 0.5);
     }
 
-    // Enter Laboratory from More (-> boardless setup), then return to Home via header back control
-    await xiangqi.homeMoreLabBtn.click();
+    // Enter Local 2-Player from More (-> boardless setup), then return to Home via header back control
+    await xiangqi.homeMorePlayLocalBtn.click();
     await expect(xiangqi.homeScreen).toBeHidden();
-    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');
     await expect(xiangqi.boardSvg).toHaveCount(0);
     await xiangqi.setupBackHomeBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();

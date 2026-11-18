@@ -11,11 +11,11 @@ export class XiangqiPage {
   readonly page: Page;
   readonly homeScreen: Locator;
   readonly homePlayBotBtn: Locator;
-  readonly homePlayLocalBtn: Locator;
+  readonly homeLabBtn: Locator;
   readonly homeAnalysisBtn: Locator;
   readonly homeMoreBtn: Locator;
   readonly homeMoreModal: Locator;
-  readonly homeMoreLabBtn: Locator;
+  readonly homeMorePlayLocalBtn: Locator;
   readonly homeMoreBotVsBotBtn: Locator;
   readonly homeMoreDatabaseBtn: Locator;
   readonly homeMoreImportBtn: Locator;
@@ -78,11 +78,11 @@ export class XiangqiPage {
     this.page = page;
     this.homeScreen = page.getByTestId('home-screen');
     this.homePlayBotBtn = page.getByTestId('home-action-humanVsBot');
-    this.homePlayLocalBtn = page.getByTestId('home-action-humanVsHumanLocal');
+    this.homeLabBtn = page.getByTestId('home-action-lab');
     this.homeAnalysisBtn = page.getByTestId('home-action-analysis');
     this.homeMoreBtn = page.getByTestId('home-btn-more');
     this.homeMoreModal = page.getByTestId('home-more-modal');
-    this.homeMoreLabBtn = page.getByTestId('home-more-lab');
+    this.homeMorePlayLocalBtn = page.getByTestId('home-more-humanVsHumanLocal');
     this.homeMoreBotVsBotBtn = page.getByTestId('home-more-botVsBot');
     this.homeMoreDatabaseBtn = page.getByTestId('home-more-database');
     this.homeMoreImportBtn = page.getByTestId('home-more-import');
@@ -258,8 +258,8 @@ export class XiangqiPage {
   ) {
     if (mode === 'humanVsBot') {
       await this.homePlayBotBtn.click();
-    } else if (mode === 'humanVsHumanLocal') {
-      await this.homePlayLocalBtn.click();
+    } else if (mode === 'lab') {
+      await this.homeLabBtn.click();
     } else if (mode === 'analysis') {
       await this.homeAnalysisBtn.click();
     } else {

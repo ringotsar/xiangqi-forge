@@ -16,6 +16,10 @@ interface LanguageSelectorProps {
   compact?: boolean;
   /** Enlarges the compact trigger to a 44×44 px coarse-pointer touch target. */
   touchTarget?: boolean;
+  /** Shows the dropdown chevron even when `compact` is enabled (e.g., Home pill trigger). */
+  showChevronInCompact?: boolean;
+  /** Optional style override for the trigger button. */
+  triggerClassName?: string | undefined;
   dropDirection?: 'up' | 'down';
   /** Horizontal edge the compact menu anchors to (`'left'` by default). */
   dropdownAlign?: 'left' | 'right';
@@ -32,6 +36,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   className = '',
   compact = false,
   touchTarget = false,
+  showChevronInCompact = false,
+  triggerClassName = '',
   dropDirection = 'down',
   dropdownAlign = 'left',
 }) => {
@@ -156,10 +162,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     triggerRef.current?.focus();
   };
 
-  const compactSizeClass = touchTarget ? 'w-11 h-11' : 'w-8 h-8';
+  const compactSizeClass = showChevronInCompact
+    ? 'min-w-11 h-11 px-3 gap-1.5'
+    : touchTarget
+      ? 'w-11 h-11 p-1.5'
+      : 'w-8 h-8 p-1.5';
   let defaultWidth = '';
   if (compact) {
-    defaultWidth = touchTarget ? 'w-11' : 'w-8';
+    defaultWidth = showChevronInCompact ? '' : touchTarget ? 'w-11' : 'w-8';
   } else if (!className.includes('w-')) {
     defaultWidth = 'w-32';
   }
@@ -241,9 +251,12 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           aria-expanded={isOpen}
           aria-label={`${t('header.selectLanguage')} : ${currentLanguageInfo.label}`}
           title={`${t('header.language')} : ${currentLanguageInfo.label}`}
-          className={`rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+          className={`${
+            triggerClassName ||
+            'rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 shadow-sm'
+          } text-xs font-semibold flex items-center transition-all focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
             compact
-              ? `${compactSizeClass} justify-center p-1.5`
+              ? `${compactSizeClass} justify-center`
               : 'h-8 w-full px-2.5 py-1.5 justify-between'
           } ${
             isOpen
@@ -259,9 +272,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               </span>
             )}
           </span>
-          {!compact && (
+          {(!compact || showChevronInCompact) && (
             <ChevronDown
-              className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
+              className={`w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${
                 isOpen ? 'rotate-180 text-red-500 dark:text-red-400' : ''
               }`}
             />

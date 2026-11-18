@@ -27,8 +27,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 describe('app-screen pure navigation rules (D11 / W-15)', () => {
   it('partitions the five game modes between primary home actions and the More sheet', () => {
-    expect(HOME_PRIMARY_MODES).toEqual(['humanVsBot', 'humanVsHumanLocal', 'analysis']);
-    expect(HOME_MORE_MODES).toEqual(['lab', 'botVsBot']);
+    expect(HOME_PRIMARY_MODES).toEqual(['humanVsBot', 'lab', 'analysis']);
+    expect(HOME_MORE_MODES).toEqual(['humanVsHumanLocal', 'botVsBot']);
     expect([...HOME_PRIMARY_MODES, ...HOME_MORE_MODES]).toHaveLength(5);
   });
 
@@ -148,7 +148,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
     expect(byTestId('home-action-humanVsBot')).not.toBeNull();
-    expect(byTestId('home-action-humanVsHumanLocal')).not.toBeNull();
+    expect(byTestId('home-action-lab')).not.toBeNull();
     expect(byTestId('home-action-analysis')).not.toBeNull();
     expect(byTestId('home-btn-more')).not.toBeNull();
 
@@ -173,7 +173,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('enters humanVsBot and humanVsHumanLocal setup screens without rendering the board and returns home directly', () => {
+  it('enters humanVsBot and lab setup screens without rendering the board and returns home directly', () => {
     const initSpy = vi.spyOn(engineService, 'init').mockResolvedValue();
     const evaluateSpy = vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
 
@@ -194,10 +194,10 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
     expect(byTestId('interrupt-game-modal')).toBeNull();
 
-    clickTestId('home-action-humanVsHumanLocal');
+    clickTestId('home-action-lab');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
-    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
-    expect(byTestId('human-vs-human-local-panel')).not.toBeNull();
+    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
+    expect(byTestId('lab-analysis')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
     expect(initSpy).not.toHaveBeenCalled();
     expect(evaluateSpy).not.toHaveBeenCalled();
@@ -206,7 +206,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
-  it('opens the More sheet and routes to Laboratory and Bot vs Bot', () => {
+  it('opens the More sheet and routes to Local 2-Player and Bot vs Bot', () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
 
     act(() => {
@@ -215,7 +215,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
 
     clickTestId('home-btn-more');
     expect(byTestId('home-more-modal')).not.toBeNull();
-    expect(byTestId('home-more-lab')).not.toBeNull();
+    expect(byTestId('home-more-humanVsHumanLocal')).not.toBeNull();
     expect(byTestId('home-more-botVsBot')).not.toBeNull();
     expect(byTestId('home-more-database')).not.toBeNull();
     expect(byTestId('home-more-import')).not.toBeNull();
@@ -232,12 +232,12 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-more-modal')).toBeNull();
     expect(byTestId('home-screen')).not.toBeNull();
 
-    // Laboratory opens the boardless setup screen
+    // Local 2-Player opens the boardless setup screen
     clickTestId('home-btn-more');
-    clickTestId('home-more-lab');
+    clickTestId('home-more-humanVsHumanLocal');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
-    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
-    expect(byTestId('lab-analysis')).not.toBeNull();
+    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
+    expect(byTestId('human-vs-human-local-panel')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
 
     clickTestId('setup-back-home');
@@ -304,7 +304,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       root.render(<App />);
     });
 
-    clickTestId('home-action-humanVsHumanLocal');
+    clickTestId('home-btn-more');
+    clickTestId('home-more-humanVsHumanLocal');
     clickTestId('human-vs-human-local-start-btn');
 
     // Request going home mid-match -> confirmation modal surfaces Home as target
