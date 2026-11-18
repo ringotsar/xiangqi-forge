@@ -148,7 +148,7 @@ jobs:
 
   sonar:
     name: Code Quality (SonarCloud, informational)
-    needs: [unit-tests]
+    needs: [checks, unit-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -175,6 +175,7 @@ jobs:
 
   e2e:
     name: End-to-End Tests (${{ matrix.project }})
+    needs: [checks]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # UI and engine suites run on two separate runners in parallel. fail-fast
@@ -248,6 +249,7 @@ jobs:
 
   e2e-mobile:
     name: End-to-End Mobile Tests
+    needs: [checks]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
