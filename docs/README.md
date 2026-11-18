@@ -45,6 +45,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 |---|---|
 | [`architecture-improvement-plans.md`](./roadmap/deferred/architecture-improvement-plans.md) | Backlog des chantiers d'amélioration de l'architecture (points livrés consignés, points restants ajournés ou repris par la roadmap actuelle) |
 | [`pattern-detection-design.md`](./roadmap/deferred/pattern-detection-design.md) | Note de conception pour la recherche de motifs tactiques, d'ouverture et de finale (garde-fous anti-dette déjà intégrés à la roadmap actuelle) |
+| [`pre-publication-checklist.md`](./roadmap/deferred/pre-publication-checklist.md) | Check-list de mise en ligne publique : SEO, mentions légales et RGPD, licences, en-têtes de sécurité, performance, exploitation, accessibilité |
 
 ### Archivée (`roadmap/archive/`)
 

@@ -707,6 +707,11 @@ Les cibles sont à recalibrer après N-14.
 
 **Porte G4 :** approbation Google Play, déploiement progressif et suivi. L’App Store fait l’objet d’un jalon séparé si iOS est activé.
 
+> La publication **web** (SEO, mentions légales, RGPD, licences, en-têtes de sécurité,
+> exploitation) est traitée séparément dans
+> [`pre-publication-checklist.md`](../deferred/pre-publication-checklist.md) ; les deux listes
+> se recoupent uniquement sur les licences moteur (R-03) et la confidentialité (R-02).
+
 ### 7.1 Backlog de phase
 
 | ID | Tâche | Détail | Critère | Statut |
