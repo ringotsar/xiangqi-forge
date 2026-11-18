@@ -104,6 +104,10 @@ Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions run
 pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur
 via `.vscode/settings.json`) avant de pousser vos commits.
 
+On pull requests to `main`, CI skips Playwright only when the full diff edits ordinary comments in
+existing application `.ts` files and the production bundle is unchanged. Static checks and Vitest
+still run. Pushes to `main` that trigger CI retain the full pipeline.
+
 ## 4. REPO MAP
 
 ```
