@@ -423,7 +423,9 @@ html {
   min-width: 0;
 }
 
-.board-stage .xiangqi-board-container {
+.board-stage
+  [data-testid='xiangqi-board-container']
+  > div:has(> [data-testid='xiangqi-board-svg']) {
   margin-inline: auto;
   max-width: var(--board-svg-max-w, 584px);
   width: 100%;
@@ -444,11 +446,6 @@ html {
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  /* Header, board compartments, paddings and gaps leave this much room. */
-  .board-frame {
-    max-width: min(584px, calc((100dvh - 10.5rem) * 0.9125));
-  }
-
   .board-eval-bar {
     display: none;
   }
