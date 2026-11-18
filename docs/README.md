@@ -46,6 +46,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | Document | Contenu |
 |---|---|
 | [`architecture-improvement-plans.md`](./roadmap/deferred/architecture-improvement-plans.md) | Backlog des chantiers d'amélioration de l'architecture (points livrés consignés, points restants ajournés ou repris par la roadmap actuelle) |
+| [`board-theme-ideas.md`](./roadmap/deferred/board-theme-ideas.md) | Idées de thèmes visuels à développer pour le plateau, dont des inspirations heroic fantasy, jeux vidéo, pixel art et cyberpunk |
 | [`automatic-content-generation.md`](./roadmap/deferred/automatic-content-generation.md) | Génération automatique de problèmes validés et de parties en lots par des IA jouant l'une contre l'autre |
 | [`pattern-detection-design.md`](./roadmap/deferred/pattern-detection-design.md) | Note de conception pour la recherche de motifs tactiques, d'ouverture et de finale (garde-fous anti-dette déjà intégrés à la roadmap actuelle) |
 | [`pre-publication-checklist.md`](./roadmap/deferred/pre-publication-checklist.md) | Check-list de mise en ligne publique : SEO, mentions légales et RGPD, licences, en-têtes de sécurité, performance, exploitation, accessibilité |
