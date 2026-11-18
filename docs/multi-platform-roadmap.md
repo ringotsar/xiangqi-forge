@@ -305,6 +305,9 @@ Safari iOS, sans régression desktop.
 - [ ] E2E desktop + mobile verts ; captures validées (W-12/W-13, à exécuter en CI).
 - [ ] Aucune régression desktop.
 
+> Le plan de validation manuelle sur appareils réels (matrice, cas M-01 → M-43, preuves et
+> journal d'exécution) est maintenu dans [`docs/mobile-test-plan.md`](./mobile-test-plan.md).
+>
 > Le détail des constats F1–F18 et des extraits de code se trouve dans le plan archivé
 > `docs/old/responsive-mobile-chrome-safari-plan.md`, et l'annexe A ci-dessous en donne la
 > trace condensée.
