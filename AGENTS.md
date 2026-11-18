@@ -77,7 +77,9 @@ A change is **done** only when:
    through component state/error UI instead.
 
 Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
-`bun run lint:workflows` in `checks`, without modifying files. No Git hooks are required.
+`bun run lint:workflows` in `checks`, without modifying files. Pour éviter ce blocage en CI,
+pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur
+via `.vscode/settings.json`) avant de pousser vos commits.
 
 ## 4. REPO MAP
 
