@@ -305,7 +305,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               )}
 
               {/* Responsive Vector Xiangqi Board */}
-              <div className="board-frame flex-1">
+              <div className="board-frame min-w-0 flex-1">
                 <XiangqiBoard
                   board={gameSession.currentGame.getBoard()}
                   isFlipped={isFlipped}

@@ -1,6 +1,6 @@
 # Validation Web mobile — point d’entrée commun
 
-**Version du protocole :** 2.1
+**Version du protocole :** 2.2
 
 **Révision :** 2026-11-18
 
@@ -32,7 +32,7 @@ fois depuis ce point d’entrée.
 
 ## 2. Version du plan ≠ version de l’application
 
-- **Version du plan** : révision du protocole (2.1 ici, 1.1 pour chaque plan cible).
+- **Version du plan** : révision du protocole (2.2 ici, 1.2 pour chaque plan cible).
 - **Version de l’application** : version de `package.json` ; `1.0.0` seule n’identifie pas un build.
 - **Build testé** : URL HTTPS et SHA exact déployé, avec lien vers le run CI correspondant.
 - **Campagne** : nouvelle fiche pour chaque build testé et chaque appareil ; conserver les
@@ -217,7 +217,7 @@ Les commandes exactes par cible figurent dans chaque plan. Les sources communes 
 
 | Couverture existante | Référence | Limite |
 |---|---|---|
-| Sept scénarios de mise en page/capacités par navigateur émulé | [`mobile-layout.spec.ts`](../../e2e/mobile-layout.spec.ts), [`playwright.config.ts`](../../playwright.config.ts) | Débordement, menu, PGN, tap non forcé, compact 320 × 568, COI/SAB, paysage ; pas de clavier virtuel ni de gestes physiques |
+| Neuf scénarios de mise en page/capacités par navigateur émulé | [`mobile-layout.spec.ts`](../../e2e/mobile-layout.spec.ts), [`playwright.config.ts`](../../playwright.config.ts) | Débordement, menu, PGN, tap non forcé, compact 320 × 568, prises avec horloges/thèmes/noms longs/compteurs, retournement, COI/SAB, paysage ; pas de clavier virtuel ni de gestes physiques |
 | Six captures par projet visuel | [`mobile-visual.spec.ts`](../../e2e/mobile-visual.spec.ts) | 375 × 667, 390 × 844, 844 × 390, clair/sombre ; zones dynamiques masquées, seuil 1 % |
 | Moteur réel et isolation analyse/bot | [`engine-analysis.spec.ts`](../../e2e/engine-analysis.spec.ts) | Projet desktop Chromium, pas preuve de mémoire ou stabilité mobile |
 | Offre de sources et notice applicative | [`license.spec.ts`](../../e2e/license.spec.ts) | Projet desktop Chromium ; téléchargement mobile à vérifier réellement |
@@ -295,9 +295,11 @@ l’historique du document combiné, pas un troisième journal d’exécution.
 | 1.0 | 2026-11-17 | `e79c2ec`, fusion PR #39 | Création du plan combiné | Non exécuté |
 | 2.0 | 2026-11-18 | Plans Web Android / Web Safari 1.0 | Séparation documentaire, IDs hérités conservés | Aucune exécution déclarée |
 | 2.1 | 2026-11-18 | Plans cibles 1.1 | Couverture compacte et préparation du workflow visuel, résultats automatisés séparés | Aucune exécution physique déclarée |
+| 2.2 | 2026-11-18 | Plans cibles 1.2 | Deux régressions automatisées de prises ; signalement Chrome Android dans le journal des défauts | Aucune campagne physique ni retest du correctif déclaré |
 
 Les anciennes tables de défauts ne contenaient aucun défaut renseigné. Cela ne prouve pas
-l’absence de défaut : les journaux des deux nouvelles cibles partent sans résultat réel.
+l’absence de défaut. Le plan Android consigne maintenant un signalement utilisateur sur les
+prises (`WA-UI-001`/`WA-UI-002`), hors campagne et sans validation du correctif sur appareil réel.
 
 ## 11. Historique du protocole
 
@@ -306,3 +308,4 @@ l’absence de défaut : les journaux des deux nouvelles cibles partent sans ré
 | 1.0 | 2026-11-17 | Plan commun après PR #39, M-01 à M-43 |
 | 2.0 | 2026-11-18 | Deux plans exécutables par plateforme, versionnement plan/build/campagne distinct, M-44 à M-47, diagnostics et références sans numéros de ligne, aucune promotion de statut `G0`/`C-00` |
 | 2.1 | 2026-11-18 | Sept scénarios mobiles émulés, limites de couverture actualisées, procédure visuelle propose/revue/compare et lien vers la prévalidation ; aucun résultat manuel prérempli |
+| 2.2 | 2026-11-18 | Neuf scénarios mobiles émulés ; contrôles après prises et parité de thème ; signalement utilisateur distinct d’une campagne et retest physique restant |

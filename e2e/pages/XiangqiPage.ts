@@ -153,6 +153,42 @@ export class XiangqiPage {
     await option.click();
   }
 
+  /** One player's captures and identity row, independent of board orientation. */
+  capturedPieces(position: 'top' | 'bottom'): Locator {
+    return this.page.getByTestId(`captured-pieces-${position}`);
+  }
+
+  capturedTokens(position: 'top' | 'bottom'): Locator {
+    return this.capturedPieces(position).getByTestId(/^captured-piece-token-/);
+  }
+
+  capturedToken(color: 'red' | 'black', type: string): Locator {
+    return this.page.getByTestId(`captured-piece-token-${color}-${type}`);
+  }
+
+  clock(color: 'red' | 'black'): Locator {
+    return this.page.getByTestId(`clock-${color}`);
+  }
+
+  materialDiff(color: 'red' | 'black'): Locator {
+    return this.page.getByTestId(`material-diff-${color}`);
+  }
+
+  /** Reads glyph paths, text and gradient colours without per-instance SVG IDs. */
+  async pieceArtwork(location: 'board' | 'captured', color: 'red' | 'black', type: string) {
+    const piece =
+      location === 'board'
+        ? this.boardSvg.getByTestId(`piece-${color}-${type}`).first()
+        : this.capturedToken(color, type);
+    return piece.evaluate((element) => ({
+      paths: Array.from(element.querySelectorAll('path'), (path) => path.getAttribute('d')),
+      text: Array.from(element.querySelectorAll('text'), (text) => text.textContent),
+      colours: Array.from(element.querySelectorAll('radialGradient stop'), (stop) =>
+        stop.getAttribute('stop-color'),
+      ),
+    }));
+  }
+
   /** FEN of the position currently on the board. */
   async displayedFen(): Promise<string> {
     return (await this.boardArea.getAttribute('data-fen')) ?? '';

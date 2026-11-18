@@ -9,10 +9,9 @@
  */
 import React from 'react';
 import { PieceColor, PieceType } from '../xiangqi-core/types';
-import { CHINESE_PIECE_NAMES, WESTERN_PIECE_NAMES } from '../xiangqi-core/constants';
 import { PieceStyleMode, PieceTheme } from './types';
 import { CapturedPieceGroup, formatDiffValue } from './captured-pieces';
-import { PieceIcon } from './PieceIcon';
+import { PieceArtwork } from './PieceArtwork';
 import { useI18n } from '../i18n/i18n-context';
 import { Bot, Cpu, Clock3, Info } from 'lucide-react';
 import { formatClockTime } from '../time-control/clock';
@@ -41,37 +40,8 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
   styleMode: propStyleMode,
 }) => {
   const { t, formatNumber } = useI18n();
+  const tokenId = React.useId().replaceAll(':', '');
   const isRed = group.color === 'red';
-  const effectiveStyleMode = pieceTheme?.styleMode ?? propStyleMode ?? 'traditional';
-  const char =
-    effectiveStyleMode === 'traditional'
-      ? CHINESE_PIECE_NAMES[group.color][group.type]
-      : WESTERN_PIECE_NAMES[group.type];
-
-  const discGradient = pieceTheme
-    ? isRed
-      ? pieceTheme.redDiscGradient
-      : pieceTheme.blackDiscGradient
-    : isRed
-      ? ['#fffdfa', '#fef2f2', '#fee2e2', '#fca5a5']
-      : ['#f8fafc', '#f1f5f9', '#e2e8f0', '#cbd5e1'];
-
-  const rimColor = pieceTheme
-    ? isRed
-      ? pieceTheme.redRimColor
-      : pieceTheme.blackRimColor
-    : isRed
-      ? '#dc2626'
-      : '#334155';
-
-  const textColor = pieceTheme
-    ? isRed
-      ? pieceTheme.redTextColor
-      : pieceTheme.blackTextColor
-    : isRed
-      ? '#dc2626'
-      : '#0f172a';
-
   const tooltip = t('ui.pieces.tooltip')
     .replace('{count}', String(group.count))
     .replace('{piece}', t(`ui.pieces.${PIECE_NAME_KEYS[group.type]}`))
@@ -85,64 +55,13 @@ export const MiniPieceToken: React.FC<MiniPieceTokenProps> = ({
       className="relative flex items-center justify-center select-none group cursor-help transition-transform hover:scale-110 flex-shrink-0"
       style={{ width: 28, height: 28 }}
     >
-      <svg width="28" height="28" viewBox="0 0 32 32" className="overflow-visible drop-shadow-sm">
-        <defs>
-          <radialGradient id={`mini_grad_${group.color}_${group.type}`} cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stopColor={discGradient[0]} />
-            <stop offset="50%" stopColor={discGradient[1]} />
-            <stop offset="100%" stopColor={discGradient[3] || discGradient[2]} />
-          </radialGradient>
-        </defs>
-
-        {/* Outer Disc */}
-        <circle
-          cx="16"
-          cy="16"
-          r="14"
-          fill={`url(#mini_grad_${group.color}_${group.type})`}
-          stroke={rimColor}
-          strokeWidth="1.6"
+      <svg width="28" height="28" viewBox="-28 -28 56 56" className="overflow-visible">
+        <PieceArtwork
+          piece={{ id: `captured_${tokenId}`, type: group.type, color: group.color }}
+          radius={24}
+          pieceTheme={pieceTheme}
+          styleMode={propStyleMode}
         />
-
-        {/* Concentric inner ring */}
-        <circle
-          cx="16"
-          cy="16"
-          r="11.5"
-          fill="none"
-          stroke={rimColor}
-          strokeWidth="0.8"
-          opacity="0.8"
-        />
-
-        {/* Center Symbol / Icon */}
-        {pieceTheme?.iconSet ? (
-          <g transform="translate(6, 6) scale(0.83)">
-            <PieceIcon
-              type={group.type}
-              color={textColor}
-              iconSet={pieceTheme.iconSet}
-              pieceColor={group.color}
-            />
-          </g>
-        ) : (
-          <text
-            x="16"
-            y="20.5"
-            textAnchor="middle"
-            fill={textColor}
-            fontSize="14"
-            fontWeight="bold"
-            fontFamily={
-              pieceTheme?.fontFamily ??
-              (effectiveStyleMode === 'traditional'
-                ? '"Noto Serif SC", serif'
-                : '"Cinzel", "Inter", sans-serif')
-            }
-          >
-            {char}
-          </text>
-        )}
       </svg>
 
       {/* Multiplier count badge (if > 1) */}
@@ -234,14 +153,14 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
       data-testid={`captured-pieces-${position}`}
       data-camp={camp}
       data-position={position}
-      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} w-full flex items-center justify-between px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 backdrop-blur-sm min-h-[44px] ${
+      className={`relative ${position === 'top' ? 'z-20' : 'z-10'} w-full min-w-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 rounded-lg border text-xs select-none transition-colors duration-200 backdrop-blur-sm min-h-[44px] ${
         isRed
           ? 'bg-red-50/70 dark:bg-red-950/20 border-red-200/80 dark:border-red-900/40'
           : 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800'
       } ${isActiveTurn ? 'ring-1 ring-amber-400/60 dark:ring-amber-500/50' : ''}`}
     >
-      {/* Left section: Player info, avatar, active turn dot & display mode toggle */}
-      <div className="flex items-center gap-2 flex-shrink-0 min-w-0">
+      {/* Identity gets its own row on phones; narrow board frames may wrap the clock too. */}
+      <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 sm:basis-[240px]">
         {/* Player / Camp Avatar */}
         {player?.avatar ? (
           <span
@@ -281,7 +200,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         )}
 
         {/* Player Name and Elo */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex min-w-0 flex-1 basis-28 items-center gap-1.5">
           <span
             data-testid={`player-name-${camp}`}
             className={`font-bold tracking-tight text-xs truncate max-w-[100px] sm:max-w-[150px] ${
@@ -355,7 +274,7 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
                 ? t('ui.common.thinking')
                 : undefined
             }
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
+            className={`ml-auto flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs sm:text-sm font-extrabold tabular-nums transition-all shadow-xs flex-shrink-0 ${
               clock.active
                 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/80'
                 : clock.flagged
@@ -389,10 +308,10 @@ export const CapturedPiecesCompartment: React.FC<CapturedPiecesCompartmentProps>
         )}
       </div>
 
-      {/* Middle section: Captured pieces token list */}
+      {/* Wrap rather than scroll or clip; padding leaves room for multiplier badges. */}
       <div
         data-testid={`captured-pieces-list-${position}`}
-        className="flex items-center gap-1.5 px-2 flex-nowrap"
+        className="flex min-w-0 flex-[1_1_140px] flex-wrap items-center gap-2 p-1"
       >
         {pieces.length > 0 ? (
           pieces.map((group) => (
