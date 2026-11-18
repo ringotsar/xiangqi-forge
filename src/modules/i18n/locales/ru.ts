@@ -202,7 +202,7 @@ export const ru = {
       title: 'Настраиваемая сложность Fairy-Stockfish',
       description: 'Настройте силу движка и время расчёта',
       estimatedStrength: 'Расчётная сила игры',
-      skillLevel: 'Уровень мастерства (UCI Skill Level)',
+      skillLevel: 'Уровень мастерства',
       nodes: 'Позиций на ход (узлы)',
       nodesUnlimited: 'Без ограничения',
       nodesHint:
@@ -816,6 +816,6 @@ export const ru = {
       'Этот автономный архив содержит полное дерево исходного кода C++, патчи WebAssembly, скрипты сборки для WSL2/Linux и нейросеть NNUE для сянци.',
     nnueCredits: 'Нейросеть сянци создана разработчиками Fairy-Stockfish и Stockfish.',
     appNotice:
-      'Xiangqi Forge — независимый веб-интерфейс, взаимодействующий с движком по стандартному протоколу UCI.',
+      'Оригинальный код приложения Xiangqi Forge является проприетарным. Сторонние компоненты сохраняют собственные лицензии. Интерфейс обменивается с движком стандартными сообщениями UCI.',
   },
 } satisfies TranslationDictionary;

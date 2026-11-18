@@ -102,7 +102,7 @@ Démarre après le succès de `checks` (`needs: [checks]`). Valide l'intégratio
 Démarre après le succès de `checks` (`needs: [checks]`). Valide les résolutions mobiles (Pixel 7 Chromium + iPhone 14 WebKit) :
 * **Build de production (`bun run build:vite`)** : bundle de production servi par Vite preview.
 * **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` pour Chromium et WebKit.
-* **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : vérifications de responsive layout, navigation drawer et contrôles tactiles (Pixel 7 Chromium + iPhone 14 WebKit). Les tests de régression visuelle (`mobile-visual.spec.ts`) sont isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
+* **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : sept scénarios par projet : responsive layout, navigation drawer, PGN, tap non forcé, actions menu/PGN/moteur à 320 × 568, capacités COI/SAB et paysage (Pixel 7 Chromium + iPhone 14 WebKit). Les tests de régression visuelle (`mobile-visual.spec.ts`) sont isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML sous l'artifact `playwright-report-mobile`.
 
 ### F. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)
@@ -111,6 +111,31 @@ Déclenché uniquement lors d'un `push` sur la branche `main` après succès des
 * Lit la variable `CLOUDFLARE_DEPLOY_HOOK_URL`, masque systématiquement le token dans les logs et déclenche la mise à jour de Cloudflare Pages.
 
 ---
+
+### G. Workflow manuel `visual-validation.yml` (preuves G0, sans déploiement)
+
+Le workflow [Web visual validation](../../.github/workflows/visual-validation.yml) est séparé
+des quatre jobs de gate existants. Il se lance volontairement sur une référence committée,
+après sa mise à disposition sur la branche par défaut. Il ne modifie aucune protection de
+branche et ne lance aucun déploiement.
+
+- **Environnement :** Ubuntu 24.04, Node 22, Bun 1.4.4, installation figée, build de production,
+  Chromium et WebKit fournis par la version de Playwright du lockfile ; un worker de test.
+- **`compare` (défaut) :** `test:e2e:visual`, 12 captures et deux contrôles de dimensions.
+  `updateSnapshots: 'none'` fait échouer les références manquantes comme les écarts.
+- **`propose` :** `test:e2e:visual:update --update-snapshots=all` (flag porté par le script npm)
+  produit des candidats à relire ; un run vert dans ce mode n’est pas une comparaison validée.
+- **Traçabilité :** manifeste SHA/lockfile/outils/navigateurs/image runner, liste de polices et
+  rapport Playwright archivés avec les images pendant 14 jours, même en cas d’échec.
+- **Sécurité :** actions épinglées par SHA, `contents: read`, credentials de checkout non
+  persistés ; aucun commit/push, secret de déploiement, auto-acceptation d’image ou test natif.
+- **Revue :** copier seulement les PNG approuvés dans `e2e/mobile-visual.spec.ts-snapshots/`,
+  soumettre leur référence de run/SHA en revue, puis comparer la révision avec ces baselines.
+
+Le résultat est une preuve à joindre à G0 dans la roadmap, pas un substitut aux tests sur
+vrai Android/iPhone. La [procédure commune](../test-plans/mobile-test-plan.md), §8.1, décrit
+l’exécution ; le [relevé local](../test-plans/g0-prevalidation-report.md) distingue les preuves
+réellement obtenues de la préparation. Aucun run de ce workflow n’est déclaré à sa création.
 
 ## 4. Matrice des Caches et Performances
 
