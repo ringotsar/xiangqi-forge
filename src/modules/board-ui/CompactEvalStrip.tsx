@@ -1,8 +1,8 @@
 /**
  * Single-line compact mobile evaluation strip for the zero-scroll board shell (D11 / W-17).
  *
- * Rendered exclusively when `aids.engineBanner` is enabled (`analysis`, `botVsBot`, or `lab`
- * with the engine banner aid toggled on). Exposes the live evaluation score, leading PV move
+ * Rendered exclusively when `aids.engineBanner` is enabled (`analysis`, or `lab` with the
+ * engine banner aid toggled on). Exposes the live evaluation score, leading PV move
  * (or engine status), and >=44px triggers for the MultiPV/graph sheet and engine settings.
  *
  * @packageDocumentation

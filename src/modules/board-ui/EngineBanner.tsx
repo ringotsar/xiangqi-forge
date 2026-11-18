@@ -94,9 +94,9 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
           )}
 
           <span className="text-slate-400 dark:text-slate-500">•</span>
-          <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px]">
+          <span className="text-slate-600 dark:text-slate-400 font-mono text-[11px]">
             {evaluation?.isSearching ? (
-              <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
+              <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-medium">
                 <Activity className="w-3 h-3 animate-pulse" />
                 {t('engineBanner.calculating')}
               </span>
@@ -107,7 +107,7 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-3 font-mono text-[11px] text-slate-600 dark:text-slate-400">
             {evaluation && (
               <>
                 <span title={t('engineModal.depth.title')}>
@@ -141,8 +141,8 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
       {/* MultiPV Lines or Single PV Banner */}
       {evaluation?.lines && evaluation.lines.length > 1 ? (
         <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs transition-colors">
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+          <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 font-medium">
+            <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
               <Zap className="w-3.5 h-3.5" />
               {t('engineBanner.altLines')} (MultiPV : {evaluation.lines.length})
             </span>

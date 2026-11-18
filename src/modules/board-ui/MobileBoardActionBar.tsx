@@ -59,6 +59,8 @@ export interface MobileBoardActionBarProps {
   onStartReview: () => void;
   onFlipBoard: () => void;
   onOpenSheet: (tab: MobileSheetTab) => void;
+  /** Layout variant: bottom `'bar'` (portrait) or compact side `'rail'` (landscape). @defaultValue 'bar' */
+  layout?: 'bar' | 'rail';
 }
 
 const ACTION_BTN_BASE =
@@ -103,6 +105,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   onStartReview,
   onFlipBoard,
   onOpenSheet,
+  layout = 'bar',
 }) => {
   const { t } = useI18n();
 
@@ -163,29 +166,35 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     onFlipBoard,
   ]);
 
-  const movesButton = (compactIconOnly = false) => (
-    <button
-      type="button"
-      data-testid="btn-mobile-sheet-moves"
-      onClick={() => onOpenSheet('moves')}
-      className={
-        compactIconOnly ? `${ICON_BTN_NEUTRAL} relative` : `${ACTION_BTN_NEUTRAL} relative`
-      }
-      aria-label={t('ui.board.openMovesSheet')}
-      title={t('ui.board.openMovesSheet')}
-    >
-      <List className="w-4 h-4 shrink-0" />
-      {!compactIconOnly && <span className="max-w-full truncate">{t('ui.board.movesTab')}</span>}
-      {totalPlies > 0 && (
-        <span
-          data-testid="mobile-moves-count"
-          className="absolute top-1 right-1 px-1 min-w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-[9px] font-mono font-extrabold flex items-center justify-center leading-none"
-        >
-          {totalPlies}
-        </span>
-      )}
-    </button>
-  );
+  const movesButton = (compactIconOnly = false) => {
+    const tooltip =
+      totalPlies > 0
+        ? `${t('ui.board.openMovesSheet')} ${totalPlies}`
+        : t('ui.board.openMovesSheet');
+    return (
+      <button
+        type="button"
+        data-testid="btn-mobile-sheet-moves"
+        onClick={() => onOpenSheet('moves')}
+        className={
+          compactIconOnly ? `${ICON_BTN_NEUTRAL} relative` : `${ACTION_BTN_NEUTRAL} relative`
+        }
+        {...(compactIconOnly ? { 'aria-label': tooltip } : {})}
+        title={tooltip}
+      >
+        <List className="w-4 h-4 shrink-0" aria-hidden="true" />
+        {!compactIconOnly && <span className="max-w-full truncate">{t('ui.board.movesTab')}</span>}
+        {totalPlies > 0 && (
+          <span
+            data-testid="mobile-moves-count"
+            className="absolute top-1 right-1 px-1 min-w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-[9px] font-mono font-extrabold flex items-center justify-center leading-none"
+          >
+            {totalPlies}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   const labAidsButton = () => {
     const hasActiveAids = activeLabAidCount > 0;
@@ -199,10 +208,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
         data-testid="btn-mobile-sheet-aids"
         onClick={() => onOpenSheet('aids')}
         className={aidClasses}
-        aria-label={t('ui.board.openAidsSheet')}
         title={t('ui.board.openAidsSheet')}
       >
-        <SlidersHorizontal className="w-4 h-4 shrink-0" />
+        <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="max-w-full truncate">{t('ui.board.aidsTab')}</span>
         <span
           data-testid="mobile-lab-aids-count"
@@ -233,10 +241,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
           data-testid={claimTestId}
           onClick={onClaim60MovesDraw}
           className={`${ACTION_BTN_BASE} bg-emerald-50 dark:bg-emerald-950/45 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/70`}
-          aria-label={claimLabel}
           title={claimLabel}
         >
-          <Scale className="w-4 h-4 shrink-0" />
+          <Scale className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="max-w-full truncate">{t('ui.board.shortClaimDraw')}</span>
         </button>
       );
@@ -249,10 +256,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
         onClick={onOfferDraw}
         disabled={!canOfferDraw}
         className={ACTION_BTN_NEUTRAL}
-        aria-label={drawLabel}
         title={drawLabel}
       >
-        <Handshake className="w-4 h-4 shrink-0" />
+        <Handshake className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="max-w-full truncate">{t('ui.board.shortDraw')}</span>
       </button>
     );
@@ -275,7 +281,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             aria-label={t('gameControls.firstMove')}
             title={t('gameControls.firstMove')}
           >
-            <ChevronFirst className="w-4 h-4" />
+            <ChevronFirst className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -286,7 +292,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             aria-label={t('gameControls.prevMove')}
             title={t('gameControls.prevMove')}
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -297,7 +303,11 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             aria-label={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
             title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
           >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            {isPlaying ? (
+              <Pause className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Play className="w-4 h-4" aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -308,7 +318,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             aria-label={t('gameControls.nextMove')}
             title={t('gameControls.nextMove')}
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -319,7 +329,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             aria-label={t('gameControls.lastMove')}
             title={t('gameControls.lastMove')}
           >
-            <ChevronLast className="w-4 h-4" />
+            <ChevronLast className="w-4 h-4" aria-hidden="true" />
           </button>
           {movesButton(true)}
         </>
@@ -339,13 +349,12 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             onClick={onTogglePlay}
             disabled={playDisabled}
             className={botPlayClasses}
-            aria-label={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
             title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
           >
             {isPlaying ? (
-              <Pause className="w-4 h-4 shrink-0" />
+              <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
             ) : (
-              <Play className="w-4 h-4 shrink-0" />
+              <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
             <span className="max-w-full truncate">
               {isPlaying ? t('gameControls.pause') : t('gameControls.play')}
@@ -356,10 +365,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             data-testid="btn-restart-game"
             onClick={onRestart}
             className={ACTION_BTN_NEUTRAL}
-            aria-label={t('soloGame.restart')}
             title={t('soloGame.restart')}
           >
-            <RotateCcw className="w-4 h-4 shrink-0" />
+            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="max-w-full truncate">{t('ui.board.shortRestart')}</span>
           </button>
           <button
@@ -371,7 +379,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             aria-label={t('gameControls.prevMove')}
             title={t('gameControls.prevMove')}
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -382,7 +390,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             aria-label={t('gameControls.nextMove')}
             title={t('gameControls.nextMove')}
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
           {movesButton(false)}
         </>
@@ -399,10 +407,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             data-testid="btn-restart-game"
             onClick={onRestart}
             className={ACTION_BTN_PRIMARY}
-            aria-label={t('soloGame.restart')}
             title={t('soloGame.restart')}
           >
-            <RotateCcw className="w-4 h-4 shrink-0" />
+            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="max-w-full truncate">{t('ui.board.shortReplay')}</span>
           </button>
           <button
@@ -410,10 +417,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             data-testid={reconfigureTestId}
             onClick={onReconfigure}
             className={ACTION_BTN_NEUTRAL}
-            aria-label={reconfigureLabel}
             title={reconfigureLabel}
           >
-            <Wrench className="w-4 h-4 shrink-0" />
+            <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="max-w-full truncate">{t('ui.board.shortSetup')}</span>
           </button>
           {gameMode === 'lab' ? (
@@ -425,10 +431,12 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
               onClick={onStartReview}
               disabled={totalPlies === 0 || isReviewLoading}
               className={ACTION_BTN_NEUTRAL}
-              aria-label={t('ui.app.reviewTitle')}
               title={t('ui.app.reviewTitle')}
             >
-              <Sparkles className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <Sparkles
+                className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
               <span className="max-w-full truncate">{t('ui.app.review')}</span>
             </button>
           )}
@@ -448,10 +456,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
           onClick={onUndo}
           disabled={!canUndo}
           className={ACTION_BTN_NEUTRAL}
-          aria-label={t('ui.board.shortUndo')}
-          title={t('ui.board.shortUndo')}
+          title={t('ui.common.undoTitle')}
         >
-          <Undo2 className="w-4 h-4 shrink-0" />
+          <Undo2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="max-w-full truncate">{t('ui.board.shortUndo')}</span>
         </button>
         {gameMode === 'lab' && labAidsButton()}
@@ -462,10 +469,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
           onClick={onResign}
           disabled={!canResign}
           className={ACTION_BTN_DANGER}
-          aria-label={resignLabel}
           title={resignLabel}
         >
-          <Flag className="w-4 h-4 shrink-0" />
+          <Flag className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="max-w-full truncate">{t('ui.board.shortResign')}</span>
         </button>
         {movesButton(false)}
@@ -473,13 +479,26 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     );
   };
 
+  const isRail = layout === 'rail';
+  const railGridCols = gameMode === 'analysis' ? 'grid-cols-3' : 'grid-cols-2';
+
   return (
     <nav
       data-testid="mobile-action-bar"
       aria-label={t('ui.board.actionBarLabel')}
-      className="board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,var(--safe-bottom))] pl-[max(0.375rem,var(--safe-left))] pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none"
+      className={
+        isRail
+          ? 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
+          : 'board-mobile-actions bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,var(--safe-bottom))] pl-[max(0.375rem,var(--safe-left))] pr-[max(0.375rem,var(--safe-right))] shrink-0 select-none'
+      }
     >
-      <div className="board-action-row flex items-center gap-1 w-full min-w-0">
+      <div
+        className={
+          isRail
+            ? `board-action-row grid ${railGridCols} gap-1.5 w-full min-w-0`
+            : 'board-action-row flex items-center gap-1 w-full min-w-0'
+        }
+      >
         {renderButtons()}
       </div>
     </nav>
