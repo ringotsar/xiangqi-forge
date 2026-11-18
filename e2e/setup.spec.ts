@@ -55,7 +55,7 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.gotoHome();
 
     // Local 2-player: configure Blitz 3+2 on boardless setup -> start -> board shown
-    await xiangqi.homePlayLocalBtn.click();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');
     await expect(xiangqi.boardSvg).toHaveCount(0);
     await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');

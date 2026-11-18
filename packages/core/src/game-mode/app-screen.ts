@@ -27,7 +27,7 @@ export type NavigationTarget = GameMode | 'home';
 /**
  * Primary game modes highlighted directly on the home screen, in display order.
  */
-export const HOME_PRIMARY_MODES = ['humanVsBot', 'humanVsHumanLocal', 'analysis'] as const;
+export const HOME_PRIMARY_MODES = ['humanVsBot', 'lab', 'analysis'] as const;
 
 /** Union of the primary modes surfaced directly on the home screen. */
 export type HomePrimaryMode = (typeof HOME_PRIMARY_MODES)[number];
@@ -35,7 +35,7 @@ export type HomePrimaryMode = (typeof HOME_PRIMARY_MODES)[number];
 /**
  * Secondary game modes grouped inside the home screen "More" menu, in display order.
  */
-export const HOME_MORE_MODES = ['lab', 'botVsBot'] as const;
+export const HOME_MORE_MODES = ['humanVsHumanLocal', 'botVsBot'] as const;
 
 /** Union of the secondary modes grouped in the home screen "More" menu. */
 export type HomeMoreMode = (typeof HOME_MORE_MODES)[number];
