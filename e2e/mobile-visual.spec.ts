@@ -110,9 +110,7 @@ test.describe('Mobile visual regression', () => {
     });
   }
 
-  test('guard: dimensions are strictly positive and within mobile boundaries', async ({
-    page,
-  }) => {
+  test('guard: dimensions are strictly positive and within mobile boundaries', async ({ page }) => {
     for (const config of VISUAL_CONFIGURATIONS) {
       expect(config.width).toBeGreaterThanOrEqual(320);
       expect(config.width).toBeLessThanOrEqual(1024);

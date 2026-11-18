@@ -194,7 +194,8 @@ html {
     transform: translate(var(--cannon-w1-x), var(--cannon-w1-y)) scale(var(--cannon-w1-scale, 1.15));
   }
   50% {
-    transform: translate(var(--cannon-apex-x), var(--cannon-apex-y)) scale(var(--cannon-apex-scale, 1.2));
+    transform: translate(var(--cannon-apex-x), var(--cannon-apex-y))
+      scale(var(--cannon-apex-scale, 1.2));
   }
   75% {
     transform: translate(var(--cannon-w2-x), var(--cannon-w2-y)) scale(var(--cannon-w2-scale, 1.15));
@@ -212,7 +213,8 @@ html {
     transform: translate(var(--cannon-w1-x), var(--cannon-w1-y)) scale(var(--cannon-w1-scale, 1.15));
   }
   50% {
-    transform: translate(var(--cannon-apex-x), var(--cannon-apex-y)) scale(var(--cannon-apex-scale, 1.2));
+    transform: translate(var(--cannon-apex-x), var(--cannon-apex-y))
+      scale(var(--cannon-apex-scale, 1.2));
   }
   75% {
     transform: translate(var(--cannon-w2-x), var(--cannon-w2-y)) scale(var(--cannon-w2-scale, 1.15));
