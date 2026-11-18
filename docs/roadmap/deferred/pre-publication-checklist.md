@@ -114,6 +114,12 @@
 | LEG-12 | Registre des traitements | Registre RGPD minimal (art. 30) même pour un traitement unique : finalité, base légale, catégories de données, durée, destinataires. | Document interne dans `docs/` | ⬜ |
 | LEG-13 | Marque et nom de domaine | Recherche d'antériorité « Xiangqi Forge » (marque, nom de domaine proche) ; le nom mêle un terme générique et un terme anglais, risque modéré. Décider s'il faut déposer. | Note de décision | ❓ |
 
+> **Évolutions prévues.** Si un mode connecté, des fonctions payantes ou des bases de données
+> utilisateur voient le jour (directions ouvertes, voir
+> [`server-features-and-accounts.md`](./server-features-and-accounts.md)), cette section devra
+> être reprise : CGV et droit de rétractation, TVA, consentement, durées de conservation,
+> sous-traitants, procédure de suppression de compte et portabilité des données.
+
 ---
 
 ## C. Sécurité & en-têtes
