@@ -30,7 +30,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 
 | Document | Contenu |
 |---|---|
-| [`ci-cd-e2e-analysis.md`](./analyses/ci-cd-e2e-analysis.md) | Audit technique de la suite E2E Playwright en CI/CD et pistes d'amélioration |
+| [`ci-cd-e2e-analysis.md`](./analyses/ci-cd-e2e-analysis.md) | Durée mesurée des contrôles, bilan des E2E et améliorations prioritaires : protection de `main`, vérification du déploiement, caches et fiabilité des tests |
 
 ## Feuilles de route (`roadmap/`)
 

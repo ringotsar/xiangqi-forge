@@ -8,7 +8,7 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 1. **Client-Only (v1) & Zero-Secret** : la v1 de Xiangqi Forge est une SPA statique hébergée sur Cloudflare Pages ; d'éventuels services serveur ultérieurs sont cadrés dans [`docs/roadmap/deferred/server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md). Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI — invariant qui reste vrai avec un backend.
 2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.4 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
-3. **Orchestration par Paliers & Préservation des Quotas** : Découpage en 2 tiers : Tier 1 rapide à $t=0$ (`checks`, `unit-tests`) pour un retour visuel sur les Pull Requests en ~30 secondes pour les contrôles statiques et ~1 minute pour les tests unitaires. Les jobs lourds du Tier 2 (`e2e`, `e2e-mobile`, `sonar`) sont conditionnés par le succès de `checks` (`needs: [checks]`). En cas d'échec sur les vérifications statiques, les runners navigateurs et SonarCloud ne sont jamais lancés, épargnant ~15 minutes de calcul par run défaillant.
+3. **Orchestration par paliers** : `checks` et `unit-tests` démarrent en parallèle. Les jobs navigateur (`e2e`, `e2e-mobile`) attendent le succès de `checks` ; `sonar` attend aussi `unit-tests` pour son rapport de couverture. Un échec des contrôles statiques évite d’allouer les runners navigateur et SonarCloud.
 4. **Optimisation des Ressources** : Mise en cache des binaires Playwright Chromium/WebKit. Les tests navigateur ne sont pas lancés si un contrôle statique échoue ou si une PR éligible ne modifie que des commentaires (voir §2).
 
 ---
@@ -26,7 +26,7 @@ Sur une **pull request vers `main`**, le job `checks` compare le commit de fusio
 
 Les vérifications statiques et de sécurité, Vitest et son rapport de couverture restent actifs. Sur un push vers `main`, la détection est désactivée et le déploiement reste soumis à tous les tests habituels.
 
-Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI, SonarCloud extrait), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), `sonar` ~1 min en parallèle, total pipeline ~5 min au lieu de 6 min 40. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20**.
+Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI, SonarCloud extrait), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), `sonar` ~1 min en parallèle, total pipeline ~5 min au lieu de 6 min 40. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20** sur ce périmètre historique. Pour le chemin critique avec le mobile et le temps jusqu’au hook, voir les [durées par job mesurées le 18 novembre](../analyses/ci-cd-e2e-analysis.md).
 
 ```mermaid
 graph TD
@@ -69,9 +69,9 @@ graph TD
 ## 3. Détail des Jobs
 
 ### A. Job `checks` (Fast Feedback — timeout : 5 min)
-Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Les nouvelles étapes conservent le nom existant du job pour ne pas casser le check obligatoire de `main` :
+Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Les étapes conservent le nom du check auquel une règle de protection de `main` peut se référer (§6) :
 * **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés.
-* **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev avec une version binaire strictement épinglée pour sécuriser la chaîne d'approvisionnement.
+* **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev. L’URL de téléchargement fixe la version du binaire ; contrairement à actionlint, cette étape ne vérifie pas son empreinte.
 * **Vérification de type (`tsc --noEmit`)** : Compile le projet avec les options TypeScript les plus strictes sans émettre de code. C'est l'unique passage de `tsc` du pipeline : le job `e2e` ne le répète pas.
 * **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture, sans bloquer la CI.
 * **ESLint (`bun run lint`)** : Applique les règles TypeScript et React Hooks, dont l'ordre des hooks et les dépendances des effets. Les règles de format restent dans Prettier.
@@ -92,7 +92,7 @@ Démarre après `checks` et `unit-tests` (`needs: [checks, unit-tests]`). Il ne 
 ### D. Job `e2e` (Build & Tests Navigateur Desktop — matrice `ui` / `engine`, ~3 min 20, timeout: 10 min)
 Démarre après le succès de `checks` (`needs: [checks]`). Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
 * **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert et garanti par le job `checks`). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
-* **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` basé sur la version exacte de `@playwright/test` (et non sur `bun.lock`, qui change à chaque bump de dépendance). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
+* **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` avec une clé basée sur la version **déclarée** de `@playwright/test` (§4). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
 * **Leg `ui` (`bun run test:e2e:chromium-ui`)** : tests UI existants et deux audits axe ciblés sur la page d'analyse et la modale des paramètres moteur (WCAG 2.1 A/AA, thème clair). Les détails des violations sont joints au rapport Playwright en cas d'échec. Pas de runner supplémentaire.
 * **Leg `engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * Captures d'écran uniquement en cas d'échec en CI.
@@ -108,7 +108,7 @@ Démarre après le succès de `checks` (`needs: [checks]`). Valide les résoluti
 ### F. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)
 Déclenché uniquement lors d'un `push` sur la branche `main` après succès des 4 jobs de gate (`checks`, `unit-tests`, `e2e`, `e2e-mobile`) :
 * Exécute `scripts/deploy-prod.mjs` directement avec le Node.js préinstallé du runner (`node scripts/deploy-prod.mjs`, sans setup Bun : le script est sans dépendance).
-* Lit la variable `CLOUDFLARE_DEPLOY_HOOK_URL`, masque systématiquement le token dans les logs et déclenche la mise à jour de Cloudflare Pages.
+* Lit la variable `CLOUDFLARE_DEPLOY_HOOK_URL`, masque systématiquement le token dans les logs et déclenche la mise à jour de Cloudflare Pages. Le succès du job confirme l’acceptation du hook, pas la révision effectivement servie.
 
 ---
 
@@ -139,11 +139,13 @@ réellement obtenues de la préparation. Aucun run de ce workflow n’est décla
 
 ## 4. Matrice des Caches et Performances
 
-| Cache | Emplacement | Clé de cache | Gain estimé |
-| :--- | :--- | :--- | :--- |
-| **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` | ~10 à 15 secondes cumulées par pipeline |
-| **Playwright Chromium** | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-<version @playwright/test>` | ~45 secondes par run E2E |
-| **Vitest Cache** | `node_modules/.vitest` | Géré en mémoire dans le job unitaire | ~5 secondes sur recalculs |
+| Cache entre runs | Emplacement | Clé |
+| :--- | :--- | :--- |
+| **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
+| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-<plage>` |
+| **Playwright mobile** (Chromium + WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-mobile-<plage>` |
+
+`<plage>` vient de `devDependencies['@playwright/test']` dans `package.json`, pas du paquet installé. Le job mobile lance `playwright install --with-deps chromium webkit` même après restauration du cache. Il n’y a pas de cache Vitest partagé entre runs : `coverage-lcov` est un artefact transmis à Sonar dans le même run.
 
 ---
 
@@ -153,8 +155,9 @@ réellement obtenues de la préparation. Aucun run de ce workflow n’est décla
 ```yaml
 permissions:
   contents: read        # Lecture du code source
-  pull-requests: read   # Analyse des PRs par SonarCloud
 ```
+
+Seuls `checks` (Gitleaks) et `sonar` déclarent en plus `pull-requests: read` au niveau du job.
 
 ### Secrets GitHub Actions
 
@@ -168,15 +171,15 @@ permissions:
 
 ## 6. Protection de Branche (GitHub Settings)
 
-Pour garantir qu'aucun code cassé n'atteigne la branche de production `main`, les checks suivants doivent être marqués comme obligatoires (**Required status checks**) dans les paramètres du dépôt GitHub :
-1. `checks` (Fast Checks)
-2. `unit-tests` (Unit & Integration Tests)
-3. `e2e` legs `ui` et `engine` (End-to-End Tests (ui), End-to-End Tests (engine))
-4. `e2e-mobile` (End-to-End Mobile Tests)
+Le YAML ne protège pas à lui seul la fusion sur `main`. Les cinq statuts à rendre obligatoires (**Required status checks**) dans les règles de branche, après traitement des PR de documentation seule, sont :
+1. `checks` : `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)`
+2. `unit-tests` : `Unit & Integration Tests (Vitest)`
+3. `e2e` : `End-to-End Tests (ui)` et `End-to-End Tests (engine)`
+4. `e2e-mobile` : `End-to-End Mobile Tests`
 
 Pour les PRs éligibles à la détection de commentaires seuls, la matrice desktop publie toujours les deux checks nommés, sans exécuter leurs étapes de test. Le job mobile est indiqué comme ignoré (*skipped*), ce qui ne bloque pas un check requis.
 
 Le job `sonar` (Code Quality) doit rester **informationnel** : ne jamais le marquer comme obligatoire, sinon l'analyse qualité (lente, externe) bloquerait de nouveau le merge et le déploiement.
 
 > [!NOTE]
-> En cas d'activation de checks obligatoires avec `paths-ignore`, une PR modifiant **exclusivement** des fichiers ignorés (ex: documentation seule) ne déclenche pas le workflow. Pour fusionner sans encombre, il convient soit d'autoriser l'administrateur à bypasser sur ces PRs, soit de ne pas marquer les checks comme bloquants sur les changements exclusifs de documentation.
+> Avec `paths-ignore`, une PR modifiant **exclusivement** des fichiers ignorés (p. ex. documentation seule) ne déclenche pas le workflow. Avant de rendre ces statuts obligatoires, prévoir leur publication pour ce cas, sans imposer les tests navigateur. Voir la démarche proposée dans l’[analyse CI/CD](../analyses/ci-cd-e2e-analysis.md).
