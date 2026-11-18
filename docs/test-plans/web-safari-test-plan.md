@@ -1,6 +1,6 @@
 # Plan de test — Web Safari / iPhone et iPad
 
-**Version du plan :** 1.1
+**Version du plan :** 1.2
 
 **Révision :** 2026-11-18
 
@@ -54,7 +54,7 @@ La version de `package.json` (actuellement `1.0.0`) ne remplace pas le SHA dépl
 | Champ | À renseigner avant le test |
 |---|---|
 | Campagne / exécutant / date UTC | — |
-| Version du plan | 1.1 |
+| Version du plan | 1.2 |
 | Version application / SHA exact / URL HTTPS | — |
 | Run CI et identifiant du build/patch si non committé | — |
 | Profil D1/D2/D5/D6/D7 / modèle / RAM si connue | — |
@@ -105,7 +105,7 @@ bon fonctionnement du WASM sur l’iPhone.
 | M-02 | Tourner en paysage, ouvrir puis fermer le menu. Essayer les deux orientations latérales sur D2. | Pas de commande sous la découpe latérale ni de débordement horizontal ; menu et plateau restent accessibles. | Captures des deux paysages | NE |
 | M-03 | Passer clair → sombre → système ; recharger entre les modes ; relever `theme-color`. | Préférence conservée ; métadonnée `#f8fafc` / `#020617` cohérente, pas de flash de thème incorrect durable. Relever séparément la teinte des barres Safari, dépendante du navigateur. | Captures + métadonnée | NE |
 | M-04 | Pincer pour zoomer puis dézoomer, hors déplacement d’une pièce. | Zoom autorisé ; retour à une interface utilisable ; aucun calque ne piège le geste sur toute la page. | Vidéo | NE |
-| M-05 | Sur **D7**, 320 × 568 puis 360/375/390/430 px : analyse, menu, PGN, réglages moteur. | Document et body sans débordement (`scrollWidth ≤ clientWidth + 1`) ; actions non coupées. Cette preuve reste émulée et ne valide pas le clavier iPhone. | Captures + mesures | NE |
+| M-05 | Sur **D7**, 320 × 568 puis 360/375/390/430 px : analyse avec plusieurs types de prises et noms longs, partie chronométrée avec prises, menu, PGN, réglages moteur. | Document et body sans débordement (`scrollWidth ≤ clientWidth + 1`) ; actions non coupées. Cette preuve reste émulée et ne valide pas le clavier iPhone. | Captures + mesures | NE |
 | M-06 | Ouvrir le menu, faire défiler jusqu’à Licence, fermer par la croix puis le fond ; tester aux limites de défilement. | Menu entièrement parcourable ; page derrière immobile ; pas de scroll transmis au fond ni de calque restant après fermeture. | Vidéo | NE |
 
 ### 5.2 Plateau et gestes iOS
@@ -181,7 +181,7 @@ en promesse de restauration de partie, fonctionnalité hors périmètre de cette
 | M-32 | Mesurer menu, fermeture, lecture, outils, historique et annotations interactives. | Cibles ≥ 44 × 44 px CSS au doigt hors intersections ; pas d’action critique nécessitant une précision excessive. | Mesures + captures | NE |
 | M-33 | À largeur étroite réelle et 320/360 px émulés, utiliser lecture et vitesse. | Retour sur plusieurs lignes plutôt que débordement ; commandes accessibles avec les barres Safari. | Captures | NE |
 | M-34 | Charger le PGN, faire défiler l’historique, sélectionner un demi-coup, avancer/reculer puis lire/arrêter. | Position correspondant au demi-coup ; scroll interne sans saut de page ; analyse non mélangée entre positions. | Vidéo | NE |
-| M-35 | Thèmes clair, sombre, personnalisé et différents styles de pièces. | Pièces et overlays lisibles, rendu complet ; pas de texte/élément coupé ni de filtre manquant qui empêche de jouer. | Captures | NE |
+| M-35 | Thèmes clair, sombre, personnalisé et différents styles de pièces. | Pièces et overlays lisibles, rendu complet ; pas de texte/élément coupé ni de filtre manquant qui empêche de jouer. Les pièces capturées reprennent les symboles, couleurs et disques du thème du plateau, notamment « icônes ». | Captures | NE |
 | M-44 | Menu → Licence ; lire la notice ; activer le téléchargement des sources ; vérifier le fichier obtenu via Safari/Fichiers. | Code original annoncé propriétaire, tiers sous leurs propres licences, Fairy-Stockfish GPLv3 ; lien `/engine/fairy-stockfish-nnue-src.zip` aboutit à un ZIP non vide plutôt qu’une page d’erreur. | Capture + téléchargement observé | NE |
 | M-45 | Laboratoire → Régler l’adversaire : vérifier le libellé, essayer 0/10/20 avec plusieurs candidats puis un seul ; jouer avec l’analyse activée et relever le trafic par rôle selon le protocole commun §7. | Niveau non présenté comme option UCI ; aucun `setoption name Skill Level` envoyé ; coups légaux, affichage d’analyse non remplacé par celui du bot. Les tests automatiques vérifient les invariants du sélecteur et l’isolation ; quelques coups manuels ne mesurent pas sa distribution et aucun Elo n’est calibré ici. | Réglages + trafic par rôle + observations de jeu | NE |
 | M-46 | Modifier langue, thème, son/volume et réglages moteur ; sauvegarder tout PGN utile puis recharger. | Préférences documentées conservées dans une session normale ; ne pas exiger la restauration de la partie après rechargement. | Avant/après | NE |
@@ -211,7 +211,7 @@ npx playwright test --project=mobile-safari
 npx playwright test --project=mobile-safari-visual --update-snapshots=none
 ```
 
-Sept scénarios de layout/capacités et six captures sont couverts par les projets WebKit. Ils ne simulent
+Neuf scénarios de layout/capacités et six captures sont couverts par les projets WebKit. Ils ne simulent
 ni les safe areas réelles, ni le clavier iOS, ni les interruptions audio ou la pression mémoire
 d’un iPhone. Ne pas remplacer un run physique par un WebKit vert.
 
@@ -221,6 +221,9 @@ n’est pas une comparaison validée. En CI, construire d’abord le bundle de p
 Le cas compact couvre menu, PGN et actions moteur à 320 × 568 ; le balayage des cinq
 largeurs utilise une hauteur de 844 px. Compléter M-05 dans les autres états, notamment analyse ;
 un clavier logiciel reste à vérifier sur appareil réel.
+Deux régressions couvrent aussi les prises en partie chronométrée (icônes identiques au plateau)
+et les six groupes avec compteurs/noms longs, en portrait puis après retournement/paysage
+en analyse. Elles vérifient les limites des compartiments, sans masquer un débordement.
 
 Pour produire les références Linux puis les faire relire avant comparaison stricte, suivre le
 [protocole commun](./mobile-test-plan.md), §8.1 (`propose` → revue → `compare`). Aucun run de
@@ -263,7 +266,7 @@ pour chaque appareil/build ; ne pas réutiliser le résultat d’un iPhone pour 
 
 ```text
 Campagne : WS-AAAAMMJJ-NN
-Plan : Web Safari 1.1
+Plan : Web Safari 1.2
 Build / SHA / URL / CI :
 Exécutant / date UTC :
 Profil / modèle / iOS-iPadOS / Safari / viewport :
@@ -291,3 +294,4 @@ Réserves et cas à rejouer après correctif :
 |---|---|---|
 | 1.0 | 2026-11-18 | Extraction du plan combiné, procédures Safari iPhone/iPad, campagnes par build, cas hérités conservés et ajouts M-44 à M-47 ; aucune exécution déclarée |
 | 1.1 | 2026-11-18 | Couverture automatisée actualisée (sept cas, compact et COI/SAB), procédure visuelle stricte et prévalidation séparée ; aucun résultat physique déclaré |
+| 1.2 | 2026-11-18 | Régressions de prises : neuf scénarios mobiles par navigateur, thèmes partagés avec le plateau, contrôles de largeur et cas M-05/M-35 précisés ; retest physique requis |

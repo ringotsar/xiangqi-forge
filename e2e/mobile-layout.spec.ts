@@ -43,6 +43,34 @@ async function expectInsideViewport(page: Page, dialog: Locator) {
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height + 1);
 }
 
+/** Check contents too: hiding page overflow must not conceal clipped captures or clocks. */
+async function expectCompartmentContentsFit(compartment: Locator) {
+  await expect(compartment).toBeVisible();
+  const layout = await compartment.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const children = Array.from(element.querySelectorAll<HTMLElement>('[data-testid]'))
+      .filter((child) => child.getClientRects().length > 0)
+      .map((child) => {
+        const box = child.getBoundingClientRect();
+        return { id: child.dataset.testid, left: box.left, right: box.right };
+      });
+    return {
+      left: bounds.left,
+      right: bounds.right,
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      children,
+    };
+  });
+  expect(layout.scrollWidth, 'capture row must fit without clipping').toBeLessThanOrEqual(
+    layout.clientWidth + 1,
+  );
+  for (const child of layout.children) {
+    expect(child.left, `${child.id} left edge`).toBeGreaterThanOrEqual(layout.left - 1);
+    expect(child.right, `${child.id} right edge`).toBeLessThanOrEqual(layout.right + 1);
+  }
+}
+
 test.describe('Mobile layout', () => {
   let xiangqi: XiangqiPage;
 
@@ -122,6 +150,105 @@ test.describe('Mobile layout', () => {
     await expectNoHorizontalOverflow(page);
     await xiangqi.btnApplyEngineSettings.tap();
     await expect(xiangqi.engineSettingsDialog).toBeHidden();
+  });
+
+  test('keeps live captures and clocks inside the board and uses the board piece icons', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'xiangqi-forge_theme_configuration',
+        JSON.stringify({
+          category: 'personalized',
+          presetId: null,
+          boardThemeId: 'classic-wood',
+          pieceThemeId: 'chess-icons',
+        }),
+      );
+    });
+    for (const mode of ['humanVsHumanLocal', 'humanVsBot'] as const) {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await xiangqi.goto();
+      await xiangqi.mobileMenuButton.tap();
+      await xiangqi.selectGameMode(mode);
+      await (
+        mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn
+      ).tap();
+      await expect(xiangqi.clock('red')).toHaveAttribute('data-active', 'true');
+
+      // The cannon jumps the opposing cannon to capture a horse on its home rank.
+      await xiangqi.tapIntersection(1, 2);
+      await xiangqi.tapIntersection(1, 9);
+      await expect(xiangqi.capturedToken('black', 'h')).toBeVisible();
+      if (mode === 'humanVsHumanLocal') {
+        await expect(xiangqi.materialDiff('red')).toHaveText('+4');
+        await expect(xiangqi.clock('black')).toHaveAttribute('data-active', 'true');
+      }
+      await expectNoHorizontalOverflow(page);
+      await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
+
+      if (mode === 'humanVsHumanLocal') {
+        await xiangqi.tapIntersection(7, 7);
+        await xiangqi.tapIntersection(7, 0);
+        await expect(xiangqi.capturedToken('red', 'h')).toBeVisible();
+        await expect(xiangqi.clock('red')).toHaveAttribute('data-active', 'true');
+      }
+      // A bot may respond while layout is measured; never assert its particular move.
+      const colours =
+        mode === 'humanVsHumanLocal' ? (['red', 'black'] as const) : (['black'] as const);
+      for (const color of colours) {
+        const captured = await xiangqi.pieceArtwork('captured', color, 'h');
+        expect(captured.paths.length).toBeGreaterThan(0);
+        expect(captured.text).toEqual([]);
+        expect(captured).toEqual(await xiangqi.pieceArtwork('board', color, 'h'));
+      }
+      for (const width of PORTRAIT_WIDTHS) {
+        await page.setViewportSize({ width, height: 844 });
+        await expectNoHorizontalOverflow(page);
+        await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
+        await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
+      }
+    }
+
+    // Perspective changes are intentionally unavailable during a human match;
+    // the imported-position regression below covers captures after flipping.
+  });
+
+  test('wraps all six captured piece groups, counts and long player names without overflow', async ({
+    page,
+  }) => {
+    await xiangqi.mobileMenuButton.tap();
+    await xiangqi.btnOpenImport.tap();
+    // Synthetic UI fixture: every capturable type is missing on both sides; a pawn
+    // blocks the generals and gives Black a material advantage. No engine outcome asserted.
+    await xiangqi.pgnTextarea.fill(`[Red "JoueurAuNomExtrêmementLongPourTesterLaMiseEnPage"]
+[Black "AdversaireAuNomExtrêmementLongPourTesterLaMiseEnPage"]
+[RedElo "2500"]
+[BlackElo "2500"]
+[FEN "4k4/9/9/9/4p4/9/9/9/9/4K4 w - - 0 1"]
+[Result "*"]
+
+*`);
+    await xiangqi.btnSubmitPgn.tap();
+    await expect(xiangqi.pgnModal).toBeHidden();
+    await expect(xiangqi.capturedTokens('top')).toHaveCount(6);
+    await expect(xiangqi.capturedTokens('bottom')).toHaveCount(6);
+    await expect(xiangqi.materialDiff('black')).toHaveText('+1');
+    for (const viewport of [
+      ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expectNoHorizontalOverflow(page);
+      await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
+      await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
+    }
+    await xiangqi.btnFlipBoard.tap();
+    await expect(xiangqi.capturedPieces('top')).toHaveAttribute('data-camp', 'red');
+    await expectNoHorizontalOverflow(page);
+    await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
+    await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
   });
 
   test('exposes the isolation capabilities required by the threaded local engine', async ({
