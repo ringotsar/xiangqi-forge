@@ -1,7 +1,7 @@
 # Documents archivés
 
 Ce dossier contient les documents de travail remplacés par la feuille de route unique
-[`docs/multi-platform-roadmap.md`](../multi-platform-roadmap.md).
+[`docs/roadmap/current/multi-platform-roadmap.md`](../current/multi-platform-roadmap.md).
 
 | Document | Date | Remplacé par |
 |---|---|---|

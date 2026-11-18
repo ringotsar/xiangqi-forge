@@ -15,7 +15,7 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 ## 2. Vue d'Ensemble du Pipeline
 
-Le workflow est défini dans [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) et orchestré sur tout push et pull request ciblant la branche `main`.
+Le workflow est défini dans [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) et orchestré sur tout push et pull request ciblant la branche `main`.
 
 Afin de préserver les minutes d'exécution GitHub Actions et d'éviter les déploiements superflus, les modifications portant exclusivement sur la documentation ou la configuration locale d'édition sont ignorées (`paths-ignore`) :
 * Documentation et notes (`docs/**`, `**.md`)
