@@ -1,6 +1,6 @@
 # Plan de test — Web Android / Chrome
 
-**Version du plan :** 1.1
+**Version du plan :** 1.2
 
 **Révision :** 2026-11-18
 
@@ -49,7 +49,7 @@ La version de `package.json` (actuellement `1.0.0`) ne remplace pas le SHA dépl
 | Champ | À renseigner avant le test |
 |---|---|
 | Campagne / exécutant / date UTC | — |
-| Version du plan | 1.1 |
+| Version du plan | 1.2 |
 | Version application / SHA exact / URL HTTPS | — |
 | Run CI et identifiant du build/patch si non committé | — |
 | Profil D3/D4/D7 / modèle / RAM si connue | — |
@@ -95,7 +95,7 @@ Reporter les observations avec les IDs ci-dessous, pas seulement « tout fonctio
 | M-02 | Tourner en paysage ; ouvrir/fermer le menu avec les barres du navigateur visibles. | Mise en page contenue dans la zone visible ; commandes atteignables ; aucune collision avec découpe latérale ou navigation Android. | Capture paysage + vidéo | NE |
 | M-03 | Passer clair → sombre → système ; recharger à chaque étape ; relever `theme-color`. | Préférence conservée ; métadonnée `#f8fafc` / `#020617` cohérente ; pas de flash de thème incorrect durable. Relever séparément la couleur des barres Chrome. | Captures + valeur console | NE |
 | M-04 | Pincer pour zoomer puis dézoomer, hors drag d’une pièce. | Zoom utilisateur possible ; retour à une page utilisable ; aucun calque transparent ne bloque tout le geste. | Vidéo courte | NE |
-| M-05 | Sur **D7**, à 320 × 568 puis 360/375/390/430 px : analyse, menu ouvert, PGN et réglages moteur. | `scrollWidth` du document et du body ≤ `clientWidth + 1` ; aucun contenu coupé à droite. Cette preuve est notée émulée. | Captures + mesures par état | NE |
+| M-05 | Sur **D7**, à 320 × 568 puis 360/375/390/430 px : analyse avec plusieurs types de prises et noms longs, partie chronométrée avec prises, menu ouvert, PGN et réglages moteur. | `scrollWidth` du document et du body ≤ `clientWidth + 1` ; aucun contenu coupé à droite. Cette preuve est notée émulée. | Captures + mesures par état | NE |
 | M-06 | Ouvrir le menu ; faire défiler jusqu’à Licence ; fermer par la croix puis par le fond. | Menu fluide et entièrement parcourable ; les deux fermetures fonctionnent ; le contenu derrière ne défile pas. | Vidéo | NE |
 
 ### 5.2 Plateau et gestes Android
@@ -160,7 +160,7 @@ réseau injectées peuvent produire des avertissements attendus, pas des excepti
 | M-32 | Mesurer les commandes visibles : menu, fermeture, lecture, outils, historique et annotations interactives. | Zones tactiles ≥ 44 × 44 px CSS hors exception des intersections ; actions utilisables sans précision excessive. | Mesures + captures | NE |
 | M-33 | À largeur réelle étroite et D7 320/360 px, utiliser la barre de lecture et le choix de vitesse. | Retour sur plusieurs lignes plutôt que débordement ; toutes les actions restent atteignables sans zoom forcé. | Captures | NE |
 | M-34 | Charger le PGN de test ; faire défiler l’historique, sélectionner un demi-coup, avancer/reculer et lancer/arrêter la lecture. | Bonne position affichée ; défilement interne ; pas de saut de page ni d’ancien résultat attribué à la nouvelle position. | Vidéo | NE |
-| M-35 | Tester plateau clair, sombre et personnalisé ; changer de style de pièces. | Pièces, sélection, captures et indications d’échec lisibles ; aucun élément manquant ou débordant. | Captures | NE |
+| M-35 | Tester plateau clair, sombre et personnalisé ; changer de style de pièces. | Pièces, sélection, captures et indications d’échec lisibles ; aucun élément manquant ou débordant. Les pièces capturées reprennent les symboles, couleurs et disques du thème du plateau, notamment « icônes ». | Captures | NE |
 | M-44 | Menu → Licence ; lire la notice puis télécharger les sources du moteur. | Code applicatif original annoncé propriétaire ; composants tiers gardent leurs licences ; Fairy-Stockfish reste GPLv3 ; lien `/engine/fairy-stockfish-nnue-src.zip` télécharge un ZIP non vide, pas une page d’erreur. | Capture + téléchargement observé | NE |
 | M-45 | Laboratoire → Régler l’adversaire : vérifier le libellé ; essayer niveaux 0/10/20 avec plusieurs candidats, puis un seul ; jouer avec l’analyse activée et relever le trafic par rôle selon le protocole commun §7. | Le niveau n’est pas présenté comme une option UCI ; aucun `setoption name Skill Level` envoyé ; réponses légales, affichage d’analyse non remplacé par le calcul du bot. Les tests automatiques vérifient les invariants du sélecteur et l’isolation ; quelques coups manuels ne mesurent pas sa distribution et aucun Elo n’est calibré ici. | Réglages + trafic par rôle + observations de jeu | NE |
 | M-46 | Modifier langue, thème, activation/volume du son et réglages moteur ; sauvegarder la partie utile puis recharger. | Préférences documentées retrouvées ; aucune exigence de restauration de la partie après ce rechargement. | Avant/après | NE |
@@ -191,7 +191,7 @@ npx playwright test --project=mobile-chrome
 npx playwright test --project=mobile-chrome-visual --update-snapshots=none
 ```
 
-`mobile-chrome` couvre sept scénarios de mise en page/capacités émulées. Le projet visuel compare six
+`mobile-chrome` couvre neuf scénarios de mise en page/capacités émulées. Le projet visuel compare six
 captures clair/sombre. **Une baseline manquante n’est pas une comparaison réussie** : faire
 générer et relire les références dans l’environnement Linux retenu par la CI, puis relancer
 sans mise à jour. Ne pas accepter automatiquement des images pour faire verdir un run.
@@ -199,6 +199,9 @@ En CI, construire le bundle avant Playwright ; le serveur de test utilise le bui
 Le cas compact couvre menu, PGN et actions moteur à 320 × 568 ; le balayage des cinq
 largeurs utilise une hauteur de 844 px. Compléter M-05 dans les autres états, notamment analyse ;
 un clavier logiciel reste à vérifier sur appareil réel.
+Deux régressions couvrent aussi les prises en partie chronométrée (icônes identiques au plateau)
+et les six groupes avec compteurs/noms longs, en portrait puis après retournement/paysage
+en analyse. Elles vérifient les limites des compartiments, sans masquer un débordement.
 
 Pour produire les références Linux puis les faire relire avant comparaison stricte, suivre le
 [protocole commun](./mobile-test-plan.md), §8.1 (`propose` → revue → `compare`). Aucun run de
@@ -240,7 +243,7 @@ pour chaque appareil/build ; les exemples d’identifiants sont des modèles, pa
 
 ```text
 Campagne : WA-AAAAMMJJ-NN
-Plan : Web Android 1.1
+Plan : Web Android 1.2
 Build / SHA / URL / CI :
 Exécutant / date UTC :
 Profil / modèle / Android / Chrome / viewport :
@@ -260,7 +263,22 @@ Réserves et cas à rejouer après correctif :
 
 | Défaut | Campagne / cas | Appareil | Sévérité | Étapes / attendu / observé | Preuve | Suivi / retest |
 |---|---|---|---|---|---|---|
-| — | — | — | — | Aucun défaut renseigné, pas une preuve d’absence de défaut | — | — |
+| WA-UI-001 | Signalement utilisateur du 2026-11-18, hors campagne ; M-01/M-05/M-25 | Chrome Android ; modèle, versions et SHA non relevés | Majeure | Après plusieurs prises en partie chronométrée, les compartiments débordent à droite et le plateau est décalé/coupé ; attendu : prises et horloges contenues | `Screenshot_20261118_143611_Chrome.jpg`, fourni dans la conversation, hors dépôt | Correctif préparé et régression émulée ajoutée ; retest physique du candidat attendu |
+| WA-UI-002 | Même signalement ; M-35 | Même appareil non identifié | Mineure | Le plateau utilise les pictogrammes « icônes », les prises affichent des lettres ; attendu : même thème | Même capture utilisateur, hors dépôt | Rendu SVG partagé préparé ; retest physique attendu |
+
+**Prévalidation locale du correctif, 2026-11-18 — hors campagne physique :** candidat non
+committé, base `124f7e0add6d60e95a38fdfd5c5ea26cc184df24` **plus le correctif de branche**, pas
+le SHA seul. Installation Bun 1.4.4 figée, lockfile inchangé ; types/lint/format/build verts.
+Les nouveaux tests reproduisaient le défaut avant correction (largeurs de document 334 et
+538 px pour un viewport de 320 px). Après correction : **1008 tests Vitest / 67 fichiers**,
+dont 23 tests ajoutés (parité des six types capturables, neuf thèmes, deux camps et modes de
+repli ; ressources SVG distinctes), et **37 E2E sur bundle de production** : 28 UI dont axe,
+9 mobiles dont prises chronométrées locales/contre bot, six groupes, compteurs et noms longs.
+Le rendu statique de l’échiquier conserve ses trois empreintes de non-régression existantes.
+Navigateur local : **Chromium 153 de substitution**, API Playwright 1.65.1, vidéo désactivée
+car ffmpeg indisponible. Ce résultat n’est ni un run CI avec les navigateurs épinglés, ni un
+test WebKit, ni une référence visuelle approuvée, ni le retest Android réel. Aucun résultat
+M-* n’est passé à `OK` ; rejouer les défauts sur le candidat effectivement déployé.
 
 ## 10. Historique du plan
 
@@ -268,3 +286,4 @@ Réserves et cas à rejouer après correctif :
 |---|---|---|
 | 1.0 | 2026-11-18 | Extraction du plan combiné, procédures Chrome Android, campagnes par build, cas hérités conservés et ajouts M-44 à M-47 ; aucune exécution déclarée |
 | 1.1 | 2026-11-18 | Couverture automatisée actualisée (sept cas, compact et COI/SAB), procédure visuelle stricte et prévalidation séparée ; aucun résultat physique déclaré |
+| 1.2 | 2026-11-18 | Régressions de prises : neuf scénarios mobiles par navigateur, thèmes partagés avec le plateau, contrôles de largeur et cas M-05/M-35 précisés ; retest physique requis |
