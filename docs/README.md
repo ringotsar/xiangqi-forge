@@ -7,6 +7,7 @@ docs/
 ├── README.md
 ├── architecture/       # Documentation de l'architecture en place
 ├── analyses/           # Analyses techniques et audits ponctuels
+├── design/             # Charte graphique et design system
 ├── roadmap/
 │   ├── current/        # Feuille de route active (prioritaire)
 │   ├── deferred/       # Chantiers ajournés (après la feuille de route active)
@@ -32,6 +33,12 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 |---|---|
 | [`ci-cd-e2e-analysis.md`](./analyses/ci-cd-e2e-analysis.md) | Durée mesurée des contrôles, bilan des E2E et améliorations prioritaires : protection de `main`, vérification du déploiement, caches et fiabilité des tests |
 | [`mobile-web-ux-remediation-strategy.md`](./analyses/mobile-web-ux-remediation-strategy.md) | Cadrage UX & ordonnancement (`D11`, retours Galaxy S26) : architecture sans scroll `home` → `setup` (sans échiquier) → `board` (`100dvh` style *Xiangqi One*) et découpage `W-15`–`W-18` avant `W-13`, `G0-Android` et `C-03+` |
+
+## Design (`design/`)
+
+| Document | Contenu |
+|---|---|
+| [`design-system.md`](./design/design-system.md) | Charte graphique et design system : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance |
 
 ## Feuilles de route (`roadmap/`)
 
