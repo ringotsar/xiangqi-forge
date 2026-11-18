@@ -63,12 +63,22 @@ export default defineConfig({
     },
     {
       name: 'mobile-chrome',
-      testMatch: [/mobile-layout\.spec\.ts/, /mobile-visual\.spec\.ts/],
+      testMatch: /mobile-layout\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'mobile-safari',
-      testMatch: [/mobile-layout\.spec\.ts/, /mobile-visual\.spec\.ts/],
+      testMatch: /mobile-layout\.spec\.ts/,
+      use: { ...devices['iPhone 14'] },
+    },
+    {
+      name: 'mobile-chrome-visual',
+      testMatch: /mobile-visual\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      name: 'mobile-safari-visual',
+      testMatch: /mobile-visual\.spec\.ts/,
       use: { ...devices['iPhone 14'] },
     },
   ],
