@@ -166,7 +166,9 @@ test.describe('Laboratory E2E', () => {
     await xiangqi.btnApplyEngineSettings.click();
     await expect(page.getByTestId('lab-analysis-engine')).toHaveText('Fairy-Stockfish NNUE');
 
-    // Same dialog from the sidebar, folded again
+    // Same dialog from the sidebar once play starts, folded again
+    await xiangqi.soloStartBtn.click();
+    await expect(page.getByTestId('lab-analysis-engine')).toContainText('Fairy-Stockfish NNUE');
     await xiangqi.btnOpenEngineSettings.click();
     await expect(page.getByTestId('engine-mode-fairy-nnue')).toBeVisible();
     for (const setting of folded) await expect(setting).toBeHidden();

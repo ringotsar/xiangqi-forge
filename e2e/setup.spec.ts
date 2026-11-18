@@ -58,12 +58,12 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.homePlayLocalBtn.click();
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');
     await expect(xiangqi.boardSvg).toHaveCount(0);
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz-3-2');
+    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
     await xiangqi.humanVsHumanLocalStartBtn.click();
 
     await expect(xiangqi.setupScreen).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
-    await expect(xiangqi.clock('red')).toContainText('03:00');
+    await expect(xiangqi.clock('red')).toContainText('3:00');
 
     // Play a move and resign -> GameOverModal Replay stays directly on the board
     await xiangqi.playMove(1, 2, 4, 2);
