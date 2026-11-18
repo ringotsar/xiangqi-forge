@@ -8,8 +8,8 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 1. **Client-Only & Zero-Secret** : Xiangqi Forge est une SPA statique hébergée sur Cloudflare Pages. Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI.
 2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.4 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
-3. **Parallélisme & Feedback Rapide** : Découpage en 3 jobs de gate concurrents à $t=0$ (`checks`, `unit-tests`, `e2e`) pour un retour visuel granulaire sur les Pull Requests en ~30 secondes pour les contrôles statiques. L'analyse qualité SonarCloud tourne dans un job séparé **informationnel** qui ne bloque ni le merge ni le déploiement.
-4. **Optimisation des Ressources** : Mise en cache agressive des binaires Playwright Chromium et préservation des quotas d'exécution GitHub Actions.
+3. **Orchestration par Paliers & Préservation des Quotas** : Découpage en 2 tiers : Tier 1 rapide à $t=0$ (`checks`, `unit-tests`) pour un retour visuel sur les Pull Requests en ~30 secondes pour les contrôles statiques et ~1 minute pour les tests unitaires. Les jobs lourds du Tier 2 (`e2e`, `e2e-mobile`, `sonar`) sont conditionnés par le succès de `checks` (`needs: [checks]`). En cas d'échec sur les vérifications statiques, les runners navigateurs et SonarCloud ne sont jamais lancés, épargnant ~15 minutes de calcul par run défaillant.
+4. **Optimisation des Ressources** : Mise en cache agressive des binaires Playwright Chromium/WebKit et court-circuitage immédiat des suites lourdes dès qu'un contrôle statique échoue.
 
 ---
 
@@ -26,11 +26,14 @@ Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisatio
 
 ```mermaid
 graph TD
-    Trigger([Push ou PR sur main]) --> Checks[Job: Fast Checks<br/>~30s]
-    Trigger --> Unit[Job: Unit Tests Vitest<br/>~1min]
-    Trigger --> E2E[Job: E2E Tests Playwright<br/>~4min30]
+    Trigger([Push ou PR sur main]) --> Checks[Tier 1: Fast Checks<br/>~30s]
+    Trigger --> Unit[Tier 1: Unit Tests Vitest<br/>~1min]
 
-    subgraph "Checks (Parallèle)"
+    Checks -.->|Succès checks| E2E[Tier 2: E2E Tests Playwright<br/>~3min20]
+    Checks -.->|Succès checks| E2EMobile[Tier 2: E2E Mobile Tests<br/>~3min50]
+    Checks & Unit -.->|Succès checks & unit| Sonar[Job: SonarCloud<br/>informationnel, ~3min]
+
+    subgraph "Checks (Tier 1 - Démarre à t=0)"
         Checks --> Gitleaks[Gitleaks Secret Scan]
         Checks --> OSV[OSV-Scanner Vulnérabilités]
         Checks --> Types[tsc --noEmit]
@@ -40,20 +43,19 @@ graph TD
         Checks --> Workflows[actionlint]
     end
 
-    subgraph "Unit Tests (Parallèle)"
+    subgraph "Unit Tests (Tier 1 - Démarre à t=0)"
         Unit --> Vitest[Vitest v8 Coverage]
         Vitest --> LCOV[coverage/lcov.info]
         LCOV -.-> Artifact[(Artifact coverage-lcov)]
     end
 
-    Artifact -.-> Sonar[Job: SonarCloud<br/>informationnel, ~3min]
-
-    subgraph "E2E Tests (2 runners en parallèle)"
+    subgraph "E2E Tests (Tier 2 - Démarre après Checks)"
         E2E --> UI[Leg ui: chromium-ui + axe<br/>2 workers]
         E2E --> Engine[Leg engine: chromium-engine<br/>14 tests, 1 worker]
+        E2EMobile --> Mobile[Mobile: Pixel 7 + iPhone 14<br/>Chromium + WebKit]
     end
 
-    Checks & Unit & E2E --> Gate{Tous les jobs de gate au vert ?}
+    Checks & Unit & E2E & E2EMobile --> Gate{Tous les jobs de gate au vert ?}
     Gate -->|Oui & push main| Deploy[Job: Deploy Cloudflare<br/>deploy:prod via Hook sécurisé]
     Gate -->|Non| Stop([Échec & Notification PR])
 ```
@@ -79,20 +81,27 @@ Valide la logique métier et publie la couverture pour le job `sonar` :
 * **Publication LCOV** : Archive `coverage/lcov.info` (artifact `coverage-lcov`, rétention 1 jour) pour le job `sonar`, sans ré-exécuter la suite de tests.
 
 ### C. Job `sonar` (Qualité SonarCloud — ~3 min, informationnel, timeout: 10 min)
-Démarre après `unit-tests` (`needs: [unit-tests]`), en parallèle du job `e2e`. Il ne fait partie ni du gate de merge ni du gate de déploiement :
+Démarre après `checks` et `unit-tests` (`needs: [checks, unit-tests]`). Il ne fait partie ni du gate de merge ni du gate de déploiement :
 * **Analyse SonarCloud** : Consomme `sonar-project.properties` et le rapport LCOV téléchargé depuis l'artifact pour surveiller la dette technique, la couverture et les vulnérabilités de code. Le scan s'exécute automatiquement lorsque le secret `SONAR_TOKEN` est présent. Ne jamais ajouter ce job aux checks obligatoires de branche (§6).
 
-### D. Job `e2e` (Build & Tests Navigateur — matrice `ui` / `engine`, ~3 min 20, timeout: 10 min)
-Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
-* **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert par le job `checks`, qui est un gate). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
+### D. Job `e2e` (Build & Tests Navigateur Desktop — matrice `ui` / `engine`, ~3 min 20, timeout: 10 min)
+Démarre après le succès de `checks` (`needs: [checks]`). Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
+* **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert et garanti par le job `checks`). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
 * **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` basé sur la version exacte de `@playwright/test` (et non sur `bun.lock`, qui change à chaque bump de dépendance). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
 * **Leg `ui` (`bun run test:e2e:chromium-ui`)** : tests UI existants et deux audits axe ciblés sur la page d'analyse et la modale des paramètres moteur (WCAG 2.1 A/AA, thème clair). Les détails des violations sont joints au rapport Playwright en cas d'échec. Pas de runner supplémentaire.
 * **Leg `engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * Captures d'écran uniquement en cas d'échec en CI.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).
 
-### E. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)
-Déclenché uniquement lors d'un `push` sur la branche `main` après succès des 3 jobs de gate (`checks`, `unit-tests`, `e2e`) :
+### E. Job `e2e-mobile` (Tests Navigateur Mobile — ~3 min 50, timeout: 10 min)
+Démarre après le succès de `checks` (`needs: [checks]`). Valide les résolutions mobiles (Pixel 7 Chromium + iPhone 14 WebKit) :
+* **Build de production (`bun run build:vite`)** : bundle de production servi par Vite preview.
+* **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` pour Chromium et WebKit.
+* **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : vérifications de responsive layout, contrôles tactiles et cohérence visuelle.
+* **Rapports d'échec** : Archive automatiquement le rapport HTML sous l'artifact `playwright-report-mobile`.
+
+### F. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)
+Déclenché uniquement lors d'un `push` sur la branche `main` après succès des 4 jobs de gate (`checks`, `unit-tests`, `e2e`, `e2e-mobile`) :
 * Exécute `scripts/deploy-prod.mjs` directement avec le Node.js préinstallé du runner (`node scripts/deploy-prod.mjs`, sans setup Bun : le script est sans dépendance).
 * Lit la variable `CLOUDFLARE_DEPLOY_HOOK_URL`, masque systématiquement le token dans les logs et déclenche la mise à jour de Cloudflare Pages.
 
@@ -133,6 +142,7 @@ Pour garantir qu'aucun code cassé n'atteigne la branche de production `main`, l
 1. `checks` (Fast Checks)
 2. `unit-tests` (Unit & Integration Tests)
 3. `e2e` legs `ui` et `engine` (End-to-End Tests (ui), End-to-End Tests (engine))
+4. `e2e-mobile` (End-to-End Mobile Tests)
 
 Le job `sonar` (Code Quality) doit rester **informationnel** : ne jamais le marquer comme obligatoire, sinon l'analyse qualité (lente, externe) bloquerait de nouveau le merge et le déploiement.
 
