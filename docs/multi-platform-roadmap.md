@@ -17,7 +17,11 @@
 
 ## 0. Décision structurante
 
-### 0.1 Cinq cibles, deux applications
+**Priorité validée : web mobile, puis Android natif.** Safari sur iPhone/iPad reste une cible web obligatoire. L'application iOS est une option, pas un engagement : aucun travail, compte Apple, test natif ni accord App Store n'est requis pour livrer Android. Les sections techniques iOS décrivent ce qui s'appliquera uniquement si cette option est activée.
+
+**Comment lire les jalons :** G0 = site mobile validé ; G1 = socle partagé validé ; G2 = première version Android jouable ; G3 = extensions validées ; G4 = publication. Une porte est une vérification avant de poursuivre. Un *spike* est un essai technique court, dont le code peut être jeté.
+
+### 0.1 Quatre cibles engagées, une cible optionnelle
 
 | Cible | Application | Base technique |
 |---|---|---|
@@ -25,10 +29,9 @@
 | Chrome mobile (Android) | `apps/web` | idem, responsive |
 | Safari mobile (iOS/iPadOS) | `apps/web` | idem, responsive |
 | Android natif | `apps/mobile` | Expo / React Native |
-| iOS natif | `apps/mobile` | Expo / React Native |
+| iOS natif (option) | `apps/mobile` | Expo / React Native |
 
-**Cinq cibles ≠ cinq bases de code.** Le web couvre trois cibles avec une seule application ;
-React Native couvre Android et iOS avec une seconde. Le cœur métier, le moteur logique, les
+Le web couvre trois cibles avec une seule application ; React Native couvre Android et permet un portage iOS ultérieur avec la même base. Le cœur métier, le moteur logique, les
 thèmes et la géométrie vivent dans des paquets partagés, en un seul exemplaire.
 
 ### 0.2 Options écartées
@@ -66,8 +69,7 @@ stores, conformité GPLv3 et fonctionnement 100 % hors-ligne :
    de « simple agrégation » (GPLv3 §5, zone grise encadrée par les garde-fous §7.2), renforcée
    par l'autonomie complète de l'app sur le moteur Rust MIT et les fournisseurs distants.
 3. **iOS — zéro GPLv3** : aucun binaire Fairy-Stockfish, aucun fichier `.nnue` GPLv3 ni aucune
-   archive GPLv3 n'entre dans l'IPA. Pour l'analyse de niveau grand maître, l'interface met en
-   avant les fournisseurs distants déjà existants (**ChessDB** et **API personnalisée**), avec
+   archive GPLv3 n'entre dans l'IPA. Pour l'analyse de niveau grand maître, l'interface peut proposer en option les fournisseurs distants déjà existants (**ChessDB** et **API personnalisée**), avec
    bascule transparente vers le moteur Rust MIT hors-ligne.
 
 | Mode (`EngineMode`) | Licence | Web (`apps/web`) | Android (`apps/mobile`, Variante A) | iOS (`apps/mobile`) |
@@ -102,9 +104,9 @@ stores, conformité GPLv3 et fonctionnement 100 % hors-ligne :
 |---|---|
 | Web responsive | Aucun débordement horizontal de 320 à 430 px ; Lighthouse mobile ≥ 85 (perf) et ≥ 95 (a11y) ; E2E mobile vert |
 | Cœur & moteur Rust | 100 % des règles/PGN/i18n/moteur logique dans `packages/core` ; `perft(5) = 133 312 995` et contrat UCI verts sur `packages/rust-engine` ; ~900+ tests TS verts ; bundle web initial stable (±5 %) |
-| MVP natif | Partie complète hors-ligne contre le bot (moteur Rust MIT, 2 instances analyse + bot) sur Android et iOS ; démarrage à froid < 2,5 s sur milieu de gamme ; latence tactile p95 < 50 ms |
-| Parité | 100 % de la matrice « must-have » ; Fairy-Stockfish UCI + NNUE fonctionnels sur Android ; ChessDB/API distante intégrés sur Android et iOS ; NPS natif ≥ 1,5× le WASM du même moteur sur le même appareil (à calibrer) |
-| Conformité & stores | 0 artefact GPLv3 dans l'IPA iOS ; offre de sources GPLv3 complète sur Web et Android ; notice MIT partout ; applications approuvées, crash-free ≥ 99,5 % |
+| MVP natif | Partie complète hors-ligne contre le bot (moteur Rust MIT, 2 instances analyse + bot) sur Android ; démarrage à froid < 2,5 s sur milieu de gamme ; latence tactile p95 < 50 ms |
+| Parité | 100 % de la matrice « must-have » ; ChessDB/API distante sur Android ; Fairy-Stockfish UCI + NNUE uniquement si l’intégration est validée ; NPS mesuré à titre comparatif |
+| Conformité & stores | 0 artefact GPLv3 dans l'IPA iOS ; offre de sources GPLv3 complète sur Web et Android ; notice MIT partout ; publication Google Play approuvée, crash-free ≥ 99,5 % |
 
 ### 0.6 État actuel
 
@@ -147,34 +149,21 @@ xiangqi-forge/
 | Phase | Objectif | Effort* | Porte de sortie |
 |---|---|---|---|
 | **0. Web responsive** | Rendre les trois cibles navigateur solides | 2–3 sem. | **G0** : DoD responsive + E2E mobile vert |
-| **1. Socle partagé & Rust MIT** | Licence/hygiène, ports, cœur, design, `packages/rust-engine` (WASM) | 3–4 sem. | **G1** : web iso-fonctionnel + mode `rust` vert + contrats verts |
-| **2. MVP natif** | Expo, plateau, gestes, moteur Rust MIT natif (Android + iOS), spike Android UCI | 4–6 sem. | **G2** : partie complète + analyse hors-ligne Android + iOS, smoke `ProcessBuilder` vert |
-| **3. Parité native** | Fairy-Stockfish UCI + NNUE sur Android, ChessDB/API sur mobile, analyse, revue, base | 6–10 sem. | **G3** : matrice de parité + benchmarks + calibrage moteurs |
-| **4. Stores** | Bêta, conformité GPLv3 (Android) / MIT (tous) / zéro GPL (iOS), publication, suivi | 2–4 sem. | **G4** : approbation + crash-free ≥ 99,5 % |
+| **1. Socle partagé & Rust MIT** | Essai Android `N-02` dès G0, puis extraction progressive du code partagé et validation moteur | À réestimer | **G1** : web sans régression, contrats du code partagé vert et essai Android documenté |
+| **2. Première version Android** | Partie hors-ligne, reprise, analyse locale ; bêta Play | À réestimer | **G2** : parcours validé sur Android réel, moteur Rust MIT seul |
+| **3. Extensions** | Analyse distante, revue, base ; Fairy-Stockfish Android conditionnel | À réestimer | **G3** : périmètre retenu validé, indépendamment de G4 |
+| **4. Publication** | Signature, conformité, bêta et publication Google Play | À réestimer | **G4** : sortie Android approuvée, suivi en place |
 
-\* À temps plein, un développeur senior React/TypeScript, avec compétence Rust/Android NDK en
-phases 1–3. Doubler en solo à temps partiel. Ajouter 20–30 % pour une première expérience
-React Native.
-
-**Jalons cumulés :** MVP natif à ~9–13 semaines, parité + stores à ~17–27 semaines (hors délais
-de review Apple/Google).
+**Ordre : G0 → essai Android → G1 → G2 → G4.** Les extensions de G3 n'ont pas à précéder G4. Réestimer les délais après l'essai moteur et la première build distribuée. Les délais iOS ne font pas partie du calendrier Android.
 
 ### 1.3 Règles de séquencement
 
-- Phase 0 **avant** phase 1 pour les fichiers qu'elle modifie (App, plateau, modales, moteur).
-- L'hygiène licence (`C-00` : `LICENSE` racine + réécriture clean-room d'`opponent-level.ts`)
-  ouvre la phase 1.
-- Les paquets (`packages/core`, `packages/design`, `packages/rust-engine`) peuvent être créés
-  dès la fin de la phase 0 ; ne pas déplacer l'app web avant `C-15`.
-- La vendorisation et le patch de `packages/rust-engine` (`C-16`, ~3 jours) se valident d'abord
-  en Rust natif + WebAssembly (`C-17`) avant l'intégration mobile : le protocole UCI, le
-  `MultiPV`, `perft` et l'étalonnage Elo sont ainsi prouvés en CI Linux sans simulateur iOS.
-- Le **spike moteur natif** (`N-02` : double instance Rust FFI sur Android/iOS + smoke
-  `ProcessBuilder` sur `libfairystockfish.so` aligné 16 Ko côté Android) démarre en tout début
-  de phase 2 et peut être anticipé avant le déplacement `C-15` : c'est le risque technique n° 1.
-- Une seule PR par sujet ; mise à jour d'`AGENTS.md` si une règle change.
-- Ne pas paralléliser deux chantiers qui touchent `XiangqiBoard.tsx`,
-  `engine-service.ts` ou `App.tsx` sans coordination.
+- **G0 :** consigner un run CI vert, les captures de référence reproductibles et les vérifications sur un vrai Android et un vrai iPhone (Safari). L'émulation WebKit ne remplace pas un iPhone.
+- Lancer `C-00` tôt : documenter la provenance du code et les preuves de réimplémentation si nécessaire. Dès G0, faire `N-02` avant le déplacement `C-15` et sans attendre le WASM de production `C-17`.
+- Extraire progressivement le code partagé nécessaire à un premier parcours complet : ouvrir l'app, jouer hors-ligne, sauvegarder, quitter et reprendre. Le déplacement du web et son nouveau moteur WASM ne bloquent pas la première bêta Android.
+- Anticiper signature, identifiants et piste interne Google Play (`R-01`) dès le squelette Android.
+- **Décision iOS après la bêta Android :** confirmer ou reporter selon les retours utilisateurs, la valeur ajoutée face à Safari mobile, le temps disponible et l'accès à un iPhone et à l'outillage Apple. Si confirmé, refaire `N-02` sur iPhone réel, puis appliquer les validations natives iOS (dont l'absence de GPLv3 dans l'IPA). Sinon, maintenir Safari mobile et ne pas ouvrir de chantier de publication iOS.
+- Une PR par sujet ; éviter les modifications concurrentes de `XiangqiBoard.tsx`, `engine-service.ts` ou `App.tsx`.
 
 ---
 
@@ -518,14 +507,14 @@ export function runUciTransportContract(factory: () => UciTransport) {
 ```
 
 La même suite doit passer sur `WebWorkerUciTransport` (Fairy-Stockfish WASM et Rust WASM en
-phase 1), sur `NativeRustUciTransport` (Android et iOS en phase 2), puis sur
+via C-17 pour Rust), sur `NativeRustUciTransport` (Android en phase 2 ; iOS si activé), puis sur
 `AndroidSubprocessUciTransport` (Fairy-Stockfish en sous-processus sur Android en phase 3).
 
 ### 4.4 DoD de la phase 1
 
 - [ ] `LICENSE` racine en place ; `opponent-level.ts` réécrit sans dérivation GPL.
-- [ ] Aucune régression sur le web ; mode `rust` opérationnel (mode rapide + fallback auto) et notice MIT affichée dans `LicenseModal`.
-- [ ] `packages/rust-engine` : 0 `unsafe`, correctifs §2.5.2 appliqués, `perft(5)` + perft milieu/finale verts, Elo calibré vs Fairy-Stockfish HCE.
+- [ ] Aucune régression sur le web. Le mode Rust WASM et sa notice MIT sont validés séparément dans C-17.
+- [ ] `packages/rust-engine` : 0 `unsafe`, correctifs §2.5.2 appliqués, `perft(5)` + perft milieu/finale verts, contrat UCI validé ; mesure de force relative séparée dans C-17.
 - [ ] `packages/core` et `packages/design` sans dépendance DOM/React Native.
 - [ ] Tests de contrat verts ; couverture conservée.
 - [ ] Bundle web initial stable (WASM `rust` chargé à la demande) ; déploiement Cloudflare inchangé.
@@ -533,16 +522,11 @@ phase 1), sur `NativeRustUciTransport` (Android et iOS en phase 2), puis sur
 
 ---
 
-## 5. Phase 2 — MVP natif Android + iOS
+## 5. Phase 2 — Première version Android hors-ligne
 
-**Objectif :** une application Expo autonome, hors-ligne, couvrant le parcours essentiel sur
-Android et iOS grâce au moteur Rust MIT commun (`NativeRustUciTransport` en double instance :
-bot + analyse), avec validation anticipée en `N-02` du sous-processus Fairy-Stockfish sur
-Android, plus import/export PGN, thèmes et langues.
+**Objectif :** jouer une partie complète contre le bot, sauvegarder et reprendre, avec analyse locale Rust MIT. Les autres fonctions du tableau sont des ajouts de bêta ou de parité, pas des conditions de G2.
 
-**Porte G2 :** partie complète et analyse locale hors-ligne (moteur Rust MIT) sur Android et
-iOS réels, sans réseau ; smoke test `ProcessBuilder` (`libfairystockfish.so` aligné 16 Ko)
-validé sur Android ; zéro artefact GPLv3 dans le build iOS.
+**Porte G2 :** parcours hors-ligne vérifié sur Android réel et build signée installable via la piste interne Play. Ni Fairy-Stockfish ni iOS ne bloquent cette porte.
 
 ### 5.1 Périmètre MVP
 
@@ -553,7 +537,7 @@ validé sur Android ; zéro artefact GPLv3 dans le build iOS.
 | Horloges et cadences | ✅ | — |
 | Solo vs bot (moteur Rust MIT, difficultés calibrées) | ✅ | + Fairy-Stockfish HCE/NNUE sur Android |
 | Analyse locale : évaluation, meilleur coup, PV | ✅ (Rust MIT) | MultiPV complet, graphe, flèches (+ FS Android) |
-| Moteur Fairy-Stockfish en sous-processus UCI (Android, sans OEX) | Smoke en `N-02` | ✅ (HCE + NNUE téléchargeable) |
+| Moteur Fairy-Stockfish en sous-processus UCI (Android, sans OEX) | Non requis | Conditionnel (HCE + NNUE téléchargeable) |
 | Moteurs distants (ChessDB, API personnalisée) | ❌ | ✅ (mis en avant sur iOS pour l'analyse GM) |
 | PGN import/export/partage | ✅ | Base de parties et recherche |
 | 8 langues | ✅ | — |
@@ -569,9 +553,9 @@ validé sur Android ; zéro artefact GPLv3 dans le build iOS.
 
 | ID | Tâche | Détail | Critère | Statut |
 |---|---|---|---|---|
-| N-01 | Squelette Expo | Workspace `apps/mobile`, development build, EAS, Metro `watchFolders`, exclusion de `public/engine` sur iOS | App vide démarre sur Android et iOS ; bundle iOS sans fichier GPLv3 | ⬜ |
-| N-02 | **Spike moteurs natifs** | (a) Compiler `packages/rust-engine` en JNI Android (16 Ko) + xcframework iOS, double instance simultanée ; (b) compiler `libfairystockfish.so` Android NDK (16 Ko) et valider `ProcessBuilder` UCI sur Android 10+ | `bestmove` + `stop` OK sur Rust (Android/iOS, 2 instances) et sur sous-processus FS (Android) ; NPS mesurés | ⬜ |
-| N-03 | Transport natif Rust MIT | `NativeRustUciTransport` (`engineId` analyse + bot, threads dédiés, `catch_unwind`, `StopFlag`) | Suite de contrat UCI verte sur Android et iOS | ⬜ |
+| N-01 | Squelette Expo | Workspace `apps/mobile`, development build, EAS, Metro `watchFolders`, exclusion de `public/engine` sur iOS | App vide démarre sur Android réel | ⬜ |
+| N-02 | Essai technique Rust sur Android | Prototype Expo jetable dès G0 : deux instances, `go`/`stop`, fermeture et reprise | `bestmove` fiable, arrêt sans blocage, latence et mémoire relevées sur Android réel | ⬜ |
+| N-03 | Transport natif Rust MIT | `NativeRustUciTransport` (`engineId` analyse + bot, threads dédiés, `catch_unwind`, `StopFlag`) | Suite de contrat UCI verte sur Android | ⬜ |
 | N-04 | Plateau RNSVG | Grille, rivière, palais, coordonnées, thèmes | Rendu conforme aux captures web | ⬜ |
 | N-05 | Pièces et calques | Pièces, sélection, derniers coups, échec, flèche PV | Interactions visibles et fluides | ⬜ |
 | N-06 | Gestes | Tap, drag, snapping, seuils, second pointeur | Parité de comportement avec le web | ⬜ |
@@ -583,45 +567,33 @@ validé sur Android ; zéro artefact GPLv3 dans le build iOS.
 | N-12 | Réglages moteur & licences | Écran local (hash, MultiPV, `OwnBook`), `LicenseModal` native (MIT) | Valeurs prises en compte par le moteur ; notice MIT visible | ⬜ |
 | N-13 | E2E Maestro | Lancement, partie, undo, PGN, réglages, rotation | Scénarios verts sur émulateur/simulateur | ⬜ |
 | N-14 | Performance et mémoire | Démarrage, frames, mémoire (2 instances Rust), batterie | Cibles §0.5 tenues ou écarts documentés | ⬜ |
-| N-15 | Bêta interne | TestFlight interne + Play internal | 10 testeurs, retours consolidés | ⬜ |
+| N-15 | Bêta interne | Piste interne Google Play (TestFlight seulement si iOS activé) | 10 testeurs, retours consolidés | ⬜ |
 | N-16 | Documentation | Commandes, architecture mobile, `AGENTS.md` | Docs à jour | ⬜ |
 
-### 5.3 Porte technique du spike moteurs (N-02)
+### 5.3 Décision après l'essai moteur (N-02)
 
-À l'issue du spike, décision explicite sur chacun des deux volets :
+- Si le moteur répond de façon fiable avec deux instances et que l'interface reste réactive, poursuivre le premier parcours jouable. Mesurer le temps de réponse et la mémoire ; le NPS est indicatif, pas une porte.
+- Si le pont Rust/Expo bloque, le corriger ou différer le natif. Le Web Worker du site n'est pas un repli natif validé.
+- Avant intégration, comparer TS et Rust sur un corpus de positions avec historique (répétitions, poursuites, fins de partie, FEN d'éditeur). Tester l'annulation, les résultats obsolètes, et la priorité du bot quand l'analyse tourne en même temps.
 
-- **GO** : `NativeRustUciTransport` tient 2 instances simultanées sur Android et iOS avec NPS
-  ≥ 1,5× Rust WASM, et `ProcessBuilder` exécute `libfairystockfish.so` (16 Ko) sur Android →
-  poursuivre le plan nominal (MVP Rust MIT en phase 2, Fairy-Stockfish Android en phase 3).
-- **GO conditionnel** : Rust FFI OK sur les deux plateformes mais friction sur `ProcessBuilder`
-  Android (packaging `jniLibs`/SELinux/16 Ko) → livrer le MVP Android+iOS sur Rust MIT sans
-  bloquer la phase 2, isoler le correctif Android `ProcessBuilder` en début de phase 3.
-- **NO-GO** : blocage sur le pont natif Rust/Expo → ne pas poursuivre le portage UI à
-  l'aveugle ; arbitrer entre correction du module Expo ou repli temporaire sur le worker WASM
-  déjà livré en `C-17`.
+### 5.4 Conditions de validation de la phase 2
 
-Ce point de décision doit être consigné dans ce document (statut + date + mesures NPS/RAM).
-
-### 5.4 DoD de la phase 2
-
-- [ ] Installation et lancement sur Android et iOS réels (zéro artefact GPLv3 dans l'IPA iOS).
-- [ ] Partie complète hors-ligne contre le bot (Rust MIT), avec analyse simultanée et reprise après mise en arrière-plan.
-- [ ] Analyse locale Rust MIT : score cohérent, meilleur coup, PV, `MultiPV`.
-- [ ] Smoke test Android `ProcessBuilder` (`libfairystockfish.so` aligné 16 Ko) consigné.
-- [ ] PGN import/export, 8 langues, thèmes, audio/haptique, notice MIT.
-- [ ] Maestro vert ; aucune erreur native bloquante.
-- [ ] Mesures de démarrage, frames, mémoire et NPS consignées.
+- [ ] Build signée installée via la piste interne sur Android réel.
+- [ ] Partie complète contre le bot hors-ligne, sauvegarde et reprise après fermeture.
+- [ ] Analyse locale simultanée : score, meilleur coup et variante principale ; arrêt propre et interface réactive.
+- [ ] Tests Maestro du parcours principal, notice MIT, mesures de démarrage, latence et mémoire consignées.
 
 ---
 
 ## 6. Phase 3 — Fairy-Stockfish Android, analyse cloud et parité
 
 **Objectif :** industrialiser Fairy-Stockfish en sous-processus UCI + NNUE sur Android
-(Variante A, sans OEX), intégrer ChessDB et l'API personnalisée sur Android et iOS (analyse
+(Variante A, sans OEX), intégrer ChessDB et l'API personnalisée sur Android et, si activé, sur iOS (analyse
 grand maître sur iOS), et atteindre la parité fonctionnelle avec le web.
 
-**Porte G3 :** matrice de parité « must-have » à 100 % (compte tenu de la matrice moteurs
-§0.3), benchmarks validés, mémoire stable sur appareils anciens.
+**Porte G3 :** validation des extensions retenues. Ce jalon ne bloque pas la publication Android.
+
+Les services distants sont facultatifs. Avant tout envoi, expliquer à quel service tiers la position est transmise et demander confirmation pour une position non publique. En cas d’indisponibilité, signaler le repli local.
 
 ### 6.1 Backlog de phase
 
@@ -663,7 +635,7 @@ Doit être à 100 % avant la phase 4 :
 
 | Mesure | Cible | Méthode |
 |---|---|---|
-| NPS natif vs WASM (à moteur identique) | ≥ 1,5× sur le même appareil | Benchmark à profondeur fixe, 5 runs (`rust` iOS/Android vs WASM ; FS Android vs WASM) |
+| NPS natif vs WASM (à moteur identique) | Indicatif, sans seuil de livraison | Benchmark à profondeur fixe, 5 runs (`rust` iOS/Android vs WASM ; FS Android vs WASM) |
 | Démarrage à froid | < 2,5 s (milieu de gamme) | Mesure instrumentée |
 | Latence tactile | p95 < 50 ms | Traces de gestes |
 | Mémoire pic | < 200 Mo (`rust`), < 250 Mo (FS HCE Android), < 400 Mo (FS NNUE Android) | Profileur, iPhone ancien & Android 3–4 Go |
@@ -674,9 +646,9 @@ Les cibles sont à recalibrer après N-14.
 
 ### 6.4 DoD de la phase 3
 
-- [ ] Matrice must-have à 100 %.
-- [ ] Fairy-Stockfish sous-processus + NNUE optionnel fonctionnels et conformes sur Android (sans OEX).
-- [ ] ChessDB et API personnalisée fonctionnels sur Android et iOS, avec repli hors-ligne propre sur `rust`.
+- [ ] Périmètre des extensions retenues validé ; la matrice de parité reste une cible à terme.
+- [ ] Si retenu, Fairy-Stockfish sous-processus + NNUE optionnel fonctionnels et conformes sur Android (sans OEX).
+- [ ] ChessDB et API personnalisée fonctionnels sur Android et, si activé, sur iOS, avec repli hors-ligne propre sur `rust`.
 - [ ] Aucun crash, aucune fuite mémoire ni processus UCI orphelin sur la matrice d'appareils.
 - [ ] Benchmarks, étalonnage Elo et captures consignés.
 - [ ] Accessibilité native validée sur les parcours principaux.
@@ -685,25 +657,27 @@ Les cibles sont à recalibrer après N-14.
 
 ## 7. Phase 4 — Stores, conformité et exploitation
 
-**Objectif :** publier et maintenir les applications sur l'App Store et Google Play.
+**Objectif :** publier et maintenir l'application sur Google Play, puis traiter l'App Store séparément si iOS est activé.
 
-**Porte G4 :** approbation des deux stores, déploiement progressif, monitoring actif.
+**Porte G4 :** approbation Google Play, déploiement progressif et suivi. L’App Store fait l’objet d’un jalon séparé si iOS est activé.
 
 ### 7.1 Backlog de phase
 
 | ID | Tâche | Détail | Critère | Statut |
 |---|---|---|---|---|
-| R-01 | Comptes, identifiants, signature | Apple Developer, Play Console, bundle IDs, EAS Submit | Builds signés reproductibles | ⬜ |
+| R-01 | Comptes, identifiants, signature | Play Console, identifiants, EAS Submit ; Apple Developer seulement si iOS activé | Builds signés reproductibles | ⬜ |
 | R-02 | Confidentialité et conformité | Privacy manifest, data safety, export compliance, âge | Fiches conformes, aucun rejet | ⬜ |
-| R-03 | Conformité licences & sources | Archive sources GPLv3 Web+Android (NDK + `.nnue`) en HTTPS, notices MIT partout, vérification IPA iOS sans GPLv3 | Garde-fous §7.2 validés sur les 3 plateformes | ⬜ |
+| R-03 | Conformité licences & sources | Archive sources GPLv3 Web+Android (NDK + `.nnue`) en HTTPS, notices MIT partout, vérification IPA iOS sans GPLv3 | Garde-fous §7.2 validés pour les artefacts effectivement distribués | ⬜ |
 | R-04 | Fiches store | Captures, descriptions (honnêtes sur les moteurs embarqués par OS), mots-clés, vidéo | Fiches complètes et localisées | ⬜ |
-| R-05 | Bêta externe | TestFlight public / Play closed testing | 50+ testeurs, crash-free stable | ⬜ |
+| R-05 | Bêta externe | Play closed testing ; TestFlight public seulement si iOS activé | 50+ testeurs, crash-free stable | ⬜ |
 | R-06 | Déploiement progressif | Staged rollout, plan de rollback | Rollback testé | ⬜ |
 | R-07 | Mises à jour | `expo-updates` (JS) vs release native | Procédure documentée | ⬜ |
 | R-08 | Monitoring | Crashs, performances, retours | Tableau de bord + alertes | ⬜ |
 | R-09 | Documentation de release | Runbook, versioning, support | Runbook validé | ⬜ |
 
 ### 7.2 Points de conformité
+
+**Avant toute distribution de Fairy-Stockfish Android :** faire valider la stratégie de licence par un avis qualifié (le processus séparé ne suffit pas à établir la simple agrégation), vérifier les sources correspondant exactement au binaire et valider le lancement depuis un AAB signé installé via une piste interne sur une cible réellement en pages de 16 Ko. Si une preuve manque, distribuer Android avec Rust seul. Le contrôle iOS ne s'applique qu'en cas de build iOS.
 
 - **Android — Fairy-Stockfish GPLv3 (Variante A, sans OEX)** :
   - exécutable séparé (`nativeLibraryDir/libfairystockfish.so`, `extractNativeLibs="true"`),
@@ -738,9 +712,9 @@ Les cibles sont à recalibrer après N-14.
 
 ### 7.3 DoD de la phase 4
 
-- [ ] Applications approuvées et publiées.
+- [ ] Application Android approuvée et publiée.
 - [ ] Crash-free ≥ 99,5 % sur 7 jours.
-- [ ] Conformité licences validée (offre de sources GPLv3 Web/Android vérifiée par recompilation, notice MIT partout, IPA iOS vierge de GPLv3) et confidentialité validée.
+- [ ] Conformité licences validée (offre de sources GPLv3 Web/Android vérifiée par recompilation, notice MIT partout, IPA iOS vierge de GPLv3 si iOS est activé) et confidentialité validée.
 - [ ] Runbook de release et rollback testé.
 - [ ] Rétrospective et mise à jour de cette feuille de route.
 
@@ -785,12 +759,12 @@ Les cibles sont à recalibrer après N-14.
 
 | Workflow | Contenu | Remarque |
 |---|---|---|
-| `ci.yml` (actuel) | Checks, tests unitaires, E2E desktop, Sonar, déploiement | À étendre avec les projets mobiles |
+| `ci.yml` (actuel) | Checks, tests unitaires, E2E desktop, Sonar, déploiement | Chromium et WebKit déjà installés ; consigner le run mobile et valider les baselines |
 | `ci-web.yml` (phase 1) | Workspaces, `packages/rust-engine` (`fmt`, `clippy`, `test`, `perft(5)`, WASM), web, Playwright desktop + mobile | Peut rester dans `ci.yml` |
 | `ci-mobile.yml` (phase 2–3) | Typecheck, tests, builds Rust JNI + `libfairystockfish.so` (check ELF 16 Ko), build Android, Maestro | iOS via EAS Build (avec check anti-GPLv3 sur l'IPA) |
 | Release mobile | EAS Build/Submit, publication archive sources GPLv3, staged rollout | Secrets et signing gérés hors dépôt |
 
-- Installer WebKit en plus de Chromium : `bunx playwright install --with-deps chromium webkit`.
+- En local, installer WebKit en plus de Chromium : `bunx playwright install --with-deps chromium webkit`.
 - Les documents `docs/**` restent hors CI (`paths-ignore` déjà en place).
 - Conserver les garde-fous existants : Gitleaks, OSV, `check:jsx-literals`, Sonar.
 
@@ -834,7 +808,7 @@ Les cibles sont à recalibrer après N-14.
 | D0 | Stratégie licences & moteurs : Android Variante A (Fairy-Stockfish en exécutable UCI séparé via `ProcessBuilder` + sources GPLv3 en HTTPS, **sans OEX**) ; zéro GPLv3 sur iOS ; licence propre à la racine (`C-00`) | ✅ Accepté | 2026-11-18 | §0.3, §7.2 |
 | D1 | Web responsive avant le natif | ✅ Accepté | 2026-11-17 | Phase 0 |
 | D2 | Deux applications + cœur partagé | ✅ Accepté | 2026-11-17 | Option C |
-| D3 | React Native/Expo pour Android + iOS | ✅ Accepté | 2026-11-17 | Pas de Kotlin/Swift séparés |
+| D3 | React Native/Expo pour Android ; iOS optionnel | ✅ Accepté | 2026-11-17 | Pas de Kotlin/Swift séparés |
 | D4 | Pas de Capacitor comme cible finale | ✅ Accepté | 2026-11-17 | Repli possible seulement si report |
 | D5 | `react-native-svg` d'abord, Skia sur seuil de profilage | ✅ Accepté | 2026-11-17 | Porte en phase 2 |
 | D6 | Expo Modules API plutôt que JSI brut | ✅ Accepté | 2026-11-17 | UCI basse fréquence (Rust FFI et `ProcessBuilder`) |
@@ -955,3 +929,4 @@ bunx maestro test .maestro/
 |---|---|
 | 2026-11-17 | Création de la feuille de route unique ; archivage des deux documents dans `docs/old/` ; décisions D1–D8 consignées |
 | 2026-11-18 | Intégration de la stratégie licences et moteurs multi-plateforme (D0, D7 révisée, D15, D16) : Android en Variante A (Fairy-Stockfish en sous-processus UCI séparé + sources GPLv3 en HTTPS, **sans OEX**), zéro GPLv3 sur iOS, vendorisation de `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, MIT) dans `packages/rust-engine` sur Web/Android/iOS (défaut local iOS) avec checklist d'audit §2.5.2, mise en avant de ChessDB/API sur iOS, hygiène `LICENSE` + `opponent-level.ts` (`C-00`), mise à jour des phases 1–4, CI, risques et annexes |
+| 2026-11-18 | Android prioritaire ; décision iOS après la bêta Android ; Safari mobile reste obligatoire. Essai Rust anticipé et publication Android indépendante de la parité et de Fairy-Stockfish. |
