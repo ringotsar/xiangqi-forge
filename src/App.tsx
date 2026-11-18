@@ -32,6 +32,15 @@ import { LicenseModal } from './modules/board-ui/LicenseModal';
 import { HomeScreen } from './modules/board-ui/HomeScreen';
 import { SetupScreen } from './modules/board-ui/SetupScreen';
 import { Sidebar } from './modules/board-ui/Sidebar';
+import { CompactEvalStrip } from './modules/board-ui/CompactEvalStrip';
+import { MobileBoardActionBar } from './modules/board-ui/MobileBoardActionBar';
+import type { MobileSheetTab } from './modules/board-ui/MobileBoardActionBar';
+import { MobileBoardSheet } from './modules/board-ui/MobileBoardSheet';
+import {
+  useIsDesktopViewport,
+  useIsLandscapeMobile,
+  useBoardStageFit,
+} from './modules/board-ui/useBoardViewport';
 import { LanguageProvider, useI18n } from './modules/i18n';
 import { ThemeProvider } from './modules/theme';
 import { ThemeSelector } from './modules/board-ui/ThemeSelector';
@@ -41,6 +50,7 @@ import {
   useBoardPieceTheme,
 } from './modules/board-ui/board-theme-context';
 import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
+import { useXiangqiAudio } from './modules/audio';
 import type { EngineEvaluation } from './modules/engine';
 import {
   SoloGamePanel,
@@ -67,12 +77,19 @@ import {
   type GameMode,
 } from './modules/game-mode';
 import { GameReviewModal, GameReviewBanner } from './modules/game-review';
-import { Sparkles, Menu } from 'lucide-react';
+import { Sparkles, Menu, RotateCcw, Hash, Volume2, VolumeX } from 'lucide-react';
 
 const XiangqiForgeAppContent: React.FC = () => {
   const { t } = useI18n();
-  const { currentBoardTheme, currentPieceTheme, styleMode, showCoordinates, openPopover } =
-    useBoardPieceTheme();
+  const {
+    currentBoardTheme,
+    currentPieceTheme,
+    styleMode,
+    showCoordinates,
+    toggleCoordinates,
+    openPopover,
+  } = useBoardPieceTheme();
+  const { soundEnabled, toggleSound } = useXiangqiAudio();
 
   // Top-level screen state (D11 / W-15): boots on the zero-scroll landing screen
   const [isAtHome, setIsAtHome] = useState<boolean>(true);
@@ -96,6 +113,11 @@ const XiangqiForgeAppContent: React.FC = () => {
     }
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  // Mobile bottom-sheet drawer (D11 / W-17): moves/PGN, analysis graph, lab aids, options.
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
+  const [mobileSheetTab, setMobileSheetTab] = useState<MobileSheetTab>('moves');
+
+  const boardStageRef = useRef<HTMLDivElement | null>(null);
 
   const toggleSidebar = useCallback(() => {
     setIsSidebarCollapsed((prev) => {
@@ -257,6 +279,13 @@ const XiangqiForgeAppContent: React.FC = () => {
       clock: gameModeController.clock,
     });
 
+  // Zero-scroll board shell (D11 / W-17): track desktop vs compact viewport and keep
+  // the board SVG + compartments fitted to the stage's width and remaining height.
+  const isDesktopViewport = useIsDesktopViewport();
+  const isLandscapeMobile = useIsLandscapeMobile();
+  const gameModeKey = `${gameModeController.gameMode}:${gameSession.totalPlies}:${gameSession.currentPly}:${gameModeController.matchStatus}`;
+  useBoardStageFit(boardStageRef, gameModeKey);
+
   const sharedModals = (
     <>
       {/* PGN Import Modal */}
@@ -337,6 +366,74 @@ const XiangqiForgeAppContent: React.FC = () => {
     );
   }
 
+  // Mobile shell derived state for the fixed action bar (D11 / W-17).
+  const isPlaying = gameSession.isPlaying;
+  const canUndo =
+    gameSession.currentPly > 0 &&
+    gameSession.currentPly === gameSession.totalPlies &&
+    !gameModeController.isBotThinking &&
+    gameModeController.gameMode !== 'botVsBot' &&
+    gameModeController.gameResult === null;
+  const canOfferDraw =
+    gameModeController.matchStatus === 'playing' &&
+    gameSession.currentPly > 0 &&
+    !gameModeController.isBotThinking;
+  const canClaim60 = gameModeController.canClaim60MovesDraw;
+  const canResign =
+    gameModeController.matchStatus === 'playing' &&
+    !gameModeController.isBotThinking &&
+    (gameModeController.gameMode === 'humanVsBot' ||
+      gameModeController.gameMode === 'humanVsHumanLocal' ||
+      gameModeController.gameMode === 'lab');
+  // Flip board is only offered in analysis/botVsBot contexts, never during a human match.
+  const canFlipBoard =
+    !isSolo &&
+    (gameModeController.gameMode === 'analysis' || gameModeController.gameMode === 'botVsBot');
+  const activeLabAidCount = Object.values(labAids).filter(Boolean).length;
+
+  // Mobile fixed action bar (shared between portrait stack and landscape right column).
+  const mobileActionBar = (
+    <MobileBoardActionBar
+      gameMode={gameModeController.gameMode}
+      matchStatus={gameModeController.matchStatus}
+      currentPly={gameSession.currentPly}
+      totalPlies={gameSession.totalPlies}
+      isPlaying={isPlaying}
+      canUndo={canUndo}
+      canOfferDraw={canOfferDraw}
+      canClaim60MovesDraw={canClaim60}
+      canResign={canResign}
+      canFlipBoard={canFlipBoard}
+      activeLabAidCount={activeLabAidCount}
+      isReviewLoading={gameReviewSession.isReviewLoading}
+      onFirst={gameSession.goToFirst}
+      onPrev={gameSession.goToPrev}
+      onNext={gameSession.goToNext}
+      onLast={gameSession.goToLast}
+      onTogglePlay={
+        gameModeController.gameMode === 'botVsBot'
+          ? () => gameModeController.toggleBotVsBotPause()
+          : gameSession.togglePlay
+      }
+      onUndo={gameModeController.handleUndo}
+      onOfferDraw={gameModeController.handleOfferDraw}
+      onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
+      onResign={gameModeController.handleResign}
+      onRestart={
+        gameModeController.gameMode === 'botVsBot'
+          ? () => gameModeController.startBotVsBotGame()
+          : gameModeController.handleRestart
+      }
+      onReconfigure={() => gameModeController.requestReconfigure()}
+      onStartReview={gameReviewSession.startGameReview}
+      onFlipBoard={handleFlip}
+      onOpenSheet={(tab) => {
+        setMobileSheetTab(tab);
+        setMobileSheetOpen(true);
+      }}
+    />
+  );
+
   return (
     <div
       data-screen={appScreen}
@@ -379,10 +476,47 @@ const XiangqiForgeAppContent: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <span className="hidden min-[360px]:inline-block max-w-[7rem] truncate text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
               {GAME_MODES[gameModeController.gameMode]?.badgeLabel ?? ''}
             </span>
+            {canFlipBoard && (
+              <button
+                type="button"
+                data-testid="btn-flip-board"
+                onClick={handleFlip}
+                className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
+                aria-label={t('gameControls.flipBoard')}
+                title={t('gameControls.flipBoard')}
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="btn-toggle-coordinates"
+              onClick={() => toggleCoordinates()}
+              className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
+              aria-label={t('gameControls.coordinatesLabel')}
+              title={t('gameControls.coordinatesLabel')}
+            >
+              <Hash className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            </button>
+            <button
+              type="button"
+              data-testid="btn-toggle-sound"
+              data-sound-enabled={soundEnabled ? 'true' : 'false'}
+              onClick={() => toggleSound()}
+              className="w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-colors"
+              aria-label={soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
+              title={soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              )}
+            </button>
             <DarkModeToggle />
           </div>
         </div>
@@ -404,10 +538,14 @@ const XiangqiForgeAppContent: React.FC = () => {
       />
 
       {/* Main Content Workspace */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <main
+          className={`flex-1 max-w-7xl w-full mx-auto p-2 sm:p-3 lg:p-6 gap-2 sm:gap-3 lg:gap-5 items-stretch min-h-0 ${
+            isLandscapeMobile ? 'flex flex-row' : 'flex flex-col lg:grid lg:grid-cols-12'
+          }`}
+        >
           {/* Left Column: Context Bar, Board & Evaluation Gauge (Cols 1..7) */}
-          <section className="lg:col-span-7 flex flex-col gap-3">
+          <section className="lg:col-span-7 flex flex-col gap-2 sm:gap-3 min-h-0 overflow-hidden flex-1">
             {/* Game Context Header (Event, Site, Round, Date, Result) - hidden against the bot */}
             {!isSolo && <GameContextBar metadata={gameSession.parsedPgn.metadata} />}
 
@@ -427,11 +565,28 @@ const XiangqiForgeAppContent: React.FC = () => {
                 />
               )}
 
+            {/* Mobile compact eval strip (D11 / W-17): shown only when the engine banner aid is active */}
+            {!isDesktopViewport && !isLandscapeMobile && aids.engineBanner && (
+              <CompactEvalStrip
+                evaluation={engineAnalysis.displayedEvaluation}
+                engineStatus={engineAnalysis.engineStatus}
+                onOpenDetails={() => {
+                  setMobileSheetTab('analysis');
+                  setMobileSheetOpen(true);
+                }}
+                onOpenSettings={() => {
+                  setMobileSheetOpen(false);
+                  setIsSettingsModalOpen(true);
+                }}
+              />
+            )}
+
             <div
               data-testid="board-area"
               data-fen={gameSession.currentGame.getFen()}
               data-ply={gameSession.currentPly}
-              className="flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
+              ref={boardStageRef}
+              className="board-stage flex-1 min-h-0 flex items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900/50 p-2 sm:p-3 lg:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg dark:shadow-xl transition-colors"
             >
               {/* Dynamic Vertical Eval Bar */}
               {aids.evaluationBar && (
@@ -444,7 +599,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               )}
 
               {/* Responsive Vector Xiangqi Board */}
-              <div className="board-frame min-w-0 flex-1">
+              <div className="board-frame min-w-0 flex-1 min-h-0">
                 <XiangqiBoard
                   board={gameSession.currentGame.getBoard()}
                   isFlipped={isFlipped}
@@ -474,164 +629,240 @@ const XiangqiForgeAppContent: React.FC = () => {
             </div>
           </section>
 
-          {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) */}
-          <section className="lg:col-span-5 flex flex-col gap-3">
-            {/* Board Tools Toolbar (Flip Board, Coordinates, Theme, Live Undo/Restart) */}
-            <BoardToolbar
-              isFlipped={isFlipped}
-              onFlip={handleFlip}
-              onOpenThemeSelector={openPopover}
-              styleMode={styleMode}
-              onUndo={gameModeController.handleUndo}
-              onRestart={gameModeController.handleRestart}
-              canUndo={
-                gameSession.currentPly > 0 &&
-                gameSession.currentPly === gameSession.totalPlies &&
-                !gameModeController.isBotThinking &&
-                gameModeController.gameMode !== 'botVsBot' &&
-                gameModeController.gameResult === null
-              }
-              gameMode={gameModeController.gameMode}
-              isSoloGame={gameModeController.isSoloGame}
-            />
-
-            {/* Solo game (human-vs-bot, laboratory): setup and game controls panel */}
-            {gameModeController.isSoloGame && (
-              <SoloGamePanel
-                opponentChoice={isLab ? 'settings' : 'difficulties'}
-                playerSide={gameModeController.playerSideChoice}
-                onSideChange={handleSoloSideChange}
-                difficulty={gameModeController.botDifficulty}
-                onDifficultyChange={(diff) => {
-                  gameModeController.setBotDifficulty(diff);
-                }}
-                customSettings={gameModeController.customBotSettings}
-                onOpenCustomSettings={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
-                onResign={gameModeController.handleResign}
-                onOfferDraw={gameModeController.handleOfferDraw}
-                onStartNewGame={() =>
-                  gameModeController.startSoloGame(gameModeController.playerSideChoice)
-                }
-                onConfigureNewGame={() => gameModeController.requestReconfigure()}
-                onDownloadPgn={handleDownloadPgn}
-                isBotThinking={gameModeController.isBotThinking}
-                gameInProgress={
-                  gameModeController.isSoloGameStarted &&
-                  gameSession.parsedPgn.mainLine.length > 0 &&
+          {/* Right Column: Metadata, Move List, Engine Stats & Graph (Cols 8..12) — desktop only */}
+          {isDesktopViewport && (
+            <section className="lg:col-span-5 flex flex-col gap-3 min-h-0 overflow-y-auto overscroll-contain">
+              {/* Board Tools Toolbar (Flip Board, Coordinates, Theme, Live Undo/Restart) */}
+              <BoardToolbar
+                isFlipped={isFlipped}
+                onFlip={handleFlip}
+                onOpenThemeSelector={openPopover}
+                styleMode={styleMode}
+                onUndo={gameModeController.handleUndo}
+                onRestart={gameModeController.handleRestart}
+                canUndo={
+                  gameSession.currentPly > 0 &&
+                  gameSession.currentPly === gameSession.totalPlies &&
+                  !gameModeController.isBotThinking &&
+                  gameModeController.gameMode !== 'botVsBot' &&
                   gameModeController.gameResult === null
                 }
-                drawNotification={gameModeController.drawOfferNotification}
-                hasEndedGame={gameModeController.gameResult !== null}
-                onStartGameReview={gameReviewSession.startGameReview}
-                matchStatus={gameModeController.matchStatus}
-                timeControl={gameModeController.timeControl}
-                onTimeControlChange={gameModeController.setTimeControl}
-                canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
-                onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
-                isFallbackActive={engineAnalysis.isFallbackActive}
+                gameMode={gameModeController.gameMode}
+                isSoloGame={gameModeController.isSoloGame}
               />
-            )}
 
-            {/* Laboratory: the analysis engine and one switch per aid */}
-            {isLab && (
-              <LabAnalysisPanel
-                engineMode={engineAnalysis.engineSettings.engineMode}
-                onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
-                aids={labAids}
-                onAidChange={handleLabAidChange}
-              />
-            )}
+              {/* Solo game (human-vs-bot, laboratory): setup and game controls panel */}
+              {gameModeController.isSoloGame && (
+                <SoloGamePanel
+                  opponentChoice={isLab ? 'settings' : 'difficulties'}
+                  playerSide={gameModeController.playerSideChoice}
+                  onSideChange={handleSoloSideChange}
+                  difficulty={gameModeController.botDifficulty}
+                  onDifficultyChange={(diff) => {
+                    gameModeController.setBotDifficulty(diff);
+                  }}
+                  customSettings={gameModeController.customBotSettings}
+                  onOpenCustomSettings={() =>
+                    gameModeController.setIsCustomDifficultyModalOpen(true)
+                  }
+                  onResign={gameModeController.handleResign}
+                  onOfferDraw={gameModeController.handleOfferDraw}
+                  onStartNewGame={() =>
+                    gameModeController.startSoloGame(gameModeController.playerSideChoice)
+                  }
+                  onConfigureNewGame={() => gameModeController.requestReconfigure()}
+                  onDownloadPgn={handleDownloadPgn}
+                  isBotThinking={gameModeController.isBotThinking}
+                  gameInProgress={
+                    gameModeController.isSoloGameStarted &&
+                    gameSession.parsedPgn.mainLine.length > 0 &&
+                    gameModeController.gameResult === null
+                  }
+                  drawNotification={gameModeController.drawOfferNotification}
+                  hasEndedGame={gameModeController.gameResult !== null}
+                  onStartGameReview={gameReviewSession.startGameReview}
+                  matchStatus={gameModeController.matchStatus}
+                  timeControl={gameModeController.timeControl}
+                  onTimeControlChange={gameModeController.setTimeControl}
+                  canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
+                  onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
+                  isFallbackActive={engineAnalysis.isFallbackActive}
+                />
+              )}
 
-            {/* Engine banner: what the analysis engine reports about the position on the board.
+              {/* Laboratory: the analysis engine and one switch per aid */}
+              {isLab && (
+                <LabAnalysisPanel
+                  engineMode={engineAnalysis.engineSettings.engineMode}
+                  onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
+                  aids={labAids}
+                  onAidChange={handleLabAidChange}
+                />
+              )}
+
+              {/* Engine banner: what the analysis engine reports about the position on the board.
                 It describes that engine only, never the game, its players or the bot. */}
-            {aids.engineBanner && (
-              <EngineBanner
-                evaluation={engineAnalysis.displayedEvaluation}
-                engineStatus={engineAnalysis.engineStatus}
-                settings={engineAnalysis.engineSettings}
-                onOpenSettings={() => setIsSettingsModalOpen(true)}
-              />
-            )}
+              {aids.engineBanner && (
+                <EngineBanner
+                  evaluation={engineAnalysis.displayedEvaluation}
+                  engineStatus={engineAnalysis.engineStatus}
+                  settings={engineAnalysis.engineSettings}
+                  onOpenSettings={() => setIsSettingsModalOpen(true)}
+                />
+              )}
 
-            {/* Dedicated Local human-vs-human Configuration & Game Controls Panel */}
-            {gameModeController.gameMode === 'humanVsHumanLocal' && (
-              <HumanVsHumanLocalPanel
-                matchStatus={gameModeController.matchStatus}
-                timeControl={gameModeController.timeControl}
-                onTimeControlChange={gameModeController.setTimeControl}
-                onStartGame={gameModeController.startHumanVsHumanLocalGame}
-                onResign={gameModeController.handleResign}
-                onOfferDraw={gameModeController.handleOfferDraw}
-                onDownloadPgn={handleDownloadPgn}
-                currentTurn={gameSession.currentTurn}
-                currentPly={gameSession.currentPly}
-                drawNotification={gameModeController.drawOfferNotification}
-                onConfigureNewGame={() => gameModeController.requestReconfigure()}
-                canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
-                onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
-              />
-            )}
+              {/* Dedicated Local human-vs-human Configuration & Game Controls Panel */}
+              {gameModeController.gameMode === 'humanVsHumanLocal' && (
+                <HumanVsHumanLocalPanel
+                  matchStatus={gameModeController.matchStatus}
+                  timeControl={gameModeController.timeControl}
+                  onTimeControlChange={gameModeController.setTimeControl}
+                  onStartGame={gameModeController.startHumanVsHumanLocalGame}
+                  onResign={gameModeController.handleResign}
+                  onOfferDraw={gameModeController.handleOfferDraw}
+                  onDownloadPgn={handleDownloadPgn}
+                  currentTurn={gameSession.currentTurn}
+                  currentPly={gameSession.currentPly}
+                  drawNotification={gameModeController.drawOfferNotification}
+                  onConfigureNewGame={() => gameModeController.requestReconfigure()}
+                  canClaim60MovesDraw={gameModeController.canClaim60MovesDraw}
+                  onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
+                />
+              )}
 
-            {/* Chronological Evaluation Graph */}
-            {aids.evaluationGraph && (
-              <EvaluationGraph
-                evaluations={engineAnalysis.evalHistory}
-                currentPly={gameSession.currentPly}
-                totalPlies={gameSession.totalPlies}
-                onSelectPly={gameSession.goToPly}
-              />
-            )}
+              {/* Chronological Evaluation Graph */}
+              {aids.evaluationGraph && (
+                <EvaluationGraph
+                  evaluations={engineAnalysis.evalHistory}
+                  currentPly={gameSession.currentPly}
+                  totalPlies={gameSession.totalPlies}
+                  onSelectPly={gameSession.goToPly}
+                />
+              )}
 
-            {/* Interactive Move List Table */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between px-1 text-xs text-slate-600 dark:text-slate-400 font-semibold">
-                <div className="flex items-center gap-2">
-                  <span>{t('moveHistory.title')}</span>
-                  {gameSession.totalPlies > 0 && (
-                    <button
-                      onClick={gameReviewSession.startGameReview}
-                      data-testid="btn-start-game-review-table"
-                      aria-label={t('ui.app.reviewTitle')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-[11px] font-bold text-blue-600 dark:text-blue-400 shadow-2xs transition-all active:scale-95"
-                      title={t('ui.app.reviewTooltip')}
-                    >
-                      <Sparkles className="w-3 h-3 text-blue-500" />
-                      <span>{t('ui.app.review')}</span>
-                    </button>
-                  )}
+              {/* Interactive Move List Table */}
+              <div className="flex flex-col gap-1.5 shrink-0">
+                <div className="flex items-center justify-between px-1 text-xs text-slate-600 dark:text-slate-400 font-semibold">
+                  <div className="flex items-center gap-2">
+                    <span>{t('moveHistory.title')}</span>
+                    {gameSession.totalPlies > 0 && (
+                      <button
+                        onClick={gameReviewSession.startGameReview}
+                        data-testid="btn-start-game-review-table"
+                        aria-label={t('ui.app.reviewTitle')}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 text-[11px] font-bold text-blue-600 dark:text-blue-400 shadow-2xs transition-all active:scale-95"
+                        title={t('ui.app.reviewTooltip')}
+                      >
+                        <Sparkles className="w-3 h-3 text-blue-500" />
+                        <span>{t('ui.app.review')}</span>
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                    {gameSession.totalPlies} {t('moveHistory.halfMoves')}
+                  </span>
                 </div>
-                <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
-                  {gameSession.totalPlies} {t('moveHistory.halfMoves')}
-                </span>
+
+                {/* Move Playback Navigation Controls (First, Prev, Play/Pause, Next, Last, Speed) */}
+                <PlaybackControls
+                  currentPly={gameSession.currentPly}
+                  totalPlies={gameSession.totalPlies}
+                  isPlaying={gameSession.isPlaying}
+                  playbackSpeed={gameSession.playbackSpeed}
+                  onSpeedChange={gameSession.setPlaybackSpeed}
+                  showSpeedSelector={
+                    gameModeController.gameMode === 'analysis' ||
+                    gameModeController.gameResult !== null
+                  }
+                  onFirst={gameSession.goToFirst}
+                  onPrev={gameSession.goToPrev}
+                  onTogglePlay={gameSession.togglePlay}
+                  onNext={gameSession.goToNext}
+                  onLast={gameSession.goToLast}
+                />
+
+                <MoveHistoryTable
+                  mainLine={gameSession.parsedPgn.mainLine}
+                  currentPly={gameSession.currentPly}
+                  styleMode={styleMode}
+                  onSelectPly={gameSession.goToPly}
+                  onAnnotateMove={gameSession.annotateMove}
+                />
               </div>
+            </section>
+          )}
 
-              {/* Move Playback Navigation Controls (First, Prev, Play/Pause, Next, Last, Speed) */}
-              <PlaybackControls
-                currentPly={gameSession.currentPly}
-                totalPlies={gameSession.totalPlies}
-                isPlaying={gameSession.isPlaying}
-                playbackSpeed={gameSession.playbackSpeed}
-                onSpeedChange={gameSession.setPlaybackSpeed}
-                showSpeedSelector={
-                  gameModeController.gameMode === 'analysis' ||
-                  gameModeController.gameResult !== null
-                }
-                onFirst={gameSession.goToFirst}
-                onPrev={gameSession.goToPrev}
-                onTogglePlay={gameSession.togglePlay}
-                onNext={gameSession.goToNext}
-                onLast={gameSession.goToLast}
-              />
+          {/* Mobile shell (D11 / W-17): fixed action bar + bottom sheet */}
+          {!isDesktopViewport && (
+            <>
+              {isLandscapeMobile ? (
+                <div className="w-[184px] sm:w-[208px] shrink-0 flex flex-col gap-2 min-h-0">
+                  {aids.engineBanner && (
+                    <CompactEvalStrip
+                      evaluation={engineAnalysis.displayedEvaluation}
+                      engineStatus={engineAnalysis.engineStatus}
+                      onOpenDetails={() => {
+                        setMobileSheetTab('analysis');
+                        setMobileSheetOpen(true);
+                      }}
+                      onOpenSettings={() => {
+                        setMobileSheetOpen(false);
+                        setIsSettingsModalOpen(true);
+                      }}
+                    />
+                  )}
+                  {mobileActionBar}
+                </div>
+              ) : (
+                mobileActionBar
+              )}
 
-              <MoveHistoryTable
+              <MobileBoardSheet
+                isOpen={mobileSheetOpen}
+                activeTab={mobileSheetTab}
+                onSelectTab={setMobileSheetTab}
+                onClose={() => setMobileSheetOpen(false)}
+                gameMode={gameModeController.gameMode}
+                matchStatus={gameModeController.matchStatus}
+                styleMode={styleMode}
+                aids={aids}
+                labAids={labAids}
+                onLabAidChange={handleLabAidChange}
+                onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
+                onOpenCustomOpponent={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
+                onReconfigure={() => gameModeController.requestReconfigure()}
+                canOfferDraw={canOfferDraw}
+                canClaim60MovesDraw={canClaim60}
+                onOfferDraw={gameModeController.handleOfferDraw}
+                parsedPgn={gameSession.parsedPgn}
                 mainLine={gameSession.parsedPgn.mainLine}
                 currentPly={gameSession.currentPly}
-                styleMode={styleMode}
+                totalPlies={gameSession.totalPlies}
                 onSelectPly={gameSession.goToPly}
                 onAnnotateMove={gameSession.annotateMove}
+                playbackSpeed={gameSession.playbackSpeed}
+                onSpeedChange={gameSession.setPlaybackSpeed}
+                evaluation={engineAnalysis.displayedEvaluation}
+                engineStatus={engineAnalysis.engineStatus}
+                engineSettings={engineAnalysis.engineSettings}
+                evalHistory={engineAnalysis.evalHistory}
+                gameReviewData={gameReviewSession.gameReviewData}
+                isGameReviewBannerVisible={gameReviewSession.isGameReviewBannerVisible}
+                isReviewLoading={gameReviewSession.isReviewLoading}
+                redName={redDisplayName}
+                blackName={blackDisplayName}
+                onStartReview={gameReviewSession.startGameReview}
+                onOpenReviewSummary={() => gameReviewSession.setIsGameReviewModalOpen(true)}
+                onDismissReviewBanner={() => gameReviewSession.setIsGameReviewBannerVisible(false)}
+                onDownloadPgn={handleDownloadPgn}
+                onOpenDatabase={openDatabaseModal}
+                onOpenImport={openImportModal}
+                canFlipBoard={canFlipBoard}
+                isFlipped={isFlipped}
+                onFlipBoard={handleFlip}
               />
-            </div>
-          </section>
+            </>
+          )}
         </main>
       </div>
 

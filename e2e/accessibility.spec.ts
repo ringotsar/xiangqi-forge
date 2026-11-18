@@ -92,6 +92,20 @@ test.describe('Accessibility', () => {
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
   });
 
+  test('mobile board shell and bottom sheet (D11 / W-17)', async ({ page }, testInfo) => {
+    const xiangqi = new XiangqiPage(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await xiangqi.goto();
+
+    // Audit the zero-scroll board shell with the mobile action bar mounted.
+    await expectNoViolations(new AxeBuilder({ page }), testInfo);
+
+    // Audit the superimposed bottom sheet (focus trap, role=dialog).
+    await page.getByTestId('btn-mobile-sheet-moves').click();
+    await expect(page.getByTestId('mobile-board-sheet')).toBeVisible();
+    await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);
+  });
+
   test('engine settings dialog', async ({ page }, testInfo) => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.goto();
