@@ -66,6 +66,7 @@ export function createLazySubcatalog<TCatalog>(
 ): LazySubcatalog<TCatalog> {
   const resolved = new Map<SupportedLanguage, TCatalog>();
   const inFlight = new Map<SupportedLanguage, Promise<TCatalog>>();
+  let cacheGeneration = 0;
 
   return {
     load(language: SupportedLanguage): Promise<TCatalog> {
@@ -78,30 +79,27 @@ export function createLazySubcatalog<TCatalog>(
         return pending;
       }
 
-      let request: Promise<TCatalog>;
-      try {
-        request = Promise.resolve(loaders[language]());
-      } catch (error) {
-        return Promise.reject(error);
-      }
-
-      const tracked = request.then(
-        (catalog) => {
-          if (inFlight.get(language) === tracked) {
-            inFlight.delete(language);
+      const requestGeneration = cacheGeneration;
+      let settled = false;
+      const runLoader = async (): Promise<TCatalog> => {
+        try {
+          const catalog = await loaders[language]();
+          if (cacheGeneration === requestGeneration) {
             resolved.set(language, catalog);
           }
           return catalog;
-        },
-        (error: unknown) => {
-          if (inFlight.get(language) === tracked) {
+        } finally {
+          settled = true;
+          if (cacheGeneration === requestGeneration) {
             inFlight.delete(language);
           }
-          throw error;
-        },
-      );
+        }
+      };
 
-      inFlight.set(language, tracked);
+      const tracked = runLoader();
+      if (!settled) {
+        inFlight.set(language, tracked);
+      }
       return tracked;
     },
 
@@ -114,6 +112,7 @@ export function createLazySubcatalog<TCatalog>(
     },
 
     clearCache(): void {
+      cacheGeneration += 1;
       resolved.clear();
       inFlight.clear();
     },

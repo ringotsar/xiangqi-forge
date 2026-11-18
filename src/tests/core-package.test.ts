@@ -275,8 +275,11 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
       // Synchronous throw turns into a clean rejected Promise
       await expect(subcatalog.load('de')).rejects.toThrow('sync loader error');
 
-      // Clearing cache forces a fresh load
+      // Clearing cache invalidates both resolved and in-flight requests
+      const staleInFlight = subcatalog.load('es');
       subcatalog.clearCache();
+      expect(await staleInFlight).toEqual({ label: 'label:es' });
+      expect(subcatalog.isLoaded('es')).toBe(false);
       expect(subcatalog.isLoaded('fr')).toBe(false);
       expect(subcatalog.getCached('fr')).toBeUndefined();
       await subcatalog.load('fr');
