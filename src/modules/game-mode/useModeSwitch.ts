@@ -14,6 +14,7 @@ import type { GameResult } from '@xiangqi-forge/core/solo-game';
 import {
   isLiveGame,
   isSoloMode,
+  modeUsesSetupScreen,
   type GameMode,
   type MatchStatus,
   type NavigationTarget,
@@ -125,6 +126,24 @@ export function useModeSwitch({
     [checkIsGameInProgress, applyModeChange, setPendingModeChange],
   );
 
+  /**
+   * Re-opens the pre-game `setup` screen for the current mode (`humanVsBot`,
+   * `humanVsHumanLocal`, or `lab`), prompting via `InterruptGameModal` if a live
+   * game is still in progress.
+   */
+  const requestReconfigure = useCallback(
+    (force: boolean = false) => {
+      const activeMode = modeRef.current ?? gameMode;
+      if (!modeUsesSetupScreen(activeMode)) return;
+      if (!force && checkIsGameInProgress()) {
+        setPendingModeChange(activeMode);
+        return;
+      }
+      applyModeChange(activeMode);
+    },
+    [modeRef, gameMode, checkIsGameInProgress, applyModeChange, setPendingModeChange],
+  );
+
   const confirmPendingModeChange = useCallback(() => {
     const target = pendingModeChangeRef.current;
     if (target) {
@@ -143,6 +162,7 @@ export function useModeSwitch({
     checkIsGameInProgress,
     selectMode,
     requestGoHome,
+    requestReconfigure,
     confirmPendingModeChange,
     cancelPendingModeChange,
   };

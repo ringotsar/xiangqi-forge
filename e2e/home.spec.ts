@@ -60,15 +60,19 @@ test.describe('Home screen (D11 / W-15)', () => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
 
-    // Primary 1: Play vs Bot -> setup
+    // Primary 1: Play vs Bot -> boardless setup -> back home
     await xiangqi.homePlayBotBtn.click();
+    await expect(xiangqi.setupScreen).toBeVisible();
     await expect(xiangqi.soloPanel).toBeVisible();
-    await xiangqi.sidebarGoHomeBtn.click();
+    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await xiangqi.setupBackHomeBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();
 
-    // Primary 2: Local 2-Player -> setup -> start match -> Return-to-Home guarded by modal
+    // Primary 2: Local 2-Player -> boardless setup -> start match -> Return-to-Home guarded by modal
     await xiangqi.homePlayLocalBtn.click();
+    await expect(xiangqi.setupScreen).toBeVisible();
     await expect(xiangqi.humanVsHumanLocalPanel).toBeVisible();
+    await expect(xiangqi.boardSvg).toHaveCount(0);
     await xiangqi.humanVsHumanLocalStartBtn.click();
     await xiangqi.sidebarGoHomeBtn.click();
     await expect(page.getByTestId('interrupt-game-target-badge')).toBeVisible();

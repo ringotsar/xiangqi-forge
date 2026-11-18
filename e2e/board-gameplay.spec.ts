@@ -80,6 +80,7 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
 
   test('should drag a cannon with a magnetic preview and play the move once', async ({ page }) => {
     await xiangqi.selectGameMode('humanVsHumanLocal');
+    await xiangqi.humanVsHumanLocalStartBtn.click();
 
     const from = await xiangqi.getIntersection(1, 2).boundingBox();
     const to = await xiangqi.getIntersection(4, 2).boundingBox();
@@ -98,8 +99,9 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
   });
 
   test('should play interactive moves in local human-vs-human mode', async ({ page }) => {
-    // Switch to local human-vs-human mode
+    // Switch to local human-vs-human mode and launch the match from setup
     await xiangqi.selectGameMode('humanVsHumanLocal');
+    await xiangqi.humanVsHumanLocalStartBtn.click();
     await expect(xiangqi.btnFlipBoard).toBeHidden();
 
     // In fresh local human-vs-human game, Red starts.

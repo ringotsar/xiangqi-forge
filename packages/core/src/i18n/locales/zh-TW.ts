@@ -55,6 +55,12 @@ export const zhTW = {
       importHint: '貼上 PGN 棋譜或 FEN 局面',
       boardTheme: '棋盤與棋子主題',
     },
+    setup: {
+      customCadenceTitle: '自訂時限',
+      editCustomCadence: '修改自訂時限',
+      localSummary: '在同一裝置上面對面博弈，紅黑雙方各自獨立計時。',
+      localRedFirst: '紅方先行',
+    },
     sidebar: {
       selectMode: '選擇模式',
       modeHumanVsBot: '與電腦對弈',

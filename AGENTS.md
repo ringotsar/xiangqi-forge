@@ -5,15 +5,15 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified for `W-15` (lot 1 of roadmap `D11`: pure `home` / `setup` / `board`
-> screen model in `@xiangqi-forge/core/game-mode`, zero-scroll `HomeScreen` on mobile & desktop,
-> and deferred WASM engine startup on `home`, 2026-11-18), after a frozen Bun 1.4.4 install —
-> `bun run typecheck` (root + DOM-free `packages/core`), `lint`, `format:check`,
-> `check:jsx-literals`, `test:coverage` (1066/1066 across 70 files) and `build` are green.
-> Under roadmap decision `D20`, `G0` stays open: `W-16`–`W-18` and Linux visual baselines
-> (`W-13`) remain ahead of the real-device Chrome Android retest (`G0-Android`), and real-device
-> Safari iPhone/iPad (`G0-Safari`) is `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to
-> verify changes.
+> same commit. Last verified for `W-16` (lot 2 of roadmap `D11`: boardless zero-scroll
+> `SetupScreen` on mobile & desktop for `humanVsBot`, `humanVsHumanLocal`, and `lab`,
+> `shouldRunEngineOnScreen` engine gating, and guarded reconfigure flows, 2026-11-18), after a
+> frozen Bun 1.4.4 install — `bun run typecheck` (root + DOM-free `packages/core`), `lint`,
+> `format:check`, `check:jsx-literals`, `test:coverage` (1073/1073 across 71 files) and `build`
+> are green. Under roadmap decision `D20`, `G0` stays open: `W-17`–`W-18` and Linux visual
+> baselines (`W-13`) remain ahead of the real-device Chrome Android retest (`G0-Android`), and
+> real-device Safari iPhone/iPad (`G0-Safari`) is `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone).
+> Use §3 to verify changes.
 
 ## 1. SCOPE
 
