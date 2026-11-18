@@ -1,0 +1,133 @@
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { isCommentOnlyPrDiff, isCommentOnlyTypeScript } from '../../.github/ci/comment-only';
+
+describe('TypeScript comment-only edits', () => {
+  it.each([
+    ['line comment', '// Old\nconst x = 1;', '// New\nconst x = 1;'],
+    ['trailing comment', 'const x = 1; // Old', 'const x = 1; // New'],
+    ['TSDoc', '/** @returns Old. */\nconst x = 1;', '/** @returns New. */\nconst x = 1;'],
+    ['block comment removal', 'const x = /* Old */ 1;', 'const x = 1;'],
+    ['comment added between lines', 'const x = 1;\nx;', 'const x = 1;\n// New\nx;'],
+    ['comment after a regex', 'const x = /[//]/; // Old', 'const x = /[//]/; // New'],
+    [
+      'comment inside a template expression',
+      'const x = `${/* Old */ 1}`;',
+      'const x = `${/* New */ 1}`;',
+    ],
+  ])('recognizes a change to an ordinary %s', (_description, before, after) => {
+    expect(isCommentOnlyTypeScript(before, after)).toBe(true);
+  });
+
+  it.each([
+    ['a type-only edit', 'type X = number; // Old', 'type X = string; // New'],
+    ['a value edit', 'const x = 1; // Old', 'const x = 2; // New'],
+    ['a line of code turned into a comment', 'const x = 1;', '// const x = 1;'],
+    ['comment markers inside a string', 'const x = "// Old";', 'const x = "// New";'],
+    ['comment markers inside a template', 'const x = `/* Old */`;', 'const x = `/* New */`;'],
+    ['comment markers inside a regex', 'const x = /[//]old/;', 'const x = /[//]new/;'],
+    [
+      'a change to semicolon insertion',
+      'function f() { return /* Old */ 1; }',
+      'function f() { return /*\nNew */ 1; }',
+    ],
+    ['a syntax error', 'const x = 1; // Old', 'const x = 1; /*'],
+    ['whitespace alone', 'const x = 1;', 'const x  = 1;'],
+  ])('rejects %s', (_description, before, after) => {
+    expect(isCommentOnlyTypeScript(before, after)).toBe(false);
+  });
+
+  it.each([
+    '// @ts-ignore',
+    '// @ts-nocheck',
+    '// @vitest-environment happy-dom',
+    '/// <reference types="vite/client" />',
+    '/* @__PURE__ */',
+    '/* #__NO_SIDE_EFFECTS__ */',
+    '/* eslint-disable */',
+    '/* prettier-ignore */',
+    '/* istanbul ignore next */',
+    '/* v8 ignore next */',
+    '//# sourceMappingURL=source.js.map',
+  ])('rejects adding or removing tool directive %s', (directive) => {
+    const plain = 'const x = 1;';
+    const annotated = `${directive}\n${plain}`;
+    expect(isCommentOnlyTypeScript(plain, annotated)).toBe(false);
+    expect(isCommentOnlyTypeScript(annotated, plain)).toBe(false);
+  });
+});
+
+describe('PR comment-only classification', () => {
+  let repo: string;
+  let base: string;
+  const source = 'src/modules/example.ts';
+
+  function git(...args: string[]): string {
+    return execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+  }
+
+  function commit(message: string): string {
+    git('add', '--all');
+    git('commit', '--quiet', '-m', message);
+    return git('rev-parse', 'HEAD');
+  }
+
+  function simulatePrCheckout(head: string): void {
+    const merge = git('commit-tree', `${head}^{tree}`, '-p', base, '-p', head, '-m', 'PR merge');
+    git('update-ref', 'HEAD', merge);
+  }
+
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), 'xiangqi-ci-test-'));
+    git('init', '--quiet');
+    git('config', 'user.name', 'Test');
+    git('config', 'user.email', 'test@example.invalid');
+    git('config', 'commit.gpgsign', 'false');
+    git('config', 'core.filemode', 'true');
+    mkdirSync(join(repo, 'src/modules'), { recursive: true });
+    writeFileSync(join(repo, source), '// Old\nexport const x = 1;\n');
+    base = commit('Base');
+  });
+
+  afterEach(() => rmSync(repo, { recursive: true, force: true }));
+
+  it('accepts a comment edit only on a merge checkout with the expected base', () => {
+    writeFileSync(join(repo, source), '// New\nexport const x = 1;\n');
+    const head = commit('Edit comment');
+    expect(isCommentOnlyPrDiff(repo, base)).toBe(false);
+    simulatePrCheckout(head);
+    expect(isCommentOnlyPrDiff(repo, head)).toBe(false);
+    expect(isCommentOnlyPrDiff(repo, base)).toBe(true);
+  });
+
+  it('does not forget a code change in an earlier PR commit', () => {
+    writeFileSync(join(repo, source), '// Old\nexport const x = 2;\n');
+    commit('Change code');
+    writeFileSync(join(repo, source), '// New\nexport const x = 2;\n');
+    simulatePrCheckout(commit('Edit comment'));
+    expect(isCommentOnlyPrDiff(repo, base)).toBe(false);
+  });
+
+  it('rejects a PR that also modifies another kind of file', () => {
+    writeFileSync(join(repo, source), '// New\nexport const x = 1;\n');
+    writeFileSync(join(repo, 'vite.config.ts'), '// New config file\n');
+    simulatePrCheckout(commit('Mixed changes'));
+    expect(isCommentOnlyPrDiff(repo, base)).toBe(false);
+  });
+
+  it('rejects a renamed source file', () => {
+    renameSync(join(repo, source), join(repo, 'src/modules/renamed.ts'));
+    simulatePrCheckout(commit('Rename source'));
+    expect(isCommentOnlyPrDiff(repo, base)).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32')('rejects a mode change alongside a comment edit', () => {
+    writeFileSync(join(repo, source), '// New\nexport const x = 1;\n');
+    chmodSync(join(repo, source), 0o755);
+    simulatePrCheckout(commit('Edit comment and mode'));
+    expect(isCommentOnlyPrDiff(repo, base)).toBe(false);
+  });
+});
