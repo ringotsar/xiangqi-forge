@@ -146,7 +146,7 @@ xiangqi-forge/
 ├── vite.config.ts                 # Vite bundler configuration
 ├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
 ├── sonar-project.properties       # SonarQube analysis scope (sources/tests, engine excluded)
-├── docs/                          # Design docs & improvement plans
+├── docs/                          # Architecture, analyses, roadmaps & test plans
 ├── public/
 │   ├── favicon.png                # App icon
 │   └── engine/
@@ -348,7 +348,7 @@ recent versions. The viewport keeps pinch-zoom enabled (`viewport-fit=cover`, no
 `maximum-scale`), respects safe areas, and follows the system/theme colour in the status bar.
 
 The manual device checklist (safe areas, virtual keyboard, real touch, iOS audio, mobile engine),
-with severity levels and an execution log, lives in [`docs/mobile-test-plan.md`](docs/mobile-test-plan.md).
+with severity levels and an execution log, lives in [`docs/test-plans/mobile-test-plan.md`](docs/test-plans/mobile-test-plan.md).
 
 **Touch target exception.** Every interactive control is at least 44×44 px on coarse pointers,
 except board intersections. Their hit circles use `r = cellSize / 2`, so the 90 targets tile the

@@ -7,7 +7,7 @@
  * **Never fails the build** (always exits 0): findings require human review —
  * many are false positives (symbols, numbers, proper nouns, placeholders).
  * Run with `npm run check:jsx-literals`. Part of vague D of Point 4
- * (docs/architecture-improvement-plans.md); not wired into any CI job.
+ * (docs/roadmap/deferred/architecture-improvement-plans.md); not wired into any CI job.
  *
  * @packageDocumentation
  */

@@ -1,7 +1,7 @@
 # Plan d'action — Application responsive et compatible Chrome mobile / Safari mobile
 
 > **Document archivé le 2026-11-17.** Il est remplacé par la feuille de route unique
-> [`docs/multi-platform-roadmap.md`](../multi-platform-roadmap.md). Conservé pour
+> [`docs/roadmap/current/multi-platform-roadmap.md`](../current/multi-platform-roadmap.md). Conservé pour
 > l'historique et les détails d'implémentation ; ne plus le mettre à jour.
 
 

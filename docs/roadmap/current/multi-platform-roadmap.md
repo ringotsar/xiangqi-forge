@@ -4,8 +4,8 @@
 > (branche `arena/22e9a54f-xiangqi-forge`), état au 2026-11-18.
 >
 > Ce document remplace et archive :
-> - `docs/old/responsive-mobile-chrome-safari-plan.md` (plan responsive web, 2026-11-17) ;
-> - `docs/old/mobile-native-architecture-and-testing.md` (architecture native, 2026-11-16).
+> - [`docs/roadmap/archive/responsive-mobile-chrome-safari-plan.md`](../archive/responsive-mobile-chrome-safari-plan.md) (plan responsive web, 2026-11-17) ;
+> - [`docs/roadmap/archive/mobile-native-architecture-and-testing.md`](../archive/mobile-native-architecture-and-testing.md) (architecture native, 2026-11-16).
 >
 > Les documents archivés restent consultables pour l'historique et les détails ligne à ligne,
 > mais **ne sont plus la référence d'exécution**. Toute évolution de ce plan se fait ici.
@@ -138,8 +138,13 @@ xiangqi-forge/
 │   └── test-support/         # faux transports, fixtures, suites de contrat
 ├── scripts/                  # builds moteurs (WASM, NDK 16 Ko, Rust) & archive sources GPLv3 Web/Android
 ├── docs/
-│   ├── multi-platform-roadmap.md   ← ce document
-│   └── old/                        ← documents archivés
+│   ├── architecture/         # architecture existante (CI/CD, etc.)
+│   ├── analyses/             # audits et analyses techniques
+│   ├── roadmap/
+│   │   ├── current/          # multi-platform-roadmap.md ← ce document
+│   │   ├── deferred/         # chantiers ajournés (motifs, améliorations d'architecture)
+│   │   └── archive/          # anciens plans remplacés
+│   └── test-plans/           # plans et protocoles de test
 ├── LICENSE                   # licence du code propre Xiangqi Forge (C-00)
 └── package.json              # workspaces Bun
 ```
@@ -164,6 +169,13 @@ xiangqi-forge/
 - Anticiper signature, identifiants et piste interne Google Play (`R-01`) dès le squelette Android.
 - **Décision iOS après la bêta Android :** confirmer ou reporter selon les retours utilisateurs, la valeur ajoutée face à Safari mobile, le temps disponible et l'accès à un iPhone et à l'outillage Apple. Si confirmé, refaire `N-02` sur iPhone réel, puis appliquer les validations natives iOS (dont l'absence de GPLv3 dans l'IPA). Sinon, maintenir Safari mobile et ne pas ouvrir de chantier de publication iOS.
 - Une PR par sujet ; éviter les modifications concurrentes de `XiangqiBoard.tsx`, `engine-service.ts` ou `App.tsx`.
+- **Extensions fonctionnelles post-roadmap (zéro dette, zéro *scope creep*) :** les nouvelles
+  fonctionnalités métier — en particulier la recherche de motifs tactiques, d'ouverture et de
+  finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md), décision `D17`) —
+  sont exécutées **après** cette feuille de route et ne conditionnent aucune porte `G0` → `G4`.
+  Aucune interface vide ni code spéculatif n'est pré-implémenté ; en revanche, chaque phase
+  respecte les garde-fous de frontières, de géométrie, d'i18n, d'UX tactile et de licences
+  intégrés ci-dessous afin d'éviter toute réécriture ultérieure.
 
 ---
 
@@ -234,8 +246,8 @@ Trois niveaux, une seule source :
 
 | Niveau | Contenu | Emplacement |
 |---|---|---|
-| Tokens | `BoardTheme`, `PieceTheme`, presets, catégories, capacités | `packages/design/themes.ts` |
-| Géométrie | marges 68, case 56, rayon 24, `posToCoords`, `coordsToPos`, grille, palais, rivière, étoiles, doodles | `packages/design/geometry/` |
+| Tokens | `BoardTheme`, `PieceTheme`, palette sémantique d'overlays/annotations (dernier coup, échec, sélection, PV, futurs motifs), presets, catégories, capacités | `packages/design/themes.ts` |
+| Géométrie | marges 68, case 56, rayon 24, `posToCoords`, `coordsToPos`, grille, palais, rivière, étoiles, doodles, primitives d'overlays (flèche droite/L/voûte issue de `pv-arrow.ts`, rayons, anneaux de cible) | `packages/design/geometry/` |
 | Artwork | scènes vectorielles des pièces (`IconScene`), assets bitmap éventuels | `packages/design/icons/`, `packages/design/assets/` |
 
 Les renderers `apps/web/.../IconScene.tsx` et `apps/mobile/.../IconScene.tsx` ne font que
@@ -252,7 +264,10 @@ interface BoardTheme {
 ```
 
 Effets non partageables par nature : filtres SVG, ombres CSS, polices. Les tracés générés
-(`getHandDrawnLinePath`, `getScissorCutPoints`) sont, eux, entièrement partageables.
+(`getHandDrawnLinePath`, `getScissorCutPoints`) et les primitives d'annotations sur le plateau
+(`line`, `path`, `circle`, `strokeDasharray`, opacité) sont entièrement partageables : aucun
+calque d'annotation ne doit dépendre d'un `<filter>` SVG ou d'une animation CSS continue pour
+rester lisible (compatibilité `react-native-svg`, budget 16 ms/frame et `prefers-reduced-motion`).
 
 ### 2.4 Plateau natif : `react-native-svg` d'abord
 
@@ -362,6 +377,12 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
 - **Sélection de coup clean-room** : remplacer dans `opponent-level.ts` la formule issue de
   `Skill::pick_best` (Fairy-Stockfish `search.cpp`) par une sélection probabiliste propre
   (softmax/Boltzmann en centipions sur les lignes `MultiPV`).
+- **Frontière UCI stricte et provenance d'évaluation** : `UciTransport` et `uci.rs` restent
+  cantonnés au protocole UCI texte standard (toute analyse sémantique — revue, futurs motifs
+  tactiques/d'ouverture/de finale — vit dans `packages/core` en TypeScript pour rester identique
+  sur les 5 modes). Exposer sur `EngineEvaluation` la provenance utile (mode/famille de moteur,
+  indicateur de repli local) et ne jamais supposer `pvMoves.length > 1` dans les consommateurs
+  (`chessdb` et le repli local ne renvoient qu'un seul demi-coup par ligne).
 
 ### 2.6 Navigation et état
 
@@ -419,7 +440,9 @@ Safari iOS, sans régression desktop.
   compteur d'ouvertures imbriquées.
 - **Champs** : `font-size: 16px` sous `@media (pointer: coarse)` ; `inputMode` adapté.
 - **Plateau** : `width: min(100%, 584px, calc((100dvh - var(--board-chrome)) * 0.9125))` en
-  paysage ; ne pas modifier `marginX`/`marginY`/`cellSize` (tests SVG et E2E).
+  paysage ; ne pas modifier `marginX`/`marginY`/`cellSize` (tests SVG et E2E) et ne jamais loger
+  d'indicateurs d'analyse secondaires dans `--board-chrome` (toute aide actuelle ou future vit
+  dans le panneau latéral / accordéon-onglet `D11`, avec cibles ≥ 44 px et zéro info au survol).
 - **Cibles** : `r = cellSize / 2` (28) au lieu de 26 ; compensation du doigt en pixels CSS
   convertis en unités SVG (44 px) ; `-webkit-touch-callout: none`.
 - **Tests** : `sidebar.test.tsx` doit passer de `lg:h-screen` à `lg:h-dvh` (mise à jour, pas
@@ -437,10 +460,10 @@ Safari iOS, sans régression desktop.
 - [ ] Aucune régression desktop.
 
 > Le plan de validation manuelle sur appareils réels (matrice, cas M-01 → M-43, preuves et
-> journal d'exécution) est maintenu dans [`docs/mobile-test-plan.md`](./mobile-test-plan.md).
+> journal d'exécution) est maintenu dans [`docs/test-plans/mobile-test-plan.md`](../../test-plans/mobile-test-plan.md).
 >
 > Le détail des constats F1–F18 et des extraits de code se trouve dans le plan archivé
-> `docs/old/responsive-mobile-chrome-safari-plan.md`, et l'annexe A ci-dessous en donne la
+> [`docs/roadmap/archive/responsive-mobile-chrome-safari-plan.md`](../archive/responsive-mobile-chrome-safari-plan.md), et l'annexe A ci-dessous en donne la
 > trace condensée.
 
 ---
@@ -458,20 +481,20 @@ sont verts, le bundle JS initial varie de moins de 5 % et les ~900+ tests TS res
 
 | ID | Tâche | Détail | Critère | Statut |
 |---|---|---|---|---|
-| C-00 | Licence & hygiène moteur | Poser `LICENSE` racine ; réécrire `opponent-level.ts` en clean-room (sans `Skill::pick_best`) | `LICENSE` présent, zéro dérivation GPL dans `src/`, tests verts | ⬜ |
+| C-00 | Licence & hygiène moteur/données | Poser `LICENSE` racine ; réécrire `opponent-level.ts` en clean-room (sans `Skill::pick_best`) ; documenter la règle de provenance obligatoire pour toute donnée théorique embarquée dans `packages/*` (livres, finales, études) | `LICENSE` présent, zéro dérivation GPL dans `src/`, règle de provenance posée, tests verts | ⬜ |
 | C-01 | Workspaces Bun | Racine workspaces, `packages/*`, `apps/*` (l'app peut rester à la racine jusqu'à C-15) | `bun install` reproductible, scripts inchangés | ⬜ |
-| C-02 | Extraire `packages/core` | Règles, PGN, horloges, revue, game modes, i18n, parties pures du moteur, providers distants | Imports mis à jour, tests verts | ⬜ |
+| C-02 | Extraire `packages/core` | Règles, constantes matérielles unifiées (fusion du doublon `fallback-evaluator`/`captured-pieces`), PGN, horloges, revue (`ReviewedMove` extensible par codes structurés), game modes (`ANALYSIS_AIDS` piloté par données), i18n (compatible sous-catalogues lazy Vite+Metro), parties pures du moteur, providers distants | Imports mis à jour, aucune constante métier restée dans l'UI, tests verts | ⬜ |
 | C-03 | Port stockage | `KeyValueStorage`, adaptateur `localStorage`, migration des contextes et réglages | Aucun `localStorage` hors adaptateur | ⬜ |
 | C-04 | Port feedback | `FeedbackService`, adaptateur Web Audio | Aucun `AudioContext` hors adaptateur | ⬜ |
 | C-05 | Port export | `FileExporter`, adaptateur navigateur | `usePgnExport` sans `Blob`/`document` | ⬜ |
-| C-06 | Port UCI & historique | `UciTransport`, `WebWorkerUciTransport`, envoi `position fen <init> moves ...`, capacités par plateforme | Mêmes résultats UCI, répétitions prises en compte, contrats verts | ⬜ |
-| C-07 | Découpler les hooks | Supprimer `window`/`document`/`localStorage` directs ; injecter les ports | Cœur testable en Node pur | ⬜ |
-| C-08 | Géométrie et machine de drag | `posToCoords`, `coordsToPos`, snapping, `getHandDrawnLinePath`, `getScissorCutPoints`, FSM de drag | Aucun type DOM/SVG dans la géométrie | ⬜ |
-| C-09 | Tokens de design | Déplacer `BoardTheme`, `PieceTheme`, presets, capacités | Catalogue unique, tests de complétude | ⬜ |
+| C-06 | Port UCI & historique | `UciTransport`, `WebWorkerUciTransport`, envoi `position fen <init> moves ...`, capacités par plateforme, provenance sur `EngineEvaluation` (famille/mode, repli) | Mêmes résultats UCI, répétitions prises en compte, contrats verts | ⬜ |
+| C-07 | Découpler les hooks | Supprimer `window`/`document`/`localStorage` directs ; injecter les ports ; préserver `positionFens`, accès `O(1)` par `ply` et séparation `getReliableEvaluations` / `displayedEvaluation` | Cœur testable en Node pur, compatible React 18/19 | ⬜ |
+| C-08 | Géométrie et machine de drag | `posToCoords`, `coordsToPos`, snapping, `getHandDrawnLinePath`, `getScissorCutPoints`, primitives d'overlays découplées de `EnginePvMove` (issues de `pv-arrow.ts` : droite, L cavalier, voûte canon, rayon, anneau), FSM de drag | Aucun type DOM/SVG ni dépendance `engine` dans la géométrie | ⬜ |
+| C-09 | Tokens de design | Déplacer `BoardTheme`, `PieceTheme`, presets, capacités ; extraire une palette sémantique d'overlays/annotations (remplaçant les hex codés en dur dans `BoardHighlights.tsx`) | Catalogue unique, zéro couleur d'overlay en dur, tests de complétude | ⬜ |
 | C-10 | Icônes déclaratives | Convertir `PieceIcon.tsx` en `IconScene` | Rendu web identique (captures) | ⬜ |
-| C-11 | Renderers web | `IconScene`, `BoardScene` côté web | Aucun choix de thème dans les renderers | ⬜ |
-| C-12 | Garde-fous | Étendre `module-boundaries.test.ts`, `check-jsx-literals`, tsconfig | Violations = CI rouge | ⬜ |
-| C-13 | Tests de contrat | Suite commune transports/stockage/feedback/export | Même suite exécutable web et natif | ⬜ |
+| C-11 | Renderers web | `IconScene`, `BoardScene` côté web ; calque d'annotations `pointer-events: none` vide par défaut (0 nœud rendu) et lisible sans `<filter>` SVG obligatoire | Aucun choix de thème dans les renderers ; `board-markup-parity` vert | ⬜ |
+| C-12 | Garde-fous | Étendre `module-boundaries.test.ts` (tous sous-modules purs de `packages/core`, interdiction d'API bundler non portables Vite/Metro comme `import.meta.glob` dans `packages/*`), `check-jsx-literals`, tsconfig | Violations = CI rouge | ⬜ |
+| C-13 | Tests de contrat | Suite commune transports/stockage/feedback/export + fixtures Xiangqi partagées TS ↔ Rust (conseillers au palais, Général volant, écrans de canon, clouages, SEE) | Même suite exécutable web, natif et futurs détecteurs `core` | ⬜ |
 | C-14 | CI, couverture, Sonar | Chemins workspaces, job `cargo test`/`perft`/WASM, coverage, `sonar-project.properties` | CI verte, couverture conservée | ⬜ |
 | C-16 | Vendoriser `packages/rust-engine` | Importer `co-tuong/engine` v0.8.2 (`6ce53dd`) + notice MIT, élaguer, appliquer les 8 correctifs §2.5.2, écrire `uci.rs` (`a1..i10`, `MultiPV`, `go nodes`, `OwnBook`) | `cargo clippy -D warnings`, `cargo test --release`, `perft(5)` + perft milieu/finale verts | ⬜ |
 | C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, remplacement du fallback main-thread, presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut | ⬜ |
@@ -520,6 +543,29 @@ via C-17 pour Rust), sur `NativeRustUciTransport` (Android en phase 2 ; iOS si a
 - [ ] Bundle web initial stable (WASM `rust` chargé à la demande) ; déploiement Cloudflare inchangé.
 - [ ] `AGENTS.md` mis à jour (arborescence, commandes workspaces et Rust).
 
+### 4.5 Garde-fous d'extensibilité (chantiers post-roadmap)
+
+Pour accueillir ensuite sans dette technique la recherche de motifs tactiques, d'ouverture et de
+finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md) §5), la phase 1
+applique trois invariants transverses sans écrire de code d'avance :
+
+1. **Portabilité Vite + Metro dans `packages/*`** : tout chargement différé de catalogues (données
+   ou traductions de domaine) passe exclusivement par des `import()` ES statiques explicites (ex.
+   `switch (language)`), jamais par des chemins calculés ni des extensions spécifiques à un bundler.
+2. **Modèles métier structurés, jamais pré-formatés** : les modules de `packages/core` produisent
+   des identifiants stables, des coordonnées et des paramètres typés (sur le modèle de
+   `terminationCode`), laissant la traduction à `i18n` et le tracé à `packages/design`.
+3. **Aides d'analyse déclaratives** : tout écran consommant `ANALYSIS_AIDS` / `aidsShownInMode`
+   itère sur la liste et respecte la visibilité par mode, afin que l'ajout ultérieur d'une aide se
+   propage sans refonte de layout sur web comme sur mobile.
+4. **Boucles de calcul sans allocation (adaptées à Hermes) et pas de 3ᵉ chaîne native** : les
+   analyses de plateau ajoutées dans `packages/core` (attaques, SEE, réfutations à 1 pli) restent
+   en TypeScript pur sur tampon plat `Int8Array(90)` avec `make`/`unmake` sur place (zéro
+   `cloneBoard` en boucle serrée, pour profiter du démarrage AOT et de la sobriété mémoire de Hermes
+   sans subir l'absence de JIT) ; si un traitement réellement intensif s'avère un jour nécessaire,
+   il rejoint `packages/rust-engine` plutôt que d'introduire une chaîne Kotlin/KMP ou Swift
+   supplémentaire.
+
 ---
 
 ## 5. Phase 2 — Première version Android hors-ligne
@@ -557,7 +603,7 @@ via C-17 pour Rust), sur `NativeRustUciTransport` (Android en phase 2 ; iOS si a
 | N-02 | Essai technique Rust sur Android | Prototype Expo jetable dès G0 : deux instances, `go`/`stop`, fermeture et reprise | `bestmove` fiable, arrêt sans blocage, latence et mémoire relevées sur Android réel | ⬜ |
 | N-03 | Transport natif Rust MIT | `NativeRustUciTransport` (`engineId` analyse + bot, threads dédiés, `catch_unwind`, `StopFlag`) | Suite de contrat UCI verte sur Android | ⬜ |
 | N-04 | Plateau RNSVG | Grille, rivière, palais, coordonnées, thèmes | Rendu conforme aux captures web | ⬜ |
-| N-05 | Pièces et calques | Pièces, sélection, derniers coups, échec, flèche PV | Interactions visibles et fluides | ⬜ |
+| N-05 | Pièces et calques | Pièces, sélection, derniers coups, échec, flèche PV et calque d'annotations générique (`pointerEvents="none"`, vide = 0 nœud, piloté par les tokens/primitives de `packages/design`, sans filtre coûteux) | Interactions visibles et fluides ; calque prêt pour MultiPV et extensions post-roadmap | ⬜ |
 | N-06 | Gestes | Tap, drag, snapping, seuils, second pointeur | Parité de comportement avec le web | ⬜ |
 | N-07 | Câblage du cœur | Session, modes analyse/solo/local, horloges, presets bot `rust` | Partie complète contre le bot + barre d'éval active | ⬜ |
 | N-08 | i18n et thèmes | Dictionnaires partagés, 3–4 thèmes, réglages | Changement de langue/thème persistant | ⬜ |
@@ -593,7 +639,7 @@ grand maître sur iOS), et atteindre la parité fonctionnelle avec le web.
 
 **Porte G3 :** validation des extensions retenues. Ce jalon ne bloque pas la publication Android.
 
-Les services distants sont facultatifs. Avant tout envoi, expliquer à quel service tiers la position est transmise et demander confirmation pour une position non publique. En cas d’indisponibilité, signaler le repli local.
+Les services distants sont facultatifs. Avant tout envoi, expliquer à quel service tiers la position est transmise et demander confirmation pour une position non publique (mécanisme réutilisable par tout raccourci d'analyse cloud ultérieur, ex. vérification de finale sur ChessDB). En cas d’indisponibilité, signaler le repli local.
 
 ### 6.1 Backlog de phase
 
@@ -601,11 +647,11 @@ Les services distants sont facultatifs. Avant tout envoi, expliquer à quel serv
 |---|---|---|---|---|
 | P-01 | Fairy-Stockfish Android (Variante A, sans OEX) | `AndroidSubprocessUciTransport` (`ProcessBuilder` sur `libfairystockfish.so` aligné 16 Ko), 2 processus isolés, threads/hash, `stop`/`quit`, repli auto sur `rust` | Contrat UCI vert sur Android, aucune fuite de processus, bascule `rust` ↔ `fairy-*` fluide | ⬜ |
 | P-02 | NNUE Android & sources GPLv3 | Téléchargement `xiangqi-c07e94a5c7cb.nnue`, vérification SHA-256, stockage, `Use NNUE`/`EvalFile`, `LicenseModal` Android (lien HTTPS archive sources Web+NDK) | Activation/désactivation sans crash ; sources NDK + `.nnue` téléchargeables et reproductibles | ⬜ |
-| P-12 | ChessDB, API distante & UX iOS | Brancher `chessdb-provider` et `remote-api-provider` sur mobile, raccourci « Analyse GM (ChessDB) » sur iOS, repli hors-ligne sur `rust`, renfort optionnel d'`eval.rs` si requis après `C-17` | Analyse cloud fonctionnelle sur iOS/Android, dégradation hors-ligne sans erreur | ⬜ |
-| P-03 | Analyse complète | MultiPV, graphe d'évaluation, flèches, bannière dynamique (moteur actif + Elo calibré) | Parité visuelle et fonctionnelle | ⬜ |
-| P-04 | Revue de partie | Précision, coups, navigation (Rust MIT sur iOS, Fairy-Stockfish ou Rust sur Android, option ChessDB) | Parité avec le web | ⬜ |
-| P-05 | Base de parties | Catalogue, recherche, import | Parité avec le web | ⬜ |
-| P-06 | Laboratoire et modes avancés | Aides, bot-vs-bot, difficulté personnalisée par famille de moteur | Parité avec le web | ⬜ |
+| P-12 | ChessDB, API distante & UX iOS | Brancher `chessdb-provider` et `remote-api-provider` sur mobile, consentement tiers réutilisable, raccourci « Analyse GM (ChessDB) » sur iOS, repli hors-ligne sur `rust`, renfort optionnel d'`eval.rs` si requis après `C-17` | Analyse cloud fonctionnelle sur iOS/Android, dégradation hors-ligne sans erreur | ⬜ |
+| P-03 | Analyse complète | MultiPV, graphe d'évaluation, flèches, bannière dynamique (moteur actif + Elo calibré), structure d'onglets/accordéons `D11` extensible (cibles ≥ 44 px, zéro survol, `--board-chrome` inchangé) | Parité visuelle et fonctionnelle | ⬜ |
+| P-04 | Revue de partie | Précision, coups et annotations structurées (`ReviewedMove`), navigation (Rust MIT sur iOS, Fairy-Stockfish ou Rust sur Android, option ChessDB) | Parité avec le web | ⬜ |
+| P-05 | Base de parties | Catalogue, recherche et filtres extensibles par tags/catégories, import | Parité avec le web | ⬜ |
+| P-06 | Laboratoire et modes avancés | Aides générées depuis `ANALYSIS_AIDS`, bot-vs-bot, difficulté personnalisée par famille de moteur | Parité avec le web | ⬜ |
 | P-07 | Parité des thèmes | Tous les thèmes + capacités par plateforme | Aucun thème à moitié rendu | ⬜ |
 | P-08 | Accessibilité native | VoiceOver/TalkBack, tailles, contraste | Parcours principaux annoncés | ⬜ |
 | P-09 | Mémoire et arrière-plan | Jetsam iOS (2 instances Rust), arrêt/reprise sous-processus Android + NNUE, rotation, appels | 30 min de session sans crash ni processus orphelin | ⬜ |
@@ -694,8 +740,11 @@ Les cibles sont à recalibrer après N-14.
 - **Toutes plateformes — Moteur Rust MIT (`packages/rust-engine`) et hygiène code propre** :
   - conserver `LICENSE` et l'avis de copyright MIT (`Trần Bảo Cường`) dans
     `packages/rust-engine` et dans `LicenseModal` sur Web, Android et iOS ;
-  - conserver `LICENSE` du projet à la racine et maintenir zéro code dérivé GPL dans
-    `packages/core`, `packages/design` et `apps/mobile` (`opponent-level.ts` nettoyé en `C-00`).
+  - conserver `LICENSE` du projet à la racine et maintenir zéro code ni donnée dérivés GPL ou sans
+    licence dans `packages/core`, `packages/design` et `apps/mobile` (`opponent-level.ts` nettoyé en
+    `C-00` ; même exigence d'en-tête de provenance *clean-room* / domaine public / MIT-BSD-CC0 pour
+    tout futur livre d'ouvertures ECCO, catalogue de finales ou recueil d'études, sur le modèle du
+    rejet de `BOOK.DAT` et `opening_book.bin` en §0.2).
 - **iOS — Zéro GPLv3** :
   - aucun binaire Fairy-Stockfish, aucun réseau `.nnue` GPLv3, aucune archive
     `fairy-stockfish-nnue-src.zip` et aucune mention de GPLv3 embarqué dans `LicenseModal` iOS ;
@@ -816,12 +865,13 @@ Les cibles sont à recalibrer après N-14.
 | D8 | Moteur Playwright desktop-only | ✅ Accepté | 2026-11-17 | E2E mobile ciblé |
 | D9 | Alignement des versions React web/natif | ⬜ À décider | — | Phase 1 |
 | D10 | iOS minimum 16.4 pour les deux apps | ⬜ À décider | — | Cohérence avec Tailwind 4 |
-| D11 | Architecture d'information mobile (accordéons vs onglets) | ⬜ À décider | — | Phase 0/2 |
+| D11 | Architecture d'information mobile (accordéons vs onglets) | ⬜ À décider | — | Phase 0/2 ; prévoir un espace d'analyse secondaire extensible hors `--board-chrome` (100 % tactile ≥ 44 px, prêt pour `D17`) |
 | D12 | PWA installable | ⬜ Reporté | — | Après G4 |
 | D13 | Monitoring (Sentry ou équivalent) | ⬜ À décider | — | Phase 4, opt-in |
 | D14 | Identifiants et marque des apps | ⬜ À décider | — | Phase 2 |
 | D15 | Vendoriser `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, `6ce53dd`, MIT) dans `packages/rust-engine` sur Web/Android/iOS, avec correctifs §2.5.2 et façade UCI 1-indexée ; écarter `atopx/chessai` (dérivé `xqwlight` GPL-2.0) et `hezhaoyun/xiangqi_rust` | ✅ Accepté | 2026-11-18 | §2.5.2, `C-16`, `C-17` |
 | D16 | Intégrer ChessDB et API personnalisée sur mobile et mettre ChessDB en avant sur iOS pour l'analyse de niveau grand maître (repli hors-ligne sur `rust`) | ✅ Accepté | 2026-11-18 | §0.3, `P-12` |
+| D17 | Différer la détection de motifs tactiques, d'ouverture et de finale après la feuille de route multi-plateforme ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)), tout en intégrant ses garde-fous anti-dette dès les phases 0–4 (cœur TS pur dans `packages/core`, tokens/primitives d'overlays dans `packages/design`, portabilité Vite+Metro, données *clean-room*, zéro blocage `G0`–`G4`) | ✅ Accepté | 2026-11-18 | §1.3, §2.3, §2.5.3, §4.5, §7.2 |
 
 ---
 
@@ -829,7 +879,7 @@ Les cibles sont à recalibrer après N-14.
 
 ### Annexe A — Audit mobile web condensé (F1–F18)
 
-Détail complet et extraits de code : `docs/old/responsive-mobile-chrome-safari-plan.md`.
+Détail complet et extraits de code : [`docs/roadmap/archive/responsive-mobile-chrome-safari-plan.md`](../archive/responsive-mobile-chrome-safari-plan.md).
 
 | ID | Sévérité | Constat | Traité par |
 |---|---|---|---|
@@ -859,7 +909,7 @@ Détail complet et extraits de code : `docs/old/responsive-mobile-chrome-safari-
 | `responsive-mobile-chrome-safari-plan.md` | Audit F1–F18, chantiers A–H, extraits CSS/TSX, tests Playwright | Devient la phase 0 ; les statuts sont désormais suivis ici |
 | `mobile-native-architecture-and-testing.md` | Audit de portabilité, comparatif d'options, ports, stratégie de tests | Skia reporté après profilage (D5) ; monorepo engagé en phase 1 (le document le jugeait prématuré) ; WebKit ajouté aux tests mobiles ; références de lignes et tailles de fichiers à considérer comme obsolètes |
 
-`docs/architecture-improvement-plans.md` reste actif et complémentaire :
+[`docs/roadmap/deferred/architecture-improvement-plans.md`](../deferred/architecture-improvement-plans.md) est classé en ajourné et recoupe plusieurs tâches de cette feuille de route :
 
 - point 2 (God objects) recoupe C-07/C-08 ;
 - point 8 (polices locales) recoupe W-11 ;
@@ -867,19 +917,24 @@ Détail complet et extraits de code : `docs/old/responsive-mobile-chrome-safari-
 - point 12 (cache IndexedDB) est postérieur à la phase 4 ;
 - point 14 (accessibilité) recoupe W-07 et P-08.
 
+[`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md) documente le chantier post-roadmap
+de détection de motifs tactiques, d'ouverture et de finale (`D17`) ; ses garde-fous anti-dette sont
+rattachés à `C-00`, `C-02`, `C-06`–`C-09`, `C-11`–`C-13`, `N-05`, `D11`, `P-03`–`P-06`, `P-12` et
+§7.2.
+
 ### Annexe C — Cartographie des fichiers
 
 | Fichier / dossier actuel | Devient | Nature |
 |---|---|---|
-| `src/modules/xiangqi-core/` (hors hook) | `packages/core/xiangqi-core` | déplacement |
+| `src/modules/xiangqi-core/` (hors hook) + constantes matérielles de `captured-pieces.ts` / `fallback-evaluator.ts` | `packages/core/xiangqi-core` | déplacement + unification |
 | `src/modules/pgn-parser/`, `pgn-export/pgn-export.ts` | `packages/core/pgn` | déplacement |
 | `src/modules/game-database/`, `game-review/accuracy.ts`, `time-control/clock.ts` | `packages/core/...` | déplacement |
 | `src/modules/engine/` (parties pures + `chessdb`/`remote-api`) | `packages/core/engine` | déplacement |
 | `src/modules/engine/opponent-level.ts` | `packages/core/engine/opponent-level.ts` | réécriture clean-room (`C-00`) + déplacement |
 | `src/modules/game-mode/` (fonctions pures) | `packages/core/game-mode` | déplacement |
 | `src/modules/i18n/` (hors contextes) | `packages/core/i18n` | déplacement |
-| `src/modules/board-ui/themes.ts` | `packages/design/themes.ts` | déplacement |
-| Géométrie de `XiangqiBoard.tsx`, `BoardGrid.tsx`, `board-drawing.tsx` | `packages/design/geometry` | extraction |
+| `src/modules/board-ui/themes.ts` (+ tokens sémantiques d'overlays) | `packages/design/themes.ts` | déplacement + extension |
+| Géométrie de `XiangqiBoard.tsx`, `BoardGrid.tsx`, `board-drawing.tsx`, `pv-arrow.ts` | `packages/design/geometry` | extraction |
 | `src/modules/board-ui/PieceIcon.tsx` | `packages/design/icons` + renderers | conversion |
 | `src/modules/board-ui/LicenseModal.tsx` | `apps/web/...` + équivalent `apps/mobile/...` | contenu filtré par plateforme (MIT partout ; GPLv3 Web + Android uniquement) |
 | `src/modules/board-ui/` (composants) | `apps/web/modules/board-ui` | déplacement |
@@ -930,3 +985,4 @@ bunx maestro test .maestro/
 | 2026-11-17 | Création de la feuille de route unique ; archivage des deux documents dans `docs/old/` ; décisions D1–D8 consignées |
 | 2026-11-18 | Intégration de la stratégie licences et moteurs multi-plateforme (D0, D7 révisée, D15, D16) : Android en Variante A (Fairy-Stockfish en sous-processus UCI séparé + sources GPLv3 en HTTPS, **sans OEX**), zéro GPLv3 sur iOS, vendorisation de `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, MIT) dans `packages/rust-engine` sur Web/Android/iOS (défaut local iOS) avec checklist d'audit §2.5.2, mise en avant de ChessDB/API sur iOS, hygiène `LICENSE` + `opponent-level.ts` (`C-00`), mise à jour des phases 1–4, CI, risques et annexes |
 | 2026-11-18 | Android prioritaire ; décision iOS après la bêta Android ; Safari mobile reste obligatoire. Essai Rust anticipé et publication Android indépendante de la parité et de Fairy-Stockfish. |
+| 2026-11-18 | Intégration des garde-fous anti-dette (`D17`) pour la future détection de motifs tactiques, d'ouverture et de finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)) : séquencement hors `G0`–`G4` (§1.3), tokens et primitives d'overlays sans filtre SVG obligatoire (§2.3, `C-08`, `C-09`, `C-11`, `N-05`), frontière UCI et provenance d'évaluation (§2.5.3, `C-06`), unification matérielle, modèles structurés, discipline zéro allocation pour Hermes et portabilité Vite+Metro (`C-02`, `C-07`, `C-12`, `C-13`, §4.5), extensibilité UX/consentement (`D11`, `P-03`–`P-06`, `P-12`) et hygiène de provenance des données théoriques (`C-00`, §7.2) ; structuration de `docs/` (`architecture/`, `analyses/`, `roadmap/{current,deferred,archive}/`, `test-plans/`). |

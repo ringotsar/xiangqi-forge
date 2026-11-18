@@ -5,7 +5,7 @@ const isCI = !!process.env.CI;
 /**
  * See https://playwright.dev/docs/test-configuration.
  *
- * CI speed strategy (see docs/ci-cd-architecture.md):
+ * CI speed strategy (see docs/architecture/ci-cd-architecture.md):
  * - UI specs run on 2 workers in parallel (CI runners have 2-4 vCPUs).
  * - engine-analysis.spec.ts drives the real multithreaded Stockfish WASM
  *   workers with strict timing assertions, so it runs alone on a single
