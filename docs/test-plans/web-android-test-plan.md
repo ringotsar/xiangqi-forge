@@ -1,6 +1,6 @@
 # Plan de test — Web Android / Chrome
 
-**Version du plan :** 1.2
+**Version du plan :** 1.3
 
 **Révision :** 2026-11-18
 
@@ -265,6 +265,9 @@ Réserves et cas à rejouer après correctif :
 |---|---|---|---|---|---|---|
 | WA-UI-001 | Signalement utilisateur du 2026-11-18, hors campagne ; M-01/M-05/M-25 | Chrome Android ; modèle, versions et SHA non relevés | Majeure | Après plusieurs prises en partie chronométrée, les compartiments débordent à droite et le plateau est décalé/coupé ; attendu : prises et horloges contenues | `Screenshot_20261118_143611_Chrome.jpg`, fourni dans la conversation, hors dépôt | Correctif préparé et régression émulée ajoutée ; retest physique du candidat attendu |
 | WA-UI-002 | Même signalement ; M-35 | Même appareil non identifié | Mineure | Le plateau utilise les pictogrammes « icônes », les prises affichent des lettres ; attendu : même thème | Même capture utilisateur, hors dépôt | Rendu SVG partagé préparé ; retest physique attendu |
+| WA-UX-003 | Signalement utilisateur du 2026-11-18, hors campagne (mobile + desktop) | Samsung Galaxy S26, Chrome Android (base `main` `9fa785c`) | Majeure | L’application s’ouvre directement sur l’échiquier en mode Analyse ; attendu : page d’accueil dédiée et sans scroll (3 actions principales + menu « Plus » + préférences rapides) | Retour utilisateur en conversation | Planifié en `W-15` (`D11`), retest `W-18` |
+| WA-UX-004 | Même signalement (mobile + desktop, tous modes) | Samsung Galaxy S26, Chrome Android | Majeure | La page défile verticalement pendant une partie contre le bot et dans les autres modes ; attendu : shell verrouillé `100dvh` sans scroll de page dans les 5 modes (modèle *Xiangqi One*), panneaux secondaires en tiroirs superposés + mini-éval 1 ligne si active | Retour utilisateur en conversation | Planifié en `W-17` (`D11`), retest `W-18` |
+| WA-UX-005 | Même signalement (mobile + desktop, `humanVsBot` étendu à `humanVsHumanLocal` et `lab`) | Samsung Galaxy S26, Chrome Android | Majeure | En sélectionnant « Jouer contre un robot », l’échiquier reste affiché au-dessus du choix du bot et oblige à scroller ; attendu : échiquier masqué pendant `configuring` (choix sans scroll), puis affiché uniquement au démarrage | Retour utilisateur en conversation | Planifié en `W-16` (`D11`), retest `W-18` |
 
 **Prévalidation locale du correctif, 2026-11-18 — hors campagne physique :** candidat non
 committé, base `124f7e0add6d60e95a38fdfd5c5ea26cc184df24` **plus le correctif de branche**, pas
@@ -287,3 +290,4 @@ M-* n’est passé à `OK` ; rejouer les défauts sur le candidat effectivement 
 | 1.0 | 2026-11-18 | Extraction du plan combiné, procédures Chrome Android, campagnes par build, cas hérités conservés et ajouts M-44 à M-47 ; aucune exécution déclarée |
 | 1.1 | 2026-11-18 | Couverture automatisée actualisée (sept cas, compact et COI/SAB), procédure visuelle stricte et prévalidation séparée ; aucun résultat physique déclaré |
 | 1.2 | 2026-11-18 | Régressions de prises : neuf scénarios mobiles par navigateur, thèmes partagés avec le plateau, contrôles de largeur et cas M-05/M-35 précisés ; retest physique requis |
+| 1.3 | 2026-11-18 | Consignation des retours Chrome Android sur Galaxy S26 (`WA-UX-003`–`WA-UX-005`) et rattachement à `D11` / `W-15`–`W-18` ; aucun cas `M-*` promu |
