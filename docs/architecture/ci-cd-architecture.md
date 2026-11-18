@@ -9,7 +9,7 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 1. **Client-Only (v1) & Zero-Secret** : la v1 de Xiangqi Forge est une SPA statique hébergée sur Cloudflare Pages ; d'éventuels services serveur ultérieurs sont cadrés dans [`docs/roadmap/deferred/server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md). Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI — invariant qui reste vrai avec un backend.
 2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.4 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
 3. **Orchestration par Paliers & Préservation des Quotas** : Découpage en 2 tiers : Tier 1 rapide à $t=0$ (`checks`, `unit-tests`) pour un retour visuel sur les Pull Requests en ~30 secondes pour les contrôles statiques et ~1 minute pour les tests unitaires. Les jobs lourds du Tier 2 (`e2e`, `e2e-mobile`, `sonar`) sont conditionnés par le succès de `checks` (`needs: [checks]`). En cas d'échec sur les vérifications statiques, les runners navigateurs et SonarCloud ne sont jamais lancés, épargnant ~15 minutes de calcul par run défaillant.
-4. **Optimisation des Ressources** : Mise en cache agressive des binaires Playwright Chromium/WebKit et court-circuitage immédiat des suites lourdes dès qu'un contrôle statique échoue.
+4. **Optimisation des Ressources** : Mise en cache des binaires Playwright Chromium/WebKit. Les tests navigateur ne sont pas lancés si un contrôle statique échoue ou si une PR éligible ne modifie que des commentaires (voir §2).
 
 ---
 
@@ -22,6 +22,10 @@ Afin de préserver les minutes d'exécution GitHub Actions et d'éviter les dép
 * Configuration IDE locale (`.vscode/**`, `*.code-workspace`)
 * Métadonnées Git (`.gitignore`)
 
+Sur une **pull request vers `main`**, le job `checks` compare le commit de fusion testé par GitHub à son parent côté `main`, donc l'ensemble de la PR et pas seulement le dernier commit. Si le diff se limite à des commentaires ordinaires dans des fichiers existants sous `src/modules/**/*.ts` (hors `.d.ts`), la CI compare aussi les deux bundles de production : Tailwind peut générer du CSS à partir du texte d'un commentaire. Les étapes Playwright desktop (`ui`, `engine`) et le job mobile sont ignorés **uniquement si les bundles sont identiques**. Tout autre changement (code, directive telle que `@ts-ignore`, configuration, ajout, suppression ou renommage de fichier) ou une détection non concluante conserve les tests navigateur.
+
+Les vérifications statiques et de sécurité, Vitest et son rapport de couverture restent actifs. Sur un push vers `main`, la détection est désactivée et le déploiement reste soumis à tous les tests habituels.
+
 Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI, SonarCloud extrait), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), `sonar` ~1 min en parallèle, total pipeline ~5 min au lieu de 6 min 40. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20**.
 
 ```mermaid
@@ -29,8 +33,8 @@ graph TD
     Trigger([Push ou PR sur main]) --> Checks[Tier 1: Fast Checks<br/>~30s]
     Trigger --> Unit[Tier 1: Unit Tests Vitest<br/>~1min]
 
-    Checks -.->|Succès checks| E2E[Tier 2: E2E Tests Playwright<br/>~3min20]
-    Checks -.->|Succès checks| E2EMobile[Tier 2: E2E Mobile Tests<br/>~3min50]
+    Checks -.->|Succès checks et Playwright requis| E2E[Tier 2: E2E Tests Playwright<br/>~3min20]
+    Checks -.->|Succès checks et Playwright requis| E2EMobile[Tier 2: E2E Mobile Tests<br/>~3min50]
     Checks & Unit -.->|Succès checks & unit| Sonar[Job: SonarCloud<br/>informationnel, ~3min]
 
     subgraph "Checks (Tier 1 - Démarre à t=0)"
@@ -73,6 +77,7 @@ Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier le
 * **ESLint (`bun run lint`)** : Applique les règles TypeScript et React Hooks, dont l'ordre des hooks et les dépendances des effets. Les règles de format restent dans Prettier.
 * **Prettier (`bun run format:check`)** : Vérifie le formatage sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
 * **actionlint (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows. La CI télécharge la version 1.7.12 et vérifie son empreinte SHA-256 avant de l'exécuter. En local, installer la même version sur le `PATH` ; aucun hook Git n'est requis.
+* **Détection de commentaires seuls** : Sur les PRs, [`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts) décide si Playwright est nécessaire (voir §2).
 
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min, timeout: 10 min)
 Valide la logique métier et publie la couverture pour le job `sonar` :
@@ -168,6 +173,8 @@ Pour garantir qu'aucun code cassé n'atteigne la branche de production `main`, l
 2. `unit-tests` (Unit & Integration Tests)
 3. `e2e` legs `ui` et `engine` (End-to-End Tests (ui), End-to-End Tests (engine))
 4. `e2e-mobile` (End-to-End Mobile Tests)
+
+Pour les PRs éligibles à la détection de commentaires seuls, la matrice desktop publie toujours les deux checks nommés, sans exécuter leurs étapes de test. Le job mobile est indiqué comme ignoré (*skipped*), ce qui ne bloque pas un check requis.
 
 Le job `sonar` (Code Quality) doit rester **informationnel** : ne jamais le marquer comme obligatoire, sinon l'analyse qualité (lente, externe) bloquerait de nouveau le merge et le déploiement.
 

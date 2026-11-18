@@ -34,6 +34,8 @@ jobs:
     name: Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
     permissions:
       contents: read
       pull-requests: read # Gitleaks lists PR commits before scanning
@@ -99,6 +101,14 @@ jobs:
           printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$tool_dir" actionlint
           PATH="$tool_dir:$PATH" bun run lint:workflows
+
+      - name: Detect comment-only TypeScript changes
+        id: classify-changes
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bun .github/ci/comment-only.ts
 
   unit-tests:
     name: Unit & Integration Tests (Vitest)
@@ -184,21 +194,32 @@ jobs:
       fail-fast: false
       matrix:
         project: [ui, engine]
+    # Skip steps rather than the matrix itself so both required check names are reported.
+    env:
+      SKIP_BROWSER_TESTS: ${{ needs.checks.outputs.skip-browser-tests }}
     steps:
+      - name: Report unchanged production bundle
+        if: env.SKIP_BROWSER_TESTS == 'true'
+        run: echo 'Playwright skipped for a comment-only PR with an unchanged production bundle.'
+
       - name: Checkout repository
+        if: env.SKIP_BROWSER_TESTS != 'true'
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Setup Node.js (LTS 22)
+        if: env.SKIP_BROWSER_TESTS != 'true'
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
 
       - name: Setup Bun (1.4.4)
+        if: env.SKIP_BROWSER_TESTS != 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
       - name: Cache Bun dependencies
+        if: env.SKIP_BROWSER_TESTS != 'true'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.bun/install/cache
@@ -207,41 +228,46 @@ jobs:
             ${{ runner.os }}-bun-
 
       - name: Install dependencies
+        if: env.SKIP_BROWSER_TESTS != 'true'
         run: bun install --frozen-lockfile --ignore-scripts
 
       # Type-checking already runs in the `checks` job (a merge gate), so the E2E
       # build skips `tsc` and only bundles. The Playwright webServer serves
       # this production bundle via `vite preview` in CI.
       - name: Production Build (Vite, typecheck skipped)
+        if: env.SKIP_BROWSER_TESTS != 'true'
         run: bun run build:vite
 
       - name: Resolve Playwright version
         id: playwright-version
+        if: env.SKIP_BROWSER_TESTS != 'true'
         run: |
           PW_VERSION=$(node -p 'require("./package.json").devDependencies["@playwright/test"]')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright Chromium
         id: playwright-cache
+        if: env.SKIP_BROWSER_TESTS != 'true'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        if: env.SKIP_BROWSER_TESTS != 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run test:e2e:install
 
       - name: Install Playwright OS system deps (cache hit)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        if: env.SKIP_BROWSER_TESTS != 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
         run: bun run test:e2e:install-deps
 
       - name: End-to-End Tests (Playwright ${{ matrix.project }})
+        if: env.SKIP_BROWSER_TESTS != 'true'
         run: bun run test:e2e:chromium-${{ matrix.project }}
 
       - name: Upload Playwright Report on Failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() && env.SKIP_BROWSER_TESTS != 'true'
         with:
           name: playwright-report-${{ matrix.project }}
           path: playwright-report/
@@ -250,6 +276,7 @@ jobs:
   e2e-mobile:
     name: End-to-End Mobile Tests
     needs: [checks]
+    if: needs.checks.outputs.skip-browser-tests != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
