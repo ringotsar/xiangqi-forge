@@ -49,7 +49,7 @@ thèmes et la géométrie vivent dans des paquets partagés, en un seul exemplai
 
 ### 0.3 Stratégie licences et moteurs (D0, D7, D15, D16)
 
-Le code applicatif original de Xiangqi Forge reste **propriétaire** (`D18`), avec notice
+Le code applicatif original de Xiangqi Forge reste **propriétaire** (`D19`), avec notice
 [`LICENSE`](../../../LICENSE) à la racine et métadonnée `UNLICENSED`. Les moteurs et autres
 composants tiers conservent leurs propres licences ; ils ne sont pas relicenciés par cette notice.
 La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonctionnement
@@ -93,9 +93,13 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
 4. **Deux UI, un cœur, un protocole moteur.** Les règles, le PGN, l'i18n, le moteur logique
    et les tests restent uniques ; tous les moteurs locaux parlent le même UCI 1-indexé
    (`a1..i10`) derrière `UciTransport`.
-5. **Client-only, sans backend propriétaire.** Aucun serveur à opérer, aucune bibliothèque
-   d'état, aucun routeur web (règles `AGENTS.md`). Le jeu et l'analyse locale fonctionnent
-   100 % hors-ligne ; `chessdb` et `custom-api` restent des appels clients optionnels.
+5. **Client-only pour la v1, sans backend propriétaire.** Aucun serveur à opérer pendant les
+   phases 0–4, aucune bibliothèque d'état, aucun routeur web (règles `AGENTS.md`). Le jeu et
+   l'analyse locale fonctionnent 100 % hors-ligne ; `chessdb` et `custom-api` restent des appels
+   clients optionnels. **L'ouverture ultérieure à des services serveur** (comptes — éventuellement
+   obligatoires —, fonctions payantes, bases de données utilisateur et bases de problèmes) n'est
+   pas exclue : elle exige une décision dédiée (`D18`, §10) et un chantier propre, décrit dans
+   [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md).
 6. **Tout changement a un test.** Les règles et le cœur : Vitest. Le moteur Rust : `cargo test`
    et `perft`. Le web : Playwright. Le natif : Maestro + tests de contrat. Aucun test existant
    affaibli.
@@ -116,7 +120,7 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
 - ✅ Audit de portabilité et comparatif d'options (archivé, repris en phase 1).
 - ✅ Arbitrage licences/moteurs (D0, D7, D15, D16) et audit du code source de `co-tuong/engine` v0.8.2 (§2.5.2).
 - 🟨 Phase 0 web responsive livrée en code (926/926 tests unitaires), validation E2E/tactile restante (W-02, W-04, W-08, W-10, W-12, W-13).
-- 🟨 `C-00` livré en code : notice propriétaire racine (`D18`), sélection de coups indépendante (Boltzmann / Gumbel-max), [règle de provenance](../../architecture/provenance.md) et libellés corrigés dans les 8 langues. Validation locale : 973/973 tests, couverture de `opponent-level.ts` à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI encore à valider. G0 et la revue de conformité de release ne sont pas déclarés acquis.
+- 🟨 `C-00` livré en code : notice propriétaire racine (`D19`), sélection de coups indépendante (Boltzmann / Gumbel-max), [règle de provenance](../../architecture/provenance.md) et libellés corrigés dans les 8 langues. Validation locale : 973/973 tests, couverture de `opponent-level.ts` à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI encore à valider. G0 et la revue de conformité de release ne sont pas déclarés acquis.
 - ⬜ Aucun crate Rust vendorisé, aucun paquet partagé, aucun port, aucune app native.
 
 ---
@@ -167,7 +171,7 @@ xiangqi-forge/
 ### 1.3 Règles de séquencement
 
 - **G0 :** consigner un run CI vert, les captures de référence reproductibles et les vérifications sur un vrai Android et un vrai iPhone (Safari). L'émulation WebKit ne remplace pas un iPhone.
-- `C-00` lancé tôt : notice propriétaire (`D18`), spécification de réécriture indépendante et règle de provenance livrées en code ; validation E2E standard/CI restante. Ceci ne vaut pas avis juridique de conformité. Dès G0, faire `N-02` avant le déplacement `C-15` et sans attendre le WASM de production `C-17`.
+- `C-00` lancé tôt : notice propriétaire (`D19`), spécification de réécriture indépendante et règle de provenance livrées en code ; validation E2E standard/CI restante. Ceci ne vaut pas avis juridique de conformité. Dès G0, faire `N-02` avant le déplacement `C-15` et sans attendre le WASM de production `C-17`.
 - Extraire progressivement le code partagé nécessaire à un premier parcours complet : ouvrir l'app, jouer hors-ligne, sauvegarder, quitter et reprendre. Le déplacement du web et son nouveau moteur WASM ne bloquent pas la première bêta Android.
 - Anticiper signature, identifiants et piste interne Google Play (`R-01`) dès le squelette Android.
 - **Décision iOS après la bêta Android :** confirmer ou reporter selon les retours utilisateurs, la valeur ajoutée face à Safari mobile, le temps disponible et l'accès à un iPhone et à l'outillage Apple. Si confirmé, refaire `N-02` sur iPhone réel, puis appliquer les validations natives iOS (dont l'absence de GPLv3 dans l'IPA). Sinon, maintenir Safari mobile et ne pas ouvrir de chantier de publication iOS.
@@ -393,8 +397,12 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
 ### 2.6 Navigation et état
 
 - Pas de bibliothèque d'état, conformément à `AGENTS.md`.
-- Pas de routeur web. Sur natif, démarrer sans bibliothèque de navigation (une seule surface
-  principale + modales) ; ajouter React Navigation seulement si les écrans se multiplient.
+- Pas de routeur web en v1. Sur natif, démarrer sans bibliothèque de navigation (une seule
+  surface principale + modales) ; ajouter React Navigation seulement si les écrans se
+  multiplient.
+- Un mode connecté, des écrans de compte ou une navigation multi-pages feront l'objet du
+  chantier dédié (`D18`, [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md)) :
+  aucune pré-câblure dans les phases 0–4.
 - Persistance via `KeyValueStorage` ; mêmes clés et mêmes schémas Zod qu'aujourd'hui.
 
 ### 2.7 Compatibilité React
@@ -576,7 +584,7 @@ via C-17 pour Rust), sur `NativeRustUciTransport` (Android en phase 2 ; iOS si a
 ### 4.4 DoD de la phase 1
 
 - [x] `opponent-level.ts` réécrit sans dérivation GPL, avec règle de provenance documentée.
-- [x] `LICENSE` propriétaire racine en place ; licences tierces préservées (décision `D18`).
+- [x] `LICENSE` propriétaire racine en place ; licences tierces préservées (décision `D19`).
 - [ ] Aucune régression sur le web. Le mode Rust WASM et sa notice MIT sont validés séparément dans C-17.
 - [ ] `packages/rust-engine` : 0 `unsafe`, correctifs §2.5.2 appliqués, `perft(5)` + perft milieu/finale verts, contrat UCI validé ; mesure de force relative séparée dans C-17.
 - [ ] `packages/core` et `packages/design` sans dépendance DOM/React Native.
@@ -748,6 +756,11 @@ Les cibles sont à recalibrer après N-14.
 
 **Porte G4 :** approbation Google Play, déploiement progressif et suivi. L’App Store fait l’objet d’un jalon séparé si iOS est activé.
 
+> La publication **web** (SEO, mentions légales, RGPD, licences, en-têtes de sécurité,
+> exploitation) est traitée séparément dans
+> [`pre-publication-checklist.md`](../deferred/pre-publication-checklist.md) ; les deux listes
+> se recoupent uniquement sur les licences moteur (R-03) et la confidentialité (R-02).
+
 ### 7.1 Backlog de phase
 
 | ID | Tâche | Détail | Critère | Statut |
@@ -764,7 +777,7 @@ Les cibles sont à recalibrer après N-14.
 
 ### 7.2 Points de conformité
 
-**Code propre propriétaire (`D18`) :** la notice racine ne relicencie aucun moteur, dépendance ou donnée tiers. Faire vérifier la conformité de toute distribution Web/Android avec Fairy-Stockfish par un avis qualifié ; la frontière UCI/Worker/processus ne suffit pas à établir la simple agrégation.
+**Code propre propriétaire (`D19`) :** la notice racine ne relicencie aucun moteur, dépendance ou donnée tiers. Faire vérifier la conformité de toute distribution Web/Android avec Fairy-Stockfish par un avis qualifié ; la frontière UCI/Worker/processus ne suffit pas à établir la simple agrégation.
 
 **Avant toute distribution de Fairy-Stockfish Android :** faire valider la stratégie de licence par un avis qualifié (le processus séparé ne suffit pas à établir la simple agrégation), vérifier les sources correspondant exactement au binaire et valider le lancement depuis un AAB signé installé via une piste interne sur une cible réellement en pages de 16 Ko. Si une preuve manque, distribuer Android avec Rust seul. Le contrôle iOS ne s'applique qu'en cas de build iOS.
 
@@ -917,7 +930,8 @@ Les cibles sont à recalibrer après N-14.
 | D15 | Vendoriser `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, `6ce53dd`, MIT) dans `packages/rust-engine` sur Web/Android/iOS, avec correctifs §2.5.2 et façade UCI 1-indexée ; écarter `atopx/chessai` (dérivé `xqwlight` GPL-2.0) et `hezhaoyun/xiangqi_rust` | ✅ Accepté | 2026-11-18 | §2.5.2, `C-16`, `C-17` |
 | D16 | Intégrer ChessDB et API personnalisée sur mobile et mettre ChessDB en avant sur iOS pour l'analyse de niveau grand maître (repli hors-ligne sur `rust`) | ✅ Accepté | 2026-11-18 | §0.3, `P-12` |
 | D17 | Différer la détection de motifs tactiques, d'ouverture et de finale après la feuille de route multi-plateforme ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)), tout en intégrant ses garde-fous anti-dette dès les phases 0–4 (cœur TS pur dans `packages/core`, tokens/primitives d'overlays dans `packages/design`, portabilité Vite+Metro, données *clean-room*, zéro blocage `G0`–`G4`) | ✅ Accepté | 2026-11-18 | §1.3, §2.3, §2.5.3, §4.5, §7.2 |
-| D18 | Code applicatif original **propriétaire** : notice `LICENSE` racine, métadonnée `UNLICENSED` ; licences et droits des composants tiers inchangés | ✅ Accepté | 2026-11-18 | Choix du responsable du projet ; `C-00` ; aucune attribution ou cession de droits inventée ; revue qualifiée de distribution GPL requise (§7.2) |
+| D18 | Ne pas figer le produit en « client-only pour toujours » : les comptes (éventuellement obligatoires), les fonctions payantes, les bases de données utilisateur et de problèmes restent des directions ouvertes, hors périmètre des phases 0–4. Toute introduction exige une décision dédiée, la mise à jour d'`AGENTS.md`, et la mise à jour légale associée | ✅ Accepté | 2026-11-18 | §0.4, §2.6, `AGENTS.md` §1 |
+| D19 | Code applicatif original **propriétaire** : notice `LICENSE` racine, métadonnée `UNLICENSED` ; licences et droits des composants tiers inchangés | ✅ Accepté | 2026-11-18 | Choix du responsable du projet ; `C-00` ; aucune attribution ou cession de droits inventée ; revue qualifiée de distribution GPL requise (§7.2) |
 
 ---
 
@@ -1031,7 +1045,9 @@ bunx maestro test .maestro/
 | 2026-11-17 | Création de la feuille de route unique ; archivage des deux documents dans `docs/old/` ; décisions D1–D8 consignées |
 | 2026-11-18 | Intégration de la stratégie licences et moteurs multi-plateforme (D0, D7 révisée, D15, D16) : Android en Variante A (Fairy-Stockfish en sous-processus UCI séparé + sources GPLv3 en HTTPS, **sans OEX**), zéro GPLv3 sur iOS, vendorisation de `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, MIT) dans `packages/rust-engine` sur Web/Android/iOS (défaut local iOS) avec checklist d'audit §2.5.2, mise en avant de ChessDB/API sur iOS, hygiène `LICENSE` + `opponent-level.ts` (`C-00`), mise à jour des phases 1–4, CI, risques et annexes |
 | 2026-11-18 | Android prioritaire ; décision iOS après la bêta Android ; Safari mobile reste obligatoire. Essai Rust anticipé et publication Android indépendante de la parité et de Fairy-Stockfish. |
+| 2026-11-18 | Clarification du périmètre (`D18`) : `AGENTS.md` §1 et §0.4/§2.6 ne présentent plus « client-only, sans backend » comme un interdit définitif mais comme l'état de la v1 ; ajout de [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md) (comptes, paiements, bases de données) et des garde-fous de conception associés. |
 | 2026-11-18 | Intégration des garde-fous anti-dette (`D17`) pour la future détection de motifs tactiques, d'ouverture et de finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)) : séquencement hors `G0`–`G4` (§1.3), tokens et primitives d'overlays sans filtre SVG obligatoire (§2.3, `C-08`, `C-09`, `C-11`, `N-05`), frontière UCI et provenance d'évaluation (§2.5.3, `C-06`), unification matérielle, modèles structurés, discipline zéro allocation pour Hermes et portabilité Vite+Metro (`C-02`, `C-07`, `C-12`, `C-13`, §4.5), extensibilité UX/consentement (`D11`, `P-03`–`P-06`, `P-12`) et hygiène de provenance des données théoriques (`C-00`, §7.2) ; structuration de `docs/` (`architecture/`, `analyses/`, `roadmap/{current,deferred,archive}/`, `test-plans/`). |
-| 2026-11-18 | `C-00` livré en code (🟨) : notice propriétaire racine (`D18` accepté), métadonnée `UNLICENSED`, réécriture Boltzmann / Gumbel-max sans `Skill::pick_best`, politique et inventaire de provenance, libellés et notice applicative dans les 8 langues. 973 tests verts, couverture du sélecteur à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI, G0 réel et conformité de release non acquis. |
+| 2026-11-18 | `C-00` livré en code (🟨) : notice propriétaire racine (`D19` accepté), métadonnée `UNLICENSED`, réécriture Boltzmann / Gumbel-max sans `Skill::pick_best`, politique et inventaire de provenance, libellés et notice applicative dans les 8 langues. 973 tests verts, couverture du sélecteur à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI, G0 réel et conformité de release non acquis. |
 | 2026-11-18 | Plans de validation séparés Web Android / Chrome et Web Safari / iPhone-iPad (version 1.0), protocole commun 2.0, IDs hérités conservés, campagnes et preuves par build/SHA et appareil, liens README/AGENTS/docs actualisés ; aucune exécution physique ni promotion de statut `G0`/`C-00`. |
 | 2026-11-18 | Préparation pré-G0 : installation Bun figée, correctif iPad à identité Mac (huit tests), E2E mobiles étendus à sept cas, références strictes et workflow visuel Linux manuel, relevé de preuves. 985 tests avec couverture et 49 E2E locaux sur bundle de production/Chromium 153 de substitution ; CI standard, WebKit, références relues et appareils réels restent attendus. Aucun statut de livraison ni G0 promu, aucun chantier natif/extraction ouvert. |
+| 2026-11-18 | Synchronisation avec les PR #45/#46 : conserver `D18` pour les directions serveur futures déjà acceptées sur `main` ; numéroter le choix de licence propriétaire `D19` et actualiser ses références, sans changer le choix ni le périmètre. |
