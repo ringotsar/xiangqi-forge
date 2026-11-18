@@ -177,12 +177,21 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     }));
   }, []);
 
-  // Initialize the engine and subscribe once to status, evaluation, and settings
+  // Initialize the local analysis engine lazily on the first active screen so
+  // landing on `home` spawns zero WASM workers (roadmap D11 / WA-UX-003).
+  const hasInitializedRef = useRef(false);
   useEffect(() => {
+    if (!enabled || hasInitializedRef.current) {
+      return;
+    }
+    hasInitializedRef.current = true;
     void engineService.init().catch((err: unknown) => {
       console.error('Failed to initialize Xiangqi engine service:', err);
     });
+  }, [enabled]);
 
+  // Subscribe once to status, fallback, evaluation, and settings streams
+  useEffect(() => {
     const unsubStatus = engineService.onStatusChange((status) => {
       setEngineStatus(status);
     });
