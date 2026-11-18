@@ -8,7 +8,7 @@ de conformité de l'ensemble du dépôt.
 ## 1. Périmètre et licences
 
 Le **code applicatif original reste propriétaire**, conformément au choix du responsable du
-projet (`D18`, 2026-11-18), à la notice [`LICENSE`](../../LICENSE) et à la métadonnée
+projet (`D19`, 2026-11-18), à la notice [`LICENSE`](../../LICENSE) et à la métadonnée
 `license: "UNLICENSED"` de `package.json`. `LicenseRef-Xiangqi-Forge-Proprietary` désigne cette
 notice dans les fiches de provenance ; ce n'est pas une licence de la liste SPDX.
 La notice ne transfère pas les droits entre contributeurs et ne relicencie aucun composant tiers.
@@ -110,5 +110,5 @@ la mention trompeuse « UCI » est retirée du libellé dans les huit langues.
 - [ ] Offre de sources GPL Web/Android et notice MIT préservées ; zéro GPLv3 dans iOS si activé.
 
 Références : [`AGENTS.md` §5.11](../../AGENTS.md), [feuille de route §7.2, `C-00`, `C-12`,
-`C-16`, `P-02`, `R-03`, `D18`](../roadmap/current/multi-platform-roadmap.md) et
+`C-16`, `P-02`, `R-03`, `D19`](../roadmap/current/multi-platform-roadmap.md) et
 [conception différée `D17`](../roadmap/deferred/pattern-detection-design.md).
