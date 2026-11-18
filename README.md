@@ -9,7 +9,7 @@
 [![Zod](https://img.shields.io/badge/Zod-4.6.7-3068b7?logo=zod)](https://zod.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.4-fbf0df?logo=bun)](https://bun.sh/)
 
-**Xiangqi Forge** is a high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—all running entirely on the client side with zero server dependency.
+**Xiangqi Forge** is a high-performance web platform for analyzing, studying, and replaying Chinese Chess (**Xiangqi** / 象棋) games. Powered by an in-browser **Fairy-Stockfish NNUE** engine compiled to WebAssembly (WASM), it provides grandmaster-level evaluation, interactive board visualizations, PGN/WXF importing, and a curated library of historical games—with the board, the engine and the analysis running entirely in your browser.
 
 ---
 

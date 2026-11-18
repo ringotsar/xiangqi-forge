@@ -6,7 +6,7 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 ## 1. Principes Directeurs
 
-1. **Client-Only & Zero-Secret** : Xiangqi Forge est une SPA statique hébergée sur Cloudflare Pages. Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI.
+1. **Client-Only (v1) & Zero-Secret** : la v1 de Xiangqi Forge est une SPA statique hébergée sur Cloudflare Pages ; d'éventuels services serveur ultérieurs sont cadrés dans [`docs/roadmap/deferred/server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md). Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI — invariant qui reste vrai avec un backend.
 2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.4 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
 3. **Orchestration par Paliers & Préservation des Quotas** : Découpage en 2 tiers : Tier 1 rapide à $t=0$ (`checks`, `unit-tests`) pour un retour visuel sur les Pull Requests en ~30 secondes pour les contrôles statiques et ~1 minute pour les tests unitaires. Les jobs lourds du Tier 2 (`e2e`, `e2e-mobile`, `sonar`) sont conditionnés par le succès de `checks` (`needs: [checks]`). En cas d'échec sur les vérifications statiques, les runners navigateurs et SonarCloud ne sont jamais lancés, épargnant ~15 minutes de calcul par run défaillant.
 4. **Optimisation des Ressources** : Mise en cache agressive des binaires Playwright Chromium/WebKit et court-circuitage immédiat des suites lourdes dès qu'un contrôle statique échoue.

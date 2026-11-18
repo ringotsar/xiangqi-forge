@@ -91,9 +91,13 @@ stores, conformité GPLv3 et fonctionnement 100 % hors-ligne :
 4. **Deux UI, un cœur, un protocole moteur.** Les règles, le PGN, l'i18n, le moteur logique
    et les tests restent uniques ; tous les moteurs locaux parlent le même UCI 1-indexé
    (`a1..i10`) derrière `UciTransport`.
-5. **Client-only, sans backend propriétaire.** Aucun serveur à opérer, aucune bibliothèque
-   d'état, aucun routeur web (règles `AGENTS.md`). Le jeu et l'analyse locale fonctionnent
-   100 % hors-ligne ; `chessdb` et `custom-api` restent des appels clients optionnels.
+5. **Client-only pour la v1, sans backend propriétaire.** Aucun serveur à opérer pendant les
+   phases 0–4, aucune bibliothèque d'état, aucun routeur web (règles `AGENTS.md`). Le jeu et
+   l'analyse locale fonctionnent 100 % hors-ligne ; `chessdb` et `custom-api` restent des appels
+   clients optionnels. **L'ouverture ultérieure à des services serveur** (comptes — éventuellement
+   obligatoires —, fonctions payantes, bases de données utilisateur et bases de problèmes) n'est
+   pas exclue : elle exige une décision dédiée (`D18`, §10) et un chantier propre, décrit dans
+   [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md).
 6. **Tout changement a un test.** Les règles et le cœur : Vitest. Le moteur Rust : `cargo test`
    et `perft`. Le web : Playwright. Le natif : Maestro + tests de contrat. Aucun test existant
    affaibli.
@@ -387,8 +391,12 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
 ### 2.6 Navigation et état
 
 - Pas de bibliothèque d'état, conformément à `AGENTS.md`.
-- Pas de routeur web. Sur natif, démarrer sans bibliothèque de navigation (une seule surface
-  principale + modales) ; ajouter React Navigation seulement si les écrans se multiplient.
+- Pas de routeur web en v1. Sur natif, démarrer sans bibliothèque de navigation (une seule
+  surface principale + modales) ; ajouter React Navigation seulement si les écrans se
+  multiplient.
+- Un mode connecté, des écrans de compte ou une navigation multi-pages feront l'objet du
+  chantier dédié (`D18`, [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md)) :
+  aucune pré-câblure dans les phases 0–4.
 - Persistance via `KeyValueStorage` ; mêmes clés et mêmes schémas Zod qu'aujourd'hui.
 
 ### 2.7 Compatibilité React
@@ -877,6 +885,7 @@ Les cibles sont à recalibrer après N-14.
 | D15 | Vendoriser `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, `6ce53dd`, MIT) dans `packages/rust-engine` sur Web/Android/iOS, avec correctifs §2.5.2 et façade UCI 1-indexée ; écarter `atopx/chessai` (dérivé `xqwlight` GPL-2.0) et `hezhaoyun/xiangqi_rust` | ✅ Accepté | 2026-11-18 | §2.5.2, `C-16`, `C-17` |
 | D16 | Intégrer ChessDB et API personnalisée sur mobile et mettre ChessDB en avant sur iOS pour l'analyse de niveau grand maître (repli hors-ligne sur `rust`) | ✅ Accepté | 2026-11-18 | §0.3, `P-12` |
 | D17 | Différer la détection de motifs tactiques, d'ouverture et de finale après la feuille de route multi-plateforme ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)), tout en intégrant ses garde-fous anti-dette dès les phases 0–4 (cœur TS pur dans `packages/core`, tokens/primitives d'overlays dans `packages/design`, portabilité Vite+Metro, données *clean-room*, zéro blocage `G0`–`G4`) | ✅ Accepté | 2026-11-18 | §1.3, §2.3, §2.5.3, §4.5, §7.2 |
+| D18 | Ne pas figer le produit en « client-only pour toujours » : les comptes (éventuellement obligatoires), les fonctions payantes, les bases de données utilisateur et de problèmes restent des directions ouvertes, hors périmètre des phases 0–4. Toute introduction exige une décision dédiée, la mise à jour d'`AGENTS.md`, et la mise à jour légale associée | ✅ Accepté | 2026-11-18 | §0.4, §2.6, `AGENTS.md` §1 |
 
 ---
 
@@ -990,4 +999,5 @@ bunx maestro test .maestro/
 | 2026-11-17 | Création de la feuille de route unique ; archivage des deux documents dans `docs/old/` ; décisions D1–D8 consignées |
 | 2026-11-18 | Intégration de la stratégie licences et moteurs multi-plateforme (D0, D7 révisée, D15, D16) : Android en Variante A (Fairy-Stockfish en sous-processus UCI séparé + sources GPLv3 en HTTPS, **sans OEX**), zéro GPLv3 sur iOS, vendorisation de `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, MIT) dans `packages/rust-engine` sur Web/Android/iOS (défaut local iOS) avec checklist d'audit §2.5.2, mise en avant de ChessDB/API sur iOS, hygiène `LICENSE` + `opponent-level.ts` (`C-00`), mise à jour des phases 1–4, CI, risques et annexes |
 | 2026-11-18 | Android prioritaire ; décision iOS après la bêta Android ; Safari mobile reste obligatoire. Essai Rust anticipé et publication Android indépendante de la parité et de Fairy-Stockfish. |
+| 2026-11-18 | Clarification du périmètre (`D18`) : `AGENTS.md` §1 et §0.4/§2.6 ne présentent plus « client-only, sans backend » comme un interdit définitif mais comme l'état de la v1 ; ajout de [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md) (comptes, paiements, bases de données) et des garde-fous de conception associés. |
 | 2026-11-18 | Intégration des garde-fous anti-dette (`D17`) pour la future détection de motifs tactiques, d'ouverture et de finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)) : séquencement hors `G0`–`G4` (§1.3), tokens et primitives d'overlays sans filtre SVG obligatoire (§2.3, `C-08`, `C-09`, `C-11`, `N-05`), frontière UCI et provenance d'évaluation (§2.5.3, `C-06`), unification matérielle, modèles structurés, discipline zéro allocation pour Hermes et portabilité Vite+Metro (`C-02`, `C-07`, `C-12`, `C-13`, §4.5), extensibilité UX/consentement (`D11`, `P-03`–`P-06`, `P-12`) et hygiène de provenance des données théoriques (`C-00`, §7.2) ; structuration de `docs/` (`architecture/`, `analyses/`, `roadmap/{current,deferred,archive}/`, `test-plans/`). |
