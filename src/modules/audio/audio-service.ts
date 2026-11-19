@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { DEFAULT_SOUND_SETTINGS } from './types';
 import { loadSoundSettings, saveSoundSettings } from './settings-storage';
 import type { SoundSettings, XiangqiSoundType } from './types';
 import {
@@ -58,6 +59,13 @@ class XiangqiAudioService {
     document.addEventListener('visibilitychange', this.visibilityHandler);
   }
 
+  /** Touch-first devices use the default gain; their multimedia volume is device-controlled. */
+  private getPlaybackVolume(): number {
+    return globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches
+      ? DEFAULT_SOUND_SETTINGS.volume
+      : this.settings.volume;
+  }
+
   /**
    * Lazily initializes or resumes the Web Audio context.
    */
@@ -82,7 +90,7 @@ class XiangqiAudioService {
     try {
       this.audioCtx = new AudioCtxClass();
       this.masterGain = this.audioCtx.createGain();
-      this.masterGain.gain.setValueAtTime(this.settings.volume, this.audioCtx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.getPlaybackVolume(), this.audioCtx.currentTime);
       this.masterGain.connect(this.audioCtx.destination);
     } catch {
       return null;
@@ -142,7 +150,7 @@ class XiangqiAudioService {
 
     this.settings = { ...this.settings, volume: clamped };
     if (this.masterGain && this.audioCtx) {
-      this.masterGain.gain.setValueAtTime(clamped, this.audioCtx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.getPlaybackVolume(), this.audioCtx.currentTime);
     }
     saveSoundSettings(this.settings);
     this.notifyListeners();
@@ -178,7 +186,8 @@ class XiangqiAudioService {
     if (!ctx || !this.masterGain) return;
 
     const destination = this.masterGain;
-    const vol = this.settings.volume;
+    const vol = this.getPlaybackVolume();
+    destination.gain.setValueAtTime(vol, ctx.currentTime);
 
     switch (type) {
       case 'move':
