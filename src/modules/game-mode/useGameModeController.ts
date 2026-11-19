@@ -11,7 +11,7 @@
  *
  * @packageDocumentation
  */
-import type { SoloOpponent } from './solo-opponent';
+import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
 import {
   useState,
   useCallback,
@@ -233,6 +233,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   }, [setSimulationPaused]);
   const simulationRef = useRef<SimulationSetup | null>(null);
   const soloOpponentRef = useRef<SoloOpponent | null>(null);
+  /** Engine build and resources frozen for the current solo match. */
+  const soloResourcesRef = useRef<SoloEngineResources | null>(null);
   const [resumePly, setResumePly] = useState(0);
   const latestPlyRef = useRef(currentPly);
   latestPlyRef.current = parsedPgn.mainLine.length;
@@ -339,6 +341,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     humanColorRef,
     simulationRef,
     soloOpponentRef,
+    soloResourcesRef,
     currentEvaluation,
     getEvaluationUpTo,
     checkClock,
@@ -383,6 +386,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsPlaying,
     simulationRef,
     soloOpponentRef,
+    soloResourcesRef,
     setResumePly,
     setPickedDifficulty: setBotDifficulty,
     setPlayerSideChoice,
@@ -438,8 +442,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         skillLevel,
         drawAcceptanceThresholdCp,
         ...soloOpponentRef.current,
+        // Record the build this match actually plays with, so a resumed game
+        // does not silently switch engine because settings changed meanwhile.
         engine:
           soloOpponentRef.current?.engine ??
+          soloResourcesRef.current?.engine ??
           opponentResourcesFrom(engineService.getSettings()).engine,
       },
       clock,

@@ -17,6 +17,8 @@ import {
 } from '../modules/xiangqi-core/useXiangqiGameSession';
 import { usePgnExport } from '../modules/pgn-export';
 import { opponentEngine } from '../modules/engine/opponent-engine';
+import { engineService } from '../modules/engine/engine-service';
+import { DEFAULT_ENGINE_SETTINGS } from '@xiangqi-forge/core/engine';
 import { audioService } from '../modules/audio';
 import { createSimulationSetup } from '@xiangqi-forge/core/game-mode';
 import { TIME_CONTROLS, type TimeControl } from '@xiangqi-forge/core/time-control';
@@ -737,6 +739,102 @@ describe('what the bot is asked to search with', () => {
       );
     },
   );
+
+  it("freezes a running solo bot's resources and applies a settings change to the next match only", async () => {
+    // A desktop host, so the requested threads and hash are not clamped.
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64)',
+      maxTouchPoints: 0,
+      hardwareConcurrency: 8,
+    });
+    let threads = 2;
+    let hashSizeMb = 64;
+    vi.spyOn(engineService, 'getSettings').mockImplementation(() => ({
+      ...DEFAULT_ENGINE_SETTINGS,
+      threads,
+      hashSizeMb,
+    }));
+    const request = vi.mocked(opponentEngine.requestMove);
+    request.mockResolvedValueOnce({ uci: 'b3e3' });
+    request.mockImplementation(() => new Promise(() => {}));
+
+    act(() => controller.startSoloGame('black'));
+    expect(request).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ threads: 2, hashSizeMb: 64 }),
+    );
+
+    // « Appliquer » during the match: the stored settings change at once…
+    threads = 6;
+    hashSizeMb = 512;
+
+    await advance(BOT_DIFFICULTY_PRESETS.medium.minMoveDelayMs + 1);
+    expect(session.totalPlies).toBe(1);
+    playBlack();
+    // …but the bot already playing keeps the resources frozen when it started.
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ threads: 2, hashSizeMb: 64 }),
+    );
+
+    // The next match starts from the current settings.
+    act(() => controller.startSoloGame('black'));
+    expect(request).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ threads: 6, hashSizeMb: 512 }),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it('freezes the resources again when a saved match is resumed, keeping the saved engine build', async () => {
+    let threads = 2;
+    let hashSizeMb = 64;
+    vi.spyOn(engineService, 'getSettings').mockImplementation(() => ({
+      ...DEFAULT_ENGINE_SETTINGS,
+      threads,
+      hashSizeMb,
+    }));
+    const request = vi.mocked(opponentEngine.requestMove);
+    let answerLast: ((move: { uci: string }) => void) | null = null;
+    request.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerLast = resolve;
+        }),
+    );
+
+    act(() => controller.startSoloGame('red'));
+    playRed();
+    const captured = controller.captureSoloMatch()!;
+    const saved = {
+      ...captured,
+      opponent: { ...captured.opponent, engine: 'fairy-stockfish-nnue' as const },
+    };
+    act(() => controller.requestGoHome(true));
+
+    // Settings changed while no match was running: the resumed match starts from them.
+    threads = 6;
+    hashSizeMb = 512;
+    act(() => expect(controller.resumeSoloGame(saved)).toBe(true));
+    expect(request).toHaveBeenLastCalledWith(
+      expect.objectContaining({ engine: 'fairy-stockfish-nnue', threads: 6, hashSizeMb: 512 }),
+    );
+
+    // « Appliquer » again during the resumed match: the running bot keeps its resources.
+    threads = 9;
+    hashSizeMb = 1024;
+    await act(async () => {
+      answerLast!({ uci: 'b8e8' });
+    });
+    await advance(BOT_DIFFICULTY_PRESETS.medium.minMoveDelayMs + 1);
+    expect(session.totalPlies).toBe(2);
+    act(() => controller.handleSquareClick({ col: 0, row: 3 }));
+    act(() => controller.handleSquareClick({ col: 0, row: 4 }));
+    expect(request).toHaveBeenLastCalledWith(
+      expect.objectContaining({ engine: 'fairy-stockfish-nnue', threads: 6, hashSizeMb: 512 }),
+    );
+  });
 
   it("asks the opponent's engine with the limits the player set for the custom bot of the laboratory", () => {
     act(() =>

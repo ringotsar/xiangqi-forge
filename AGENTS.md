@@ -509,6 +509,14 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
   `setSoloResponsePaceMs`), which only paces a move the bot already found and is stored with
   the solo snapshot; the simulated preparation shares one such delay between both sides.
 
+* **A running match keeps the opponent it started with.** The engine build, thread count and hash
+  size of a solo bot are read once, when the match starts or when a saved match is resumed
+  (`soloResourcesRef`, `opponentResourcesFrom`), then reused for every search of that match. Applying
+  new engine settings — or switching to a remote provider — therefore changes the *next* match, never
+  the bot already playing: reconfiguring threads or a hash table under a live search would invalidate
+  it. A restored match keeps the engine build saved with its snapshot but re-freezes the resources from
+  the settings in force at resume time. A simulation freezes the same way, per side (`simulationRef`).
+
 * **The laboratory has an analysis side.** `LabAnalysisPanel` names the analysis engine, opens
   its settings (the same `EngineSettingsModal` as everywhere) and holds the four switches. It
   stays on screen before, during and after the game.

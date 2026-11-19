@@ -17,7 +17,7 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 | Lot | Code | Vitest | E2E (CI) | Validation navigateur | Appareil physique |
 | --- | --- | --- | --- | --- | --- |
 | `PREF-01` | complet — contrat unifié livré | oui | — | — | — |
-| `PREF-02` | quasi complet — 1 écart (voir §3) | oui | partiel | à faire (écoute, clavier) | à faire |
+| `PREF-02` | complet | oui | partiel | à faire (écoute, clavier) | à faire |
 | `PREF-03` | partiel — 2 écarts (voir §1 et §4) | oui | partiel | à faire | à faire |
 | `PREF-04` | complet | oui | oui (rechargement + reprise) | à faire | à faire |
 | `PREF-05` | complet | oui | oui | à faire | à faire |
@@ -81,16 +81,17 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 - [x] Code — langue, thème, habillage, coordonnées et son regroupés dans la même surface.
 - [x] Code — curseur de volume retiré : plus aucun `type="range"` de volume dans l’application ; le niveau tactile est fixé à la lecture (`audio-service.ts` : `(pointer: coarse)` → gain `DEFAULT_SOUND_SETTINGS.volume`), sans écraser la valeur historique ni désactiver le silence.
 - [x] Code — marche/arrêt dans Paramètres et raccourci de silence hors Paramètres (barre du plateau, feuille mobile `btn-toggle-sound`).
-- [ ] Code — aucun raccourci clavier global de silence : à trancher si « raccourci de silence » le sous-entendait.
 - [x] Tests — `audio.test.ts`, `sound-settings-storage.test.ts`, `audio-visibility.test.ts`, `home-screen.test.tsx`.
 - [ ] Validation — écoute du niveau fixe sur haut-parleur puis écouteurs, puis choix définitif.
 
 **3. Moteur d’analyse**
 - [x] Code — **Moteur d’analyse** dans le formulaire général, sous-section **Réglages avancés** repliée (`engine-advanced-settings`).
 - [x] Code — accès directs supprimés ; valeurs, bornes matérielles, validation des URL et explication du calcul distant préservées (`EngineSettingsModal`, `engine-resources`).
-- [ ] Code — « Appliquer ne reconfigure pas un bot actif » : partiel. Une simulation fige ses ressources au lancement, mais une partie humain contre IA relit `engineService.getSettings()` à chaque requête (threads/hash), donc un **Appliquer** en cours de partie solo change les ressources du bot actif.
+- [x] Code — « Appliquer ne reconfigure pas un bot actif » : les ressources d’un bot solo (build, threads, hash) sont lues **une fois**, au lancement ou à la reprise de la partie (`soloResourcesRef`), puis réutilisées pour toutes les recherches de cette partie ; une simulation fige les siennes par camp depuis `PREF-06`. Une reprise garde le build enregistré dans l’instantané et regèle les ressources des réglages en vigueur à cet instant.
 - [x] Tests — `engine-settings-modal.test.tsx`, `engine-settings.test.ts`, `engine-resources.test.ts`, `engine-switch.test.ts`.
-- [ ] Tests — non-régression « Appliquer pendant une partie solo » : rien ne couvre ce point tant que le code ci-dessus n’est pas figé.
+- [x] Tests — non-régression « Appliquer pendant une partie solo » : `game-clock-integration.test.tsx` vérifie qu’un changement de threads/hash en cours de partie ne touche pas la recherche en cours mais s’applique à la partie suivante, et qu’une reprise regèle les ressources tout en conservant le build sauvegardé (les deux tests échouent sans le gel).
+
+- [x] Code — aucun raccourci clavier global de silence n’est requis : l’analyse UX définit « raccourci » comme le contrôle rapide « Couper / Rétablir » de la feuille `⋯` (`btn-toggle-sound`), déjà livré et couvert par `audio-visibility.test.ts`.
 
 **4. Contrôles transverses**
 - [x] Tests — persistance des familles (voir `PREF-01` §2) et libellés des huit langues (`i18n.test.ts`, `setup-screen.test.tsx`).
