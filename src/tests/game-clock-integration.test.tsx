@@ -1077,3 +1077,205 @@ it('freezes a timed simulation during pause and resumes exactly one search at th
   expect(session.totalPlies).toBe(1);
   expect(request).toHaveBeenCalledTimes(2);
 });
+
+describe('simulation pause and minimum response delay (PREF-06)', () => {
+  /** A request the test answers when it chooses to. */
+  function controlledMove(): { answer: (uci: string) => Promise<void> } {
+    let resolveMove!: (move: { uci: string }) => void;
+    vi.mocked(opponentEngine.requestMove).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveMove = resolve;
+        }),
+    );
+    return {
+      answer: (uci) =>
+        act(async () => {
+          resolveMove({ uci });
+        }),
+    };
+  }
+
+  it('plays an untimed simulation after a timed match stopped on its flag', async () => {
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    act(() => controller.startBotVsBotGame());
+    await advance(1_000);
+    expect(controller.gameResult?.reason).toBe('timeout');
+
+    const draft = createSimulationSetup();
+    vi.mocked(opponentEngine.requestMove).mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.startBotVsBotGame(draft));
+
+    // The untimed session never starts the clock: the previous flag must be gone.
+    expect(controller.clock).toMatchObject({ activeColor: null, flaggedColor: null });
+    await advance(draft.bots.red.minMoveDelayMs);
+    expect(session.totalPlies).toBe(1);
+    expect(controller.gameResult).toBeNull();
+  });
+
+  it('rejects a move that arrives after the flag has fallen', async () => {
+    choose({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 });
+    const late = controlledMove();
+    act(() => controller.startBotVsBotGame());
+    await advance(1_200);
+    expect(controller.gameResult).toMatchObject({ reason: 'timeout', winner: 'black' });
+
+    await late.answer('b3e3');
+    await advance(5_000);
+    expect(session.totalPlies).toBe(0);
+  });
+
+  it('pauses during the presentation wait, freezing both clocks, then resumes once', async () => {
+    const draft = { ...createSimulationSetup(), timeControl: TIME_CONTROLS[0]! };
+    const request = vi.mocked(opponentEngine.requestMove);
+    const first = controlledMove();
+    act(() => controller.startBotVsBotGame(draft));
+
+    await advance(100);
+    await first.answer('b3e3');
+    await advance(200);
+    expect(session.totalPlies).toBe(0);
+
+    act(() => controller.toggleBotVsBotPause());
+    expect(controller.isBotVsBotPaused).toBe(true);
+    expect(controller.clock.activeColor).toBeNull();
+    const frozen = controller.clock.remainingMs;
+    await advance(60_000);
+    expect(session.totalPlies).toBe(0);
+    expect(controller.clock.remainingMs).toEqual(frozen);
+
+    request.mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.toggleBotVsBotPause());
+    expect(controller.clock.activeColor).toBe('red');
+    // Resuming restarts exactly one search, never a second one per frozen move.
+    expect(request).toHaveBeenCalledTimes(2);
+    await advance(draft.bots.red.minMoveDelayMs - 1);
+    expect(session.totalPlies).toBe(0);
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+  });
+
+  it('cancels the search in flight on pause and restarts a single one on resume', async () => {
+    const draft = { ...createSimulationSetup(), timeControl: TIME_CONTROLS[1]! };
+    const request = vi.mocked(opponentEngine.requestMove);
+    act(() => controller.startBotVsBotGame(draft));
+    expect(request).toHaveBeenCalledTimes(1);
+    await advance(500);
+
+    act(() => controller.toggleBotVsBotPause());
+    expect(controller.isBotVsBotPaused).toBe(true);
+    expect(controller.isBotThinking).toBe(false);
+    await advance(60_000);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(session.totalPlies).toBe(0);
+
+    request.mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.toggleBotVsBotPause());
+    expect(request).toHaveBeenCalledTimes(2);
+    await advance(draft.bots.red.minMoveDelayMs);
+    expect(session.totalPlies).toBe(1);
+  });
+
+  it('does not pause while the player browses the history, and resumes at the live head', async () => {
+    const draft = { ...createSimulationSetup(), timeControl: TIME_CONTROLS[0]! };
+    const request = vi.mocked(opponentEngine.requestMove);
+    request.mockResolvedValueOnce({ uci: 'b3e3' }).mockResolvedValueOnce({ uci: 'b8e8' });
+    act(() => controller.startBotVsBotGame(draft));
+
+    await advance(draft.bots.red.minMoveDelayMs);
+    expect(session.totalPlies).toBe(1);
+    act(() => session.goToPly(0));
+    expect(session.currentPly).toBe(0);
+    expect(controller.isBotVsBotPaused).toBe(false);
+
+    await advance(draft.bots.black.minMoveDelayMs);
+    expect(session.totalPlies).toBe(2);
+    // The consulted move stays on screen while the simulation keeps playing.
+    expect(session.currentPly).toBe(0);
+
+    act(() => controller.toggleBotVsBotPause());
+    act(() => controller.toggleBotVsBotPause());
+    expect(session.currentPly).toBe(2);
+    expect(session.totalPlies).toBe(2);
+  });
+
+  it('cancels the presentation wait when the simulation restarts', async () => {
+    const draft = { ...createSimulationSetup(), timeControl: TIME_CONTROLS[0]! };
+    const request = vi.mocked(opponentEngine.requestMove);
+    request.mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.startBotVsBotGame(draft));
+    await advance(200);
+    expect(session.totalPlies).toBe(0);
+
+    request.mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.handleRestart());
+    expect(request).toHaveBeenCalledTimes(2);
+    await advance(1_000);
+    // The abandoned wait never plays its move into the new game.
+    expect(session.totalPlies).toBe(1);
+  });
+
+  it('pauses and resumes an untimed simulation', async () => {
+    const draft = createSimulationSetup();
+    const request = vi.mocked(opponentEngine.requestMove);
+    request.mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.startBotVsBotGame(draft));
+    await advance(draft.bots.red.minMoveDelayMs);
+    expect(session.totalPlies).toBe(1);
+
+    act(() => controller.toggleBotVsBotPause());
+    expect(controller.isBotVsBotPaused).toBe(true);
+    await advance(10_000);
+    expect(session.totalPlies).toBe(1);
+
+    request.mockResolvedValueOnce({ uci: 'b8e8' });
+    act(() => controller.toggleBotVsBotPause());
+    await advance(draft.bots.black.minMoveDelayMs);
+    expect(session.totalPlies).toBe(2);
+  });
+
+  it('caps the pace of a simulated side by its allowed thinking time', async () => {
+    const draft = createSimulationSetup();
+    const slowPace = { movetimeMs: 500, minMoveDelayMs: 3_000 };
+    vi.mocked(opponentEngine.requestMove).mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() =>
+      controller.startBotVsBotGame({
+        ...draft,
+        bots: {
+          red: { ...draft.bots.red, ...slowPace },
+          black: { ...draft.bots.black, ...slowPace },
+        },
+      }),
+    );
+
+    await advance(499);
+    expect(session.totalPlies).toBe(0);
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+  });
+
+  it('applies the delay chosen in the solo preparation without widening the search', async () => {
+    act(() => controller.setSoloResponsePaceMs(1_200));
+    const request = vi.mocked(opponentEngine.requestMove);
+    request.mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.startSoloGame('black'));
+
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({ movetimeMs: 2_000, nodes: 20_000 }),
+    );
+    await advance(1_199);
+    expect(session.totalPlies).toBe(0);
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+    expect(controller.captureSoloMatch()?.opponent.minMoveDelayMs).toBe(1_200);
+  });
+
+  it('plays at once when the solo preparation chooses no delay', async () => {
+    act(() => controller.setSoloResponsePaceMs(0));
+    vi.mocked(opponentEngine.requestMove).mockResolvedValueOnce({ uci: 'b3e3' });
+    act(() => controller.startSoloGame('black'));
+
+    await advance(1);
+    expect(session.totalPlies).toBe(1);
+  });
+});

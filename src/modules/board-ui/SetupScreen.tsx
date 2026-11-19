@@ -53,6 +53,7 @@ import { useI18n } from '../i18n';
 import { DarkModeToggle } from './DarkModeToggle';
 import { LanguageSelector } from './LanguageSelector';
 import { ModalShell } from './ModalShell';
+import { ResponsePaceSelect } from './ResponsePaceSelect';
 
 /** Props governing the unified boardless setup screen across all three configurable modes. */
 export interface SetupScreenProps {
@@ -72,6 +73,10 @@ export interface SetupScreenProps {
   readonly onDifficultyChange: (difficulty: BotPresetDifficulty) => void;
   /** Current custom-bot search settings (`lab`). */
   readonly customSettings: BotCustomSettings;
+  /** Minimum response delay of the next solo game; `null` keeps the persona's own. */
+  readonly soloPaceMs?: number | null | undefined;
+  /** Sets the minimum response delay of the next solo game. */
+  readonly onSoloPaceChange?: ((ms: number | null) => void) | undefined;
   /** Opens the custom-bot search parameters dialog (`lab`). */
   readonly onOpenCustomSettings: () => void;
   /** Selected time control for the upcoming game. */
@@ -747,6 +752,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   onDifficultyChange,
   customSettings,
   onOpenCustomSettings,
+  soloPaceMs = null,
+  onSoloPaceChange,
   timeControl,
   onTimeControlChange,
   engineMode,
@@ -797,7 +804,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         'bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 text-white shadow-red-950/20',
     },
     botVsBot: {
-      title: t('gameMode.botVsBot'),
+      title: t('ui.sidebar.modeBotVsBot'),
       icon: <Bot aria-hidden="true" className="w-4 h-4" />,
       badgeClass: 'bg-teal-500 text-slate-950',
       startTestId: 'simulation-start',
@@ -895,6 +902,18 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               onTimeControlChange={onTimeControlChange}
               onOpenCustomModal={openCustomCadenceModal}
             />
+            {onSoloPaceChange && (
+              <ResponsePaceSelect
+                id="solo-response-pace"
+                selectTestId="solo-response-pace"
+                label={t('ui.setup.paceLabel')}
+                value={soloPaceMs}
+                defaultMs={getDifficultyConfig(difficulty, customSettings).minMoveDelayMs}
+                allowDefault
+                onChange={onSoloPaceChange}
+                hint={t('ui.setup.paceHint')}
+              />
+            )}
             {startButton}
           </div>
         </div>

@@ -64,6 +64,15 @@ export const ru = {
       copySimulationBot: 'Копировать другой стороне',
       simulationAdvanced: 'Расширенные',
       simulationUntimed: 'Без часов',
+      simulationPaceLabel: 'Общая минимальная задержка сторон',
+      simulationPaceHint:
+        'Затем каждая сторона может уточнить свою задержку в разделе «Расширенные».',
+      simulationPaceMixed: 'Задана для каждой стороны',
+      paceLabel: 'Минимальная задержка ответа',
+      paceDefault: 'Как у бота по умолчанию',
+      paceNone: 'Нет',
+      paceHint:
+        'Бот не ходит раньше этой задержки; при нехватке времени он её сокращает и никогда не задерживает ваш ход.',
       cancelSoloDraft: 'Вернуться к партии',
       customCadenceTitle: 'Свой контроль времени',
       editCustomCadence: 'Изменить свой контроль времени',

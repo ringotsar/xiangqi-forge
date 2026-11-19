@@ -6,6 +6,7 @@ import {
 } from '@xiangqi-forge/core/game-mode';
 import { describeLocalizedControl, TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
+import { ResponsePaceSelect } from './ResponsePaceSelect';
 
 const numberFields = [
   ['nodes', 'nodes', 0, 10_000_000],
@@ -26,6 +27,9 @@ export function SimulationSetupFields({
   onChange: (draft: SimulationSetup) => void;
 }) {
   const { t } = useI18n();
+  const redDelayMs = draft.bots.red.minMoveDelayMs;
+  const blackDelayMs = draft.bots.black.minMoveDelayMs;
+  const sharedDelayMs = redDelayMs === blackDelayMs ? redDelayMs : null;
   return (
     <div className="grid gap-2" data-testid="simulation-setup-fields">
       <div className="grid gap-2 min-[520px]:grid-cols-2">
@@ -77,6 +81,7 @@ export function SimulationSetupFields({
                         {key.endsWith('Ms') ? ' (ms)' : ''}
                         <input
                           className={fieldClass}
+                          data-testid={`simulation-${side}-${key}`}
                           type="number"
                           min={min}
                           max={max}
@@ -96,6 +101,24 @@ export function SimulationSetupFields({
           );
         })}
       </div>
+      <ResponsePaceSelect
+        id="simulation-pace"
+        selectTestId="simulation-pace"
+        label={t('ui.setup.simulationPaceLabel')}
+        value={sharedDelayMs}
+        mixed={sharedDelayMs === null}
+        onChange={(ms) => {
+          if (ms === null) return;
+          onChange({
+            ...draft,
+            bots: {
+              red: { ...draft.bots.red, minMoveDelayMs: ms },
+              black: { ...draft.bots.black, minMoveDelayMs: ms },
+            },
+          });
+        }}
+        hint={t('ui.setup.simulationPaceHint')}
+      />
       <label className="text-xs font-bold">
         {t('ui.timeControl.nextGameLabel')}
         <select
