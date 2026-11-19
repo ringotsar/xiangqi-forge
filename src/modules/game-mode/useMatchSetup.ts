@@ -10,7 +10,9 @@
  * @packageDocumentation
  */
 import { LOCAL_ENGINE_NAMES } from '@xiangqi-forge/core/engine';
-import type { SoloOpponent } from './solo-opponent';
+import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
+import { engineService } from '../engine/engine-service';
+import { opponentResourcesFrom } from '../engine/opponent-engine';
 import {
   useCallback,
   useRef,
@@ -75,6 +77,8 @@ interface UseMatchSetupOptions {
   soloResponsePaceRef: MutableRefObject<number | null>;
   simulationRef: MutableRefObject<SimulationSetup | null>;
   soloOpponentRef: MutableRefObject<SoloOpponent | null>;
+  /** Engine build and resources frozen for the current solo match. */
+  soloResourcesRef: MutableRefObject<SoloEngineResources | null>;
   setResumePly: (ply: number) => void;
   setPickedDifficulty: (difficulty: BotPresetDifficulty) => void;
   setPlayerSideChoice: (side: PlayerSideChoice) => void;
@@ -116,6 +120,7 @@ export function useMatchSetup({
   soloResponsePaceRef,
   simulationRef,
   soloOpponentRef,
+  soloResourcesRef,
   setResumePly,
   setPickedDifficulty,
   setPlayerSideChoice,
@@ -169,6 +174,7 @@ export function useMatchSetup({
       cancelPendingBot();
       resetSimulationPause();
       soloOpponentRef.current = null;
+      soloResourcesRef.current = null;
       setResumePly(0);
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
@@ -195,6 +201,7 @@ export function useMatchSetup({
       cancelPendingBot,
       resetSimulationPause,
       soloOpponentRef,
+      soloResourcesRef,
       setResumePly,
       clearGameOverModalTimer,
       setIsGameOverModalOpen,
@@ -227,6 +234,12 @@ export function useMatchSetup({
       const ply = record.mainLine.length;
       beginSession('humanVsBot', 'playing', true);
       soloOpponentRef.current = snapshot.opponent;
+      // Resources are frozen again for the rest of this match, keeping the build
+      // the snapshot was saved with so a resumed game plays like the saved one.
+      soloResourcesRef.current = {
+        ...opponentResourcesFrom(engineService.getSettings()),
+        engine: snapshot.opponent.engine,
+      };
       setResumePly(ply);
       setPickedDifficulty(snapshot.opponent.persona);
       setPlayerSideChoice(snapshot.humanColor);
@@ -246,6 +259,7 @@ export function useMatchSetup({
       recordedBot,
       beginSession,
       soloOpponentRef,
+      soloResourcesRef,
       setResumePly,
       setPickedDifficulty,
       setPlayerSideChoice,
@@ -294,6 +308,9 @@ export function useMatchSetup({
           drawAcceptanceThresholdCp: config.drawAcceptanceThresholdCp,
           persona: safeDiff,
         };
+        // Frozen here, once: a settings change during the match must not
+        // reconfigure a bot whose search is already running.
+        soloResourcesRef.current = opponentResourcesFrom(engineService.getSettings());
       }
 
       const chosenColor: PieceColor =
@@ -326,6 +343,7 @@ export function useMatchSetup({
       pickedDifficulty,
       customBotSettings,
       soloOpponentRef,
+      soloResourcesRef,
       soloResponsePaceRef,
       soloModeNow,
       beginSession,
