@@ -15,11 +15,17 @@ import {
   ThemeOptionInfo,
   ThemeContextValue,
 } from './types';
+import { THEME_MODE_PREFERENCE } from '../preferences/registry';
+import {
+  getPreferenceStorage,
+  loadPreference,
+  savePreference,
+} from '../preferences/preference-storage';
 
 /** Local-storage key used to persist the selected theme mode. */
-export const THEME_STORAGE_KEY = 'xiangqi-forge_theme';
+export const THEME_STORAGE_KEY = THEME_MODE_PREFERENCE.storageKey;
 /** Theme mode used when no valid preference is stored. */
-export const DEFAULT_THEME: ThemeMode = 'system';
+export const DEFAULT_THEME: ThemeMode = THEME_MODE_PREFERENCE.fallback;
 
 /** Theme modes available in the appearance settings. */
 export const THEME_OPTIONS: ThemeOptionInfo[] = [
@@ -43,67 +49,17 @@ export const THEME_OPTIONS: ThemeOptionInfo[] = [
   },
 ];
 
-let memoryThemeStore: Record<string, string> = {};
-
-/** Returns browser storage or a memory-backed fallback for non-browser contexts. */
-export function getThemeStorage(): {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem: (key: string) => void;
-  clear?: () => void;
-} {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage;
-    }
-  } catch {
-    // ignore
-  }
-
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.getItem('__test__');
-      return localStorage;
-    }
-  } catch {
-    // ignore
-  }
-
-  return {
-    getItem: (key: string) => memoryThemeStore[key] ?? null,
-    setItem: (key: string, value: string) => {
-      memoryThemeStore[key] = value;
-    },
-    removeItem: (key: string) => {
-      delete memoryThemeStore[key];
-    },
-    clear: () => {
-      memoryThemeStore = {};
-    },
-  };
-}
+/** Returns the shared preference storage (browser store or memory fallback). */
+export const getThemeStorage = getPreferenceStorage;
 
 /** Reads and validates the stored theme, falling back to the default on invalid data. */
 export function loadStoredTheme(): ThemeMode {
-  try {
-    const stored = getThemeStorage().getItem(THEME_STORAGE_KEY);
-    const parsed = ThemeModeSchema.safeParse(stored);
-    if (parsed.success) {
-      return parsed.data;
-    }
-  } catch {
-    // Storage unavailable
-  }
-  return DEFAULT_THEME;
+  return loadPreference(THEME_MODE_PREFERENCE);
 }
 
 /** Persists the selected theme mode when storage is available. */
 export function saveStoredTheme(theme: ThemeMode): void {
-  try {
-    getThemeStorage().setItem(THEME_STORAGE_KEY, theme);
-  } catch {
-    // Storage write error ignored
-  }
+  savePreference(THEME_MODE_PREFERENCE, theme);
 }
 
 /** Resolves the operating system's light or dark color-scheme preference. */

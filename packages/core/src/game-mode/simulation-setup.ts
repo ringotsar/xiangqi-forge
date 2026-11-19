@@ -50,3 +50,18 @@ export function lockSimulationSetup(value: unknown): SimulationSetup | null {
   const result = SimulationSetupSchema.safeParse(value);
   return result.success ? result.data : null;
 }
+
+/**
+ * Whether a simulated match runs without Fischer clocks.
+ *
+ * @remarks
+ * Only a locked setup says so: without one, the simulation follows the chosen
+ * cadence, as the restart of an existing simulation does. The per-move search
+ * budget still applies to both. Callers gate on the mode first: a solo game
+ * also has no setup, but it always plays on a clock.
+ *
+ * @param setup The locked setup of the running simulation, if any.
+ */
+export function isUntimedSimulation(setup: SimulationSetup | null): boolean {
+  return setup?.timeControl === null;
+}

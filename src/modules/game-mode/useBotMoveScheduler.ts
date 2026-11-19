@@ -36,6 +36,7 @@ import {
 import {
   botDrawStance,
   claimedDrawResult,
+  isUntimedSimulation,
   outcomeAfterMove,
   recordMove,
   type SimulationSetup,
@@ -48,21 +49,69 @@ import { isSoloMode, type GameMode } from '@xiangqi-forge/core/game-mode';
 export function useBotRequestGate() {
   const botRequestIdRef = useRef(0);
   const botInFlightRef = useRef<number | null>(null);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdResolveRef = useRef<(() => void) | null>(null);
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
+
+  /** Settles the presentation wait in progress, if any, and clears its timer. */
+  const releaseHold = useCallback(() => {
+    const resolve = holdResolveRef.current;
+    holdResolveRef.current = null;
+    if (holdTimerRef.current !== null) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    resolve?.();
+  }, []);
+
+  /**
+   * Waits for the bot's minimum delay before playing a move it already found.
+   *
+   * @remarks
+   * The wait is a timer this gate owns, not a `setTimeout` left in the
+   * scheduler: pausing, restarting, timing out, switching mode or unmounting
+   * must release it at once instead of leaving a dangling timer that plays a
+   * move into the next match.
+   */
+  const waitForHold = useCallback(
+    (ms: number) =>
+      new Promise<void>((resolve) => {
+        releaseHold();
+        holdResolveRef.current = resolve;
+        holdTimerRef.current = setTimeout(() => {
+          holdTimerRef.current = null;
+          const settle = holdResolveRef.current;
+          holdResolveRef.current = null;
+          settle?.();
+        }, ms);
+      }),
+    [releaseHold],
+  );
 
   const cancelPendingBot = useCallback(() => {
     botRequestIdRef.current++;
     botInFlightRef.current = null;
+    releaseHold();
     opponentEngine.cancel();
-  }, []);
+  }, [releaseHold]);
 
-  return { botRequestIdRef, botInFlightRef, isBotThinking, setIsBotThinking, cancelPendingBot };
+  return {
+    botRequestIdRef,
+    botInFlightRef,
+    isBotThinking,
+    setIsBotThinking,
+    waitForHold,
+    releaseHold,
+    cancelPendingBot,
+  };
 }
 
 interface UseBotMoveSchedulerOptions {
   requestGate: ReturnType<typeof useBotRequestGate>;
   modeRef: MutableRefObject<GameMode>;
   gameResultRef: MutableRefObject<GameResult | null>;
+  /** Synchronous pause flag of the simulation, readable in the same tick as its toggle. */
+  isSimulationPausedRef: MutableRefObject<boolean>;
   latestPlyRef: MutableRefObject<number>;
   pickedDifficulty: BotPresetDifficulty;
   customBotSettings: BotCustomSettings;
@@ -85,6 +134,7 @@ export function useBotMoveScheduler({
   requestGate,
   modeRef,
   gameResultRef,
+  isSimulationPausedRef,
   latestPlyRef,
   pickedDifficulty,
   customBotSettings,
@@ -101,7 +151,7 @@ export function useBotMoveScheduler({
   handleGameOver,
   t,
 }: UseBotMoveSchedulerOptions) {
-  const { botRequestIdRef, botInFlightRef, setIsBotThinking } = requestGate;
+  const { botRequestIdRef, botInFlightRef, setIsBotThinking, waitForHold } = requestGate;
 
   /**
    * Has the bot play in `gameInstance`: it first claims the draw the
@@ -110,12 +160,15 @@ export function useBotMoveScheduler({
    */
   const triggerBotMove = useCallback(
     async (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => {
-      if (gameResultRef.current || botInFlightRef.current !== null || !checkClock()) return;
-
       // The mode may have changed in the same tick as this call (a game that starts).
       const simulation = modeRef.current === 'botVsBot' ? simulationRef.current : null;
+      const untimed = modeRef.current === 'botVsBot' && isUntimedSimulation(simulation);
+      if (gameResultRef.current || botInFlightRef.current !== null) return;
+      if (modeRef.current === 'botVsBot' && isSimulationPausedRef.current) return;
+      // Untimed simulations keep no clock, so a stale flag must not stop them.
+      if (!untimed && !checkClock()) return;
+
       const mover = gameInstance.getTurn();
-      const untimed = simulation?.timeControl === null;
       const saved = modeRef.current === 'humanVsBot' ? soloOpponentRef.current : null;
       const actualHumanColor = humanColorRef.current;
       const difficulty =
@@ -178,16 +231,16 @@ export function useBotMoveScheduler({
 
         // A move found sooner than the bot's pace is held back; the game may be
         // cancelled or lost on time meanwhile.
+        // The thinking time allowed already leaves a margin before the flag, and
+        // it caps the pace in every mode, so a slow persona never loses on time.
         const holdMs = botMoveHoldMs({
           minMoveDelayMs: diffConfig.minMoveDelayMs,
-          allowedThinkingMs: simulation ? clockBudgetMs : allowedThinkingMs,
+          allowedThinkingMs,
           elapsedMs: Date.now() - askedAtMs,
         });
         if (holdMs > 0) {
-          await new Promise<void>((resolve) => {
-            setTimeout(resolve, holdMs);
-          });
-          if (!isCurrentRequest() || !checkClock()) return;
+          await waitForHold(holdMs);
+          if (!isCurrentRequest() || (!untimed && !checkClock())) return;
         }
 
         // An empty or illegal answer is replaced, so that the game goes on.
@@ -242,6 +295,7 @@ export function useBotMoveScheduler({
     [
       modeRef,
       gameResultRef,
+      isSimulationPausedRef,
       latestPlyRef,
       botInFlightRef,
       botRequestIdRef,
@@ -259,6 +313,7 @@ export function useBotMoveScheduler({
       humanColorRef,
       simulationRef,
       soloOpponentRef,
+      waitForHold,
       t,
     ],
   );
