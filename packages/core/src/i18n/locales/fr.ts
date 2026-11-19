@@ -798,6 +798,12 @@ export const fr = {
       'child-drawing-pieces': { name: "Dessin d'Enfant (Crayons)" },
     },
   },
+  resignModal: {
+    title: 'Abandonner la partie ?',
+    description: 'La partie se termine immédiatement sur un abandon et ne peut pas être reprise.',
+    confirmButton: 'Abandonner',
+    cancelButton: 'Continuer la partie',
+  },
   interruptModal: {
     prepareSolo:
       'La partie et sa pendule restent actives pendant la préparation. Annuler revient à la partie en cours.',

@@ -162,6 +162,20 @@ export interface GameModeController {
   readonly handlePieceDrop: (from: Position, to: Position) => void;
   readonly handleUndo: () => void;
   readonly handleRestart: () => void;
+  /**
+   * True when resigning is offered: a running match, on the player's turn, and
+   * at least one move played in a solo game (a resignation before any move is
+   * just a start-over).
+   */
+  readonly canResign: boolean;
+  /** True while the resignation confirmation is open. */
+  readonly pendingResign: boolean;
+  /** Opens the resignation confirmation, if resigning is offered. */
+  readonly requestResign: () => void;
+  /** Performs the resignation the user confirmed. */
+  readonly confirmResign: () => void;
+  /** Drops the resignation confirmation without touching the game. */
+  readonly cancelResign: () => void;
   readonly handleResign: () => void;
   readonly handleOfferDraw: () => void;
   readonly canClaim60MovesDraw: boolean;
@@ -182,6 +196,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const {
     currentGame,
     currentPly,
+    totalPlies,
     currentTurn,
     parsedPgn,
     setParsedPgn,
@@ -676,6 +691,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     ],
   );
 
+  // Resignation is irreversible and reachable from three surfaces (desktop
+  // panel, mobile action bar, local panel): the rule lives here, once, and the
+  // confirmation keeps the clock running — a question must not buy thinking time.
+  const [pendingResign, setPendingResign] = useState<boolean>(false);
+
   // Player controls use the same clock/result refs and session starters as
   // moves and protected mode switches; executeMove remains in this controller.
   const { handleUndo, handleRestart, handleResign, handleOfferDraw, handleClaim60MovesDraw } =
@@ -819,6 +839,29 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     triggerBotMove,
   ]);
 
+  /** Resigning is offered on the player's turn of a started match. */
+  const canResign =
+    matchStatus === 'playing' &&
+    !isBotThinking &&
+    (gameMode === 'humanVsHumanLocal' || (isSoloMode(gameMode) && totalPlies > 0));
+
+  const requestResign = useCallback(() => {
+    if (!canResign) return;
+    setPendingResign(true);
+  }, [canResign]);
+
+  const cancelResign = useCallback(() => setPendingResign(false), []);
+
+  const confirmResign = useCallback(() => {
+    setPendingResign(false);
+    handleResign();
+  }, [handleResign]);
+
+  // A match that ends (timeout, capture, mode change) cannot still be resigned.
+  useEffect(() => {
+    if (pendingResign && !canResign) setPendingResign(false);
+  }, [pendingResign, canResign]);
+
   useEffect(
     () => () => {
       cancelPendingBot();
@@ -909,6 +952,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     handlePieceDrop,
     handleUndo,
     handleRestart,
+    canResign,
+    pendingResign,
+    requestResign,
+    confirmResign,
+    cancelResign,
     handleResign,
     handleOfferDraw,
     get canClaim60MovesDraw(): boolean {

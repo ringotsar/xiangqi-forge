@@ -751,6 +751,12 @@ export const zhCN = {
       'child-drawing-pieces': { name: '彩色蜡笔涂鸦棋子' },
     },
   },
+  resignModal: {
+    title: '认输吗？',
+    description: '对局将立即以认输结束，且无法继续。',
+    confirmButton: '认输',
+    cancelButton: '继续对局',
+  },
   interruptModal: {
     prepareSolo: '准备期间，对局和计时仍在继续。取消可返回当前对局。',
     suspendSolo: '此对局将保存在此设备上。',

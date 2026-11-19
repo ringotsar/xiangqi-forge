@@ -797,6 +797,12 @@ export const de = {
       'child-drawing-pieces': { name: 'Kinderzeichnung (Buntstifte)' },
     },
   },
+  resignModal: {
+    title: 'Partie aufgeben?',
+    description: 'Die Partie endet sofort durch Aufgabe und kann nicht fortgesetzt werden.',
+    confirmButton: 'Aufgeben',
+    cancelButton: 'Weiterspielen',
+  },
   interruptModal: {
     prepareSolo:
       'Partie und Uhr laufen während der Vorbereitung weiter. Abbrechen führt zur laufenden Partie zurück.',

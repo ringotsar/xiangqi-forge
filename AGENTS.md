@@ -483,6 +483,16 @@ written to the PGN `Termination` header and used as the key into `ui.gameOver.re
 end-of-game window renders it; `data-reason` selectors keep the domain `reason`. Covered by
 `game-flow.test.tsx`.
 
+**Resignation is asked before it is applied.** The rule lives in the controller, once:
+`canResign` (running match, player's turn, one move played in a solo game), `pendingResign`,
+`requestResign` (opens nothing when resigning is unavailable), `confirmResign` (calls
+`handleResign`) and `cancelResign`. The desktop panel, the mobile bar and the local panel all
+receive `requestResign`, and the shell renders one `ResignConfirmModal` for them. The question
+is a UI state, never a pause: the clock keeps running under it, cancelling leaves the match and
+its clock untouched, and the question closes itself if the match ends meanwhile (timeout,
+capture, mode change). Covered by `game-clock-integration.test.tsx` ("resignation confirmation")
+and `resign-confirm-modal.test.tsx`.
+
 ### 5.8 Game modes
 
 `GameMode` (`game-mode/types.ts`) has five values: `analysis`, `humanVsBot`, `humanVsHumanLocal`, `botVsBot` and
@@ -620,6 +630,29 @@ compatible licence.
   example `BOOK.DAT` of `xqbase/xqwlight` or an opaque `opening_book.bin`). See §7.2 of the
   [roadmap](docs/roadmap/current/multi-platform-roadmap.md) and the provenance document for
   the review checklist; `C-12` will turn these rules into CI guardrails.
+
+### 5.12 Board surfaces and keyboard shortcuts
+
+**One rule per command, in one place.** The board is driven by three surfaces — the desktop
+toolbar (`BoardToolbar`), the desktop playback strip (`PlaybackControls`) and the mobile action
+bar (`MobileBoardActionBar`, `layout="bar" | "rail"`). Their layouts may differ; their rules may
+not. The mode rules live in `board-ui/board-commands.ts` (`isSpectatorBoardMode`,
+`canAutoplayInMode`, `canFlipBoardInMode`): a surface asks them, never re-derives the condition,
+and `board-commands.test.tsx` asserts the three surfaces agree for every game mode. Add a new
+rule there, not in a surface. Commands that also depend on the game itself (undo, draw, resign)
+stay with the controller that owns those facts.
+
+**Every global key listener uses the shared guards.** `keyboard/shortcuts.ts` owns
+`isTextEntryTarget` (input, textarea, select, `contentEditable`), `hasOpenDialog`
+(`[role="dialog"]`), `isShortcutUnavailable` (either of those, or an event another listener
+already handled) and `isPlainKey` (no `Ctrl`/`Meta`/`Alt`, case-insensitive). A shortcut that
+fires while the user types, or behind a dialog, is a bug. Current bindings: `M` mutes and
+unmutes via `useSoundShortcut`, mounted once in the shell so it works on every screen (desktop
+affordance; the mobile `⋯` sheet keeps its toggle); `F` flips where flipping is allowed; `Space`
+starts a replay where autoplay is allowed. The mute shortcut drives
+`audioService.toggleEnabled()`, the same persisted preference as the toolbar and settings
+switches, so all three stay in sync. Covered by `sound-shortcut.test.tsx` and
+`app-wiring.test.tsx` (mounted in the real app).
 
 ## 6. TESTING CONVENTIONS
 

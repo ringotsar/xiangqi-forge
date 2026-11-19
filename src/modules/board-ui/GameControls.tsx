@@ -28,6 +28,8 @@ import { useBoardPieceTheme } from './board-theme-context';
 import { useI18n } from '../i18n';
 import { GameMode } from '../game-mode';
 import { useXiangqiAudio } from '../audio';
+import { canAutoplayInMode, canFlipBoardInMode } from './board-commands';
+import { isTextEntryTarget } from '../keyboard/shortcuts';
 
 // ---------------------------------------------------------------------------
 // 1. PlaybackControls (Navigation Buttons: |<  <  ▶  >  >|)
@@ -82,8 +84,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   // Keyboard navigation shortcuts
   useEffect(() => {
     // Autoplay only makes sense where the surface is a replay, as on the mobile bar.
-    const spaceTogglesPlay =
-      gameMode === undefined || gameMode === 'analysis' || gameMode === 'botVsBot';
+    const spaceTogglesPlay = gameMode === undefined || canAutoplayInMode(gameMode);
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       // Never steal a key from a field, a button, a listbox or an open dialog.
@@ -251,7 +252,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
   const { soundEnabled, toggleSound } = useXiangqiAudio();
   const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isSoloGame);
-  const canFlipBoard = gameMode ? gameMode === 'analysis' || gameMode === 'botVsBot' : !isSoloGame;
+  const canFlipBoard = gameMode ? canFlipBoardInMode(gameMode) : !isSoloGame;
 
   const handleOpenTheme = () => {
     if (onOpenThemeSelector) {
@@ -264,9 +265,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   // Keyboard shortcut: 'f' or 'F' to flip board
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
+      if (isTextEntryTarget(e.target)) return;
       if (canFlipBoard && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
         onFlip();
@@ -332,7 +331,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           data-testid="btn-toggle-sound"
           data-sound-enabled={soundEnabled ? 'true' : 'false'}
           onClick={toggleSound}
-          title={soundEnabled ? t('gameControls.soundEnabled') : t('gameControls.soundMuted')}
+          aria-keyshortcuts="M"
+          title={`${soundEnabled ? t('gameControls.soundEnabled') : t('gameControls.soundMuted')} (M)`}
           className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
             soundEnabled
               ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'

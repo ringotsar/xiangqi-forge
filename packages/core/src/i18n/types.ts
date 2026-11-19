@@ -679,6 +679,12 @@ export interface TranslationDictionary {
     boards: Record<string, { name: string; description?: string }>;
     pieces: Record<string, { name: string; description?: string }>;
   };
+  resignModal: {
+    title: string;
+    description: string;
+    confirmButton: string;
+    cancelButton: string;
+  };
   interruptModal: {
     prepareSolo: string;
     suspendSolo: string;

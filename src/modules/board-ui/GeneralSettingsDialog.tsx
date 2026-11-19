@@ -86,6 +86,13 @@ export function GeneralSettingsDialog({
           data-testid="settings-sound"
         >
           {soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
+          <kbd
+            aria-hidden="true"
+            data-testid="settings-sound-shortcut"
+            className="ml-2 hidden rounded border border-slate-300 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 [@media(pointer:fine)]:inline-block dark:border-slate-600 dark:text-slate-400"
+          >
+            M
+          </kbd>
         </button>
         {analysisBanner && (
           <button

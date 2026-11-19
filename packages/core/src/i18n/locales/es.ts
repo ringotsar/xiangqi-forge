@@ -790,6 +790,12 @@ export const es = {
       'child-drawing-pieces': { name: 'Dibujo Infantil (Ceras)' },
     },
   },
+  resignModal: {
+    title: '¿Abandonar la partida?',
+    description: 'La partida termina de inmediato por abandono y no se puede reanudar.',
+    confirmButton: 'Abandonar',
+    cancelButton: 'Seguir jugando',
+  },
   interruptModal: {
     prepareSolo:
       'La partida y el reloj siguen en marcha durante la preparación. Cancela para volver a la partida.',
