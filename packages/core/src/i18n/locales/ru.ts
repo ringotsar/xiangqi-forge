@@ -114,6 +114,7 @@ export const ru = {
       modeLabBadge: 'Настройка',
       memorableGames: 'Библиотека партий',
       memorableGamesTooltip: 'Библиотека памятных партий',
+      generalSettings: 'Настройки',
       engineSettings: 'Настройки движка',
       engineSettingsSubtitle: 'Выбор движка, доп. настройки',
       license: 'Лицензия',

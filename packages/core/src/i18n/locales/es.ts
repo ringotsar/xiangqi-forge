@@ -114,6 +114,7 @@ export const es = {
       modeLabBadge: 'A medida',
       memorableGames: 'Biblioteca de partidas',
       memorableGamesTooltip: 'Biblioteca de partidas memorables',
+      generalSettings: 'Ajustes',
       engineSettings: 'Ajustes del motor',
       engineSettingsSubtitle: 'Elección del motor, ajustes avanzados',
       license: 'Licencia',

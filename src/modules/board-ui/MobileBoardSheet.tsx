@@ -481,6 +481,15 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
               </span>
             </button>
 
+            <button
+              type="button"
+              data-testid="mobile-open-general-settings"
+              onClick={() => handleOpenModalAndCloseSheet(onOpenAnalysisSettings)}
+              className="min-h-11 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-left text-xs font-bold text-slate-800 dark:text-slate-200"
+            >
+              {t('ui.sidebar.generalSettings')}
+            </button>
+
             {/* Coordinates switch */}
             <button
               type="button"

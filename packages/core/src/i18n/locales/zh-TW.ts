@@ -112,6 +112,7 @@ export const zhTW = {
       modeLabBadge: '自訂',
       memorableGames: '對局庫',
       memorableGamesTooltip: '精彩對局庫',
+      generalSettings: '設定',
       engineSettings: '引擎設定',
       engineSettingsSubtitle: '選擇引擎、進階設定',
       license: '授權條款',

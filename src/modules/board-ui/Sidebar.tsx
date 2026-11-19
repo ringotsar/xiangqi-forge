@@ -483,12 +483,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     if (onCloseMobile) onCloseMobile();
                   }}
                   className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title={t('ui.sidebar.engineSettings')}
+                  title={t('ui.sidebar.generalSettings')}
                 >
                   <Sliders className="w-5 h-5 shrink-0" />
                 </button>
                 <div className="hidden group-hover:flex absolute left-full ml-2.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700/60 z-50 pointer-events-none">
-                  {t('ui.sidebar.engineSettings')}
+                  {t('ui.sidebar.generalSettings')}
                 </div>
               </div>
             ) : (
@@ -505,9 +505,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Sliders className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold truncate">{t('ui.sidebar.engineSettings')}</div>
-                  <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate">
-                    {t('ui.sidebar.engineSettingsSubtitle')}
+                  <div className="text-xs font-bold truncate">
+                    {t('ui.sidebar.generalSettings')}
                   </div>
                 </div>
               </button>

@@ -325,7 +325,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
-  it('exposes live quick preferences (language, dark mode, theme, engine settings, license) on Home', () => {
+  it('keeps theme and language in the header and opens other utilities from More', () => {
     act(() => {
       root.render(<App />);
     });
@@ -336,6 +336,11 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     clickTestId('dark-mode-toggle');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
+    const headerControls = byTestId('home-screen')?.querySelectorAll('header button');
+    expect(
+      Array.from(headerControls ?? [], (button) => button.getAttribute('data-testid')),
+    ).toEqual(['dark-mode-toggle', 'language-selector-trigger']);
+
     // Language selector switches Home text in real time
     clickTestId('language-selector-trigger');
     clickTestId('language-option-en');
@@ -343,24 +348,27 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       TRANSLATIONS.en.ui.home.playBot,
     );
 
-    // Board & piece theme modal opens over Home
-    clickTestId('home-btn-theme');
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-    expect(byTestId('home-screen')).not.toBeNull();
-
-    // Engine settings modal opens over Home
-    clickTestId('home-btn-engine-settings');
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    // General settings is the only entry point to the engine form from Home.
+    clickTestId('home-btn-more');
+    clickTestId('home-more-settings');
+    expect(byTestId('general-settings-dialog')).not.toBeNull();
+    expect(byTestId('engine-choice')).toBeNull();
+    const sound = byTestId('settings-sound')?.getAttribute('aria-checked');
+    clickTestId('settings-sound');
+    expect(byTestId('settings-sound')?.getAttribute('aria-checked')).not.toBe(sound);
+    clickTestId('settings-sound');
+    clickTestId('settings-analysis-engine');
+    expect(byTestId('general-settings-dialog')).toBeNull();
+    expect(byTestId('engine-choice')).not.toBeNull();
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(byTestId('home-screen')).not.toBeNull();
 
     // License modal opens over Home
-    clickTestId('home-btn-license');
+    expect(byTestId('home-more-license')).toBeNull();
+    clickTestId('home-btn-more');
+    clickTestId('home-more-license');
     expect(byTestId('license-modal')).not.toBeNull();
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

@@ -7,13 +7,8 @@
  *
  * @packageDocumentation
  */
-import {
-  DEFAULT_SOUND_SETTINGS,
-  SOUND_STORAGE_KEYS,
-  soundSettingsSchema,
-  type SoundSettings,
-  type XiangqiSoundType,
-} from './types';
+import { loadSoundSettings, saveSoundSettings } from './settings-storage';
+import type { SoundSettings, XiangqiSoundType } from './types';
 import {
   synthesizeCaptureSound,
   synthesizeCheckSound,
@@ -32,7 +27,7 @@ class XiangqiAudioService {
   private visibilityHandler: (() => void) | null = null;
 
   constructor() {
-    this.settings = this.loadInitialSettings();
+    this.settings = loadSoundSettings();
     this.installVisibilityResume();
   }
 
@@ -61,48 +56,6 @@ class XiangqiAudioService {
       }
     };
     document.addEventListener('visibilitychange', this.visibilityHandler);
-  }
-
-  /**
-   * Loads initial sound preferences from LocalStorage with safe Zod parsing.
-   */
-  private loadInitialSettings(): SoundSettings {
-    if (typeof window === 'undefined') {
-      return DEFAULT_SOUND_SETTINGS;
-    }
-
-    try {
-      const storedEnabled = window.localStorage.getItem(SOUND_STORAGE_KEYS.ENABLED);
-      const storedVolume = window.localStorage.getItem(SOUND_STORAGE_KEYS.VOLUME);
-
-      const raw = {
-        enabled: storedEnabled !== null ? storedEnabled === 'true' : DEFAULT_SOUND_SETTINGS.enabled,
-        volume:
-          storedVolume !== null ? Number.parseFloat(storedVolume) : DEFAULT_SOUND_SETTINGS.volume,
-      };
-
-      const parsed = soundSettingsSchema.safeParse(raw);
-      if (parsed.success) {
-        return parsed.data;
-      }
-    } catch {
-      // LocalStorage access may fail in private browsing or headless environments
-    }
-
-    return DEFAULT_SOUND_SETTINGS;
-  }
-
-  /**
-   * Persists current settings to localStorage.
-   */
-  private persistSettings(): void {
-    if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(SOUND_STORAGE_KEYS.ENABLED, String(this.settings.enabled));
-      window.localStorage.setItem(SOUND_STORAGE_KEYS.VOLUME, String(this.settings.volume));
-    } catch {
-      // Ignore quota/private mode errors
-    }
   }
 
   /**
@@ -169,7 +122,7 @@ class XiangqiAudioService {
   public setEnabled(enabled: boolean): void {
     if (this.settings.enabled === enabled) return;
     this.settings = { ...this.settings, enabled };
-    this.persistSettings();
+    saveSoundSettings(this.settings);
     this.notifyListeners();
   }
 
@@ -191,7 +144,7 @@ class XiangqiAudioService {
     if (this.masterGain && this.audioCtx) {
       this.masterGain.gain.setValueAtTime(clamped, this.audioCtx.currentTime);
     }
-    this.persistSettings();
+    saveSoundSettings(this.settings);
     this.notifyListeners();
   }
 
