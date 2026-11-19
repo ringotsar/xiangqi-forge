@@ -121,6 +121,7 @@ test.describe('Accessibility', () => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.goto();
     await xiangqi.btnOpenEngineSettings.click();
+    await page.getByTestId('settings-analysis-engine').click();
     await expect(page.getByRole('dialog')).toBeVisible();
 
     await expectNoViolations(new AxeBuilder({ page }).include('[role="dialog"]'), testInfo);

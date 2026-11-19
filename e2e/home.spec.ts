@@ -119,6 +119,7 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(page.locator('html')).toHaveClass(/dark/);
 
     // License modal opens cleanly over Home and closes on Escape
+    await xiangqi.homeMoreBtn.click();
     await xiangqi.homeLicenseBtn.click();
     await expect(xiangqi.licenseModal).toBeVisible();
     await page.keyboard.press('Escape');

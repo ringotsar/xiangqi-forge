@@ -21,6 +21,7 @@ import {
   loadSidebarCollapsed,
   saveSidebarCollapsed,
 } from './modules/preferences/desktop-layout-storage';
+import { GeneralSettingsDialog } from './modules/board-ui/GeneralSettingsDialog';
 import { useEngineAnalysis } from './modules/engine/useEngineAnalysis';
 import { useGameReviewSession } from './modules/game-review/useGameReviewSession';
 import { XiangqiBoard } from './modules/board-ui/XiangqiBoard';
@@ -93,6 +94,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [modalInitialTab, setModalInitialTab] = useState<'database' | 'import'>('database');
+  const [isGeneralSettingsOpen, setIsGeneralSettingsOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState<boolean>(false);
   // The laboratory's switches, one per analysis aid; kept for the session, whatever the mode on screen
@@ -296,6 +298,19 @@ const XiangqiForgeAppContent: React.FC = () => {
         initialTab={modalInitialTab}
       />
 
+      <GeneralSettingsDialog
+        isOpen={isGeneralSettingsOpen}
+        onClose={() => setIsGeneralSettingsOpen(false)}
+        onOpenAppearance={() => {
+          setIsGeneralSettingsOpen(false);
+          openPopover();
+        }}
+        onOpenEngine={() => {
+          setIsGeneralSettingsOpen(false);
+          setIsSettingsModalOpen(true);
+        }}
+      />
+
       {/* Engine Settings Modal */}
       <EngineSettingsModal
         isOpen={isSettingsModalOpen}
@@ -320,8 +335,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           onSelectMode={handleSelectModeFromHome}
           onOpenDatabase={openDatabaseModal}
           onOpenImport={openImportModal}
-          onOpenThemeSelector={openPopover}
-          onOpenEngineSettings={() => setIsSettingsModalOpen(true)}
+          onOpenSettings={() => setIsGeneralSettingsOpen(true)}
           onOpenLicense={() => setIsLicenseModalOpen(true)}
         />
         {sharedModals}
@@ -349,7 +363,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           timeControl={gameModeController.timeControl}
           onTimeControlChange={gameModeController.setTimeControl}
           engineMode={engineAnalysis.engineSettings.engineMode}
-          onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
+          onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
           labAids={labAids}
           onLabAidChange={handleLabAidChange}
           isFallbackActive={engineAnalysis.isFallbackActive}
@@ -524,7 +538,7 @@ const XiangqiForgeAppContent: React.FC = () => {
         onGoHome={() => gameModeController.requestGoHome()}
         onOpenDatabase={openDatabaseModal}
         onOpenImport={openImportModal}
-        onOpenEngineSettings={() => setIsSettingsModalOpen(true)}
+        onOpenEngineSettings={() => setIsGeneralSettingsOpen(true)}
         onOpenLicense={() => setIsLicenseModalOpen(true)}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={toggleSidebar}
@@ -574,7 +588,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 }}
                 onOpenSettings={() => {
                   setMobileSheetOpen(false);
-                  setIsSettingsModalOpen(true);
+                  setIsGeneralSettingsOpen(true);
                 }}
               />
             )}
@@ -695,7 +709,7 @@ const XiangqiForgeAppContent: React.FC = () => {
               {isLab && (
                 <LabAnalysisPanel
                   engineMode={engineAnalysis.engineSettings.engineMode}
-                  onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
+                  onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
                   aids={labAids}
                   onAidChange={handleLabAidChange}
                 />
@@ -708,7 +722,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   evaluation={engineAnalysis.displayedEvaluation}
                   engineStatus={engineAnalysis.engineStatus}
                   settings={engineAnalysis.engineSettings}
-                  onOpenSettings={() => setIsSettingsModalOpen(true)}
+                  onOpenSettings={() => setIsGeneralSettingsOpen(true)}
                 />
               )}
 
@@ -808,7 +822,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                       }}
                       onOpenSettings={() => {
                         setMobileSheetOpen(false);
-                        setIsSettingsModalOpen(true);
+                        setIsGeneralSettingsOpen(true);
                       }}
                     />
                   )}
@@ -829,7 +843,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 aids={aids}
                 labAids={labAids}
                 onLabAidChange={handleLabAidChange}
-                onOpenAnalysisSettings={() => setIsSettingsModalOpen(true)}
+                onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
                 onOpenCustomOpponent={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
                 onReconfigure={() => gameModeController.requestReconfigure()}
                 canOfferDraw={canOfferDraw}

@@ -114,6 +114,7 @@ export const en = {
       modeLabBadge: 'Custom',
       memorableGames: 'Game Library',
       memorableGamesTooltip: 'Memorable game library',
+      generalSettings: 'Settings',
       engineSettings: 'Engine Settings',
       engineSettingsSubtitle: 'Engine choice, advanced settings',
       license: 'License',

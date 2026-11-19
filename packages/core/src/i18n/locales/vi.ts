@@ -113,6 +113,7 @@ export const vi = {
       modeLabBadge: 'Tùy chỉnh',
       memorableGames: 'Thư viện ván cờ',
       memorableGamesTooltip: 'Thư viện các ván cờ đáng nhớ',
+      generalSettings: 'Cài đặt',
       engineSettings: 'Cài đặt engine',
       engineSettingsSubtitle: 'Chọn engine, cài đặt nâng cao',
       license: 'Giấy phép',

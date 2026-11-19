@@ -17,7 +17,6 @@ import {
   ChevronRight,
   Ellipsis,
   FlaskConical,
-  Palette,
   Scale,
   SlidersHorizontal,
   Sparkles,
@@ -41,10 +40,8 @@ export interface HomeScreenProps {
   readonly onOpenDatabase: () => void;
   /** Opens the PGN / FEN import modal. */
   readonly onOpenImport: () => void;
-  /** Opens the board and piece theme selector modal. */
-  readonly onOpenThemeSelector: () => void;
-  /** Opens the engine settings modal. */
-  readonly onOpenEngineSettings: () => void;
+  /** Opens the general settings dialog. */
+  readonly onOpenSettings: () => void;
   /** Opens the license and source-offer modal. */
   readonly onOpenLicense: () => void;
 }
@@ -58,7 +55,7 @@ interface PrimaryActionDescriptor {
 }
 
 interface MoreItemDescriptor {
-  readonly id: HomeMoreMode | 'database' | 'import';
+  readonly id: HomeMoreMode | 'database' | 'import' | 'settings' | 'license';
   readonly testId: string;
   readonly title: string;
   readonly hint: string;
@@ -230,8 +227,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectMode,
   onOpenDatabase,
   onOpenImport,
-  onOpenThemeSelector,
-  onOpenEngineSettings,
+  onOpenSettings,
   onOpenLicense,
 }) => {
   const { t } = useI18n();
@@ -307,10 +303,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         'bg-emerald-100 text-emerald-900 border border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-800/60',
       onActivate: () => activateAndCloseMore(onOpenImport),
     },
+    {
+      id: 'settings',
+      testId: 'home-more-settings',
+      title: t('ui.sidebar.generalSettings'),
+      hint: '',
+      icon: SlidersHorizontal,
+      iconBadgeClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100',
+      onActivate: () => activateAndCloseMore(onOpenSettings),
+    },
+    {
+      id: 'license',
+      testId: 'home-more-license',
+      title: t('ui.sidebar.license'),
+      hint: '',
+      icon: Scale,
+      iconBadgeClass: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100',
+      onActivate: () => activateAndCloseMore(onOpenLicense),
+    },
   ];
-
-  const segmentedBtnClass =
-    'w-11 h-11 flex items-center justify-center shrink-0 text-[#0F172A] dark:text-slate-100 hover:bg-[#F5EFE4] dark:hover:bg-[#1E293B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600';
 
   return (
     <div
@@ -319,55 +330,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     >
       <HomeBackdrop />
 
-      {/* Top quick-preferences bar: pill language trigger + unified segmented utility bar */}
-      <header className="relative z-20 shrink-0 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 max-w-5xl w-full mx-auto">
+      <header className="relative z-20 shrink-0 px-3 sm:px-5 py-2.5 flex items-center justify-end gap-2 max-w-5xl w-full mx-auto">
+        <DarkModeToggle
+          variant="homeSegmented"
+          className="rounded-full border border-[#E6DDD0] bg-[#FFFDF9]/95 dark:border-[#2A3548] dark:bg-[#141C2B]/90"
+        />
         <LanguageSelector
           compact
           touchTarget
           showChevronInCompact
           dropDirection="down"
+          dropdownAlign="right"
           triggerClassName="rounded-full bg-[#FFFDF9]/95 hover:bg-white dark:bg-[#141C2B]/90 dark:hover:bg-[#1A2436] text-[#0F172A] dark:text-slate-100 border border-[#E6DDD0] dark:border-[#2A3548] shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
         />
-
-        <nav
-          aria-label={t('ui.home.utilitiesLabel')}
-          className="flex items-center rounded-full overflow-hidden bg-[#FFFDF9]/95 dark:bg-[#141C2B]/90 border border-[#E6DDD0] dark:border-[#2A3548] divide-x divide-[#E6DDD0] dark:divide-[#2A3548] shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
-        >
-          <DarkModeToggle variant="homeSegmented" />
-
-          <button
-            type="button"
-            data-testid="home-btn-theme"
-            onClick={onOpenThemeSelector}
-            aria-label={t('ui.home.boardTheme')}
-            title={t('ui.home.boardTheme')}
-            className={segmentedBtnClass}
-          >
-            <Palette className="w-[18px] h-[18px]" />
-          </button>
-
-          <button
-            type="button"
-            data-testid="home-btn-engine-settings"
-            onClick={onOpenEngineSettings}
-            aria-label={t('ui.sidebar.engineSettings')}
-            title={t('ui.sidebar.engineSettings')}
-            className={segmentedBtnClass}
-          >
-            <SlidersHorizontal className="w-[18px] h-[18px]" />
-          </button>
-
-          <button
-            type="button"
-            data-testid="home-btn-license"
-            onClick={onOpenLicense}
-            aria-label={t('ui.sidebar.license')}
-            title={t('ui.sidebar.license')}
-            className={segmentedBtnClass}
-          >
-            <Scale className="w-[18px] h-[18px]" />
-          </button>
-        </nav>
       </header>
 
       {/* Main hub: single-column stack in portrait/desktop, balanced two-column grid on short mobile landscape */}
@@ -545,9 +520,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <span className="block text-sm font-bold text-[#0F172A] dark:text-white truncate">
                     {item.title}
                   </span>
-                  <span className="block text-xs text-[#475569] dark:text-slate-300 truncate">
-                    {item.hint}
-                  </span>
+                  {item.hint && (
+                    <span className="block text-xs text-[#475569] dark:text-slate-300 truncate">
+                      {item.hint}
+                    </span>
+                  )}
                 </span>
 
                 <ChevronRight

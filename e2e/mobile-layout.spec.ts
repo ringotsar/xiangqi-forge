@@ -144,6 +144,7 @@ test.describe('Mobile layout', () => {
 
     await xiangqi.mobileMenuButton.tap();
     await xiangqi.btnOpenEngineSettings.tap();
+    await page.getByTestId('settings-analysis-engine').tap();
     await expectInsideViewport(page, xiangqi.engineSettingsDialog);
     await xiangqi.btnApplyEngineSettings.scrollIntoViewIfNeeded();
     await expect(xiangqi.btnApplyEngineSettings).toBeInViewport();
@@ -305,9 +306,6 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
         xiangqi.homeMoreBtn,
         page.getByTestId('language-selector-trigger'),
         page.getByTestId('dark-mode-toggle'),
-        xiangqi.homeThemeBtn,
-        xiangqi.homeEngineSettingsBtn,
-        xiangqi.homeLicenseBtn,
       ]) {
         await expectInsideViewport(page, control);
       }
@@ -327,9 +325,6 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       xiangqi.homeMoreBtn,
       page.getByTestId('language-selector-trigger'),
       page.getByTestId('dark-mode-toggle'),
-      xiangqi.homeThemeBtn,
-      xiangqi.homeEngineSettingsBtn,
-      xiangqi.homeLicenseBtn,
     ]) {
       const box = await control.boundingBox();
       expect(box).not.toBeNull();
@@ -341,6 +336,8 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expectInsideViewport(page, xiangqi.homeMoreModal);
 
     for (const item of [
+      xiangqi.homeSettingsBtn,
+      xiangqi.homeLicenseBtn,
       xiangqi.homeMorePlayLocalBtn,
       xiangqi.homeMoreBotVsBotBtn,
       xiangqi.homeMoreDatabaseBtn,
