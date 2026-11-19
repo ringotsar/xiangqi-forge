@@ -45,6 +45,8 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 - [ ] Introduire la frise horizontale portrait (coup consulté, suivi de la tête, retour au direct). Ne pas recentrer l’historique à chaque nouveau coup si le joueur l’explore. Repli sur **Coups** si la hauteur manque ; en paysage garder le rail et le panneau temporaire. Tester gestes, clavier et interaction avec le plateau.
 - [ ] Retirer le formulaire de prochaine partie en solo. **Nouvelle partie** ouvre une préparation distincte ; annuler revient au match avec l’horloge cohérente. Jusqu’à `PREF-04`, avertir avant remplacement. **Abandonner** confirme et clôture la partie.
 
+**Premier incrément `PREF-03` :** frise horizontale lorsque la partie contient des coups et que le portrait offre au moins 740 px de hauteur. Le tiroir **Coups** reste disponible à toutes les tailles ; en paysage et en portrait court, il remplace la frise. Le seuil reste à vérifier sur appareils physiques.
+
 ### PREF-04 — Sauvegarder et reprendre le solo avec sa persona
 
 - [ ] Définir un instantané versionné : historique/position, trait, couleur humaine, persona et configuration effective, cadence et état des deux horloges. Valider la cohérence à la lecture et ignorer les instantanés invalides sans bloquer l’accueil.
