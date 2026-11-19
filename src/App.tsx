@@ -195,6 +195,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const confirmMatchTransition = () => {
     if (willPrepareSolo) {
       if (gameModeController.botDifficulty === 'custom') return;
+      setMobileSheetOpen(false);
       setSoloDraft({
         side: gameModeController.playerSideChoice,
         difficulty: gameModeController.botDifficulty,

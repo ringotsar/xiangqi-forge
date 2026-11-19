@@ -11,6 +11,7 @@
  *
  * @packageDocumentation
  */
+import type { SoloOpponent } from './solo-opponent';
 import {
   useState,
   useCallback,
@@ -200,7 +201,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const matchStatusRef = useRef<MatchStatus>(matchStatus);
   matchStatusRef.current = matchStatus;
   const humanColorRef = useRef<PieceColor>(options.initialHumanColor ?? 'red');
-  const soloOpponentRef = useRef<SoloMatchSnapshot['opponent'] | null>(null);
+  const soloOpponentRef = useRef<SoloOpponent | null>(null);
   const [resumePly, setResumePly] = useState(0);
   const latestPlyRef = useRef(currentPly);
   latestPlyRef.current = parsedPgn.mainLine.length;
@@ -376,7 +377,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       turn: head?.turn === 'red' ? 'black' : 'red',
       moves: parsedPgn.mainLine.map(({ move: { from, to } }) => ({ from, to })),
       fen: head?.move.fenAfter ?? parsedPgn.initialFen,
-      opponent: soloOpponentRef.current ?? {
+      opponent: {
         persona: pickedDifficulty,
         nodes,
         depth,
@@ -385,7 +386,10 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
         multiPv,
         skillLevel,
         drawAcceptanceThresholdCp,
-        engine: opponentResourcesFrom(engineService.getSettings()).engine,
+        ...soloOpponentRef.current,
+        engine:
+          soloOpponentRef.current?.engine ??
+          opponentResourcesFrom(engineService.getSettings()).engine,
       },
       clock,
     };
