@@ -130,6 +130,7 @@ describe('LabAnalysisPanel', () => {
     );
     return all;
   };
+  const labAids = ANALYSIS_AIDS.filter((aid) => aid !== 'engineBanner');
   const switchOf = (aid: AnalysisAid) =>
     host.querySelector<HTMLButtonElement>(`[data-testid="lab-aid-${aid}"]`)!;
 
@@ -137,7 +138,7 @@ describe('LabAnalysisPanel', () => {
     show();
     const switches = [...host.querySelectorAll('[role="switch"]')];
     expect(switches.map((s) => s.getAttribute('data-testid'))).toEqual(
-      ANALYSIS_AIDS.map((aid) => `lab-aid-${aid}`),
+      labAids.map((aid) => `lab-aid-${aid}`),
     );
     for (const s of switches) {
       const label = host.querySelector(`#${s.getAttribute('aria-labelledby')}`);
@@ -151,20 +152,19 @@ describe('LabAnalysisPanel', () => {
     expect(host.textContent).toContain('Barre d’évaluation');
     expect(host.textContent).toContain('Flèche du meilleur coup');
     expect(host.textContent).toContain('Graphique d’évaluation');
-    expect(host.textContent).toContain('Bandeau du moteur');
+    expect(host.textContent).not.toContain('Bandeau du moteur');
   });
 
   it('shows the position of each switch', () => {
     show({ aids: { ...ALL_OFF, bestMoveArrow: true } });
-    expect(ANALYSIS_AIDS.map((aid) => switchOf(aid).getAttribute('aria-checked'))).toEqual([
+    expect(labAids.map((aid) => switchOf(aid).getAttribute('aria-checked'))).toEqual([
       'false',
       'true',
-      'false',
       'false',
     ]);
   });
 
-  it.each(ANALYSIS_AIDS)('asks to turn the %s on when it is off, and off when it is on', (aid) => {
+  it.each(labAids)('asks to turn the %s on when it is off, and off when it is on', (aid) => {
     const off = show();
     act(() => switchOf(aid).click());
     expect(off.onAidChange).toHaveBeenCalledTimes(1);

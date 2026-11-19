@@ -325,6 +325,48 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
+  it('keeps the detailed analysis banner opt-in and out of mobile and Laboratory', () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1280);
+    const resize = (nextWidth: number) => {
+      width.mockReturnValue(nextWidth);
+      act(() => window.dispatchEvent(new Event('resize')));
+    };
+    const closeSettings = () => {
+      act(() =>
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      );
+    };
+
+    act(() => root.render(<App />));
+    clickTestId('home-action-analysis');
+    expect(byTestId('engine-status-bar')).toBeNull();
+    clickTestId('btn-open-engine-settings');
+    expect(byTestId('settings-analysis-banner')?.getAttribute('aria-checked')).toBe('false');
+    clickTestId('settings-analysis-banner');
+    closeSettings();
+    expect(byTestId('engine-status-bar')).not.toBeNull();
+    expect(localStorage.getItem('xiangqi-forge_analysis_banner_v1')).toBe('true');
+
+    resize(390);
+    expect(byTestId('compact-eval-score')).not.toBeNull();
+    clickTestId('btn-mobile-sheet-options');
+    clickTestId('mobile-open-general-settings');
+    expect(byTestId('settings-analysis-banner')).toBeNull();
+    closeSettings();
+
+    resize(1280);
+    expect(byTestId('engine-status-bar')).not.toBeNull();
+    clickTestId('sidebar-go-home');
+    clickTestId('home-action-lab');
+    expect(byTestId('lab-aid-engineBanner')).toBeNull();
+    clickTestId('lab-analysis-settings-btn');
+    expect(byTestId('settings-analysis-banner')).toBeNull();
+    closeSettings();
+    clickTestId('solo-start-btn');
+    expect(byTestId('engine-status-bar')).toBeNull();
+  });
+
   it('keeps theme and language in the header and opens other utilities from More', () => {
     act(() => {
       root.render(<App />);
@@ -353,6 +395,10 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     clickTestId('home-more-settings');
     expect(byTestId('general-settings-dialog')).not.toBeNull();
     expect(byTestId('engine-choice')).toBeNull();
+    const coordinates = byTestId('settings-coordinates')?.getAttribute('aria-checked');
+    clickTestId('settings-coordinates');
+    expect(byTestId('settings-coordinates')?.getAttribute('aria-checked')).not.toBe(coordinates);
+    clickTestId('settings-coordinates');
     const sound = byTestId('settings-sound')?.getAttribute('aria-checked');
     clickTestId('settings-sound');
     expect(byTestId('settings-sound')?.getAttribute('aria-checked')).not.toBe(sound);

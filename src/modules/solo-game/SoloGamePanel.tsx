@@ -692,11 +692,7 @@ export const SoloGamePanel: React.FC<SoloGamePanelProps> = ({
           className="w-full py-2.5 px-3 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-colors shadow-xs"
         >
           <RefreshCw className="w-3.5 h-3.5 text-amber-500" />
-          <span>
-            {opponentIsSet
-              ? t('soloGame.restart')
-              : `${t('soloGame.changeBot')} / ${t('soloGame.restart')}`}
-          </span>
+          <span>{t('humanVsHumanLocal.newGame')}</span>
         </button>
       </div>
     </div>

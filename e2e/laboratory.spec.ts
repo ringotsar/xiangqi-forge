@@ -60,7 +60,6 @@ test.describe('Laboratory E2E', () => {
       evaluationBar: xiangqi.evaluationBar,
       bestMoveArrow: xiangqi.bestMoveArrow,
       evaluationGraph: xiangqi.evaluationGraph,
-      engineBanner: xiangqi.engineStatusBar,
     };
     const names = Object.keys(aids) as (keyof typeof aids)[];
     const switchOf = (aid: keyof typeof aids) => page.getByTestId(`lab-aid-${aid}`);
@@ -90,14 +89,14 @@ test.describe('Laboratory E2E', () => {
       await expect(aids[aid]).toHaveCount(0);
     }
 
-    // All four together, and they stay during the game
+    // All available aids together, and they stay during the game
     for (const aid of names) await switchOf(aid).click();
     for (const aid of names) await expect(aids[aid]).toHaveCount(1);
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
     await expect(xiangqi.evaluationBar).toBeVisible();
     await expect(xiangqi.evaluationGraph).toBeVisible();
-    await expect(xiangqi.engineStatusBar).toBeVisible();
+    await expect(xiangqi.engineStatusBar).toHaveCount(0);
     await expect(switchOf('evaluationBar')).toBeVisible();
 
     // An aid can be turned off while playing
@@ -112,7 +111,7 @@ test.describe('Laboratory E2E', () => {
     // Pick initial aids on the Laboratory setup screen; they stay unmounted until play begins
     await xiangqi.selectGameMode('lab');
     await page.getByTestId('lab-aid-evaluationBar').click();
-    await page.getByTestId('lab-aid-engineBanner').click();
+    await expect(page.getByTestId('lab-aid-engineBanner')).toHaveCount(0);
     await expect(xiangqi.boardSvg).toHaveCount(0);
 
     // Switch to humanVsBot and start a game: no analysis panel or aids appear
@@ -136,7 +135,7 @@ test.describe('Laboratory E2E', () => {
     );
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.evaluationBar).toHaveCount(1);
-    await expect(xiangqi.engineStatusBar).toHaveCount(1);
+    await expect(xiangqi.engineStatusBar).toHaveCount(0);
   });
 
   test('should open the analysis settings on the engine choice, the other settings folded', async ({

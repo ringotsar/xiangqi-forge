@@ -70,7 +70,6 @@ describe('MobileBoardSheet', () => {
     },
     onLabAidChange: vi.fn(),
     onOpenAnalysisSettings: vi.fn(),
-    onOpenCustomOpponent: vi.fn(),
     onReconfigure: vi.fn(),
     canOfferDraw: false,
     canClaim60MovesDraw: false,
@@ -83,8 +82,6 @@ describe('MobileBoardSheet', () => {
     onAnnotateMove: vi.fn(),
     playbackSpeed: 1200,
     onSpeedChange: vi.fn(),
-    evaluation: null,
-    engineStatus: 'ready' as const,
     engineSettings: DEFAULT_ENGINE_SETTINGS,
     evalHistory: [],
     gameReviewData: null,
@@ -126,7 +123,7 @@ describe('MobileBoardSheet', () => {
     expect(host.querySelector('[data-testid="mobile-board-sheet"]')).toBeNull();
   });
 
-  it('switches to the analysis tab and shows the engine banner when selected', () => {
+  it('switches to the analysis tab and offers the analysis tab when the graph is enabled', () => {
     const onSelectTab = vi.fn();
     render({ ...baseProps(), onSelectTab });
     const analysisTab = host.querySelector<HTMLButtonElement>(
@@ -138,25 +135,24 @@ describe('MobileBoardSheet', () => {
     expect(onSelectTab).toHaveBeenCalledWith('analysis');
   });
 
-  it('offers display options including coordinates, sound and flip', () => {
+  it('keeps sound and flip in the sheet and delegates global settings', () => {
     const onFlipBoard = vi.fn();
     const onClose = vi.fn();
-    render({ ...baseProps(), activeTab: 'options' as const, onFlipBoard, onClose });
-    for (const id of [
-      'btn-sheet-open-themes',
-      'btn-toggle-coordinates',
-      'btn-toggle-sound',
-      'btn-sheet-flip-board',
-    ]) {
+    const onOpenAnalysisSettings = vi.fn();
+    render({ ...baseProps(), activeTab: 'options', onFlipBoard, onClose, onOpenAnalysisSettings });
+    for (const id of ['mobile-open-general-settings', 'btn-toggle-sound', 'btn-sheet-flip-board']) {
       expect(host.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
     }
 
     act(() => {
-      host.querySelector<HTMLButtonElement>('[data-testid="btn-toggle-coordinates"]')!.click();
       host.querySelector<HTMLButtonElement>('[data-testid="btn-toggle-sound"]')!.click();
       host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-flip-board"]')!.click();
-      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-open-themes"]')!.click();
+      host
+        .querySelector<HTMLButtonElement>('[data-testid="mobile-open-general-settings"]')!
+        .click();
     });
+    expect(host.querySelector('[data-testid="btn-toggle-coordinates"]')).toBeNull();
+    expect(onOpenAnalysisSettings).toHaveBeenCalledTimes(1);
     expect(onFlipBoard).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -203,32 +199,27 @@ describe('MobileBoardSheet', () => {
 
   it('renders analysis, laboratory aids, live reconfigure/draw fallback, and falls back when analysis is hidden', () => {
     const onOpenAnalysisSettings = vi.fn();
-    const onOpenCustomOpponent = vi.fn();
     const onReconfigure = vi.fn();
     const onOfferDraw = vi.fn();
 
-    // Analysis tab mounts non-conflicting sheet-engine-status-bar and evaluation-graph.
+    // Analysis tab mounts the graph without the desktop engine banner.
     render({ ...baseProps(), activeTab: 'analysis', onOpenAnalysisSettings });
-    expect(host.querySelector('[data-testid="sheet-engine-status-bar"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="sheet-engine-status-bar"]')).toBeNull();
     expect(host.querySelector('[data-testid="engine-status-bar"]')).toBeNull();
     expect(host.querySelector('[data-testid="evaluation-graph"]')).not.toBeNull();
 
-    // Lab aids tab mounts aid switches and custom opponent trigger.
+    // Lab aids tab mounts aid switches without a live opponent editor.
     render({
       ...baseProps(),
       gameMode: 'lab',
       activeTab: 'aids',
       onOpenAnalysisSettings,
-      onOpenCustomOpponent,
     });
     expect(host.querySelector('[data-testid="lab-analysis"]')).not.toBeNull();
-    act(() => {
-      host.querySelector<HTMLButtonElement>('[data-testid="btn-sheet-custom-opponent"]')!.click();
-    });
-    expect(onOpenCustomOpponent).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('[data-testid="btn-sheet-custom-opponent"]')).toBeNull();
 
     // Live humanVsBot match with activeTab='analysis' and all aids off falls back to 'moves'
-    // and exposes reconfigure + mutual-draw fallback when 60-move claim replaces bar draw.
+    // and exposes the mutual-draw fallback when 60-move claim replaces bar draw.
     render({
       ...baseProps(),
       gameMode: 'humanVsBot',
@@ -247,10 +238,16 @@ describe('MobileBoardSheet', () => {
       onOfferDraw,
     });
     expect(host.querySelector('[data-testid="mobile-sheet-tab-analysis"]')).toBeNull();
-    act(() => {
-      host.querySelector<HTMLButtonElement>('[data-testid="solo-start-btn"]')!.click();
-      host.querySelector<HTMLButtonElement>('[data-testid="solo-draw-btn"]')!.click();
+    expect(host.querySelector('[data-testid="solo-start-btn"]')).toBeNull();
+    act(() => host.querySelector<HTMLButtonElement>('[data-testid="solo-draw-btn"]')!.click());
+    render({
+      ...baseProps(),
+      gameMode: 'humanVsBot',
+      matchStatus: 'playing',
+      activeTab: 'options',
+      onReconfigure,
     });
+    act(() => host.querySelector<HTMLButtonElement>('[data-testid="solo-start-btn"]')!.click());
     expect(onReconfigure).toHaveBeenCalledTimes(1);
     expect(onOfferDraw).toHaveBeenCalledTimes(1);
   });
