@@ -17,6 +17,10 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useXiangqiGameSession } from './modules/xiangqi-core/useXiangqiGameSession';
 import { useGameModeController } from './modules/game-mode/useGameModeController';
+import {
+  loadSidebarCollapsed,
+  saveSidebarCollapsed,
+} from './modules/preferences/desktop-layout-storage';
 import { useEngineAnalysis } from './modules/engine/useEngineAnalysis';
 import { useGameReviewSession } from './modules/game-review/useGameReviewSession';
 import { XiangqiBoard } from './modules/board-ui/XiangqiBoard';
@@ -95,14 +99,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const [labAids, setLabAids] = useState<AnalysisAidSwitches>(LAB_AIDS_AT_START);
 
   // Sidebar Layout State (collapsible and mobile-responsive)
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('xiangqi_sidebar_collapsed');
-      return saved !== null ? saved === 'true' : false;
-    } catch {
-      return false;
-    }
-  });
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(loadSidebarCollapsed);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   // Mobile bottom-sheet drawer (D11 / W-17): moves/PGN, analysis graph, lab aids, options.
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
@@ -113,11 +110,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const toggleSidebar = useCallback(() => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
-      try {
-        localStorage.setItem('xiangqi_sidebar_collapsed', String(next));
-      } catch {
-        // Keep the current session usable when storage is unavailable.
-      }
+      saveSidebarCollapsed(next);
       return next;
     });
   }, []);
