@@ -513,6 +513,34 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     }
   });
 
+  test('portrait move strip navigates history and falls back to the drawer on short screens', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await xiangqi.playMove(1, 2, 4, 2);
+    const strip = page.getByTestId('mobile-move-strip');
+    await expect(strip).toBeVisible();
+    await expect(strip.locator('[aria-current="step"]')).toHaveCount(1);
+    await strip.getByRole('button').first().click();
+    await expect(page.getByTestId('board-area')).toHaveAttribute('data-ply', '0');
+    await page.getByTestId('mobile-move-strip-last').click();
+    await expect(page.getByTestId('board-area')).toHaveAttribute('data-ply', '1');
+    await xiangqi.expectNoViewportScroll();
+    await expectNoHorizontalOverflow(page);
+
+    for (const viewport of [
+      { width: 320, height: 568 },
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(strip).toBeHidden();
+      await page.getByTestId('btn-mobile-sheet-moves').click();
+      await expect(page.getByTestId('move-history-table')).toBeVisible();
+      await page.getByTestId('btn-close-mobile-sheet').click();
+      await xiangqi.expectNoViewportScroll();
+    }
+  });
+
   test('the moves bottom sheet opens, shows the move list and closes', async ({ page }) => {
     await page.getByTestId('btn-mobile-sheet-moves').click();
     const sheet = page.getByTestId('mobile-board-sheet');

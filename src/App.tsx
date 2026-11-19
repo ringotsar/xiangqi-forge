@@ -40,6 +40,7 @@ import { Sidebar } from './modules/board-ui/Sidebar';
 import { CompactEvalStrip } from './modules/board-ui/CompactEvalStrip';
 import { MobileBoardActionBar } from './modules/board-ui/MobileBoardActionBar';
 import type { MobileSheetTab } from './modules/board-ui/MobileBoardActionBar';
+import { MobileMoveStrip } from './modules/board-ui/MobileMoveStrip';
 import { MobileBoardSheet } from './modules/board-ui/MobileBoardSheet';
 import {
   useIsDesktopViewport,
@@ -829,7 +830,15 @@ const XiangqiForgeAppContent: React.FC = () => {
                   {mobileActionBar}
                 </div>
               ) : (
-                mobileActionBar
+                <>
+                  <MobileMoveStrip
+                    mainLine={gameSession.parsedPgn.mainLine}
+                    currentPly={gameSession.currentPly}
+                    styleMode={styleMode}
+                    onSelectPly={gameSession.goToPly}
+                  />
+                  {mobileActionBar}
+                </>
               )}
 
               <MobileBoardSheet

@@ -1,0 +1,85 @@
+import React, { useEffect, useRef } from 'react';
+import { ChevronLast } from 'lucide-react';
+import type { PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
+import { useI18n } from '../i18n';
+import type { PieceStyleMode } from './types';
+
+const CHIP =
+  'h-11 min-w-11 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500 aria-[current=step]:bg-red-700 aria-[current=step]:text-white';
+
+/** One-line history with a separate jump to the head when viewing an earlier position. */
+export function MobileMoveStrip({
+  mainLine,
+  currentPly,
+  styleMode,
+  onSelectPly,
+}: {
+  readonly mainLine: readonly PgnMoveNode[];
+  readonly currentPly: number;
+  readonly styleMode: PieceStyleMode;
+  readonly onSelectPly: (ply: number) => void;
+}): React.ReactElement | null {
+  const { t, formatNumber } = useI18n();
+  const strip = useRef<HTMLDivElement>(null);
+  const lastPly = mainLine.at(-1)?.ply ?? 0;
+  const hasMoves = lastPly > 0;
+
+  useEffect(() => {
+    const row = strip.current;
+    const active = row?.querySelector('[aria-current="step"]');
+    if (!row || !active || row.clientWidth === 0) return;
+    const bounds = row.getBoundingClientRect();
+    const chip = active.getBoundingClientRect();
+    // Scroll only the strip; scrollIntoView can also move the board or the document.
+    if (chip.left < bounds.left) row.scrollLeft += chip.left - bounds.left;
+    if (chip.right > bounds.right) row.scrollLeft += chip.right - bounds.right;
+  }, [currentPly, hasMoves]);
+
+  if (!hasMoves) return null;
+
+  return (
+    <nav
+      data-testid="mobile-move-strip"
+      aria-label={t('ui.board.movesTab')}
+      className="board-mobile-move-strip min-w-0 shrink-0 items-center gap-1 rounded-xl bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+    >
+      <div
+        ref={strip}
+        className="min-w-0 flex-1 flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+      >
+        <button
+          type="button"
+          className={CHIP}
+          aria-current={currentPly === 0 ? 'step' : undefined}
+          onClick={() => onSelectPly(0)}
+        >
+          {t('moveHistory.startPos')}
+        </button>
+        {mainLine.map(({ id, ply, moveNumber, turn, move, rawMove }) => (
+          <button
+            key={id}
+            type="button"
+            className={CHIP}
+            aria-current={currentPly === ply ? 'step' : undefined}
+            onClick={() => onSelectPly(ply)}
+          >
+            {formatNumber(moveNumber)}
+            {turn === 'red' ? '. ' : '… '}
+            {(styleMode === 'traditional' ? move.chinese : move.wxf) || rawMove}
+          </button>
+        ))}
+      </div>
+      {currentPly !== lastPly && (
+        <button
+          type="button"
+          className={`${CHIP} grid place-items-center`}
+          aria-label={t('gameControls.lastMove')}
+          onClick={() => onSelectPly(lastPly)}
+          data-testid="mobile-move-strip-last"
+        >
+          <ChevronLast className="size-4" aria-hidden="true" />
+        </button>
+      )}
+    </nav>
+  );
+}
