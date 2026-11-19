@@ -17,11 +17,13 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 | Lot | Code | Vitest | E2E (CI) | Validation navigateur | Appareil physique |
 | --- | --- | --- | --- | --- | --- |
 | `PREF-01` | complet — contrat unifié livré | oui | — | — | — |
-| `PREF-02` | complet | oui | partiel | à faire (écoute, clavier) | à faire |
-| `PREF-03` | complet — commandes unifiées, abandon confirmé | oui | partiel | à faire | à faire |
+| `PREF-02` | complet | oui | partiel — ouverture mobile seulement | à faire (écoute, clavier) | à faire |
+| `PREF-03` | complet — commandes unifiées, abandon confirmé | oui | partiel — §3 recentrage, balayage des cinq modes | à faire | à faire |
 | `PREF-04` | complet | oui | oui (rechargement + reprise) | à faire | à faire |
 | `PREF-05` | complet | oui | oui | à faire | à faire |
 | `PREF-06` | complet | oui | oui (suites existantes) | à faire | à faire |
+
+**Ce qui reste ouvert, en clair.** Aucun lot `PREF-01` à `PREF-06` n’a de manque de code. Les cases encore décochées sont de deux natures, et une seule personne peut les cocher : la **validation** (navigateur réel, appareil, écoute) et deux **tests** que la campagne `PREF-07` doit écrire — l’absence de recentrage de la frise pendant l’exploration (`PREF-03` §3) et le balayage E2E des cinq modes sur les formats. Les colonnes « E2E (CI) » du tableau disent donc ce que la CI couvre aujourd’hui, pas ce que le code promet ; `PREF-07` les met à jour à mesure.
 
 **Ordre des lots.** Les lots restent la référence, mais `PREF-06` a été livré avant la clôture de `PREF-01` à `PREF-03` (`PREF-01` est clos depuis). Motif : la préparation IA contre IA de `PREF-05` était déjà en production de code et présentait deux défauts que seul `PREF-06` corrige (simulation sans pendule bloquée après une expiration, attente de présentation orpheline), alors que la roadmap demande de livrer `PREF-05` et `PREF-06` ensemble. Les manques de code de `PREF-01` à `PREF-03` sont désormais comblés ; reste `PREF-07`, qui exige un navigateur et des appareils.
 
