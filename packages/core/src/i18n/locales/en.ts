@@ -785,6 +785,12 @@ export const en = {
       'child-drawing-pieces': { name: "Child's Drawing (Crayons)" },
     },
   },
+  resignModal: {
+    title: 'Resign the game?',
+    description: 'The game ends immediately as a resignation and cannot be resumed.',
+    confirmButton: 'Resign',
+    cancelButton: 'Keep playing',
+  },
   interruptModal: {
     prepareSolo:
       'The game and its clock keep running during setup. Cancel to return to the current game.',

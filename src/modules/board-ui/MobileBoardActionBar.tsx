@@ -29,6 +29,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { canAutoplayInMode } from './board-commands';
 
 export type MobileSheetTab = 'moves' | 'analysis' | 'aids' | 'options';
 
@@ -143,7 +144,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
         if (!atEnd) onLast();
-      } else if (event.key === ' ' && (gameMode === 'analysis' || gameMode === 'botVsBot')) {
+      } else if (event.key === ' ' && canAutoplayInMode(gameMode)) {
         event.preventDefault();
         if (!playDisabled) onTogglePlay();
       } else if ((event.key === 'f' || event.key === 'F') && canFlipBoard) {

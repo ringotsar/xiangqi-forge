@@ -12,6 +12,7 @@ export * from '@xiangqi-forge/core/game-mode';
 export * from './usePlayerDisplay';
 export * from './GameModeSelector';
 export * from './InterruptGameModal';
+export * from './ResignConfirmModal';
 export * from './HumanVsHumanLocalPanel';
 export * from './LabAnalysisPanel';
 export * from './useGameModeController';

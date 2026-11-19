@@ -719,6 +719,70 @@ describe('Game clock lifecycle', () => {
   });
 });
 
+describe('resignation confirmation (PREF-03)', () => {
+  it('asks before resigning, keeps the clock running and keeps the match when cancelled', async () => {
+    vi.mocked(opponentEngine.requestMove).mockResolvedValueOnce({ uci: 'b8e8' });
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startSoloGame('red'));
+    expect(controller.canResign).toBe(false);
+    playRed();
+    await advance(BOT_DIFFICULTY_PRESETS.medium.minMoveDelayMs + 1);
+    expect(session.totalPlies).toBe(2);
+    expect(controller.canResign).toBe(true);
+
+    act(() => controller.requestResign());
+    expect(controller.pendingResign).toBe(true);
+    expect(controller.gameResult).toBeNull();
+
+    // The question must not buy thinking time: the clock keeps running under it.
+    const before = controller.clock.remainingMs.red;
+    await advance(1000);
+    expect(before - controller.clock.remainingMs.red).toBeGreaterThanOrEqual(1000);
+    expect(controller.pendingResign).toBe(true);
+
+    act(() => controller.cancelResign());
+    expect(controller.pendingResign).toBe(false);
+    expect(controller.gameResult).toBeNull();
+    expect(session.totalPlies).toBe(2);
+  });
+
+  it('ends the game on resignation only once confirmed', async () => {
+    vi.mocked(opponentEngine.requestMove).mockResolvedValueOnce({ uci: 'b8e8' });
+    choose(TIME_CONTROLS[0]!);
+    act(() => controller.startSoloGame('red'));
+    playRed();
+    await advance(BOT_DIFFICULTY_PRESETS.medium.minMoveDelayMs + 1);
+
+    act(() => controller.requestResign());
+    expect(controller.gameResult).toBeNull();
+    act(() => controller.confirmResign());
+
+    expect(controller.pendingResign).toBe(false);
+    expect(controller.gameResult).toMatchObject({ reason: 'resignation', winner: 'bot' });
+  });
+
+  it('never opens the question when resigning is not offered', () => {
+    // The bot is thinking: resigning is disabled, so the question must not open.
+    act(() => controller.startSoloGame('black'));
+    expect(controller.canResign).toBe(false);
+
+    act(() => controller.requestResign());
+    expect(controller.pendingResign).toBe(false);
+    expect(controller.gameResult).toBeNull();
+  });
+
+  it('closes the question when the clock runs out while it is open', async () => {
+    choose({ id: 'custom', initialSeconds: 2, incrementSeconds: 0 });
+    act(() => controller.startHumanVsHumanLocalGame());
+    act(() => controller.requestResign());
+    expect(controller.pendingResign).toBe(true);
+
+    await advance(2000);
+    expect(controller.gameResult).toMatchObject({ reason: 'timeout' });
+    expect(controller.pendingResign).toBe(false);
+  });
+});
+
 describe('what the bot is asked to search with', () => {
   it.each(['easy', 'medium', 'hard', 'expert'] as const)(
     "asks the opponent's engine with the search limits of the %s bot",

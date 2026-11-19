@@ -751,6 +751,12 @@ export const zhTW = {
       'child-drawing-pieces': { name: '手繪蠟筆塗鴉棋子' },
     },
   },
+  resignModal: {
+    title: '認輸嗎？',
+    description: '對局將立即以認輸結束，且無法繼續。',
+    confirmButton: '認輸',
+    cancelButton: '繼續對局',
+  },
   interruptModal: {
     prepareSolo: '準備期間，對局與計時仍在繼續。取消可返回目前的對局。',
     suspendSolo: '此對局將儲存在此裝置上。',

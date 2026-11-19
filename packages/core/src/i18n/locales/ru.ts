@@ -787,6 +787,12 @@ export const ru = {
       'child-drawing-pieces': { name: 'Детские цветные мелки' },
     },
   },
+  resignModal: {
+    title: 'Сдаться?',
+    description: 'Партия немедленно завершится поражением и не может быть продолжена.',
+    confirmButton: 'Сдаться',
+    cancelButton: 'Продолжить партию',
+  },
   interruptModal: {
     prepareSolo:
       'Партия и часы продолжают идти во время подготовки. Отмена вернёт вас к текущей партии.',
