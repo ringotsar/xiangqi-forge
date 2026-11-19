@@ -283,24 +283,24 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               {/* Mode 1: Fairy-Stockfish HCE */}
               <button
                 type="button"
-                data-testid="engine-mode-fairy-hce"
+                data-testid="engine-mode-fairy-stockfish-hce"
                 onClick={() =>
                   setDraft({
                     ...draft,
-                    engineMode: 'fairy-hce',
+                    engineMode: 'fairy-stockfish-hce',
                     model: 'stockfish-classic-hce',
                     computeMode: 'local',
                   })
                 }
                 className={`p-2.5 sm:p-3 rounded-xl border text-left flex flex-col justify-between gap-1 transition-all ${
-                  draft.engineMode === 'fairy-hce'
+                  draft.engineMode === 'fairy-stockfish-hce'
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-sm shadow-emerald-200 dark:shadow-emerald-950/30 ring-1 ring-emerald-500/50'
                     : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-hce' && (
+                    {draft.engineMode === 'fairy-stockfish-hce' && (
                       <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     )}
                     {m.modes.fairyHceTitle}
@@ -317,24 +317,24 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               {/* Mode 2: Fairy-Stockfish NNUE */}
               <button
                 type="button"
-                data-testid="engine-mode-fairy-nnue"
+                data-testid="engine-mode-fairy-stockfish-nnue"
                 onClick={() =>
                   setDraft({
                     ...draft,
-                    engineMode: 'fairy-nnue',
+                    engineMode: 'fairy-stockfish-nnue',
                     model: 'stockfish-nnue-full',
                     computeMode: 'local',
                   })
                 }
                 className={`p-2.5 sm:p-3 rounded-xl border text-left flex flex-col justify-between gap-1 transition-all ${
-                  draft.engineMode === 'fairy-nnue'
+                  draft.engineMode === 'fairy-stockfish-nnue'
                     ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-sm shadow-purple-200 dark:shadow-purple-950/30 ring-1 ring-purple-500/50'
                     : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-nnue' && (
+                    {draft.engineMode === 'fairy-stockfish-nnue' && (
                       <Check className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                     )}
                     {m.modes.fairyNnueTitle}

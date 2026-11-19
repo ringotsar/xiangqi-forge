@@ -18,3 +18,4 @@ export * from './game-flow';
 export * from './game-records';
 export * from './player-display';
 export * from './solo-snapshot';
+export * from './simulation-setup';

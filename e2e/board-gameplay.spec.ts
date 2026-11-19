@@ -75,6 +75,7 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
 
   test('should show the perspective switch in bot-vs-bot mode', async () => {
     await xiangqi.selectGameMode('botVsBot');
+    await xiangqi.page.getByTestId('simulation-start').click();
     await expect(xiangqi.btnFlipBoard).toBeVisible();
   });
 

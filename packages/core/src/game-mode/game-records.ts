@@ -204,12 +204,20 @@ export function twoPlayerGameRecord(context: RecordContext): ParsedPgn {
  * @param context Time control, instant, and the localized {@link RecordLabels} to embed.
  * @returns The record, with no move.
  */
-export function botVsBotGameRecord(bot: RecordedBot, context: RecordContext): ParsedPgn {
+export function botVsBotGameRecord(
+  bot: RecordedBot,
+  context: Omit<RecordContext, 'timeControl'> & {
+    timeControl: TimeControl | null;
+    engineNames?: Readonly<Record<PieceColor, string>>;
+  },
+): ParsedPgn {
   const { labels } = context;
   const event = labels.eventSimulation;
   const date = pgnDate(context.now);
-  const red = `${bot.name} (${labels.sideRed})`;
-  const black = `${bot.name} (${labels.sideBlack})`;
+  const redEngine = context.engineNames?.red ?? BOT_ENGINE_NAME;
+  const blackEngine = context.engineNames?.black ?? BOT_ENGINE_NAME;
+  const red = `${context.engineNames ? redEngine : bot.name} (${labels.sideRed})`;
+  const black = `${context.engineNames ? blackEngine : bot.name} (${labels.sideBlack})`;
   const elo = String(bot.elo);
 
   return emptyRecord(
@@ -224,13 +232,15 @@ export function botVsBotGameRecord(bot: RecordedBot, context: RecordContext): Pa
       WhiteType: 'program',
       RedType: 'program',
       BlackType: 'program',
-      RedEngine: BOT_ENGINE_NAME,
-      BlackEngine: BOT_ENGINE_NAME,
-      RedTitle: bot.title,
-      BlackTitle: bot.title,
-      RedElo: elo,
-      BlackElo: elo,
-      TimeControl: toPgnTimeControl(context.timeControl),
+      RedEngine: redEngine,
+      BlackEngine: blackEngine,
+      ...(!context.engineNames && {
+        RedTitle: bot.title,
+        BlackTitle: bot.title,
+        RedElo: elo,
+        BlackElo: elo,
+      }),
+      TimeControl: context.timeControl ? toPgnTimeControl(context.timeControl) : '-',
     },
     {
       event,
@@ -244,14 +254,16 @@ export function botVsBotGameRecord(bot: RecordedBot, context: RecordContext): Pa
       redType: 'program',
       whiteType: 'program',
       blackType: 'program',
-      redEngine: BOT_ENGINE_NAME,
-      whiteEngine: BOT_ENGINE_NAME,
-      blackEngine: BOT_ENGINE_NAME,
-      redTitle: bot.title,
-      whiteTitle: bot.title,
-      blackTitle: bot.title,
-      redElo: elo,
-      blackElo: elo,
+      redEngine,
+      whiteEngine: redEngine,
+      blackEngine,
+      ...(!context.engineNames && {
+        redTitle: bot.title,
+        whiteTitle: bot.title,
+        blackTitle: bot.title,
+        redElo: elo,
+        blackElo: elo,
+      }),
     },
   );
 }

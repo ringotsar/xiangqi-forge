@@ -611,6 +611,11 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
 
   test('botVsBot mode exposes play/pause, restart and navigation', async ({ page }) => {
     await xiangqi.selectGameMode('botVsBot');
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'botVsBot');
+    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await expect(page.getByTestId('simulation-cadence')).toHaveValue('');
+    await xiangqi.expectNoViewportScroll();
+    await page.getByTestId('simulation-start').click();
     await expect(xiangqi.boardSvg).toBeVisible();
 
     for (const id of [

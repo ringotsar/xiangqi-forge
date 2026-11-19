@@ -320,7 +320,11 @@ const XiangqiForgeAppContent: React.FC = () => {
       isBotThinking: gameModeController.isBotThinking,
       currentTurn: gameSession.currentTurn,
       matchStatus: gameModeController.matchStatus,
-      clock: gameModeController.clock,
+      clock:
+        gameModeController.gameMode === 'botVsBot' &&
+        gameSession.parsedPgn.headers['TimeControl'] === '-'
+          ? null
+          : gameModeController.clock,
     });
 
   // Zero-scroll board shell (D11 / W-17): track desktop vs compact viewport and keep
@@ -467,6 +471,7 @@ const XiangqiForgeAppContent: React.FC = () => {
           onLabAidChange={handleLabAidChange}
           isFallbackActive={engineAnalysis.isFallbackActive}
           onStartGame={startSetupGame}
+          onStartSimulation={gameModeController.startBotVsBotGame}
         />
         <CustomDifficultyModal
           isOpen={gameModeController.isCustomDifficultyModalOpen}
@@ -880,7 +885,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                 <PlaybackControls
                   currentPly={gameSession.currentPly}
                   totalPlies={gameSession.totalPlies}
-                  isPlaying={gameSession.isPlaying}
+                  isPlaying={isPlaying}
                   playbackSpeed={gameSession.playbackSpeed}
                   onSpeedChange={gameSession.setPlaybackSpeed}
                   showSpeedSelector={
@@ -889,7 +894,12 @@ const XiangqiForgeAppContent: React.FC = () => {
                   }
                   onFirst={gameSession.goToFirst}
                   onPrev={gameSession.goToPrev}
-                  onTogglePlay={gameSession.togglePlay}
+                  onTogglePlay={
+                    gameModeController.gameMode === 'botVsBot' &&
+                    gameModeController.matchStatus === 'playing'
+                      ? gameModeController.toggleBotVsBotPause
+                      : gameSession.togglePlay
+                  }
                   onNext={gameSession.goToNext}
                   onLast={gameSession.goToLast}
                 />

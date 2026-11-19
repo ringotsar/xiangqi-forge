@@ -30,10 +30,10 @@ import { opponentEngine } from '../modules/engine/opponent-engine';
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('SetupScreen pure contracts & i18n parity (D11 / W-16)', () => {
-  it('narrows GameMode to SetupMode for the exact three configurable modes', () => {
-    expect(SETUP_MODES).toEqual(['humanVsBot', 'humanVsHumanLocal', 'lab']);
+  it('narrows GameMode to SetupMode for the exact four configurable modes', () => {
+    expect(SETUP_MODES).toEqual(['humanVsBot', 'humanVsHumanLocal', 'lab', 'botVsBot']);
     const narrowed = (Object.keys(GAME_MODES) as GameMode[]).filter(modeUsesSetupScreen);
-    expect(narrowed).toEqual(['humanVsBot', 'humanVsHumanLocal', 'lab']);
+    expect(narrowed).toEqual(['humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'lab']);
   });
 
   it('provides complete non-empty ui.setup strings across all supported locales', () => {
@@ -367,7 +367,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
               onOpenCustomSettings={vi.fn()}
               timeControl={TIME_CONTROLS[2]!}
               onTimeControlChange={vi.fn()}
-              engineMode="fairy-hce"
+              engineMode="fairy-stockfish-hce"
               onOpenAnalysisSettings={vi.fn()}
               labAids={LAB_AIDS_AT_START}
               onLabAidChange={vi.fn()}
@@ -406,7 +406,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
               onOpenCustomSettings={vi.fn()}
               timeControl={TIME_CONTROLS[2]!}
               onTimeControlChange={vi.fn()}
-              engineMode="fairy-nnue"
+              engineMode="fairy-stockfish-nnue"
               onOpenAnalysisSettings={vi.fn()}
               labAids={LAB_AIDS_AT_START}
               onLabAidChange={vi.fn()}

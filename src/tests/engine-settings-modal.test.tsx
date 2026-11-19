@@ -16,8 +16,8 @@ import { LanguageProvider } from '../modules/i18n';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const ENGINE_CHOICES = [
-  'engine-mode-fairy-hce',
-  'engine-mode-fairy-nnue',
+  'engine-mode-fairy-stockfish-hce',
+  'engine-mode-fairy-stockfish-nnue',
   'engine-mode-chessdb',
   'engine-mode-custom-api',
 ];
@@ -77,7 +77,7 @@ describe('EngineSettingsModal: the engine choice first, the rest folded', () => 
       expect(byId(choice), choice).not.toBeNull();
       expect(advanced().contains(byId(choice)), choice).toBe(false);
     }
-    expect(byId('engine-choice')?.contains(byId('engine-mode-fairy-nnue'))).toBe(true);
+    expect(byId('engine-choice')?.contains(byId('engine-mode-fairy-stockfish-nnue'))).toBe(true);
   });
 
   it('folds every other setting, and the strength estimate that follows them', () => {
@@ -130,13 +130,13 @@ describe('EngineSettingsModal: the engine choice first, the rest folded', () => 
   it('saves the engine picked without the advanced settings being opened, and leaves them as they were', () => {
     const current: EngineSettings = { ...DEFAULT_ENGINE_SETTINGS, multiPv: 3, depth: 14 };
     show(true, current);
-    act(() => byId('engine-mode-fairy-nnue')!.click());
+    act(() => byId('engine-mode-fairy-stockfish-nnue')!.click());
     act(() => byId('engine-settings-apply')!.click());
 
     expect(advanced().open).toBe(false);
     expect(onSave).toHaveBeenCalledTimes(1);
     const saved = onSave.mock.calls[0]![0];
-    expect(saved.engineMode).toBe('fairy-nnue');
+    expect(saved.engineMode).toBe('fairy-stockfish-nnue');
     expect(saved.multiPv).toBe(3);
     expect(saved.depth).toBe(14);
     expect(saved.searchTimeSeconds).toBe(current.searchTimeSeconds);

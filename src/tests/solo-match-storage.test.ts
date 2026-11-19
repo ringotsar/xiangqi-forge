@@ -34,7 +34,7 @@ function snapshot(): SoloMatchSnapshot {
       minMoveDelayMs: 600,
       multiPv: 4,
       skillLevel: 3,
-      engine: 'hce',
+      engine: 'fairy-stockfish-hce',
     },
     clock: { control: TIME_CONTROLS[0]!, remainingMs: { red: 59_321, black: 60_000 } },
   };
@@ -146,4 +146,15 @@ it('restores a linked move record and uses the saved persona, camp and cadence',
   expect(first?.children).toEqual([last]);
   expect(last?.parentId).toBe(first?.id);
   expect(restored.record.allNodes.get(last!.id)).toBe(last);
+});
+
+it.each([
+  ['hce', 'fairy-stockfish-hce'],
+  ['nnue', 'fairy-stockfish-nnue'],
+])('migrates the saved solo engine %s to %s', (legacy, current) => {
+  const saved = snapshot();
+  expect(
+    decodeSoloMatchSnapshot({ ...saved, opponent: { ...saved.opponent, engine: legacy } })?.opponent
+      .engine,
+  ).toBe(current);
 });

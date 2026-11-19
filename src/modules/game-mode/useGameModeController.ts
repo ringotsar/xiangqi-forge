@@ -21,7 +21,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import { INITIAL_XIANGQI_FEN, type XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN, XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { Position, PieceColor, Move } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
@@ -54,7 +54,11 @@ import {
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
 import { outcomeAfterMove, recordMove, timeoutResult } from '@xiangqi-forge/core/game-mode';
-import { opponentDifficultyInMode, type SoloMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import {
+  opponentDifficultyInMode,
+  type SimulationSetup,
+  type SoloMatchSnapshot,
+} from '@xiangqi-forge/core/game-mode';
 import { engineService } from '../engine/engine-service';
 import { opponentResourcesFrom } from '../engine/opponent-engine';
 import { useModeSwitch } from './useModeSwitch';
@@ -138,7 +142,7 @@ export interface GameModeController {
   readonly setupHumanVsHumanLocalLobby: () => void;
   readonly startSoloGame: (side?: PlayerSideChoice, diff?: BotPresetDifficulty) => void;
   readonly startHumanVsHumanLocalGame: () => void;
-  readonly startBotVsBotGame: () => void;
+  readonly startBotVsBotGame: (draft?: SimulationSetup) => void;
   readonly selectMode: (newMode: GameMode, force?: boolean) => void;
   readonly requestGoHome: (force?: boolean) => void;
   readonly requestReconfigure: (force?: boolean) => void;
@@ -201,6 +205,19 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const matchStatusRef = useRef<MatchStatus>(matchStatus);
   matchStatusRef.current = matchStatus;
   const humanColorRef = useRef<PieceColor>(options.initialHumanColor ?? 'red');
+  // Pause flag for autonomous Bot vs Bot matches so the user can freeze & inspect live play.
+  const [isBotVsBotPaused, setIsBotVsBotPaused] = useState(false);
+
+  const pausedSimulationClock = useRef<{
+    saved: NonNullable<ReturnType<typeof matchClock.capture>>;
+    turn: PieceColor;
+    ply: number;
+  } | null>(null);
+  const resetSimulationPause = useCallback(() => {
+    pausedSimulationClock.current = null;
+    setIsBotVsBotPaused(false);
+  }, []);
+  const simulationRef = useRef<SimulationSetup | null>(null);
   const soloOpponentRef = useRef<SoloOpponent | null>(null);
   const [resumePly, setResumePly] = useState(0);
   const latestPlyRef = useRef(currentPly);
@@ -292,6 +309,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     pickedDifficulty,
     customBotSettings,
     humanColorRef,
+    simulationRef,
     soloOpponentRef,
     currentEvaluation,
     getEvaluationUpTo,
@@ -313,6 +331,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setupHumanVsHumanLocalLobby,
     startHumanVsHumanLocalGame,
     startBotVsBotGame,
+    setupBotVsBotLobby,
     enterAnalysisMode,
   } = useMatchSetup({
     modeRef,
@@ -334,12 +353,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setGameResult,
     setDrawOfferNotification,
     setIsPlaying,
+    simulationRef,
     soloOpponentRef,
     setResumePly,
     setPickedDifficulty: setBotDifficulty,
     setPlayerSideChoice,
     setTimeControl,
     resumeClock: matchClock.resume,
+    resetSimulationPause,
     startClock,
     stopClock,
     triggerBotMove,
@@ -415,7 +436,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setIsGameOverModalOpen,
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,
-    startBotVsBotGame,
+    setupBotVsBotLobby,
     enterAnalysisMode,
     onGoHome: options.onGoHome,
   });
@@ -686,57 +707,63 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     stopClock,
   ]);
 
-  // Pause flag for autonomous Bot vs Bot matches so the user can freeze & inspect live play.
-  const [isBotVsBotPaused, setIsBotVsBotPaused] = useState(false);
-
+  const { capture: captureClock, resume: resumeClock, stop: freezeClock } = matchClock;
   const toggleBotVsBotPause = useCallback(() => {
-    setIsBotVsBotPaused((prev) => {
-      const next = !prev;
-      return next;
-    });
-  }, []);
-
-  // Side effects keyed off the pause flag (kept out of the state updater); botVsBot only.
-  useEffect(() => {
-    if (gameMode !== 'botVsBot' || !isBotVsBotPaused) return;
-    cancelPendingBot();
-    setIsBotThinking(false);
-  }, [gameMode, isBotVsBotPaused, cancelPendingBot, setIsBotThinking]);
-
-  // When resuming a paused Bot vs Bot match, jump back to the latest committed ply
-  // so the auto-advance effect can schedule the next bot move.
-  useEffect(() => {
-    if (gameMode !== 'botVsBot' || isBotVsBotPaused || currentPly >= parsedPgn.mainLine.length) {
+    if (modeRef.current !== 'botVsBot' || matchStatusRef.current !== 'playing' || !checkClock())
+      return;
+    if (isBotVsBotPaused) {
+      const paused = pausedSimulationClock.current;
+      pausedSimulationClock.current = null;
+      if (paused) resumeClock(paused.saved, paused.turn, paused.ply);
+      setCurrentPly(latestPlyRef.current);
+      setIsBotVsBotPaused(false);
       return;
     }
-    setCurrentPly(parsedPgn.mainLine.length);
-  }, [gameMode, isBotVsBotPaused, currentPly, parsedPgn.mainLine.length, setCurrentPly]);
-
-  // Reset Bot vs Bot pause whenever leaving botVsBot or restarting at ply 0.
-  useEffect(() => {
-    if (gameMode !== 'botVsBot' || (matchStatus === 'playing' && parsedPgn.mainLine.length === 0)) {
-      setIsBotVsBotPaused(false);
-    }
-  }, [gameMode, matchStatus, parsedPgn.mainLine.length]);
+    const ply = latestPlyRef.current;
+    const saved = captureClock();
+    pausedSimulationClock.current = saved
+      ? { saved, ply, turn: ply % 2 === 0 ? 'red' : 'black' }
+      : null;
+    if (saved) freezeClock();
+    cancelPendingBot();
+    setIsBotThinking(false);
+    setIsBotVsBotPaused(true);
+  }, [
+    checkClock,
+    isBotVsBotPaused,
+    resumeClock,
+    setCurrentPly,
+    captureClock,
+    freezeClock,
+    cancelPendingBot,
+    setIsBotThinking,
+  ]);
 
   // Continue the autonomous match after each committed move, not after display ticks.
   useEffect(() => {
     if (
       gameMode === 'botVsBot' &&
+      matchStatus === 'playing' &&
       !isBotVsBotPaused &&
       !isBotThinking &&
-      !gameResultRef.current &&
-      currentPly === parsedPgn.mainLine.length
+      !gameResultRef.current
     ) {
-      void triggerBotMove(currentGame, parsedPgn.mainLine);
+      let head = currentGame;
+      if (currentPly !== parsedPgn.mainLine.length) {
+        head = new XiangqiGame(parsedPgn.initialFen);
+        for (const { move } of parsedPgn.mainLine) head.makeMove(move.from, move.to);
+      }
+      void triggerBotMove(head, parsedPgn.mainLine);
     }
   }, [
     gameMode,
+    matchStatus,
     isBotVsBotPaused,
     isBotThinking,
     gameResultRef,
     currentPly,
     currentGame,
+    parsedPgn.initialFen,
     parsedPgn.mainLine,
     triggerBotMove,
   ]);

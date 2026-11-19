@@ -12,12 +12,17 @@ import { SAFE_URL_STRING_REGEX } from './safe-url';
 
 /**
  * 4 Modes d'évaluation du moteur Xiangqi Forge :
- * 1. fairy-hce   : Fairy-Stockfish HCE (Local WASM - 1.6 Mo, léger, autonome et sans réseau)
- * 2. fairy-nnue  : Fairy-Stockfish NNUE (Local WASM - ~12 Mo, grand maître positionnel)
+ * 1. fairy-stockfish-hce   : Fairy-Stockfish HCE (Local WASM - 1.6 Mo, léger, autonome et sans réseau)
+ * 2. fairy-stockfish-nnue  : Fairy-Stockfish NNUE (Local WASM - ~12 Mo, grand maître positionnel)
  * 3. chessdb     : ChessDB Cloud (API publique gratuite chessdb.cn - base mondiale)
  * 4. custom-api  : API Personnalisée (Cloud privé - endpoint REST configurable)
  */
-export const EngineModeSchema = z.enum(['fairy-hce', 'fairy-nnue', 'chessdb', 'custom-api']);
+export const EngineModeSchema = z.enum([
+  'fairy-stockfish-hce',
+  'fairy-stockfish-nnue',
+  'chessdb',
+  'custom-api',
+]);
 /** Supported local and remote analysis providers. */
 export type EngineMode = z.infer<typeof EngineModeSchema>;
 
@@ -69,7 +74,11 @@ export const SafeEndpointUrlSchema = z.string().refine(
  */
 export const EngineSettingsSchema = z.object({
   // Mode unifié du moteur (4 modes clairs)
-  engineMode: EngineModeSchema.default('fairy-hce'),
+  engineMode: z.preprocess((mode) => {
+    if (mode === 'fairy-hce') return 'fairy-stockfish-hce';
+    if (mode === 'fairy-nnue') return 'fairy-stockfish-nnue';
+    return mode;
+  }, EngineModeSchema.default('fairy-stockfish-hce')),
 
   // 1. Nombre de lignes d'analyse (MultiPV) : 1 à 5 lignes
   multiPv: z.number().int().min(1).max(5),
@@ -117,8 +126,8 @@ export interface EngineModeMeta {
 
 /** User-facing descriptions for each supported engine mode. */
 export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
-  'fairy-hce': {
-    id: 'fairy-hce',
+  'fairy-stockfish-hce': {
+    id: 'fairy-stockfish-hce',
     name: 'Fairy-Stockfish HCE',
     shortName: 'Fairy HCE',
     badge: 'Local (1,6 Mo)',
@@ -127,8 +136,8 @@ export const ENGINE_MODES_INFO: Record<EngineMode, EngineModeMeta> = {
     description:
       'Évaluation algorithmique traditionnelle (Handcrafted Evaluation) intégrée dans le navigateur. Rapide, sans réseau et économe en batterie.',
   },
-  'fairy-nnue': {
-    id: 'fairy-nnue',
+  'fairy-stockfish-nnue': {
+    id: 'fairy-stockfish-nnue',
     name: 'Fairy-Stockfish NNUE',
     shortName: 'Fairy NNUE',
     badge: 'Local (~12 Mo)',
@@ -293,7 +302,7 @@ export function resolveEffectiveEngineResources(
  * Valeurs par défaut recommandées
  */
 export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
-  engineMode: 'fairy-hce',
+  engineMode: 'fairy-stockfish-hce',
   multiPv: 1,
   depth: 18,
   searchTimeSeconds: 4,
@@ -324,11 +333,11 @@ export function normalizeEngineSettings(settings: Partial<EngineSettings>): Engi
   // 1. Si engineMode a été explicitement fourni dans settings
   if (settings.engineMode) {
     switch (settings.engineMode) {
-      case 'fairy-hce':
+      case 'fairy-stockfish-hce':
         merged.computeMode = 'local';
         merged.model = 'stockfish-classic-hce';
         break;
-      case 'fairy-nnue':
+      case 'fairy-stockfish-nnue':
         merged.computeMode = 'local';
         merged.model = 'stockfish-nnue-full';
         break;
@@ -344,15 +353,15 @@ export function normalizeEngineSettings(settings: Partial<EngineSettings>): Engi
   } else if (settings.model) {
     // Si model a été fourni sans engineMode (rétrocompatibilité)
     if (settings.model === 'stockfish-classic-hce') {
-      merged.engineMode = 'fairy-hce';
+      merged.engineMode = 'fairy-stockfish-hce';
       merged.computeMode = 'local';
     } else {
-      merged.engineMode = 'fairy-nnue';
+      merged.engineMode = 'fairy-stockfish-nnue';
       merged.computeMode = 'local';
     }
   } else if (settings.computeMode === 'remote') {
     merged.engineMode = 'custom-api';
-  } else if (merged.engineMode === 'fairy-nnue') {
+  } else if (merged.engineMode === 'fairy-stockfish-nnue') {
     merged.computeMode = 'local';
     merged.model = 'stockfish-nnue-full';
   } else {

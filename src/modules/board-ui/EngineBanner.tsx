@@ -39,8 +39,8 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
   const { t, translations, formatEvaluationScore } = useI18n();
   const modes = translations.engineModal.modes;
   const modeNames: Record<string, string> = {
-    'fairy-hce': modes.fairyHceTitle,
-    'fairy-nnue': modes.fairyNnueTitle,
+    'fairy-stockfish-hce': modes.fairyHceTitle,
+    'fairy-stockfish-nnue': modes.fairyNnueTitle,
     chessdb: modes.chessDbTitle,
     'custom-api': modes.customApiTitle,
   };
@@ -79,7 +79,7 @@ export const EngineBanner: React.FC<EngineBannerProps> = ({
                   <Cloud className="w-3 h-3 text-indigo-500 dark:text-indigo-400" />
                   <span>{t('engineBanner.remote')}</span>
                 </>
-              ) : settings.engineMode === 'fairy-nnue' ? (
+              ) : settings.engineMode === 'fairy-stockfish-nnue' ? (
                 <>
                   <Brain className="w-3 h-3 text-purple-600 dark:text-purple-400" />
                   <span>Fairy NNUE</span>

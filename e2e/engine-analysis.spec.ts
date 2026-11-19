@@ -110,7 +110,7 @@ test.describe('Engine analysis with the real engine', () => {
     );
 
     const searches = reconstructSearches(capture.traffic);
-    expect(searches.map((search) => search.engine)).toEqual(['hce']);
+    expect(searches.map((search) => search.engine)).toEqual(['fairy-stockfish-hce']);
     expect(capture.ply).toBe(0);
     expectFinalVerdictDisplayed(capture);
     expect(capture.graph.slice(1).every((value) => value === null)).toBe(true);
@@ -370,17 +370,17 @@ test.describe('Engine analysis with the real engine', () => {
     const fens = await xiangqi.collectPositionFens();
     await captureWhen(
       'the first engine reports on the starting position',
-      hasReportedOn(fens[0]!, 'hce'),
+      hasReportedOn(fens[0]!, 'fairy-stockfish-hce'),
     );
 
-    await xiangqi.switchEngine('fairy-nnue');
+    await xiangqi.switchEngine('fairy-stockfish-nnue');
     await expect(xiangqi.engineStatusBar).toContainText('Fairy NNUE');
 
     const handedOver = await captureWhen(
       'the new engine reports on the starting position and the bar shows its score',
       (capture, searches) => {
         const nnue = searchesOf(searches, fens[0]!)
-          .filter((search) => search.engine === 'nnue')
+          .filter((search) => search.engine === 'fairy-stockfish-nnue')
           .at(-1);
         return (
           !!nnue && nnue.scoresRed.length > 0 && capture.bar?.scoreRed === nnue.scoresRed.at(-1)
@@ -389,7 +389,7 @@ test.describe('Engine analysis with the real engine', () => {
       30_000,
     );
     const hceSearch = searchesOf(reconstructSearches(handedOver.traffic), fens[0]!).find(
-      (search) => search.engine === 'hce',
+      (search) => search.engine === 'fairy-stockfish-hce',
     )!;
     // The switch really happened mid-analysis, and the engine being left was stopped.
     expect(hceSearch.stopped).toBe(true);
@@ -400,20 +400,20 @@ test.describe('Engine analysis with the real engine', () => {
     await xiangqi.btnNextMove.click();
     const followed = await captureWhen(
       'the new engine reports on the second position',
-      hasReportedOn(fens[1]!, 'nnue'),
+      hasReportedOn(fens[1]!, 'fairy-stockfish-nnue'),
     );
     expect(
       searchesOf(reconstructSearches(followed.traffic), fens[1]!).every(
-        (search) => search.engine === 'nnue',
+        (search) => search.engine === 'fairy-stockfish-nnue',
       ),
     ).toBe(true);
 
     // And switching back, again mid-analysis, works the same way.
-    await xiangqi.switchEngine('fairy-hce');
+    await xiangqi.switchEngine('fairy-stockfish-hce');
     await expect(xiangqi.engineStatusBar).toContainText('Fairy HCE');
     const back = await captureWhen(
       'the first engine reports on the second position',
-      hasReportedOn(fens[1]!, 'hce'),
+      hasReportedOn(fens[1]!, 'fairy-stockfish-hce'),
       30_000,
     );
     expect(attributionErrors(back, fens)).toEqual([]);
@@ -502,6 +502,7 @@ test.describe('Engine analysis with the real engine', () => {
     expectFinalVerdictDisplayed(analysed);
 
     await xiangqi.selectGameMode('botVsBot');
+    await xiangqi.page.getByTestId('simulation-start').click();
     await expect(xiangqi.evaluationBar).toBeVisible();
     await expect(xiangqi.evaluationGraph).toBeVisible();
   });
@@ -522,13 +523,13 @@ test.describe('Engine analysis with the real engine', () => {
       opponentSearchesOf(searches, fenAfterFirstMove).some((search) => search.scoresRed.length > 0),
     );
 
-    await xiangqi.switchEngine('fairy-nnue');
+    await xiangqi.switchEngine('fairy-stockfish-nnue');
 
     // The move being computed is finished by the engine that started it, uninterrupted.
     await expect(page.getByTestId('move-black-1')).toBeVisible({ timeout: 15_000 });
     const afterBotMove = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
     const firstBotSearches = opponentSearchesOf(afterBotMove, fenAfterFirstMove);
-    expect(firstBotSearches.map((search) => search.engine)).toEqual(['hce']);
+    expect(firstBotSearches.map((search) => search.engine)).toEqual(['fairy-stockfish-hce']);
     expect(firstBotSearches[0]?.bestMove).not.toBeNull();
     expect(firstBotSearches[0]?.stopped).toBe(false);
 
@@ -540,7 +541,7 @@ test.describe('Engine analysis with the real engine', () => {
 
     const searches = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
     const secondBotSearches = opponentSearchesOf(searches, fenAfterSecondMove);
-    expect(secondBotSearches.map((search) => search.engine)).toEqual(['nnue']);
+    expect(secondBotSearches.map((search) => search.engine)).toEqual(['fairy-stockfish-nnue']);
     expect(secondBotSearches[0]?.bestMove).not.toBeNull();
   });
 

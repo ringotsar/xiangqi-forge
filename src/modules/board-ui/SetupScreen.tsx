@@ -11,6 +11,8 @@
  *
  * @packageDocumentation
  */
+import { SimulationSetupFields } from './SimulationSetupFields';
+import { createSimulationSetup, type SimulationSetup } from '@xiangqi-forge/core/game-mode';
 import React, { useState } from 'react';
 import {
   Activity,
@@ -87,6 +89,7 @@ export interface SetupScreenProps {
   /** Whether the local engine fell back to the 1-ply heuristic evaluator. */
   readonly isFallbackActive: boolean;
   /** Starts the configured match and transitions straight to `board`. */
+  readonly onStartSimulation?: ((draft: SimulationSetup) => void) | undefined;
   readonly onStartGame: () => void;
 }
 
@@ -647,8 +650,8 @@ const LabAnalysisCard: React.FC<LabAnalysisCardProps> = ({
   const { t, translations } = useI18n();
   const modes = translations.engineModal.modes;
   const engineNames: Record<EngineMode, string> = {
-    'fairy-hce': modes.fairyHceTitle,
-    'fairy-nnue': modes.fairyNnueTitle,
+    'fairy-stockfish-hce': modes.fairyHceTitle,
+    'fairy-stockfish-nnue': modes.fairyNnueTitle,
     chessdb: modes.chessDbTitle,
     'custom-api': modes.customApiTitle,
   };
@@ -752,9 +755,11 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   onLabAidChange,
   isFallbackActive,
   onStartGame,
+  onStartSimulation,
 }) => {
   const { t } = useI18n();
   const [isCustomCadenceOpen, setIsCustomCadenceOpen] = useState(false);
+  const [simulation, setSimulation] = useState(createSimulationSetup);
   const [customModalKey, setCustomModalKey] = useState(0);
 
   const openCustomCadenceModal = () => {
@@ -791,6 +796,14 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       startBtnClass:
         'bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 text-white shadow-red-950/20',
     },
+    botVsBot: {
+      title: t('gameMode.botVsBot'),
+      icon: <Bot aria-hidden="true" className="w-4 h-4" />,
+      badgeClass: 'bg-teal-500 text-slate-950',
+      startTestId: 'simulation-start',
+      startLabel: t('ui.setup.startSimulation'),
+      startBtnClass: 'bg-emerald-700 hover:bg-emerald-800 text-white',
+    },
     lab: {
       title: t('ui.lab.title'),
       icon: <FlaskConical aria-hidden="true" className="w-4 h-4" />,
@@ -808,7 +821,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     <button
       data-testid={current.startTestId}
       type="button"
-      onClick={onStartGame}
+      onClick={mode === 'botVsBot' ? () => onStartSimulation?.(simulation) : onStartGame}
       aria-describedby={soloSaveNotice ? 'setup-solo-save-notice' : undefined}
       className={`setup-start-btn w-full min-h-12 px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg active:scale-[0.99] transition-all flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-600 dark:focus-visible:ring-offset-slate-950 ${current.startBtnClass}`}
     >
@@ -818,6 +831,16 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   );
 
   const renderSetupBody = (): React.ReactNode => {
+    if (mode === 'botVsBot') {
+      return (
+        <div className="flex min-h-0 max-h-full w-full max-w-2xl flex-col gap-2">
+          <div className="min-h-0 overflow-y-auto overscroll-contain">
+            <SimulationSetupFields draft={simulation} onChange={setSimulation} />
+          </div>
+          <div className="shrink-0">{startButton}</div>
+        </div>
+      );
+    }
     if (mode === 'humanVsHumanLocal') {
       return (
         <div

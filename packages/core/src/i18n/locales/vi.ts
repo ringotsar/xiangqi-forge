@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { LOCAL_ENGINE_NAMES } from '../../engine/local-engine-names';
 import type { TranslationDictionary } from '../types';
 
 /** Vietnamese translation dictionary for the application interface. */
@@ -58,6 +59,10 @@ export const vi = {
       boardTheme: 'Giao diện bàn cờ và quân cờ',
     },
     setup: {
+      startSimulation: 'Bắt đầu mô phỏng',
+      copySimulationBot: 'Sao chép sang bên kia',
+      simulationAdvanced: 'Nâng cao',
+      simulationUntimed: 'Không đồng hồ',
       cancelSoloDraft: 'Trở lại ván đấu',
       customCadenceTitle: 'Thời gian tùy chỉnh',
       editCustomCadence: 'Chỉnh thời gian tùy chỉnh',
@@ -575,11 +580,11 @@ export const vi = {
     },
     modes: {
       title: 'Chế độ phân tích của động cơ',
-      fairyHceTitle: 'Fairy-Stockfish HCE',
+      fairyHceTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-hce'],
       fairyHceBadge: 'Cục bộ (1,6 MB)',
       fairyHceDesc:
         'Thuật toán đánh giá truyền thống tích hợp (Handcrafted Evaluation). Hoàn toàn ngoại tuyến, tức thì và tiết kiệm pin.',
-      fairyNnueTitle: 'Fairy-Stockfish NNUE',
+      fairyNnueTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-nnue'],
       fairyNnueBadge: 'Cục bộ (~12 MB)',
       fairyNnueDesc:
         'Mạng nơ-ron sâu được huấn luyện riêng cho Cờ tướng. Độ chính xác chiến thuật và vị trí cao nhất, 100% riêng tư trong trình duyệt.',
