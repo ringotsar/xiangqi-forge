@@ -26,50 +26,29 @@ import {
   type TranslationDictionary,
 } from '@xiangqi-forge/core/i18n';
 import type { EngineScore } from '@xiangqi-forge/core/engine';
+import { LANGUAGE_PREFERENCE } from '../preferences/registry';
+import {
+  getPreferenceStorage,
+  loadPreference,
+  savePreference,
+} from '../preferences/preference-storage';
 
 export { DEFAULT_LANGUAGE };
 
 /** Local-storage key used to persist the selected language. */
-export const STORAGE_KEY = 'xiangqi-forge_language';
+export const STORAGE_KEY = LANGUAGE_PREFERENCE.storageKey;
 
-let memoryLanguageStore: Record<string, string> = {};
+/** Returns the shared preference storage (browser store or memory fallback). */
+export const getLanguageStorage = getPreferenceStorage;
 
-/** Returns browser storage or a memory-backed fallback for non-browser contexts. */
-export function getLanguageStorage(): {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem: (key: string) => void;
-  clear?: () => void;
-} {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage;
-    }
-  } catch {
-    // ignore
-  }
+/** Reads and validates the stored language, falling back to French when unavailable. */
+export function loadStoredLanguage(): SupportedLanguage {
+  return loadPreference(LANGUAGE_PREFERENCE);
+}
 
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.getItem('__test__');
-      return localStorage;
-    }
-  } catch {
-    // ignore
-  }
-
-  return {
-    getItem: (key: string) => memoryLanguageStore[key] ?? null,
-    setItem: (key: string, value: string) => {
-      memoryLanguageStore[key] = value;
-    },
-    removeItem: (key: string) => {
-      delete memoryLanguageStore[key];
-    },
-    clear: () => {
-      memoryLanguageStore = {};
-    },
-  };
+/** Persists a supported language when storage is available. */
+export function saveStoredLanguage(lang: SupportedLanguage): void {
+  savePreference(LANGUAGE_PREFERENCE, lang);
 }
 
 /**
@@ -89,29 +68,6 @@ function reportMissingKey(path: string): string {
 /** Resolves a dot-notation path against a translation dictionary. */
 function resolveTranslation(translations: unknown, path: string): string {
   return lookupTranslation(translations, path) ?? reportMissingKey(path);
-}
-
-/** Reads and validates the stored language, falling back to French when unavailable. */
-export function loadStoredLanguage(): SupportedLanguage {
-  try {
-    const stored = getLanguageStorage().getItem(STORAGE_KEY);
-    const parsed = SupportedLanguageSchema.safeParse(stored);
-    if (parsed.success) {
-      return parsed.data;
-    }
-  } catch {
-    // Storage unavailable
-  }
-  return DEFAULT_LANGUAGE;
-}
-
-/** Persists a supported language when storage is available. */
-export function saveStoredLanguage(lang: SupportedLanguage): void {
-  try {
-    getLanguageStorage().setItem(STORAGE_KEY, lang);
-  } catch {
-    // Storage write error ignored
-  }
 }
 
 /** Current language, translations, and locale-aware formatting actions. */

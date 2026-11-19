@@ -10,6 +10,14 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { loadStoredLanguage } from '../i18n/i18n-context';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
+import {
+  ENGINE_SETTINGS_PREFERENCE,
+  LANGUAGE_PREFERENCE,
+  SHOW_COORDINATES_PREFERENCE,
+  THEME_CONFIGURATION_PREFERENCE,
+  THEME_MODE_PREFERENCE,
+} from '../preferences/registry';
+import { removePreference } from '../preferences/preference-storage';
 
 interface Props {
   children: ReactNode;
@@ -45,17 +53,20 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   private handleReset = (): void => {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.removeItem('xiangqi-forge_theme_configuration');
-        localStorage.removeItem('xiangqi_engine_settings');
-        localStorage.removeItem('xiangqi-forge_theme');
-        localStorage.removeItem('xiangqi-forge_language');
-      } catch {
-        // ignore storage errors
-      }
-      window.location.reload();
+    if (typeof window === 'undefined') return;
+    // Forgetting the appearance and engine preferences lets the application
+    // restart on defaults; the keys come from the registry, so a renamed
+    // preference cannot silently survive the reset.
+    for (const entry of [
+      LANGUAGE_PREFERENCE,
+      THEME_MODE_PREFERENCE,
+      THEME_CONFIGURATION_PREFERENCE,
+      SHOW_COORDINATES_PREFERENCE,
+      ENGINE_SETTINGS_PREFERENCE,
+    ]) {
+      removePreference(entry);
     }
+    window.location.reload();
   };
 
   public override render(): ReactNode {

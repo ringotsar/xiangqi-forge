@@ -409,6 +409,17 @@ Read stored values defensively (try/catch + schema check + default) — corrupte
 theme pre-loader in `index.html`. Reuse existing keys (`xiangqi-forge_*`, `xiangqi_*`); the app
 currently uses both namespaces, so don't invent a third.
 
+Every stored preference is declared in `src/modules/preferences/registry.ts` with its `id`,
+`scope` (`portable` = what a future profile could carry: language, theme, board appearance,
+coordinates, the mute flag; `device` = what describes this installation only: output volume,
+engine threads/hash and custom URLs, desktop layout, analysis banner), `storageKey`, `version` and `default`. Feature modules keep
+their own `load*`/`save*` helpers but delegate to `loadPreference`/`savePreference`, so the
+storage plumbing and the fallbacks live in one place (`contract.ts` +
+`preference-storage.ts`). Do not add a `localStorage.getItem('<literal>')` in a feature module:
+export the key from the registry entry instead, and keep the historical key readable through
+`legacyKeys` when a family is renamed. The pre-paint theme script in `index.html` is the one
+hand-written reader; a test keeps it aligned with `THEME_MODE_PREFERENCE`.
+
 ### 5.6 Vite / build invariants (do not remove)
 
 * `server.headers` sets `Cross-Origin-Opener-Policy: same-origin` and
