@@ -83,7 +83,7 @@ test.describe('Human vs bot E2E', () => {
 
     await xiangqi.soloResignBtn.click();
     await expect(xiangqi.resignConfirmModal).toBeVisible();
-    await page.getByTestId('resign-confirm-cancel-btn').click();
+    await xiangqi.resignConfirmCancelBtn.click();
 
     // The question is gone, nothing ended, and the match is still there to play.
     await expect(xiangqi.resignConfirmModal).toHaveCount(0);
