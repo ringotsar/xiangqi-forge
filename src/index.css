@@ -442,17 +442,6 @@ html {
   flex-shrink: 0;
 }
 
-/* Preserve board height on compact phones and keep the history drawer as fallback. */
-.board-mobile-move-strip {
-  display: none;
-}
-
-@media (orientation: portrait) and (min-height: 740px) {
-  .board-mobile-move-strip {
-    display: flex;
-  }
-}
-
 .board-action-row {
   min-height: 44px;
 }
