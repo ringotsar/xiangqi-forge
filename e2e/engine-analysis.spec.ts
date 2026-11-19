@@ -507,7 +507,7 @@ test.describe('Engine analysis with the real engine', () => {
     await expect(xiangqi.evaluationGraph).toBeVisible();
   });
 
-  test('changing engine while the bot is thinking does not stop the bot from playing', async ({
+  test('changing engine while the bot is thinking neither stops it nor reconfigures it', async ({
     page,
   }) => {
     await xiangqi.selectGameMode('humanVsBot');
@@ -533,7 +533,9 @@ test.describe('Engine analysis with the real engine', () => {
     expect(firstBotSearches[0]?.bestMove).not.toBeNull();
     expect(firstBotSearches[0]?.stopped).toBe(false);
 
-    // Red advances its left edge pawn; the bot must answer again, now with the new engine.
+    // Red advances its left edge pawn; the bot answers again, still with the engine
+    // its match started with: applying settings never reconfigures a running bot
+    // (the next match picks the new engine up).
     await xiangqi.playMove(0, 3, 0, 4);
     await expect(page.getByTestId('move-red-2')).toBeVisible();
     const fenAfterSecondMove = await xiangqi.displayedFen();
@@ -541,7 +543,7 @@ test.describe('Engine analysis with the real engine', () => {
 
     const searches = reconstructSearches((await xiangqi.captureAnalysis()).traffic);
     const secondBotSearches = opponentSearchesOf(searches, fenAfterSecondMove);
-    expect(secondBotSearches.map((search) => search.engine)).toEqual(['fairy-stockfish-nnue']);
+    expect(secondBotSearches.map((search) => search.engine)).toEqual(['fairy-stockfish-hce']);
     expect(secondBotSearches[0]?.bestMove).not.toBeNull();
   });
 
