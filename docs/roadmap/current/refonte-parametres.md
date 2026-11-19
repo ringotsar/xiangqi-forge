@@ -1,6 +1,6 @@
 # Plan d’implémentation — refonte des paramètres
 
-**Statut :** `PREF-01` à `PREF-06` ont leur code livré et sont couverts par des tests ; il ne reste de ces lots que la validation navigateur et appareil, due pour tous. Prochaine étape : `PREF-07`, la campagne de validation de la refonte. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
+**Statut :** `PREF-01` à `PREF-06` ont leur code livré et sont couverts par des tests. `PREF-07` a livré sa part automatisée — chaîne complète, balayage E2E cinq modes × trois formats mobiles, formats bureau compacts, résultats consignés dans [la campagne](./pref-07-validation.md). Il ne reste des cases `Validation` que ce qu’un navigateur réel, un appareil ou une écoute peuvent seuls cocher. Prochaine étape : `PREF-08`, une fois ces validations faites. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
 
 ## Pause et périmètre
 
@@ -18,12 +18,12 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 | --- | --- | --- | --- | --- | --- |
 | `PREF-01` | complet — contrat unifié livré | oui | — | — | — |
 | `PREF-02` | complet | oui | partiel — ouverture mobile seulement | à faire (écoute, clavier) | à faire |
-| `PREF-03` | complet — commandes unifiées, abandon confirmé | oui | partiel — §3 recentrage, balayage des cinq modes | à faire | à faire |
+| `PREF-03` | complet — commandes unifiées, abandon confirmé | oui | oui (cinq modes × trois formats) | à faire | à faire |
 | `PREF-04` | complet | oui | oui (rechargement + reprise) | à faire | à faire |
 | `PREF-05` | complet | oui | oui | à faire | à faire |
 | `PREF-06` | complet | oui | oui (suites existantes) | à faire | à faire |
 
-**Ce qui reste ouvert, en clair.** Aucun lot `PREF-01` à `PREF-06` n’a de manque de code. Les cases encore décochées sont de deux natures, et une seule personne peut les cocher : la **validation** (navigateur réel, appareil, écoute) et deux **tests** que la campagne `PREF-07` doit écrire — l’absence de recentrage de la frise pendant l’exploration (`PREF-03` §3) et le balayage E2E des cinq modes sur les formats. Les colonnes « E2E (CI) » du tableau disent donc ce que la CI couvre aujourd’hui, pas ce que le code promet ; `PREF-07` les met à jour à mesure.
+**Ce qui reste ouvert, en clair.** Aucun lot `PREF-01` à `PREF-06` n’a de manque de code ni de test : le balayage E2E des cinq modes et l’absence de recentrage de la frise sont livrés avec `PREF-07`. Les cases encore décochées sont toutes de la **validation** — navigateur réel, appareil physique, écoute — et une seule personne peut les cocher. Les colonnes « E2E (CI) » du tableau disent ce que la CI couvre, pas ce qu’un appareil confirmerait.
 
 **Ordre des lots.** Les lots restent la référence, mais `PREF-06` a été livré avant la clôture de `PREF-01` à `PREF-03` (`PREF-01` est clos depuis). Motif : la préparation IA contre IA de `PREF-05` était déjà en production de code et présentait deux défauts que seul `PREF-06` corrige (simulation sans pendule bloquée après une expiration, attente de présentation orpheline), alors que la roadmap demande de livrer `PREF-05` et `PREF-06` ensemble. Les manques de code de `PREF-01` à `PREF-03` sont désormais comblés ; reste `PREF-07`, qui exige un navigateur et des appareils.
 
@@ -123,7 +123,7 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 - [x] Code — repli sur **Coups** à toutes les tailles ; en paysage, rail + panneau temporaire conservés.
 - [x] Code — défilement seulement si la puce active sort du cadre (`scrollLeft` conditionnel), donc pas de recentrage à chaque nouveau coup pendant l’exploration.
 - [x] Tests — `mobile-move-strip.test.tsx` (puce active, retour au direct) et `mobile-board-sheet.test.tsx`.
-- [ ] Tests — absence de recentrage pendant l’exploration : non couverte, faute d’un test de défilement.
+- [x] Tests — absence de recentrage pendant l’exploration : `e2e/mobile-layout.spec.ts` mesure `scrollLeft` de `mobile-move-strip-track` avant puis après deux pas dans l’historique (`PREF-07`).
 - [ ] Validation — gestes, clavier et interaction avec le plateau sur appareil.
 
 **4. Solo, Labo et abandon**
@@ -228,11 +228,11 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 
 *Lot de validation : ses cases sont par nature des validations, sauf les compléments d’E2E explicitement nommés.*
 
-- [ ] Exécuter typecheck, lint, format, Vitest et build, puis E2E desktop et projets mobiles Chrome/WebKit. Compléter `e2e/mobile-layout.spec.ts` et les parcours d’accessibilité : les cinq modes, les écrans de préparation, desktop peu haut, portrait 320×568 et 390×844, paysage 844×390.
-- [ ] Vérifier que plateau et horloges restent visibles, que seules les surfaces internes défilent, et que rotation, zones sûres, focus, textes longs, ouverture/fermeture des panneaux et retour navigateur ne cassent pas l’état de jeu. Vérifier les parcours solo, les bots asymétriques et les aides par mode.
-- [ ] Consigner les résultats et écarts ; bloquer la livraison sur une régression critique de jeu ou d’espace. Les résultats Playwright ne valent pas validation sur appareil physique.
+- [x] Exécuter typecheck, lint, format, Vitest et build, puis E2E desktop et projets mobiles Chrome/WebKit. Compléter `e2e/mobile-layout.spec.ts` et les parcours d’accessibilité : les cinq modes, les écrans de préparation, desktop peu haut, portrait 320×568 et 390×844, paysage 844×390. → fait : balayage cinq modes × trois formats mobiles, `desktop-formats.spec.ts` pour 1280×600 / 1024×700 / 1440×900, résultats consignés dans [la campagne](./pref-07-validation.md).
+- [x] Vérifier que plateau et horloges restent visibles, que seules les surfaces internes défilent, et que rotation, zones sûres, focus, textes longs, ouverture/fermeture des panneaux et retour navigateur ne cassent pas l’état de jeu. Vérifier les parcours solo, les bots asymétriques et les aides par mode. → vérifié en CI pour plateau, pendules, défilement interne, ouverture/fermeture des panneaux et retour navigateur ; le **retour arrière sort de l’application** (aucun `pushState`), constat consigné et à arbitrer ; zones sûres et clavier logiciel restent du ressort de l’appareil.
+- [x] Consigner les résultats et écarts ; bloquer la livraison sur une régression critique de jeu ou d’espace. Les résultats Playwright ne valent pas validation sur appareil physique. → [campagne `PREF-07`](./pref-07-validation.md) : aucun écart critique, un écart de navigation (retour arrière), cases de validation laissées ouvertes.
 
-**Avancement :** typecheck, lint, format, contrôle des littéraux JSX, Vitest et build passent sur `PREF-05`/`PREF-06`, et la CI exécute sans échec les projets E2E bureau, moteur et mobiles (Chrome/WebKit), y compris les contrôles de non-défilement après l’ajout du délai en préparation. Les navigateurs Playwright ne sont pas installés dans l’environnement de travail local : toute nouvelle campagne passe par la CI ou un poste outillé. Restent les baselines visuelles et le retest sur appareil physique, en commençant par la carte de préparation en portrait 320×568 et paysage 844×390.
+**Avancement :** typecheck, lint, format, contrôle des littéraux JSX, Vitest et build passent sur `PREF-05`/`PREF-06`, et la CI exécute sans échec les projets E2E bureau, moteur et mobiles (Chrome/WebKit), y compris les contrôles de non-défilement après l’ajout du délai en préparation. La campagne `PREF-07` ajoute le balayage des cinq modes sur les trois formats mobiles et trois formats bureau compacts : plateau et pendules visibles, coque sans défilement, commandes du mode présentes — voir [les résultats](./pref-07-validation.md). Les navigateurs Playwright ne sont pas installés dans l’environnement de travail local : toute nouvelle campagne passe par la CI ou un poste outillé. Restent les baselines visuelles et le retest sur appareil physique, en commençant par la carte de préparation en portrait 320×568 et paysage 844×390.
 
 ### PREF-08 — Passer le relais au chantier responsive
 
