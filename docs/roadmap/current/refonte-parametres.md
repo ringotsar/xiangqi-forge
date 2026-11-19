@@ -1,6 +1,6 @@
 # Plan d’implémentation — refonte des paramètres
 
-**Statut :** `PREF-04`, `PREF-05` et `PREF-06` livrés et couverts par des tests ; `PREF-01`, `PREF-02` et `PREF-03` sont partiels, avec les manques de code nommés lot par lot. La validation navigateur et appareil reste due pour tous les lots livrés. Prochaine étape : combler les manques de code de `PREF-01` à `PREF-03`, puis `PREF-07`. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
+**Statut :** `PREF-01`, `PREF-04`, `PREF-05` et `PREF-06` livrés et couverts par des tests ; `PREF-02` et `PREF-03` sont partiels, avec les manques de code nommés lot par lot. La validation navigateur et appareil reste due pour tous les lots livrés. Prochaine étape : combler les manques de code de `PREF-01` à `PREF-03`, puis `PREF-07`. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
 
 ## Pause et périmètre
 
@@ -16,14 +16,14 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 
 | Lot | Code | Vitest | E2E (CI) | Validation navigateur | Appareil physique |
 | --- | --- | --- | --- | --- | --- |
-| `PREF-01` | partiel — contrat unifié manquant | oui | — | — | — |
+| `PREF-01` | complet — contrat unifié livré | oui | — | — | — |
 | `PREF-02` | quasi complet — 1 écart (voir §3) | oui | partiel | à faire (écoute, clavier) | à faire |
 | `PREF-03` | partiel — 2 écarts (voir §1 et §4) | oui | partiel | à faire | à faire |
 | `PREF-04` | complet | oui | oui (rechargement + reprise) | à faire | à faire |
 | `PREF-05` | complet | oui | oui | à faire | à faire |
 | `PREF-06` | complet | oui | oui (suites existantes) | à faire | à faire |
 
-**Ordre des lots.** Les lots restent la référence, mais `PREF-06` a été livré avant la clôture de `PREF-01` à `PREF-03`. Motif : la préparation IA contre IA de `PREF-05` était déjà en production de code et présentait deux défauts que seul `PREF-06` corrige (simulation sans pendule bloquée après une expiration, attente de présentation orpheline), alors que la roadmap demande de livrer `PREF-05` et `PREF-06` ensemble. Les manques de code restants sont identifiés ci-dessous et doivent être traités avant `PREF-07`.
+**Ordre des lots.** Les lots restent la référence, mais `PREF-06` a été livré avant la clôture de `PREF-01` à `PREF-03` (`PREF-01` est clos depuis). Motif : la préparation IA contre IA de `PREF-05` était déjà en production de code et présentait deux défauts que seul `PREF-06` corrige (simulation sans pendule bloquée après une expiration, attente de présentation orpheline), alors que la roadmap demande de livrer `PREF-05` et `PREF-06` ensemble. Les manques de code restants sont identifiés ci-dessous et doivent être traités avant `PREF-07`.
 
 ### PREF-01 — Cadrer les contrats et protéger l’existant
 
@@ -36,9 +36,16 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 - [x] Code — repli sur stockage indisponible : `try/catch` sur chaque lecteur, magasin mémoire pour le moteur (`settings-storage.ts`).
 - [x] Code — lecture rétrocompatible : `xiangqi_sidebar_collapsed` reste lu en repli, sans réécriture au démarrage.
 - [x] Code — les schémas et bornes restent dans le cœur (`@xiangqi-forge/core`), les accès navigateur dans la couche web.
-- [ ] Code — contrat unifié « portable » / « appareil » avec schéma commun : non commencé. Le cloisonnement n’existe aujourd’hui que par commentaire (`desktop-layout-storage.ts`) et par convention de nommage.
+- [x] Code — contrat unifié « portable » / « appareil » dans `src/modules/preferences/contract.ts` : un descripteur par famille (`id`, `scope`, `storageKey` + `legacyKeys`, `version`, codec, défaut) et deux fonctions pures `readPreference` / `writePreference`, sans `window` ni `localStorage`.
+- [x] Code — inventaire unique dans `registry.ts` : neuf familles classées. Portable : langue, thème, habillage, coordonnées, marche/arrêt du son. Appareil : volume (propriété des haut-parleurs, et lecture à gain fixe sur mobile), moteur (URL et ressources machine), disposition, bandeau.
+- [x] Code — un seul adaptateur navigateur (`preference-storage.ts` : `loadPreference`, `savePreference`, `removePreference`, `readPreferenceSnapshot`) avec repli mémoire ; `i18n-context`, `theme-context`, `board-ui/themes`, `audio/settings-storage`, `analysis-display-storage` et `desktop-layout-storage` délèguent au lieu de dupliquer le `try/catch`, et l’écran de secours réinitialise via le registre — l’ancienne clé `xiangqi_engine_settings` n’existait plus et le vrai réglage moteur n’était donc jamais effacé.
+- [x] Code — habillage du plateau et réglages moteur restent validés par leur propriétaire (catalogue de thèmes, schéma du cœur) : le registre les classe sans dupliquer leur codec, et `DEFAULT_THEME_STATE` vient désormais du registre.
+- [x] Code — aucune clé ne change : les neuf clés historiques sont conservées, `xiangqi_sidebar_collapsed` reste lu via `legacyKeys`, et le pré-affichage du thème dans `index.html` pointe sur la même clé.
+- [x] Tests — `preferences.test.ts` (32 tests) : inventaire et cloisons, clés historiques figées une à une, alignement de `index.html`, lecture prioritaire/legacy/corrompue, écriture sous la clé courante, stockage bloqué en lecture comme en écriture, familles déléguées (coordonnées `1`/`0`, volume hors bornes sans réactivation du son, migration de la disposition, bandeau), instantané par portée, `removePreference`.
+- [x] Tests — `module-boundaries.test.ts` : la couche `preferences` n’importe ni React ni un module d’interface.
 - [x] Tests — `desktop-layout-storage.test.ts`, `engine-settings.test.ts`, `sound-settings-storage.test.ts`, `solo-match-storage.test.ts`, `theme.test.ts` couvrent lecture, défauts, valeurs invalides et stockage indisponible.
-- [ ] Tests — schéma commun absent, donc non couvert.
+- [ ] Validation — exercer le contrat sur navigateur réel (stockage bloqué, mode privé) : à faire avec la validation navigateur du lot.
+- [ ] Validation — export/import d’un profil portable : hors périmètre, aucun consommateur ; le contrat rend le format possible, il ne le livre pas.
 
 **3. Invariants de tests**
 - [x] Tests — aucun accès aux aides en partie classique (`analysis-aids.test.tsx`).
@@ -50,14 +57,14 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 
 | Portée | Données actuelles | Décision de migration |
 | --- | --- | --- |
-| Préférences potentiellement portables | Langue `xiangqi-forge_language`, thème `xiangqi-forge_theme` (défaut système), habillage `xiangqi-forge_theme_configuration`, coordonnées `xiangqi-forge_show_coordinates`, son `xiangqi_sound_enabled` et `xiangqi_sound_volume` | Garder les lecteurs actuels. Le lecteur audio valide marche/arrêt et volume séparément : un ancien volume invalide ne doit pas réactiver le son. Les clés ne changent pas ; aucune synchronisation réseau. |
-| Appareil / moteur | `xiangqi-forge_stockfish_settings_v1` (configuration actuelle du moteur, avec validation et bornes de ressources) ; disposition `xiangqi-forge_desktop_layout_v1` | Ne pas synchroniser la configuration moteur en bloc : elle mélange préférences de recherche, ressources et URL. La disposition lit encore `xiangqi_sidebar_collapsed` en repli, sans réécrire au démarrage. |
+| Préférences potentiellement portables | Langue `xiangqi-forge_language`, thème `xiangqi-forge_theme` (défaut système), habillage `xiangqi-forge_theme_configuration`, coordonnées `xiangqi-forge_show_coordinates`, marche/arrêt du son `xiangqi_sound_enabled` | Garder les clés et les lecteurs actuels, désormais déclarés au registre. Le lecteur audio valide marche/arrêt et volume séparément : un ancien volume invalide ne doit pas réactiver le son. Aucune synchronisation réseau. |
+| Appareil / moteur | Volume `xiangqi_sound_volume` (propriété des haut-parleurs ; lecture à gain fixe sur mobile) ; `xiangqi-forge_stockfish_settings_v1` (configuration du moteur, avec validation et bornes de ressources) ; disposition `xiangqi-forge_desktop_layout_v1` ; bandeau `xiangqi-forge_analysis_banner_v1` | Ne pas synchroniser la configuration moteur en bloc : elle mélange préférences de recherche, ressources et URL. La disposition lit encore `xiangqi_sidebar_collapsed` en repli, sans réécrire au démarrage. |
 | Vue temporaire | Orientation du plateau, tiroir et onglet mobile, aides du Labo | États de session, pas de migration vers le profil. |
 | Préparation et match | Camp, cadence, difficulté et profil personnalisé gérés en mémoire ; partie et horloges gérées séparément des surfaces de réglages | Ne pas traiter un brouillon comme une configuration de match effective. Le format de reprise est réservé à `PREF-04`. |
 
 Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analysis-aids.test.tsx` pour la visibilité par mode, `game-clock-integration.test.tsx` pour la cadence. Lors de `PREF-03`, compléter la couverture au niveau du plateau : pas de formulaire de prochaine partie et accès à la cadence seulement en préparation. Aucun changement de baseline à ce stade.
 
-**Contrat de transition.** Pas de réécriture globale du stockage à l’ouverture des paramètres : chaque famille conserve son lecteur et ses valeurs par défaut. Lorsque les choix seront réunis dans l’UI, le formulaire appellera ces mêmes services. En particulier, le niveau audio fixe sur mobile sera une règle de lecture effective côté web dans `PREF-02`, pas une écriture qui écrase le volume historique. Un éventuel format de profil synchronisé sera versionné lorsqu’il aura un consommateur ; il ne contiendra ni le volume historique, ni les URL personnalisées, ni les ressources machine. Les seuls formats déjà versionnés à ce stade sont ceux du moteur et du volet desktop.
+**Contrat de transition.** Pas de réécriture globale du stockage à l’ouverture des paramètres : chaque famille conserve sa clé, son lecteur et ses valeurs par défaut — le contrat de `PREF-01` les fait seulement passer par `contract.ts`. Lorsque les choix seront réunis dans l’UI, le formulaire appellera ces mêmes services. En particulier, le niveau audio fixe sur mobile sera une règle de lecture effective côté web dans `PREF-02`, pas une écriture qui écrase le volume historique. Un éventuel format de profil synchronisé sera versionné lorsqu’il aura un consommateur ; il ne contiendra ni le volume historique, ni les URL personnalisées, ni les ressources machine. Depuis `PREF-01`, chaque famille déclarée au registre porte son `version` (toutes à 1) : les formats versionnés sont donc ceux du moteur, du volet desktop, du bandeau et des neuf familles du registre.
 
 ### PREF-02 — Centraliser les préférences générales
 
