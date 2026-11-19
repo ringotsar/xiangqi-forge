@@ -1,0 +1,61 @@
+# Plan d’implémentation — refonte des paramètres
+
+**Statut :** à lancer. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
+
+## Pause et périmètre
+
+- Geler la campagne responsive `W-18`, la production des baselines `W-13` et le retest `G0-Android` jusqu’à stabilisation de la nouvelle interface. Ne rien déclarer validé par anticipation ; `G0-Safari` reste bloqué tant qu’un appareil physique manque.
+- Conserver `W-15` à `W-17` comme socle : `home → setup → board`, aucun plateau sur `setup`, shell `100dvh`, zones sûres, cibles de 44 px, portrait sans débordement et rail paysage. Corriger dans ce chantier les régressions qu’il introduit, sans rouvrir toute la refonte responsive.
+- Pas de compte, de synchronisation réseau ni de nouvel adaptateur distant dans ce chantier. La portabilité du modèle de données prépare une future décision, sans l’anticiper.
+
+## Actions ordonnées
+
+### PREF-01 — Cadrer les contrats et protéger l’existant
+
+- [ ] Cartographier l’état et les clés stockées : thème, langue, habillage, audio, moteur, disposition ; distinguer préférences, brouillon de préparation, état de vue et partie active.
+- [ ] Définir des contrats versionnés et des valeurs par défaut ; prévoir une lecture rétrocompatible, un repli sur stockage indisponible et un cloisonnement entre données potentiellement synchronisables et limites propres à l’appareil. Réutiliser les modules de stockage ; garder le cœur indépendant du navigateur.
+- [ ] Fixer les invariants de tests : aucun accès aux aides en partie classique, aucun démarrage moteur induit par l’ouverture de l’accueil ou de la préparation, aucune mutation de cadence depuis le plateau. Relever les tests existants à adapter, sans régénérer les baselines visuelles.
+
+### PREF-02 — Centraliser les préférences générales
+
+- [ ] Créer une surface **Paramètres** accessible depuis la navigation et `⋯` ; réutiliser `ModalShell` et les composants existants. Sur l’accueil, ne garder en haut à droite que **Thème**, puis **Langue**. Vérifier les valeurs Clair / Sombre / Système et les changements d’apparence système.
+- [ ] Regrouper langue, apparence et son. Garder marche/arrêt et le raccourci de silence ; retirer le curseur mobile, sans laisser une ancienne valeur de volume influer sur le niveau mobile. Choisir le niveau fixe après écoute sur haut-parleur et écouteurs ; ne pas introduire de curseur desktop dans ce lot.
+- [ ] Intégrer **Moteur d’analyse** au formulaire général, avec une sous-section **Réglages avancés**. Supprimer les accès directs existants ; préserver les valeurs, les bornes matérielles, la validation des URL et l’explication du calcul distant. Vérifier qu’Appliquer ne reconfigure pas un bot actif.
+- [ ] Tester persistance, navigation au clavier, restitution du focus, fermeture et libellés dans les huit langues. Vérifier le respect de `prefers-reduced-motion` avant d’envisager un réglage supplémentaire.
+
+### PREF-03 — Simplifier le plateau et ses surfaces d’information
+
+- [ ] Partager les commandes par mode entre desktop, barre portrait et rail paysage. Mettre son, retournement et actions peu fréquentes dans `⋯` ; garder **Aides** au Labo. Ouvrir une seule surface à la fois et ne pas suspendre implicitement le chrono.
+- [ ] Masquer le bandeau détaillé partout par défaut ; ajouter son activation dans les options d’affichage d’Analyse sur desktop uniquement. Tester le changement de mode et de format ; ne pas confondre le bandeau avec la jauge ou la flèche. Ne pas l’ouvrir au Labo ni en IA contre IA sans décision complémentaire.
+- [ ] Introduire la frise horizontale portrait (coup consulté, suivi de la tête, retour au direct). Ne pas recentrer l’historique à chaque nouveau coup si le joueur l’explore. Repli sur **Coups** si la hauteur manque ; en paysage garder le rail et le panneau temporaire. Tester gestes, clavier et interaction avec le plateau.
+- [ ] Retirer le formulaire de prochaine partie en solo. **Nouvelle partie** ouvre une préparation distincte ; annuler revient au match avec l’horloge cohérente. Jusqu’à `PREF-04`, avertir avant remplacement. **Abandonner** confirme et clôture la partie.
+
+### PREF-04 — Sauvegarder et reprendre le solo avec sa persona
+
+- [ ] Définir un instantané versionné : historique/position, trait, couleur humaine, persona et configuration effective, cadence et état des deux horloges. Valider la cohérence à la lecture et ignorer les instantanés invalides sans bloquer l’accueil.
+- [ ] Sauvegarder aux transitions stables, conserver le match si la nouvelle préparation est annulée, puis mettre de côté à la confirmation d’un nouveau lancement. Exposer **Reprendre** hors plateau ; au premier lot, borner à un match solo mis de côté et annoncer son remplacement le cas échéant.
+- [ ] Restaurer sans décompter le temps hors écran ni réutiliser de recherche obsolète ; replanifier au plus un coup si le bot a le trait. Un abandon n’est jamais reprenable. Tester rechargement, mauvais instantané, recherche en vol, annulation et abandon.
+
+### PREF-05 — Ajouter une préparation IA contre IA
+
+- [ ] Étendre le modèle `home → setup → board` à IA contre IA. Ajouter les cartes Rouge et Noir, choix du moteur de jeu et des paramètres compatibles, options avancées repliées et action **Copier vers l’autre camp**.
+- [ ] Vérifier les adaptateurs capables de produire des coups et l’isolation de leurs configurations ; ne pas proposer de fournisseur d’analyse incompatible. Fixer un défaut local compatible, identique pour les deux camps, avec budget modéré, cadence sans horloge et délai de présentation non nul. Proposer également les cadences Fischer.
+- [ ] Figer et appliquer les deux configurations au lancement, sans recycler les réglages d’analyse. Tester une configuration asymétrique, les replis de capacité, le démarrage sans modification et le setup compact sans plateau ni moteur démarré prématurément.
+
+### PREF-06 — Implémenter le délai et la pause de simulation
+
+- [ ] Exposer le délai minimal en préparation IA contre IA et humain contre IA (Labo compris). Implémenter un plancher à partir du début du tour du bot, sans bloquer le joueur humain ; écourter l’attente de présentation si elle seule menace la pendule et rejeter tout résultat arrivé après expiration.
+- [ ] En IA contre IA, distinguer **Pause / Reprendre** de la consultation d’historique. Geler les deux horloges en pause ; annuler ou invalider recherche et délai en cours. Reprendre à la dernière position jouée sans réinitialiser la cadence ni publier deux coups. Ni menu ni historique ne déclenchent une pause implicite.
+- [ ] Avec horloge contrôlée, couvrir résultat avant/après le délai, expiration, incrément, pause pendant recherche et attente, reprise depuis l’historique, redémarrage et changement de mode. Livrer `PREF-05` et `PREF-06` ensemble côté utilisateur si la préparation présente déjà les nouvelles options.
+
+### PREF-07 — Valider la refonte avant de relancer le responsive
+
+- [ ] Exécuter typecheck, lint, format, Vitest et build, puis E2E desktop et projets mobiles Chrome/WebKit. Compléter `e2e/mobile-layout.spec.ts` et les parcours d’accessibilité : les cinq modes, les écrans de préparation, desktop peu haut, portrait 320×568 et 390×844, paysage 844×390.
+- [ ] Vérifier que plateau et horloges restent visibles, que seules les surfaces internes défilent, et que rotation, zones sûres, focus, textes longs, ouverture/fermeture des panneaux et retour navigateur ne cassent pas l’état de jeu. Vérifier les parcours solo, les bots asymétriques et les aides par mode.
+- [ ] Consigner les résultats et écarts ; bloquer la livraison sur une régression critique de jeu ou d’espace. Les résultats Playwright ne valent pas validation sur appareil physique.
+
+### PREF-08 — Passer le relais au chantier responsive
+
+- [ ] Une fois la refonte stabilisée, reprendre la partie automatisée de `W-18` sur les nouveaux écrans. Mettre à jour les scénarios et plans de test existants, sans dupliquer la campagne.
+- [ ] Produire puis relire les baselines Linux `W-13` sur l’interface stabilisée (clair/sombre, portrait/paysage), puis clôturer le volet visuel de `W-18` et mener le retest Galaxy S26 / `G0-Android`. Documenter `G0-Auto`, `G0-Android` et `G0-Safari` séparément ; réouvrir le volet physique Safari uniquement si le matériel est disponible.
+- [ ] Mettre à jour les statuts et les preuves dans la feuille de route principale. Reprendre la séquence de portage `C-03+` selon les critères de `D20`, sans rouvrir les lots déjà livrés.
