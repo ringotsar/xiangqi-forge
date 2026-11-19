@@ -37,6 +37,7 @@ import {
   claimedDrawResult,
   outcomeAfterMove,
   recordMove,
+  type SoloMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
 import { botMoveHoldMs, resolveBotMove } from '@xiangqi-forge/core/game-mode';
 import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
@@ -64,7 +65,8 @@ interface UseBotMoveSchedulerOptions {
   latestPlyRef: MutableRefObject<number>;
   pickedDifficulty: BotPresetDifficulty;
   customBotSettings: BotCustomSettings;
-  actualHumanColor: PieceColor;
+  humanColorRef: MutableRefObject<PieceColor>;
+  soloOpponentRef: MutableRefObject<SoloMatchSnapshot['opponent'] | null>;
   currentEvaluation: EngineEvaluation | null | undefined;
   getEvaluationUpTo: ((ply: number) => EngineEvaluation | null) | undefined;
   checkClock: () => boolean;
@@ -84,7 +86,8 @@ export function useBotMoveScheduler({
   latestPlyRef,
   pickedDifficulty,
   customBotSettings,
-  actualHumanColor,
+  humanColorRef,
+  soloOpponentRef,
   currentEvaluation,
   getEvaluationUpTo,
   checkClock,
@@ -107,14 +110,18 @@ export function useBotMoveScheduler({
       if (gameResultRef.current || botInFlightRef.current !== null || !checkClock()) return;
 
       // The mode may have changed in the same tick as this call (a game that starts).
-      const difficulty = opponentDifficultyInMode(modeRef.current, pickedDifficulty);
+      const saved = modeRef.current === 'humanVsBot' ? soloOpponentRef.current : null;
+      const actualHumanColor = humanColorRef.current;
+      const difficulty =
+        saved?.persona ?? opponentDifficultyInMode(modeRef.current, pickedDifficulty);
       const persona = getBotPersona(difficulty, customBotSettings);
       const botName = t(`soloGame.bots.${difficulty}.name`);
 
       // Check if 60-moves rule (自然限着) can be claimed by the bot
       if (gameInstance.canClaim60MovesDraw()) {
         const thresholdCp =
-          persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
+          (saved ? saved.drawAcceptanceThresholdCp : persona.drawAcceptanceThresholdCp) ??
+          DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
         const evalObj = getEvaluationUpTo
           ? getEvaluationUpTo(mainLine.length)
           : (currentEvaluation ?? null);
@@ -137,7 +144,7 @@ export function useBotMoveScheduler({
         requestId === botRequestIdRef.current && !gameResultRef.current;
       setIsBotThinking(true);
       try {
-        const diffConfig = getDifficultyConfig(difficulty, customBotSettings);
+        const diffConfig = saved ?? getDifficultyConfig(difficulty, customBotSettings);
         const mover = gameInstance.getTurn();
         // Keep a safety margin for delivering the move before the flag falls.
         const allowedThinkingMs = Math.max(
@@ -153,6 +160,7 @@ export function useBotMoveScheduler({
           level: diffConfig.skillLevel,
           movetimeMs: allowedThinkingMs,
           ...opponentResourcesFrom(engineService.getSettings()),
+          ...(saved ? { engine: saved.engine } : {}),
         });
         if (!isCurrentRequest() || !checkClock()) return;
 
@@ -234,7 +242,8 @@ export function useBotMoveScheduler({
       getRemainingMs,
       getEvaluationUpTo,
       currentEvaluation,
-      actualHumanColor,
+      humanColorRef,
+      soloOpponentRef,
       t,
     ],
   );

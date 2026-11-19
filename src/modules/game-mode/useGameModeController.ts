@@ -20,7 +20,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
+import { INITIAL_XIANGQI_FEN, type XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { Position, PieceColor, Move } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
 import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
@@ -53,7 +53,9 @@ import {
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
 import { outcomeAfterMove, recordMove, timeoutResult } from '@xiangqi-forge/core/game-mode';
-import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
+import { opponentDifficultyInMode, type SoloMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import { engineService } from '../engine/engine-service';
+import { opponentResourcesFrom } from '../engine/opponent-engine';
 import { useModeSwitch } from './useModeSwitch';
 import { useMatchSetup } from './useMatchSetup';
 import { useMatchActions } from './useMatchActions';
@@ -95,6 +97,9 @@ export interface GameModeController {
   readonly timeControl: TimeControl;
   readonly setTimeControl: (control: TimeControl) => void;
   readonly clock: ClockSnapshot;
+  readonly resumeSoloGame: (snapshot: SoloMatchSnapshot) => boolean;
+  readonly resumePly: number;
+  readonly captureSoloMatch: () => SoloMatchSnapshot | null;
   readonly gameMode: GameMode;
   readonly setGameMode: Dispatch<SetStateAction<GameMode>>;
   readonly isSoloGame: boolean;
@@ -194,7 +199,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   });
   const matchStatusRef = useRef<MatchStatus>(matchStatus);
   matchStatusRef.current = matchStatus;
-  const humanColorRef = useRef<PieceColor>('red');
+  const humanColorRef = useRef<PieceColor>(options.initialHumanColor ?? 'red');
+  const soloOpponentRef = useRef<SoloMatchSnapshot['opponent'] | null>(null);
+  const [resumePly, setResumePly] = useState(0);
   const latestPlyRef = useRef(currentPly);
   latestPlyRef.current = parsedPgn.mainLine.length;
   const botRequests = useBotRequestGate();
@@ -283,7 +290,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     latestPlyRef,
     pickedDifficulty,
     customBotSettings,
-    actualHumanColor,
+    humanColorRef,
+    soloOpponentRef,
     currentEvaluation,
     getEvaluationUpTo,
     checkClock,
@@ -298,6 +306,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   // Match setup follows the result hook and bot scheduler: new sessions can
   // cancel old requests, while a new bot game may immediately request a move.
   const {
+    resumeSoloGame,
     startSoloGame,
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,
@@ -324,6 +333,12 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setGameResult,
     setDrawOfferNotification,
     setIsPlaying,
+    soloOpponentRef,
+    setResumePly,
+    setPickedDifficulty: setBotDifficulty,
+    setPlayerSideChoice,
+    setTimeControl,
+    resumeClock: matchClock.resume,
     startClock,
     stopClock,
     triggerBotMove,
@@ -333,6 +348,48 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     onResetAuxiliaryState,
     t,
   });
+
+  /** Capture the live head, even when the player is browsing an earlier move. */
+  const captureSoloMatch = (): SoloMatchSnapshot | null => {
+    if (
+      modeRef.current !== 'humanVsBot' ||
+      matchStatusRef.current !== 'playing' ||
+      gameResultRef.current
+    ) {
+      return null;
+    }
+    const clock = matchClock.capture();
+    if (!clock || parsedPgn.initialFen !== INITIAL_XIANGQI_FEN) return null;
+    const head = parsedPgn.mainLine.at(-1);
+    const {
+      nodes,
+      depth,
+      movetimeMs,
+      minMoveDelayMs,
+      multiPv,
+      skillLevel,
+      drawAcceptanceThresholdCp,
+    } = getDifficultyConfig(pickedDifficulty, customBotSettings);
+    return {
+      version: 1,
+      humanColor: humanColorRef.current,
+      turn: head?.turn === 'red' ? 'black' : 'red',
+      moves: parsedPgn.mainLine.map(({ move: { from, to } }) => ({ from, to })),
+      fen: head?.move.fenAfter ?? parsedPgn.initialFen,
+      opponent: soloOpponentRef.current ?? {
+        persona: pickedDifficulty,
+        nodes,
+        depth,
+        movetimeMs,
+        minMoveDelayMs,
+        multiPv,
+        skillLevel,
+        drawAcceptanceThresholdCp,
+        engine: opponentResourcesFrom(engineService.getSettings()).engine,
+      },
+      clock,
+    };
+  };
 
   const {
     pendingModeChange,
@@ -691,6 +748,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     timeControl,
     setTimeControl,
     clock: matchClock.snapshot,
+    captureSoloMatch,
+    resumeSoloGame,
+    resumePly,
     get gameMode(): GameMode {
       return modeRef.current ?? gameMode;
     },

@@ -49,6 +49,8 @@ export const zhTW = {
       analysis: '自由分析',
       analysisHint: '透過引擎深入拆解局面',
       more: '更多',
+      resumeSolo: '繼續單人對局',
+      resumeSoloError: '無法繼續已儲存的對局。',
       moreTitle: '更多模式與工具',
       moreSubtitle: '進階模式、名局庫與 PGN 匯入',
       databaseHint: '瀏覽並重溫經典名局',
@@ -56,6 +58,7 @@ export const zhTW = {
       boardTheme: '棋盤與棋子主題',
     },
     setup: {
+      cancelSoloDraft: '返回對局',
       customCadenceTitle: '自訂時限',
       editCustomCadence: '修改自訂時限',
       localSummary: '在同一裝置上面對面博弈，紅黑雙方各自獨立計時。',
@@ -737,6 +740,10 @@ export const zhTW = {
     },
   },
   interruptModal: {
+    prepareSolo: '準備期間，對局與計時仍在繼續。取消可返回目前的對局。',
+    suspendSolo: '此對局將儲存在此裝置上。',
+    replaceSuspendedSolo: '此對局將取代此裝置上已儲存的單人對局。',
+    suspendSoloError: '無法儲存對局。目前對局仍保持開啟。',
     title: '中斷當前進行中對局？',
     description:
       '當前有一盤對局正在進行中。如果切換遊戲模式，當前對局將會中斷，且您的對局進度將無法復原。',

@@ -57,6 +57,8 @@ export interface SetupScreenProps {
   /** Active configurable mode (`humanVsBot`, `humanVsHumanLocal`, or `lab`). */
   readonly mode: SetupMode;
   /** Returns to the landing screen (`home`). */
+  readonly draftingSolo?: boolean;
+  readonly soloSaveNotice?: 'save' | 'replace' | 'failed' | undefined;
   readonly onGoHome: () => void;
   /** Current side preference for solo modes. */
   readonly playerSide: PlayerSideChoice;
@@ -734,6 +736,8 @@ const LabAnalysisCard: React.FC<LabAnalysisCardProps> = ({
 export const SetupScreen: React.FC<SetupScreenProps> = ({
   mode,
   onGoHome,
+  draftingSolo,
+  soloSaveNotice,
   playerSide,
   onSideChange,
   difficulty,
@@ -805,6 +809,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       data-testid={current.startTestId}
       type="button"
       onClick={onStartGame}
+      aria-describedby={soloSaveNotice ? 'setup-solo-save-notice' : undefined}
       className={`setup-start-btn w-full min-h-12 px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg active:scale-[0.99] transition-all flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-600 dark:focus-visible:ring-offset-slate-950 ${current.startBtnClass}`}
     >
       <Play aria-hidden="true" className="w-4 h-4 fill-current shrink-0" />
@@ -921,19 +926,34 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         <div className="absolute -top-28 left-1/2 -translate-x-1/2 w-[32rem] h-[18rem] rounded-full bg-red-500/[0.05] dark:bg-red-500/[0.08] blur-3xl" />
       </div>
 
+      {soloSaveNotice && (
+        <p
+          id="setup-solo-save-notice"
+          role={soloSaveNotice === 'failed' ? 'alert' : undefined}
+          className="px-3 pb-1 text-center text-xs text-slate-700 dark:text-slate-200"
+        >
+          {t(
+            soloSaveNotice === 'failed'
+              ? 'interruptModal.suspendSoloError'
+              : soloSaveNotice === 'replace'
+                ? 'interruptModal.replaceSuspendedSolo'
+                : 'interruptModal.suspendSolo',
+          )}
+        </p>
+      )}
       {/* Compact zero-scroll top bar: ← Home, mode title, language & theme (all ≥44 px, fits 320 px) */}
       <header className="setup-header relative z-20 shrink-0 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 max-w-5xl w-full mx-auto">
         <button
           type="button"
           data-testid="setup-back-home"
           onClick={onGoHome}
-          aria-label={t('ui.home.returnToHome')}
-          title={t('ui.home.returnToHome')}
+          aria-label={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
+          title={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
           className="min-w-11 min-h-11 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
         >
           <ArrowLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
           <span className="hidden min-[400px]:inline truncate max-w-[6rem]">
-            {t('ui.home.navLabel')}
+            {t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.navLabel')}
           </span>
         </button>
 

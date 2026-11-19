@@ -19,6 +19,13 @@ export const TimeControlSchema = z.object({
 /** Validated time-control preset shape. */
 export type TimeControl = z.infer<typeof TimeControlSchema>;
 
+/** Frozen values for an active match; no wall-clock timestamp is persisted. */
+export const ResumableClockSchema = z.object({
+  control: TimeControlSchema,
+  remainingMs: z.object({ red: z.number().positive(), black: z.number().positive() }),
+});
+export type ResumableClock = z.infer<typeof ResumableClockSchema>;
+
 /** Built-in time-control presets, from untimed to rapid play. */
 export const TIME_CONTROLS: readonly TimeControl[] = [
   { id: 'bullet', initialSeconds: 60, incrementSeconds: 1 },
@@ -58,6 +65,7 @@ export class MatchClock {
   private activeColor: PieceColor | null = null;
   private flaggedColor: PieceColor | null = null;
   private startedAt = 0;
+  private firstHistoryPly = 0;
   private history: { remainingMs: Record<PieceColor, number>; turn: PieceColor }[] = [];
 
   constructor(control: TimeControl = DEFAULT_TIME_CONTROL) {
@@ -71,7 +79,27 @@ export class MatchClock {
     this.activeColor = 'red';
     this.flaggedColor = null;
     this.startedAt = now;
+    this.firstHistoryPly = 0;
     this.history = [{ remainingMs: { ...this.remainingMs }, turn: 'red' }];
+  }
+
+  /** Start ticking from a frozen position. Earlier plies have no clock checkpoints. */
+  resume(saved: ResumableClock, turn: PieceColor, ply: number, now: number): void {
+    const { control, remainingMs } = ResumableClockSchema.parse(saved);
+    this.control = control;
+    this.remainingMs = remainingMs;
+    this.activeColor = turn;
+    this.flaggedColor = null;
+    this.startedAt = now;
+    this.firstHistoryPly = ply;
+    this.history = [{ remainingMs: { ...remainingMs }, turn }];
+  }
+
+  /** Reads a fresh frozen state without altering the active clock. */
+  capture(now: number): ResumableClock | null {
+    const { activeColor, flaggedColor, control, remainingMs } = this.snapshot(now);
+    if (!activeColor || flaggedColor || remainingMs.red <= 0 || remainingMs.black <= 0) return null;
+    return { control, remainingMs };
   }
 
   snapshot(now: number): ClockSnapshot {
@@ -118,12 +146,13 @@ export class MatchClock {
   /** Restore the clock at the beginning of the undone turn; increments cannot accumulate. */
   undoToPly(ply: number, now: number): boolean {
     if (this.flaggedColor || this.checkTimeout(now)) return false;
-    const entry = this.history[ply];
+    const index = ply - this.firstHistoryPly;
+    const entry = this.history[index];
     if (!entry) return false;
     this.remainingMs = { ...entry.remainingMs };
     this.activeColor = entry.turn;
     this.startedAt = now;
-    this.history = this.history.slice(0, ply + 1);
+    this.history = this.history.slice(0, index + 1);
     return true;
   }
 }

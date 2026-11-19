@@ -50,6 +50,8 @@ export const fr = {
       analysis: 'Analyse',
       analysisHint: 'Explorer librement avec le moteur',
       more: 'Plus',
+      resumeSolo: 'Reprendre la partie solo',
+      resumeSoloError: 'Impossible de reprendre la partie sauvegardée.',
       moreTitle: 'Plus de modes et d’outils',
       moreSubtitle: 'Modes avancés, bibliothèque et import PGN',
       databaseHint: 'Explorer et rejouer des parties mémorables',
@@ -57,6 +59,7 @@ export const fr = {
       boardTheme: 'Thème du plateau et des pièces',
     },
     setup: {
+      cancelSoloDraft: 'Retour à la partie',
       customCadenceTitle: 'Cadence personnalisée',
       editCustomCadence: 'Modifier la cadence personnalisée',
       localSummary: 'Face à face sur le même appareil, avec pendule pour chaque camp.',
@@ -783,6 +786,12 @@ export const fr = {
     },
   },
   interruptModal: {
+    prepareSolo:
+      'La partie et sa pendule restent actives pendant la préparation. Annuler revient à la partie en cours.',
+    suspendSolo: 'Cette partie sera sauvegardée sur cet appareil.',
+    replaceSuspendedSolo:
+      'Cette partie remplacera la partie solo déjà sauvegardée sur cet appareil.',
+    suspendSoloError: 'Impossible de sauvegarder la partie. La partie en cours reste ouverte.',
     title: 'Interrompre la partie en cours ?',
     description:
       'Une partie est actuellement en cours. Si vous changez de mode de jeu, la partie actuelle sera interrompue et votre progression sera perdue.',
