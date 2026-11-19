@@ -355,7 +355,7 @@ export class XiangqiPage {
   }
 
   /** Selects an analysis engine in the engine settings dialog and applies it. */
-  async switchEngine(mode: 'fairy-hce' | 'fairy-nnue') {
+  async switchEngine(mode: 'fairy-stockfish-hce' | 'fairy-stockfish-nnue') {
     await this.btnOpenEngineSettings.click();
     await this.page.getByTestId('settings-analysis-engine').click();
     await this.page.getByTestId(`engine-mode-${mode}`).click();

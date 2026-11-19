@@ -27,7 +27,14 @@ const SoloSnapshotV1 = z.object({
     multiPv: z.number().int().min(1).max(5),
     skillLevel: z.number().int().min(0).max(20),
     drawAcceptanceThresholdCp: z.number().int().optional(),
-    engine: z.enum(['hce', 'nnue']),
+    engine: z.preprocess(
+      (engine) => {
+        if (engine === 'hce') return 'fairy-stockfish-hce';
+        if (engine === 'nnue') return 'fairy-stockfish-nnue';
+        return engine;
+      },
+      z.enum(['fairy-stockfish-hce', 'fairy-stockfish-nnue']),
+    ),
   }),
   clock: ResumableClockSchema,
 });

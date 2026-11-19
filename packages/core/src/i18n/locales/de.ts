@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { LOCAL_ENGINE_NAMES } from '../../engine/local-engine-names';
 import type { TranslationDictionary } from '../types';
 
 /** German translation dictionary for the application interface. */
@@ -59,6 +60,10 @@ export const de = {
       boardTheme: 'Brett- und Figurendesign',
     },
     setup: {
+      startSimulation: 'Simulation starten',
+      copySimulationBot: 'Zur anderen Seite kopieren',
+      simulationAdvanced: 'Erweitert',
+      simulationUntimed: 'Ohne Uhr',
       cancelSoloDraft: 'Zurück zur Partie',
       customCadenceTitle: 'Eigene Bedenkzeit',
       editCustomCadence: 'Eigene Bedenkzeit bearbeiten',
@@ -581,11 +586,11 @@ export const de = {
     },
     modes: {
       title: 'Engine-Analysemodus',
-      fairyHceTitle: 'Fairy-Stockfish HCE',
+      fairyHceTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-hce'],
       fairyHceBadge: 'Lokal (1,6 MB)',
       fairyHceDesc:
         'Eingebettete traditionelle algorithmische Bewertung (Handcrafted Evaluation). Kein Netzwerk nötig, akkuschonend und blitzschnell.',
-      fairyNnueTitle: 'Fairy-Stockfish NNUE',
+      fairyNnueTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-nnue'],
       fairyNnueBadge: 'Lokal (~12 MB)',
       fairyNnueDesc:
         'Tiefes neuronales Netzwerk für Xiangqi. Höchste taktische und positionelle Präzision, 100% autonom und vertraulich.',

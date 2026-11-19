@@ -8,6 +8,7 @@
  *
  * @packageDocumentation
  */
+import { LOCAL_ENGINE_NAMES } from '../engine/local-engine-names';
 import type { PgnMetadata, PieceColor } from '../xiangqi-core';
 import type { BotDifficultyConfig, BotPersona } from '../solo-game';
 import { isSoloMode, type GameMode, type MatchStatus } from './types';
@@ -29,7 +30,10 @@ export interface PlayerDisplayLabels {
 /** Inputs that affect the board-side representation, independent of React. */
 export interface PlayerDisplayInput {
   readonly gameMode: GameMode;
-  readonly metadata: Pick<PgnMetadata, 'red' | 'black' | 'redElo' | 'blackElo'>;
+  readonly metadata: Pick<
+    PgnMetadata,
+    'red' | 'black' | 'redElo' | 'blackElo' | 'redEngine' | 'blackEngine'
+  >;
   readonly humanColor: PieceColor;
   readonly botName: string;
   readonly difficulty: Pick<BotDifficultyConfig, 'elo' | 'depth'>;
@@ -41,7 +45,7 @@ export interface PlayerDisplayInput {
     readonly remainingMs: Readonly<Record<PieceColor, number>>;
     readonly activeColor: PieceColor | null;
     readonly flaggedColor: PieceColor | null;
-  };
+  } | null;
   readonly labels: PlayerDisplayLabels;
 }
 
@@ -78,7 +82,10 @@ export function derivePlayerViews({
       return name && name !== '?' ? name : color === 'red' ? labels.localRed : labels.localBlack;
     }
     if (gameMode === 'botVsBot') {
-      return `${botName} (${color === 'red' ? labels.sideRed : labels.sideBlack})`;
+      const engine = color === 'red' ? metadata.redEngine : metadata.blackEngine;
+      const side = color === 'red' ? labels.sideRed : labels.sideBlack;
+      const knownEngine = Object.values(LOCAL_ENGINE_NAMES).find((name) => name === engine);
+      return `${knownEngine ?? botName} (${side})`;
     }
     return metadata[color] || (color === 'red' ? labels.redCamp : labels.blackCamp);
   };
@@ -98,7 +105,7 @@ export function derivePlayerViews({
   };
 
   const clockFor = (color: PieceColor) => {
-    if (matchStatus !== 'playing' && matchStatus !== 'ended') return undefined;
+    if (!clock || (matchStatus !== 'playing' && matchStatus !== 'ended')) return undefined;
     const remainingMs = clock.remainingMs[color];
     return {
       remainingMs,

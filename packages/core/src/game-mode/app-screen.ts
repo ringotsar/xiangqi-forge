@@ -43,7 +43,7 @@ export type HomeMoreMode = (typeof HOME_MORE_MODES)[number];
 /**
  * Game modes configured on the dedicated boardless `setup` screen before play starts.
  */
-export const SETUP_MODES = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
+export const SETUP_MODES = ['humanVsBot', 'humanVsHumanLocal', 'lab', 'botVsBot'] as const;
 
 /** Union of the game modes that use the pre-game `setup` screen. */
 export type SetupMode = (typeof SETUP_MODES)[number];
@@ -53,10 +53,10 @@ export type SetupMode = (typeof SETUP_MODES)[number];
  *
  * @param mode Game mode selected by the user.
  * @returns `true` (narrowing `mode` to {@link SetupMode}) for `humanVsBot`,
- * `humanVsHumanLocal`, and `lab`; `false` otherwise.
+ * `humanVsHumanLocal`, `lab`, and `botVsBot`; `false` otherwise.
  */
 export function modeUsesSetupScreen(mode: GameMode): mode is SetupMode {
-  return mode === 'humanVsBot' || mode === 'humanVsHumanLocal' || mode === 'lab';
+  return (SETUP_MODES as readonly GameMode[]).includes(mode);
 }
 
 /**

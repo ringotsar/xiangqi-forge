@@ -115,7 +115,7 @@ describe('LabAnalysisPanel', () => {
 
   const show = (props: Partial<LabAnalysisPanelProps> = {}) => {
     const all: LabAnalysisPanelProps = {
-      engineMode: 'fairy-hce',
+      engineMode: 'fairy-stockfish-hce',
       onOpenAnalysisSettings: vi.fn(),
       aids: ALL_OFF,
       onAidChange: vi.fn(),
@@ -177,9 +177,9 @@ describe('LabAnalysisPanel', () => {
   });
 
   it('names the analysis engine in use and opens its settings', () => {
-    const props = show({ engineMode: 'fairy-nnue' });
+    const props = show({ engineMode: 'fairy-stockfish-nnue' });
     expect(host.querySelector('[data-testid="lab-analysis-engine"]')?.textContent).toBe(
-      'Fairy-Stockfish NNUE',
+      'fairy-stockfish NNUE',
     );
 
     act(() =>

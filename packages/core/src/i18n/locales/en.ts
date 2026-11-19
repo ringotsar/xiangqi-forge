@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { LOCAL_ENGINE_NAMES } from '../../engine/local-engine-names';
 import type { TranslationDictionary } from '../types';
 
 /** English translation dictionary for the application interface. */
@@ -59,6 +60,10 @@ export const en = {
       boardTheme: 'Board and piece theme',
     },
     setup: {
+      startSimulation: 'Start simulation',
+      copySimulationBot: 'Copy to other side',
+      simulationAdvanced: 'Advanced',
+      simulationUntimed: 'No clock',
       cancelSoloDraft: 'Back to the game',
       customCadenceTitle: 'Custom time control',
       editCustomCadence: 'Edit custom time control',
@@ -576,11 +581,11 @@ export const en = {
     },
     modes: {
       title: 'Engine Analysis Mode',
-      fairyHceTitle: 'Fairy-Stockfish HCE',
+      fairyHceTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-hce'],
       fairyHceBadge: 'Local (1.6 MB)',
       fairyHceDesc:
         'Built-in traditional algorithmic engine (Handcrafted Evaluation). Zero network, instant response, battery friendly.',
-      fairyNnueTitle: 'Fairy-Stockfish NNUE',
+      fairyNnueTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-nnue'],
       fairyNnueBadge: 'Local (~12 MB)',
       fairyNnueDesc:
         'Deep neural network trained specifically for Xiangqi. Maximum positional accuracy, 100% private in browser.',

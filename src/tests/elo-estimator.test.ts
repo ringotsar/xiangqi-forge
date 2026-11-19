@@ -34,7 +34,7 @@ describe('Engine Elo Estimator', () => {
   it('should evaluate default Fairy HCE settings correctly', () => {
     const hceSettings: EngineSettings = {
       ...DEFAULT_ENGINE_SETTINGS,
-      engineMode: 'fairy-hce',
+      engineMode: 'fairy-stockfish-hce',
       depth: 18,
       searchTimeSeconds: 4,
       threads: 2,
@@ -50,7 +50,7 @@ describe('Engine Elo Estimator', () => {
   it('should evaluate default Fairy NNUE settings as Grandmaster level', () => {
     const nnueSettings: EngineSettings = {
       ...DEFAULT_ENGINE_SETTINGS,
-      engineMode: 'fairy-nnue',
+      engineMode: 'fairy-stockfish-nnue',
       depth: 18,
       searchTimeSeconds: 4,
       threads: 2,
@@ -65,7 +65,7 @@ describe('Engine Elo Estimator', () => {
   it('should decrease Elo when increasing MultiPV', () => {
     const baseSettings: EngineSettings = {
       ...DEFAULT_ENGINE_SETTINGS,
-      engineMode: 'fairy-nnue',
+      engineMode: 'fairy-stockfish-nnue',
       depth: 18,
       multiPv: 1,
     };
@@ -80,13 +80,13 @@ describe('Engine Elo Estimator', () => {
   it('should increase Elo with deeper search depth and more time', () => {
     const lowDepth: EngineSettings = {
       ...DEFAULT_ENGINE_SETTINGS,
-      engineMode: 'fairy-hce',
+      engineMode: 'fairy-stockfish-hce',
       depth: 6,
       searchTimeSeconds: 1,
     };
     const highDepth: EngineSettings = {
       ...DEFAULT_ENGINE_SETTINGS,
-      engineMode: 'fairy-hce',
+      engineMode: 'fairy-stockfish-hce',
       depth: 26,
       searchTimeSeconds: 8,
     };
@@ -101,13 +101,13 @@ describe('Engine Elo Estimator', () => {
   it('should handle unlimited depth (depth = 0) with variable search time', () => {
     const unlimitedQuick: EngineSettings = {
       ...DEFAULT_ENGINE_SETTINGS,
-      engineMode: 'fairy-nnue',
+      engineMode: 'fairy-stockfish-nnue',
       depth: 0,
       searchTimeSeconds: 2,
     };
     const unlimitedLong: EngineSettings = {
       ...DEFAULT_ENGINE_SETTINGS,
-      engineMode: 'fairy-nnue',
+      engineMode: 'fairy-stockfish-nnue',
       depth: 0,
       searchTimeSeconds: 12,
     };

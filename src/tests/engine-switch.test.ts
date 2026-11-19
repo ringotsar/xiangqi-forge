@@ -24,7 +24,7 @@ class MockWorker {
     MockWorker.instances.push(this);
   }
 
-  static for(engine: 'hce' | 'nnue'): MockWorker {
+  static for(engine: 'fairy-stockfish-hce' | 'fairy-stockfish-nnue'): MockWorker {
     const worker = MockWorker.instances.find((instance) => instance.engine === engine);
     if (!worker) throw new Error(`No ${engine} worker was spawned`);
     return worker;
@@ -88,7 +88,7 @@ let published: EngineEvaluation[];
 async function startHceSearch(): Promise<MockWorker> {
   engine = new EngineService();
   await engine.init();
-  const hce = MockWorker.for('hce');
+  const hce = MockWorker.for('fairy-stockfish-hce');
   hce.becomeReady();
   engine.evaluate(FEN_A);
   await advance(EVALUATION_DEBOUNCE_MS);
@@ -119,8 +119,8 @@ describe('EngineService: switching engine during a search', () => {
   it('stops the search on the engine being left, not on the new one', async () => {
     const hce = await startHceSearch();
 
-    engine.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = MockWorker.for('nnue');
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     await advance(EVALUATION_DEBOUNCE_MS);
 
@@ -131,8 +131,8 @@ describe('EngineService: switching engine during a search', () => {
   it('analyses the current position with the new engine once the old search has ended', async () => {
     const hce = await startHceSearch();
 
-    engine.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = MockWorker.for('nnue');
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     hce.emit('bestmove h2e2');
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -148,8 +148,8 @@ describe('EngineService: switching engine during a search', () => {
   it('still starts the new engine when the old search ends before the new engine is ready', async () => {
     const hce = await startHceSearch();
 
-    engine.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = MockWorker.for('nnue');
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
     hce.emit('bestmove h2e2');
     await advance(3000);
     expect(nnue.searchCommands()).toEqual([]);
@@ -163,8 +163,8 @@ describe('EngineService: switching engine during a search', () => {
   it('waits for the old search to end before starting the new engine', async () => {
     const hce = await startHceSearch();
 
-    engine.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = MockWorker.for('nnue');
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     await advance(EVALUATION_DEBOUNCE_MS);
     expect(nnue.searchCommands()).toEqual([]);
@@ -178,8 +178,8 @@ describe('EngineService: switching engine during a search', () => {
   it('does not publish what the old engine still reports after the switch', async () => {
     const hce = await startHceSearch();
 
-    engine.updateSettings({ engineMode: 'fairy-nnue' });
-    MockWorker.for('nnue').becomeReady();
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    MockWorker.for('fairy-stockfish-nnue').becomeReady();
     hce.emit(info(35, 'h2e2'));
     hce.emit('bestmove h2e2');
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -190,8 +190,8 @@ describe('EngineService: switching engine during a search', () => {
   it('keeps analysing later positions with the new engine', async () => {
     const hce = await startHceSearch();
 
-    engine.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = MockWorker.for('nnue');
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     hce.emit('bestmove h2e2');
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -210,8 +210,8 @@ describe('EngineService: switching engine during a search', () => {
   it('analyses again with the first engine after switching back mid-search', async () => {
     const hce = await startHceSearch();
 
-    engine.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = MockWorker.for('nnue');
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     hce.emit('bestmove h2e2');
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -243,7 +243,7 @@ describe('EngineService: switching engine during a search', () => {
     await advance(EVALUATION_DEBOUNCE_MS);
     hce.postMessage.mockClear();
 
-    engine.updateSettings({ engineMode: 'fairy-hce' });
+    engine.updateSettings({ engineMode: 'fairy-stockfish-hce' });
     await advance(EVALUATION_DEBOUNCE_MS);
 
     expect(hce.searchCommands()).toEqual([`position fen ${FEN_A}`, GO]);

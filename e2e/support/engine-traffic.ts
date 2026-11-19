@@ -17,7 +17,7 @@ import type { Page } from '@playwright/test';
  * every search says which of the two it belongs to.
  */
 
-export type EngineName = 'hce' | 'nnue';
+export type EngineName = 'fairy-stockfish-hce' | 'fairy-stockfish-nnue';
 
 /**
  * Which engine instance a worker serves: `analysis` feeds the evaluation bar, the
@@ -87,7 +87,7 @@ export async function recordEngineTraffic(page: Page): Promise<void> {
         super(url, options);
         const parameters = new URL(String(url), window.location.href).searchParams;
         const engine = parameters.get('engine');
-        if (engine !== 'hce' && engine !== 'nnue') return;
+        if (engine !== 'fairy-stockfish-hce' && engine !== 'fairy-stockfish-nnue') return;
         const role = parameters.get('role') === 'opponent' ? 'opponent' : 'analysis';
 
         const post = this.postMessage.bind(this) as (message: unknown) => void;

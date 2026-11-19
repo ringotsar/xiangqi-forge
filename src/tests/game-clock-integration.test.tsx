@@ -18,6 +18,7 @@ import {
 import { usePgnExport } from '../modules/pgn-export';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { audioService } from '../modules/audio';
+import { createSimulationSetup } from '@xiangqi-forge/core/game-mode';
 import { TIME_CONTROLS, type TimeControl } from '@xiangqi-forge/core/time-control';
 import {
   BOT_DIFFICULTY_PRESETS,
@@ -976,7 +977,7 @@ it('resumes a saved bot turn with fresh timing and exactly one request using the
     opponent: {
       ...captured.opponent,
       persona: 'easy' as const,
-      engine: 'nnue' as const,
+      engine: 'fairy-stockfish-nnue' as const,
       nodes: 4321,
     },
   };
@@ -993,7 +994,7 @@ it('resumes a saved bot turn with fresh timing and exactly one request using the
   expect(session.currentGame.getFen()).toBe(saved.fen);
   expect(request).toHaveBeenCalledTimes(1);
   expect(request).toHaveBeenLastCalledWith(
-    expect.objectContaining({ engine: 'nnue', nodes: 4321, fen: saved.fen }),
+    expect.objectContaining({ engine: 'fairy-stockfish-nnue', nodes: 4321, fen: saved.fen }),
   );
   act(() => controller.handleUndo());
   expect(session.totalPlies).toBe(1);
@@ -1009,4 +1010,70 @@ it('does not capture a solo game after resignation', () => {
   act(() => controller.handleResign());
   expect(controller.gameResult).not.toBeNull();
   expect(controller.captureSoloMatch()).toBeNull();
+});
+
+it('plays an untimed simulation with the locked search limits and engine of each side', async () => {
+  const draft = createSimulationSetup();
+  const red = { ...draft.bots.red, minMoveDelayMs: 300 };
+  const black = {
+    ...draft.bots.black,
+    engine: 'fairy-stockfish-nnue' as const,
+    nodes: 40_000,
+    minMoveDelayMs: 700,
+  };
+  const request = vi.mocked(opponentEngine.requestMove);
+  request.mockResolvedValueOnce({ uci: 'b3e3' }).mockResolvedValueOnce({ uci: 'b8e8' });
+  act(() => controller.startBotVsBotGame({ ...draft, bots: { red, black } }));
+  black.nodes = 999;
+  expect(session.parsedPgn.headers).toMatchObject({
+    RedEngine: 'fairy-stockfish HCE',
+    BlackEngine: 'fairy-stockfish NNUE',
+    TimeControl: '-',
+  });
+  expect(controller.clock.activeColor).toBeNull();
+  expect(request).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({ engine: 'fairy-stockfish-hce', nodes: 20_000, movetimeMs: 1_500 }),
+  );
+  await advance(300);
+  expect(session.totalPlies).toBe(1);
+  expect(request).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ engine: 'fairy-stockfish-nnue', nodes: 40_000 }),
+  );
+  await advance(699);
+  expect(session.totalPlies).toBe(1);
+  await advance(1);
+  expect(session.totalPlies).toBe(2);
+  expect(request).toHaveBeenNthCalledWith(
+    3,
+    expect.objectContaining({ engine: 'fairy-stockfish-hce', nodes: 20_000 }),
+  );
+  expect(controller.clock.activeColor).toBeNull();
+});
+
+it('freezes a timed simulation during pause and resumes exactly one search at the live head', async () => {
+  const request = vi.mocked(opponentEngine.requestMove);
+  request.mockResolvedValueOnce({ uci: 'b3e3' }).mockResolvedValueOnce({ uci: 'b8e8' });
+  act(() =>
+    controller.startBotVsBotGame({ ...createSimulationSetup(), timeControl: TIME_CONTROLS[0]! }),
+  );
+  await advance(200);
+  act(() => controller.toggleBotVsBotPause());
+  expect(controller.isBotVsBotPaused).toBe(true);
+  const frozen = controller.clock.remainingMs;
+  await advance(60_000);
+  expect(controller.clock.remainingMs).toEqual(frozen);
+  expect(session.totalPlies).toBe(0);
+  expect(request).toHaveBeenCalledTimes(1);
+  request
+    .mockReset()
+    .mockResolvedValueOnce({ uci: 'b3e3' })
+    .mockImplementation(() => new Promise(() => {}));
+  act(() => controller.toggleBotVsBotPause());
+  expect(controller.clock.activeColor).toBe('red');
+  expect(request).toHaveBeenCalledTimes(1);
+  await advance(600);
+  expect(session.totalPlies).toBe(1);
+  expect(request).toHaveBeenCalledTimes(2);
 });
