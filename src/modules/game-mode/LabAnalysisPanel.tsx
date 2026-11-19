@@ -41,8 +41,8 @@ export const LabAnalysisPanel: React.FC<LabAnalysisPanelProps> = ({
   const { t, translations } = useI18n();
   const modes = translations.engineModal.modes;
   const engineNames: Record<EngineMode, string> = {
-    'fairy-hce': modes.fairyHceTitle,
-    'fairy-nnue': modes.fairyNnueTitle,
+    'fairy-stockfish-hce': modes.fairyHceTitle,
+    'fairy-stockfish-nnue': modes.fairyNnueTitle,
     chessdb: modes.chessDbTitle,
     'custom-api': modes.customApiTitle,
   };

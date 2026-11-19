@@ -67,7 +67,7 @@ export function estimateEngineElo(
   settings: EngineSettings,
   hardwareCores = 4,
 ): EloEstimationResult {
-  const mode = settings.engineMode ?? 'fairy-hce';
+  const mode = settings.engineMode ?? 'fairy-stockfish-hce';
 
   // 1. ChessDB Cloud Mode
   // Pre-computed cluster opening book & endgame tablebases (depth 30-60+).
@@ -101,7 +101,7 @@ export function estimateEngineElo(
   }
 
   // 3. Local WASM Engines: Fairy-Stockfish NNUE vs Fairy-Stockfish HCE
-  const isNnue = mode === 'fairy-nnue';
+  const isNnue = mode === 'fairy-stockfish-nnue';
 
   // Base reference ratings at depth 18, 4s, 2 threads, 128MB hash, MultiPV 1
   const baseElo = isNnue ? 2450 : 1900;

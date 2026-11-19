@@ -460,7 +460,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
 
   describe('Opponent move request (requestMove)', () => {
     /** Resources of a request; without Web Workers the fallback evaluator answers. */
-    const resources = { engine: 'hce', threads: 2, hashSizeMb: 64 } as const;
+    const resources = { engine: 'fairy-stockfish-hce', threads: 2, hashSizeMb: 64 } as const;
 
     it('should produce a valid UCI move from current Xiangqi position', async () => {
       const fen = INITIAL_XIANGQI_FEN;

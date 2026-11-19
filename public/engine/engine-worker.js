@@ -6,15 +6,15 @@ let sf = null;
 let initialized = false;
 let messageQueue = [];
 
-// Determine engine from query parameter (e.g. ?engine=nnue vs ?engine=hce)
+// Determine engine from query parameter (e.g. ?engine=fairy-stockfish-nnue vs ?engine=fairy-stockfish-hce)
 var params = typeof self !== 'undefined' && self.location && self.location.search
   ? new URLSearchParams(self.location.search)
   : null;
-var engineType = (params && params.get('engine')) === 'nnue' ? 'nnue' : 'hce';
+var engineType = (params && params.get('engine')) === 'fairy-stockfish-nnue' ? 'fairy-stockfish-nnue' : 'fairy-stockfish-hce';
 
 function initStockfish() {
   try {
-    var isNnue = engineType === 'nnue';
+    var isNnue = engineType === 'fairy-stockfish-nnue';
     var jsName = isNnue ? 'stockfish-nnue.js' : 'stockfish-hce.js';
     var wasmName = isNnue ? 'stockfish-nnue.wasm' : 'stockfish-hce.wasm';
     var workerName = isNnue ? null : 'stockfish-hce.worker.js';

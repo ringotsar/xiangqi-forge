@@ -110,7 +110,7 @@ const line = (depth: number, multipv: number, cp: number, move: string): string 
 function request(overrides: Partial<OpponentMoveRequest> = {}): OpponentMoveRequest {
   return {
     fen: FEN_A,
-    engine: 'hce',
+    engine: 'fairy-stockfish-hce',
     nodes: 0,
     depth: 4,
     movetimeMs: 200,
@@ -180,7 +180,7 @@ describe('OpponentEngine: its own engine instance', () => {
     void opponent.requestMove(request());
 
     expect(MockWorker.instances.map((worker) => worker.url)).toEqual([
-      '/engine/engine-worker.js?engine=hce&role=opponent',
+      '/engine/engine-worker.js?engine=fairy-stockfish-hce&role=opponent',
     ]);
   });
 
@@ -215,9 +215,9 @@ describe('OpponentEngine: its own engine instance', () => {
   });
 
   it('turns NNUE evaluation on for the NNUE build', async () => {
-    const { worker } = await startSearch({ engine: 'nnue' });
+    const { worker } = await startSearch({ engine: 'fairy-stockfish-nnue' });
 
-    expect(worker.url).toBe('/engine/engine-worker.js?engine=nnue&role=opponent');
+    expect(worker.url).toBe('/engine/engine-worker.js?engine=fairy-stockfish-nnue&role=opponent');
     expect(worker.commands()).toContain('setoption name Use NNUE value true');
   });
 
@@ -511,11 +511,11 @@ describe('OpponentEngine: one request at a time', () => {
 
 describe('OpponentEngine: engine builds', () => {
   it('loads the build a request names and discards the worker of the other build', async () => {
-    const { worker: hce, move } = await startSearch({ engine: 'hce' });
+    const { worker: hce, move } = await startSearch({ engine: 'fairy-stockfish-hce' });
     hce.emit('bestmove h3e3');
     await move;
 
-    const next = opponent.requestMove(request({ engine: 'nnue', fen: FEN_B }));
+    const next = opponent.requestMove(request({ engine: 'fairy-stockfish-nnue', fen: FEN_B }));
     const nnue = MockWorker.opponent();
     expect(nnue).not.toBe(hce);
     expect(hce.terminate).toHaveBeenCalledTimes(1);
@@ -528,9 +528,9 @@ describe('OpponentEngine: engine builds', () => {
   });
 
   it('serves with the new build a request made while the other build was still searching', async () => {
-    const { worker: hce, move: first } = await startSearch({ engine: 'hce' });
+    const { worker: hce, move: first } = await startSearch({ engine: 'fairy-stockfish-hce' });
 
-    const second = opponent.requestMove(request({ engine: 'nnue', fen: FEN_B }));
+    const second = opponent.requestMove(request({ engine: 'fairy-stockfish-nnue', fen: FEN_B }));
     await expect(first).resolves.toEqual({ uci: '' });
     expect(hce.terminate).toHaveBeenCalledTimes(1);
 
@@ -555,7 +555,7 @@ describe('OpponentEngine: engine builds', () => {
   });
 
   it('can load the engine ahead of the first request', async () => {
-    opponent.prepare('hce');
+    opponent.prepare('fairy-stockfish-hce');
     const worker = MockWorker.opponent();
     worker.becomeReady();
     expect(worker.searchCommands()).toEqual([]);
@@ -569,9 +569,9 @@ describe('OpponentEngine: engine builds', () => {
   });
 
   it('does not replace the worker under a pending request when asked to prepare another build', async () => {
-    const { worker, move } = await startSearch({ engine: 'hce' });
+    const { worker, move } = await startSearch({ engine: 'fairy-stockfish-hce' });
 
-    opponent.prepare('nnue');
+    opponent.prepare('fairy-stockfish-nnue');
 
     expect(MockWorker.opponents()).toHaveLength(1);
     worker.emit('bestmove h3e3');
@@ -731,8 +731,8 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     await startSearch();
 
     expect(MockWorker.instances.map((worker) => worker.url)).toEqual([
-      '/engine/engine-worker.js?engine=hce&role=analysis',
-      '/engine/engine-worker.js?engine=hce&role=opponent',
+      '/engine/engine-worker.js?engine=fairy-stockfish-hce&role=analysis',
+      '/engine/engine-worker.js?engine=fairy-stockfish-hce&role=opponent',
     ]);
   });
 
@@ -798,7 +798,7 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     worker.postMessage.mockClear();
 
     analysis.updateSettings({ multiPv: 3, threads: 4, depth: 12 });
-    analysis.updateSettings({ engineMode: 'fairy-nnue' });
+    analysis.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
 
     expect(worker.commands()).toEqual([]);
     expect(MockWorker.opponents()).toHaveLength(1);
@@ -825,20 +825,22 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
 describe('opponentResourcesFrom: what the opponent takes from the analysis settings', () => {
   it('plays with the local build selected for analysis', () => {
     expect(
-      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-hce' }).engine,
-    ).toBe('hce');
+      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-stockfish-hce' })
+        .engine,
+    ).toBe('fairy-stockfish-hce');
     expect(
-      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-nnue' }).engine,
-    ).toBe('nnue');
+      opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-stockfish-nnue' })
+        .engine,
+    ).toBe('fairy-stockfish-nnue');
   });
 
   it('plays with the HCE build when analysis runs on a cloud provider', () => {
     expect(
       opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'chessdb' }).engine,
-    ).toBe('hce');
+    ).toBe('fairy-stockfish-hce');
     expect(
       opponentResourcesFrom({ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'custom-api' }).engine,
-    ).toBe('hce');
+    ).toBe('fairy-stockfish-hce');
   });
 
   it('uses the same number of threads and the same hash size', () => {

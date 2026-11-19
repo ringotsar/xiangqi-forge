@@ -24,7 +24,7 @@ class FakeWorker {
     FakeWorker.instances.push(this);
   }
 
-  static for(build: 'hce' | 'nnue'): FakeWorker {
+  static for(build: 'fairy-stockfish-hce' | 'fairy-stockfish-nnue'): FakeWorker {
     const worker = FakeWorker.instances.find(
       (instance) => new URL(instance.url, 'http://localhost').searchParams.get('engine') === build,
     );
@@ -90,7 +90,7 @@ async function advance(ms: number): Promise<void> {
 
 async function startHceSearch(): Promise<FakeWorker> {
   await service.init();
-  const hce = FakeWorker.for('hce');
+  const hce = FakeWorker.for('fairy-stockfish-hce');
   hce.becomeReady();
   service.evaluate(FEN_A);
   await advance(EVALUATION_DEBOUNCE_MS);
@@ -122,7 +122,7 @@ describe('local analysis worker contract', () => {
     const statuses: string[] = [];
     service.onStatusChange((status) => statuses.push(status));
     await service.init();
-    const hce = FakeWorker.for('hce');
+    const hce = FakeWorker.for('fairy-stockfish-hce');
     service.evaluate(FEN_A);
     await advance(EVALUATION_DEBOUNCE_MS);
     expect(hce.commands()).toEqual([]);
@@ -155,17 +155,17 @@ describe('local analysis worker contract', () => {
     hce.emit(info(30, 'h2e2'));
     hce.emit('bestmove h2e2');
 
-    service.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = FakeWorker.for('nnue');
+    service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = FakeWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     await advance(EVALUATION_DEBOUNCE_MS);
     expect(nnue.searchCommands()).toEqual([`position fen ${FEN_A}`, GO]);
     nnue.emit(info(40, 'h2e2'));
     nnue.emit('bestmove h2e2');
 
-    service.updateSettings({ engineMode: 'fairy-hce' });
+    service.updateSettings({ engineMode: 'fairy-stockfish-hce' });
     await advance(EVALUATION_DEBOUNCE_MS);
-    expect(FakeWorker.for('hce')).toBe(hce);
+    expect(FakeWorker.for('fairy-stockfish-hce')).toBe(hce);
     expect(FakeWorker.instances).toHaveLength(2);
     expect(service.getWorkerPoolSize()).toBe(2);
     expect(hce.searchedFens()).toEqual([FEN_A, FEN_A]);
@@ -186,8 +186,8 @@ describe('local analysis worker contract', () => {
     const bestMoves: string[] = [];
     service.onBestMove((move) => bestMoves.push(move));
 
-    service.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = FakeWorker.for('nnue');
+    service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = FakeWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     service.evaluate(FEN_B); // replaces the same-FEN request scheduled by the switch
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -213,8 +213,8 @@ describe('local analysis worker contract', () => {
     vi.spyOn(uciDebugLog, 'isEnabled').mockReturnValue(true);
     const record = vi.spyOn(uciDebugLog, 'record').mockImplementation(() => {});
     const hce = await startHceSearch();
-    service.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = FakeWorker.for('nnue');
+    service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = FakeWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     service.evaluate(FEN_B);
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -256,8 +256,8 @@ describe('local analysis worker contract', () => {
     const bestMoves: string[] = [];
     service.onBestMove((move) => bestMoves.push(move));
 
-    service.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = FakeWorker.for('nnue');
+    service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = FakeWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     service.evaluate(FEN_B);
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -362,7 +362,7 @@ describe('local analysis worker contract', () => {
   it('falls back when the worker fails before readiness and settles its waiters', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await service.init();
-    const hce = FakeWorker.for('hce');
+    const hce = FakeWorker.for('fairy-stockfish-hce');
     service.evaluate(FEN_A);
     await advance(EVALUATION_DEBOUNCE_MS);
     hce.fail('message');
@@ -377,7 +377,7 @@ describe('local analysis worker contract', () => {
   it('falls back after the ten-second initialization timeout, without sending go', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await service.init();
-    const hce = FakeWorker.for('hce');
+    const hce = FakeWorker.for('fairy-stockfish-hce');
     service.evaluate(FEN_A);
     await advance(EVALUATION_DEBOUNCE_MS);
     hce.ready(); // WASM loaded, but the UCI handshake never completes
@@ -417,8 +417,8 @@ describe('local analysis worker contract', () => {
   it('releases a failed old search without disabling a healthy newly selected worker', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const hce = await startHceSearch();
-    service.updateSettings({ engineMode: 'fairy-nnue' });
-    const nnue = FakeWorker.for('nnue');
+    service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = FakeWorker.for('fairy-stockfish-nnue');
     nnue.becomeReady();
     service.evaluate(FEN_B);
     await advance(EVALUATION_DEBOUNCE_MS);
@@ -484,10 +484,10 @@ describe('local analysis worker contract', () => {
   it('ignores queued messages from a retired worker after spawning a replacement of the same build', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await service.init();
-    const oldHce = FakeWorker.for('hce');
+    const oldHce = FakeWorker.for('fairy-stockfish-hce');
     const queuedMessage = oldHce.onmessage;
     oldHce.fail('message');
-    service.updateSettings({ engineMode: 'fairy-hce' });
+    service.updateSettings({ engineMode: 'fairy-stockfish-hce' });
     const replacement = FakeWorker.instances.at(-1)!;
     expect(replacement).not.toBe(oldHce);
     expect(service.getWorkerPoolSize()).toBe(1);
@@ -504,10 +504,10 @@ describe('local analysis worker contract', () => {
   it('ignores the initialization timeout of a retired worker while its replacement loads', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await service.init(); // first worker's timeout is scheduled at t = 10s
-    const oldHce = FakeWorker.for('hce');
+    const oldHce = FakeWorker.for('fairy-stockfish-hce');
     await advance(5000);
     oldHce.fail('message');
-    service.updateSettings({ engineMode: 'fairy-hce' }); // replacement's timeout is at t = 15s
+    service.updateSettings({ engineMode: 'fairy-stockfish-hce' }); // replacement's timeout is at t = 15s
     const replacement = FakeWorker.instances.at(-1)!;
 
     await advance(5000);
@@ -518,7 +518,7 @@ describe('local analysis worker contract', () => {
 
   it('terminates a worker waiting for the handshake without starting the queued search', async () => {
     await service.init();
-    const hce = FakeWorker.for('hce');
+    const hce = FakeWorker.for('fairy-stockfish-hce');
     service.evaluate(FEN_A);
     await advance(EVALUATION_DEBOUNCE_MS);
     service.terminate();

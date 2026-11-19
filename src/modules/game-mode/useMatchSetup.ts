@@ -9,6 +9,7 @@
  *
  * @packageDocumentation
  */
+import { LOCAL_ENGINE_NAMES } from '@xiangqi-forge/core/engine';
 import type { SoloOpponent } from './solo-opponent';
 import {
   useCallback,
@@ -35,6 +36,8 @@ import {
   soloGameRecord,
   twoPlayerGameRecord,
   restoreSoloMatch,
+  lockSimulationSetup,
+  type SimulationSetup,
   type SoloMatchSnapshot,
   type RecordedBot,
   type RecordLabels,
@@ -67,6 +70,8 @@ interface UseMatchSetupOptions {
   setGameResult: (result: GameResult | null) => void;
   setDrawOfferNotification: (notification: string | null) => void;
   setIsPlaying: (playing: boolean) => void;
+  resetSimulationPause: () => void;
+  simulationRef: MutableRefObject<SimulationSetup | null>;
   soloOpponentRef: MutableRefObject<SoloOpponent | null>;
   setResumePly: (ply: number) => void;
   setPickedDifficulty: (difficulty: BotPresetDifficulty) => void;
@@ -104,6 +109,8 @@ export function useMatchSetup({
   setGameResult,
   setDrawOfferNotification,
   setIsPlaying,
+  resetSimulationPause,
+  simulationRef,
   soloOpponentRef,
   setResumePly,
   setPickedDifficulty,
@@ -155,6 +162,7 @@ export function useMatchSetup({
   const beginSession = useCallback(
     (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing', restoring = false) => {
       cancelPendingBot();
+      resetSimulationPause();
       soloOpponentRef.current = null;
       setResumePly(0);
       clearGameOverModalTimer();
@@ -180,6 +188,7 @@ export function useMatchSetup({
     },
     [
       cancelPendingBot,
+      resetSimulationPause,
       soloOpponentRef,
       setResumePly,
       clearGameOverModalTimer,
@@ -384,35 +393,56 @@ export function useMatchSetup({
     setCurrentPly(0);
   }, [beginSession, onBoardFlipChange, recordLabels, setParsedPgn, setCurrentPly, timeControlRef]);
 
-  /** Starts an autonomous bot-vs-bot simulation from Red. */
-  const startBotVsBotGame = useCallback(() => {
-    beginSession('botVsBot', 'playing');
-    onBoardFlipChange?.(false);
-    setParsedPgn(
-      botVsBotGameRecord(recordedBot(pickedDifficulty), {
-        timeControl: timeControlRef.current,
-        labels: recordLabels(),
-      }),
-    );
-    setCurrentPly(0);
+  const setupBotVsBotLobby = useCallback(() => {
+    beginSession('botVsBot', 'setup');
+    simulationRef.current = null;
+  }, [beginSession, simulationRef]);
 
-    // Start autonomous play from Red bot
-    void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
-  }, [
-    pickedDifficulty,
-    beginSession,
-    recordedBot,
-    recordLabels,
-    triggerBotMove,
-    onBoardFlipChange,
-    setParsedPgn,
-    setCurrentPly,
-    timeControlRef,
-  ]);
+  /** Starts an autonomous bot-vs-bot simulation from Red. */
+  const startBotVsBotGame = useCallback(
+    (draft?: SimulationSetup) => {
+      const explicit = draft === undefined ? null : lockSimulationSetup(draft);
+      if (draft !== undefined && !explicit) return;
+      const config = explicit ?? (modeRef.current === 'botVsBot' ? simulationRef.current : null);
+      beginSession('botVsBot', 'playing', config !== null);
+      simulationRef.current = config;
+      if (config?.timeControl) startClock(config.timeControl);
+      onBoardFlipChange?.(false);
+      setParsedPgn(
+        botVsBotGameRecord(recordedBot(pickedDifficulty), {
+          timeControl: config ? config.timeControl : timeControlRef.current,
+          ...(config && {
+            engineNames: {
+              red: LOCAL_ENGINE_NAMES[config.bots.red.engine],
+              black: LOCAL_ENGINE_NAMES[config.bots.black.engine],
+            },
+          }),
+          labels: recordLabels(),
+        }),
+      );
+      setCurrentPly(0);
+      void triggerBotMove(new XiangqiGame(INITIAL_XIANGQI_FEN), []);
+    },
+    [
+      modeRef,
+      simulationRef,
+      pickedDifficulty,
+      beginSession,
+      startClock,
+      recordedBot,
+      recordLabels,
+      triggerBotMove,
+      onBoardFlipChange,
+      setParsedPgn,
+      setCurrentPly,
+      timeControlRef,
+    ],
+  );
 
   /** Leaves a live match for analysis, cancelling its bot and clock. */
   const enterAnalysisMode = useCallback(() => {
     cancelPendingBot();
+    resetSimulationPause();
     clearGameOverModalTimer();
     setIsBotThinking(false);
     setGameMode('analysis');
@@ -425,6 +455,7 @@ export function useMatchSetup({
     setDrawOfferNotification(null);
   }, [
     cancelPendingBot,
+    resetSimulationPause,
     clearGameOverModalTimer,
     setIsBotThinking,
     setGameMode,
@@ -444,6 +475,7 @@ export function useMatchSetup({
     setupHumanVsHumanLocalLobby,
     startHumanVsHumanLocalGame,
     startBotVsBotGame,
+    setupBotVsBotLobby,
     enterAnalysisMode,
   };
 }

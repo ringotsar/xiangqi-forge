@@ -32,12 +32,12 @@ describe('app-screen pure navigation rules (D11 / W-15)', () => {
     expect([...HOME_PRIMARY_MODES, ...HOME_MORE_MODES]).toHaveLength(5);
   });
 
-  it('identifies the three modes that open a pre-game setup screen', () => {
+  it('identifies the four modes that open a pre-game setup screen', () => {
     expect(modeUsesSetupScreen('humanVsBot')).toBe(true);
     expect(modeUsesSetupScreen('humanVsHumanLocal')).toBe(true);
     expect(modeUsesSetupScreen('lab')).toBe(true);
     expect(modeUsesSetupScreen('analysis')).toBe(false);
-    expect(modeUsesSetupScreen('botVsBot')).toBe(false);
+    expect(modeUsesSetupScreen('botVsBot')).toBe(true);
   });
 
   it('projects isAtHome, mode, and matchStatus onto home | setup | board', () => {
@@ -243,9 +243,16 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     clickTestId('setup-back-home');
     expect(byTestId('home-screen')).not.toBeNull();
 
-    // Bot vs Bot starts directly on the board
+    // Bot vs Bot stays boardless until its dedicated preparation is launched
     clickTestId('home-btn-more');
     clickTestId('home-more-botVsBot');
+    expect(byTestId('simulation-setup-fields')).not.toBeNull();
+    expect(byTestId('board-area')).toBeNull();
+    expect(opponentEngine.requestMove).not.toHaveBeenCalled();
+    clickTestId('simulation-start');
+    expect(opponentEngine.requestMove).toHaveBeenCalledWith(
+      expect.objectContaining({ engine: 'fairy-stockfish-hce', nodes: 20_000 }),
+    );
     expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
     expect(byTestId('board-area')).not.toBeNull();
   });

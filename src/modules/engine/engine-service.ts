@@ -86,7 +86,7 @@ export const COMPLETED_ANALYSIS_CAPACITY = 2000;
 
 /**
  * Resolves whether the current engine configuration targets a local WASM engine
- * ('hce' or 'nnue') or a cloud engine (returns null for ChessDB and Custom REST API).
+ * ('fairy-stockfish-hce' or 'fairy-stockfish-nnue') or a cloud engine (returns null for ChessDB and Custom REST API).
  *
  * @param engineMode Configured engine mode.
  * @param model Legacy model identifier used when no engine mode is supplied.
@@ -99,19 +99,19 @@ export function resolveLocalEngineTarget(
   if (engineMode === 'chessdb' || engineMode === 'custom-api') {
     return null;
   }
-  if (engineMode === 'fairy-nnue') {
-    return 'nnue';
+  if (engineMode === 'fairy-stockfish-nnue') {
+    return 'fairy-stockfish-nnue';
   }
-  if (engineMode === 'fairy-hce') {
-    return 'hce';
+  if (engineMode === 'fairy-stockfish-hce') {
+    return 'fairy-stockfish-hce';
   }
   if (model === 'stockfish-classic-hce') {
-    return 'hce';
+    return 'fairy-stockfish-hce';
   }
   if (model === 'stockfish-nnue-full') {
-    return 'nnue';
+    return 'fairy-stockfish-nnue';
   }
-  return 'hce';
+  return 'fairy-stockfish-hce';
 }
 
 /**
@@ -210,7 +210,7 @@ export class EngineService {
 
   /**
    * Total number of cached Worker instances currently in the pool.
-   * Capped to at most 2 ('hce' and 'nnue').
+   * Capped to at most 2 ('fairy-stockfish-hce' and 'fairy-stockfish-nnue').
    */
   public getWorkerPoolSize(): number {
     return this.localWorkers.poolSize;
@@ -311,8 +311,9 @@ export class EngineService {
 
     // 6. Mode / NNUE
     const isNnue =
-      this.settings.engineMode === 'fairy-nnue' ||
-      (this.settings.engineMode !== 'fairy-hce' && this.settings.model !== 'stockfish-classic-hce');
+      this.settings.engineMode === 'fairy-stockfish-nnue' ||
+      (this.settings.engineMode !== 'fairy-stockfish-hce' &&
+        this.settings.model !== 'stockfish-classic-hce');
 
     if (isNnue) {
       this.sendCommand('setoption name Use NNUE value true');
@@ -365,8 +366,8 @@ export class EngineService {
       partial.engineMode ??
       (partial.model
         ? partial.model === 'stockfish-classic-hce'
-          ? 'fairy-hce'
-          : 'fairy-nnue'
+          ? 'fairy-stockfish-hce'
+          : 'fairy-stockfish-nnue'
         : this.settings.engineMode);
 
     this.settings = normalizeEngineSettings({
@@ -528,7 +529,8 @@ export class EngineService {
     // Output of a worker search that was replaced by a newer request describes
     // another position: see beginPositionRequest.
     const isSuperseded =
-      (source === 'hce' || source === 'nnue') && this.localWorkers.isSearchSuperseded(source);
+      (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') &&
+      this.localWorkers.isSearchSuperseded(source);
 
     if (line.startsWith('info ')) {
       if (isSuperseded) return;
@@ -541,7 +543,7 @@ export class EngineService {
       );
       if (evaluation) this.notifyEval(evaluation);
     } else if (line.startsWith('bestmove ')) {
-      if (source === 'hce' || source === 'nnue') {
+      if (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') {
         this.localWorkers.completeSearch(source);
       } else {
         this.isCalculating = false;
@@ -642,15 +644,19 @@ export class EngineService {
     if (this.useFallback) return 'fallback';
     return (
       this.localWorkers.activeEngine ??
-      (this.localWorkers.has('hce') ? 'hce' : this.localWorkers.has('nnue') ? 'nnue' : 'unknown')
+      (this.localWorkers.has('fairy-stockfish-hce')
+        ? 'fairy-stockfish-hce'
+        : this.localWorkers.has('fairy-stockfish-nnue')
+          ? 'fairy-stockfish-nnue'
+          : 'unknown')
     );
   }
 
   private getUciEngineName(source: UciResponseSource): string {
     switch (source) {
-      case 'hce':
+      case 'fairy-stockfish-hce':
         return 'Fairy-Stockfish HCE';
-      case 'nnue':
+      case 'fairy-stockfish-nnue':
         return 'Fairy-Stockfish NNUE';
       case 'fallback':
         return 'Xiangqi Forge fallback';
@@ -728,7 +734,7 @@ export class EngineService {
     };
     this.activeUciSearch = search;
 
-    if (source === 'hce' || source === 'nnue') {
+    if (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') {
       const pending = this.pendingLocalSearches.get(source) ?? [];
       pending.push(search);
       this.pendingLocalSearches.set(source, pending);
@@ -738,7 +744,7 @@ export class EngineService {
   private getResponseSearch(source: UciResponseSource): UciSearchContext | null {
     if (!this.isUciDebugEnabled()) return null;
 
-    if (source === 'hce' || source === 'nnue') {
+    if (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') {
       const pending = this.pendingLocalSearches.get(source);
       const search = pending?.shift() ?? null;
       if (pending?.length === 0) {

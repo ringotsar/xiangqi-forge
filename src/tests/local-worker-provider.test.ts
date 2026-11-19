@@ -122,9 +122,9 @@ function selectReady(engine: LocalEngineType): FakeWorker {
 
 describe('local worker pool and UCI handshake', () => {
   it('sends the handshake in order and settles readiness only after readyok', async () => {
-    provider.select('hce');
+    provider.select('fairy-stockfish-hce');
     const hce = FakeWorker.instances[0]!;
-    expect(hce.url).toBe('/engine/engine-worker.js?engine=hce&role=analysis');
+    expect(hce.url).toBe('/engine/engine-worker.js?engine=fairy-stockfish-hce&role=analysis');
     const ready = provider.waitUntilReady();
     hce.emit('uci', 'readyok'); // out of phase
     expect(hce.commands()).toEqual([]);
@@ -133,30 +133,30 @@ describe('local worker pool and UCI handshake', () => {
     hce.emit('uci', 'uciok');
     expect(hce.commands()).toEqual(['uci', 'setoption name UCI_Variant value xiangqi', 'isready']);
     expect(optionCount).toBe(1);
-    expect(provider.canApplyOptions('hce')).toBe(true);
-    expect(provider.isReady('hce')).toBe(false);
+    expect(provider.canApplyOptions('fairy-stockfish-hce')).toBe(true);
+    expect(provider.isReady('fairy-stockfish-hce')).toBe(false);
 
     hce.emit('uci', 'readyok');
     expect(await ready).toBe(true);
-    expect(provider.isReady('hce')).toBe(true);
+    expect(provider.isReady('fairy-stockfish-hce')).toBe(true);
     expect(statuses).toEqual(['loading', 'ready']);
     expect(readyCount).toBe(1);
     expect(commands).toEqual(
-      hce.commands().map((command): [LocalEngineType, string] => ['hce', command]),
+      hce.commands().map((command): [LocalEngineType, string] => ['fairy-stockfish-hce', command]),
     );
     expect(handshakes).toEqual(output);
   });
 
   it('keeps one worker per build and delays the handshake of an inactive worker', () => {
-    provider.select('hce');
+    provider.select('fairy-stockfish-hce');
     const hce = FakeWorker.instances[0]!;
-    provider.select('nnue');
+    provider.select('fairy-stockfish-nnue');
     const nnue = FakeWorker.instances[1]!;
     hce.emit('ready');
     expect(hce.commands()).toEqual([]);
     nnue.emit('ready');
     expect(nnue.commands()).toEqual(['uci']);
-    provider.select('hce');
+    provider.select('fairy-stockfish-hce');
     expect(hce.commands()).toEqual(['uci']);
     expect(provider.poolSize).toBe(2);
     expect(provider.worker).toBe(hce);
@@ -168,7 +168,7 @@ describe('local worker pool and UCI handshake', () => {
 
   it('retires failures, releases readiness waiters and rejects queued events from the old instance', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    provider.select('hce');
+    provider.select('fairy-stockfish-hce');
     const old = FakeWorker.instances[0]!;
     const waiting = provider.waitUntilReady();
     const queuedMessage = old.onmessage;
@@ -177,25 +177,25 @@ describe('local worker pool and UCI handshake', () => {
     expect(old.commands()).toEqual(['quit']);
     expect(old.terminate).toHaveBeenCalledTimes(1);
     expect(provider.poolSize).toBe(0);
-    expect(failures).toEqual(['hce']);
+    expect(failures).toEqual(['fairy-stockfish-hce']);
 
-    provider.select('hce');
+    provider.select('fairy-stockfish-hce');
     const replacement = FakeWorker.instances[1]!;
     queuedMessage?.({ data: { type: 'ready' } } as MessageEvent);
     queuedMessage?.({ data: { type: 'error' } } as MessageEvent);
     queuedMessage?.({ data: { type: 'uci', line: 'readyok' } } as MessageEvent);
     expect(replacement.commands()).toEqual([]);
     expect(replacement.terminate).not.toHaveBeenCalled();
-    expect(failures).toEqual(['hce']);
+    expect(failures).toEqual(['fairy-stockfish-hce']);
     expect(statuses.at(-1)).toBe('loading');
     expect(fallbackCount).toBe(0); // coordinator decides whether the failed engine was active
   });
 
   it('settles pending readiness and disconnects both pooled workers on termination', async () => {
-    provider.select('hce');
+    provider.select('fairy-stockfish-hce');
     const hce = FakeWorker.instances[0]!;
     const waiting = provider.waitUntilReady();
-    provider.select('nnue');
+    provider.select('fairy-stockfish-nnue');
     const nnue = FakeWorker.instances[1]!;
     provider.terminate();
     expect(await waiting).toBe(false);
@@ -210,17 +210,17 @@ describe('local worker pool and UCI handshake', () => {
 
 describe('single local worker search queue', () => {
   it('waits for the owner bestmove while a different selected worker handshakes', async () => {
-    const hce = selectReady('hce');
+    const hce = selectReady('fairy-stockfish-hce');
     provider.startSearch('fen-a', 'go depth 5');
     expect(hce.commands().slice(-2)).toEqual(['position fen fen-a', 'go depth 5']);
     const waiting = provider.waitForSearchCompletion();
 
-    const nnue = selectReady('nnue');
+    const nnue = selectReady('fairy-stockfish-nnue');
     provider.supersedeSearch();
     expect(provider.stopSearch()).toBe(true);
     expect(hce.commands().at(-1)).toBe('stop');
     expect(nnue.commands().includes('stop')).toBe(false);
-    expect(provider.isSearchSuperseded('hce')).toBe(true);
+    expect(provider.isSearchSuperseded('fairy-stockfish-hce')).toBe(true);
     expect(() => provider.startSearch('fen-b', 'go depth 5')).toThrow(/idle selected worker/);
 
     let released = false;
@@ -232,7 +232,7 @@ describe('single local worker search queue', () => {
     expect(released).toBe(false);
     expect(output.some(([, line]) => line === 'bestmove a9a8')).toBe(false);
 
-    expect(provider.completeSearch('nnue')).toBeNull();
+    expect(provider.completeSearch('fairy-stockfish-nnue')).toBeNull();
     hce.emit('uci', 'bestmove h2e2');
     await waiting;
     expect(released).toBe(true);
@@ -243,10 +243,10 @@ describe('single local worker search queue', () => {
 
   it('releases a stopped search on failure without disabling the selected worker', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const hce = selectReady('hce');
+    const hce = selectReady('fairy-stockfish-hce');
     provider.startSearch('fen-a', 'go depth 5');
     const waiting = provider.waitForSearchCompletion();
-    const nnue = selectReady('nnue');
+    const nnue = selectReady('fairy-stockfish-nnue');
     provider.supersedeSearch();
     provider.stopSearch();
     hce.emit('error'); // it can no longer acknowledge stop
@@ -255,14 +255,14 @@ describe('single local worker search queue', () => {
     expect(failedSearches).toEqual([{ superseded: true }]);
     expect(finishedSearches).toEqual([true]);
     expect(provider.poolSize).toBe(1);
-    expect(provider.activeEngine).toBe('nnue');
+    expect(provider.activeEngine).toBe('fairy-stockfish-nnue');
     provider.startSearch('fen-b', 'go depth 5');
     expect(nnue.commands().slice(-2)).toEqual(['position fen fen-b', 'go depth 5']);
     expect(fallbackCount).toBe(0); // only the coordinator may select fallback
   });
 
   it('resolves the current search before terminating its worker', async () => {
-    const hce = selectReady('hce');
+    const hce = selectReady('fairy-stockfish-hce');
     provider.startSearch('fen-a', 'go depth 5');
     const waiting = provider.waitForSearchCompletion();
     provider.terminate();

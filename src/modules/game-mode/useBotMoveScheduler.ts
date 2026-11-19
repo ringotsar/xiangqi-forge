@@ -38,6 +38,7 @@ import {
   claimedDrawResult,
   outcomeAfterMove,
   recordMove,
+  type SimulationSetup,
 } from '@xiangqi-forge/core/game-mode';
 import { botMoveHoldMs, resolveBotMove } from '@xiangqi-forge/core/game-mode';
 import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
@@ -66,6 +67,7 @@ interface UseBotMoveSchedulerOptions {
   pickedDifficulty: BotPresetDifficulty;
   customBotSettings: BotCustomSettings;
   humanColorRef: MutableRefObject<PieceColor>;
+  simulationRef: MutableRefObject<SimulationSetup | null>;
   soloOpponentRef: MutableRefObject<SoloOpponent | null>;
   currentEvaluation: EngineEvaluation | null | undefined;
   getEvaluationUpTo: ((ply: number) => EngineEvaluation | null) | undefined;
@@ -87,6 +89,7 @@ export function useBotMoveScheduler({
   pickedDifficulty,
   customBotSettings,
   humanColorRef,
+  simulationRef,
   soloOpponentRef,
   currentEvaluation,
   getEvaluationUpTo,
@@ -110,6 +113,9 @@ export function useBotMoveScheduler({
       if (gameResultRef.current || botInFlightRef.current !== null || !checkClock()) return;
 
       // The mode may have changed in the same tick as this call (a game that starts).
+      const simulation = modeRef.current === 'botVsBot' ? simulationRef.current : null;
+      const mover = gameInstance.getTurn();
+      const untimed = simulation?.timeControl === null;
       const saved = modeRef.current === 'humanVsBot' ? soloOpponentRef.current : null;
       const actualHumanColor = humanColorRef.current;
       const difficulty =
@@ -125,7 +131,11 @@ export function useBotMoveScheduler({
         const evalObj = getEvaluationUpTo
           ? getEvaluationUpTo(mainLine.length)
           : (currentEvaluation ?? null);
-        const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
+        const botColor: PieceColor = simulation
+          ? mover
+          : actualHumanColor === 'red'
+            ? 'black'
+            : 'red';
 
         if (botDrawStance(evalObj, botColor, thresholdCp).accepts) {
           gameInstance.claim60MovesDraw();
@@ -144,13 +154,11 @@ export function useBotMoveScheduler({
         requestId === botRequestIdRef.current && !gameResultRef.current;
       setIsBotThinking(true);
       try {
-        const diffConfig = saved ?? getDifficultyConfig(difficulty, customBotSettings);
-        const mover = gameInstance.getTurn();
+        const diffConfig =
+          simulation?.bots[mover] ?? saved ?? getDifficultyConfig(difficulty, customBotSettings);
         // Keep a safety margin for delivering the move before the flag falls.
-        const allowedThinkingMs = Math.max(
-          1,
-          Math.min(diffConfig.movetimeMs, Math.floor(getRemainingMs(mover) * 0.8)),
-        );
+        const clockBudgetMs = untimed ? Infinity : Math.floor(getRemainingMs(mover) * 0.8);
+        const allowedThinkingMs = Math.max(1, Math.min(diffConfig.movetimeMs, clockBudgetMs));
         const askedAtMs = Date.now();
         const res = await opponentEngine.requestMove({
           fen: gameInstance.getFen(),
@@ -159,8 +167,12 @@ export function useBotMoveScheduler({
           multiPv: diffConfig.multiPv,
           level: diffConfig.skillLevel,
           movetimeMs: allowedThinkingMs,
-          ...opponentResourcesFrom(engineService.getSettings()),
-          ...(saved?.engine ? { engine: saved.engine } : {}),
+          ...(simulation
+            ? { engine: simulation.bots[mover].engine, threads: 1, hashSizeMb: 16 }
+            : {
+                ...opponentResourcesFrom(engineService.getSettings()),
+                ...(saved?.engine ? { engine: saved.engine } : {}),
+              }),
         });
         if (!isCurrentRequest() || !checkClock()) return;
 
@@ -168,7 +180,7 @@ export function useBotMoveScheduler({
         // cancelled or lost on time meanwhile.
         const holdMs = botMoveHoldMs({
           minMoveDelayMs: diffConfig.minMoveDelayMs,
-          allowedThinkingMs,
+          allowedThinkingMs: simulation ? clockBudgetMs : allowedThinkingMs,
           elapsedMs: Date.now() - askedAtMs,
         });
         if (holdMs > 0) {
@@ -191,7 +203,7 @@ export function useBotMoveScheduler({
           return;
         }
 
-        if (!completeClockMove(mover)) return;
+        if (!untimed && !completeClockMove(mover)) return;
         const { mainLine: newMainLine } = recordMove(mainLine, {
           move: chosen.move,
           uci: chosen.uci,
@@ -204,7 +216,9 @@ export function useBotMoveScheduler({
           ...prev,
           mainLine: newMainLine,
         }));
-        setCurrentPly(plyAfter);
+        setCurrentPly((viewedPly) =>
+          modeRef.current === 'botVsBot' && viewedPly < mainLine.length ? viewedPly : plyAfter,
+        );
 
         const nextGame = gameInstance.clone();
         nextGame.makeMove(chosen.move.from, chosen.move.to);
@@ -243,6 +257,7 @@ export function useBotMoveScheduler({
       getEvaluationUpTo,
       currentEvaluation,
       humanColorRef,
+      simulationRef,
       soloOpponentRef,
       t,
     ],

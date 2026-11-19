@@ -81,6 +81,10 @@ export interface TranslationDictionary {
     };
     setup: {
       cancelSoloDraft: string;
+      startSimulation: string;
+      copySimulationBot: string;
+      simulationAdvanced: string;
+      simulationUntimed: string;
       customCadenceTitle: string;
       editCustomCadence: string;
       localSummary: string;
