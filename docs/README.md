@@ -48,6 +48,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Plan unique de référence : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
+| [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 
 ### Ajournée (`roadmap/deferred/`)
 
