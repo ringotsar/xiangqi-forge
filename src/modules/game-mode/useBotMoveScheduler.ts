@@ -8,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import type { SoloOpponent } from './solo-opponent';
+import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
 import {
   useCallback,
   useRef,
@@ -118,6 +118,8 @@ interface UseBotMoveSchedulerOptions {
   humanColorRef: MutableRefObject<PieceColor>;
   simulationRef: MutableRefObject<SimulationSetup | null>;
   soloOpponentRef: MutableRefObject<SoloOpponent | null>;
+  /** Engine build and resources frozen at the start of the current solo match. */
+  soloResourcesRef: MutableRefObject<SoloEngineResources | null>;
   currentEvaluation: EngineEvaluation | null | undefined;
   getEvaluationUpTo: ((ply: number) => EngineEvaluation | null) | undefined;
   checkClock: () => boolean;
@@ -141,6 +143,7 @@ export function useBotMoveScheduler({
   humanColorRef,
   simulationRef,
   soloOpponentRef,
+  soloResourcesRef,
   currentEvaluation,
   getEvaluationUpTo,
   checkClock,
@@ -223,7 +226,10 @@ export function useBotMoveScheduler({
           ...(simulation
             ? { engine: simulation.bots[mover].engine, threads: 1, hashSizeMb: 16 }
             : {
-                ...opponentResourcesFrom(engineService.getSettings()),
+                // Frozen at match start: applying new settings mid-game must not
+                // reconfigure the opponent that is already playing. The live
+                // settings only serve a bot move outside a solo match.
+                ...(soloResourcesRef.current ?? opponentResourcesFrom(engineService.getSettings())),
                 ...(saved?.engine ? { engine: saved.engine } : {}),
               }),
         });
@@ -302,6 +308,7 @@ export function useBotMoveScheduler({
       setIsBotThinking,
       pickedDifficulty,
       customBotSettings,
+      soloResourcesRef,
       handleGameOver,
       setParsedPgn,
       setCurrentPly,
