@@ -588,7 +588,7 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 
-  test('going back from the board keeps a coherent screen', async ({ page }) => {
+  test('browser back and forward never leave a broken document', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await xiangqi.goto();
@@ -596,15 +596,21 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     await page.getByTestId('solo-start-btn').click();
     await expect(xiangqi.boardSvg).toBeVisible();
 
+    // Finding of the PREF-07 campaign: the app never writes to the History API,
+    // so Back leaves the single-page app instead of stepping through screens.
+    // The test therefore checks the contract that does hold — the app boots into
+    // a screen it can render when the player comes back — rather than pretending
+    // Back is a navigation.
     await page.goBack();
+    await page.goForward();
 
-    // Whatever the browser restores, the app must land on a screen it can render:
-    // never an empty document, never a crash.
     await expect(
       page.locator(
         '[data-testid="board-area"], [data-testid="setup-screen"], [data-testid="home-screen"]',
       ),
     ).toHaveCount(1);
+    // Coming back lands on the landing screen: the app keeps no screen in history.
+    await expect(page.getByTestId('home-screen')).toBeVisible();
   });
 });
 
