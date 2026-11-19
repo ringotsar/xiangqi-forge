@@ -47,11 +47,19 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 
 **Premier incrément `PREF-03` :** frise horizontale lorsque la partie contient des coups et que le portrait offre au moins 740 px de hauteur. Le tiroir **Coups** reste disponible à toutes les tailles ; en paysage et en portrait court, il remplace la frise. Le seuil reste à vérifier sur appareils physiques.
 
+**Actions solo et Labo :** « Nouvelle partie » renvoie vers la préparation après confirmation (sur mobile, depuis **Options**). Le redémarrage direct disparaît du plateau desktop pendant un match solo actif, et le Labo ne propose plus de modifier son adversaire depuis le tiroir **Aides**. Annuler la confirmation conserve le match ; confirmer interrompt encore la partie avant la préparation, en attendant la reprise `PREF-04`.
+
+**Options mobiles :** supprimer les doublons de thème, langue, habillage et coordonnées du tiroir. Ils se retrouvent dans **Paramètres** ; garder le son et le retournement (dans les modes qui le proposent déjà) comme raccourcis.
+
+**Bandeau moteur détaillé :** implémenté, désactivé par défaut. Son interrupteur apparaît uniquement dans **Paramètres** depuis l’Analyse sur desktop ; le choix est mémorisé localement. Le résumé compact et le graphe restent disponibles en Analyse sur mobile, sans bandeau détaillé. Le Labo conserve ses autres aides, sans interrupteur pour le bandeau.
+
 ### PREF-04 — Sauvegarder et reprendre le solo avec sa persona
 
 - [ ] Définir un instantané versionné : historique/position, trait, couleur humaine, persona et configuration effective, cadence et état des deux horloges. Valider la cohérence à la lecture et ignorer les instantanés invalides sans bloquer l’accueil.
 - [ ] Sauvegarder aux transitions stables, conserver le match si la nouvelle préparation est annulée, puis mettre de côté à la confirmation d’un nouveau lancement. Exposer **Reprendre** hors plateau ; au premier lot, borner à un match solo mis de côté et annoncer son remplacement le cas échéant.
 - [ ] Restaurer sans décompter le temps hors écran ni réutiliser de recherche obsolète ; replanifier au plus un coup si le bot a le trait. Un abandon n’est jamais reprenable. Tester rechargement, mauvais instantané, recherche en vol, annulation et abandon.
+
+**Premier incrément :** contrat v1 et stockage local d’un seul match humain contre IA. La lecture rejoue l’historique depuis la position standard et refuse les incohérences (trait, FEN, coups illégaux ou position terminée) et les horloges expirées. Le format conserve la persona et les paramètres effectifs du bot, sans données de recherche en cours ni limites matérielles. Il n’est pas encore branché aux transitions de partie. Le câblage devra traiter la restauration de l’horloge, notamment le comportement d’**Annuler un coup** après reprise.
 
 ### PREF-05 — Ajouter une préparation IA contre IA
 

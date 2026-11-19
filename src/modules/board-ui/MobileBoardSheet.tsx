@@ -10,7 +10,7 @@
  */
 
 import React from 'react';
-import type { EngineEvaluation, EngineSettings, EngineStatus } from '@xiangqi-forge/core/engine';
+import type { EngineSettings } from '@xiangqi-forge/core/engine';
 import type {
   AnalysisAid,
   AnalysisAidSwitches,
@@ -28,7 +28,6 @@ import {
   FastForward,
   Handshake,
   List,
-  Palette,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -42,10 +41,6 @@ import { LabAnalysisPanel } from '../game-mode/LabAnalysisPanel';
 import { GameReviewBanner } from '../game-review/GameReviewBanner';
 import { useI18n } from '../i18n';
 import { useXiangqiAudio } from '../audio';
-import { useBoardPieceTheme } from './board-theme-context';
-import { DarkModeToggle } from './DarkModeToggle';
-import { LanguageSelector } from './LanguageSelector';
-import { EngineBanner } from './EngineBanner';
 import { EvaluationGraph } from './EvaluationGraph';
 import { GameContextBar } from './GameContextBar';
 import type { MobileSheetTab } from './MobileBoardActionBar';
@@ -64,7 +59,6 @@ export interface MobileBoardSheetProps {
   labAids: AnalysisAidSwitches;
   onLabAidChange: (aid: AnalysisAid, on: boolean) => void;
   onOpenAnalysisSettings: () => void;
-  onOpenCustomOpponent: () => void;
   onReconfigure: () => void;
   canOfferDraw: boolean;
   canClaim60MovesDraw: boolean;
@@ -77,8 +71,6 @@ export interface MobileBoardSheetProps {
   onAnnotateMove: (ply: number, glyph: string | null) => void;
   playbackSpeed: number;
   onSpeedChange: (speedMs: number) => void;
-  evaluation: EngineEvaluation | null;
-  engineStatus: EngineStatus;
   engineSettings: EngineSettings;
   evalHistory: (number | null)[];
   gameReviewData: GameReviewData | null;
@@ -119,7 +111,6 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
   labAids,
   onLabAidChange,
   onOpenAnalysisSettings,
-  onOpenCustomOpponent,
   onReconfigure,
   canOfferDraw,
   canClaim60MovesDraw,
@@ -132,8 +123,6 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
   onAnnotateMove,
   playbackSpeed,
   onSpeedChange,
-  evaluation,
-  engineStatus,
   engineSettings,
   evalHistory,
   gameReviewData,
@@ -152,14 +141,9 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
   onFlipBoard,
 }) => {
   const { t } = useI18n();
-  const {
-    showCoordinates,
-    toggleCoordinates,
-    openPopover: openThemePopover,
-  } = useBoardPieceTheme();
   const { soundEnabled, toggleSound } = useXiangqiAudio();
 
-  const hasAnalysisTab = aids.engineBanner || aids.evaluationGraph;
+  const hasAnalysisTab = aids.evaluationGraph;
   const hasAidsTab = gameMode === 'lab';
   const availableTabs: Array<{ id: MobileSheetTab; label: string; icon: React.ReactNode }> = [
     { id: 'moves', label: t('ui.board.movesTab'), icon: <List className="w-3.5 h-3.5" /> },
@@ -190,7 +174,7 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
   const isSoloOrLab = gameMode === 'humanVsBot' || gameMode === 'lab';
   const isLocal = gameMode === 'humanVsHumanLocal';
   const isInteractiveMatch = isSoloOrLab || isLocal;
-  const showSheetReconfigure = isInteractiveMatch && matchStatus === 'playing';
+  const showSheetReconfigure = isLocal && matchStatus === 'playing';
   const showMutualDrawFallback =
     isInteractiveMatch && matchStatus === 'playing' && canClaim60MovesDraw;
 
@@ -377,16 +361,12 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
                 {showSheetReconfigure && (
                   <button
                     type="button"
-                    data-testid={
-                      isLocal ? 'human-vs-human-local-reconfigure-btn' : 'solo-start-btn'
-                    }
+                    data-testid="human-vs-human-local-reconfigure-btn"
                     onClick={() => handleOpenModalAndCloseSheet(onReconfigure)}
                     className="min-h-11 flex-1 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                   >
                     <Wrench className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      {isLocal ? t('humanVsHumanLocal.newGame') : t('soloGame.changeBot')}
-                    </span>
+                    <span>{t('humanVsHumanLocal.newGame')}</span>
                   </button>
                 )}
 
@@ -421,16 +401,6 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
 
         {resolvedTab === 'analysis' && (
           <>
-            {aids.engineBanner && (
-              <EngineBanner
-                evaluation={evaluation}
-                engineStatus={engineStatus}
-                settings={engineSettings}
-                statusBarTestId="sheet-engine-status-bar"
-                onOpenSettings={() => handleOpenModalAndCloseSheet(onOpenAnalysisSettings)}
-              />
-            )}
-
             {aids.evaluationGraph && (
               <EvaluationGraph
                 evaluations={evalHistory}
@@ -450,36 +420,21 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
               aids={labAids}
               onAidChange={onLabAidChange}
             />
-
-            <button
-              type="button"
-              data-testid="btn-sheet-custom-opponent"
-              onClick={() => handleOpenModalAndCloseSheet(onOpenCustomOpponent)}
-              className="min-h-11 w-full px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-            >
-              <Wrench className="w-4 h-4 shrink-0" />
-              <span>{t('ui.lab.opponentSettings')}</span>
-            </button>
           </>
         )}
 
         {resolvedTab === 'options' && (
           <div className="flex flex-col gap-2.5">
-            {/* Theme & Piece Style trigger */}
-            <button
-              type="button"
-              data-testid="btn-sheet-open-themes"
-              onClick={() => handleOpenModalAndCloseSheet(openThemePopover)}
-              className="min-h-11 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              <span className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                {t('themeModal.title')}
-              </span>
-              <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                {t('gameControls.themeLabel')}
-              </span>
-            </button>
+            {isSoloOrLab && matchStatus === 'playing' && (
+              <button
+                type="button"
+                data-testid="solo-start-btn"
+                onClick={() => handleOpenModalAndCloseSheet(onReconfigure)}
+                className="min-h-11 w-full px-3 rounded-xl text-left text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
+              >
+                {t('humanVsHumanLocal.newGame')}
+              </button>
+            )}
 
             <button
               type="button"
@@ -488,35 +443,6 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
               className="min-h-11 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-left text-xs font-bold text-slate-800 dark:text-slate-200"
             >
               {t('ui.sidebar.generalSettings')}
-            </button>
-
-            {/* Coordinates switch */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showCoordinates}
-              data-testid="btn-toggle-coordinates"
-              onClick={toggleCoordinates}
-              className="min-h-11 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <span className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                {t('gameControls.coordinatesLabel')}
-              </span>
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${
-                  showCoordinates
-                    ? 'bg-amber-600 dark:bg-amber-500'
-                    : 'bg-slate-300 dark:bg-slate-700'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transform transition-transform mt-0.5 ${
-                    showCoordinates ? 'translate-x-5.5' : 'translate-x-0.5'
-                  }`}
-                />
-              </span>
             </button>
 
             {/* Sound switch */}
@@ -570,22 +496,6 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
                 </span>
               </button>
             )}
-
-            {/* Appearance & Language */}
-            <div className="grid grid-cols-2 gap-2">
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                  {t('ui.board.appearanceLabel')}
-                </span>
-                <DarkModeToggle />
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                  {t('ui.board.languageLabel')}
-                </span>
-                <LanguageSelector compact />
-              </div>
-            </div>
           </div>
         )}
       </div>

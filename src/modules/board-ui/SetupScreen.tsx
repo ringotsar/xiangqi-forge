@@ -691,7 +691,7 @@ const LabAnalysisCard: React.FC<LabAnalysisCardProps> = ({
       </div>
 
       <div className="grid grid-cols-2 gap-1.5">
-        {ANALYSIS_AID_DEFINITIONS.map(({ id: aid }) => {
+        {ANALYSIS_AID_DEFINITIONS.filter(({ id }) => id !== 'engineBanner').map(({ id: aid }) => {
           const on = aids[aid];
           return (
             <button

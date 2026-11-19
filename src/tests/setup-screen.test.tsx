@@ -167,6 +167,10 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('setup-screen')).toBeNull();
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
 
+    expect(byTestId('btn-restart-game')).toBeNull();
+    expect(byTestId('solo-difficulty-easy')).toBeNull();
+    expect(document.querySelector('#time-control')).toBeNull();
+
     // Mid-game reconfigure prompts confirmation; cancel keeps board, confirm returns to setup & pauses engine
     vi.mocked(engineService.pause).mockClear();
     clickTestId('solo-start-btn');
@@ -322,9 +326,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     // Flip initial aids on setup: switches update, board/aids stay unmounted until Start
     expect(byTestId('lab-aid-evaluationBar')?.getAttribute('aria-checked')).toBe('false');
     clickTestId('lab-aid-evaluationBar');
-    clickTestId('lab-aid-engineBanner');
     expect(byTestId('lab-aid-evaluationBar')?.getAttribute('aria-checked')).toBe('true');
-    expect(byTestId('lab-aid-engineBanner')?.getAttribute('aria-checked')).toBe('true');
+    expect(byTestId('lab-aid-engineBanner')).toBeNull();
     expect(byTestId('evaluation-bar')).toBeNull();
     expect(byTestId('engine-status-bar')).toBeNull();
 
@@ -333,7 +336,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     clickTestId('solo-start-btn');
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
     expect(byTestId('evaluation-bar')).not.toBeNull();
-    expect(byTestId('engine-status-bar')).not.toBeNull();
+    expect(byTestId('engine-status-bar')).toBeNull();
     expect(byTestId('evaluation-graph')).toBeNull();
   });
 

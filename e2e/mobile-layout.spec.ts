@@ -465,7 +465,6 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       page.getByTestId('lab-aid-evaluationBar'),
       page.getByTestId('lab-aid-bestMoveArrow'),
       page.getByTestId('lab-aid-evaluationGraph'),
-      page.getByTestId('lab-aid-engineBanner'),
       xiangqi.soloStartBtn,
     ]);
     await xiangqi.expectNoViewportScroll();
@@ -560,6 +559,25 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
   });
 
+  test('mobile options open global settings without stacking drawers', async ({ page }) => {
+    await page.getByTestId('btn-mobile-sheet-options').click();
+    await expect(page.getByTestId('btn-toggle-sound')).toBeVisible();
+    await page.getByTestId('mobile-open-general-settings').click();
+    await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+    const settings = page.getByTestId('general-settings-dialog');
+    await expect(settings).toBeVisible();
+    const coordinates = settings.getByTestId('settings-coordinates');
+    const initial = await coordinates.getAttribute('aria-checked');
+    await coordinates.click();
+    await expect(coordinates).toHaveAttribute(
+      'aria-checked',
+      initial === 'true' ? 'false' : 'true',
+    );
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
+  });
+
   test('a live human-vs-bot match exposes undo, draw, resign and moves', async ({ page }) => {
     await xiangqi.selectGameMode('humanVsBot');
     await xiangqi.soloStartBtn.click();
@@ -573,6 +591,12 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     ]) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
+    await page.getByTestId('btn-mobile-sheet-options').click();
+    await page.getByTestId('solo-start-btn').click();
+    await expect(page.getByTestId('interrupt-game-modal')).toBeVisible();
+    await page.getByTestId('interrupt-game-cancel-btn').click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(page.getByTestId('setup-screen')).toHaveCount(0);
     await xiangqi.expectNoViewportScroll();
   });
 
