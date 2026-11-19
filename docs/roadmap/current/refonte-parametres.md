@@ -89,7 +89,7 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 - [ ] Vérifier que plateau et horloges restent visibles, que seules les surfaces internes défilent, et que rotation, zones sûres, focus, textes longs, ouverture/fermeture des panneaux et retour navigateur ne cassent pas l’état de jeu. Vérifier les parcours solo, les bots asymétriques et les aides par mode.
 - [ ] Consigner les résultats et écarts ; bloquer la livraison sur une régression critique de jeu ou d’espace. Les résultats Playwright ne valent pas validation sur appareil physique.
 
-**Avancement :** typecheck, lint, format, contrôle des littéraux JSX, Vitest et build passent sur `PREF-05`/`PREF-06`. L’environnement d’exécution actuel ne fournit pas les navigateurs Playwright (`playwright install` n’est pas joignable) : les projets desktop et mobiles restent donc à lancer sur un poste outillé, en commençant par la carte de préparation qui gagne le contrôle de délai (portrait 320×568 et paysage 844×390).
+**Avancement :** typecheck, lint, format, contrôle des littéraux JSX, Vitest et build passent sur `PREF-05`/`PREF-06`, et la CI exécute sans échec les projets E2E bureau, moteur et mobiles (Chrome/WebKit), y compris les contrôles de non-défilement après l’ajout du délai en préparation. Les navigateurs Playwright ne sont pas installés dans l’environnement de travail local : toute nouvelle campagne passe par la CI ou un poste outillé. Restent les baselines visuelles et le retest sur appareil physique, en commençant par la carte de préparation en portrait 320×568 et paysage 844×390.
 
 ### PREF-08 — Passer le relais au chantier responsive
 
