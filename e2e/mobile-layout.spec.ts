@@ -440,14 +440,14 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expectTouchTargets([page.getByTestId('btn-edit-custom-cadence')]);
     await xiangqi.expectNoViewportScroll();
 
-    // Start game -> zero-scroll board shows; reconfigure via the moves sheet -> setup returns
+    // Start game -> zero-scroll board shows; reconfigure via the options sheet -> setup returns
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.setupScreen).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
     await xiangqi.expectNoViewportScroll();
-    const movesSheetBtn = page.getByTestId('btn-mobile-sheet-moves');
-    await expectTouchTargets([movesSheetBtn]);
-    await movesSheetBtn.click();
+    const optionsSheetBtn = page.getByTestId('btn-mobile-sheet-options');
+    await expectTouchTargets([optionsSheetBtn]);
+    await optionsSheetBtn.click();
     await expect(page.getByTestId('mobile-board-sheet')).toBeVisible();
     await expectTouchTargets([xiangqi.soloStartBtn]);
     await xiangqi.soloStartBtn.click();
@@ -456,7 +456,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expect(xiangqi.boardSvg).toHaveCount(0);
     await xiangqi.expectNoViewportScroll();
 
-    // 2. Laboratory setup targets (custom opponent button, engine button, and all four aid switches)
+    // 2. Laboratory setup targets (custom opponent button, engine button and available aid switches)
     await xiangqi.setupBackHomeBtn.click();
     await xiangqi.openModeFromHome('lab');
     await expectTouchTargets([
