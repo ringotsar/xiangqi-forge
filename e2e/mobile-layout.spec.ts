@@ -440,14 +440,14 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expectTouchTargets([page.getByTestId('btn-edit-custom-cadence')]);
     await xiangqi.expectNoViewportScroll();
 
-    // Start game -> zero-scroll board shows; reconfigure via the moves sheet -> setup returns
+    // Start game -> zero-scroll board shows; reconfigure via the options sheet -> setup returns
     await xiangqi.soloStartBtn.click();
     await expect(xiangqi.setupScreen).toHaveCount(0);
     await expect(xiangqi.boardSvg).toBeVisible();
     await xiangqi.expectNoViewportScroll();
-    const movesSheetBtn = page.getByTestId('btn-mobile-sheet-moves');
-    await expectTouchTargets([movesSheetBtn]);
-    await movesSheetBtn.click();
+    const optionsSheetBtn = page.getByTestId('btn-mobile-sheet-options');
+    await expectTouchTargets([optionsSheetBtn]);
+    await optionsSheetBtn.click();
     await expect(page.getByTestId('mobile-board-sheet')).toBeVisible();
     await expectTouchTargets([xiangqi.soloStartBtn]);
     await xiangqi.soloStartBtn.click();
@@ -456,7 +456,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expect(xiangqi.boardSvg).toHaveCount(0);
     await xiangqi.expectNoViewportScroll();
 
-    // 2. Laboratory setup targets (custom opponent button, engine button, and all four aid switches)
+    // 2. Laboratory setup targets (custom opponent button, engine button and available aid switches)
     await xiangqi.setupBackHomeBtn.click();
     await xiangqi.openModeFromHome('lab');
     await expectTouchTargets([
@@ -465,7 +465,6 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       page.getByTestId('lab-aid-evaluationBar'),
       page.getByTestId('lab-aid-bestMoveArrow'),
       page.getByTestId('lab-aid-evaluationGraph'),
-      page.getByTestId('lab-aid-engineBanner'),
       xiangqi.soloStartBtn,
     ]);
     await xiangqi.expectNoViewportScroll();
@@ -560,6 +559,25 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
   });
 
+  test('mobile options open global settings without stacking drawers', async ({ page }) => {
+    await page.getByTestId('btn-mobile-sheet-options').click();
+    await expect(page.getByTestId('btn-toggle-sound')).toBeVisible();
+    await page.getByTestId('mobile-open-general-settings').click();
+    await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+    const settings = page.getByTestId('general-settings-dialog');
+    await expect(settings).toBeVisible();
+    const coordinates = settings.getByTestId('settings-coordinates');
+    const initial = await coordinates.getAttribute('aria-checked');
+    await coordinates.click();
+    await expect(coordinates).toHaveAttribute(
+      'aria-checked',
+      initial === 'true' ? 'false' : 'true',
+    );
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
+  });
+
   test('a live human-vs-bot match exposes undo, draw, resign and moves', async ({ page }) => {
     await xiangqi.selectGameMode('humanVsBot');
     await xiangqi.soloStartBtn.click();
@@ -573,6 +591,12 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     ]) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
+    await page.getByTestId('btn-mobile-sheet-options').click();
+    await page.getByTestId('solo-start-btn').click();
+    await expect(page.getByTestId('interrupt-game-modal')).toBeVisible();
+    await page.getByTestId('interrupt-game-cancel-btn').click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(page.getByTestId('setup-screen')).toHaveCount(0);
     await xiangqi.expectNoViewportScroll();
   });
 

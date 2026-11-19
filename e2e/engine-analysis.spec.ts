@@ -38,6 +38,9 @@ test.describe('Engine analysis with the real engine', () => {
     await recordEngineTraffic(page);
     await recordDisplayChanges(page);
     xiangqi = new XiangqiPage(page);
+    await page.addInitScript(() =>
+      localStorage.setItem('xiangqi-forge_analysis_banner_v1', 'true'),
+    );
     await xiangqi.goto();
   });
 

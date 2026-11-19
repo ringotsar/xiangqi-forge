@@ -6,6 +6,8 @@ import { DarkModeToggle } from './DarkModeToggle';
 import { LanguageSelector } from './LanguageSelector';
 import { ModalShell } from './ModalShell';
 
+import { useBoardPieceTheme } from './board-theme-context';
+
 const ROW =
   'w-full min-h-11 px-3 rounded-xl text-left text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-red-600';
 
@@ -15,13 +17,16 @@ export function GeneralSettingsDialog({
   onClose,
   onOpenAppearance,
   onOpenEngine,
+  analysisBanner,
 }: {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onOpenAppearance: () => void;
   readonly onOpenEngine: () => void;
+  readonly analysisBanner?: { enabled: boolean; onChange: (enabled: boolean) => void } | undefined;
 }): React.ReactElement {
   const { t } = useI18n();
+  const { showCoordinates, toggleCoordinates } = useBoardPieceTheme();
   const { soundEnabled, toggleSound } = useXiangqiAudio();
 
   return (
@@ -60,6 +65,20 @@ export function GeneralSettingsDialog({
         <button
           type="button"
           role="switch"
+          aria-checked={showCoordinates}
+          className={ROW}
+          onClick={toggleCoordinates}
+          data-testid="settings-coordinates"
+        >
+          {t('gameControls.coordinatesLabel')}
+          <span
+            aria-hidden="true"
+            className={`ml-2 inline-block size-2 rounded-full ${showCoordinates ? 'bg-emerald-600' : 'bg-slate-400'}`}
+          />
+        </button>
+        <button
+          type="button"
+          role="switch"
           aria-label={t('gameControls.soundOn')}
           aria-checked={soundEnabled}
           className={ROW}
@@ -68,6 +87,18 @@ export function GeneralSettingsDialog({
         >
           {soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
         </button>
+        {analysisBanner && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={analysisBanner.enabled}
+            className={ROW}
+            onClick={() => analysisBanner.onChange(!analysisBanner.enabled)}
+            data-testid="settings-analysis-banner"
+          >
+            {t('ui.lab.aids.engineBanner.label')}
+          </button>
+        )}
         <button
           type="button"
           className={ROW}
