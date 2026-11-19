@@ -20,8 +20,7 @@ export class XiangqiPage {
   readonly homeMoreDatabaseBtn: Locator;
   readonly homeMoreImportBtn: Locator;
   readonly homeMoreCloseBtn: Locator;
-  readonly homeThemeBtn: Locator;
-  readonly homeEngineSettingsBtn: Locator;
+  readonly homeSettingsBtn: Locator;
   readonly homeLicenseBtn: Locator;
   readonly setupScreen: Locator;
   readonly setupBackHomeBtn: Locator;
@@ -87,9 +86,8 @@ export class XiangqiPage {
     this.homeMoreDatabaseBtn = page.getByTestId('home-more-database');
     this.homeMoreImportBtn = page.getByTestId('home-more-import');
     this.homeMoreCloseBtn = page.getByTestId('home-more-close');
-    this.homeThemeBtn = page.getByTestId('home-btn-theme');
-    this.homeEngineSettingsBtn = page.getByTestId('home-btn-engine-settings');
-    this.homeLicenseBtn = page.getByTestId('home-btn-license');
+    this.homeSettingsBtn = page.getByTestId('home-more-settings');
+    this.homeLicenseBtn = page.getByTestId('home-more-license');
     this.setupScreen = page.getByTestId('setup-screen');
     this.setupBackHomeBtn = page.getByTestId('setup-back-home');
     this.customCadenceModal = page.getByTestId('custom-cadence-modal');
@@ -359,6 +357,7 @@ export class XiangqiPage {
   /** Selects an analysis engine in the engine settings dialog and applies it. */
   async switchEngine(mode: 'fairy-hce' | 'fairy-nnue') {
     await this.btnOpenEngineSettings.click();
+    await this.page.getByTestId('settings-analysis-engine').click();
     await this.page.getByTestId(`engine-mode-${mode}`).click();
     await this.btnApplyEngineSettings.click();
     await expect(this.btnApplyEngineSettings).not.toBeVisible();

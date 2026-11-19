@@ -148,6 +148,7 @@ test.describe('Laboratory E2E', () => {
 
     await xiangqi.selectGameMode('lab');
     await page.getByTestId('lab-analysis-settings-btn').click();
+    await page.getByTestId('settings-analysis-engine').click();
 
     // The four engines to choose from, and nothing else to set
     for (const mode of ['fairy-hce', 'fairy-nnue', 'chessdb', 'custom-api']) {
@@ -170,6 +171,7 @@ test.describe('Laboratory E2E', () => {
     await xiangqi.soloStartBtn.click();
     await expect(page.getByTestId('lab-analysis-engine')).toContainText('Fairy-Stockfish NNUE');
     await xiangqi.btnOpenEngineSettings.click();
+    await page.getByTestId('settings-analysis-engine').click();
     await expect(page.getByTestId('engine-mode-fairy-nnue')).toBeVisible();
     for (const setting of folded) await expect(setting).toBeHidden();
   });

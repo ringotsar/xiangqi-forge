@@ -115,6 +115,7 @@ export const de = {
       modeLabBadge: 'Individuell',
       memorableGames: 'Partiebibliothek',
       memorableGamesTooltip: 'Bibliothek denkwürdiger Partien',
+      generalSettings: 'Einstellungen',
       engineSettings: 'Engine-Einstellungen',
       engineSettingsSubtitle: 'Engine-Auswahl, erweiterte Einstellungen',
       license: 'Lizenz',
