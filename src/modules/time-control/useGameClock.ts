@@ -54,6 +54,13 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
 
   const capture = useCallback(() => clockRef.current.capture(Date.now()), []);
 
+  /** Clears a finished match, including its flag, before an untimed session. */
+  const reset = useCallback((control: TimeControl) => {
+    clockRef.current.reset(control);
+    notifiedRef.current = false;
+    setSnapshot(clockRef.current.snapshot(Date.now()));
+  }, []);
+
   const stop = useCallback(() => {
     clockRef.current.stop(Date.now());
     setSnapshot(clockRef.current.snapshot(Date.now()));
@@ -103,6 +110,7 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
     start,
     resume,
     capture,
+    reset,
     stop,
     refresh,
     completeMove,

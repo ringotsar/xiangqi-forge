@@ -113,7 +113,9 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   const atEnd = currentPly >= totalPlies;
   const isEnded = matchStatus === 'ended';
   const isLocal = gameMode === 'humanVsHumanLocal';
-  const playDisabled = gameMode === 'analysis' ? totalPlies === 0 : isEnded;
+  // A finished simulation replays its moves; other live matches stop at the result.
+  const playDisabled =
+    gameMode === 'analysis' ? totalPlies === 0 : isEnded && gameMode !== 'botVsBot';
 
   // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
   useEffect(() => {

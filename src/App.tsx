@@ -459,6 +459,8 @@ const XiangqiForgeAppContent: React.FC = () => {
           }
           customSettings={gameModeController.customBotSettings}
           onOpenCustomSettings={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
+          soloPaceMs={gameModeController.soloResponsePaceMs}
+          onSoloPaceChange={gameModeController.setSoloResponsePaceMs}
           timeControl={soloDraft?.control ?? gameModeController.timeControl}
           onTimeControlChange={
             soloDraft
@@ -485,10 +487,17 @@ const XiangqiForgeAppContent: React.FC = () => {
   }
 
   // Mobile shell derived state for the fixed action bar (D11 / W-17).
-  const isPlaying =
-    gameModeController.gameMode === 'botVsBot'
-      ? !gameModeController.isBotVsBotPaused && gameModeController.matchStatus === 'playing'
-      : gameSession.isPlaying;
+  // A live simulation is "playing" while it runs; once it ends, the same
+  // controls replay its moves instead of resuming a finished match.
+  const isSimulationRunning =
+    gameModeController.gameMode === 'botVsBot' && gameModeController.matchStatus === 'playing';
+  const isPlaying = isSimulationRunning
+    ? !gameModeController.isBotVsBotPaused
+    : gameSession.isPlaying;
+  // Pause / resume belongs to the simulation only while it runs.
+  const togglePlay = isSimulationRunning
+    ? gameModeController.toggleBotVsBotPause
+    : gameSession.togglePlay;
   const canUndo =
     gameSession.currentPly > 0 &&
     (!isSolo || Math.max(0, gameSession.currentPly - 2) >= gameModeController.resumePly) &&
@@ -531,11 +540,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       onPrev={gameSession.goToPrev}
       onNext={gameSession.goToNext}
       onLast={gameSession.goToLast}
-      onTogglePlay={
-        gameModeController.gameMode === 'botVsBot'
-          ? () => gameModeController.toggleBotVsBotPause()
-          : gameSession.togglePlay
-      }
+      onTogglePlay={togglePlay}
       onUndo={gameModeController.handleUndo}
       onOfferDraw={gameModeController.handleOfferDraw}
       onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
@@ -894,12 +899,8 @@ const XiangqiForgeAppContent: React.FC = () => {
                   }
                   onFirst={gameSession.goToFirst}
                   onPrev={gameSession.goToPrev}
-                  onTogglePlay={
-                    gameModeController.gameMode === 'botVsBot' &&
-                    gameModeController.matchStatus === 'playing'
-                      ? gameModeController.toggleBotVsBotPause
-                      : gameSession.togglePlay
-                  }
+                  onTogglePlay={togglePlay}
+                  gameMode={gameModeController.gameMode}
                   onNext={gameSession.goToNext}
                   onLast={gameSession.goToLast}
                 />

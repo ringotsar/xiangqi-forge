@@ -8,6 +8,16 @@
  * @packageDocumentation
  */
 import { PieceStyleMode } from './types';
+import {
+  DEFAULT_THEME_CONFIGURATION,
+  SHOW_COORDINATES_PREFERENCE,
+  THEME_CONFIGURATION_PREFERENCE,
+} from '../preferences/registry';
+import {
+  getPreferenceStorage,
+  loadPreference,
+  savePreference,
+} from '../preferences/preference-storage';
 
 /** Categories available when browsing board and piece themes. */
 export type ThemeCategory = 'chinese' | 'western' | 'fantasy' | 'personalized';
@@ -569,17 +579,19 @@ export const ALL_PRESETS: ThemePreset[] = [
    DEFAULT STATE & RESOLVERS
    ========================================================================== */
 
-export const DEFAULT_THEME_STATE: BoardPieceThemeState = {
-  category: 'chinese',
-  presetId: 'chinese-classic',
-  boardThemeId: 'classic-wood',
-  pieceThemeId: 'traditional-wood',
-};
+/**
+ * Board and piece appearance used when nothing valid is stored.
+ *
+ * @remarks
+ * The default is declared once, in the preference registry, so the portability
+ * inventory and the board UI cannot disagree about it.
+ */
+export const DEFAULT_THEME_STATE: BoardPieceThemeState = { ...DEFAULT_THEME_CONFIGURATION };
 
 /** Local-storage key for the selected board and piece themes. */
-export const BOARD_PIECE_THEME_STORAGE_KEY = 'xiangqi-forge_theme_configuration';
+export const BOARD_PIECE_THEME_STORAGE_KEY = THEME_CONFIGURATION_PREFERENCE.storageKey;
 /** Local-storage key for board-coordinate visibility. */
-export const BOARD_SHOW_COORDINATES_STORAGE_KEY = 'xiangqi-forge_show_coordinates';
+export const BOARD_SHOW_COORDINATES_STORAGE_KEY = SHOW_COORDINATES_PREFERENCE.storageKey;
 
 /** Looks up a board theme, falling back to the classic wood board for unknown IDs. */
 export function getBoardTheme(id: string): BoardTheme {
@@ -596,37 +608,14 @@ export function getPreset(id: string): ThemePreset | undefined {
   return ALL_PRESETS.find((p) => p.id === id);
 }
 
-let memoryStore: Record<string, string> = {};
-
-/** Returns browser storage or a memory-backed fallback for non-browser contexts. */
-export function getThemeStorage(): {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, val: string) => void;
-  removeItem: (key: string) => void;
-  clear?: () => void;
-} {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.getItem('__test__');
-      return window.localStorage;
-    }
-  } catch {
-    // Fall back to memory store
-  }
-
-  return {
-    getItem: (key: string) => memoryStore[key] ?? null,
-    setItem: (key: string, val: string) => {
-      memoryStore[key] = val;
-    },
-    removeItem: (key: string) => {
-      delete memoryStore[key];
-    },
-    clear: () => {
-      memoryStore = {};
-    },
-  };
-}
+/**
+ * Returns the shared preference storage (browser store or memory fallback).
+ *
+ * @remarks
+ * Board appearance keeps its own validation — an unknown board, piece or preset
+ * id degrades to its default — but the storage plumbing is the shared one.
+ */
+export const getThemeStorage = getPreferenceStorage;
 
 /** Loads and validates the stored theme selection, defaulting on malformed data. */
 export function loadStoredBoardPieceTheme(): BoardPieceThemeState {
@@ -675,20 +664,10 @@ export function saveStoredBoardPieceTheme(state: BoardPieceThemeState): void {
 
 /** Loads the coordinate-visibility preference, defaulting to visible. */
 export function loadStoredShowCoordinates(): boolean {
-  try {
-    const raw = getThemeStorage().getItem(BOARD_SHOW_COORDINATES_STORAGE_KEY);
-    if (raw === null || raw === undefined) return true;
-    return raw === 'true' || raw === '1';
-  } catch {
-    return true;
-  }
+  return loadPreference(SHOW_COORDINATES_PREFERENCE);
 }
 
 /** Persists whether board coordinates should be displayed. */
 export function saveStoredShowCoordinates(show: boolean): void {
-  try {
-    getThemeStorage().setItem(BOARD_SHOW_COORDINATES_STORAGE_KEY, show ? 'true' : 'false');
-  } catch {
-    // Ignore storage quota or disabled storage errors
-  }
+  savePreference(SHOW_COORDINATES_PREFERENCE, show);
 }

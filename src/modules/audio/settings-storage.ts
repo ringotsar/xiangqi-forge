@@ -1,35 +1,29 @@
-import { DEFAULT_SOUND_SETTINGS, SOUND_STORAGE_KEYS, soundSettingsSchema } from './types';
+/**
+ * Persists the two sound preferences through the shared preference contract.
+ *
+ * @packageDocumentation
+ */
 import type { SoundSettings } from './types';
+import { SOUND_ENABLED_PREFERENCE, SOUND_VOLUME_PREFERENCE } from '../preferences/registry';
+import { loadPreference, savePreference } from '../preferences/preference-storage';
 
-/** Reads the existing keys independently: a bad device volume must not unmute the app. */
+/**
+ * Reads the sound preferences, each falling back to its own default.
+ *
+ * @remarks
+ * The mute flag and the volume are read independently: a corrupted or
+ * out-of-range device volume must not unmute the application, and a missing flag
+ * must not reset a volume the user chose.
+ */
 export function loadSoundSettings(): SoundSettings {
-  try {
-    const storage = window.localStorage;
-    const enabled = storage.getItem(SOUND_STORAGE_KEYS.ENABLED);
-    const volume = storage.getItem(SOUND_STORAGE_KEYS.VOLUME);
-    const parsedVolume = soundSettingsSchema.shape.volume.safeParse(
-      volume?.trim() ? Number(volume) : undefined,
-    );
-
-    return {
-      enabled:
-        enabled === 'true' || enabled === 'false'
-          ? enabled === 'true'
-          : DEFAULT_SOUND_SETTINGS.enabled,
-      volume: parsedVolume.success ? parsedVolume.data : DEFAULT_SOUND_SETTINGS.volume,
-    };
-  } catch {
-    return DEFAULT_SOUND_SETTINGS;
-  }
+  return {
+    enabled: loadPreference(SOUND_ENABLED_PREFERENCE),
+    volume: loadPreference(SOUND_VOLUME_PREFERENCE),
+  };
 }
 
 /** Keeps the legacy on-disk representation; storage is optional for audio playback. */
 export function saveSoundSettings(settings: SoundSettings): void {
-  try {
-    const storage = window.localStorage;
-    storage.setItem(SOUND_STORAGE_KEYS.ENABLED, String(settings.enabled));
-    storage.setItem(SOUND_STORAGE_KEYS.VOLUME, String(settings.volume));
-  } catch {
-    // The audio service keeps the settings in memory for this session.
-  }
+  savePreference(SOUND_ENABLED_PREFERENCE, settings.enabled);
+  savePreference(SOUND_VOLUME_PREFERENCE, settings.volume);
 }

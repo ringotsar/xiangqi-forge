@@ -11,6 +11,12 @@
     <meta name="format-detection" content="telephone=no" />
     <meta name="apple-mobile-web-app-title" content="Xiangqi Forge" />
     <title>Xiangqi Forge - Analyseur de parties de Xiangqi (象棋)</title>
+    <!--
+      Pre-paint theme: this runs before the bundle so the shell never flashes the
+      wrong scheme. The key and the accepted values must stay in sync with
+      THEME_MODE_PREFERENCE in src/modules/preferences/registry.ts; a test
+      asserts the two agree.
+    -->
     <script>
       (function () {
         try {

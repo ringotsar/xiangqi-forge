@@ -143,6 +143,28 @@ export class MatchClock {
     this.activeColor = null;
   }
 
+  /**
+   * Clears a previous match, including its flag, without starting the clock.
+   *
+   * @remarks
+   * An untimed match never calls `start`, so a flag left by an earlier timed
+   * match would otherwise keep `checkTimeout` returning that colour for ever.
+   *
+   * @param control The control whose initial time is shown until a timed match starts.
+   */
+  reset(control: TimeControl = this.control): void {
+    this.control = TimeControlSchema.parse(control);
+    this.remainingMs = {
+      red: this.control.initialSeconds * 1000,
+      black: this.control.initialSeconds * 1000,
+    };
+    this.activeColor = null;
+    this.flaggedColor = null;
+    this.startedAt = 0;
+    this.firstHistoryPly = 0;
+    this.history = [];
+  }
+
   /** Restore the clock at the beginning of the undone turn; increments cannot accumulate. */
   undoToPly(ply: number, now: number): boolean {
     if (this.flaggedColor || this.checkTimeout(now)) return false;

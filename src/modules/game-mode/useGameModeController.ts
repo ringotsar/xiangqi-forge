@@ -55,6 +55,7 @@ import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
 import { outcomeAfterMove, recordMove, timeoutResult } from '@xiangqi-forge/core/game-mode';
 import {
+  isUntimedSimulation,
   opponentDifficultyInMode,
   type SimulationSetup,
   type SoloMatchSnapshot,
@@ -118,6 +119,12 @@ export interface GameModeController {
   readonly setBotDifficulty: (diff: BotPresetDifficulty) => void;
   readonly customBotSettings: BotCustomSettings;
   readonly setCustomBotSettings: (settings: BotCustomSettings) => void;
+  /**
+   * Presentation pace of the next solo game, in milliseconds; `null` keeps the
+   * persona's own delay. It paces a found move, never the search itself.
+   */
+  readonly soloResponsePaceMs: number | null;
+  readonly setSoloResponsePaceMs: (ms: number | null) => void;
   readonly currentDiffConfig: ReturnType<typeof getDifficultyConfig>;
   readonly currentBotPersona: BotPersona;
   readonly currentBotName: string;
@@ -206,7 +213,14 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   matchStatusRef.current = matchStatus;
   const humanColorRef = useRef<PieceColor>(options.initialHumanColor ?? 'red');
   // Pause flag for autonomous Bot vs Bot matches so the user can freeze & inspect live play.
+  // Kept in a ref as well: a pause decided in one tick must already stop the
+  // search or presentation wait that the same tick would otherwise resume.
   const [isBotVsBotPaused, setIsBotVsBotPaused] = useState(false);
+  const isBotVsBotPausedRef = useRef(false);
+  const setSimulationPaused = useCallback((paused: boolean) => {
+    isBotVsBotPausedRef.current = paused;
+    setIsBotVsBotPaused(paused);
+  }, []);
 
   const pausedSimulationClock = useRef<{
     saved: NonNullable<ReturnType<typeof matchClock.capture>>;
@@ -215,8 +229,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   } | null>(null);
   const resetSimulationPause = useCallback(() => {
     pausedSimulationClock.current = null;
-    setIsBotVsBotPaused(false);
-  }, []);
+    setSimulationPaused(false);
+  }, [setSimulationPaused]);
   const simulationRef = useRef<SimulationSetup | null>(null);
   const soloOpponentRef = useRef<SoloOpponent | null>(null);
   const [resumePly, setResumePly] = useState(0);
@@ -243,6 +257,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   });
   const {
     start: startClock,
+    reset: resetClock,
     stop: stopClock,
     refresh: checkClock,
     completeMove: completeClockMove,
@@ -264,6 +279,18 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const [customBotSettings, setCustomBotSettings] = useState<BotCustomSettings>(
     () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS },
   );
+  /**
+   * Presentation pace chosen for the next solo game, in milliseconds.
+   *
+   * @remarks
+   * `null` plays the persona's own delay. This only paces the presentation of a
+   * move the bot already found; it never changes its search settings, which
+   * stay in the laboratory. Read through a ref so a game started in the same
+   * tick as the choice uses it.
+   */
+  const [soloResponsePaceMs, setSoloResponsePaceMs] = useState<number | null>(null);
+  const soloResponsePaceRef = useRef<number | null>(soloResponsePaceMs);
+  soloResponsePaceRef.current = soloResponsePaceMs;
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
   const [drawOfferNotification, setDrawOfferNotificationState] = useState<string | null>(null);
@@ -305,6 +332,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     requestGate: botRequests,
     modeRef,
     gameResultRef,
+    isSimulationPausedRef: isBotVsBotPausedRef,
     latestPlyRef,
     pickedDifficulty,
     customBotSettings,
@@ -361,7 +389,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setTimeControl,
     resumeClock: matchClock.resume,
     resetSimulationPause,
+    soloResponsePaceRef,
     startClock,
+    resetClock,
     stopClock,
     triggerBotMove,
     setParsedPgn,
@@ -708,15 +738,28 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   ]);
 
   const { capture: captureClock, resume: resumeClock, stop: freezeClock } = matchClock;
+  /**
+   * Pauses or resumes an autonomous match.
+   *
+   * @remarks
+   * Pausing settles the search in flight and the presentation wait, so no move
+   * lands while frozen; resuming restarts from the last played move with the
+   * frozen remaining times, so the cadence is neither reset nor double-counted.
+   * An untimed simulation keeps no clock, so it never fails this toggle on a
+   * flag left by an earlier timed match.
+   */
   const toggleBotVsBotPause = useCallback(() => {
-    if (modeRef.current !== 'botVsBot' || matchStatusRef.current !== 'playing' || !checkClock())
-      return;
-    if (isBotVsBotPaused) {
+    if (modeRef.current !== 'botVsBot' || matchStatusRef.current !== 'playing') return;
+    if (gameResultRef.current) return;
+    const untimed = isUntimedSimulation(simulationRef.current);
+    if (!untimed && !checkClock()) return;
+
+    if (isBotVsBotPausedRef.current) {
       const paused = pausedSimulationClock.current;
       pausedSimulationClock.current = null;
       if (paused) resumeClock(paused.saved, paused.turn, paused.ply);
       setCurrentPly(latestPlyRef.current);
-      setIsBotVsBotPaused(false);
+      setSimulationPaused(false);
       return;
     }
     const ply = latestPlyRef.current;
@@ -727,16 +770,17 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     if (saved) freezeClock();
     cancelPendingBot();
     setIsBotThinking(false);
-    setIsBotVsBotPaused(true);
+    setSimulationPaused(true);
   }, [
+    gameResultRef,
     checkClock,
-    isBotVsBotPaused,
     resumeClock,
     setCurrentPly,
     captureClock,
     freezeClock,
     cancelPendingBot,
     setIsBotThinking,
+    setSimulationPaused,
   ]);
 
   // Continue the autonomous match after each committed move, not after display ticks.
@@ -816,6 +860,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setBotDifficulty,
     customBotSettings,
     setCustomBotSettings,
+    soloResponsePaceMs,
+    setSoloResponsePaceMs,
     currentDiffConfig,
     currentBotPersona,
     currentBotName,

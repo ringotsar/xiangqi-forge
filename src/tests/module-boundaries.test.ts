@@ -215,6 +215,32 @@ describe('Module architecture boundaries', () => {
     expect(packageFiles.filter((file) => file.includes('memorable-games-data'))).toEqual([]);
   });
 
+  it('keeps the preference layer free of React and of feature UI modules', () => {
+    const files = getSourceFiles(path.resolve(cwd, 'src/modules/preferences'));
+    expect(files.length).toBeGreaterThan(0);
+
+    const violations: { file: string; importSpecifier: string }[] = [];
+
+    for (const filePath of files) {
+      const rel = path.relative(cwd, filePath).replace(/\\/g, '/');
+      if (filePath.endsWith('.tsx')) {
+        violations.push({ file: rel, importSpecifier: '<tsx component>' });
+      }
+      for (const spec of extractImportSpecifiers(fs.readFileSync(filePath, 'utf-8'))) {
+        // Core contracts, zod, and the two value types the registry describes are allowed.
+        if (spec.startsWith('@xiangqi-forge/core/') || spec === 'zod') continue;
+        if (
+          /^react(?:-dom)?(?:$|\/)/.test(spec) ||
+          /(?:board-ui|game-mode|solo-game|game-review|pgn-export)/.test(spec)
+        ) {
+          violations.push({ file: rel, importSpecifier: spec });
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
   it('prevents material constants from being re-declared in board-ui', () => {
     const capturedUi = fs.readFileSync(
       path.resolve(cwd, 'src/modules/board-ui/captured-pieces.ts'),
