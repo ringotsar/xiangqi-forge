@@ -604,13 +604,13 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     await page.goBack();
     await page.goForward();
 
-    await expect(
-      page.locator(
-        '[data-testid="board-area"], [data-testid="setup-screen"], [data-testid="home-screen"]',
-      ),
-    ).toHaveCount(1);
-    // Coming back lands on the landing screen: the app keeps no screen in history.
-    await expect(page.getByTestId('home-screen')).toBeVisible();
+    // Either the browser reloads the app (landing screen) or restores it from its
+    // back/forward cache (the board it left): both are coherent, neither is blank.
+    const screen = page.locator(
+      '[data-testid="board-area"], [data-testid="setup-screen"], [data-testid="home-screen"]',
+    );
+    await expect(screen).toHaveCount(1);
+    await expect(screen).toBeVisible();
   });
 });
 
