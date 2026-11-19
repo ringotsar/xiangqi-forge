@@ -50,6 +50,8 @@ export const de = {
       analysis: 'Analyse',
       analysisHint: 'Stellungen frei mit der Engine erkunden',
       more: 'Mehr',
+      resumeSolo: 'Solopartie fortsetzen',
+      resumeSoloError: 'Die gespeicherte Partie konnte nicht fortgesetzt werden.',
       moreTitle: 'Weitere Modi & Werkzeuge',
       moreSubtitle: 'Erweiterte Modi, Bibliothek und PGN-Import',
       databaseHint: 'Denkwürdige Partien durchsuchen und nachspielen',
@@ -57,6 +59,7 @@ export const de = {
       boardTheme: 'Brett- und Figurendesign',
     },
     setup: {
+      cancelSoloDraft: 'Zurück zur Partie',
       customCadenceTitle: 'Eigene Bedenkzeit',
       editCustomCadence: 'Eigene Bedenkzeit bearbeiten',
       localSummary: 'Zu zweit an diesem Gerät spielen, mit eigener Uhr für jede Seite.',
@@ -781,6 +784,12 @@ export const de = {
     },
   },
   interruptModal: {
+    prepareSolo:
+      'Partie und Uhr laufen während der Vorbereitung weiter. Abbrechen führt zur laufenden Partie zurück.',
+    suspendSolo: 'Diese Partie wird auf diesem Gerät gespeichert.',
+    replaceSuspendedSolo:
+      'Diese Partie ersetzt die bereits auf diesem Gerät gespeicherte Solopartie.',
+    suspendSoloError: 'Speichern fehlgeschlagen. Die aktuelle Partie bleibt geöffnet.',
     title: 'Laufende Partie abbrechen?',
     description:
       'Ein Spiel ist derzeit im Gange. Wenn Sie den Spielmodus wechseln, wird die aktuelle Partie abgebrochen und Ihr Fortschritt geht verloren.',

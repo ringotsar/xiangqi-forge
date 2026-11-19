@@ -41,6 +41,7 @@ export interface HomeScreenProps {
   /** Opens the PGN / FEN import modal. */
   readonly onOpenImport: () => void;
   /** Opens the general settings dialog. */
+  readonly onResumeSolo?: (() => boolean) | undefined;
   readonly onOpenSettings: () => void;
   /** Opens the license and source-offer modal. */
   readonly onOpenLicense: () => void;
@@ -227,11 +228,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSelectMode,
   onOpenDatabase,
   onOpenImport,
+  onResumeSolo,
   onOpenSettings,
   onOpenLicense,
 }) => {
   const { t } = useI18n();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [resumeFailed, setResumeFailed] = useState(false);
 
   const primaryActions: readonly PrimaryActionDescriptor[] = [
     {
@@ -500,6 +503,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         <div className="flex flex-col gap-2">
+          {onResumeSolo && (
+            <button
+              type="button"
+              data-testid="home-resume-solo"
+              className="min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-emerald-500"
+              onClick={() => {
+                if (onResumeSolo()) setIsMoreOpen(false);
+                else setResumeFailed(true);
+              }}
+            >
+              {t('ui.home.resumeSolo')}
+            </button>
+          )}
+          {resumeFailed && <p role="alert">{t('ui.home.resumeSoloError')}</p>}
           {moreItems.map((item) => {
             const Icon = item.icon;
             return (

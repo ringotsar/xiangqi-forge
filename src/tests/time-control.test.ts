@@ -180,3 +180,36 @@ describe('Fischer time controls', () => {
     expect(toPgnTimeControl(bullet)).toBe('60+1');
   });
 });
+
+describe('suspended Fischer clocks', () => {
+  it('resumes at the saved millisecond balances and restores only known undo checkpoints', () => {
+    const clock = new MatchClock();
+    clock.start(bullet, 0);
+    expect(clock.completeMove('red', 2000)).toBe(true);
+    const saved = clock.capture(3500)!;
+    expect(saved.remainingMs).toEqual({ red: 59_000, black: 58_500 });
+
+    const restored = new MatchClock();
+    restored.resume(saved, 'black', 1, 120_000);
+    expect(restored.snapshot(120_000).remainingMs).toEqual(saved.remainingMs);
+    expect(restored.undoToPly(0, 120_000)).toBe(false);
+    expect(restored.completeMove('black', 120_500)).toBe(true);
+    expect(restored.snapshot(120_500).remainingMs).toEqual({ red: 59_000, black: 59_000 });
+    expect(restored.undoToPly(1, 121_000)).toBe(true);
+    expect(restored.snapshot(121_000).remainingMs).toEqual(saved.remainingMs);
+    expect(restored.snapshot(121_000).activeColor).toBe('black');
+    expect(restored.undoToPly(2, 121_000)).toBe(false);
+  });
+
+  it('does not capture an inactive or expired match and resets previous timeout state on resume', () => {
+    const clock = new MatchClock();
+    expect(clock.capture(0)).toBeNull();
+    clock.start(bullet, 0);
+    expect(clock.capture(60_000)).toBeNull();
+    expect(clock.checkTimeout(60_000)).toBe('red');
+    clock.resume({ control: bullet, remainingMs: { red: 10, black: 20 } }, 'black', 1, 90_000);
+    expect(clock.snapshot(90_000).flaggedColor).toBeNull();
+    expect(clock.checkTimeout(90_019)).toBeNull();
+    expect(clock.checkTimeout(90_020)).toBe('black');
+  });
+});

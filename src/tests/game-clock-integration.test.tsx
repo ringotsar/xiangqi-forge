@@ -937,3 +937,76 @@ describe('pace of the bot', () => {
     expect(session.totalPlies).toBe(2);
   });
 });
+
+it('captures the live solo head and an up-to-date clock while browsing history', async () => {
+  expect(controller.captureSoloMatch()).toBeNull();
+  choose(TIME_CONTROLS[0]!);
+  act(() => controller.startSoloGame('red'));
+  await advance(2_000);
+  playRed();
+  expect(session.totalPlies).toBe(1);
+  const headFen = session.currentGame.getFen();
+  act(() => session.goToFirst());
+  expect(session.currentPly).toBe(0);
+  vi.setSystemTime(Date.now() + 1_250);
+
+  const saved = controller.captureSoloMatch();
+  expect(saved).toMatchObject({
+    version: 1,
+    humanColor: 'red',
+    turn: 'black',
+    fen: headFen,
+    moves: [{ from: { col: 1, row: 2 }, to: { col: 4, row: 2 } }],
+    opponent: { persona: 'medium', nodes: BOT_DIFFICULTY_PRESETS.medium.nodes },
+    clock: { control: TIME_CONTROLS[0], remainingMs: { red: 59_000, black: 58_750 } },
+  });
+  expect(session.currentPly).toBe(0);
+  expect(opponentEngine.requestMove).toHaveBeenCalledTimes(1);
+  vi.setSystemTime(Date.now() + 58_750);
+  expect(controller.captureSoloMatch()).toBeNull();
+});
+
+it('resumes a saved bot turn with fresh timing and exactly one request using the saved opponent', async () => {
+  choose(TIME_CONTROLS[0]!);
+  act(() => controller.startSoloGame('red'));
+  playRed();
+  const captured = controller.captureSoloMatch()!;
+  const saved = {
+    ...captured,
+    opponent: {
+      ...captured.opponent,
+      persona: 'easy' as const,
+      engine: 'nnue' as const,
+      nodes: 4321,
+    },
+  };
+  const request = vi.mocked(opponentEngine.requestMove);
+  request.mockClear();
+  act(() => controller.requestGoHome(true));
+  await advance(120_000);
+  expect(controller.matchStatus).toBe('idle');
+  request.mockResolvedValueOnce({ uci: 'h8e8' });
+  act(() => expect(controller.resumeSoloGame(saved)).toBe(true));
+  expect(controller.botDifficulty).toBe('easy');
+  expect(controller.resumePly).toBe(1);
+  expect(controller.clock.remainingMs).toEqual(saved.clock.remainingMs);
+  expect(session.currentGame.getFen()).toBe(saved.fen);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenLastCalledWith(
+    expect.objectContaining({ engine: 'nnue', nodes: 4321, fen: saved.fen }),
+  );
+  act(() => controller.handleUndo());
+  expect(session.totalPlies).toBe(1);
+  await advance(saved.opponent.minMoveDelayMs + 1);
+  expect(session.totalPlies).toBe(2);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(controller.captureSoloMatch()?.opponent).toEqual(saved.opponent);
+});
+
+it('does not capture a solo game after resignation', () => {
+  act(() => controller.startSoloGame('red'));
+  expect(controller.captureSoloMatch()).not.toBeNull();
+  act(() => controller.handleResign());
+  expect(controller.gameResult).not.toBeNull();
+  expect(controller.captureSoloMatch()).toBeNull();
+});

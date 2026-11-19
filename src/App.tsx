@@ -1,3 +1,4 @@
+import type { TimeControl } from '@xiangqi-forge/core/time-control';
 /**
  * Composes the application shell and coordinates the active Xiangqi session.
  *
@@ -38,6 +39,11 @@ import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
 import { EngineSettingsModal } from './modules/board-ui/EngineSettingsModal';
 import { LicenseModal } from './modules/board-ui/LicenseModal';
+import {
+  clearSuspendedSoloMatch,
+  loadSuspendedSoloMatch,
+  saveSuspendedSoloMatch,
+} from './modules/solo-game/solo-match-storage';
 import { HomeScreen } from './modules/board-ui/HomeScreen';
 import { SetupScreen } from './modules/board-ui/SetupScreen';
 import { Sidebar } from './modules/board-ui/Sidebar';
@@ -65,6 +71,7 @@ import {
   GameOverModal,
   CustomDifficultyModal,
   type PlayerSideChoice,
+  type BotPresetDifficulty,
 } from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
 import {
@@ -93,6 +100,13 @@ const XiangqiForgeAppContent: React.FC = () => {
     useBoardPieceTheme();
 
   // Top-level screen state (D11 / W-15): boots on the zero-scroll landing screen
+  const [soloDraft, setSoloDraft] = useState<{
+    side: PlayerSideChoice;
+    difficulty: BotPresetDifficulty;
+    control: TimeControl;
+  } | null>(null);
+  const [suspendedSolo, setSuspendedSolo] = useState(loadSuspendedSoloMatch);
+  const [soloSaveFailed, setSoloSaveFailed] = useState(false);
   const [isAtHome, setIsAtHome] = useState<boolean>(true);
 
   // Board orientation and modal display states
@@ -161,12 +175,49 @@ const XiangqiForgeAppContent: React.FC = () => {
     },
   });
 
+  const willSuspendSolo =
+    gameModeController.gameMode === 'humanVsBot' && gameModeController.pendingModeChange === 'home';
+  const willPrepareSolo =
+    gameModeController.gameMode === 'humanVsBot' &&
+    gameModeController.pendingModeChange === 'humanVsBot';
+
+  const suspendCurrentSolo = (): boolean => {
+    const snapshot = gameModeController.captureSoloMatch();
+    if (snapshot && !saveSuspendedSoloMatch(snapshot)) {
+      setSoloSaveFailed(true);
+      return false;
+    }
+    if (snapshot) setSuspendedSolo(snapshot);
+    setSoloSaveFailed(false);
+    return true;
+  };
+
+  const confirmMatchTransition = () => {
+    if (willPrepareSolo) {
+      if (gameModeController.botDifficulty === 'custom') return;
+      setSoloDraft({
+        side: gameModeController.playerSideChoice,
+        difficulty: gameModeController.botDifficulty,
+        control: gameModeController.timeControl,
+      });
+      gameModeController.cancelPendingModeChange();
+      return;
+    }
+    if (!willSuspendSolo || suspendCurrentSolo()) gameModeController.confirmPendingModeChange();
+  };
+
+  const resumeSuspendedSolo = (): boolean => {
+    if (!suspendedSolo || !clearSuspendedSoloMatch()) return false;
+    if (!gameModeController.resumeSoloGame(suspendedSolo)) return false;
+    setSuspendedSolo(null);
+    setIsAtHome(false);
+    return true;
+  };
+
   // Active top-level screen (D11): home | setup | board
-  const appScreen = resolveAppScreen(
-    isAtHome,
-    gameModeController.gameMode,
-    gameModeController.matchStatus,
-  );
+  const appScreen = soloDraft
+    ? 'setup'
+    : resolveAppScreen(isAtHome, gameModeController.gameMode, gameModeController.matchStatus);
 
   // 3. Engine Analysis & Evaluation Session (strictly limited to the active `board` screen)
   const engineAnalysis = useEngineAnalysis({
@@ -352,6 +403,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       <>
         <HomeScreen
           onSelectMode={handleSelectModeFromHome}
+          onResumeSolo={suspendedSolo ? resumeSuspendedSolo : undefined}
           onOpenDatabase={openDatabaseModal}
           onOpenImport={openImportModal}
           onOpenSettings={() => setIsGeneralSettingsOpen(true)}
@@ -363,8 +415,16 @@ const XiangqiForgeAppContent: React.FC = () => {
   }
 
   if (appScreen === 'setup' && modeUsesSetupScreen(gameModeController.gameMode)) {
-    const startSetupGame =
-      gameModeController.gameMode === 'humanVsHumanLocal'
+    const startSetupGame = soloDraft
+      ? () => {
+          if (!suspendCurrentSolo()) return;
+          gameModeController.setTimeControl(soloDraft.control);
+          gameModeController.setPlayerSideChoice(soloDraft.side);
+          gameModeController.setBotDifficulty(soloDraft.difficulty);
+          gameModeController.startSoloGame(soloDraft.side, soloDraft.difficulty);
+          setSoloDraft(null);
+        }
+      : gameModeController.gameMode === 'humanVsHumanLocal'
         ? gameModeController.startHumanVsHumanLocalGame
         : () => gameModeController.startSoloGame(gameModeController.playerSideChoice);
 
@@ -372,15 +432,34 @@ const XiangqiForgeAppContent: React.FC = () => {
       <>
         <SetupScreen
           mode={gameModeController.gameMode}
-          onGoHome={() => gameModeController.requestGoHome()}
-          playerSide={gameModeController.playerSideChoice}
-          onSideChange={handleSoloSideChange}
-          difficulty={gameModeController.botDifficulty}
-          onDifficultyChange={gameModeController.setBotDifficulty}
+          onGoHome={() => {
+            if (soloDraft) {
+              setSoloDraft(null);
+              setSoloSaveFailed(false);
+            } else gameModeController.requestGoHome();
+          }}
+          draftingSolo={soloDraft !== null}
+          soloSaveNotice={
+            soloDraft ? (soloSaveFailed ? 'failed' : suspendedSolo ? 'replace' : 'save') : undefined
+          }
+          playerSide={soloDraft?.side ?? gameModeController.playerSideChoice}
+          onSideChange={
+            soloDraft ? (side) => setSoloDraft({ ...soloDraft, side }) : handleSoloSideChange
+          }
+          difficulty={soloDraft?.difficulty ?? gameModeController.botDifficulty}
+          onDifficultyChange={
+            soloDraft
+              ? (difficulty) => setSoloDraft({ ...soloDraft, difficulty })
+              : gameModeController.setBotDifficulty
+          }
           customSettings={gameModeController.customBotSettings}
           onOpenCustomSettings={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
-          timeControl={gameModeController.timeControl}
-          onTimeControlChange={gameModeController.setTimeControl}
+          timeControl={soloDraft?.control ?? gameModeController.timeControl}
+          onTimeControlChange={
+            soloDraft
+              ? (control) => setSoloDraft({ ...soloDraft, control })
+              : gameModeController.setTimeControl
+          }
           engineMode={engineAnalysis.engineSettings.engineMode}
           onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
           labAids={labAids}
@@ -406,6 +485,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       : gameSession.isPlaying;
   const canUndo =
     gameSession.currentPly > 0 &&
+    (!isSolo || Math.max(0, gameSession.currentPly - 2) >= gameModeController.resumePly) &&
     gameSession.currentPly === gameSession.totalPlies &&
     !gameModeController.isBotThinking &&
     gameModeController.gameMode !== 'botVsBot' &&
@@ -678,13 +758,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                     ? undefined
                     : gameModeController.handleRestart
                 }
-                canUndo={
-                  gameSession.currentPly > 0 &&
-                  gameSession.currentPly === gameSession.totalPlies &&
-                  !gameModeController.isBotThinking &&
-                  gameModeController.gameMode !== 'botVsBot' &&
-                  gameModeController.gameResult === null
-                }
+                canUndo={canUndo}
                 gameMode={gameModeController.gameMode}
                 isSoloGame={gameModeController.isSoloGame}
               />
@@ -980,8 +1054,21 @@ const XiangqiForgeAppContent: React.FC = () => {
         isOpen={gameModeController.pendingModeChange !== null}
         currentMode={gameModeController.gameMode}
         targetMode={gameModeController.pendingModeChange}
-        onConfirm={gameModeController.confirmPendingModeChange}
-        onCancel={gameModeController.cancelPendingModeChange}
+        draftingSolo={willPrepareSolo}
+        soloSave={
+          willSuspendSolo
+            ? soloSaveFailed
+              ? 'failed'
+              : suspendedSolo
+                ? 'replace'
+                : 'save'
+            : undefined
+        }
+        onConfirm={confirmMatchTransition}
+        onCancel={() => {
+          setSoloSaveFailed(false);
+          gameModeController.cancelPendingModeChange();
+        }}
       />
     </div>
   );
