@@ -633,14 +633,26 @@ compatible licence.
 
 ### 5.12 Board surfaces and keyboard shortcuts
 
-**One rule per command, in one place.** The board is driven by three surfaces — the desktop
+**One command list, three layouts.** The board is driven by three surfaces — the desktop
 toolbar (`BoardToolbar`), the desktop playback strip (`PlaybackControls`) and the mobile action
-bar (`MobileBoardActionBar`, `layout="bar" | "rail"`). Their layouts may differ; their rules may
-not. The mode rules live in `board-ui/board-commands.ts` (`isSpectatorBoardMode`,
-`canAutoplayInMode`, `canFlipBoardInMode`): a surface asks them, never re-derives the condition,
-and `board-commands.test.tsx` asserts the three surfaces agree for every game mode. Add a new
-rule there, not in a surface. Commands that also depend on the game itself (undo, draw, resign)
-stay with the controller that owns those facts.
+bar (`MobileBoardActionBar`, `layout="bar" | "rail"`). Their layouts differ by design (the
+desktop splits its commands over two bands, the mobile bar packs them into one); their rules may
+not. `board-ui/board-commands.ts` owns both the three mode predicates (`isSpectatorBoardMode`,
+`canAutoplayInMode`, `canFlipBoardInMode`) and the single command list,
+`boardCommandsFor(state)`, which returns every command that exists in a mode and state, its
+group (`navigation` / `match` / `session` / `board`) and whether it is enabled. A surface reads
+that list through `hasBoardCommand` and `isBoardCommandEnabled`; it never re-derives a condition
+such as "is this a live match" or "has the match ended". Adding a command, or changing when it
+is offered, happens in `boardCommandsFor`, and `board-commands.test.tsx` asserts, mode by mode
+and status by status, that each surface shows exactly what the list offers. The facts the list
+needs (undo/draw/claim/resign availability, review loading) come from the controller that owns
+them, which is why `App.tsx` builds the list once and hands it to the three surfaces.
+
+Two consequences are deliberate. The desktop playback strip offers no play/pause during a live
+human match — a replay there would have the player watching an earlier position while their
+clock runs — and no speed selector during a live simulation, where play/pause drives the match
+itself. Undo, draw and resign exist only while a human match runs, so a finished match shows no
+permanently disabled undo: the panel proposes a replay instead.
 
 **Every global key listener uses the shared guards.** `keyboard/shortcuts.ts` owns
 `isTextEntryTarget` (input, textarea, select, `contentEditable`), `hasOpenDialog`

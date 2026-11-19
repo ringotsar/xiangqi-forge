@@ -34,7 +34,7 @@ import { EvaluationBar } from './modules/board-ui/EvaluationBar';
 import { EvaluationGraph } from './modules/board-ui/EvaluationGraph';
 import { MoveHistoryTable } from './modules/board-ui/MoveHistoryTable';
 import { PlaybackControls, BoardToolbar } from './modules/board-ui/GameControls';
-import { canFlipBoardInMode } from './modules/board-ui/board-commands';
+import { boardCommandsFor, isBoardCommandEnabled } from './modules/board-ui/board-commands';
 import { EngineBanner } from './modules/board-ui/EngineBanner';
 import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
@@ -520,8 +520,20 @@ const XiangqiForgeAppContent: React.FC = () => {
   // The controller owns the rule and the confirmation, so all three surfaces share it.
   const canResign = gameModeController.canResign;
   const requestResign = gameModeController.requestResign;
-  // Flip board is only offered where nobody plays a colour, never during a human match.
-  const canFlipBoard = !isSolo && canFlipBoardInMode(gameModeController.gameMode);
+  // One command list for the three surfaces (desktop toolbar, desktop strip, mobile bar):
+  // each lays it out its own way, none re-derives when a command exists.
+  const boardCommands = boardCommandsFor({
+    mode: gameModeController.gameMode,
+    matchStatus: gameModeController.matchStatus,
+    currentPly: gameSession.currentPly,
+    totalPlies: gameSession.totalPlies,
+    canUndo,
+    canOfferDraw,
+    canClaimDraw60: canClaim60,
+    canResign,
+    isReviewLoading: gameReviewSession.isReviewLoading,
+  });
+  const canFlipBoard = isBoardCommandEnabled(boardCommands, 'flip');
   const activeLabAidCount = Object.values(labAids).filter(Boolean).length;
 
   // Mobile fixed action bar (shared between portrait stack and landscape right column).
@@ -530,14 +542,9 @@ const XiangqiForgeAppContent: React.FC = () => {
       layout={isLandscapeMobile ? 'rail' : 'bar'}
       gameMode={gameModeController.gameMode}
       matchStatus={gameModeController.matchStatus}
-      currentPly={gameSession.currentPly}
       totalPlies={gameSession.totalPlies}
       isPlaying={isPlaying}
-      canUndo={canUndo}
-      canOfferDraw={canOfferDraw}
-      canClaim60MovesDraw={canClaim60}
-      canResign={canResign}
-      canFlipBoard={canFlipBoard}
+      commands={boardCommands}
       activeLabAidCount={activeLabAidCount}
       isReviewLoading={gameReviewSession.isReviewLoading}
       onFirst={gameSession.goToFirst}
@@ -768,14 +775,11 @@ const XiangqiForgeAppContent: React.FC = () => {
                 onOpenThemeSelector={openPopover}
                 styleMode={styleMode}
                 onUndo={gameModeController.handleUndo}
-                onRestart={
-                  isSolo && gameModeController.matchStatus === 'playing'
-                    ? undefined
-                    : gameModeController.handleRestart
-                }
+                onRestart={gameModeController.handleRestart}
                 canUndo={canUndo}
                 gameMode={gameModeController.gameMode}
                 isSoloGame={gameModeController.isSoloGame}
+                commands={boardCommands}
               />
 
               {/* Solo game (human-vs-bot, laboratory): setup and game controls panel */}
@@ -897,10 +901,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   isPlaying={isPlaying}
                   playbackSpeed={gameSession.playbackSpeed}
                   onSpeedChange={gameSession.setPlaybackSpeed}
-                  showSpeedSelector={
-                    gameModeController.gameMode === 'analysis' ||
-                    gameModeController.gameResult !== null
-                  }
+                  commands={boardCommands}
                   onFirst={gameSession.goToFirst}
                   onPrev={gameSession.goToPrev}
                   onTogglePlay={togglePlay}

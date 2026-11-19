@@ -84,7 +84,8 @@ test.describe('Cadences et défaite au temps', () => {
     await page.getByTestId('game-over-close-btn').click();
     await xiangqi.playMove(1, 2, 4, 2);
     await expect(page.getByTestId('move-red-1')).toHaveCount(0);
-    await expect(page.getByTestId('btn-undo-move')).toBeDisabled();
+    // A finished match offers no undo at all: the panel proposes a replay instead.
+    await expect(page.getByTestId('btn-undo-move')).toHaveCount(0);
     await page.clock.runFor(10000);
     await expect(page.getByTestId('clock-black').getByRole('timer')).toHaveText('00:01');
   });
