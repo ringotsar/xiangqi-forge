@@ -9,6 +9,7 @@
  *
  * @packageDocumentation
  */
+import type { SoloOpponent } from './solo-opponent';
 import {
   useCallback,
   useRef,
@@ -28,11 +29,13 @@ import type {
   PlayerSideChoice,
 } from '../solo-game';
 import { getDifficultyConfig } from '../solo-game';
-import type { TimeControl } from '@xiangqi-forge/core/time-control';
+import type { ResumableClock, TimeControl } from '@xiangqi-forge/core/time-control';
 import {
   botVsBotGameRecord,
   soloGameRecord,
   twoPlayerGameRecord,
+  restoreSoloMatch,
+  type SoloMatchSnapshot,
   type RecordedBot,
   type RecordLabels,
 } from '@xiangqi-forge/core/game-mode';
@@ -64,6 +67,12 @@ interface UseMatchSetupOptions {
   setGameResult: (result: GameResult | null) => void;
   setDrawOfferNotification: (notification: string | null) => void;
   setIsPlaying: (playing: boolean) => void;
+  soloOpponentRef: MutableRefObject<SoloOpponent | null>;
+  setResumePly: (ply: number) => void;
+  setPickedDifficulty: (difficulty: BotPresetDifficulty) => void;
+  setPlayerSideChoice: (side: PlayerSideChoice) => void;
+  setTimeControl: (control: TimeControl) => void;
+  resumeClock: (saved: ResumableClock, turn: PieceColor, ply: number) => void;
   startClock: (control: TimeControl) => void;
   stopClock: () => void;
   triggerBotMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
@@ -95,6 +104,12 @@ export function useMatchSetup({
   setGameResult,
   setDrawOfferNotification,
   setIsPlaying,
+  soloOpponentRef,
+  setResumePly,
+  setPickedDifficulty,
+  setPlayerSideChoice,
+  setTimeControl,
+  resumeClock,
   startClock,
   stopClock,
   triggerBotMove,
@@ -138,8 +153,10 @@ export function useMatchSetup({
 
   /** Clears the old match before opening the new one, including same-tick refs. */
   const beginSession = useCallback(
-    (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing') => {
+    (mode: Exclude<GameMode, 'analysis'>, status: 'setup' | 'playing', restoring = false) => {
       cancelPendingBot();
+      soloOpponentRef.current = null;
+      setResumePly(0);
       clearGameOverModalTimer();
       setIsGameOverModalOpen(false);
       setIsBotThinking(false);
@@ -153,7 +170,7 @@ export function useMatchSetup({
       latestPlyRef.current = 0;
       setMatchStatus(status);
       matchStatusRef.current = status;
-      if (status === 'playing') {
+      if (status === 'playing' && !restoring) {
         startClock(timeControlRef.current);
       } else {
         stopClock();
@@ -163,6 +180,8 @@ export function useMatchSetup({
     },
     [
       cancelPendingBot,
+      soloOpponentRef,
+      setResumePly,
       clearGameOverModalTimer,
       setIsGameOverModalOpen,
       setIsBotThinking,
@@ -179,6 +198,52 @@ export function useMatchSetup({
       matchStatusRef,
       latestPlyRef,
       timeControlRef,
+    ],
+  );
+
+  const resumeSoloGame = useCallback(
+    (value: SoloMatchSnapshot): boolean => {
+      const restored = restoreSoloMatch(value, {
+        labels: recordLabels(),
+        describeBot: recordedBot,
+        now: new Date(),
+      });
+      if (!restored) return false;
+      const { snapshot, game, record } = restored;
+      const ply = record.mainLine.length;
+      beginSession('humanVsBot', 'playing', true);
+      soloOpponentRef.current = snapshot.opponent;
+      setResumePly(ply);
+      setPickedDifficulty(snapshot.opponent.persona);
+      setPlayerSideChoice(snapshot.humanColor);
+      setActualHumanColor(snapshot.humanColor);
+      humanColorRef.current = snapshot.humanColor;
+      onBoardFlipChange?.(snapshot.humanColor === 'black');
+      setTimeControl(snapshot.clock.control);
+      resumeClock(snapshot.clock, snapshot.turn, ply);
+      latestPlyRef.current = ply;
+      setParsedPgn(record);
+      setCurrentPly(ply);
+      if (snapshot.turn !== snapshot.humanColor) void triggerBotMove(game, record.mainLine);
+      return true;
+    },
+    [
+      recordLabels,
+      recordedBot,
+      beginSession,
+      soloOpponentRef,
+      setResumePly,
+      setPickedDifficulty,
+      setPlayerSideChoice,
+      setActualHumanColor,
+      humanColorRef,
+      onBoardFlipChange,
+      setTimeControl,
+      resumeClock,
+      latestPlyRef,
+      setParsedPgn,
+      setCurrentPly,
+      triggerBotMove,
     ],
   );
 
@@ -200,6 +265,20 @@ export function useMatchSetup({
         diff === 'easy' || diff === 'medium' || diff === 'hard' || diff === 'expert'
           ? diff
           : pickedDifficulty;
+
+      if (mode === 'humanVsBot') {
+        const config = getDifficultyConfig(safeDiff, customBotSettings);
+        soloOpponentRef.current = {
+          nodes: config.nodes,
+          depth: config.depth,
+          movetimeMs: config.movetimeMs,
+          minMoveDelayMs: config.minMoveDelayMs,
+          multiPv: config.multiPv,
+          skillLevel: config.skillLevel,
+          drawAcceptanceThresholdCp: config.drawAcceptanceThresholdCp,
+          persona: safeDiff,
+        };
+      }
 
       const chosenColor: PieceColor =
         safeSide === 'random' ? (Math.random() < 0.5 ? 'red' : 'black') : safeSide;
@@ -229,6 +308,8 @@ export function useMatchSetup({
     [
       playerSideChoice,
       pickedDifficulty,
+      customBotSettings,
+      soloOpponentRef,
       soloModeNow,
       beginSession,
       recordedBot,
@@ -357,6 +438,7 @@ export function useMatchSetup({
   ]);
 
   return {
+    resumeSoloGame,
     startSoloGame,
     setupSoloLobby,
     setupHumanVsHumanLocalLobby,

@@ -108,3 +108,27 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 });
+
+test('saves a solo match on confirmed exit and resumes it after a reload', async ({ page }) => {
+  const xiangqi = new XiangqiPage(page);
+  await xiangqi.gotoHome();
+  await xiangqi.openModeFromHome('humanVsBot');
+  await page.getByTestId('solo-difficulty-easy').click();
+  await page.getByTestId('solo-side-red').click();
+  await page.locator('#time-control').selectOption('bullet');
+  await xiangqi.soloStartBtn.click();
+  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+
+  await page.getByTestId('sidebar-go-home').click();
+  await page.getByTestId('interrupt-game-cancel-btn').click();
+  await expect(xiangqi.boardSvg).toBeVisible();
+  await page.getByTestId('sidebar-go-home').click();
+  await page.getByTestId('interrupt-game-confirm-btn').click();
+  await expect(xiangqi.homeScreen).toBeVisible();
+  await page.reload();
+  await xiangqi.homeMoreBtn.click();
+  await page.getByTestId('home-resume-solo').click();
+  await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+  await expect(xiangqi.setupScreen).toHaveCount(0);
+  await xiangqi.expectNoViewportScroll();
+});

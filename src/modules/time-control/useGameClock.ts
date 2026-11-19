@@ -9,7 +9,11 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
-import { MatchClock, type TimeControl } from '@xiangqi-forge/core/time-control';
+import {
+  MatchClock,
+  type ResumableClock,
+  type TimeControl,
+} from '@xiangqi-forge/core/time-control';
 
 /**
  * Manages both players' clocks and reports the side that runs out of time.
@@ -40,6 +44,15 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
     clockRef.current.start(control, Date.now());
     setSnapshot(clockRef.current.snapshot(Date.now()));
   }, []);
+
+  const resume = useCallback((saved: ResumableClock, turn: PieceColor, ply: number) => {
+    const now = Date.now();
+    clockRef.current.resume(saved, turn, ply, now);
+    notifiedRef.current = false;
+    setSnapshot(clockRef.current.snapshot(now));
+  }, []);
+
+  const capture = useCallback(() => clockRef.current.capture(Date.now()), []);
 
   const stop = useCallback(() => {
     clockRef.current.stop(Date.now());
@@ -85,5 +98,15 @@ export function useGameClock(onTimeout: (color: PieceColor) => void) {
     };
   }, [snapshot.activeColor, refresh]);
 
-  return { snapshot, start, stop, refresh, completeMove, undoToPly, getRemainingMs };
+  return {
+    snapshot,
+    start,
+    resume,
+    capture,
+    stop,
+    refresh,
+    completeMove,
+    undoToPly,
+    getRemainingMs,
+  };
 }

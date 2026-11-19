@@ -50,6 +50,8 @@ export const en = {
       analysis: 'Analysis',
       analysisHint: 'Explore positions freely with the engine',
       more: 'More',
+      resumeSolo: 'Resume solo game',
+      resumeSoloError: 'Could not resume the saved game.',
       moreTitle: 'More modes & tools',
       moreSubtitle: 'Advanced modes, game library, and PGN import',
       databaseHint: 'Browse and replay memorable games',
@@ -57,6 +59,7 @@ export const en = {
       boardTheme: 'Board and piece theme',
     },
     setup: {
+      cancelSoloDraft: 'Back to the game',
       customCadenceTitle: 'Custom time control',
       editCustomCadence: 'Edit custom time control',
       localSummary: 'Play face to face on this device with an individual clock for each side.',
@@ -770,6 +773,11 @@ export const en = {
     },
   },
   interruptModal: {
+    prepareSolo:
+      'The game and its clock keep running during setup. Cancel to return to the current game.',
+    suspendSolo: 'This game will be saved on this device.',
+    replaceSuspendedSolo: 'This game will replace the solo game already saved on this device.',
+    suspendSoloError: 'Could not save the game. Your current game is still open.',
     title: 'Interrupt the current game?',
     description:
       'A game is currently in progress. If you switch game modes, the current game will be interrupted and your progress will be lost.',

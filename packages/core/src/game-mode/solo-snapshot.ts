@@ -1,6 +1,9 @@
 import { z } from 'zod';
-import { TimeControlSchema } from '../time-control/clock';
+import { ResumableClockSchema } from '../time-control/clock';
 import { XiangqiGame } from '../xiangqi-core/game';
+import type { ParsedPgn } from '../pgn-parser/types';
+import { recordMove } from './game-flow';
+import { soloGameRecord, type RecordedBot, type RecordLabels } from './game-records';
 
 const Color = z.enum(['red', 'black']);
 const Position = z.object({
@@ -26,16 +29,14 @@ const SoloSnapshotV1 = z.object({
     drawAcceptanceThresholdCp: z.number().int().optional(),
     engine: z.enum(['hce', 'nnue']),
   }),
-  clock: z.object({
-    control: TimeControlSchema,
-    remainingMs: z.object({ red: z.number().positive(), black: z.number().positive() }),
-  }),
+  clock: ResumableClockSchema,
 });
 
 export type SoloMatchSnapshot = z.infer<typeof SoloSnapshotV1>;
 
-/** Validates a saved active match by replaying every move, preserving repetition history. */
-export function decodeSoloMatchSnapshot(value: unknown): SoloMatchSnapshot | null {
+function replaySoloMatch(
+  value: unknown,
+): { snapshot: SoloMatchSnapshot; game: XiangqiGame } | null {
   const parsed = SoloSnapshotV1.safeParse(value);
   if (!parsed.success) return null;
   const snapshot = parsed.data;
@@ -46,5 +47,51 @@ export function decodeSoloMatchSnapshot(value: unknown): SoloMatchSnapshot | nul
   if (game.isGameOver() || game.getTurn() !== snapshot.turn || game.getFen() !== snapshot.fen) {
     return null;
   }
-  return snapshot;
+  return { snapshot, game };
+}
+
+/** Validates a saved active match by replaying every move, preserving repetition history. */
+export function decodeSoloMatchSnapshot(value: unknown): SoloMatchSnapshot | null {
+  return replaySoloMatch(value)?.snapshot ?? null;
+}
+
+/** Rebuilds the playable board and navigable match record, not a FEN-only position. */
+export function restoreSoloMatch(
+  value: unknown,
+  context: {
+    labels: RecordLabels;
+    describeBot: (persona: SoloMatchSnapshot['opponent']['persona']) => RecordedBot;
+    now: Date;
+  },
+): { snapshot: SoloMatchSnapshot; game: XiangqiGame; record: ParsedPgn } | null {
+  const restored = replaySoloMatch(value);
+  if (!restored) return null;
+  const { snapshot, game } = restored;
+  const record = soloGameRecord(
+    {
+      bot: context.describeBot(snapshot.opponent.persona),
+      humanColor: snapshot.humanColor,
+      stage: 'started',
+    },
+    { labels: context.labels, timeControl: snapshot.clock.control, now: context.now },
+  );
+  for (const move of game.getHistory()) {
+    const turn = move.piece.color;
+    const { node } = recordMove(
+      record.mainLine,
+      {
+        move,
+        uci: move.uci,
+        turn,
+        author: turn === snapshot.humanColor ? 'human' : 'bot',
+      },
+      context.now.getTime(),
+    );
+    const previous = record.mainLine.at(-1);
+    if (previous) previous.children.push(node);
+    else record.rootMoves.push(node);
+    record.allNodes.set(node.id, node);
+    record.mainLine.push(node);
+  }
+  return { snapshot, game, record };
 }

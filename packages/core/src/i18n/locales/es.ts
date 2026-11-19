@@ -50,6 +50,8 @@ export const es = {
       analysis: 'Análisis',
       analysisHint: 'Explorar posiciones libremente con el motor',
       more: 'Más',
+      resumeSolo: 'Reanudar partida individual',
+      resumeSoloError: 'No se pudo reanudar la partida guardada.',
       moreTitle: 'Más modos y herramientas',
       moreSubtitle: 'Modos avanzados, biblioteca e importación PGN',
       databaseHint: 'Explorar y reproducir partidas memorables',
@@ -57,6 +59,7 @@ export const es = {
       boardTheme: 'Tema del tablero y las piezas',
     },
     setup: {
+      cancelSoloDraft: 'Volver a la partida',
       customCadenceTitle: 'Control de tiempo personalizado',
       editCustomCadence: 'Editar tiempo personalizado',
       localSummary: 'Dos personas frente a frente en este dispositivo, con reloj para cada bando.',
@@ -775,6 +778,12 @@ export const es = {
     },
   },
   interruptModal: {
+    prepareSolo:
+      'La partida y el reloj siguen en marcha durante la preparación. Cancela para volver a la partida.',
+    suspendSolo: 'Esta partida se guardará en este dispositivo.',
+    replaceSuspendedSolo:
+      'Esta partida sustituirá a la partida individual guardada en este dispositivo.',
+    suspendSoloError: 'No se pudo guardar la partida. La partida actual sigue abierta.',
     title: '¿Interrumpir la partida actual?',
     description:
       'Hay una partida en curso actualmente. Si cambias de modo de juego, la partida actual se interrumpirá y perderás tu progreso.',
