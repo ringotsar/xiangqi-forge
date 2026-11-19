@@ -57,8 +57,11 @@ test.describe('Human vs bot E2E', () => {
     // Resign button should now be enabled
     await expect(xiangqi.soloResignBtn).toBeEnabled({ timeout: 10_000 });
 
-    // Resign match
+    // Resign match: the question comes first, and only the answer ends the game
     await xiangqi.soloResignBtn.click();
+    await expect(xiangqi.resignConfirmModal).toBeVisible();
+    await expect(xiangqi.gameOverModal).toHaveCount(0);
+    await xiangqi.confirmResign();
 
     // Game Over modal should be displayed with bot declared winner on resignation
     await expect(xiangqi.gameOverModal).toBeVisible();
@@ -70,6 +73,35 @@ test.describe('Human vs bot E2E', () => {
     const closeBtn = page.getByTestId('game-over-close-btn');
     await closeBtn.click();
     await expect(xiangqi.gameOverModal).not.toBeVisible();
+  });
+
+  test('cancelling the resignation keeps the match and its clock', async () => {
+    await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.soloStartBtn.click();
+    await xiangqi.playMove(1, 2, 4, 2);
+    await expect(xiangqi.soloResignBtn).toBeEnabled({ timeout: 10_000 });
+
+    await xiangqi.soloResignBtn.click();
+    await expect(xiangqi.resignConfirmModal).toBeVisible();
+    await page.getByTestId('resign-confirm-cancel-btn').click();
+
+    // The question is gone, nothing ended, and the match is still there to play.
+    await expect(xiangqi.resignConfirmModal).toHaveCount(0);
+    await expect(xiangqi.gameOverModal).toHaveCount(0);
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(xiangqi.soloResignBtn).toBeEnabled();
+  });
+
+  test('mutes and unmutes from the keyboard on the board', async ({ page }) => {
+    await xiangqi.selectGameMode('humanVsBot');
+    await xiangqi.soloStartBtn.click();
+
+    const sound = page.getByTestId('btn-toggle-sound');
+    const muted = (await sound.getAttribute('data-sound-enabled')) !== 'true';
+    await page.keyboard.press('m');
+    await expect(sound).toHaveAttribute('data-sound-enabled', muted ? 'true' : 'false');
+    await page.keyboard.press('m');
+    await expect(sound).toHaveAttribute('data-sound-enabled', muted ? 'false' : 'true');
   });
 
   test('should play human move and trigger bot response in human-vs-bot', async ({ page }) => {

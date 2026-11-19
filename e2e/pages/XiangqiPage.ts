@@ -29,6 +29,8 @@ export class XiangqiPage {
   readonly boardSvg: Locator;
   readonly soloPanel: Locator;
   readonly soloResignBtn: Locator;
+  readonly resignConfirmModal: Locator;
+  readonly resignConfirmBtn: Locator;
   readonly soloDrawBtn: Locator;
   readonly soloClaimDraw60Btn: Locator;
   readonly soloStartBtn: Locator;
@@ -95,6 +97,8 @@ export class XiangqiPage {
     this.boardSvg = page.getByTestId('xiangqi-board-svg');
     this.soloPanel = page.getByTestId('solo-panel');
     this.soloResignBtn = page.getByTestId('solo-resign-btn');
+    this.resignConfirmModal = page.getByTestId('resign-confirm-modal');
+    this.resignConfirmBtn = page.getByTestId('resign-confirm-btn');
     this.soloDrawBtn = page.getByTestId('solo-draw-btn');
     this.soloClaimDraw60Btn = page.getByTestId('solo-claim-draw-60-btn');
     this.soloStartBtn = page.getByTestId('solo-start-btn');
@@ -243,6 +247,18 @@ export class XiangqiPage {
   /**
    * Plays a move by clicking the source square and then target square.
    */
+  /**
+   * Confirms the resignation question opened by any resign button.
+   *
+   * Resigning asks before it ends the game, so a spec that resigns clicks the
+   * surface's button, then this.
+   */
+  async confirmResign() {
+    await expect(this.resignConfirmModal).toBeVisible();
+    await this.resignConfirmBtn.click();
+    await expect(this.resignConfirmModal).toHaveCount(0);
+  }
+
   async playMove(fromCol: number, fromRow: number, toCol: number, toRow: number) {
     await this.clickIntersection(fromCol, fromRow);
     await this.clickIntersection(toCol, toRow);
