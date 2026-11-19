@@ -9,6 +9,7 @@
  *
  * @packageDocumentation
  */
+import type { SoloOpponent } from './solo-opponent';
 import {
   useCallback,
   useRef,
@@ -28,8 +29,6 @@ import type {
   PlayerSideChoice,
 } from '../solo-game';
 import { getDifficultyConfig } from '../solo-game';
-import { engineService } from '../engine/engine-service';
-import { opponentResourcesFrom } from '../engine/opponent-engine';
 import type { ResumableClock, TimeControl } from '@xiangqi-forge/core/time-control';
 import {
   botVsBotGameRecord,
@@ -68,7 +67,7 @@ interface UseMatchSetupOptions {
   setGameResult: (result: GameResult | null) => void;
   setDrawOfferNotification: (notification: string | null) => void;
   setIsPlaying: (playing: boolean) => void;
-  soloOpponentRef: MutableRefObject<SoloMatchSnapshot['opponent'] | null>;
+  soloOpponentRef: MutableRefObject<SoloOpponent | null>;
   setResumePly: (ply: number) => void;
   setPickedDifficulty: (difficulty: BotPresetDifficulty) => void;
   setPlayerSideChoice: (side: PlayerSideChoice) => void;
@@ -278,7 +277,6 @@ export function useMatchSetup({
           skillLevel: config.skillLevel,
           drawAcceptanceThresholdCp: config.drawAcceptanceThresholdCp,
           persona: safeDiff,
-          engine: opponentResourcesFrom(engineService.getSettings()).engine,
         };
       }
 

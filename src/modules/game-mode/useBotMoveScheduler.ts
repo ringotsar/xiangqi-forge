@@ -8,6 +8,7 @@
  *
  * @packageDocumentation
  */
+import type { SoloOpponent } from './solo-opponent';
 import {
   useCallback,
   useRef,
@@ -37,7 +38,6 @@ import {
   claimedDrawResult,
   outcomeAfterMove,
   recordMove,
-  type SoloMatchSnapshot,
 } from '@xiangqi-forge/core/game-mode';
 import { botMoveHoldMs, resolveBotMove } from '@xiangqi-forge/core/game-mode';
 import { opponentDifficultyInMode } from '@xiangqi-forge/core/game-mode';
@@ -66,7 +66,7 @@ interface UseBotMoveSchedulerOptions {
   pickedDifficulty: BotPresetDifficulty;
   customBotSettings: BotCustomSettings;
   humanColorRef: MutableRefObject<PieceColor>;
-  soloOpponentRef: MutableRefObject<SoloMatchSnapshot['opponent'] | null>;
+  soloOpponentRef: MutableRefObject<SoloOpponent | null>;
   currentEvaluation: EngineEvaluation | null | undefined;
   getEvaluationUpTo: ((ply: number) => EngineEvaluation | null) | undefined;
   checkClock: () => boolean;
@@ -160,7 +160,7 @@ export function useBotMoveScheduler({
           level: diffConfig.skillLevel,
           movetimeMs: allowedThinkingMs,
           ...opponentResourcesFrom(engineService.getSettings()),
-          ...(saved ? { engine: saved.engine } : {}),
+          ...(saved?.engine ? { engine: saved.engine } : {}),
         });
         if (!isCurrentRequest() || !checkClock()) return;
 
