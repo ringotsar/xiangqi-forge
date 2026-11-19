@@ -157,10 +157,17 @@ test.describe('Laboratory E2E', () => {
     for (const setting of folded) await expect(setting).toBeHidden();
     await expect(page.getByTestId('engine-elo-estimation')).toBeHidden();
 
+    // Expanding the settings must not push the engine choice or Apply outside the viewport.
+    const dialog = page.getByTestId('engine-settings-dialog');
+    const panel = dialog.locator(':scope > div');
     // The others are one click away
     await page.getByTestId('engine-advanced-settings-toggle').click();
     for (const setting of folded) await expect(setting).toBeVisible();
     await expect(page.getByTestId('engine-elo-estimation')).toBeVisible();
+    const bounds = await panel.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.y).toBeGreaterThanOrEqual(0);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
     // Choosing an engine is enough: the laboratory then names it
     await page.getByTestId('engine-mode-fairy-nnue').click();
