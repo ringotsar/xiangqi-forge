@@ -25,6 +25,14 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     await expect(xiangqi.boardSvg).toBeVisible();
     // The desktop right column (move list, engine banner) is present on desktop.
     await expect(xiangqi.moveHistoryTable).toBeVisible();
+    await expect(xiangqi.engineStatusBar).toHaveCount(0);
+    await xiangqi.btnOpenEngineSettings.click();
+    const toggle = page.getByTestId('settings-analysis-banner');
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+    await page.keyboard.press('Escape');
+    await expect(xiangqi.engineStatusBar).toBeVisible();
+    await xiangqi.goto();
     await expect(xiangqi.engineStatusBar).toBeVisible();
     // The mobile-only action bar must not be mounted on desktop.
     await expect(page.getByTestId('mobile-action-bar')).toHaveCount(0);

@@ -21,6 +21,10 @@ import {
   loadSidebarCollapsed,
   saveSidebarCollapsed,
 } from './modules/preferences/desktop-layout-storage';
+import {
+  loadAnalysisBanner,
+  saveAnalysisBanner,
+} from './modules/preferences/analysis-display-storage';
 import { GeneralSettingsDialog } from './modules/board-ui/GeneralSettingsDialog';
 import { useEngineAnalysis } from './modules/engine/useEngineAnalysis';
 import { useGameReviewSession } from './modules/game-review/useGameReviewSession';
@@ -95,6 +99,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [modalInitialTab, setModalInitialTab] = useState<'database' | 'import'>('database');
+  const [showAnalysisBanner, setShowAnalysisBanner] = useState(loadAnalysisBanner);
   const [isGeneralSettingsOpen, setIsGeneralSettingsOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState<boolean>(false);
@@ -250,7 +255,7 @@ const XiangqiForgeAppContent: React.FC = () => {
   const isLab = gameModeController.gameMode === 'lab';
   // What the analysis engine thinks, on screen: none in a game played by a human,
   // the player's own switches in the laboratory
-  const aids = aidsShownInMode(gameModeController.gameMode, labAids);
+  const aids = aidsShownInMode(gameModeController.gameMode, { ...labAids, engineBanner: false });
   const { redPlayer, blackPlayer, redDisplayName, blackDisplayName, redClock, blackClock } =
     usePlayerDisplay({
       gameMode: gameModeController.gameMode,
@@ -269,6 +274,8 @@ const XiangqiForgeAppContent: React.FC = () => {
   // Zero-scroll board shell (D11 / W-17): track desktop vs compact viewport and keep
   // the board SVG + compartments fitted to the stage's width and remaining height.
   const isDesktopViewport = useIsDesktopViewport();
+  const canShowDetailedBanner =
+    appScreen === 'board' && isDesktopViewport && gameModeController.gameMode === 'analysis';
   const isLandscapeMobile = useIsLandscapeMobile();
   let viewportVariant = 'portrait';
   if (isDesktopViewport) {
@@ -283,7 +290,7 @@ const XiangqiForgeAppContent: React.FC = () => {
     gameSession.totalPlies,
     gameSession.currentPly,
     gameModeController.matchStatus,
-    aids.engineBanner ? 1 : 0,
+    (canShowDetailedBanner ? showAnalysisBanner : aids.engineBanner) ? 1 : 0,
     aids.evaluationBar ? 1 : 0,
     gameReviewSession.isGameReviewBannerVisible ? 1 : 0,
   ].join(':');
@@ -302,6 +309,17 @@ const XiangqiForgeAppContent: React.FC = () => {
       <GeneralSettingsDialog
         isOpen={isGeneralSettingsOpen}
         onClose={() => setIsGeneralSettingsOpen(false)}
+        analysisBanner={
+          canShowDetailedBanner
+            ? {
+                enabled: showAnalysisBanner,
+                onChange: (enabled) => {
+                  setShowAnalysisBanner(enabled);
+                  saveAnalysisBanner(enabled);
+                },
+              }
+            : undefined
+        }
         onOpenAppearance={() => {
           setIsGeneralSettingsOpen(false);
           openPopover();
@@ -655,7 +673,11 @@ const XiangqiForgeAppContent: React.FC = () => {
                 onOpenThemeSelector={openPopover}
                 styleMode={styleMode}
                 onUndo={gameModeController.handleUndo}
-                onRestart={gameModeController.handleRestart}
+                onRestart={
+                  isSolo && gameModeController.matchStatus === 'playing'
+                    ? undefined
+                    : gameModeController.handleRestart
+                }
                 canUndo={
                   gameSession.currentPly > 0 &&
                   gameSession.currentPly === gameSession.totalPlies &&
@@ -718,7 +740,7 @@ const XiangqiForgeAppContent: React.FC = () => {
 
               {/* Engine banner: what the analysis engine reports about the position on the board.
                 It describes that engine only, never the game, its players or the bot. */}
-              {aids.engineBanner && (
+              {canShowDetailedBanner && showAnalysisBanner && (
                 <EngineBanner
                   evaluation={engineAnalysis.displayedEvaluation}
                   engineStatus={engineAnalysis.engineStatus}
@@ -853,7 +875,6 @@ const XiangqiForgeAppContent: React.FC = () => {
                 labAids={labAids}
                 onLabAidChange={handleLabAidChange}
                 onOpenAnalysisSettings={() => setIsGeneralSettingsOpen(true)}
-                onOpenCustomOpponent={() => gameModeController.setIsCustomDifficultyModalOpen(true)}
                 onReconfigure={() => gameModeController.requestReconfigure()}
                 canOfferDraw={canOfferDraw}
                 canClaim60MovesDraw={canClaim60}
@@ -866,8 +887,6 @@ const XiangqiForgeAppContent: React.FC = () => {
                 onAnnotateMove={gameSession.annotateMove}
                 playbackSpeed={gameSession.playbackSpeed}
                 onSpeedChange={gameSession.setPlaybackSpeed}
-                evaluation={engineAnalysis.displayedEvaluation}
-                engineStatus={engineAnalysis.engineStatus}
                 engineSettings={engineAnalysis.engineSettings}
                 evalHistory={engineAnalysis.evalHistory}
                 gameReviewData={gameReviewSession.gameReviewData}

@@ -88,7 +88,7 @@ export const LabAnalysisPanel: React.FC<LabAnalysisPanelProps> = ({
           {t('ui.lab.aidsTitle')}
         </div>
         <ul className="flex flex-col gap-1.5">
-          {ANALYSIS_AID_DEFINITIONS.map(({ id: aid }) => {
+          {ANALYSIS_AID_DEFINITIONS.filter(({ id }) => id !== 'engineBanner').map(({ id: aid }) => {
             const on = aids[aid];
             const labelId = `lab-aid-${aid}-label`;
             const hintId = `lab-aid-${aid}-hint`;
