@@ -112,6 +112,7 @@ export const zhCN = {
       modeLabBadge: '自定义',
       memorableGames: '对局库',
       memorableGamesTooltip: '精彩对局库',
+      generalSettings: '设置',
       engineSettings: '引擎设置',
       engineSettingsSubtitle: '选择引擎、高级设置',
       license: '许可证',

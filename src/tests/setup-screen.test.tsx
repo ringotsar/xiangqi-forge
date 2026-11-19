@@ -312,6 +312,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
 
     // Open analysis engine modal and select ChessDB Cloud
     clickTestId('lab-analysis-settings-btn');
+    expect(byTestId('general-settings-dialog')).not.toBeNull();
+    clickTestId('settings-analysis-engine');
     expect(byTestId('engine-choice')).not.toBeNull();
     clickTestId('engine-mode-chessdb');
     clickTestId('engine-settings-apply');

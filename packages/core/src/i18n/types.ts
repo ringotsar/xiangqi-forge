@@ -134,6 +134,7 @@ export interface TranslationDictionary {
       modeLabBadge: string;
       memorableGames: string;
       memorableGamesTooltip: string;
+      generalSettings: string;
       engineSettings: string;
       engineSettingsSubtitle: string;
       license: string;
