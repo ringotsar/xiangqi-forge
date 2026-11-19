@@ -29,21 +29,17 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { canAutoplayInMode } from './board-commands';
+import { hasBoardCommand, isBoardCommandEnabled, type BoardCommand } from './board-commands';
 
 export type MobileSheetTab = 'moves' | 'analysis' | 'aids' | 'options';
 
 export interface MobileBoardActionBarProps {
   gameMode: GameMode;
   matchStatus: MatchStatus;
-  currentPly: number;
   totalPlies: number;
   isPlaying: boolean;
-  canUndo: boolean;
-  canOfferDraw: boolean;
-  canClaim60MovesDraw: boolean;
-  canResign: boolean;
-  canFlipBoard: boolean;
+  /** Commands offered on this board, from `boardCommandsFor`. */
+  commands: readonly BoardCommand[];
   activeLabAidCount: number;
   isReviewLoading: boolean;
   onFirst: () => void;
@@ -82,14 +78,9 @@ const ICON_BTN_NEUTRAL =
 export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   gameMode,
   matchStatus,
-  currentPly,
   totalPlies,
   isPlaying,
-  canUndo,
-  canOfferDraw,
-  canClaim60MovesDraw,
-  canResign,
-  canFlipBoard,
+  commands,
   activeLabAidCount,
   isReviewLoading,
   onFirst,
@@ -110,13 +101,16 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
 }) => {
   const { t } = useI18n();
 
-  const atStart = currentPly <= 0;
-  const atEnd = currentPly >= totalPlies;
+  // The model owns presence and availability; this bar only lays them out.
+  const offers = (id: Parameters<typeof hasBoardCommand>[1]): boolean =>
+    hasBoardCommand(commands, id);
+  const can = (id: Parameters<typeof isBoardCommandEnabled>[1]): boolean =>
+    isBoardCommandEnabled(commands, id);
+  const canGoBack = can('prev');
+  const canGoForward = can('next');
   const isEnded = matchStatus === 'ended';
   const isLocal = gameMode === 'humanVsHumanLocal';
-  // A finished simulation replays its moves; other live matches stop at the result.
-  const playDisabled =
-    gameMode === 'analysis' ? totalPlies === 0 : isEnded && gameMode !== 'botVsBot';
+  const playDisabled = !can('playPause');
 
   // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
   useEffect(() => {
@@ -134,20 +128,20 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
 
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        if (!atStart) onPrev();
+        if (canGoBack) onPrev();
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        if (!atEnd) onNext();
+        if (canGoForward) onNext();
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        if (!atStart) onFirst();
+        if (canGoBack) onFirst();
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
-        if (!atEnd) onLast();
-      } else if (event.key === ' ' && canAutoplayInMode(gameMode)) {
+        if (canGoForward) onLast();
+      } else if (event.key === ' ' && hasBoardCommand(commands, 'playPause')) {
         event.preventDefault();
         if (!playDisabled) onTogglePlay();
-      } else if ((event.key === 'f' || event.key === 'F') && canFlipBoard) {
+      } else if ((event.key === 'f' || event.key === 'F') && hasBoardCommand(commands, 'flip')) {
         event.preventDefault();
         onFlipBoard();
       }
@@ -156,11 +150,10 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     globalThis.window.addEventListener('keydown', handleKeyDown);
     return () => globalThis.window.removeEventListener('keydown', handleKeyDown);
   }, [
-    atStart,
-    atEnd,
-    gameMode,
+    commands,
+    canGoBack,
+    canGoForward,
     playDisabled,
-    canFlipBoard,
     onFirst,
     onPrev,
     onNext,
@@ -237,7 +230,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     const claimLabel = isLocal ? t('humanVsHumanLocal.claimDraw60') : t('soloGame.claimDraw60');
     const drawLabel = isLocal ? t('humanVsHumanLocal.offerDraw') : t('soloGame.offerDraw');
 
-    if (canClaim60MovesDraw) {
+    if (can('claimDraw')) {
       return (
         <button
           type="button"
@@ -257,7 +250,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
         type="button"
         data-testid={drawTestId}
         onClick={onOfferDraw}
-        disabled={!canOfferDraw}
+        disabled={!can('draw')}
         className={ACTION_BTN_NEUTRAL}
         title={drawLabel}
       >
@@ -279,7 +272,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             type="button"
             data-testid="btn-first-move"
             onClick={onFirst}
-            disabled={atStart}
+            disabled={!canGoBack}
             className={ICON_BTN_NEUTRAL}
             aria-label={t('gameControls.firstMove')}
             title={t('gameControls.firstMove')}
@@ -290,7 +283,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             type="button"
             data-testid="btn-prev-move"
             onClick={onPrev}
-            disabled={atStart}
+            disabled={!canGoBack}
             className={ICON_BTN_NEUTRAL}
             aria-label={t('gameControls.prevMove')}
             title={t('gameControls.prevMove')}
@@ -316,7 +309,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             type="button"
             data-testid="btn-next-move"
             onClick={onNext}
-            disabled={atEnd}
+            disabled={!canGoForward}
             className={ICON_BTN_NEUTRAL}
             aria-label={t('gameControls.nextMove')}
             title={t('gameControls.nextMove')}
@@ -327,7 +320,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             type="button"
             data-testid="btn-last-move"
             onClick={onLast}
-            disabled={atEnd}
+            disabled={!canGoForward}
             className={ICON_BTN_NEUTRAL}
             aria-label={t('gameControls.lastMove')}
             title={t('gameControls.lastMove')}
@@ -363,21 +356,23 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
               {isPlaying ? t('gameControls.pause') : t('gameControls.play')}
             </span>
           </button>
-          <button
-            type="button"
-            data-testid="btn-restart-game"
-            onClick={onRestart}
-            className={ACTION_BTN_NEUTRAL}
-            title={t('soloGame.restart')}
-          >
-            <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="max-w-full truncate">{t('ui.board.shortRestart')}</span>
-          </button>
+          {offers('restart') && (
+            <button
+              type="button"
+              data-testid="btn-restart-game"
+              onClick={onRestart}
+              className={ACTION_BTN_NEUTRAL}
+              title={t('soloGame.restart')}
+            >
+              <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="max-w-full truncate">{t('ui.board.shortRestart')}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="btn-prev-move"
             onClick={onPrev}
-            disabled={atStart}
+            disabled={!canGoBack}
             className={ICON_BTN_NEUTRAL}
             aria-label={t('gameControls.prevMove')}
             title={t('gameControls.prevMove')}
@@ -388,7 +383,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
             type="button"
             data-testid="btn-next-move"
             onClick={onNext}
-            disabled={atEnd}
+            disabled={!canGoForward}
             className={ICON_BTN_NEUTRAL}
             aria-label={t('gameControls.nextMove')}
             title={t('gameControls.nextMove')}
@@ -453,30 +448,34 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
     const resignLabel = isLocal ? t('humanVsHumanLocal.resign') : t('soloGame.resign');
     return (
       <>
-        <button
-          type="button"
-          data-testid="btn-undo-move"
-          onClick={onUndo}
-          disabled={!canUndo}
-          className={ACTION_BTN_NEUTRAL}
-          title={t('ui.common.undoTitle')}
-        >
-          <Undo2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="max-w-full truncate">{t('ui.board.shortUndo')}</span>
-        </button>
+        {offers('undo') && (
+          <button
+            type="button"
+            data-testid="btn-undo-move"
+            onClick={onUndo}
+            disabled={!can('undo')}
+            className={ACTION_BTN_NEUTRAL}
+            title={t('ui.common.undoTitle')}
+          >
+            <Undo2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate">{t('ui.board.shortUndo')}</span>
+          </button>
+        )}
         {gameMode === 'lab' && labAidsButton()}
         {renderDrawAction()}
-        <button
-          type="button"
-          data-testid={resignTestId}
-          onClick={onResign}
-          disabled={!canResign}
-          className={ACTION_BTN_DANGER}
-          title={resignLabel}
-        >
-          <Flag className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="max-w-full truncate">{t('ui.board.shortResign')}</span>
-        </button>
+        {offers('resign') && (
+          <button
+            type="button"
+            data-testid={resignTestId}
+            onClick={onResign}
+            disabled={!can('resign')}
+            className={ACTION_BTN_DANGER}
+            title={resignLabel}
+          >
+            <Flag className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="max-w-full truncate">{t('ui.board.shortResign')}</span>
+          </button>
+        )}
         {movesButton(false)}
       </>
     );

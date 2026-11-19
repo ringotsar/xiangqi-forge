@@ -28,7 +28,13 @@ import { useBoardPieceTheme } from './board-theme-context';
 import { useI18n } from '../i18n';
 import { GameMode } from '../game-mode';
 import { useXiangqiAudio } from '../audio';
-import { canAutoplayInMode, canFlipBoardInMode } from './board-commands';
+import {
+  boardCommandsFor,
+  canFlipBoardInMode,
+  hasBoardCommand,
+  isBoardCommandEnabled,
+  type BoardCommand,
+} from './board-commands';
 import { isTextEntryTarget } from '../keyboard/shortcuts';
 
 // ---------------------------------------------------------------------------
@@ -55,6 +61,11 @@ export interface PlaybackControlsProps {
    * (`analysis` and `botVsBot`); a live human match must not start a replay.
    */
   gameMode?: GameMode | undefined;
+  /**
+   * Commands offered on this board, from `boardCommandsFor`. The strip lays out
+   * the navigation ones and lets the model decide whether a replay exists.
+   */
+  commands?: readonly BoardCommand[] | undefined;
   className?: string | undefined;
 }
 
@@ -70,12 +81,35 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   onLast,
   playbackSpeed = 1200,
   onSpeedChange,
-  showSpeedSelector = true,
+  showSpeedSelector,
   gameMode,
+  commands,
   className = '',
 }) => {
   const { t } = useI18n();
   const [localSpeed, setLocalSpeed] = useState<number>(playbackSpeed);
+  // Fallback for the standalone composite: derive the same list the app does.
+  const boardCommands =
+    commands ??
+    boardCommandsFor({
+      mode: gameMode ?? 'analysis',
+      matchStatus: 'playing',
+      currentPly,
+      totalPlies,
+      canUndo: false,
+      canOfferDraw: false,
+      canClaimDraw60: false,
+      canResign: false,
+      isReviewLoading: false,
+    });
+  const can = (id: Parameters<typeof isBoardCommandEnabled>[1]): boolean =>
+    isBoardCommandEnabled(boardCommands, id);
+  // A replay speed only means something where a replay is offered — not during a
+  // live simulation, where play/pause drives the match itself.
+  const withSpeedSelector =
+    (showSpeedSelector ??
+      (hasBoardCommand(boardCommands, 'playPause') && gameMode !== 'botVsBot')) &&
+    onSpeedChange !== undefined;
 
   useEffect(() => {
     setLocalSpeed(playbackSpeed);
@@ -84,7 +118,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   // Keyboard navigation shortcuts
   useEffect(() => {
     // Autoplay only makes sense where the surface is a replay, as on the mobile bar.
-    const spaceTogglesPlay = gameMode === undefined || canAutoplayInMode(gameMode);
+    const spaceTogglesPlay = hasBoardCommand(boardCommands, 'playPause');
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       // Never steal a key from a field, a button, a listbox or an open dialog.
@@ -126,7 +160,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onNext, onPrev, onFirst, onLast, onTogglePlay, gameMode]);
+  }, [onNext, onPrev, onFirst, onLast, onTogglePlay, boardCommands]);
 
   return (
     <div
@@ -136,7 +170,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         type="button"
         data-testid="btn-first-move"
         onClick={onFirst}
-        disabled={currentPly <= 0}
+        disabled={!can('first')}
         title={t('gameControls.firstMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
@@ -147,32 +181,35 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         type="button"
         data-testid="btn-prev-move"
         onClick={onPrev}
-        disabled={currentPly <= 0}
+        disabled={!can('prev')}
         title={t('gameControls.prevMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
 
-      <button
-        type="button"
-        data-testid="btn-play-pause"
-        onClick={onTogglePlay}
-        title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
-        className={`flex-1 max-w-[64px] h-8 rounded-lg transition-colors font-semibold flex items-center justify-center gap-1.5 ${
-          isPlaying
-            ? 'bg-amber-600 hover:bg-amber-500 text-white shadow-xs shadow-amber-900/40'
-            : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs shadow-emerald-900/40'
-        }`}
-      >
-        {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-      </button>
+      {hasBoardCommand(boardCommands, 'playPause') && (
+        <button
+          type="button"
+          data-testid="btn-play-pause"
+          onClick={onTogglePlay}
+          disabled={!can('playPause')}
+          title={isPlaying ? t('gameControls.pause') : t('gameControls.play')}
+          className={`flex-1 max-w-[64px] h-8 rounded-lg transition-colors font-semibold flex items-center justify-center gap-1.5 disabled:opacity-30 disabled:pointer-events-none ${
+            isPlaying
+              ? 'bg-amber-600 hover:bg-amber-500 text-white shadow-xs shadow-amber-900/40'
+              : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs shadow-emerald-900/40'
+          }`}
+        >
+          {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+        </button>
+      )}
 
       <button
         type="button"
         data-testid="btn-next-move"
         onClick={onNext}
-        disabled={currentPly >= totalPlies}
+        disabled={!can('next')}
         title={t('gameControls.nextMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
@@ -183,14 +220,14 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         type="button"
         data-testid="btn-last-move"
         onClick={onLast}
-        disabled={currentPly >= totalPlies}
+        disabled={!can('last')}
         title={t('gameControls.lastMove')}
         className="flex-1 max-w-[48px] h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center"
       >
         <ChevronLast className="w-4 h-4" />
       </button>
 
-      {showSpeedSelector && onSpeedChange && (
+      {withSpeedSelector && onSpeedChange && (
         <select
           id="playback-speed"
           data-testid="select-playback-speed"
@@ -232,6 +269,8 @@ export interface BoardToolbarProps {
   canUndo?: boolean | undefined;
   isSoloGame?: boolean | undefined;
   gameMode?: GameMode | undefined;
+  /** Commands offered on this board, from `boardCommandsFor`. */
+  commands?: readonly BoardCommand[] | undefined;
   className?: string | undefined;
 }
 
@@ -246,13 +285,22 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
   canUndo = true,
   isSoloGame,
   gameMode,
+  commands,
   className = '',
 }) => {
   const { t } = useI18n();
   const { openPopover, themeState, showCoordinates, toggleCoordinates } = useBoardPieceTheme();
   const { soundEnabled, toggleSound } = useXiangqiAudio();
+  // Without the app's model, fall back to the mode rules alone (composite usage).
   const isLive = gameMode ? gameMode !== 'analysis' : Boolean(isSoloGame);
-  const canFlipBoard = gameMode ? canFlipBoardInMode(gameMode) : !isSoloGame;
+  const canFlipBoard = commands
+    ? hasBoardCommand(commands, 'flip')
+    : gameMode
+      ? canFlipBoardInMode(gameMode)
+      : !isSoloGame;
+  const offersUndo = commands ? hasBoardCommand(commands, 'undo') : isLive;
+  const canUndoNow = commands ? isBoardCommandEnabled(commands, 'undo') : canUndo;
+  const offersRestart = commands ? hasBoardCommand(commands, 'restart') : isLive;
 
   const handleOpenTheme = () => {
     if (onOpenThemeSelector) {
@@ -373,14 +421,14 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
       </div>
 
       {/* Live play helpers: Undo & Restart */}
-      {isLive && (
+      {(offersUndo && onUndo) || (offersRestart && onRestart) ? (
         <div className="flex items-center gap-1.5 shrink-0">
-          {onUndo && (
+          {offersUndo && onUndo && (
             <button
               type="button"
               data-testid="btn-undo-move"
               onClick={onUndo}
-              disabled={!canUndo}
+              disabled={!canUndoNow}
               title={t('ui.common.undoTitle')}
               className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
             >
@@ -389,7 +437,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
             </button>
           )}
 
-          {onRestart && (
+          {offersRestart && onRestart && (
             <button
               type="button"
               data-testid="btn-restart-game"
@@ -402,7 +450,7 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
             </button>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 };
