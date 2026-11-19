@@ -456,8 +456,17 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await expect(xiangqi.boardSvg).toHaveCount(0);
     await xiangqi.expectNoViewportScroll();
 
-    // 2. Laboratory setup targets (custom opponent button, engine button and available aid switches)
+    // Cancel the draft to return to the live board, then leave via the mobile menu.
+    await expectTouchTargets([xiangqi.setupBackHomeBtn]);
     await xiangqi.setupBackHomeBtn.click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(xiangqi.setupScreen).toHaveCount(0);
+    await page.getByTestId('btn-mobile-menu').click();
+    await page.getByTestId('sidebar-go-home').click();
+    await page.getByTestId('interrupt-game-confirm-btn').click();
+    await expect(xiangqi.homeScreen).toBeVisible();
+
+    // 2. Laboratory setup targets (custom opponent button, engine button and available aid switches)
     await xiangqi.openModeFromHome('lab');
     await expectTouchTargets([
       page.getByTestId('lab-opponent-settings-btn'),

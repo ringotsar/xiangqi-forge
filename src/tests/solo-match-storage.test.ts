@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
-import { decodeSoloMatchSnapshot, type SoloMatchSnapshot } from '@xiangqi-forge/core/game-mode';
+import {
+  decodeSoloMatchSnapshot,
+  restoreSoloMatch,
+  type SoloMatchSnapshot,
+} from '@xiangqi-forge/core/game-mode';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import {
@@ -91,4 +95,55 @@ it('handles unavailable browser storage without interrupting startup', () => {
   expect(loadSuspendedSoloMatch()).toBeNull();
   expect(saveSuspendedSoloMatch(saved)).toBe(false);
   expect(clearSuspendedSoloMatch()).toBe(false);
+});
+
+it('restores a linked move record and uses the saved persona, camp and cadence', () => {
+  const saved = snapshot();
+  const game = new XiangqiGame();
+  const second = { from: { col: 1, row: 7 }, to: { col: 4, row: 7 } };
+  for (const { from, to } of [...saved.moves, second])
+    expect(game.makeMove(from, to)).not.toBeNull();
+  const describeBot = vi.fn(() => ({ name: 'Persona', title: 'Bot', elo: 1200 }));
+  const context = {
+    describeBot,
+    now: new Date('2026-11-19T00:00:00Z'),
+    labels: {
+      humanName: 'Human',
+      localRedName: 'Red',
+      localBlackName: 'Black',
+      eventVsBot: 'Versus {bot}',
+      eventLocal: 'Local',
+      eventSimulation: 'Simulation',
+      sideRed: 'Red',
+      sideBlack: 'Black',
+    },
+  };
+  expect(restoreSoloMatch({ ...saved, version: 2 }, context)).toBeNull();
+  expect(describeBot).not.toHaveBeenCalled();
+  const restored = restoreSoloMatch(
+    {
+      ...saved,
+      humanColor: 'black',
+      moves: [...saved.moves, second],
+      turn: game.getTurn(),
+      fen: game.getFen(),
+    },
+    context,
+  )!;
+  expect(describeBot).toHaveBeenCalledWith('easy');
+  expect(restored.record.headers).toMatchObject({
+    Red: 'Persona',
+    Black: 'Human',
+    TimeControl: '60+1',
+    Result: '*',
+  });
+  expect(restored.game.getFen()).toBe(game.getFen());
+  expect(restored.game.getHistory()).toHaveLength(2);
+  const [first, last] = restored.record.mainLine;
+  expect(first?.id).toMatch(/^bot_/);
+  expect(last?.id).toMatch(/^custom_/);
+  expect(restored.record.rootMoves).toEqual([first]);
+  expect(first?.children).toEqual([last]);
+  expect(last?.parentId).toBe(first?.id);
+  expect(restored.record.allNodes.get(last!.id)).toBe(last);
 });

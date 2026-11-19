@@ -6,6 +6,7 @@
  *
  * @packageDocumentation
  */
+import { loadSuspendedSoloMatch } from '../modules/solo-game/solo-match-storage';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -184,6 +185,16 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(engineService.pause).toHaveBeenCalled();
+
+    // Editing a draft and backing out preserves the live board and does not create a save.
+    const cadence = (byTestId('next-time-control')?.textContent ?? '').trim();
+    clickTestId('solo-side-black');
+    clickTestId('setup-back-home');
+    expect(byTestId('board-area')).not.toBeNull();
+    expect(loadSuspendedSoloMatch()).toBeNull();
+    clickTestId('solo-start-btn');
+    clickTestId('interrupt-game-confirm-btn');
+    expect((byTestId('next-time-control')?.textContent ?? '').trim()).toBe(cadence);
 
     // Switch to Black on setup so the bot opens ply 1 (c2e2), then resign -> replay stays on board -> reconfigure returns to setup
     vi.useFakeTimers();

@@ -72,12 +72,15 @@ export interface TranslationDictionary {
       analysisHint: string;
       more: string;
       moreTitle: string;
+      resumeSolo: string;
+      resumeSoloError: string;
       moreSubtitle: string;
       databaseHint: string;
       importHint: string;
       boardTheme: string;
     };
     setup: {
+      cancelSoloDraft: string;
       customCadenceTitle: string;
       editCustomCadence: string;
       localSummary: string;
@@ -666,6 +669,10 @@ export interface TranslationDictionary {
     pieces: Record<string, { name: string; description?: string }>;
   };
   interruptModal: {
+    prepareSolo: string;
+    suspendSolo: string;
+    replaceSuspendedSolo: string;
+    suspendSoloError: string;
     title: string;
     description: string;
     targetModeLabel: string;

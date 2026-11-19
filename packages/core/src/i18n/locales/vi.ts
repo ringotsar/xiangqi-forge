@@ -49,6 +49,8 @@ export const vi = {
       analysis: 'Phân tích',
       analysisHint: 'Tự do khám phá thế cờ cùng công cụ',
       more: 'Thêm',
+      resumeSolo: 'Tiếp tục ván đấu với máy',
+      resumeSoloError: 'Không thể tiếp tục ván đã lưu.',
       moreTitle: 'Chế độ & công cụ khác',
       moreSubtitle: 'Chế độ nâng cao, thư viện và nhập PGN',
       databaseHint: 'Duyệt và xem lại các ván cờ kinh điển',
@@ -56,6 +58,7 @@ export const vi = {
       boardTheme: 'Giao diện bàn cờ và quân cờ',
     },
     setup: {
+      cancelSoloDraft: 'Trở lại ván đấu',
       customCadenceTitle: 'Thời gian tùy chỉnh',
       editCustomCadence: 'Chỉnh thời gian tùy chỉnh',
       localSummary: 'Thi đấu trực tiếp trên cùng thiết bị với đồng hồ riêng cho mỗi bên.',
@@ -766,6 +769,10 @@ export const vi = {
     },
   },
   interruptModal: {
+    prepareSolo: 'Ván đấu và đồng hồ vẫn chạy trong lúc chuẩn bị. Hủy để trở lại ván hiện tại.',
+    suspendSolo: 'Ván đấu này sẽ được lưu trên thiết bị này.',
+    replaceSuspendedSolo: 'Ván đấu này sẽ thay thế ván đấu với máy đã lưu trên thiết bị này.',
+    suspendSoloError: 'Không thể lưu ván đấu. Ván hiện tại vẫn mở.',
     title: 'Ngắt ván cờ hiện tại?',
     description:
       'Một ván cờ hiện đang diễn ra. Nếu bạn chuyển chế độ chơi, ván cờ hiện tại sẽ bị ngắt và tiến trình của bạn sẽ bị mất.',

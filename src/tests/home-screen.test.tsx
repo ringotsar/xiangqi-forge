@@ -325,6 +325,33 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
+  it('resumes a solo match from the home menu after remounting the app', () => {
+    vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
+    act(() => root.render(<App />));
+    clickTestId('home-action-humanVsBot');
+    clickTestId('solo-difficulty-easy');
+    clickTestId('solo-side-red');
+    clickTestId('solo-start-btn');
+    const fen = byTestId('board-area')?.getAttribute('data-fen');
+    expect(fen).toBeTruthy();
+    clickTestId('sidebar-go-home');
+    clickTestId('interrupt-game-cancel-btn');
+    expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+    clickTestId('sidebar-go-home');
+    clickTestId('interrupt-game-confirm-btn');
+    expect(byTestId('home-screen')).not.toBeNull();
+
+    act(() => root.render(<App key="reloaded" />));
+    clickTestId('home-btn-more');
+    clickTestId('home-resume-solo');
+    expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
+    expect(byTestId('setup-screen')).toBeNull();
+    expect(opponentEngine.requestMove).not.toHaveBeenCalled();
+    act(() => root.render(<App key="reloaded-again" />));
+    clickTestId('home-btn-more');
+    expect(byTestId('home-resume-solo')).toBeNull();
+  });
+
   it('keeps the detailed analysis banner opt-in and out of mobile and Laboratory', () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1280);
