@@ -10,9 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardToolbar, PlaybackControls } from '../modules/board-ui/GameControls';
 import { MobileBoardActionBar } from '../modules/board-ui/MobileBoardActionBar';
 import {
+  boardCommandsFor,
   canAutoplayInMode,
   canFlipBoardInMode,
+  hasBoardCommand,
+  isBoardCommandEnabled,
   isSpectatorBoardMode,
+  type BoardCommandState,
 } from '../modules/board-ui/board-commands';
 import { LanguageProvider } from '../modules/i18n';
 import { BoardPieceThemeProvider } from '../modules/board-ui/board-theme-context';
@@ -59,18 +63,33 @@ function press(key: string, target: EventTarget = window): void {
   });
 }
 
-function mobileBarProps(mode: GameMode) {
+/** Game facts used by every surface in these tests. */
+function commandState(
+  mode: GameMode,
+  overrides: Partial<BoardCommandState> = {},
+): BoardCommandState {
+  return {
+    mode,
+    matchStatus: 'playing',
+    currentPly: 2,
+    totalPlies: 4,
+    canUndo: false,
+    canOfferDraw: false,
+    canClaimDraw60: false,
+    canResign: false,
+    isReviewLoading: false,
+    ...overrides,
+  };
+}
+
+function mobileBarProps(mode: GameMode, overrides: Partial<BoardCommandState> = {}) {
   return {
     gameMode: mode,
     matchStatus: 'playing' as const,
     currentPly: 2,
     totalPlies: 4,
     isPlaying: false,
-    canUndo: false,
-    canOfferDraw: false,
-    canClaim60MovesDraw: false,
-    canResign: false,
-    canFlipBoard: canFlipBoardInMode(mode),
+    commands: boardCommandsFor(commandState(mode, overrides)),
     activeLabAidCount: 0,
     isReviewLoading: false,
     onFirst: vi.fn(),
@@ -89,6 +108,87 @@ function mobileBarProps(mode: GameMode) {
     onOpenSheet: vi.fn(),
   };
 }
+
+describe('boardCommandsFor', () => {
+  const ids = (mode: GameMode, overrides: Partial<BoardCommandState> = {}) =>
+    boardCommandsFor(commandState(mode, overrides)).map((command) => command.id);
+
+  it('offers history browsing in every mode', () => {
+    for (const mode of MODES) {
+      for (const id of ['first', 'prev', 'next', 'last'] as const) {
+        expect(ids(mode)).toContain(id);
+      }
+    }
+  });
+
+  it('offers a replay where nobody plays a colour, or once the match has ended', () => {
+    expect(ids('analysis')).toContain('playPause');
+    expect(ids('botVsBot')).toContain('playPause');
+    expect(ids('humanVsBot')).not.toContain('playPause');
+    expect(ids('humanVsHumanLocal')).not.toContain('playPause');
+    expect(ids('humanVsBot', { matchStatus: 'ended' })).toContain('playPause');
+  });
+
+  it('offers match commands only while a human match runs', () => {
+    for (const id of ['undo', 'draw', 'claimDraw', 'resign'] as const) {
+      expect(ids('humanVsBot')).toContain(id);
+      expect(ids('humanVsHumanLocal')).toContain(id);
+      expect(ids('lab')).toContain(id);
+      expect(ids('analysis')).not.toContain(id);
+      expect(ids('botVsBot')).not.toContain(id);
+      expect(ids('humanVsBot', { matchStatus: 'ended' })).not.toContain(id);
+    }
+  });
+
+  it('offers session commands where they make sense', () => {
+    expect(ids('botVsBot')).toContain('restart');
+    expect(ids('humanVsBot')).not.toContain('restart');
+    expect(ids('humanVsBot', { matchStatus: 'ended' })).toEqual(
+      expect.arrayContaining(['restart', 'reconfigure', 'review']),
+    );
+    expect(ids('lab', { matchStatus: 'ended' })).not.toContain('review');
+    expect(ids('lab')).toContain('aids');
+    expect(ids('analysis')).not.toContain('aids');
+  });
+
+  it('carries the facts of the game into the enabled flags', () => {
+    const atStart = boardCommandsFor(commandState('analysis', { currentPly: 0, totalPlies: 4 }));
+    expect(hasBoardCommand(atStart, 'prev')).toBe(true);
+    expect(isBoardCommandEnabled(atStart, 'prev')).toBe(false);
+    expect(isBoardCommandEnabled(atStart, 'next')).toBe(true);
+
+    const idleMatch = boardCommandsFor(
+      commandState('humanVsBot', { canUndo: false, canResign: false }),
+    );
+    expect(hasBoardCommand(idleMatch, 'undo')).toBe(true);
+    expect(isBoardCommandEnabled(idleMatch, 'undo')).toBe(false);
+    expect(isBoardCommandEnabled(idleMatch, 'resign')).toBe(false);
+
+    const readyMatch = boardCommandsFor(
+      commandState('humanVsBot', { canUndo: true, canResign: true, canClaimDraw60: true }),
+    );
+    expect(isBoardCommandEnabled(readyMatch, 'undo')).toBe(true);
+    expect(isBoardCommandEnabled(readyMatch, 'resign')).toBe(true);
+    expect(isBoardCommandEnabled(readyMatch, 'claimDraw')).toBe(true);
+  });
+
+  it('hides the review command while a review is loading, or without moves', () => {
+    expect(
+      isBoardCommandEnabled(
+        boardCommandsFor(
+          commandState('humanVsBot', { matchStatus: 'ended', isReviewLoading: true }),
+        ),
+        'review',
+      ),
+    ).toBe(false);
+    expect(
+      isBoardCommandEnabled(
+        boardCommandsFor(commandState('humanVsBot', { matchStatus: 'ended', totalPlies: 0 })),
+        'review',
+      ),
+    ).toBe(false);
+  });
+});
 
 describe('board command rules', () => {
   it('lets nobody drive a replay where a human plays a colour', () => {
@@ -146,6 +246,70 @@ describe('board surfaces agree with the shared rules', () => {
         mode,
         played: canAutoplayInMode(mode) ? 1 : 0,
       });
+    }
+  });
+
+  it('shows the desktop strip exactly the replay the model offers', () => {
+    for (const mode of MODES) {
+      for (const matchStatus of ['playing', 'ended'] as const) {
+        const state = commandState(mode, { matchStatus });
+        const commands = boardCommandsFor(state);
+        render(
+          <PlaybackControls
+            currentPly={2}
+            totalPlies={4}
+            isPlaying={false}
+            gameMode={mode}
+            commands={commands}
+            onFirst={vi.fn()}
+            onPrev={vi.fn()}
+            onTogglePlay={vi.fn()}
+            onNext={vi.fn()}
+            onLast={vi.fn()}
+          />,
+        );
+        const play = host.querySelector('[data-testid="btn-play-pause"]');
+
+        expect({ mode, matchStatus, offered: play !== null }).toEqual({
+          mode,
+          matchStatus,
+          offered: hasBoardCommand(commands, 'playPause'),
+        });
+      }
+    }
+  });
+
+  it('gives the desktop toolbar the undo, restart and flip the model offers', () => {
+    for (const mode of MODES) {
+      for (const matchStatus of ['playing', 'ended'] as const) {
+        const commands = boardCommandsFor(commandState(mode, { matchStatus, canUndo: true }));
+        render(
+          <BoardToolbar
+            isFlipped={false}
+            onFlip={vi.fn()}
+            onUndo={vi.fn()}
+            onRestart={vi.fn()}
+            gameMode={mode}
+            commands={commands}
+          />,
+        );
+        const offered = (testId: string) =>
+          host.querySelector(`[data-testid="${testId}"]`) !== null;
+
+        expect({
+          mode,
+          matchStatus,
+          undo: offered('btn-undo-move'),
+          restart: offered('btn-restart-game'),
+          flip: offered('btn-flip-board'),
+        }).toEqual({
+          mode,
+          matchStatus,
+          undo: hasBoardCommand(commands, 'undo'),
+          restart: hasBoardCommand(commands, 'restart'),
+          flip: hasBoardCommand(commands, 'flip'),
+        });
+      }
     }
   });
 

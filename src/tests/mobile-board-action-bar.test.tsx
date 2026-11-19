@@ -8,26 +8,64 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MobileBoardActionBar } from '../modules/board-ui/MobileBoardActionBar';
+import { boardCommandsFor } from '../modules/board-ui/board-commands';
 import { LanguageProvider } from '../modules/i18n';
+import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
+/** Game facts the builder turns into the command list the bar renders. */
+interface BarFacts {
+  gameMode?: GameMode;
+  matchStatus?: MatchStatus;
+  currentPly?: number;
+  totalPlies?: number;
+  canUndo?: boolean;
+  canOfferDraw?: boolean;
+  canClaim60MovesDraw?: boolean;
+  canResign?: boolean;
+  canFlipBoard?: boolean;
+  isReviewLoading?: boolean;
+}
+
+/** Builds the props of the bar, with the command list derived from game facts. */
 function defaultProps(
-  overrides: Partial<React.ComponentProps<typeof MobileBoardActionBar>> = {},
+  overrides: Partial<Omit<React.ComponentProps<typeof MobileBoardActionBar>, 'commands'>> &
+    BarFacts = {},
 ): React.ComponentProps<typeof MobileBoardActionBar> {
+  const {
+    gameMode = 'analysis',
+    matchStatus = 'playing',
+    currentPly = 0,
+    totalPlies = 0,
+    canUndo = false,
+    canOfferDraw = false,
+    canClaim60MovesDraw = false,
+    canResign = false,
+    canFlipBoard = false,
+    isReviewLoading = false,
+    ...props
+  } = overrides;
+  void canFlipBoard;
+
   return {
-    gameMode: 'analysis',
-    matchStatus: 'playing',
-    currentPly: 0,
-    totalPlies: 0,
+    gameMode,
+    matchStatus,
+    totalPlies,
     isPlaying: false,
-    canUndo: false,
-    canOfferDraw: false,
-    canClaim60MovesDraw: false,
-    canResign: false,
-    canFlipBoard: false,
+    commands: boardCommandsFor({
+      mode: gameMode,
+      matchStatus,
+      currentPly,
+      totalPlies,
+      canUndo,
+      canOfferDraw,
+      canClaimDraw60: canClaim60MovesDraw,
+      canResign,
+      isReviewLoading,
+    }),
+    isReviewLoading,
     activeLabAidCount: 0,
-    isReviewLoading: false,
     onFirst: vi.fn(),
     onPrev: vi.fn(),
     onNext: vi.fn(),
@@ -42,7 +80,7 @@ function defaultProps(
     onStartReview: vi.fn(),
     onFlipBoard: vi.fn(),
     onOpenSheet: vi.fn(),
-    ...overrides,
+    ...props,
   };
 }
 
@@ -200,7 +238,7 @@ describe('MobileBoardActionBar', () => {
     ).toBeTruthy();
 
     // Every button that renders visible label text relies on that visible text for its accessible name.
-    const labeledConfigs: Array<Partial<React.ComponentProps<typeof MobileBoardActionBar>>> = [
+    const labeledConfigs: Array<BarFacts & { isPlaying?: boolean; activeLabAidCount?: number }> = [
       { gameMode: 'humanVsBot', matchStatus: 'playing', totalPlies: 4, currentPly: 4 },
       { gameMode: 'humanVsBot', matchStatus: 'ended', totalPlies: 4, currentPly: 4 },
       {
