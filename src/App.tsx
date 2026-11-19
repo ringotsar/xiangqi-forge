@@ -34,6 +34,7 @@ import { EvaluationBar } from './modules/board-ui/EvaluationBar';
 import { EvaluationGraph } from './modules/board-ui/EvaluationGraph';
 import { MoveHistoryTable } from './modules/board-ui/MoveHistoryTable';
 import { PlaybackControls, BoardToolbar } from './modules/board-ui/GameControls';
+import { canFlipBoardInMode } from './modules/board-ui/board-commands';
 import { EngineBanner } from './modules/board-ui/EngineBanner';
 import { GameContextBar } from './modules/board-ui/GameContextBar';
 import { PgnImportModal } from './modules/board-ui/PgnImportModal';
@@ -74,9 +75,11 @@ import {
   type BotPresetDifficulty,
 } from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
+import { useSoundShortcut, useXiangqiAudio } from './modules/audio';
 import {
   GAME_MODES,
   InterruptGameModal,
+  ResignConfirmModal,
   HumanVsHumanLocalPanel,
   isSoloMode,
   usePlayerDisplay,
@@ -98,6 +101,10 @@ const XiangqiForgeAppContent: React.FC = () => {
   const { t } = useI18n();
   const { currentBoardTheme, currentPieceTheme, styleMode, showCoordinates, openPopover } =
     useBoardPieceTheme();
+  // `M` mutes and unmutes from any screen; the sound service is the single source
+  // of truth, so every toggle button reflects it.
+  const { toggleSound } = useXiangqiAudio();
+  useSoundShortcut({ onToggle: toggleSound });
 
   // Top-level screen state (D11 / W-15): boots on the zero-scroll landing screen
   const [soloDraft, setSoloDraft] = useState<{
@@ -510,14 +517,11 @@ const XiangqiForgeAppContent: React.FC = () => {
     (gameModeController.gameMode === 'humanVsHumanLocal' || gameSession.totalPlies > 0) &&
     !gameModeController.isBotThinking;
   const canClaim60 = gameModeController.canClaim60MovesDraw;
-  const canResign =
-    gameModeController.matchStatus === 'playing' &&
-    !gameModeController.isBotThinking &&
-    (gameModeController.gameMode === 'humanVsHumanLocal' || (isSolo && gameSession.totalPlies > 0));
-  // Flip board is only offered in analysis/botVsBot contexts, never during a human match.
-  const canFlipBoard =
-    !isSolo &&
-    (gameModeController.gameMode === 'analysis' || gameModeController.gameMode === 'botVsBot');
+  // The controller owns the rule and the confirmation, so all three surfaces share it.
+  const canResign = gameModeController.canResign;
+  const requestResign = gameModeController.requestResign;
+  // Flip board is only offered where nobody plays a colour, never during a human match.
+  const canFlipBoard = !isSolo && canFlipBoardInMode(gameModeController.gameMode);
   const activeLabAidCount = Object.values(labAids).filter(Boolean).length;
 
   // Mobile fixed action bar (shared between portrait stack and landscape right column).
@@ -544,7 +548,7 @@ const XiangqiForgeAppContent: React.FC = () => {
       onUndo={gameModeController.handleUndo}
       onOfferDraw={gameModeController.handleOfferDraw}
       onClaim60MovesDraw={gameModeController.handleClaim60MovesDraw}
-      onResign={gameModeController.handleResign}
+      onResign={requestResign}
       onRestart={
         gameModeController.gameMode === 'botVsBot'
           ? () => gameModeController.startBotVsBotGame()
@@ -788,7 +792,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   onOpenCustomSettings={() =>
                     gameModeController.setIsCustomDifficultyModalOpen(true)
                   }
-                  onResign={gameModeController.handleResign}
+                  onResign={requestResign}
                   onOfferDraw={gameModeController.handleOfferDraw}
                   onStartNewGame={() =>
                     gameModeController.startSoloGame(gameModeController.playerSideChoice)
@@ -841,7 +845,7 @@ const XiangqiForgeAppContent: React.FC = () => {
                   timeControl={gameModeController.timeControl}
                   onTimeControlChange={gameModeController.setTimeControl}
                   onStartGame={gameModeController.startHumanVsHumanLocalGame}
-                  onResign={gameModeController.handleResign}
+                  onResign={requestResign}
                   onOfferDraw={gameModeController.handleOfferDraw}
                   onDownloadPgn={handleDownloadPgn}
                   currentTurn={gameSession.currentTurn}
@@ -1060,6 +1064,13 @@ const XiangqiForgeAppContent: React.FC = () => {
       />
 
       {sharedModals}
+
+      {/* Resignation Confirmation Modal, shared by the desktop panel, the mobile bar and the local panel */}
+      <ResignConfirmModal
+        isOpen={gameModeController.pendingResign}
+        onConfirm={gameModeController.confirmResign}
+        onCancel={gameModeController.cancelResign}
+      />
 
       {/* Interrupt Game Confirmation Modal when switching mode or returning home during live play */}
       <InterruptGameModal

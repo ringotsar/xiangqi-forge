@@ -781,6 +781,12 @@ export const vi = {
       'child-drawing-pieces': { name: 'Bút sáp màu Trẻ thơ' },
     },
   },
+  resignModal: {
+    title: 'Nhận thua ván này?',
+    description: 'Ván đấu kết thúc ngay lập tức vì nhận thua và không thể tiếp tục.',
+    confirmButton: 'Nhận thua',
+    cancelButton: 'Tiếp tục chơi',
+  },
   interruptModal: {
     prepareSolo: 'Ván đấu và đồng hồ vẫn chạy trong lúc chuẩn bị. Hủy để trở lại ván hiện tại.',
     suspendSolo: 'Ván đấu này sẽ được lưu trên thiết bị này.',

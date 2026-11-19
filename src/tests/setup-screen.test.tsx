@@ -207,6 +207,9 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
       });
       expect(byTestId('solo-resign-btn')?.hasAttribute('disabled')).toBe(false);
       clickTestId('solo-resign-btn');
+      // Resigning asks first: nothing ends until the user confirms.
+      expect(byTestId('game-over-modal')).toBeNull();
+      clickTestId('resign-confirm-btn');
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -228,6 +231,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       clickTestId('solo-resign-btn');
+      clickTestId('resign-confirm-btn');
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -336,6 +340,9 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     act(() => {
       resignBtn.click();
     });
+    // The local panel asks too: confirm before the game ends.
+    expect(byTestId('resign-confirm-modal')).not.toBeNull();
+    clickTestId('resign-confirm-btn');
     clickTestId('human-vs-human-local-reconfigure-btn');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
