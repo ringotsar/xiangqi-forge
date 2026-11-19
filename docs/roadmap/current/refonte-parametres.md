@@ -102,7 +102,9 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 
 **1. Commandes par mode**
 - [x] Code — portrait et rail paysage partagent une seule barre (`MobileBoardActionBar`, `layout="bar" | "rail"`).
-- [ ] Code — le plateau bureau garde ses propres commandes (`BoardToolbar` + `PlaybackControls`) : les trois surfaces ne sont donc pas encore unifiées, même si leurs règles se rejoignent.
+- [x] Code — les trois surfaces partagent désormais leurs règles, dans une seule source (`board-ui/board-commands.ts` : autoplay, retournement, mode spectateur) ; `board-commands.test.tsx` vérifie qu’elles s’accordent sur les cinq modes.
+- [ ] Code — le plateau bureau garde ses deux bandeaux (`BoardToolbar` + `PlaybackControls`) là où le mobile n’en a qu’un : la disposition reste propre à chaque format, seule la règle est commune.
+- [x] Code — `M` coupe et rétablit le son sur bureau (`useSoundShortcut`, monté une fois dans la coque, donc actif sur tous les écrans) ; il pilote la même préférence que l’interrupteur du bandeau et celui des Paramètres, et ne tire jamais dans un champ ni derrière un modal (`keyboard/shortcuts.ts`).
 - [x] Code — son, retournement et actions peu fréquentes dans `⋯` (feuille mobile, onglet **Options** : son, retournement, Paramètres, Nouvelle partie) ; **Aides** restent au Labo (`LabAnalysisPanel`, onglet *aides*).
 - [x] Code — une seule surface à la fois : la feuille se ferme avant d’ouvrir un modal (`handleOpenModalAndCloseSheet`) et Paramètres referme le popover d’habillage.
 - [x] Tests — l’ouverture d’une surface ne suspend pas le chrono (`game-clock-integration.test.tsx` : « continues the clock while a mode-change confirmation is open »).
@@ -126,9 +128,9 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 - [x] Code — formulaire de prochaine partie retiré du plateau : la cadence ne se règle plus qu’en préparation.
 - [x] Code — **Nouvelle partie** ouvre la préparation distincte après confirmation (`InterruptGameModal`) ; annuler conserve le match et son horloge, qui continue de tourner pendant la préparation.
 - [x] Code — redémarrage direct retiré du plateau desktop pendant un match solo ; le Labo ne propose plus de changer d’adversaire depuis **Aides**.
-- [ ] Code — **Abandonner** ne confirme pas : `handleResign` clôt immédiatement la partie, des trois côtés (desktop, barre mobile, panneau local).
+- [x] Code — **Abandonner** demande confirmation des trois côtés (desktop, barre mobile, panneau local) : la règle et la question vivent dans le contrôleur (`canResign`, `requestResign`, `confirmResign`, `cancelResign`) et une seule boîte les affiche (`ResignConfirmModal`). Annuler conserve le match, et l’horloge continue de tourner sous la question.
 - [x] Tests — `setup-screen.test.tsx` (confirmation, conservation du match, préparation), `human-vs-human-local.test.tsx`, `mobile-board-action-bar.test.tsx`.
-- [ ] Tests — confirmation d’abandon : sans objet tant que le code ci-dessus n’existe pas.
+- [x] Tests — confirmation d’abandon : `game-clock-integration.test.tsx` (« resignation confirmation » : horloge qui tourne sous la question, annulation qui conserve le match, refus quand l’abandon n’est pas offert, fermeture si le temps tombe) et `resign-confirm-modal.test.tsx` (boutons, croix, `Échap`).
 - [ ] Validation — parcours solo complet sur navigateur et appareil.
 
 **5. Options mobiles**
@@ -140,6 +142,8 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 **Premier incrément `PREF-03` :** frise horizontale lorsque la partie contient des coups et que le portrait offre au moins 740 px de hauteur. Le tiroir **Coups** reste disponible à toutes les tailles ; en paysage et en portrait court, il remplace la frise. Le seuil reste à vérifier sur appareils physiques.
 
 **Actions solo et Labo :** « Nouvelle partie » renvoie vers la préparation après confirmation (sur mobile, depuis **Options**). Le redémarrage direct disparaît du plateau desktop pendant un match solo actif, et le Labo ne propose plus de modifier son adversaire depuis le tiroir **Aides**. Annuler la confirmation conserve le match ; confirmer interrompt encore la partie avant la préparation, en attendant la reprise `PREF-04`.
+
+**Abandon et raccourcis :** « Abandonner » ne clôt plus la partie d’un clic. Le contrôleur décide si l’abandon est offert (partie en cours, tour du joueur, au moins un coup joué en solo) et ouvre une question ; une seule boîte la porte pour les trois surfaces. La question ne met pas l’horloge en pause — elle continue de tomber dessous — et elle se referme d’elle-même si la partie se termine entre-temps. Sur bureau, `M` coupe et rétablit le son depuis n’importe quel écran ; l’interrupteur du bandeau et celui des Paramètres suivent, puisqu’il n’y a qu’une préférence. Les raccourcis partagent désormais une seule garde : jamais dans un champ, jamais derrière un modal, jamais avec `Ctrl`/`Cmd`/`Alt`.
 
 **Bandeau moteur détaillé :** implémenté, désactivé par défaut. Son interrupteur apparaît uniquement dans **Paramètres** depuis l’Analyse sur desktop ; le choix est mémorisé localement. Le résumé compact et le graphe restent disponibles en Analyse sur mobile, sans bandeau détaillé. Le Labo conserve ses autres aides, sans interrupteur pour le bandeau.
 
