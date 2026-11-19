@@ -11,6 +11,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 it('marks the selected position and jumps back to the latest ply', () => {
   const mainLine = parsePgn('1. C2=5 H8+7').mainLine;
   expect(mainLine).toHaveLength(2);
+  vi.stubGlobal('innerHeight', 844);
+  vi.stubGlobal('innerWidth', 390);
   const host = document.createElement('div');
   const root = createRoot(host);
   const onSelectPly = vi.fn();
@@ -36,5 +38,6 @@ it('marks the selected position and jumps back to the latest ply', () => {
     expect(onSelectPly).toHaveBeenLastCalledWith(0);
   } finally {
     act(() => root.unmount());
+    vi.unstubAllGlobals();
   }
 });
