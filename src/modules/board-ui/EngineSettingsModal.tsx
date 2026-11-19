@@ -225,12 +225,9 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
       onClose={onClose}
       testId="engine-settings-dialog"
       labelledBy="engine-settings-title"
-      panelClassName="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl flex flex-col shadow-2xl overflow-y-auto"
+      panelClassName="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92dvh] shadow-2xl overflow-y-auto overscroll-contain modal-scroll"
     >
-      {/* ============================================================ */}
-      {/* PINNED TOP CONTAINER (Header, choice of the engine)           */}
-      {/* (Non-scrollable, kept permanently visible during adjustments) */}
-      {/* ============================================================ */}
+      {/* One scroll surface keeps the engine choices and Apply reachable on short screens. */}
       <div className="shrink-0 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
         {/* Modal Header */}
         <div className="px-5 py-3.5 border-b border-slate-200/80 dark:border-slate-800/80 flex items-start justify-between gap-4">
@@ -449,7 +446,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
       </div>
 
       {/* Scrollable content: the advanced settings, folded, then the engine's licence */}
-      <div className="flex-1 overflow-y-auto modal-scroll p-4 sm:p-5 space-y-5 text-slate-800 dark:text-slate-200 text-sm">
+      <div className="p-4 sm:p-5 space-y-5 text-slate-800 dark:text-slate-200 text-sm">
         {/* Everything but the choice of the engine. Folded each time the dialog opens:
               choosing the engine is all the dialog asks for. */}
         <details
