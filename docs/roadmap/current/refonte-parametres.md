@@ -1,6 +1,6 @@
 # Plan d’implémentation — refonte des paramètres
 
-**Statut :** `PREF-01`, `PREF-04`, `PREF-05` et `PREF-06` livrés et couverts par des tests ; `PREF-02` et `PREF-03` sont partiels, avec les manques de code nommés lot par lot. La validation navigateur et appareil reste due pour tous les lots livrés. Prochaine étape : combler les manques de code de `PREF-01` à `PREF-03`, puis `PREF-07`. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
+**Statut :** `PREF-01` à `PREF-06` ont leur code livré et sont couverts par des tests ; il ne reste de ces lots que la validation navigateur et appareil, due pour tous. Prochaine étape : `PREF-07`, la campagne de validation de la refonte. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
 
 ## Pause et périmètre
 
@@ -18,12 +18,12 @@ Trois natures de travail sont désormais distinguées, avec une case par nature 
 | --- | --- | --- | --- | --- | --- |
 | `PREF-01` | complet — contrat unifié livré | oui | — | — | — |
 | `PREF-02` | complet | oui | partiel | à faire (écoute, clavier) | à faire |
-| `PREF-03` | partiel — 2 écarts (voir §1 et §4) | oui | partiel | à faire | à faire |
+| `PREF-03` | complet — commandes unifiées, abandon confirmé | oui | partiel | à faire | à faire |
 | `PREF-04` | complet | oui | oui (rechargement + reprise) | à faire | à faire |
 | `PREF-05` | complet | oui | oui | à faire | à faire |
 | `PREF-06` | complet | oui | oui (suites existantes) | à faire | à faire |
 
-**Ordre des lots.** Les lots restent la référence, mais `PREF-06` a été livré avant la clôture de `PREF-01` à `PREF-03` (`PREF-01` est clos depuis). Motif : la préparation IA contre IA de `PREF-05` était déjà en production de code et présentait deux défauts que seul `PREF-06` corrige (simulation sans pendule bloquée après une expiration, attente de présentation orpheline), alors que la roadmap demande de livrer `PREF-05` et `PREF-06` ensemble. Les manques de code restants sont identifiés ci-dessous et doivent être traités avant `PREF-07`.
+**Ordre des lots.** Les lots restent la référence, mais `PREF-06` a été livré avant la clôture de `PREF-01` à `PREF-03` (`PREF-01` est clos depuis). Motif : la préparation IA contre IA de `PREF-05` était déjà en production de code et présentait deux défauts que seul `PREF-06` corrige (simulation sans pendule bloquée après une expiration, attente de présentation orpheline), alors que la roadmap demande de livrer `PREF-05` et `PREF-06` ensemble. Les manques de code de `PREF-01` à `PREF-03` sont désormais comblés ; reste `PREF-07`, qui exige un navigateur et des appareils.
 
 ### PREF-01 — Cadrer les contrats et protéger l’existant
 
@@ -91,7 +91,7 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 - [x] Tests — `engine-settings-modal.test.tsx`, `engine-settings.test.ts`, `engine-resources.test.ts`, `engine-switch.test.ts`.
 - [x] Tests — non-régression « Appliquer pendant une partie solo » : `game-clock-integration.test.tsx` vérifie qu’un changement de threads/hash en cours de partie ne touche pas la recherche en cours mais s’applique à la partie suivante, et qu’une reprise regèle les ressources tout en conservant le build sauvegardé (les deux tests échouent sans le gel).
 
-- [x] Code — aucun raccourci clavier global de silence n’est requis : l’analyse UX définit « raccourci » comme le contrôle rapide « Couper / Rétablir » de la feuille `⋯` (`btn-toggle-sound`), déjà livré et couvert par `audio-visibility.test.ts`.
+- [x] Code — deux raccourcis de silence, une seule préférence : la touche `M` sur bureau, depuis n’importe quel écran (`useSoundShortcut`, monté une fois dans la coque), et le contrôle rapide « Couper / Rétablir » de la feuille `⋯` mobile (`btn-toggle-sound`). Tous deux passent par `audioService.toggleEnabled()` et restent synchronisés avec l’interrupteur des Paramètres. Couvert par `sound-shortcut.test.tsx`, `app-wiring.test.tsx` et `audio-visibility.test.ts`.
 
 **4. Contrôles transverses**
 - [x] Tests — persistance des familles (voir `PREF-01` §2) et libellés des huit langues (`i18n.test.ts`, `setup-screen.test.tsx`).
@@ -103,7 +103,7 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 **1. Commandes par mode**
 - [x] Code — portrait et rail paysage partagent une seule barre (`MobileBoardActionBar`, `layout="bar" | "rail"`).
 - [x] Code — les trois surfaces partagent désormais leurs règles, dans une seule source (`board-ui/board-commands.ts` : autoplay, retournement, mode spectateur) ; `board-commands.test.tsx` vérifie qu’elles s’accordent sur les cinq modes.
-- [ ] Code — le plateau bureau garde ses deux bandeaux (`BoardToolbar` + `PlaybackControls`) là où le mobile n’en a qu’un : la disposition reste propre à chaque format, seule la règle est commune.
+- [x] Code — une seule liste de commandes, `boardCommandsFor` (`board-ui/board-commands.ts`) : présence et disponibilité de chaque commande, décidées une fois pour le mode et l’état de la partie, groupées en navigation / match / session / plateau. Les trois surfaces la consomment — `BoardToolbar`, `PlaybackControls` et la barre mobile — et ne réévaluent plus aucune condition ; `board-commands.test.tsx` vérifie, mode par mode et statut par statut, que chaque surface n’affiche que ce que la liste offre. Le bureau garde deux bandeaux là où le mobile n’en a qu’un : la disposition reste propre au format, les commandes non.
 - [x] Code — `M` coupe et rétablit le son sur bureau (`useSoundShortcut`, monté une fois dans la coque, donc actif sur tous les écrans) ; il pilote la même préférence que l’interrupteur du bandeau et celui des Paramètres, et ne tire jamais dans un champ ni derrière un modal (`keyboard/shortcuts.ts`).
 - [x] Code — son, retournement et actions peu fréquentes dans `⋯` (feuille mobile, onglet **Options** : son, retournement, Paramètres, Nouvelle partie) ; **Aides** restent au Labo (`LabAnalysisPanel`, onglet *aides*).
 - [x] Code — une seule surface à la fois : la feuille se ferme avant d’ouvrir un modal (`handleOpenModalAndCloseSheet`) et Paramètres referme le popover d’habillage.
@@ -142,6 +142,8 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 **Premier incrément `PREF-03` :** frise horizontale lorsque la partie contient des coups et que le portrait offre au moins 740 px de hauteur. Le tiroir **Coups** reste disponible à toutes les tailles ; en paysage et en portrait court, il remplace la frise. Le seuil reste à vérifier sur appareils physiques.
 
 **Actions solo et Labo :** « Nouvelle partie » renvoie vers la préparation après confirmation (sur mobile, depuis **Options**). Le redémarrage direct disparaît du plateau desktop pendant un match solo actif, et le Labo ne propose plus de modifier son adversaire depuis le tiroir **Aides**. Annuler la confirmation conserve le match ; confirmer interrompt encore la partie avant la préparation, en attendant la reprise `PREF-04`.
+
+**Liste de commandes unifiée :** les commandes du plateau sont décidées une fois, pour le mode et l’état de la partie, puis disposées par chaque format. Deux écarts de comportement disparaissent, volontairement. D’une part, le bandeau de lecture du bureau n’affiche plus ▶ pendant un match humain en cours — le plateau suit la partie, et une relecture y ferait regarder une position antérieure pendant que la pendule tourne ; la relecture reste offerte en Analyse, en IA contre IA et une fois la partie terminée. D’autre part, « Annuler » n’existe plus après la fin d’une partie : un bouton définitivement grisé n’aidait personne, et le panneau propose déjà de rejouer. Le sélecteur de vitesse suit la même règle : là où une relecture existe, jamais pendant une simulation en cours.
 
 **Abandon et raccourcis :** « Abandonner » ne clôt plus la partie d’un clic. Le contrôleur décide si l’abandon est offert (partie en cours, tour du joueur, au moins un coup joué en solo) et ouvre une question ; une seule boîte la porte pour les trois surfaces. La question ne met pas l’horloge en pause — elle continue de tomber dessous — et elle se referme d’elle-même si la partie se termine entre-temps. Sur bureau, `M` coupe et rétablit le son depuis n’importe quel écran ; l’interrupteur du bandeau et celui des Paramètres suivent, puisqu’il n’y a qu’une préférence. Les raccourcis partagent désormais une seule garde : jamais dans un champ, jamais derrière un modal, jamais avec `Ctrl`/`Cmd`/`Alt`.
 
