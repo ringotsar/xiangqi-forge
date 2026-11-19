@@ -85,6 +85,13 @@ export interface TranslationDictionary {
       copySimulationBot: string;
       simulationAdvanced: string;
       simulationUntimed: string;
+      simulationPaceLabel: string;
+      simulationPaceHint: string;
+      simulationPaceMixed: string;
+      paceLabel: string;
+      paceDefault: string;
+      paceNone: string;
+      paceHint: string;
       customCadenceTitle: string;
       editCustomCadence: string;
       localSummary: string;

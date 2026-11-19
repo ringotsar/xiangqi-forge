@@ -64,6 +64,15 @@ export const de = {
       copySimulationBot: 'Zur anderen Seite kopieren',
       simulationAdvanced: 'Erweitert',
       simulationUntimed: 'Ohne Uhr',
+      simulationPaceLabel: 'Gemeinsame Mindestverzögerung beider Seiten',
+      simulationPaceHint:
+        'Jede Seite kann ihre eigene Verzögerung danach unter Erweitert feinjustieren.',
+      simulationPaceMixed: 'Pro Seite eingestellt',
+      paceLabel: 'Mindestverzögerung der Antwort',
+      paceDefault: 'Vorgabe des Bots',
+      paceNone: 'Keine',
+      paceHint:
+        'Der Bot zieht nicht vor dieser Verzögerung; bei knapper Uhr kürzt er sie und blockiert nie deinen Zug.',
       cancelSoloDraft: 'Zurück zur Partie',
       customCadenceTitle: 'Eigene Bedenkzeit',
       editCustomCadence: 'Eigene Bedenkzeit bearbeiten',

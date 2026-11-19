@@ -436,8 +436,16 @@ before the result hook so game over can cancel the bot; `useBotMoveScheduler` af
 result hook so the bot can report an ending; `useMatchSetup` after the scheduler so a new
 bot game can request a move; `useModeSwitch` after setup so it can call its starters.
 Do not create circular callback dependencies. Preserve the synchronous mode, match,
-colour, ply, pending-change and result refs across same-tick actions; cancel old requests
-on timeout, undo, restart, reset, mode change or unmount. The controller retains
+colour, ply, pending-change, result and simulation-pause refs across same-tick actions;
+cancel old requests on timeout, undo, restart, reset, mode change or unmount. A move the
+bot finds early is held back by a timer owned by `useBotRequestGate`
+(`waitForHold`/`releaseHold`), never by a `setTimeout` left in the scheduler, so a pause,
+a restart, a flag, a mode change or unmount settles it at once instead of playing a move
+into the next match. The wait runs from the start of the bot's turn, is capped by the
+thinking time the move was allowed (which already leaves a margin before the flag), and
+never delays the human. An untimed session never calls `MatchClock.start`, so entering one
+calls `MatchClock.reset`, which clears the flag of the previous match; `stop` keeps it, so
+a capture still refuses a finished game. The controller retains
 `executeMove`, board click/drop handling, clock integration, `resetModeState` and its public
 API. What a move or a player's action means for the game is decided by pure functions of
 `game-mode/`, which receive the position and the facts of the game and return a value:
@@ -484,8 +492,11 @@ sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode
   settings and the button that opens `CustomDifficultyModal`.
 * **The custom bot plays in the laboratory only.** The difficulties a player picks from are the four
   of `BOT_PRESET_DIFFICULTIES` (type `BotPresetDifficulty`); `custom` is a difficulty (`BotDifficulty`) but
-  cannot be picked, so the types refuse `setBotDifficulty('custom')`. `humanVsBot` shows no setting of
-  the opponent: do not add one there, add it to the laboratory.
+  cannot be picked, so the types refuse `setBotDifficulty('custom')`. `humanVsBot` shows no search
+  setting of the opponent: do not add one there, add it to the laboratory. Its one
+  opponent-related choice is the minimum response delay (`ResponsePaceSelect`,
+  `setSoloResponsePaceMs`), which only paces a move the bot already found and is stored with
+  the solo snapshot; the simulated preparation shares one such delay between both sides.
 
 * **The laboratory has an analysis side.** `LabAnalysisPanel` names the analysis engine, opens
   its settings (the same `EngineSettingsModal` as everywhere) and holds the four switches. It

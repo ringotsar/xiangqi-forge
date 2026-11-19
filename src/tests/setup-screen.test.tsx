@@ -241,6 +241,42 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     }
   });
 
+  it('exposes the minimum response delay on the solo and simulated preparations', () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    clickTestId('home-action-humanVsBot');
+    const soloPace = byTestId('solo-response-pace') as HTMLSelectElement;
+    expect(soloPace).not.toBeNull();
+    // The first choice keeps the persona's own delay and names it.
+    expect(soloPace.value).toBe('default');
+    const defaultOption = Array.from(soloPace.options).find((option) => option.value === 'default');
+    expect(defaultOption?.textContent).toContain('0,8');
+    setInputValue(soloPace, '0');
+    expect((byTestId('solo-response-pace') as HTMLSelectElement).value).toBe('0');
+
+    // The hidden engine is still deferred while the preparation is on screen.
+    expect(engineService.init).not.toHaveBeenCalled();
+    clickTestId('solo-start-btn');
+    expect(byTestId('xiangqi-board-svg')).not.toBeNull();
+  });
+
+  it('shares one minimum response delay between both sides of a simulated game', () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    clickTestId('home-btn-more');
+    clickTestId('home-more-botVsBot');
+    const shared = byTestId('simulation-pace') as HTMLSelectElement;
+    expect(shared.value).toBe('600');
+    setInputValue(shared, '1500');
+    expect((byTestId('simulation-pace') as HTMLSelectElement).value).toBe('1500');
+    expect((byTestId('simulation-red-minMoveDelayMs') as HTMLInputElement).value).toBe('1500');
+    expect((byTestId('simulation-black-minMoveDelayMs') as HTMLInputElement).value).toBe('1500');
+  });
+
   it('validates and edits custom cadence in a modal on humanVsHumanLocal and reconfigures after end', () => {
     act(() => {
       root.render(<App />);

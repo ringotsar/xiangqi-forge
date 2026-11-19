@@ -151,6 +151,23 @@ describe('Fischer time controls', () => {
     expect(clock.checkTimeout(60000)).toBe('red');
   });
 
+  it('clears a finished match, flag included, without starting a new clock', () => {
+    const clock = new MatchClock();
+    clock.start({ id: 'custom', initialSeconds: 1, incrementSeconds: 0 }, 0);
+    expect(clock.checkTimeout(1_000)).toBe('red');
+    expect(clock.snapshot(1_000).activeColor).toBeNull();
+
+    clock.reset(TIME_CONTROLS[1]!);
+    // An untimed session never calls `start`: only `reset` can clear the flag.
+    expect(clock.checkTimeout(90_000)).toBeNull();
+    expect(clock.snapshot(90_000)).toMatchObject({
+      activeColor: null,
+      flaggedColor: null,
+      remainingMs: { red: 180_000, black: 180_000 },
+    });
+    expect(clock.snapshot(90_000).control).toEqual(TIME_CONTROLS[1]);
+  });
+
   it('resets times, increment, history and flag for a new match', () => {
     const clock = new MatchClock();
     clock.start(bullet, 0);

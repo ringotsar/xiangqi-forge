@@ -1,6 +1,6 @@
 # Plan d’implémentation — refonte des paramètres
 
-**Statut :** `PREF-01` en cours ; simplification de l’accueil (`PREF-02`) amorcée. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
+**Statut :** `PREF-05` et `PREF-06` livrés côté code (validation navigateur en attente) ; `PREF-01` et `PREF-02` poursuivent leur itération. Prochain lot vérifiable de bout en bout : `PREF-07`. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
 
 ## Pause et périmètre
 
@@ -73,15 +73,23 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 
 ### PREF-06 — Implémenter le délai et la pause de simulation
 
-- [ ] Exposer le délai minimal en préparation IA contre IA et humain contre IA (Labo compris). Implémenter un plancher à partir du début du tour du bot, sans bloquer le joueur humain ; écourter l’attente de présentation si elle seule menace la pendule et rejeter tout résultat arrivé après expiration.
-- [ ] En IA contre IA, distinguer **Pause / Reprendre** de la consultation d’historique. Geler les deux horloges en pause ; annuler ou invalider recherche et délai en cours. Reprendre à la dernière position jouée sans réinitialiser la cadence ni publier deux coups. Ni menu ni historique ne déclenchent une pause implicite.
-- [ ] Avec horloge contrôlée, couvrir résultat avant/après le délai, expiration, incrément, pause pendant recherche et attente, reprise depuis l’historique, redémarrage et changement de mode. Livrer `PREF-05` et `PREF-06` ensemble côté utilisateur si la préparation présente déjà les nouvelles options.
+- [x] Exposer le délai minimal en préparation IA contre IA et humain contre IA (Labo compris). Implémenter un plancher à partir du début du tour du bot, sans bloquer le joueur humain ; écourter l’attente de présentation si elle seule menace la pendule et rejeter tout résultat arrivé après expiration.
+- [x] En IA contre IA, distinguer **Pause / Reprendre** de la consultation d’historique. Geler les deux horloges en pause ; annuler ou invalider recherche et délai en cours. Reprendre à la dernière position jouée sans réinitialiser la cadence ni publier deux coups. Ni menu ni historique ne déclenchent une pause implicite.
+- [x] Avec horloge contrôlée, couvrir résultat avant/après le délai, expiration, incrément, pause pendant recherche et attente, reprise depuis l’historique, redémarrage et changement de mode. Livrer `PREF-05` et `PREF-06` ensemble côté utilisateur si la préparation présente déjà les nouvelles options.
+
+**Délai et pause livrés :** le délai minimal se règle en préparation IA contre IA (un délai commun aux deux camps, affinable par camp dans **Avancé**), en préparation humain contre IA (choix parmi le défaut de la persona, aucun, 0,5 s, 1 s, 1,5 s et 2 s) et au Labo par les réglages du bot personnalisé. Ce choix ne modifie que l’attente de présentation : la recherche garde les limites de la persona, et le délai est enregistré avec l’instantané solo pour la reprise. Le plancher part du début du tour du bot et ne retarde jamais le joueur humain ; l’attente reste plafonnée par le temps de réflexion accordé, qui réserve déjà une marge avant la pendule, et tout résultat arrivé après l’expiration est rejeté. L’attente de présentation est désormais un minuteur possédé par la porte des requêtes : pause, redémarrage, expiration, changement de mode et démontage le libèrent immédiatement, sans minuteur orphelin capable de jouer dans la partie suivante.
+
+**Pause et historique :** la pause lit un drapeau synchrone, fige les deux horloges, annule la recherche et l’attente en cours, puis **Reprendre** relance une seule recherche depuis la dernière position jouée avec les temps gelés : la cadence n’est ni réinitialisée ni comptée deux fois. Consulter l’historique ne met jamais la simulation en pause et laisse le coup consulté à l’écran ; reprendre ramène à la tête de partie. Une simulation sans pendule reste jouable après qu’une partie chronométrée a expiré : l’horloge est remise à zéro à l’entrée dans la session, sans effacer le drapeau utilisé par la capture solo. Après la fin d’une simulation, la barre d’action mobile et les commandes de relecture rejouent les coups au lieu de relancer un match terminé, et la barre espace ne déclenche plus de relecture dans les menus, les champs ou une partie humaine en cours. La préparation affichait `gameMode.botVsBot`, clé absente des huit langues : elle utilise désormais `ui.sidebar.modeBotVsBot`.
+
+**Couverture :** `time-control.test.ts` vérifie la remise à zéro de l’horloge ; `game-clock-integration.test.tsx` couvre l’expiration avant l’arrivée du résultat, le plafond du délai par le temps accordé, le délai choisi en préparation solo, la pause pendant la recherche et pendant l’attente, la reprise depuis l’historique, le redémarrage pendant l’attente, la pause d’une simulation sans pendule et une simulation sans pendule lancée après une expiration. `setup-screen.test.tsx` vérifie les deux nouveaux contrôles de préparation. Restent à faire la vérification navigateur et la tenue de la carte de préparation sur les petites hauteurs (`PREF-07`).
 
 ### PREF-07 — Valider la refonte avant de relancer le responsive
 
 - [ ] Exécuter typecheck, lint, format, Vitest et build, puis E2E desktop et projets mobiles Chrome/WebKit. Compléter `e2e/mobile-layout.spec.ts` et les parcours d’accessibilité : les cinq modes, les écrans de préparation, desktop peu haut, portrait 320×568 et 390×844, paysage 844×390.
 - [ ] Vérifier que plateau et horloges restent visibles, que seules les surfaces internes défilent, et que rotation, zones sûres, focus, textes longs, ouverture/fermeture des panneaux et retour navigateur ne cassent pas l’état de jeu. Vérifier les parcours solo, les bots asymétriques et les aides par mode.
 - [ ] Consigner les résultats et écarts ; bloquer la livraison sur une régression critique de jeu ou d’espace. Les résultats Playwright ne valent pas validation sur appareil physique.
+
+**Avancement :** typecheck, lint, format, contrôle des littéraux JSX, Vitest et build passent sur `PREF-05`/`PREF-06`. L’environnement d’exécution actuel ne fournit pas les navigateurs Playwright (`playwright install` n’est pas joignable) : les projets desktop et mobiles restent donc à lancer sur un poste outillé, en commençant par la carte de préparation qui gagne le contrôle de délai (portrait 320×568 et paysage 844×390).
 
 ### PREF-08 — Passer le relais au chantier responsive
 

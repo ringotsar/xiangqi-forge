@@ -71,6 +71,8 @@ interface UseMatchSetupOptions {
   setDrawOfferNotification: (notification: string | null) => void;
   setIsPlaying: (playing: boolean) => void;
   resetSimulationPause: () => void;
+  /** Presentation pace chosen for the next solo game; `null` plays the persona's own. */
+  soloResponsePaceRef: MutableRefObject<number | null>;
   simulationRef: MutableRefObject<SimulationSetup | null>;
   soloOpponentRef: MutableRefObject<SoloOpponent | null>;
   setResumePly: (ply: number) => void;
@@ -79,6 +81,7 @@ interface UseMatchSetupOptions {
   setTimeControl: (control: TimeControl) => void;
   resumeClock: (saved: ResumableClock, turn: PieceColor, ply: number) => void;
   startClock: (control: TimeControl) => void;
+  resetClock: (control: TimeControl) => void;
   stopClock: () => void;
   triggerBotMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
   setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
@@ -110,6 +113,7 @@ export function useMatchSetup({
   setDrawOfferNotification,
   setIsPlaying,
   resetSimulationPause,
+  soloResponsePaceRef,
   simulationRef,
   soloOpponentRef,
   setResumePly,
@@ -118,6 +122,7 @@ export function useMatchSetup({
   setTimeControl,
   resumeClock,
   startClock,
+  resetClock,
   stopClock,
   triggerBotMove,
   setParsedPgn,
@@ -281,7 +286,9 @@ export function useMatchSetup({
           nodes: config.nodes,
           depth: config.depth,
           movetimeMs: config.movetimeMs,
-          minMoveDelayMs: config.minMoveDelayMs,
+          // Only the presentation wait can be overridden here: the search
+          // settings of the persona stay the ones the laboratory defines.
+          minMoveDelayMs: soloResponsePaceRef.current ?? config.minMoveDelayMs,
           multiPv: config.multiPv,
           skillLevel: config.skillLevel,
           drawAcceptanceThresholdCp: config.drawAcceptanceThresholdCp,
@@ -319,6 +326,7 @@ export function useMatchSetup({
       pickedDifficulty,
       customBotSettings,
       soloOpponentRef,
+      soloResponsePaceRef,
       soloModeNow,
       beginSession,
       recordedBot,
@@ -406,7 +414,12 @@ export function useMatchSetup({
       const config = explicit ?? (modeRef.current === 'botVsBot' ? simulationRef.current : null);
       beginSession('botVsBot', 'playing', config !== null);
       simulationRef.current = config;
+      // The locked setup owns the clock: its cadence when timed, nothing at all
+      // when untimed — which also clears the flag of a previous timed match.
+      // Without a setup, the session keeps the chosen cadence `beginSession`
+      // has just started.
       if (config?.timeControl) startClock(config.timeControl);
+      else if (config !== null) resetClock(timeControlRef.current);
       onBoardFlipChange?.(false);
       setParsedPgn(
         botVsBotGameRecord(recordedBot(pickedDifficulty), {
@@ -429,6 +442,7 @@ export function useMatchSetup({
       pickedDifficulty,
       beginSession,
       startClock,
+      resetClock,
       recordedBot,
       recordLabels,
       triggerBotMove,

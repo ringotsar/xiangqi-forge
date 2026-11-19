@@ -48,6 +48,11 @@ export interface PlaybackControlsProps {
   onSpeedChange?: ((ms: number) => void) | undefined;
   /** Whether the autoplay speed selector is shown (typically analysis/review only). @defaultValue true */
   showSpeedSelector?: boolean | undefined;
+  /**
+   * Mode on screen. Space only plays or pauses where autoplay is expected
+   * (`analysis` and `botVsBot`); a live human match must not start a replay.
+   */
+  gameMode?: GameMode | undefined;
   className?: string | undefined;
 }
 
@@ -64,6 +69,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   playbackSpeed = 1200,
   onSpeedChange,
   showSpeedSelector = true,
+  gameMode,
   className = '',
 }) => {
   const { t } = useI18n();
@@ -75,8 +81,20 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
 
   // Keyboard navigation shortcuts
   useEffect(() => {
+    // Autoplay only makes sense where the surface is a replay, as on the mobile bar.
+    const spaceTogglesPlay =
+      gameMode === undefined || gameMode === 'analysis' || gameMode === 'botVsBot';
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      const target = e.target as HTMLElement | null;
+      // Never steal a key from a field, a button, a listbox or an open dialog.
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        target?.tagName === 'SELECT' ||
+        target?.tagName === 'BUTTON' ||
+        target?.isContentEditable ||
+        document.querySelector('[role="dialog"]')
+      ) {
         return;
       }
 
@@ -98,6 +116,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
           onLast();
           break;
         case ' ':
+          if (!spaceTogglesPlay) return;
           e.preventDefault();
           onTogglePlay();
           break;
@@ -106,7 +125,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onNext, onPrev, onFirst, onLast, onTogglePlay]);
+  }, [onNext, onPrev, onFirst, onLast, onTogglePlay, gameMode]);
 
   return (
     <div
@@ -455,6 +474,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         playbackSpeed={playbackSpeed}
         onSpeedChange={onSpeedChange}
         showSpeedSelector={isSpeedVisible}
+        gameMode={gameMode}
       />
       <BoardToolbar
         isFlipped={isFlipped}
