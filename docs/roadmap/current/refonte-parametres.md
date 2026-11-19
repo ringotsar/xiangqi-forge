@@ -1,6 +1,6 @@
 # Plan d’implémentation — refonte des paramètres
 
-**Statut :** à lancer. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
+**Statut :** `PREF-01` en cours. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
 
 ## Pause et périmètre
 
@@ -12,9 +12,20 @@
 
 ### PREF-01 — Cadrer les contrats et protéger l’existant
 
-- [ ] Cartographier l’état et les clés stockées : thème, langue, habillage, audio, moteur, disposition ; distinguer préférences, brouillon de préparation, état de vue et partie active.
+- [x] Cartographier l’état et les clés stockées : thème, langue, habillage, audio, moteur, disposition ; distinguer préférences, brouillon de préparation, état de vue et partie active.
 - [ ] Définir des contrats versionnés et des valeurs par défaut ; prévoir une lecture rétrocompatible, un repli sur stockage indisponible et un cloisonnement entre données potentiellement synchronisables et limites propres à l’appareil. Réutiliser les modules de stockage ; garder le cœur indépendant du navigateur.
 - [ ] Fixer les invariants de tests : aucun accès aux aides en partie classique, aucun démarrage moteur induit par l’ouverture de l’accueil ou de la préparation, aucune mutation de cadence depuis le plateau. Relever les tests existants à adapter, sans régénérer les baselines visuelles.
+
+#### Inventaire initial (`PREF-01`)
+
+| Portée | Données actuelles | Décision de migration |
+| --- | --- | --- |
+| Préférences potentiellement portables | Langue `xiangqi-forge_language`, thème `xiangqi-forge_theme` (défaut système), habillage `xiangqi-forge_theme_configuration`, coordonnées `xiangqi-forge_show_coordinates`, son `xiangqi_sound_enabled` et `xiangqi_sound_volume` | Garder les lecteurs actuels. Dissocier le choix marche/arrêt du volume historique ; aucune synchronisation réseau. |
+| Appareil / moteur | `xiangqi-forge_stockfish_settings_v1` (configuration actuelle du moteur, avec validation et bornes de ressources) ; disposition `xiangqi-forge_desktop_layout_v1` | Ne pas synchroniser la configuration moteur en bloc : elle mélange préférences de recherche, ressources et URL. La disposition lit encore `xiangqi_sidebar_collapsed` en repli, sans réécrire au démarrage. |
+| Vue temporaire | Orientation du plateau, tiroir et onglet mobile, aides du Labo | États de session, pas de migration vers le profil. |
+| Préparation et match | Camp, cadence, difficulté et profil personnalisé gérés en mémoire ; partie et horloges gérées séparément des surfaces de réglages | Ne pas traiter un brouillon comme une configuration de match effective. Le format de reprise est réservé à `PREF-04`. |
+
+Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analysis-aids.test.tsx` pour la visibilité par mode, `game-clock-integration.test.tsx` pour la cadence. Lors de `PREF-03`, compléter la couverture au niveau du plateau : pas de formulaire de prochaine partie et accès à la cadence seulement en préparation. Aucun changement de baseline à ce stade.
 
 ### PREF-02 — Centraliser les préférences générales
 
