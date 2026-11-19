@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { LOCAL_ENGINE_NAMES } from '../../engine/local-engine-names';
 import type { TranslationDictionary } from '../types';
 
 /** Russian translation dictionary for the application interface. */
@@ -59,6 +60,10 @@ export const ru = {
       boardTheme: 'Оформление доски и фигур',
     },
     setup: {
+      startSimulation: 'Запустить симуляцию',
+      copySimulationBot: 'Копировать другой стороне',
+      simulationAdvanced: 'Расширенные',
+      simulationUntimed: 'Без часов',
       cancelSoloDraft: 'Вернуться к партии',
       customCadenceTitle: 'Свой контроль времени',
       editCustomCadence: 'Изменить свой контроль времени',
@@ -575,11 +580,11 @@ export const ru = {
     },
     modes: {
       title: 'Режим анализа движка',
-      fairyHceTitle: 'Fairy-Stockfish HCE',
+      fairyHceTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-hce'],
       fairyHceBadge: 'Локально (1,6 МБ)',
       fairyHceDesc:
         'Традиционная алгоритмическая оценка (Handcrafted Evaluation). Без интернета, мгновенно и экономно по батарее.',
-      fairyNnueTitle: 'Fairy-Stockfish NNUE',
+      fairyNnueTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-nnue'],
       fairyNnueBadge: 'Локально (~12 МБ)',
       fairyNnueDesc:
         'Глубокая нейросеть для сянци. Максимальная тактическая и позиционная точность, 100% конфиденциально в браузере.',

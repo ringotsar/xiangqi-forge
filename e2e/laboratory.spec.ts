@@ -150,7 +150,7 @@ test.describe('Laboratory E2E', () => {
     await page.getByTestId('settings-analysis-engine').click();
 
     // The four engines to choose from, and nothing else to set
-    for (const mode of ['fairy-hce', 'fairy-nnue', 'chessdb', 'custom-api']) {
+    for (const mode of ['fairy-stockfish-hce', 'fairy-stockfish-nnue', 'chessdb', 'custom-api']) {
       await expect(page.getByTestId(`engine-mode-${mode}`)).toBeVisible();
     }
     for (const setting of folded) await expect(setting).toBeHidden();
@@ -169,16 +169,16 @@ test.describe('Laboratory E2E', () => {
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
     // Choosing an engine is enough: the laboratory then names it
-    await page.getByTestId('engine-mode-fairy-nnue').click();
+    await page.getByTestId('engine-mode-fairy-stockfish-nnue').click();
     await xiangqi.btnApplyEngineSettings.click();
-    await expect(page.getByTestId('lab-analysis-engine')).toHaveText('Fairy-Stockfish NNUE');
+    await expect(page.getByTestId('lab-analysis-engine')).toHaveText('fairy-stockfish NNUE');
 
     // Same dialog from the sidebar once play starts, folded again
     await xiangqi.soloStartBtn.click();
-    await expect(page.getByTestId('lab-analysis-engine')).toContainText('Fairy-Stockfish NNUE');
+    await expect(page.getByTestId('lab-analysis-engine')).toContainText('fairy-stockfish NNUE');
     await xiangqi.btnOpenEngineSettings.click();
     await page.getByTestId('settings-analysis-engine').click();
-    await expect(page.getByTestId('engine-mode-fairy-nnue')).toBeVisible();
+    await expect(page.getByTestId('engine-mode-fairy-stockfish-nnue')).toBeVisible();
     for (const setting of folded) await expect(setting).toBeHidden();
   });
 });

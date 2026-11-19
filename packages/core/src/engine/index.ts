@@ -18,3 +18,4 @@ export * from './elo-estimator';
 export * from './analysis-display';
 export * from './opponent-level';
 export * from './providers';
+export * from './local-engine-names';

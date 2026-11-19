@@ -29,7 +29,7 @@ describe('Engine Settings Zod Schema & Defaults', () => {
     const parseResult = EngineSettingsSchema.safeParse(DEFAULT_ENGINE_SETTINGS);
     expect(parseResult.success).toBe(true);
     if (parseResult.success) {
-      expect(parseResult.data.engineMode).toBe('fairy-hce');
+      expect(parseResult.data.engineMode).toBe('fairy-stockfish-hce');
       expect(parseResult.data.multiPv).toBe(1);
       expect(parseResult.data.depth).toBe(18);
       expect(parseResult.data.searchTimeSeconds).toBe(4);
@@ -39,13 +39,13 @@ describe('Engine Settings Zod Schema & Defaults', () => {
   });
 
   it('should validate all 4 supported engine modes in metadata', () => {
-    expect(ENGINE_MODES_INFO['fairy-hce']).toBeDefined();
-    expect(ENGINE_MODES_INFO['fairy-nnue']).toBeDefined();
+    expect(ENGINE_MODES_INFO['fairy-stockfish-hce']).toBeDefined();
+    expect(ENGINE_MODES_INFO['fairy-stockfish-nnue']).toBeDefined();
     expect(ENGINE_MODES_INFO['chessdb']).toBeDefined();
     expect(ENGINE_MODES_INFO['custom-api']).toBeDefined();
 
-    expect(ENGINE_MODES_INFO['fairy-hce'].type).toBe('local');
-    expect(ENGINE_MODES_INFO['fairy-nnue'].type).toBe('local');
+    expect(ENGINE_MODES_INFO['fairy-stockfish-hce'].type).toBe('local');
+    expect(ENGINE_MODES_INFO['fairy-stockfish-nnue'].type).toBe('local');
     expect(ENGINE_MODES_INFO['chessdb'].type).toBe('cloud');
     expect(ENGINE_MODES_INFO['custom-api'].type).toBe('cloud');
   });
@@ -59,7 +59,7 @@ describe('Engine Settings Zod Schema & Defaults', () => {
 
   it('should accept custom valid settings across all 4 modes', () => {
     const customHce: EngineSettings = {
-      engineMode: 'fairy-hce',
+      engineMode: 'fairy-stockfish-hce',
       multiPv: 2,
       depth: 20,
       searchTimeSeconds: 5,
@@ -245,16 +245,16 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
     service.worker = createReadyWorkerMock();
 
     // Start with default HCE
-    service.updateSettings({ engineMode: 'fairy-hce' });
-    expect(service.getActiveWorkerEngine()).toBe('hce');
+    service.updateSettings({ engineMode: 'fairy-stockfish-hce' });
+    expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-hce');
 
     // Switch to NNUE
-    service.updateSettings({ engineMode: 'fairy-nnue' });
-    expect(service.getActiveWorkerEngine()).toBe('nnue');
+    service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-nnue');
 
     // Switch back to HCE
-    service.updateSettings({ engineMode: 'fairy-hce' });
-    expect(service.getActiveWorkerEngine()).toBe('hce');
+    service.updateSettings({ engineMode: 'fairy-stockfish-hce' });
+    expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-hce');
 
     service.terminate();
     expect(service.getActiveWorkerEngine()).toBeNull();
@@ -266,10 +266,10 @@ describe('EngineService UCI Settings & MultiPV Integration', () => {
 
     // Toggle 10 times between HCE and NNUE
     for (let i = 0; i < 5; i++) {
-      service.updateSettings({ engineMode: 'fairy-hce' });
-      expect(service.getActiveWorkerEngine()).toBe('hce');
-      service.updateSettings({ engineMode: 'fairy-nnue' });
-      expect(service.getActiveWorkerEngine()).toBe('nnue');
+      service.updateSettings({ engineMode: 'fairy-stockfish-hce' });
+      expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-hce');
+      service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+      expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-nnue');
     }
 
     // Pool size must be capped to at most 2 and never grow endlessly
@@ -380,4 +380,13 @@ describe('ChessDB Cloud Response Parser', () => {
     expect(parseChessDbResponse('nobestmove').status).toBe('unknown');
     expect(parseChessDbResponse('').status).toBe('unknown');
   });
+});
+
+it.each([
+  ['fairy-hce', 'fairy-stockfish-hce'],
+  ['fairy-nnue', 'fairy-stockfish-nnue'],
+])('migrates the saved engine mode %s to %s', (legacy, current) => {
+  expect(
+    EngineSettingsSchema.parse({ ...DEFAULT_ENGINE_SETTINGS, engineMode: legacy }).engineMode,
+  ).toBe(current);
 });

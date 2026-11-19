@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { LOCAL_ENGINE_NAMES } from '../../engine/local-engine-names';
 import type { TranslationDictionary } from '../types';
 
 /** Traditional Chinese translation dictionary for the application interface. */
@@ -58,6 +59,10 @@ export const zhTW = {
       boardTheme: '棋盤與棋子主題',
     },
     setup: {
+      startSimulation: '開始模擬',
+      copySimulationBot: '複製到另一方',
+      simulationAdvanced: '進階',
+      simulationUntimed: '不限時',
       cancelSoloDraft: '返回對局',
       customCadenceTitle: '自訂時限',
       editCustomCadence: '修改自訂時限',
@@ -557,11 +562,11 @@ export const zhTW = {
     },
     modes: {
       title: '引擎分析模式',
-      fairyHceTitle: 'Fairy-Stockfish HCE',
+      fairyHceTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-hce'],
       fairyHceBadge: '本地 (1.6 MB)',
       fairyHceDesc:
         '內建傳統啟發式算法引擎 (Handcrafted Evaluation)。無需聯網、瞬間載入、極致省電。',
-      fairyNnueTitle: 'Fairy-Stockfish NNUE',
+      fairyNnueTitle: LOCAL_ENGINE_NAMES['fairy-stockfish-nnue'],
       fairyNnueBadge: '本地 (~12 MB)',
       fairyNnueDesc:
         '專為象棋訓練的深度神經網路模型。具備極高戰術與大局觀準確度，瀏覽器內 100% 離線隱私保護。',

@@ -9,7 +9,7 @@
 import type { EngineStatus } from '@xiangqi-forge/core/engine';
 
 /** Identifies the local Fairy-Stockfish WASM worker variant. */
-export type LocalEngineType = 'hce' | 'nnue';
+export type LocalEngineType = 'fairy-stockfish-hce' | 'fairy-stockfish-nnue';
 
 /** What the coordinator needs to know when a failed worker owned a search. */
 export interface LocalSearchEnd {
@@ -56,7 +56,9 @@ export class LocalWorkerProvider {
   /** The historical `EngineService.worker` getter also returns a pooled worker in cloud mode. */
   get worker(): Worker | null {
     if (this.selectedEngine) return this.workers.get(this.selectedEngine) ?? null;
-    return this.workers.get('hce') ?? this.workers.get('nnue') ?? null;
+    return (
+      this.workers.get('fairy-stockfish-hce') ?? this.workers.get('fairy-stockfish-nnue') ?? null
+    );
   }
 
   get poolSize(): number {
@@ -78,7 +80,7 @@ export class LocalWorkerProvider {
   /** Preserves the existing public worker injection used by callers and tests. */
   setWorker(worker: Worker | null): void {
     if (worker) {
-      const engine = this.selectedEngine ?? 'hce';
+      const engine = this.selectedEngine ?? 'fairy-stockfish-hce';
       this.selectedEngine = engine;
       this.workers.set(engine, worker);
       this.workerReady.set(engine, true);
@@ -182,7 +184,8 @@ export class LocalWorkerProvider {
     this.selectedEngine = engine;
 
     if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-      const anyMock = this.workers.get('hce') ?? this.workers.get('nnue');
+      const anyMock =
+        this.workers.get('fairy-stockfish-hce') ?? this.workers.get('fairy-stockfish-nnue');
       if (anyMock) {
         this.workers.set(engine, anyMock);
         this.workerReady.set(engine, true);

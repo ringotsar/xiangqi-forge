@@ -120,7 +120,7 @@ export function opponentResourcesFrom(
 ): Pick<OpponentMoveRequest, 'engine' | 'threads' | 'hashSizeMb'> {
   const resources = resolveEffectiveEngineResources(settings.threads, settings.hashSizeMb);
   return {
-    engine: resolveLocalEngineTarget(settings.engineMode, settings.model) ?? 'hce',
+    engine: resolveLocalEngineTarget(settings.engineMode, settings.model) ?? 'fairy-stockfish-hce',
     threads: resources.threads,
     hashSizeMb: resources.hashSizeMb,
   };
@@ -554,7 +554,7 @@ export class OpponentEngine {
       this.send(slot, 'setoption name UCI_Variant value xiangqi', null);
       this.send(
         slot,
-        `setoption name Use NNUE value ${slot.engine === 'nnue' ? 'true' : 'false'}`,
+        `setoption name Use NNUE value ${slot.engine === 'fairy-stockfish-nnue' ? 'true' : 'false'}`,
         null,
       );
       this.send(slot, 'isready', null);
@@ -653,7 +653,9 @@ function goCommand(request: OpponentMoveRequest): string {
 
 /** Name of the opponent's engine in the development record. */
 function engineName(engine: LocalEngineType): string {
-  return engine === 'nnue' ? 'Fairy-Stockfish NNUE (opponent)' : 'Fairy-Stockfish HCE (opponent)';
+  return engine === 'fairy-stockfish-nnue'
+    ? 'Fairy-Stockfish NNUE (opponent)'
+    : 'Fairy-Stockfish HCE (opponent)';
 }
 
 /** The application's opponent engine. */

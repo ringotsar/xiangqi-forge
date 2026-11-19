@@ -42,8 +42,8 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
       </LanguageProvider>,
     );
 
-    expect(html).toContain('data-testid="engine-mode-fairy-hce"');
-    expect(html).toContain('data-testid="engine-mode-fairy-nnue"');
+    expect(html).toContain('data-testid="engine-mode-fairy-stockfish-hce"');
+    expect(html).toContain('data-testid="engine-mode-fairy-stockfish-nnue"');
     expect(html).toContain('data-testid="engine-mode-chessdb"');
     expect(html).toContain('data-testid="engine-mode-custom-api"');
     expect(html).toContain('data-testid="engine-settings-apply"');
@@ -75,7 +75,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
         <EngineSettingsModal
           isOpen={true}
           onClose={vi.fn()}
-          currentSettings={{ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-hce' }}
+          currentSettings={{ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-stockfish-hce' }}
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
@@ -90,7 +90,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
         <EngineSettingsModal
           isOpen={true}
           onClose={vi.fn()}
-          currentSettings={{ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-nnue' }}
+          currentSettings={{ ...DEFAULT_ENGINE_SETTINGS, engineMode: 'fairy-stockfish-nnue' }}
           onSave={vi.fn()}
           onReset={vi.fn()}
         />
@@ -119,21 +119,21 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
       sentCommands.push(cmd);
     });
 
-    // 1. Initial state is fairy-hce
-    expect(service.getSettings().engineMode).toBe('fairy-hce');
-    expect(service.getActiveWorkerEngine()).toBe('hce');
+    // 1. Initial state is fairy-stockfish-hce
+    expect(service.getSettings().engineMode).toBe('fairy-stockfish-hce');
+    expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-hce');
 
     // 2. Simulate user selecting Fairy NNUE in UI and applying
     const nnueSettings: EngineSettings = {
       ...service.getSettings(),
-      engineMode: 'fairy-nnue',
+      engineMode: 'fairy-stockfish-nnue',
       model: 'stockfish-nnue-full',
     };
     service.updateSettings(nnueSettings);
 
     // 3. Verify worker switched to NNUE and sent UCI options
-    expect(service.getActiveWorkerEngine()).toBe('nnue');
-    expect(service.getSettings().engineMode).toBe('fairy-nnue');
+    expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-nnue');
+    expect(service.getSettings().engineMode).toBe('fairy-stockfish-nnue');
     expect(sentCommands).toContain('setoption name Use NNUE value true');
 
     // 4. Verify evaluation triggers search with NNUE active
@@ -234,21 +234,21 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
     expect(receivedEval?.score.scoreRed).toBe(2.1);
   });
 
-  it('should hot-swap back to lightweight HCE (1.6 MB) when returning to fairy-hce', () => {
+  it('should hot-swap back to lightweight HCE (1.6 MB) when returning to fairy-stockfish-hce', () => {
     const sentCommands: string[] = [];
     vi.spyOn(service, 'sendCommand').mockImplementation((cmd: string) => {
       sentCommands.push(cmd);
     });
 
     // Start in NNUE
-    service.updateSettings({ engineMode: 'fairy-nnue' });
-    expect(service.getActiveWorkerEngine()).toBe('nnue');
+    service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-nnue');
 
     sentCommands.length = 0;
 
     // Switch back to HCE
-    service.updateSettings({ engineMode: 'fairy-hce' });
-    expect(service.getActiveWorkerEngine()).toBe('hce');
+    service.updateSettings({ engineMode: 'fairy-stockfish-hce' });
+    expect(service.getActiveWorkerEngine()).toBe('fairy-stockfish-hce');
     expect(sentCommands).toContain('setoption name Use NNUE value false');
   });
 
@@ -265,7 +265,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
       </LanguageProvider>,
     );
 
-    const engineModeIndex = html.indexOf('data-testid="engine-mode-fairy-hce"');
+    const engineModeIndex = html.indexOf('data-testid="engine-mode-fairy-stockfish-hce"');
     const multiPvIndex = html.indexOf('MultiPV');
     const depthIndex = html.indexOf('Search Depth');
     const searchTimeIndex = html.indexOf('Search Time');

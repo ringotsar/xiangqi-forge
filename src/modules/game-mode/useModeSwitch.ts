@@ -31,7 +31,7 @@ interface UseModeSwitchOptions {
   setIsGameOverModalOpen: (open: boolean) => void;
   setupSoloLobby: (target?: SoloMode) => void;
   setupHumanVsHumanLocalLobby: () => void;
-  startBotVsBotGame: () => void;
+  setupBotVsBotLobby: () => void;
   enterAnalysisMode: () => void;
   onGoHome?: (() => void) | undefined;
 }
@@ -47,7 +47,7 @@ export function useModeSwitch({
   setIsGameOverModalOpen,
   setupSoloLobby,
   setupHumanVsHumanLocalLobby,
-  startBotVsBotGame,
+  setupBotVsBotLobby,
   enterAnalysisMode,
   onGoHome,
 }: UseModeSwitchOptions) {
@@ -86,7 +86,7 @@ export function useModeSwitch({
       } else if (target === 'humanVsHumanLocal') {
         setupHumanVsHumanLocalLobby();
       } else if (target === 'botVsBot') {
-        startBotVsBotGame();
+        setupBotVsBotLobby();
       } else {
         enterAnalysisMode();
       }
@@ -94,7 +94,7 @@ export function useModeSwitch({
     [
       setupSoloLobby,
       setupHumanVsHumanLocalLobby,
-      startBotVsBotGame,
+      setupBotVsBotLobby,
       enterAnalysisMode,
       onGoHome,
       clearGameOverModalTimer,
