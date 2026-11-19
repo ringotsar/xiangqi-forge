@@ -195,6 +195,35 @@ describe('XiangqiAudioService Preferences and State Management', () => {
     }).not.toThrow();
   });
 
+  it('uses fixed gain on touch-first devices without overwriting the saved volume', () => {
+    let coarse = true;
+    const matchMedia = vi.fn(() => ({ matches: coarse }));
+    const values = new Map<string, string>();
+    vi.stubGlobal('window', {
+      matchMedia,
+      localStorage: {
+        setItem: (key: string, value: string) => values.set(key, value),
+      },
+    });
+    try {
+      audioService.setVolume(0);
+      audioService.play('move');
+      expect(matchMedia).toHaveBeenCalledWith('(pointer: coarse)');
+      expect(mockGain.gain.setValueAtTime).toHaveBeenLastCalledWith(
+        DEFAULT_SOUND_SETTINGS.volume,
+        mockCtx.currentTime,
+      );
+      expect(values.get(SOUND_STORAGE_KEYS.VOLUME)).toBe('0');
+      expect(audioService.getVolume()).toBe(0);
+
+      coarse = false;
+      audioService.play('move');
+      expect(mockGain.gain.setValueAtTime).toHaveBeenLastCalledWith(0, mockCtx.currentTime);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('should mute and not invoke synthesis when disabled', () => {
     audioService.setEnabled(false);
 
