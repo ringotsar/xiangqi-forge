@@ -3,8 +3,8 @@ import config from '../../wrangler.json';
 
 const targets = [
   ['xiangqi-forge', config, ['xiangqiforge.com', 'www.xiangqiforge.com']],
-  ['xiangqi-forge-alpha', config.env.alpha, ['alpha.xiangqi-forge.com']],
-  ['xiangqi-forge-beta', config.env.beta, ['beta.xiangqi-forge.com']],
+  ['xiangqi-forge-alpha', config.env.alpha, ['alpha.xiangqiforge.com']],
+  ['xiangqi-forge-beta', config.env.beta, ['beta.xiangqiforge.com']],
 ] as const;
 
 describe('Cloudflare deployment configuration', () => {
