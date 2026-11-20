@@ -120,6 +120,17 @@ export default defineConfig(({ command }) => {
         provider: 'v8',
         reporter: ['text', 'lcov', 'json-summary'],
         reportsDirectory: './coverage',
+        // A floor, not a goal: set just under the measured values so a PR that
+        // drops tested code fails, while legitimate dips (deleting tests along
+        // with the code they covered) stay possible. Raise it deliberately with
+        // `bun run test:coverage --coverage.thresholds.autoUpdate`, and never
+        // chase 100%: the last lines are defensive and platform branches.
+        thresholds: {
+          lines: 88,
+          statements: 87,
+          functions: 81,
+          branches: 80,
+        },
         include: ['src/**/*.ts', 'src/**/*.tsx', 'packages/core/src/**/*.ts'],
         exclude: [
           'src/**/*.d.ts',

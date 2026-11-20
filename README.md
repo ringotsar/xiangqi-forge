@@ -149,7 +149,7 @@ xiangqi-forge/
 ├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` paths)
 ├── vite.config.ts                 # Vite bundler configuration
 ├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
-├── sonar-project.properties       # SonarQube analysis scope (sources/tests, engine excluded)
+├── sonar-project.properties       # SonarQube scope (sources/tests, engine excluded; mirrored in the UI)
 ├── docs/                          # Architecture, analyses, roadmaps & test plans
 ├── public/
 │   ├── favicon.png                # App icon
