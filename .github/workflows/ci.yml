@@ -261,7 +261,7 @@ jobs:
     steps:
       - name: Report skipped mobile suite
         if: env.RUN_MOBILE != 'true'
-        run: echo 'Mobile suite skipped (no changed file can affect the rendered UI).'
+        run: echo 'Mobile suite skipped (comment-only or UI-inert PR).'
 
       - name: Checkout repository
         if: env.RUN_MOBILE == 'true'
