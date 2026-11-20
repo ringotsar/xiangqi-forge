@@ -18,6 +18,7 @@ Conséquences à connaître avant de commencer :
 | Automatic Analysis et analyse CI sont **exclusives** | Un scan `sonar-scanner` en CI échoue tant que l'analyse automatique est active. Ne pas rajouter de job `sonar`. |
 | Seules la branche par défaut et les PR sont analysées | Les branches de travail (`arena/*`) ne sont pas analysées isolément ; c'est la PR qui l'est. |
 | La couverture **n'est pas supportée** | Aucun rapport LCOV ne peut être importé, ni maintenant ni plus tard. Voir §3. |
+| Le **périmètre s'élargit** | L'ancien `sonar-project.properties` limitait l'analyse à `src` et `packages/core/src`. L'analyse automatique ne lit aucune liste : elle analyse **tout le dépôt**, y compris `.github/**` et `scripts/**`. Tout ce qui ne doit pas être analysé relève donc des exclusions du §3.1. |
 
 ---
 
@@ -44,6 +45,7 @@ Chemin : **Administration** > **General Settings** > **Analysis scope**, sur le 
 Section **Files** > **Source File Exclusions** :
 
 ```text
+.github/**,
 src/tests/**,
 **/*.test.ts,
 **/*.test.tsx,
@@ -54,7 +56,12 @@ playwright-report/**,
 test-results/**
 ```
 
-`public/engine/**` est le point important : c'est du code Emscripten tiers minifié, déjà exclu de `tsc` et des revues (voir `AGENTS.md`, §5).
+Pourquoi chaque entrée qui n'est pas évidente :
+
+* **`public/engine/**`** : code Emscripten tiers minifié, déjà exclu de `tsc` et des revues (voir `AGENTS.md`, §5).
+* **`.github/**`** : plomberie de workflow et classifieurs de CI, déjà contrôlés par actionlint, ESLint et leurs tests. L'analyse automatique les a fait entrer dans le périmètre, et la règle Sonar sur la variable `PATH` y signale chaque `execFileSync('git', …)` — une alerte structurellement insoluble sans figer `PATH`, ce qui casserait le script sous Windows. Exclus le 20 novembre 2026 pour cette raison.
+* **`scripts/**` reste analysé, volontairement.** Ce dossier ne contient aucun appel de commande système (donc aucune alerte `PATH`), et il abrite du code qui mérite l'analyse : `deploy-prod.mjs` masque une URL de déploiement secrète dans les logs, `generate-coverage-summary.mjs` calcule les taux publiés. Les deux sont couverts par des tests. Si une alerte y apparaît, elle se traite au cas par cas : 415 lignes au total, aucun bruit de masse à craindre.
+* Les tests (`src/tests/**`, `*.test.ts`, `*.test.tsx`) sont exclus des **sources** mais restés visibles comme **tests** : Sonar les utilise pour les règles de qualité de test, sans les compter dans le code de production.
 
 ### 3.2 Exclusions de duplication (`sonar.cpd.exclusions`)
 
