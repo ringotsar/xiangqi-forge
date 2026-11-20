@@ -243,7 +243,7 @@ npm run preview
 ### Deployment
 
 Cloudflare Workers serves three independent environments: Alpha at
-`alpha.xiangqi-forge.com`, Beta at `beta.xiangqi-forge.com`, and Production at
+`alpha.xiangqiforge.com`, Beta at `beta.xiangqiforge.com`, and Production at
 `xiangqiforge.com`. A successful push to `main` builds and publishes Alpha;
 Beta and Production receive a selected Alpha build only through manual promotion.
 See the [setup and release guide](docs/architecture/cloudflare-deployment.md).

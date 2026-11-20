@@ -19,13 +19,13 @@
       "name": "xiangqi-forge-alpha",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [{ "pattern": "alpha.xiangqi-forge.com", "custom_domain": true }]
+      "routes": [{ "pattern": "alpha.xiangqiforge.com", "custom_domain": true }]
     },
     "beta": {
       "name": "xiangqi-forge-beta",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [{ "pattern": "beta.xiangqi-forge.com", "custom_domain": true }]
+      "routes": [{ "pattern": "beta.xiangqiforge.com", "custom_domain": true }]
     }
   }
 }
