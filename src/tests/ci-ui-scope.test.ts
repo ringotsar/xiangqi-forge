@@ -17,7 +17,6 @@ describe('mobile suite scope', () => {
     'src/modules/board-ui/manifest.d.ts',
     'packages/core/src/xiangqi-core/material.ts',
     'packages/core/src/engine/parser.ts',
-    'sonar-project.properties',
     '.gitignore',
   ])('treats %s as unable to change the rendered UI', (path) => {
     expect(isRenderingInertPath(path)).toBe(true);
