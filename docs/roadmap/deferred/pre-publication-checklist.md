@@ -42,8 +42,7 @@
 2. **Aucune page légale n'existe** : pas de mentions légales, pas de politique de confidentialité,
    pas de `LICENSE` à la racine. C'est le blocage le plus « coûteux en risque » pour un site
    francophone qui diffuse un binaire GPLv3 (Fairy-Stockfish WASM).
-3. **`wrangler.json` et `README.md` ne décrivent pas le même hébergement** (Workers static assets
-   vs Cloudflare Pages). À clarifier avant de figer en-têtes, cache et procédure de rollback.
+3. **Vérifier le premier déploiement Workers réel**, notamment les domaines, les en-têtes et le rollback.
 
 ---
 
@@ -68,7 +67,7 @@
 | Requêtes tierces | ❌ | Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`) dans `index.html` |
 | Backend / base de données | ✅ (par absence) | 100 % client, aucune donnée utilisateur transmise |
 | CI sécurité | ✅ | `.github/workflows/ci.yml` : Gitleaks, OSV-Scanner, ESLint, `tsc`, Vitest, E2E, deploy |
-| Déploiement | ✅ | `scripts/deploy-prod.mjs` (deploy hook Cloudflare validé, secret hors bundle) |
+| Déploiement | ✅ | [Workers static assets](../../architecture/cloudflare-deployment.md) : workflows configurés, activation et recette à effectuer |
 | Sourcemaps / `console` en prod | ✅ | `vite.config.ts` : `sourcemap: false`, `dropConsole`/`dropDebugger` |
 | Version visible | ✅ (partiel) | Hash de commit en pied de sidebar ; pas de version sémantique ni de changelog |
 | Accessibilité automatisée | ✅ (partiel) | `e2e/accessibility.spec.ts` (axe) sur un sous-ensemble d'écrans |
@@ -157,7 +156,7 @@
 | ID | Élément | Détail | Critère d'acceptation | État |
 |---|---|---|---|---|
 | OPS-01 | Messagerie du domaine | Si `contact@xiangqiforge.com` est utilisé : SPF, DKIM, DMARC (`p=none` puis `quarantine`), alias de secours. | Test d'envoi/réception + rapport DMARC | ⬜ |
-| OPS-02 | Chaîne de déploiement clarifiée | Trancher **Workers static assets** (`wrangler.json`) vs **Pages** (`README.md`, deploy hook `pages/webhooks`), documenter la source de vérité, garantir un déploiement uniquement depuis `main` protégé. | Schéma à jour dans `docs/architecture/ci-cd-architecture.md`, `README.md` corrigé | ❓ |
+| OPS-02 | Chaîne de déploiement clarifiée | Workers static assets (`wrangler.json`) retenu ; activer les environnements GitHub avec `main` protégé et retirer le pipeline Pages historique. | Schéma à jour dans `docs/architecture/ci-cd-architecture.md`, `README.md` corrigé | ❓ |
 | OPS-03 | Rollback testé | Répéter une fois : redéploiement de la version précédente (Cloudflare versions) ou `git revert` + deploy, chronométré. | Rollback < 10 min, procédure écrite | ⬜ |
 | OPS-04 | Surveillance de disponibilité | Sonde externe sur `/` et `/engine/stockfish-nnue.wasm` (le vrai risque est un asset moteur cassé, pas la page), alerte e-mail. Mesure d'audience sans cookie (Cloudflare Web Analytics) ou aucune mesure — décision tracée. | Alerte reçue lors d'un test de panne simulé | ⬜ |
 | OPS-05 | Remontée d'erreurs | Décider : aucune (statu quo, `ErrorBoundary` local) ou outil avec DPA + mise à jour de la politique de confidentialité. | Décision tracée | ❓ |
@@ -217,7 +216,7 @@ le lot 1 car ils conditionnent la qualité de l'indexation.
 
 | Décision | Options | Recommandation | Bloque l'annonce |
 |---|---|---|---|
-| Hébergement réel (OPS-02) | Workers static assets / Cloudflare Pages | Aligner sur `wrangler.json` (Workers, fichier versionné) et corriger le `README.md` | Oui |
+| Hébergement réel (OPS-02) | Workers static assets | `wrangler.json` est la source de vérité ; valider le basculement réel | Oui |
 | Stratégie multilingue (SEO-07) | FR seul / pages localisées / sous-domaines | FR seul au lancement, pages localisées si l'international devient un objectif | Non |
 | Licence du projet (LEG-06) | MIT / Apache-2.0 / propriétaire | MIT si le code est destiné à être partagé, propriétaire en cas de monétisation prévue | Oui |
 | Mesure d'audience (LEG-03, OPS-04) | Aucune / Cloudflare Web Analytics / Plausible | Cloudflare Web Analytics (sans cookie, pas de bandeau) | Non |
