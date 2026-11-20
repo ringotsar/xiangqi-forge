@@ -93,7 +93,7 @@ Valide la logique métier, mesure la couverture et **la fait respecter** :
 ### C. Qualité SonarCloud — *Automatic Analysis* (hors workflow, 0 minute de runner)
 L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` utilise **Automatic Analysis** : l'application SonarCloud sur GitHub lit les branches et les PRs directement, sans checkout, sans secret `SONAR_TOKEN`, sans artefact LCOV et **sans consommer de minute GitHub Actions**. L'analyse se relance à chaque push et chaque jour, ce qui rattrape les règles et vulnérabilités nouvellement publiées.
 * **Périmètre déclaré** : [`sonar-project.properties`](../../sonar-project.properties) reste la source de vérité relue en revue (sources, tests, exclusions du moteur WASM, exclusions CPD des locales). Automatic Analysis ne lit pas ce fichier : les mêmes valeurs sont reportées dans *Administration > General Settings > Analysis scope*. Toute modification du fichier doit donc être répercutée dans l'interface.
-* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV ; la mesure de couverture est **masquée dans l'interface Sonar** plutôt que faussement affichée à 0 %. Le contrôle vit dans Vitest (`test.coverage.thresholds`, §3.B) et les chiffres sont publiés dans le résumé du run.
+* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV, et sans rapport Sonar compterait toutes les lignes comme non couvertes : la porte de qualité par défaut (lecture seule sur le plan gratuit, qui impose 80 % de couverture sur le nouveau code) échouerait sur chaque PR. La parade est une exclusion de couverture large (`sonar.coverage.exclusions=**/*`) : la mesure vaut « – » et la condition n'est plus évaluée. Le contrôle vit dans Vitest (`test.coverage.thresholds`, §3.B) et les chiffres sont publiés dans le résumé du run. Procédure détaillée : [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md).
 * **Deux modes exclusifs** : un scan `sonar-scanner` en CI échoue tant qu'Automatic Analysis est activé. Ne pas rajouter de job `sonar` sans basculer le projet sur l'analyse CI, et ne jamais le rendre obligatoire (§6).
 * **Ce qui n'est plus couvert** : l'analyse des dépendances (SCA, risques CVE) relève du plan payant et disparaît avec l'essai. Le contrôle CVE repose sur **OSV-Scanner** dans `checks` (§3.A), qui lit `bun.lock` en entier, transitives comprises. Dependabot, gratuit, ne le remplace pas : GitHub ne sait pas dériver les dépendances d'un `bun.lock`, donc ses alertes ne voient que les dépendances directes de `package.json`, et les *security updates* du paquet `bun` ne sont pas supportés.
 
@@ -178,6 +178,22 @@ Seul `checks` (Gitleaks) déclare en plus `pull-requests: read` au niveau du job
 
 ## 6. Protection de Branche (GitHub Settings)
 
+### État vérifié le 20 novembre 2026 : **aucune protection active**
+
+`GET /repos/ringotsar/xiangqi-forge/branches/main` retourne `protection.enabled = false` avec `required_status_checks.checks = []` et `enforcement_level = "off"`. Aucun statut n'est donc requis aujourd'hui : la PR #77 a été fusionnée avec deux checks rouges et un `mergeStateStatus` à `UNSTABLE` au lieu de `BLOCKED`.
+
+L'endpoint `/branches/main/protection` répond `403 Resource not accessible by integration` avec un jeton d'installation, même quand le compte a les droits d'administration : c'est une limite de permission du jeton, pas une absence de droits. `/branches/main` est le contournement fiable.
+
+Les *rulesets* ne sont pas une alternative ici : sur un dépôt privé sans GitHub Pro, l'API répond `Upgrade to GitHub Pro or make this repository public to enable this feature`.
+
+Vérification en une commande :
+
+```bash
+gh api repos/ringotsar/xiangqi-forge/branches/main --jq '.protection'
+```
+
+### Les cinq statuts à rendre obligatoires
+
 Le YAML ne protège pas à lui seul la fusion sur `main`. Les cinq statuts à rendre obligatoires (**Required status checks**) dans les règles de branche, après traitement des PR de documentation seule, sont :
 1. `checks` : `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)`
 2. `unit-tests` : `Unit & Integration Tests (Vitest)`
@@ -188,8 +204,18 @@ Pour les PRs éligibles à l'une des deux détections, les jobs publient **toujo
 
 L'analyse SonarCloud n'apparaît plus comme statut de ce workflow. Si le compte SonarCloud publie un statut de PR (app GitHub), il doit rester **informationnel** : ne jamais le rendre obligatoire, une panne ou un quota côté Sonar bloquerait alors le merge et le déploiement.
 
-> [!NOTE]
-> Avec `paths-ignore`, une PR modifiant **exclusivement** des fichiers ignorés (p. ex. documentation seule) ne déclenche pas le workflow. Avant de rendre ces statuts obligatoires, prévoir leur publication pour ce cas, sans imposer les tests navigateur. Voir la démarche proposée dans l’[analyse CI/CD](../analyses/ci-cd-e2e-analysis.md).
+### ⚠️ À régler **avant** d'activer les checks obligatoires
+
+Avec `paths-ignore` (`docs/**`, `**.md`, `.vscode/**`, `.gitignore`, `*.code-workspace`), une PR qui ne touche que ces fichiers **ne déclenche aucun workflow**. Si les cinq statuts deviennent obligatoires en l'état, une telle PR n'obtiendra jamais ses statuts : elle restera `BLOCKED` indéfiniment.
+
+Deux sorties possibles, à choisir avant d'activer la protection :
+
+1. **Retirer `paths-ignore`** du déclencheur et laisser les classifieurs faire le tri. `checks` tourne alors ~40 s sur une PR de documentation, les deux suites navigateur sont sautées si les classifieurs le décident — mais la suite desktop `e2e` tourne encore sur une PR de documentation, ce qui coûte quelques minutes pour rien.
+2. **Étendre le classifieur de portée** : `ui-scope` sait déjà dire qu'aucun fichier modifié ne peut atteindre le rendu ; la même sortie peut conditionner les étapes des legs desktop en plus du mobile. La PR de documentation reste alors facturée à ~1 min.
+
+L'option 2 est celle qui garde le coût minimal, au prix d'une détection de plus à comprendre. Dans les deux cas, vérifier le comportement sur une PR de documentation seule avant de cocher la protection.
+
+Voir aussi l'[analyse CI/CD](../analyses/ci-cd-e2e-analysis.md) pour la démarche d'activation progressive.
 
 ---
 

@@ -1,0 +1,141 @@
+# SonarCloud — analyse automatique et portée analysée
+
+Ce document est le mode d'emploi de la qualité de code SonarCloud depuis le retrait du job `sonar` du workflow CI (voir [`ci-cd-architecture.md`](./ci-cd-architecture.md), §3.C). Il répond à trois questions : quoi activer, quoi reporter, et pourquoi la couverture n'y figure plus.
+
+**Public concerné** : propriétaire du dépôt (les actions de ce document se font dans l'interface SonarCloud, seul endroit où elles existent).
+
+---
+
+## 1. Pourquoi l'interface, et plus le dépôt
+
+Automatic Analysis est une fonction de SonarQube Cloud : l'application SonarCloud installée sur GitHub lit directement les branches et les pull requests, sans checkout, sans scanner, sans `SONAR_TOKEN` et sans consommer de minute GitHub Actions.
+
+Conséquences à connaître avant de commencer :
+
+| Fait | Conséquence pratique |
+| :--- | :--- |
+| Automatic Analysis **ignore `sonar-project.properties`** | Le fichier reste une trace relue en revue, mais ne configure rien. Toute valeur doit être saisie dans l'interface. |
+| Automatic Analysis et analyse CI sont **exclusives** | Un scan `sonar-scanner` en CI échoue tant que l'analyse automatique est active. Ne pas rajouter de job `sonar`. |
+| Seules la branche par défaut et les PR sont analysées | Les branches de travail (`arena/*`) ne sont pas analysées isolément ; c'est la PR qui l'est. |
+| La couverture **n'est pas supportée** | Aucun rapport LCOV ne peut être importé, ni maintenant ni plus tard. Voir §3. |
+
+---
+
+## 2. Activer l'analyse automatique
+
+1. Ouvrir le projet `ringotsar_xiangqi-forge` sur <https://sonarcloud.io>.
+2. **Administration** > **Analysis Method**.
+3. Activer **Automatic Analysis**.
+4. La page affiche un contrôle de compatibilité. Un projet TypeScript comme celui-ci est éligible sans réserve : aucune action supplémentaire, l'analyse du tronc démarre d'elle-même.
+5. Vérifier sur **Project information** > **Last analysis method** que la mention *« Analyzed by SonarQube Cloud »* apparaît après quelques minutes.
+
+Si le projet propose un bouton **Force Automatic Analysis** sur sa page d'accueil, il ne faut l'utiliser que si le projet a été jugé non éligible — ce qui n'est pas le cas ici (le dépôt est majoritairement TypeScript).
+
+---
+
+## 3. Reporter la portée : quelles valeurs, où
+
+L'analyse automatique détecte seule les langages, les sources et les tests d'un projet TypeScript/React (convention `*.test.ts(x)`, `*.spec.ts`). **Il n'y a donc rien à saisir pour `sonar.sources` ni pour `sonar.tests`.** Seules les exclusions sont à reporter.
+
+Chemin : **Administration** > **General Settings** > **Analysis scope**, sur le projet.
+
+### 3.1 Fichiers exclus de l'analyse (`sonar.exclusions`)
+
+Section **Files** > **Source File Exclusions** :
+
+```text
+src/tests/**,
+**/*.test.ts,
+**/*.test.tsx,
+public/engine/**,
+dist/**,
+node_modules/**,
+playwright-report/**,
+test-results/**
+```
+
+`public/engine/**` est le point important : c'est du code Emscripten tiers minifié, déjà exclu de `tsc` et des revues (voir `AGENTS.md`, §5).
+
+### 3.2 Exclusions de duplication (`sonar.cpd.exclusions`)
+
+Section **Duplication** > **Duplication Exclusions** :
+
+```text
+src/modules/i18n/locales/**,
+src/modules/i18n/translations.ts,
+**/i18n/locales/**,
+**/i18n/translations.ts
+```
+
+Les dictionnaires de traduction sont structurellement répétitifs : sans cette exclusion, la duplication mesurée est un artefact de la traduction, pas un défaut de conception.
+
+### 3.3 Exclusions de couverture (`sonar.coverage.exclusions`) — la décision à prendre
+
+Section **Code coverage** > **Coverage Exclusions** :
+
+```text
+**/*
+```
+
+Ce `**/*` n'est pas une coquetterie, c'est **la condition pour que la qualité de code reste utilisable**. Voir §4.
+
+---
+
+## 4. Pourquoi la couverture sort de Sonar
+
+Trois faits, dans cet ordre :
+
+1. **L'analyse automatique ne sait pas lire un rapport de couverture.** Ce n'est pas un réglage à trouver : la fonction n'existe pas dans ce mode.
+2. **Sans rapport, Sonar compte toutes les lignes comme non couvertes.** La mesure tombe à 0 %, elle n'est pas « absente ».
+3. **La porte de qualité par défaut est en lecture seule sur le plan gratuit.** La porte *Sonar way* impose « couverture du nouveau code ≥ 80 % ». Les portes personnalisées sont réservées aux plans **Team et Enterprise** ; le plan gratuit subit donc cette condition sans pouvoir la retirer.
+
+Résultat sans exclusion : chaque PR affiche « Quality Gate failed » sur une mesure de couverture que personne ne peut alimenter. Avec l'exclusion large, Sonar n'a plus aucune ligne à couvrir, la mesure vaut « – » et **la condition n'est jamais évaluée** : la porte juge alors ce qu'elle sait réellement mesurer (bugs, vulnérabilités, dette, points chauds, duplication).
+
+### Où la couverture est réellement mesurée
+
+| Besoin | Outil | Emplacement |
+| :--- | :--- | :--- |
+| **Bloquer** une érosion de couverture | Vitest (`test.coverage.thresholds`, 88 / 87 / 81 / 80) | job `unit-tests`, échec du job |
+| **Suivre** les 4 taux à chaque run | `scripts/generate-coverage-summary.mjs` | résumé du run GitHub |
+| **Voir fichier par fichier** | `coverage/lcov.info` + extension *Coverage Gutters* (VS Code) | en local, après `bun run test:coverage` |
+
+C'est un arbitrage assumé : la couverture par fichier disparaît de Sonar, mais elle n'y a jamais été qu'un affichage. Le contrôle, lui, est désormais bloquant côté CI.
+
+---
+
+## 5. Ce que Sonar ne couvrira plus
+
+L'analyse des dépendances (SCA, risques CVE, licences) est une fonction du plan Team : elle disparaît à la fin de l'essai. Le contrôle CVE repose sur **OSV-Scanner** dans le job `checks` (~5 s, lit `bun.lock` en entier, transitives comprises).
+
+Dependabot ne le remplace pas : GitHub ne dérive pas les dépendances d'un `bun.lock`, donc ses alertes ne voient que les dépendances directes de `package.json`, et les mises à jour de sécurité du paquet `bun` ne sont pas supportées par GitHub.
+
+---
+
+## 6. Vérifier que tout est en place
+
+| Contrôle | Attendu |
+| :--- | :--- |
+| **Project information** > *Last analysis method* | « Analyzed by SonarQube Cloud » |
+| Page du projet > mesure **Coverage** | « – » (et non 0,0 %) |
+| Porte de qualité sur une PR | rouge **uniquement** pour un vrai motif (bug, vulnérabilité, point chaud non revu, duplication, dette) |
+| Workflow CI | aucun job `sonar` ; `unit-tests` sans étape « Upload Coverage for SonarCloud » |
+| Secret `SONAR_TOKEN` | supprimé du dépôt (plus aucun job ne le lit) |
+| Secret `SONAR_TOKEN` dans SonarCloud | révocable dans **My Account** > **Security** |
+
+---
+
+## 7. Alternative versionnée : `.sonarcloud.properties`
+
+Automatic Analysis accepte un fichier `.sonarcloud.properties` **à la racine de la branche par défaut**, distinct de `sonar-project.properties`. Quand les deux existent, le fichier `.sonarcloud.properties` l'emporte sur les valeurs saisies dans l'interface, pour les propriétés qu'il déclare.
+
+Clés réellement supportées par ce fichier : `sonar.sources`, `sonar.exclusions`, `sonar.inclusions`, `sonar.tests`, `sonar.test.exclusions`, `sonar.test.inclusions`, `sonar.sourceEncoding`, `sonar.cpd.exclusions`.
+
+**`sonar.coverage.exclusions` n'en fait pas partie** : l'exclusion de couverture du §3.3 ne peut être saisie que dans l'interface. C'est la raison pour laquelle ce dépôt n'a pas adopté `.sonarcloud.properties` : la moitié de la configuration serait versionnée et l'autre non, dans deux endroits qu'on croirait synchronisés.
+
+---
+
+## 8. Références
+
+- [Automatic analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis) — activation, limites, `.sonarcloud.properties`.
+- [Excluding from coverage or duplication](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/project-analysis/setting-analysis-scope/exclude-from-coverage-duplication) — chemin exact des exclusions.
+- [Managing custom quality gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/managing-custom-quality-gates) — disponibilité limitée aux plans Team et Enterprise.

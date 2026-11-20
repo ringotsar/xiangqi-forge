@@ -26,6 +26,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 |---|---|
 | [`ci-cd-architecture.md`](./architecture/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
 | [`provenance.md`](./architecture/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
+| [`sonarcloud-automatic-analysis.md`](./architecture/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, portée à reporter, décision sur la couverture, vérifications et alternative `.sonarcloud.properties` |
 
 ## Analyses techniques (`analyses/`)
 
