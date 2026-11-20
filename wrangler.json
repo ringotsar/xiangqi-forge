@@ -6,33 +6,26 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   },
-  // Désactive totalement les URLs *.pierre-a-gardin.workers.dev
   "workers_dev": false,
   "preview_urls": false,
 
-  // Production : https://xiangqiforge.com
   "routes": [
     { "pattern": "xiangqiforge.com", "custom_domain": true },
     { "pattern": "www.xiangqiforge.com", "custom_domain": true }
   ],
 
-  // Environnements dédiés Alpha et Beta sur votre domaine
   "env": {
     "alpha": {
       "name": "xiangqi-forge-alpha",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [
-        { "pattern": "alpha.xiangqiforge.com", "custom_domain": true }
-      ]
+      "routes": [{ "pattern": "alpha.xiangqi-forge.com", "custom_domain": true }]
     },
     "beta": {
       "name": "xiangqi-forge-beta",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [
-        { "pattern": "beta.xiangqiforge.com", "custom_domain": true }
-      ]
+      "routes": [{ "pattern": "beta.xiangqi-forge.com", "custom_domain": true }]
     }
   }
 }
