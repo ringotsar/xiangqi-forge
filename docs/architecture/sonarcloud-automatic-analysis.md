@@ -14,7 +14,7 @@ Conséquences à connaître avant de commencer :
 
 | Fait | Conséquence pratique |
 | :--- | :--- |
-| Automatic Analysis **ignore `sonar-project.properties`** | Le fichier reste une trace relue en revue, mais ne configure rien. Toute valeur doit être saisie dans l'interface. |
+| Automatic Analysis **ignore `sonar-project.properties`** | Ce fichier a donc été **supprimé** du dépôt : il ne configurait rien, et un fichier de configuration inopérant est un piège à modifications. Les valeurs vivent dans l'interface et dans ce document. |
 | Automatic Analysis et analyse CI sont **exclusives** | Un scan `sonar-scanner` en CI échoue tant que l'analyse automatique est active. Ne pas rajouter de job `sonar`. |
 | Seules la branche par défaut et les PR sont analysées | Les branches de travail (`arena/*`) ne sont pas analysées isolément ; c'est la PR qui l'est. |
 | La couverture **n'est pas supportée** | Aucun rapport LCOV ne peut être importé, ni maintenant ni plus tard. Voir §3. |
@@ -61,13 +61,16 @@ test-results/**
 Section **Duplication** > **Duplication Exclusions** :
 
 ```text
-src/modules/i18n/locales/**,
-src/modules/i18n/translations.ts,
 **/i18n/locales/**,
 **/i18n/translations.ts
 ```
 
 Les dictionnaires de traduction sont structurellement répétitifs : sans cette exclusion, la duplication mesurée est un artefact de la traduction, pas un défaut de conception.
+
+Deux remarques sur ces deux motifs :
+
+* Ils visent, dans ce dépôt, `packages/core/src/i18n/locales/**` (8 fichiers, ~7 100 lignes) et `packages/core/src/i18n/translations.ts`. Le préfixe `**/` est volontaire : il survit à un déplacement du paquet.
+* Les deux motifs `src/modules/i18n/...` qui figuraient dans l'ancien fichier `sonar-project.properties` ont été retirés : **ces chemins n'ont jamais existé** (`git log -- src/modules/i18n/locales` est vide). `src/modules/i18n/` ne contient que du code — un ré-export, le contexte React (220 lignes) et les drapeaux (244 lignes) — où la duplication est un vrai signal, pas un artefact.
 
 ### 3.3 Exclusions de couverture (`sonar.coverage.exclusions`) — la décision à prendre
 
@@ -139,3 +142,21 @@ Clés réellement supportées par ce fichier : `sonar.sources`, `sonar.exclusion
 - [Automatic analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis) — activation, limites, `.sonarcloud.properties`.
 - [Excluding from coverage or duplication](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/project-analysis/setting-analysis-scope/exclude-from-coverage-duplication) — chemin exact des exclusions.
 - [Managing custom quality gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/managing-custom-quality-gates) — disponibilité limitée aux plans Team et Enterprise.
+
+---
+
+## 9. Si vous revenez un jour à une analyse CI
+
+Automatic Analysis et le scanner en CI sont exclusifs, et la suppression de `sonar-project.properties` ne rend pas le retour impossible : il suffit de recréer le fichier à la racine avec les valeurs ci-dessous, puis de désactiver l'analyse automatique (**Administration > Analysis Method**).
+
+```properties
+sonar.projectKey=ringotsar_xiangqi-forge
+sonar.organization=ringotsar
+sonar.sources=src,packages/core/src
+sonar.tests=src/tests,e2e
+sonar.exclusions=src/tests/**,**/*.test.ts,**/*.test.tsx,public/engine/**,dist/**,node_modules/**,playwright-report/**,test-results/**
+sonar.cpd.exclusions=**/i18n/locales/**,**/i18n/translations.ts
+sonar.javascript.lcov.reportPaths=coverage/lcov.info
+```
+
+Ce retour se justifie seulement si la couverture par fichier dans Sonar devient un besoin réel : c'est la fonction que seul un scan CI sait alimenter.

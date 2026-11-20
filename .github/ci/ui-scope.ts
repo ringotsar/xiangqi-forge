@@ -18,7 +18,6 @@ const inertPaths: readonly RegExp[] = [
   /^docs\//,
   /\.md$/,
   /^src\/tests\//, // Vitest suites are never bundled
-  /^sonar-project\.properties$/,
   /^\.vscode\//,
   /^\.gitignore$/,
   /^\.gitattributes$/,
