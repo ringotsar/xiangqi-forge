@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: ${{ inputs.target }}
-      url: ${{ inputs.target == 'beta' && 'https://beta.xiangqi-forge.com' || 'https://xiangqiforge.com' }}
+      url: ${{ inputs.target == 'beta' && 'https://beta.xiangqiforge.com' || 'https://xiangqiforge.com' }}
     steps:
       - name: Verify source run and download its build
         id: release
