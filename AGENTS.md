@@ -68,7 +68,7 @@ task truly needs it, and explain why in the PR.
 
 **Toolchain:** Bun 1.4.4 is preferred for dependencies (`bun.lock` is committed) and CI uses
 Node.js 22 LTS (22.13 or later) for tooling. `npm run` scripts also work on supported Node versions.
-Cloudflare Pages builds must set `BUN_VERSION=1.4.4` so Bun can parse the lockfile.
+GitHub Actions builds static assets with Bun 1.4.4 and publishes them to Cloudflare Workers.
 Scripts are the source of truth (`package.json`).
 
 > ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test`
@@ -84,7 +84,7 @@ Scripts are the source of truth (`package.json`).
 | Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 on `PATH` |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
 | E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
-| CI / CD (automated) | `.github/workflows/ci.yml` (4 gate jobs: checks, unit-tests, e2e, e2e-mobile + deploy hook on `main`); SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/architecture/ci-cd-architecture.md`. |
+| CI / CD (automated) | `.github/workflows/ci.yml` (4 gate jobs: checks, unit-tests, e2e, e2e-mobile + Alpha deploy on pushes to `main`); `promote.yml` manually promotes the archived Alpha build to Beta or Production; SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/architecture/ci-cd-architecture.md`. |
 
 A change is **done** only when:
 

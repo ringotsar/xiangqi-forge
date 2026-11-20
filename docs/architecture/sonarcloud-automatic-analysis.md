@@ -60,7 +60,7 @@ Pourquoi chaque entrée qui n'est pas évidente :
 
 * **`public/engine/**`** : code Emscripten tiers minifié, déjà exclu de `tsc` et des revues (voir `AGENTS.md`, §5).
 * **`.github/**`** : plomberie de workflow et classifieurs de CI, déjà contrôlés par actionlint, ESLint et leurs tests. L'analyse automatique les a fait entrer dans le périmètre, et la règle Sonar sur la variable `PATH` y signale chaque `execFileSync('git', …)` — une alerte structurellement insoluble sans figer `PATH`, ce qui casserait le script sous Windows. Exclus le 20 novembre 2026 pour cette raison.
-* **`scripts/**` reste analysé, volontairement.** Ce dossier ne contient aucun appel de commande système (donc aucune alerte `PATH`), et il abrite du code qui mérite l'analyse : `deploy-prod.mjs` masque une URL de déploiement secrète dans les logs, `generate-coverage-summary.mjs` calcule les taux publiés. Les deux sont couverts par des tests. Si une alerte y apparaît, elle se traite au cas par cas : 415 lignes au total, aucun bruit de masse à craindre.
+* **`scripts/**` reste analysé, volontairement.** `generate-coverage-summary.mjs` calcule les taux publiés et est couvert par des tests. Les alertes y sont traitées au cas par cas.
 * Les tests (`src/tests/**`, `*.test.ts`, `*.test.tsx`) sont exclus des **sources** mais restés visibles comme **tests** : Sonar les utilise pour les règles de qualité de test, sans les compter dans le code de production.
 
 ### 3.2 Exclusions de duplication (`sonar.cpd.exclusions`)

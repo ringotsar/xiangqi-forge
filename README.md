@@ -240,25 +240,13 @@ bun run preview
 npm run preview
 ```
 
-### Production Deployment
+### Deployment
 
-To trigger a remote production deployment on Cloudflare via deploy hook:
-
-```bash
-# Set your private deploy hook URL (must target api.cloudflare.com)
-export CLOUDFLARE_DEPLOY_HOOK_URL="https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<hook-id>"
-
-# Trigger the deployment
-bun run deploy:prod
-# Or with npm
-npm run deploy:prod
-```
-
-> **Security Note:** The deploy hook URL is a deployment credential and must never be committed to git. It is read strictly from `CLOUDFLARE_DEPLOY_HOOK_URL` (without `VITE_` prefix to prevent bundle leakage) and validated before dispatch.
-
-For Cloudflare Pages, set the build environment variable `BUN_VERSION` to `1.4.4`
-in **Settings → Environment variables** for both Production and Preview. The committed
-`bun.lock` uses lockfile version 2, which requires a compatible Bun release.
+Cloudflare Workers serves three independent environments: Alpha at
+`alpha.xiangqi-forge.com`, Beta at `beta.xiangqi-forge.com`, and Production at
+`xiangqiforge.com`. A successful push to `main` builds and publishes Alpha;
+Beta and Production receive a selected Alpha build only through manual promotion.
+See the [setup and release guide](docs/architecture/cloudflare-deployment.md).
 
 > **Building or running from an archive without `.git`** (or with git unavailable) is
 > supported: the dev server prints a `[vite] Git metadata unavailable` warning and starts

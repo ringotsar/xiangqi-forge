@@ -6,7 +6,7 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 ## 1. Principes Directeurs
 
-1. **Client-Only (v1) & Zero-Secret** : la v1 de Xiangqi Forge est une SPA statique hébergée sur Cloudflare Pages ; d'éventuels services serveur ultérieurs sont cadrés dans [`docs/roadmap/deferred/server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md). Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI — invariant qui reste vrai avec un backend.
+1. **Client-Only (v1) & Zero-Secret** : la v1 de Xiangqi Forge est une SPA statique hébergée sur Cloudflare Workers (static assets) ; d'éventuels services serveur ultérieurs sont cadrés dans [`docs/roadmap/deferred/server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md). Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI — invariant qui reste vrai avec un backend.
 2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.4 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
 3. **Orchestration par paliers** : `checks` et `unit-tests` démarrent en parallèle. Les jobs navigateur (`e2e`, `e2e-mobile`) attendent le succès de `checks`. Un échec des contrôles statiques évite d’allouer les runners navigateur. La qualité de code SonarCloud ne consomme plus de runner : elle est produite par *Automatic Analysis* (§3.C).
 4. **Optimisation des Ressources** : Mise en cache des binaires Playwright Chromium/WebKit. Les tests navigateur ne sont pas lancés si un contrôle statique échoue, si une PR éligible ne modifie que des commentaires, ou si aucun fichier modifié ne peut influencer l’interface (voir §2).
@@ -21,15 +21,15 @@ Le workflow est défini dans [`.github/workflows/ci.yml`](../../.github/workflow
 
 Le job `checks` compare le commit testé à sa base (le parent côté `main` pour une PR, `github.event.before` pour un push), donc l'ensemble du changement et pas seulement le dernier commit. Trois classifieurs y publient un booléen, chacun répondant à une question différente :
 
-* **Portée du pipeline** ([`.github/ci/code-scope.ts`](../../.github/ci/code-scope.ts), sortie `code-changed`). Remplace l'ancien `paths-ignore` : la valeur passe à `false` quand **tous** les fichiers modifiés sont de la documentation (`docs/**`, `*.md`) ou de la configuration locale d'édition (`.vscode/**`, `*.code-workspace`, `.gitignore`). Dans ce cas `unit-tests`, les deux jobs navigateur et `deploy` sont sautés. Base absente (premier push d'une branche), diff illisible ou fichier inconnu : le pipeline tourne.
-* **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). Répond à une autre question : les fichiers modifiés peuvent-ils atteindre l'écran ? Liste volontairement étroite — `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, `*.d.ts`, métadonnées, `packages/core/src/**` sauf `game-mode/**` et `i18n/**`. Attention, les deux portées ne se recouvrent pas : `scripts/deploy-prod.mjs` n'atteint pas l'écran mais **est** du code testé, donc Vitest tourne et seuls les navigateurs sont sautés.
+* **Portée du pipeline** ([`.github/ci/code-scope.ts`](../../.github/ci/code-scope.ts), sortie `code-changed`). Remplace l'ancien `paths-ignore` : la valeur passe à `false` quand **tous** les fichiers modifiés sont de la documentation (`docs/**`, `*.md`) ou de la configuration locale d'édition (`.vscode/**`, `*.code-workspace`, `.gitignore`). Sur les PR uniquement, `unit-tests` et les deux jobs navigateur sont alors sautés. Les pushes sur `main` exécutent tous les checks. Base absente (premier push d'une branche), diff illisible ou fichier inconnu : le pipeline tourne.
+* **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). Répond à une autre question : les fichiers modifiés peuvent-ils atteindre l'écran ? Liste volontairement étroite — `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, `*.d.ts`, métadonnées, `packages/core/src/**` sauf `game-mode/**` et `i18n/**`. Attention, les deux portées ne se recouvrent pas : `scripts/generate-coverage-summary.mjs` n'atteint pas l'écran mais **est** du code testé, donc Vitest tourne et seuls les navigateurs sont sautés.
 
 * **Commentaires seuls** ([`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts), sortie `skip-browser-tests`). Si le diff se limite à des commentaires ordinaires dans des fichiers existants sous `src/modules/**/*.ts` (hors `.d.ts`), la CI compare aussi les deux bundles de production : Tailwind peut générer du CSS à partir du texte d'un commentaire. Les étapes Playwright desktop (`ui`, `engine`) **et** la suite mobile sont ignorées **uniquement si les bundles sont identiques**. Tout autre changement (code, directive telle que `@ts-ignore`, configuration, ajout, suppression ou renommage de fichier) ou une détection non concluante conserve les tests navigateur.
 * **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). La suite mobile est ignorée quand **aucun** fichier modifié ne peut atteindre le rendu. La liste est volontairement étroite : `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, les `*.d.ts`, les métadonnées d'outillage, et `packages/core/src/**` **sauf** `game-mode/**` (choisit l'écran rendu) et `i18n/**` (fournit les textes). Tout le reste — `src/**` applicatif, `index.css`, `index.html`, `public/**`, `e2e/**`, `vite.config.ts`, `package.json`, `bun.lock` — relance la suite mobile. Un diff illisible ou inattendu la relance aussi : le classifieur ne peut que *conserver* la couverture, jamais la retirer par erreur.
 
 Les trois conditions sont évaluées **au niveau du job** (`if:` sur `needs.checks.outputs.*`), pas étape par étape : le runner ne démarre pas, la facture est nulle, et le statut est quand même publié.
 
-Le déploiement reste soumis à tous les tests habituels : `deploy` exige `code-changed != 'false'` et attend le succès des quatre jobs de gate.
+Le déploiement reste soumis à tous les tests habituels : `deploy-alpha` attend le succès des quatre jobs de gate sur un push sur `main`, puis compile avant de publier.
 
 Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), total pipeline ~5 min. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20** sur ce périmètre historique. Le job `sonar` (~3 min, en parallèle, ~4 min 20 dans un run plus chargé) a depuis été retiré du workflow (§3.C) : il n'allongeait pas le chemin critique, mais il coûtait des minutes de runner. Pour le chemin critique avec le mobile et le temps jusqu’au hook, voir les [durées par job mesurées le 18 novembre](../analyses/ci-cd-e2e-analysis.md) — relevé antérieur au retrait, qui décrit donc encore le job `sonar`.
 
@@ -64,7 +64,7 @@ graph TD
     end
 
     Checks & Unit & E2E & E2EMobile --> Gate{Tous les jobs de gate au vert ?}
-    Gate -->|Oui & push main| Deploy[Job: Deploy Cloudflare<br/>deploy:prod via Hook sécurisé]
+    Gate -->|Oui & push main| Deploy[Job: Deploy Alpha<br/>Build et publication Workers]
     Gate -->|Non| Stop([Échec & Notification PR])
 ```
 
@@ -116,10 +116,11 @@ Démarre après le succès de `checks` (`needs: [checks]`), sauf si l'une des tr
 * **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : neuf scénarios par projet : responsive layout, navigation drawer, PGN, tap non forcé, actions menu/PGN/moteur à 320 × 568, prises avec horloges et icônes, six groupes de prises avec noms longs et retournement, capacités COI/SAB et paysage (Pixel 7 Chromium + iPhone 14 WebKit). Les tests de régression visuelle (`mobile-visual.spec.ts`) sont isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML sous l'artifact `playwright-report-mobile`.
 
-### F. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)
-Déclenché uniquement lors d'un `push` sur la branche `main`, après succès des 4 jobs de gate (`checks`, `unit-tests`, `e2e`, `e2e-mobile`) et à condition que `code-changed` ne vaille pas `false` — une fusion de documentation ne redéploie donc pas :
-* Exécute `scripts/deploy-prod.mjs` directement avec le Node.js préinstallé du runner (`node scripts/deploy-prod.mjs`, sans setup Bun : le script est sans dépendance).
-* Lit la variable `CLOUDFLARE_DEPLOY_HOOK_URL`, masque systématiquement le token dans les logs et déclenche la mise à jour de Cloudflare Pages. Le succès du job confirme l’acceptation du hook, pas la révision effectivement servie.
+### F. Alpha automatique et promotion manuelle
+
+`deploy-alpha` compile le commit testé, archive `dist/` et le publie via Wrangler. Une compilation ou un test en échec empêche la publication. Les PR ne déploient rien.
+
+[`promote.yml`](../../.github/workflows/promote.yml) vérifie que le run source est un push réussi sur `main`, télécharge l'archive de cette exécution et la publie manuellement en Bêta ou Production, sans rebuild. Voir le [guide de déploiement](cloudflare-deployment.md) pour les domaines, les accès et la procédure de promotion.
 
 ---
 
@@ -174,7 +175,7 @@ Seul `checks` (Gitleaks) déclare en plus `pull-requests: read` au niveau du job
 
 | Nom du Secret | Obligatoire | Usage |
 | :--- | :--- | :--- |
-| `CLOUDFLARE_DEPLOY_HOOK_URL` | Oui (pour CD) | URL du webhook de déploiement Cloudflare Pages (masquée dans les logs). |
+| `CLOUDFLARE_API_TOKEN` | Oui (pour CD) | Secret du GitHub Environment cible. `CLOUDFLARE_ACCOUNT_ID` est une variable du même environnement. |
 | `GITHUB_TOKEN` | Automatique | Fourni par GitHub Actions pour l'action Gitleaks et les statuts de checks. |
 
 ---

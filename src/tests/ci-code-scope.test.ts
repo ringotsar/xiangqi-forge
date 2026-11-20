@@ -26,7 +26,7 @@ describe('pipeline scope', () => {
     'packages/core/src/xiangqi-core/material.ts',
     '.github/workflows/ci.yml',
     '.github/ci/code-scope.ts',
-    'scripts/deploy-prod.mjs',
+    'scripts/generate-coverage-summary.mjs',
     'package.json',
     'bun.lock',
     'vite.config.ts',
@@ -50,7 +50,7 @@ describe('pipeline scope', () => {
 
   it('differs from the rendering scope: a deploy script is not inert here', () => {
     // scripts/ cannot reach the screen, but it is code covered by Vitest.
-    expect(changesReachPipeline(['scripts/deploy-prod.mjs'])).toBe(true);
+    expect(changesReachPipeline(['scripts/generate-coverage-summary.mjs'])).toBe(true);
   });
 });
 
