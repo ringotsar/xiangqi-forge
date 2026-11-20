@@ -17,19 +17,19 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 Le workflow est défini dans [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) et orchestré sur tout push et pull request ciblant la branche `main`.
 
-Afin de préserver les minutes d'exécution GitHub Actions et d'éviter les déploiements superflus, les modifications portant exclusivement sur la documentation ou la configuration locale d'édition sont ignorées (`paths-ignore`) :
-* Documentation et notes (`docs/**`, `**.md`)
-* Configuration IDE locale (`.vscode/**`, `*.code-workspace`)
-* Métadonnées Git (`.gitignore`)
+**Il n'y a plus de filtre `paths-ignore` sur les déclencheurs.** Un workflow filtré ne démarre pas : ses checks ne sont donc jamais publiés, et un check requis resterait `Pending` à jamais. Le tri se fait désormais **à l'intérieur** du workflow, par un classifieur dont la sortie conditionne les jobs suivants. Un job sauté par son propre `if:` est publié comme `skipped`, ce que GitHub compte comme un succès — c'est toute la différence avec un workflow qui ne tourne pas.
 
-Sur une **pull request vers `main`**, le job `checks` compare le commit de fusion testé par GitHub à son parent côté `main`, donc l'ensemble de la PR et pas seulement le dernier commit. Deux classifieurs y publient un booléen, consommé par les jobs navigateur :
+Le job `checks` compare le commit testé à sa base (le parent côté `main` pour une PR, `github.event.before` pour un push), donc l'ensemble du changement et pas seulement le dernier commit. Trois classifieurs y publient un booléen, chacun répondant à une question différente :
+
+* **Portée du pipeline** ([`.github/ci/code-scope.ts`](../../.github/ci/code-scope.ts), sortie `code-changed`). Remplace l'ancien `paths-ignore` : la valeur passe à `false` quand **tous** les fichiers modifiés sont de la documentation (`docs/**`, `*.md`) ou de la configuration locale d'édition (`.vscode/**`, `*.code-workspace`, `.gitignore`). Dans ce cas `unit-tests`, les deux jobs navigateur et `deploy` sont sautés. Base absente (premier push d'une branche), diff illisible ou fichier inconnu : le pipeline tourne.
+* **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). Répond à une autre question : les fichiers modifiés peuvent-ils atteindre l'écran ? Liste volontairement étroite — `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, `*.d.ts`, métadonnées, `packages/core/src/**` sauf `game-mode/**` et `i18n/**`. Attention, les deux portées ne se recouvrent pas : `scripts/deploy-prod.mjs` n'atteint pas l'écran mais **est** du code testé, donc Vitest tourne et seuls les navigateurs sont sautés.
 
 * **Commentaires seuls** ([`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts), sortie `skip-browser-tests`). Si le diff se limite à des commentaires ordinaires dans des fichiers existants sous `src/modules/**/*.ts` (hors `.d.ts`), la CI compare aussi les deux bundles de production : Tailwind peut générer du CSS à partir du texte d'un commentaire. Les étapes Playwright desktop (`ui`, `engine`) **et** la suite mobile sont ignorées **uniquement si les bundles sont identiques**. Tout autre changement (code, directive telle que `@ts-ignore`, configuration, ajout, suppression ou renommage de fichier) ou une détection non concluante conserve les tests navigateur.
-* **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). La suite mobile est ignorée quand **aucun** fichier modifié ne peut atteindre le rendu. La liste est volontairement étroite : `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, les `*.d.ts`, `sonar-project.properties`, les métadonnées d'outillage, et `packages/core/src/**` **sauf** `game-mode/**` (choisit l'écran rendu) et `i18n/**` (fournit les textes). Tout le reste — `src/**` applicatif, `index.css`, `index.html`, `public/**`, `e2e/**`, `vite.config.ts`, `package.json`, `bun.lock` — relance la suite mobile. Un diff illisible ou inattendu la relance aussi : le classifieur ne peut que *conserver* la couverture, jamais la retirer par erreur.
+* **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). La suite mobile est ignorée quand **aucun** fichier modifié ne peut atteindre le rendu. La liste est volontairement étroite : `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, les `*.d.ts`, les métadonnées d'outillage, et `packages/core/src/**` **sauf** `game-mode/**` (choisit l'écran rendu) et `i18n/**` (fournit les textes). Tout le reste — `src/**` applicatif, `index.css`, `index.html`, `public/**`, `e2e/**`, `vite.config.ts`, `package.json`, `bun.lock` — relance la suite mobile. Un diff illisible ou inattendu la relance aussi : le classifieur ne peut que *conserver* la couverture, jamais la retirer par erreur.
 
-Le job mobile n'est plus sauté au niveau du job mais **étape par étape** (`env.RUN_MOBILE`) : le statut requis est toujours publié, donc jamais laissé en attente sur une PR inerte. Cela vaut aussi pour le cas commentaires seuls, qui laisse auparavant le job entièrement *skipped*.
+Les trois conditions sont évaluées **au niveau du job** (`if:` sur `needs.checks.outputs.*`), pas étape par étape : le runner ne démarre pas, la facture est nulle, et le statut est quand même publié.
 
-Les vérifications statiques et de sécurité, Vitest, ses seuils de couverture et son résumé de run restent actifs. Sur un push vers `main`, les deux détections sont désactivées et le déploiement reste soumis à tous les tests habituels.
+Le déploiement reste soumis à tous les tests habituels : `deploy` exige `code-changed != 'false'` et attend le succès des quatre jobs de gate.
 
 Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), total pipeline ~5 min. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20** sur ce périmètre historique. Le job `sonar` (~3 min, en parallèle, ~4 min 20 dans un run plus chargé) a depuis été retiré du workflow (§3.C) : il n'allongeait pas le chemin critique, mais il coûtait des minutes de runner. Pour le chemin critique avec le mobile et le temps jusqu’au hook, voir les [durées par job mesurées le 18 novembre](../analyses/ci-cd-e2e-analysis.md) — relevé antérieur au retrait, qui décrit donc encore le job `sonar`.
 
@@ -73,18 +73,21 @@ graph TD
 ## 3. Détail des Jobs
 
 ### A. Job `checks` (Fast Feedback — timeout : 5 min)
-Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Les étapes conservent le nom du check auquel une règle de protection de `main` peut se référer (§6) :
-* **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés.
+Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
+
+**Ordre des étapes.** Le job commence par `checkout`, `Setup Bun` puis `code-scope.ts` : le classifieur doit parler avant le reste. Toutes les étapes coûteuses sont ensuite conditionnées à `steps.classify-code.outputs.code-changed != 'false'` — OSV-Scanner, `Setup Node`, cache, installation, ESLint, Prettier, `tsc`, i18n, actionlint, et les deux classifieurs de PR. Sur une PR de documentation, il ne reste donc que `checkout`, le classifieur et **Gitleaks**, qui n'est jamais sauté : un secret se colle aussi bien dans un README que dans du code. Le job reste facturé une minute (arrondi par job, §7), mais il dure quelques secondes au lieu d'une quarantaine, et il ne peut plus échouer sur un téléchargement réseau sans rapport avec la modification.
+
+* **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés. **Toujours exécutée**, même sur une PR de documentation.
 * **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev. L’URL de téléchargement fixe la version du binaire ; contrairement à actionlint, cette étape ne vérifie pas son empreinte.
 * **Vérification de type (`tsc --noEmit`)** : Compile le projet avec les options TypeScript les plus strictes sans émettre de code. C'est l'unique passage de `tsc` du pipeline : le job `e2e` ne le répète pas.
 * **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture, sans bloquer la CI.
 * **ESLint (`bun run lint`)** : Applique les règles TypeScript et React Hooks, dont l'ordre des hooks et les dépendances des effets. Les règles de format restent dans Prettier.
 * **Prettier (`bun run format:check`)** : Vérifie le formatage sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
 * **actionlint (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows. La CI télécharge la version 1.7.12 et vérifie son empreinte SHA-256 avant de l'exécuter. En local, installer la même version sur le `PATH` ; aucun hook Git n'est requis.
-* **Détection de commentaires seuls** : Sur les PRs, [`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts) décide si Playwright est nécessaire (voir §2).
+* **Classifieurs de changement** : `code-scope.ts` (tous les événements) décide si le pipeline est nécessaire, `ui-scope.ts` et `comment-only.ts` (PRs seulement) décident si les navigateurs le sont. Trois questions distinctes, voir §2. Les deux classifieurs de PR s'exécutent après l'installation : `comment-only.ts` lit les sources TypeScript et reconstruit deux bundles Vite.
 
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min, timeout: 10 min)
-Valide la logique métier, mesure la couverture et **la fait respecter** :
+Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` vaut `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
 * **Tests unitaires & couverture (`bun run test:coverage`)** : Exécute l'intégralité de la suite Vitest (règles Xiangqi, protocole moteur UCI, sessions, notation PGN) et génère les formats LCOV (`coverage/lcov.info`) et JSON summary (`coverage/coverage-summary.json`).
 * **Résumé de couverture CI (`$GITHUB_STEP_SUMMARY`)** : Exécute `scripts/generate-coverage-summary.mjs` pour injecter automatiquement un tableau markdown récapitulatif des taux de couverture (lignes, branches, fonctions, instructions) directement visible sur la page du run GitHub Actions.
 * **Seuil bloquant** : `vite.config.ts` fixe un plancher global (`lines` 88, `statements` 87, `functions` 81, `branches` 80), calé juste sous les valeurs mesurées sur `main`. Un dépassement à la baisse fait échouer `bun run test:coverage` avec un message du type `ERROR: Coverage for lines (88.8%) does not meet global threshold (99%)`, donc le job `unit-tests` échoue aussi. Pour relever le plancher après avoir ajouté des tests, lancer en local `bun run test:coverage --coverage.thresholds.autoUpdate` et committer `vite.config.ts`. Ne pas viser 100 % : les dernières lignes sont des garde-fous défensifs et des branches de plateforme.
@@ -92,13 +95,13 @@ Valide la logique métier, mesure la couverture et **la fait respecter** :
 
 ### C. Qualité SonarCloud — *Automatic Analysis* (hors workflow, 0 minute de runner)
 L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` utilise **Automatic Analysis** : l'application SonarCloud sur GitHub lit les branches et les PRs directement, sans checkout, sans secret `SONAR_TOKEN`, sans artefact LCOV et **sans consommer de minute GitHub Actions**. L'analyse se relance à chaque push et chaque jour, ce qui rattrape les règles et vulnérabilités nouvellement publiées.
-* **Périmètre déclaré** : [`sonar-project.properties`](../../sonar-project.properties) reste la source de vérité relue en revue (sources, tests, exclusions du moteur WASM, exclusions CPD des locales). Automatic Analysis ne lit pas ce fichier : les mêmes valeurs sont reportées dans *Administration > General Settings > Analysis scope*. Toute modification du fichier doit donc être répercutée dans l'interface.
-* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV ; la mesure de couverture est **masquée dans l'interface Sonar** plutôt que faussement affichée à 0 %. Le contrôle vit dans Vitest (`test.coverage.thresholds`, §3.B) et les chiffres sont publiés dans le résumé du run.
+* **Périmètre déclaré** : les valeurs (exclusions de fichiers, de duplication, de couverture) vivent dans l'interface SonarCloud, en *Administration > General Settings > Analysis scope*, et sont recopiées dans le runbook [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md) pour être relues en revue. `sonar-project.properties` a été **supprimé** : Automatic Analysis l'ignore, et un fichier de configuration qui ne configure rien finit toujours par être modifié par erreur.
+* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV, et sans rapport Sonar compterait toutes les lignes comme non couvertes : la porte de qualité par défaut (lecture seule sur le plan gratuit, qui impose 80 % de couverture sur le nouveau code) échouerait sur chaque PR. La parade est une exclusion de couverture large (`sonar.coverage.exclusions=**/*`) : la mesure vaut « – » et la condition n'est plus évaluée. Le contrôle vit dans Vitest (`test.coverage.thresholds`, §3.B) et les chiffres sont publiés dans le résumé du run. Procédure détaillée : [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md).
 * **Deux modes exclusifs** : un scan `sonar-scanner` en CI échoue tant qu'Automatic Analysis est activé. Ne pas rajouter de job `sonar` sans basculer le projet sur l'analyse CI, et ne jamais le rendre obligatoire (§6).
 * **Ce qui n'est plus couvert** : l'analyse des dépendances (SCA, risques CVE) relève du plan payant et disparaît avec l'essai. Le contrôle CVE repose sur **OSV-Scanner** dans `checks` (§3.A), qui lit `bun.lock` en entier, transitives comprises. Dependabot, gratuit, ne le remplace pas : GitHub ne sait pas dériver les dépendances d'un `bun.lock`, donc ses alertes ne voient que les dépendances directes de `package.json`, et les *security updates* du paquet `bun` ne sont pas supportés.
 
 ### D. Job `e2e` (Build & Tests Navigateur Desktop — matrice `ui` / `engine`, ~3 min 20, timeout: 10 min)
-Démarre après le succès de `checks` (`needs: [checks]`). Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
+Démarre après le succès de `checks` (`needs: [checks]`), sauf si `code-changed` vaut `false`, si `ui-changed` vaut `false` ou si la PR ne touche que des commentaires. Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
 * **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert et garanti par le job `checks`). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
 * **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` avec une clé basée sur la version **déclarée** de `@playwright/test` (§4). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
 * **Leg `ui` (`bun run test:e2e:chromium-ui`)** : tests UI existants et deux audits axe ciblés sur la page d'analyse et la modale des paramètres moteur (WCAG 2.1 A/AA, thème clair). Les détails des violations sont joints au rapport Playwright en cas d'échec. Pas de runner supplémentaire.
@@ -107,14 +110,14 @@ Démarre après le succès de `checks` (`needs: [checks]`). Valide l'intégratio
 * **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).
 
 ### E. Job `e2e-mobile` (Tests Navigateur Mobile — ~3 min 50, timeout: 10 min)
-Démarre après le succès de `checks` (`needs: [checks]`). Valide les résolutions mobiles (Pixel 7 Chromium + iPhone 14 WebKit). Le job démarre toujours, mais ses étapes sont conditionnées à `env.RUN_MOBILE` : la suite est ignorée (~15 s, le statut requis reste vert et publié) quand le classifieur de portée de l'interface ou celui des commentaires seuls l'ont décidé (§2).
+Démarre après le succès de `checks` (`needs: [checks]`), sauf si l'une des trois conditions du §2 vaut `false`. Valide les résolutions mobiles (Pixel 7 Chromium + iPhone 14 WebKit).
 * **Build de production (`bun run build:vite`)** : bundle de production servi par Vite preview.
 * **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` pour Chromium et WebKit.
 * **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : neuf scénarios par projet : responsive layout, navigation drawer, PGN, tap non forcé, actions menu/PGN/moteur à 320 × 568, prises avec horloges et icônes, six groupes de prises avec noms longs et retournement, capacités COI/SAB et paysage (Pixel 7 Chromium + iPhone 14 WebKit). Les tests de régression visuelle (`mobile-visual.spec.ts`) sont isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML sous l'artifact `playwright-report-mobile`.
 
 ### F. Job `deploy` (Déploiement Continu — Conditionnel, timeout: 3 min)
-Déclenché uniquement lors d'un `push` sur la branche `main` après succès des 4 jobs de gate (`checks`, `unit-tests`, `e2e`, `e2e-mobile`) :
+Déclenché uniquement lors d'un `push` sur la branche `main`, après succès des 4 jobs de gate (`checks`, `unit-tests`, `e2e`, `e2e-mobile`) et à condition que `code-changed` ne vaille pas `false` — une fusion de documentation ne redéploie donc pas :
 * Exécute `scripts/deploy-prod.mjs` directement avec le Node.js préinstallé du runner (`node scripts/deploy-prod.mjs`, sans setup Bun : le script est sans dépendance).
 * Lit la variable `CLOUDFLARE_DEPLOY_HOOK_URL`, masque systématiquement le token dans les logs et déclenche la mise à jour de Cloudflare Pages. Le succès du job confirme l’acceptation du hook, pas la révision effectivement servie.
 
@@ -178,18 +181,39 @@ Seul `checks` (Gitleaks) déclare en plus `pull-requests: read` au niveau du job
 
 ## 6. Protection de Branche (GitHub Settings)
 
-Le YAML ne protège pas à lui seul la fusion sur `main`. Les cinq statuts à rendre obligatoires (**Required status checks**) dans les règles de branche, après traitement des PR de documentation seule, sont :
+### État vérifié le 20 novembre 2026 : **aucune protection active**
+
+`GET /repos/ringotsar/xiangqi-forge/branches/main` retourne `protection.enabled = false` avec `required_status_checks.checks = []` et `enforcement_level = "off"`. Aucun statut n'est donc requis aujourd'hui : la PR #77 a été fusionnée avec deux checks rouges et un `mergeStateStatus` à `UNSTABLE` au lieu de `BLOCKED`.
+
+L'endpoint `/branches/main/protection` répond `403 Resource not accessible by integration` avec un jeton d'installation, même quand le compte a les droits d'administration : c'est une limite de permission du jeton, pas une absence de droits. `/branches/main` est le contournement fiable.
+
+Les *rulesets* ne sont pas une alternative ici : sur un dépôt privé sans GitHub Pro, l'API répond `Upgrade to GitHub Pro or make this repository public to enable this feature`.
+
+Vérification en une commande :
+
+```bash
+gh api repos/ringotsar/xiangqi-forge/branches/main --jq '.protection'
+```
+
+### Les cinq statuts à rendre obligatoires
+
+Le YAML ne protège pas à lui seul la fusion sur `main`. Les cinq statuts à rendre obligatoires (**Required status checks**) dans les règles de branche sont :
 1. `checks` : `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)`
 2. `unit-tests` : `Unit & Integration Tests (Vitest)`
 3. `e2e` : `End-to-End Tests (ui)` et `End-to-End Tests (engine)`
 4. `e2e-mobile` : `End-to-End Mobile Tests`
 
-Pour les PRs éligibles à l'une des deux détections, les jobs publient **toujours** leurs statuts : la matrice desktop exécute un job dont les étapes de test sont sautées, et `e2e-mobile` reste un job complet dont dix étapes sur onze sont sautées. Aucun statut requis ne peut donc rester en attente (*pending*) sur une PR inerte — c'est la raison de ce choix, plutôt qu'un `if:` au niveau du job.
+**Un job sauté compte comme un succès.** La documentation GitHub est explicite : « A job that is skipped will report its status as "Success". It will not prevent a pull request from merging, even if it is a required check. » Et les checks requis n'acceptent que trois états : `successful`, `skipped` ou `neutral`. Comme les cinq jobs sont sautés par leur propre `if:` et non par un filtre de déclencheur, **chacun reste publié** : activer la protection de branche ne bloquera aucune PR, y compris une PR de documentation.
 
 L'analyse SonarCloud n'apparaît plus comme statut de ce workflow. Si le compte SonarCloud publie un statut de PR (app GitHub), il doit rester **informationnel** : ne jamais le rendre obligatoire, une panne ou un quota côté Sonar bloquerait alors le merge et le déploiement.
 
-> [!NOTE]
-> Avec `paths-ignore`, une PR modifiant **exclusivement** des fichiers ignorés (p. ex. documentation seule) ne déclenche pas le workflow. Avant de rendre ces statuts obligatoires, prévoir leur publication pour ce cas, sans imposer les tests navigateur. Voir la démarche proposée dans l’[analyse CI/CD](../analyses/ci-cd-e2e-analysis.md).
+### Le piège historique a été supprimé
+
+Jusqu'au 20 novembre 2026, le workflow portait `paths-ignore` : une PR de documentation seule **ne déclenchait rien du tout**. Tant qu'aucun check n'était obligatoire, cela ne se voyait pas. Le jour où l'un d'eux serait devenu obligatoire, cette PR n'aurait jamais reçu son statut et serait restée `BLOCKED` indéfiniment — sans qu'aucun réglage du YAML puisse le corriger depuis l'intérieur du workflow.
+
+Ce filtre a été retiré et remplacé par `code-scope.ts` (§2). Le coût est réel mais borné : une PR de documentation lance désormais le seul job `checks` (~1 min), les quatre autres étant sautés gratuitement.
+
+Avant d'activer la protection, vérifier une fois le comportement sur une PR de documentation seule. Voir aussi l'[analyse CI/CD](../analyses/ci-cd-e2e-analysis.md).
 
 ---
 
@@ -218,7 +242,8 @@ Total : 1 688,8 minutes brutes → **2 017 minutes facturées** (+19 % d'arrondi
 | Levier | Effet | Coût de maintenance |
 | :--- | :--- | :--- |
 | Retrait du job `sonar` (§3.C) | **−350 min/mois** | nul : analyse transférée côté SonarCloud |
-| Classifieur de portée de l'interface (§2) | −0 à −250 min/mois selon la part de PRs inertes ; à mesurer sur les runs suivants | ~90 lignes testées, un classifieur de plus à relire |
+| Classifieurs de portée (§2) | −0 à −250 min/mois selon la part de PRs inertes ; à mesurer sur les runs suivants | ~150 lignes testées, deux classifieurs à relire |
+| Remplacement de `paths-ignore` par `code-scope.ts` | **+~1 min par PR de documentation** — plancher incompressible : GitHub arrondit chaque job à la minute supérieure, donc sauter des étapes ne réduit pas la facture, seulement la durée. En échange, tous les statuts sont publiés | nul côté maintenance, un classifieur de plus |
 | Seuils de couverture Vitest | 0 min : ils s'exécutent dans `unit-tests` | nul |
 | OSV-Scanner au lieu du SCA Sonar | 0 min : ~5 s dans `checks` | nul |
 | Dependabot | 0 min pour les alertes (calcul côté GitHub), mais chaque PR de mise à jour consomme ~2 min de CI | configuration `dependabot.yml` à écrire |
