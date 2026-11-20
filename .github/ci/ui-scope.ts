@@ -4,9 +4,11 @@
  *
  * @packageDocumentation
  */
-import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { changedPaths } from './git-paths';
+
+export { changedPaths } from './git-paths';
 
 /**
  * Paths whose changes reach neither the bundle nor the stylesheet.
@@ -18,7 +20,6 @@ const inertPaths: readonly RegExp[] = [
   /^docs\//,
   /\.md$/,
   /^src\/tests\//, // Vitest suites are never bundled
-  /^sonar-project\.properties$/,
   /^\.vscode\//,
   /^\.gitignore$/,
   /^\.gitattributes$/,
@@ -46,16 +47,6 @@ export function isRenderingInertPath(path: string): boolean {
 /** Whether at least one of the changed paths can affect the rendered UI. */
 export function affectsRenderedUi(paths: readonly string[]): boolean {
   return paths.some((path) => !isRenderingInertPath(path));
-}
-
-/** Cumulative list of files a PR adds, edits, deletes or renames, relative to its base. */
-export function changedPaths(cwd: string, baseSha: string): string[] {
-  const output = execFileSync(
-    'git',
-    ['diff', '--name-only', '--no-renames', '-z', baseSha, 'HEAD'],
-    { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 32 * 1024 * 1024 },
-  );
-  return output.split('\0').filter(Boolean);
 }
 
 function main(): void {

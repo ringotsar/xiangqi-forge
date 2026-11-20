@@ -754,9 +754,9 @@ regexes into this doc — the code and its tests are the contract.
    not a general style law — apply it to untrusted input at network sinks, not to every regex in
    the codebase.
 
-8. Sonar config lives in `sonar-project.properties` (`sources=src`, `tests=src/tests,e2e`,
-   excluding `public/engine/**`), mirrored in the SonarCloud UI because Automatic Analysis
-   does not read the file: change both together. Keep new source inside `src/` so it is analysed.
+8. Sonar config lives only in the SonarCloud UI (Automatic Analysis ignores property files);
+   `docs/architecture/sonarcloud-automatic-analysis.md` records the values to mirror. Keep new
+   source inside `src/` or `packages/core/src/` so it is analysed.
 
 ## 8. CODE STYLE
 
