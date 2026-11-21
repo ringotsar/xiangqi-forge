@@ -1,0 +1,75 @@
+/**
+ * Guards the desktop reference formats (PREF-07).
+ *
+ * The refonte must keep the board and both clocks on screen and let only the
+ * inner panels scroll, at the widths and heights a laptop actually uses — a tall
+ * desktop Chrome window hides those regressions. Runs in the `chromium-ui`
+ * project; visual baselines and physical screens are separate campaigns.
+ *
+ * @packageDocumentation
+ */
+
+import { test, expect } from '@playwright/test';
+import { XiangqiPage } from './pages/XiangqiPage';
+
+const DESKTOP_FORMATS = [
+  { name: '1280x600, écran peu haut', width: 1280, height: 600 },
+  { name: '1024x700, petit portable', width: 1024, height: 700 },
+  { name: '1440x900, référence', width: 1440, height: 900 },
+] as const;
+
+const MODES = [
+  { id: 'humanVsBot', startTestId: 'solo-start-btn' },
+  { id: 'humanVsHumanLocal', startTestId: 'human-vs-human-local-start-btn' },
+] as const;
+
+test.describe('Desktop formats (PREF-07)', () => {
+  for (const format of DESKTOP_FORMATS) {
+    for (const mode of MODES) {
+      test(`${mode.id} keeps board, clocks and inner scrolling on ${format.name}`, async ({
+        page,
+      }) => {
+        const xiangqi = new XiangqiPage(page);
+        await page.setViewportSize({ width: format.width, height: format.height });
+        await xiangqi.goto();
+
+        await xiangqi.selectGameMode(mode.id);
+        await page.getByTestId(mode.startTestId).click();
+
+        await expect(xiangqi.boardSvg).toBeVisible();
+        await expect(page.getByTestId('clock-red')).toBeVisible();
+        await expect(page.getByTestId('clock-black')).toBeVisible();
+
+        // The page itself never scrolls: only the side column may.
+        await xiangqi.expectNoViewportScroll();
+
+        const sideColumn = page
+          .locator('section')
+          .filter({ has: page.getByTestId('move-history-table') });
+        if ((await sideColumn.count()) > 0) {
+          const overflow = await sideColumn.first().evaluate((element) => {
+            const style = getComputedStyle(element);
+            return { overflowY: style.overflowY, scrollHeight: element.scrollHeight };
+          });
+          expect(overflow.overflowY, 'the side column scrolls on its own').toBe('auto');
+        }
+      });
+    }
+  }
+
+  test('a live match offers no replay control, an analysis board does', async ({ page }) => {
+    const xiangqi = new XiangqiPage(page);
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await xiangqi.goto();
+
+    // Analysis: the strip replays history.
+    await expect(page.getByTestId('btn-play-pause')).toBeVisible();
+
+    // Live match: the board follows the game, so the strip offers no replay.
+    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await page.getByTestId('human-vs-human-local-start-btn').click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+    await expect(page.getByTestId('btn-play-pause')).toHaveCount(0);
+    await expect(page.getByTestId('btn-prev-move')).toBeVisible();
+  });
+});
