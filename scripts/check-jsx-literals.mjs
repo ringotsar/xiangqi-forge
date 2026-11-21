@@ -11,7 +11,7 @@
  *
  * @packageDocumentation
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -81,5 +81,31 @@ if (findings.length === 0) {
   for (const { file, line, text } of findings) {
     console.log(`  ${file}:${line}  ${text.length > 90 ? `${text.slice(0, 90)}…` : text}`);
   }
+
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (summaryPath) {
+    const preview = findings
+      .slice(0, 50)
+      .map(
+        ({ file, line, text }) =>
+          `${file}:${line}  ${text.length > 90 ? `${text.slice(0, 90)}…` : text}`,
+      );
+    if (findings.length > 50) {
+      preview.push(`… and ${findings.length - 50} more (see full step log).`);
+    }
+    const markdown = [
+      `### i18n JSX Text Literals (${findings.length} candidate(s) for review)`,
+      '',
+      'Informative only — review each hit and localize via `t()` if user-facing:',
+      '',
+      '```text',
+      ...preview,
+      '```',
+      '',
+    ].join('\n');
+    appendFileSync(summaryPath, markdown, 'utf8');
+  }
 }
-console.log('\nInformative only — nothing here fails the build; review each hit and localize it via t() or document it.');
+console.log(
+  '\nInformative only — nothing here fails the build; review each hit and localize it via t() or document it.',
+);
