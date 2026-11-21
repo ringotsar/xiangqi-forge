@@ -24,6 +24,8 @@ dist/
 dist-ssr/
 build/
 out/
+# Checksum manifest written next to dist/ by CI (never committed)
+/dist.sha256
 
 # Caches
 .cache/

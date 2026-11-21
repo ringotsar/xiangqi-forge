@@ -11,9 +11,9 @@
 | Format | `bun run format` (oxlint/oxfmt via `bun`), sans diff résiduel | vert |
 | Unitaires & intégration | `bun run test` (Vitest, 86 fichiers) | **1216 tests** verts |
 | Build | `bun run build` | vert |
-| E2E bureau (`chromium-ui`) | workflow *End-to-End Tests (ui)* | vert, dont `desktop-formats.spec.ts` |
-| E2E mobile (`mobile-chrome` + `mobile-safari`) | workflow *End-to-End Mobile Tests* | vert, dont le balayage cinq modes × trois formats |
-| E2E moteur (`chromium-engine`) | workflow *End-to-End Tests (engine)* | vert |
+| E2E bureau (`chromium-ui`) | workflow *E2E Tests (ui)* | vert, dont `desktop-formats.spec.ts` |
+| E2E mobile (`mobile-chrome` + `mobile-safari`) | workflow *E2E Mobile Tests* | vert, dont le balayage cinq modes × trois formats |
+| E2E moteur (`chromium-engine`) | workflow *E2E Tests (engine)* | vert |
 | Analyse statique | SonarCloud + Gitleaks/OSV | vert |
 
 ## Ce que la campagne a ajouté comme garde-fous

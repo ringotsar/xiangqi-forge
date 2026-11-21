@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit && tsc -p packages/core/tsconfig.json --noEmit",
     "typecheck:core": "tsc -p packages/core/tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "lint:workflows": "actionlint -shellcheck= -pyflakes=",
+    "lint:workflows": "actionlint -pyflakes=",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
