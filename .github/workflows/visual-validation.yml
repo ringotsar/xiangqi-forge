@@ -116,9 +116,9 @@ jobs:
         run: |
           {
             echo '## Web visual evidence'
-            printf -- '- Mode: `%s`\n' "$VISUAL_MODE"
-            printf -- '- Test step: `%s`\n' "$VISUAL_OUTCOME"
-            printf -- '- Revision: `%s`\n' "$GITHUB_SHA"
+            printf -- "- Mode: \`%s\`\n" "$VISUAL_MODE"
+            printf -- "- Test step: \`%s\`\n" "$VISUAL_OUTCOME"
+            printf -- "- Revision: \`%s\`\n" "$GITHUB_SHA"
             echo '- Twelve images cover Chromium/WebKit, light/dark and three viewports.'
             echo '- A propose run creates candidates only: it is not a successful comparison.'
             echo '- Review candidates and environment metadata, commit approved references, then run compare on that revision.'

@@ -20,7 +20,10 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  // One retry, not two: a second retry turns a genuinely flaky test into a
+  // green run, and the CI log is then the only place the failure still exists.
+  // A test that needs a retry should be fixed, not retried into silence.
+  retries: isCI ? 1 : 0,
   ...(isCI ? { workers: 2 } : {}),
   reporter: [
     ['list'],

@@ -31,8 +31,8 @@ concurrency:
 jobs:
   promote:
     if: github.ref == 'refs/heads/main' && (inputs.target == 'beta' || inputs.target == 'production')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
     environment:
       name: ${{ inputs.target }}
       url: ${{ inputs.target == 'beta' && 'https://beta.xiangqiforge.com' || 'https://xiangqiforge.com' }}
@@ -78,11 +78,27 @@ jobs:
         with:
           bun-version: 1.4.4
 
+      # The run's `build` job publishes `dist/` next to a `dist.sha256` manifest;
+      # runs that predate that layout hold the files at the artifact root. Both
+      # are accepted, and the checksum is verified whenever the manifest exists:
+      # a truncated or swapped artifact must not reach production.
       - name: Install dependencies and restore build
         run: |
+          set -euo pipefail
           bun install --frozen-lockfile --ignore-scripts
-          test -f "$RUNNER_TEMP/release-dist/index.html"
-          mv "$RUNNER_TEMP/release-dist" dist
+          src="$RUNNER_TEMP/release-dist"
+          root="$src"
+          if [ -d "$src/dist" ]; then
+            root="$src/dist"
+          fi
+          if [ -f "$src/dist.sha256" ]; then
+            ( cd "$src" && sha256sum --check --quiet dist.sha256 )
+            echo 'Empreinte du build vérifiée.'
+          else
+            echo '::warning::Artefact sans empreinte (run antérieur) : intégrité non vérifiée.'
+          fi
+          test -f "$root/index.html"
+          mv "$root" dist
 
       - name: Deploy the archived build to Cloudflare Workers
         env:

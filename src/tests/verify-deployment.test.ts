@@ -1,0 +1,253 @@
+/**
+ * Unit tests for scripts/verify-deployment.mjs.
+ *
+ * The script is the only thing standing between a successful upload and a
+ * broken live site, so its retry logic, its header assertions and its integrity
+ * comparison are covered here with a fake `fetch`.
+ */
+import { describe, it, expect } from 'vitest';
+import {
+  ENGINE_FILES,
+  REQUIRED_HEADERS,
+  buildDeploymentSummary,
+  extractAssetUrls,
+  runDeploymentChecks,
+  sha256Hex,
+} from '../../scripts/verify-deployment.mjs';
+import type { FetchedResponse, FetchLike } from '../../scripts/verify-deployment.d.mts';
+
+interface Route {
+  status?: number;
+  body?: string;
+  url?: string;
+  headers?: Record<string, string>;
+}
+
+const HTML = [
+  '<!doctype html><html><head>',
+  '<link rel="stylesheet" href="/assets/index-abc.css">',
+  '<link rel="icon" href="/favicon.ico">',
+  '</head><body><div id="root"></div>',
+  '<script type="module" src="/assets/index-xyz.js"></script>',
+  '<script src="https://cdn.example.com/analytics.js"></script>',
+  '</body></html>',
+].join('');
+
+const ENGINE_BODIES = new Map(ENGINE_FILES.map((file) => [file.path, 'x'.repeat(file.minBytes)]));
+
+function toBytes(body: string): ArrayBuffer {
+  const encoded = new TextEncoder().encode(body);
+  const buffer = new ArrayBuffer(encoded.byteLength);
+  new Uint8Array(buffer).set(encoded);
+  return buffer;
+}
+
+function response(route: Route): FetchedResponse {
+  const body = route.body ?? '';
+  return {
+    status: route.status ?? 200,
+    url: route.url ?? '',
+    headers: {
+      get: (name: string) => {
+        const headers: Record<string, string> = { 'content-type': 'text/html; charset=utf-8' };
+        return (route.headers ?? headers)[name.toLowerCase()] ?? null;
+      },
+    },
+    text: () => Promise.resolve(body),
+    arrayBuffer: () => Promise.resolve(toBytes(body)),
+  };
+}
+
+/** Fake `fetch`: `routes` maps a path to its response, or to a queue of responses. */
+function fakeFetch(routes: Record<string, Route | Route[]>, calls: string[] = []): FetchLike {
+  return (input) => {
+    const path = new URL(input).pathname;
+    calls.push(path);
+    const route = routes[path];
+    if (!route) return Promise.resolve(response({ status: 404, body: 'not found' }));
+    const next = Array.isArray(route) ? route.shift() : route;
+    return Promise.resolve(response(next ?? { status: 500, body: 'exhausted' }));
+  };
+}
+
+const HEADERS = {
+  'content-type': 'text/html; charset=utf-8',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-embedder-policy': 'require-corp',
+};
+
+function healthySite(): Record<string, Route | Route[]> {
+  const routes: Record<string, Route | Route[]> = {
+    '/': { body: HTML, headers: HEADERS, url: 'https://alpha.example.com/' },
+    '/assets/index-abc.css': { body: 'body{color:red}', headers: {} },
+    '/assets/index-xyz.js': { body: 'console.log(1)', headers: {} },
+  };
+  for (const file of ENGINE_FILES) {
+    routes[file.path] = { body: ENGINE_BODIES.get(file.path) ?? '', headers: {} };
+  }
+  return routes;
+}
+
+describe('verify-deployment: extractAssetUrls', () => {
+  it('keeps only local bundle references and removes duplicates', () => {
+    expect(extractAssetUrls(HTML)).toEqual(['/assets/index-abc.css', '/assets/index-xyz.js']);
+    expect(extractAssetUrls(`${HTML}<script src="/assets/index-xyz.js"></script>`)).toEqual([
+      '/assets/index-abc.css',
+      '/assets/index-xyz.js',
+    ]);
+  });
+
+  it('returns nothing for a page without a bundle', () => {
+    expect(extractAssetUrls('<div id="root"></div>')).toEqual([]);
+  });
+});
+
+describe('verify-deployment: sha256Hex', () => {
+  it('matches the known digest of an empty buffer', () => {
+    expect(sha256Hex('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  });
+
+  it('accepts bytes as well as text', () => {
+    expect(sha256Hex(new TextEncoder().encode('abc'))).toBe(sha256Hex('abc'));
+  });
+});
+
+describe('verify-deployment: runDeploymentChecks', () => {
+  it('passes on a healthy deployment with the engine files and the tested hash', async () => {
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      expectedIndexSha256: sha256Hex(HTML),
+      fetchImpl: fakeFetch(healthySite()),
+    });
+    expect(result.checks.filter((check) => !check.ok)).toEqual([]);
+    expect(result.ok).toBe(true);
+  });
+
+  it('fails when the page is served without the WASM isolation headers', async () => {
+    const routes = healthySite();
+    routes['/'] = { body: HTML, headers: { 'content-type': 'text/html; charset=utf-8' } };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.checks.filter((check) => !check.ok).map((check) => check.label)).toEqual(
+      Object.keys(REQUIRED_HEADERS),
+    );
+  });
+
+  it('fails when the served page is not the build that was tested', async () => {
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      expectedIndexSha256: sha256Hex('another build'),
+      fetchImpl: fakeFetch(healthySite()),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.checks.find((check) => check.label === 'Empreinte de la page')?.ok).toBe(false);
+  });
+
+  it('fails when an asset referenced by the page is missing', async () => {
+    const routes = healthySite();
+    delete routes['/assets/index-xyz.js'];
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.checks.find((check) => check.label === '/assets/index-xyz.js')?.ok).toBe(false);
+  });
+
+  it('fails when an engine file is truncated to a placeholder', async () => {
+    const routes = healthySite();
+    routes['/engine/stockfish-nnue.wasm'] = { body: '', headers: {} };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.checks.find((check) => check.label === '/engine/stockfish-nnue.wasm')?.ok).toBe(
+      false,
+    );
+  });
+
+  it('flags a redirect to another host', async () => {
+    const routes = healthySite();
+    routes['/'] = { body: HTML, headers: HEADERS, url: 'https://xiangqi-forge.workers.dev/' };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.checks.find((check) => check.label === 'Hôte final')?.ok).toBe(false);
+  });
+
+  it('retries while the deployment propagates, then passes', async () => {
+    const routes = healthySite();
+    routes['/'] = [
+      { status: 503, body: 'warming up' },
+      { status: 404, body: 'no route yet' },
+      { body: HTML, headers: HEADERS, url: 'https://alpha.example.com/' },
+    ];
+    const messages: string[] = [];
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      attempts: 3,
+      delayMs: 0,
+      fetchImpl: fakeFetch(routes),
+      log: (message) => messages.push(message),
+    });
+    expect(result.ok).toBe(true);
+    expect(messages).toHaveLength(2);
+  });
+
+  it('gives up with an explicit message when the site never answers', async () => {
+    await expect(
+      runDeploymentChecks({
+        url: 'https://alpha.example.com',
+        attempts: 2,
+        delayMs: 0,
+        fetchImpl: () => Promise.reject(new Error('ENOTFOUND')),
+      }),
+    ).rejects.toThrow(/injoignable après 2 tentatives/);
+  });
+
+  it('rejects a malformed target URL', async () => {
+    await expect(
+      runDeploymentChecks({ url: 'alpha', fetchImpl: fakeFetch(healthySite()) }),
+    ).rejects.toThrow(/URL invalide/);
+  });
+
+  it('normalises a trailing slash', async () => {
+    const calls: string[] = [];
+    await runDeploymentChecks({
+      url: 'https://alpha.example.com///',
+      fetchImpl: fakeFetch(healthySite(), calls),
+    });
+    expect(calls.filter((path) => path === '/').length).toBe(1);
+  });
+
+  it('fails when the page has no bundle reference at all', async () => {
+    const routes = healthySite();
+    routes['/'] = { body: '<div id="root"></div>', headers: HEADERS };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.checks.find((check) => check.label === 'Références du bundle')?.ok).toBe(false);
+  });
+});
+
+describe('verify-deployment: buildDeploymentSummary', () => {
+  it('lists every check with its outcome', () => {
+    const summary = buildDeploymentSummary({
+      url: 'https://alpha.example.com',
+      ok: false,
+      checks: [
+        { ok: true, label: 'Page d’accueil', detail: 'HTTP 200' },
+        { ok: false, label: 'cross-origin-opener-policy', detail: 'absent' },
+      ],
+    });
+    expect(summary).toContain('## Vérification du déploiement');
+    expect(summary).toContain('| Page d’accueil | ✅ | HTTP 200 |');
+    expect(summary).toContain('| cross-origin-opener-policy | ❌ | absent |');
+    expect(summary).toContain('❌ non conforme');
+  });
+});

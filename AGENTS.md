@@ -58,7 +58,7 @@ the roadmap.
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
 | E2E | Playwright 1.65, `chromium-ui` (including axe accessibility scans) + `chromium-engine` + `mobile-chrome` + `mobile-safari`, Page Object in `e2e/pages/` |
-| Static checks | ESLint (TypeScript + React Hooks), Prettier, actionlint (workflows) |
+| Static checks | ESLint (TypeScript + React Hooks), Prettier, actionlint (workflows) with shellcheck on every `run:` block |
 
 **External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus the
 internal workspace package `@xiangqi-forge/core`, whose sole dependency is `zod`).
@@ -81,10 +81,10 @@ Scripts are the source of truth (`package.json`).
 | Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) | 
 | Type-check + build | `bun run build` (runs root `tsc`, DOM-free `packages/core` `tsc`, then `vite build`); `bun run typecheck` / `bun run typecheck:core` for type-checking only | 
 | Lint and format | `bun run lint`, `bun run format:check`; `bun run format` applies fixes locally |
-| Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 on `PATH` |
+| Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 and shellcheck on `PATH` (CI fails when shellcheck is missing) |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
 | E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
-| CI / CD (automated) | `.github/workflows/ci.yml` (4 gate jobs: checks, unit-tests, e2e, e2e-mobile + Alpha deploy on pushes to `main`); `promote.yml` manually promotes the archived Alpha build to Beta or Production; SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/architecture/ci-cd-architecture.md`. |
+| CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/architecture/ci-cd-architecture.md`. |
 
 A change is **done** only when:
 
@@ -102,7 +102,9 @@ A change is **done** only when:
    through component state/error UI instead.
 
 Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
-`bun run lint:workflows` in `checks`, without modifying files. Pour éviter ce blocage en CI,
+`bun run lint:workflows` in `checks`, without modifying files. Anything under `.github/**` must
+stay shellcheck-clean: actionlint hands every `run:` block to shellcheck, and a missing
+shellcheck fails the job instead of skipping the lint. Pour éviter ce blocage en CI,
 pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur
 via `.vscode/settings.json`) avant de pousser vos commits.
 
