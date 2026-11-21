@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: '06:00'
+      timezone: UTC
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: chore(ci)
+      include: scope
+
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: monthly
+      time: '06:00'
+      timezone: UTC
+    groups:
+      dependencies:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: chore(deps)
+      include: scope

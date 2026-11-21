@@ -32,7 +32,7 @@ jobs:
   promote:
     if: github.ref == 'refs/heads/main' && (inputs.target == 'beta' || inputs.target == 'production')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     environment:
       name: ${{ inputs.target }}
       url: ${{ inputs.target == 'beta' && 'https://beta.xiangqiforge.com' || 'https://xiangqiforge.com' }}
@@ -62,9 +62,10 @@ jobs:
             --name "xiangqi-forge-dist-$ATTEMPT" --dir "$RUNNER_TEMP/release-dist"
           echo "sha=$(jq -r '.head_sha' <<< "$run")" >> "$GITHUB_OUTPUT"
 
-      - name: Checkout deployment configuration from main
+      - name: Checkout tested commit configuration
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ steps.release.outputs.sha }}
           persist-credentials: false
 
       - name: Setup Node.js (LTS 22)
