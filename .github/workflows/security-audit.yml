@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  issues: write # the failure report below opens or updates an issue
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,8 +16,8 @@ concurrency:
 jobs:
   osv-scan:
     name: Dependency Vulnerability Scan (OSV-Scanner)
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,6 +27,7 @@ jobs:
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
         shell: bash
         run: |
+          set -euo pipefail
           tool_dir="$RUNNER_TEMP/osv-scanner"
           bin="$tool_dir/osv-scanner"
           mkdir -p "$tool_dir"
@@ -35,3 +37,25 @@ jobs:
           printf '%s  %s\n' 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8' "$bin" | sha256sum --check
           chmod +x "$bin"
           "$bin" scan -L bun.lock
+
+      # A weekly audit that only turns a run red is an audit nobody reads: the
+      # scheduled run belongs to no pull request, so nothing else reports it.
+      - name: Open or update an issue when the scan fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          title='Audit de dépendances en échec (OSV-Scanner)'
+          body=$(printf 'Le scan hebdomadaire OSV-Scanner a échoué.\n\nRun : %s\n\nVérifier les dépendances signalées dans bun.lock, mettre à jour le paquet, ou documenter une exception datée dans osv-scanner.toml (effectiveUntil).\n' "$RUN_URL")
+          # Exact title match: a search query would treat the parentheses and
+          # the hyphen as syntax.
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq "map(select(.title == \"$title\"))[0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
