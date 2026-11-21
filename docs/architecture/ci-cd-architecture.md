@@ -8,8 +8,8 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 
 1. **Client-Only (v1) & Zero-Secret** : la v1 de Xiangqi Forge est une SPA statique hébergée sur Cloudflare Workers (static assets) ; d'éventuels services serveur ultérieurs sont cadrés dans [`docs/roadmap/deferred/server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md). Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI — invariant qui reste vrai avec un backend.
 2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.4 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
-3. **Orchestration par paliers** : `checks` et `unit-tests` démarrent en parallèle. Les jobs navigateur (`e2e`, `e2e-mobile`) attendent le succès de `checks`. Un échec des contrôles statiques évite d’allouer les runners navigateur. La qualité de code SonarCloud ne consomme plus de runner : elle est produite par *Automatic Analysis* (§3.C).
-4. **Optimisation des Ressources** : Mise en cache des binaires Playwright Chromium/WebKit. Les tests navigateur ne sont pas lancés si un contrôle statique échoue, si une PR éligible ne modifie que des commentaires, ou si aucun fichier modifié ne peut influencer l’interface (voir §2).
+3. **Orchestration par paliers** : `checks` démarre en premier et détermine la portée du changement ; `unit-tests`, `e2e` et `e2e-mobile` attendent le succès de `checks`. Un échec des contrôles statiques (ou une PR uniquement documentaire) évite d'allouer les runners suivants. La qualité de code SonarCloud ne consomme plus de runner : elle est produite par *Automatic Analysis* (§3.C).
+4. **Optimisation des Ressources** : Mise en cache des binaires Playwright Chromium/WebKit selon la version exacte installée, et de `~/.bun/install/cache` sur tous les jobs Bun (y compris `deploy-alpha`). Les tests navigateur ne sont pas lancés si un contrôle statique échoue, si une PR éligible ne modifie que des commentaires, ou si aucun fichier modifié ne peut influencer l'interface (voir §2). Sur `main`, `cancel-in-progress` est désactivé pour ne jamais interrompre un déploiement Alpha en cours.
 
 ---
 
@@ -24,7 +24,7 @@ Le job `checks` compare le commit testé à sa base (le parent côté `main` pou
 * **Portée du pipeline** ([`.github/ci/code-scope.ts`](../../.github/ci/code-scope.ts), sortie `code-changed`). Remplace l'ancien `paths-ignore` : la valeur passe à `false` quand **tous** les fichiers modifiés sont de la documentation (`docs/**`, `*.md`) ou de la configuration locale d'édition (`.vscode/**`, `*.code-workspace`, `.gitignore`). Sur les PR uniquement, `unit-tests` et les deux jobs navigateur sont alors sautés. Les pushes sur `main` exécutent tous les checks. Base absente (premier push d'une branche), diff illisible ou fichier inconnu : le pipeline tourne.
 * **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). Répond à une autre question : les fichiers modifiés peuvent-ils atteindre l'écran ? Liste volontairement étroite — `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, `*.d.ts`, métadonnées, `packages/core/src/**` sauf `game-mode/**` et `i18n/**`. Attention, les deux portées ne se recouvrent pas : `scripts/generate-coverage-summary.mjs` n'atteint pas l'écran mais **est** du code testé, donc Vitest tourne et seuls les navigateurs sont sautés.
 
-* **Commentaires seuls** ([`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts), sortie `skip-browser-tests`). Si le diff se limite à des commentaires ordinaires dans des fichiers existants sous `src/modules/**/*.ts` (hors `.d.ts`), la CI compare aussi les deux bundles de production : Tailwind peut générer du CSS à partir du texte d'un commentaire. Les étapes Playwright desktop (`ui`, `engine`) **et** la suite mobile sont ignorées **uniquement si les bundles sont identiques**. Tout autre changement (code, directive telle que `@ts-ignore`, configuration, ajout, suppression ou renommage de fichier) ou une détection non concluante conserve les tests navigateur.
+* **Commentaires seuls** ([`.github/ci/comment-only.ts`](../../.github/ci/comment-only.ts), sortie `skip-browser-tests`). Si le diff se limite à des commentaires ordinaires dans des fichiers existants sous `src/modules/**/*.ts` ou `packages/core/src/**/*.ts` (hors `.d.ts`), la CI compare aussi les deux bundles de production : Tailwind peut générer du CSS à partir du texte d'un commentaire. Les étapes Playwright desktop (`ui`, `engine`) **et** la suite mobile sont ignorées **uniquement si les bundles sont identiques**. Tout autre changement (code, directive telle que `@ts-ignore`, configuration, ajout, suppression ou renommage de fichier) ou une détection non concluante conserve les tests navigateur.
 * **Portée de l'interface** ([`.github/ci/ui-scope.ts`](../../.github/ci/ui-scope.ts), sortie `ui-changed`). La suite mobile est ignorée quand **aucun** fichier modifié ne peut atteindre le rendu. La liste est volontairement étroite : `.github/**`, `scripts/**`, `docs/**`, `*.md`, `src/tests/**`, les `*.d.ts`, les métadonnées d'outillage, et `packages/core/src/**` **sauf** `game-mode/**` (choisit l'écran rendu) et `i18n/**` (fournit les textes). Tout le reste — `src/**` applicatif, `index.css`, `index.html`, `public/**`, `e2e/**`, `vite.config.ts`, `package.json`, `bun.lock` — relance la suite mobile. Un diff illisible ou inattendu la relance aussi : le classifieur ne peut que *conserver* la couverture, jamais la retirer par erreur.
 
 Les trois conditions sont évaluées **au niveau du job** (`if:` sur `needs.checks.outputs.*`), pas étape par étape : le runner ne démarre pas, la facture est nulle, et le statut est quand même publié.
@@ -36,8 +36,8 @@ Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisatio
 ```mermaid
 graph TD
     Trigger([Push ou PR sur main]) --> Checks[Tier 1: Fast Checks<br/>~30s]
-    Trigger --> Unit[Tier 1: Unit Tests Vitest<br/>~1min]
 
+    Checks -.->|Succès checks et code modifié| Unit[Tier 1b: Unit Tests Vitest<br/>~1min]
     Checks -.->|Succès checks et Playwright requis| E2E[Tier 2: E2E Tests Playwright<br/>~3min20]
     Checks -.->|Succès checks et interface modifiée| E2EMobile[Tier 2: E2E Mobile Tests<br/>~3min50]
     Sonar[SonarCloud Automatic Analysis<br/>côté GitHub, 0 runner]
@@ -52,7 +52,7 @@ graph TD
         Checks --> Workflows[actionlint]
     end
 
-    subgraph "Unit Tests (Tier 1 - Démarre à t=0)"
+    subgraph "Unit Tests (Tier 1b - Après Checks)"
         Unit --> Vitest[Vitest v8 Coverage<br/>seuils bloquants]
         Vitest --> Summary[Run summary<br/>4 métriques]
     end
@@ -60,7 +60,8 @@ graph TD
     subgraph "E2E Tests (Tier 2 - Démarre après Checks)"
         E2E --> UI[Leg ui: chromium-ui + axe<br/>2 workers]
         E2E --> Engine[Leg engine: chromium-engine<br/>14 tests, 1 worker]
-        E2EMobile --> Mobile[Mobile: Pixel 7 + iPhone 14<br/>Chromium + WebKit]
+        E2EMobile --> MobileChrome[Leg mobile-chrome: Pixel 7<br/>40 tests, Chromium]
+        E2EMobile --> MobileSafari[Leg mobile-safari: iPhone 14<br/>40 tests, WebKit]
     end
 
     Checks & Unit & E2E & E2EMobile --> Gate{Tous les jobs de gate au vert ?}
@@ -78,15 +79,15 @@ Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier le
 **Ordre des étapes.** Le job commence par `checkout`, `Setup Bun` puis `code-scope.ts` : le classifieur doit parler avant le reste. Toutes les étapes coûteuses sont ensuite conditionnées à `steps.classify-code.outputs.code-changed != 'false'` — OSV-Scanner, `Setup Node`, cache, installation, ESLint, Prettier, `tsc`, i18n, actionlint, et les deux classifieurs de PR. Sur une PR de documentation, il ne reste donc que `checkout`, le classifieur et **Gitleaks**, qui n'est jamais sauté : un secret se colle aussi bien dans un README que dans du code. Le job reste facturé une minute (arrondi par job, §7), mais il dure quelques secondes au lieu d'une quarantaine, et il ne peut plus échouer sur un téléchargement réseau sans rapport avec la modification.
 
 * **Détection de secrets (Gitleaks)** : Analyse l'historique et le diff Git pour interdire la présence de tokens, clés privées ou webhooks exposés. **Toujours exécutée**, même sur une PR de documentation.
-* **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev. L’URL de téléchargement fixe la version du binaire ; contrairement à actionlint, cette étape ne vérifie pas son empreinte.
+* **Audit des dépendances (Google OSV-Scanner v2.7.1)** : Analyse directement le fichier `bun.lock` contre la base de vulnérabilités open-source OSV.dev. Le binaire est téléchargé depuis GitHub Releases et vérifié par empreinte SHA-256 avant exécution. Un workflow planifié hebdomadaire ([`security-audit.yml`](../../.github/workflows/security-audit.yml)) relance ce scan chaque lundi même en l'absence de commit.
 * **Vérification de type (`tsc --noEmit`)** : Compile le projet avec les options TypeScript les plus strictes sans émettre de code. C'est l'unique passage de `tsc` du pipeline : le job `e2e` ne le répète pas.
-* **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture, sans bloquer la CI.
+* **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture (en stdout et dans `$GITHUB_STEP_SUMMARY` lorsqu'il y a des résultats), sans bloquer la CI.
 * **ESLint (`bun run lint`)** : Applique les règles TypeScript et React Hooks, dont l'ordre des hooks et les dépendances des effets. Les règles de format restent dans Prettier.
 * **Prettier (`bun run format:check`)** : Vérifie le formatage sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
 * **actionlint (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows. La CI télécharge la version 1.7.12 et vérifie son empreinte SHA-256 avant de l'exécuter. En local, installer la même version sur le `PATH` ; aucun hook Git n'est requis.
 * **Classifieurs de changement** : `code-scope.ts` (tous les événements) décide si le pipeline est nécessaire, `ui-scope.ts` et `comment-only.ts` (PRs seulement) décident si les navigateurs le sont. Trois questions distinctes, voir §2. Les deux classifieurs de PR s'exécutent après l'installation : `comment-only.ts` lit les sources TypeScript et reconstruit deux bundles Vite.
 
-### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min, timeout: 10 min)
+### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min 30, timeout: 5 min)
 Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` vaut `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
 * **Tests unitaires & couverture (`bun run test:coverage`)** : Exécute l'intégralité de la suite Vitest (règles Xiangqi, protocole moteur UCI, sessions, notation PGN) et génère les formats LCOV (`coverage/lcov.info`) et JSON summary (`coverage/coverage-summary.json`).
 * **Résumé de couverture CI (`$GITHUB_STEP_SUMMARY`)** : Exécute `scripts/generate-coverage-summary.mjs` pour injecter automatiquement un tableau markdown récapitulatif des taux de couverture (lignes, branches, fonctions, instructions) directement visible sur la page du run GitHub Actions.
@@ -100,27 +101,27 @@ L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` util
 * **Deux modes exclusifs** : un scan `sonar-scanner` en CI échoue tant qu'Automatic Analysis est activé. Ne pas rajouter de job `sonar` sans basculer le projet sur l'analyse CI, et ne jamais le rendre obligatoire (§6).
 * **Ce qui n'est plus couvert** : l'analyse des dépendances (SCA, risques CVE) relève du plan payant et disparaît avec l'essai. Le contrôle CVE repose sur **OSV-Scanner** dans `checks` (§3.A), qui lit `bun.lock` en entier, transitives comprises. Dependabot, gratuit, ne le remplace pas : GitHub ne sait pas dériver les dépendances d'un `bun.lock`, donc ses alertes ne voient que les dépendances directes de `package.json`, et les *security updates* du paquet `bun` ne sont pas supportés.
 
-### D. Job `e2e` (Build & Tests Navigateur Desktop — matrice `ui` / `engine`, ~3 min 20, timeout: 10 min)
+### D. Job `e2e` (Build & Tests Navigateur Desktop — matrice `ui` / `engine`, ~3 min 30, timeout: 8 min)
 Démarre après le succès de `checks` (`needs: [checks]`), sauf si `code-changed` vaut `false`, si `ui-changed` vaut `false` ou si la PR ne touche que des commentaires. Valide l'intégration complète de la SPA contre le bundle de production, sur **deux runners en parallèle** (`strategy.matrix.project: [ui, engine]`, `fail-fast: false` pour que chaque suite rapporte même si l'autre échoue). Chaque leg refait la préparation (checkout, install, build, navigateur) puis ne lance que son projet :
 * **Build de production (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà couvert et garanti par le job `checks`). Vérifie la compilation Vite, l'élimination des `console.log` et l'empaquetage des moteurs WebAssembly (`fairy-stockfish`). Le dossier `dist/` est servi par `vite preview` pendant les tests.
-* **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` avec une clé basée sur la version **déclarée** de `@playwright/test` (§4). En cas de cache touché, seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
+* **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` avec une clé basée sur la version **installée** de `@playwright/test` (`node_modules/@playwright/test/package.json`, §4). En cas de cache manqué (`cache-hit != 'true'`), `playwright install --with-deps chromium` installe le navigateur et les paquets OS ; en cas de cache touché (`cache-hit == 'true'`), seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
 * **Leg `ui` (`bun run test:e2e:chromium-ui`)** : tests UI existants et deux audits axe ciblés sur la page d'analyse et la modale des paramètres moteur (WCAG 2.1 A/AA, thème clair). Les détails des violations sont joints au rapport Playwright en cas d'échec. Pas de runner supplémentaire.
 * **Leg `engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * Captures d'écran uniquement en cas d'échec en CI.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML et les traces Playwright pendant 7 jours en cas d'échec, sous deux artifacts distincts (`playwright-report-ui`, `playwright-report-engine`).
 
-### E. Job `e2e-mobile` (Tests Navigateur Mobile — ~3 min 50, timeout: 10 min)
-Démarre après le succès de `checks` (`needs: [checks]`), sauf si l'une des trois conditions du §2 vaut `false`. Valide les résolutions mobiles (Pixel 7 Chromium + iPhone 14 WebKit).
+### E. Job `e2e-mobile` (Tests Navigateur Mobile — matrice `mobile-chrome` / `mobile-safari`, ~4–5 min, timeout: 8 min)
+Démarre après le succès de `checks` (`needs: [checks]`), sauf si l'une des trois conditions du §2 vaut `false`. Valide les résolutions mobiles sur **deux runners en parallèle** (`strategy.matrix` sur `mobile-chrome` / Chromium et `mobile-safari` / WebKit, `fail-fast: false`), afin d'éviter le dépassement de timeout de l'exécution séquentielle (80 tests cumulés > 10 min).
 * **Build de production (`bun run build:vite`)** : bundle de production servi par Vite preview.
-* **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` pour Chromium et WebKit.
-* **Tests Playwright Mobile (`bun run test:e2e:mobile`)** : neuf scénarios par projet : responsive layout, navigation drawer, PGN, tap non forcé, actions menu/PGN/moteur à 320 × 568, prises avec horloges et icônes, six groupes de prises avec noms longs et retournement, capacités COI/SAB et paysage (Pixel 7 Chromium + iPhone 14 WebKit). Les tests de régression visuelle (`mobile-visual.spec.ts`) sont isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
-* **Rapports d'échec** : Archive automatiquement le rapport HTML sous l'artifact `playwright-report-mobile`.
+* **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` séparément pour Chromium et WebKit sur la version installée (`${{ runner.os }}-playwright-${{ matrix.browser }}-<version>`) ; chaque runner n'installe que son navigateur en cas de cache manqué (`playwright install --with-deps <browser>`) et uniquement ses paquets système en cas de cache touché (`playwright install-deps <browser>`).
+* **Tests Playwright Mobile (`bun run test:e2e:mobile-chrome` / `test:e2e:mobile-safari`)** : 40 scénarios par projet (`e2e/mobile-layout.spec.ts`) : responsive layout, navigation drawer, PGN, tap non forcé, actions menu/PGN/moteur à 320 × 568, prises avec horloges et icônes, six groupes de prises avec noms longs et retournement, capacités COI/SAB, écrans d'accueil et de configuration, cinq modes sur trois formats et paysage. Les tests de régression visuelle (`mobile-visual.spec.ts`) sont isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
+* **Rapports d'échec** : Archive automatiquement le rapport HTML sous deux artifacts distincts (`playwright-report-mobile-chrome`, `playwright-report-mobile-safari`).
 
 ### F. Alpha automatique et promotion manuelle
 
-`deploy-alpha` compile le commit testé, archive `dist/` et le publie via Wrangler. Une compilation ou un test en échec empêche la publication. Les PR ne déploient rien.
+`deploy-alpha` restaure le cache Bun, compile le commit testé, archive `dist/` et le publie via Wrangler. Une compilation ou un test en échec empêche la publication. Les PR ne déploient rien.
 
-[`promote.yml`](../../.github/workflows/promote.yml) vérifie que le run source est un push réussi sur `main`, télécharge l'archive de cette exécution et la publie manuellement en Bêta ou Production, sans rebuild. Voir le [guide de déploiement](cloudflare-deployment.md) pour les domaines, les accès et la procédure de promotion.
+[`promote.yml`](../../.github/workflows/promote.yml) vérifie que le run source est un push réussi sur `main`, télécharge l'archive de cette exécution, extrait la configuration de déploiement au SHA exact de ce run (`ref: ${{ steps.release.outputs.sha }}`) et la publie manuellement en Bêta ou Production, sans rebuild. Voir le [guide de déploiement](cloudflare-deployment.md) pour les domaines, les accès et la procédure de promotion.
 
 ---
 
@@ -154,10 +155,10 @@ réellement obtenues de la préparation. Aucun run de ce workflow n’est décla
 | Cache entre runs | Emplacement | Clé |
 | :--- | :--- | :--- |
 | **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
-| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-<plage>` |
-| **Playwright mobile** (Chromium + WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-mobile-<plage>` |
+| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-<version>` |
+| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-<browser>-<version>` |
 
-`<plage>` vient de `devDependencies['@playwright/test']` dans `package.json`, pas du paquet installé. Le job mobile lance `playwright install --with-deps chromium webkit` même après restauration du cache. Il n’y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n’est publié : le rapport LCOV ne sert qu’en local, puisqu’Automatic Analysis ne peut pas l’importer (§3.C).
+`<version>` est lu depuis `node_modules/@playwright/test/package.json` après `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par `cache-hit`. Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié : le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
 
 ---
 
@@ -196,15 +197,15 @@ Vérification en une commande :
 gh api repos/ringotsar/xiangqi-forge/branches/main --jq '.protection'
 ```
 
-### Les cinq statuts à rendre obligatoires
+### Les six statuts à rendre obligatoires
 
-Le YAML ne protège pas à lui seul la fusion sur `main`. Les cinq statuts à rendre obligatoires (**Required status checks**) dans les règles de branche sont :
+Le YAML ne protège pas à lui seul la fusion sur `main`. Les six statuts à rendre obligatoires (**Required status checks**) dans les règles de branche sont :
 1. `checks` : `Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)`
 2. `unit-tests` : `Unit & Integration Tests (Vitest)`
 3. `e2e` : `End-to-End Tests (ui)` et `End-to-End Tests (engine)`
-4. `e2e-mobile` : `End-to-End Mobile Tests`
+4. `e2e-mobile` : `End-to-End Mobile Tests (mobile-chrome)` et `End-to-End Mobile Tests (mobile-safari)`
 
-**Un job sauté compte comme un succès.** La documentation GitHub est explicite : « A job that is skipped will report its status as "Success". It will not prevent a pull request from merging, even if it is a required check. » Et les checks requis n'acceptent que trois états : `successful`, `skipped` ou `neutral`. Comme les cinq jobs sont sautés par leur propre `if:` et non par un filtre de déclencheur, **chacun reste publié** : activer la protection de branche ne bloquera aucune PR, y compris une PR de documentation.
+**Un job sauté compte comme un succès.** La documentation GitHub est explicite : « A job that is skipped will report its status as "Success". It will not prevent a pull request from merging, even if it is a required check. » Et les checks requis n'acceptent que trois états : `successful`, `skipped` ou `neutral`. Comme tous ces jobs sont sautés par leur propre `if:` et non par un filtre de déclencheur, **chacun reste publié** : activer la protection de branche ne bloquera aucune PR, y compris une PR de documentation.
 
 L'analyse SonarCloud n'apparaît plus comme statut de ce workflow. Si le compte SonarCloud publie un statut de PR (app GitHub), il doit rester **informationnel** : ne jamais le rendre obligatoire, une panne ou un quota côté Sonar bloquerait alors le merge et le déploiement.
 
@@ -247,6 +248,9 @@ Total : 1 688,8 minutes brutes → **2 017 minutes facturées** (+19 % d'arrondi
 | Remplacement de `paths-ignore` par `code-scope.ts` | **+~1 min par PR de documentation** — plancher incompressible : GitHub arrondit chaque job à la minute supérieure, donc sauter des étapes ne réduit pas la facture, seulement la durée. En échange, tous les statuts sont publiés | nul côté maintenance, un classifieur de plus |
 | Seuils de couverture Vitest | 0 min : ils s'exécutent dans `unit-tests` | nul |
 | OSV-Scanner au lieu du SCA Sonar | 0 min : ~5 s dans `checks` | nul |
-| Dependabot | 0 min pour les alertes (calcul côté GitHub), mais chaque PR de mise à jour consomme ~2 min de CI | configuration `dependabot.yml` à écrire |
+| Dependabot | 0 min pour les alertes (calcul côté GitHub) ; ~2–5 min/mois pour les PR mensuelles groupées (`bun` + `github-actions`) | [`dependabot.yml`](../../.github/dependabot.yml) en place |
+| Audit OSV planifié | ~4 min/mois (1 min chaque lundi) | [`security-audit.yml`](../../.github/workflows/security-audit.yml) |
 
-Le retrait de `sonar` suffit à repasser sous le quota gratuit. Au-delà, les deux leviers restants sont le sharding du mobile (déjà en place pour le desktop) et le regroupement des mises à jour Dependabot en une PR mensuelle.
+| Sharding `e2e-mobile` (`mobile-chrome` / `mobile-safari`) | Divise le chemin critique mobile par ~2 et élimine les timeouts à 10 min | matrice à 2 runners en place |
+
+Le retrait de `sonar` suffit à repasser sous le quota gratuit. L'ensemble des leviers structurels (sharding desktop et mobile, classifieurs de portée, Dependabot groupé) est désormais en place.
