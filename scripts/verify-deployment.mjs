@@ -75,6 +75,140 @@ function fail(label, detail) {
 }
 
 /**
+ * Fetches the home page, retrying while a fresh deployment propagates.
+ *
+ * @remarks
+ * A custom domain attached a minute ago answers `404` or `5xx` until the route
+ * and the certificate are ready; failing on the first attempt would report a
+ * working deployment as broken.
+ */
+export async function fetchIndexWithRetry(options) {
+  const { base, attempts = 8, delayMs = 10_000, fetchImpl, log = () => {} } = options;
+  let lastError = 'inconnue';
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetchImpl(`${base}/`, { redirect: 'follow' });
+      if (response.status === 200 || (response.status < 500 && response.status !== 404)) {
+        return response;
+      }
+      lastError = `HTTP ${response.status}`;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    if (attempt < attempts) {
+      log(`Tentative ${attempt}/${attempts} : ${lastError}. Nouvel essai dans ${delayMs / 1000} s.`);
+      await sleep(delayMs);
+    }
+  }
+  throw new Error(`Site injoignable après ${attempts} tentatives (${lastError}).`);
+}
+
+/** Checks the home page itself: status, type, shell, isolation headers, hash, host. */
+function checkIndexDocument(response, body, options) {
+  const { headers, baseHost, expectedIndexSha256, assetCount } = options;
+  const checks = [];
+
+  checks.push(
+    response.status === 200
+      ? pass('Page d’accueil', `HTTP ${response.status}`)
+      : fail('Page d’accueil', `HTTP ${response.status} au lieu de 200`),
+  );
+
+  const contentType = response.headers.get('content-type') ?? '';
+  checks.push(
+    contentType.includes('text/html')
+      ? pass('Type de contenu', contentType)
+      : fail('Type de contenu', `« ${contentType || 'absent'} » au lieu de text/html`),
+  );
+
+  checks.push(
+    body.includes('id="root"')
+      ? pass('Coquille de l’application', 'élément racine présent')
+      : fail('Coquille de l’application', 'id="root" absent de la page servie'),
+  );
+
+  for (const [name, expected] of Object.entries(headers)) {
+    const actual = (response.headers.get(name) ?? '').trim().toLowerCase();
+    checks.push(
+      actual === expected.toLowerCase()
+        ? pass(name, actual)
+        : fail(name, `« ${actual || 'absent'} » au lieu de « ${expected} »`),
+    );
+  }
+
+  const finalHost = response.url ? hostOf(response.url) : undefined;
+  if (finalHost) {
+    checks.push(
+      finalHost === baseHost
+        ? pass('Hôte final', finalHost)
+        : fail('Hôte final', `redirection vers ${finalHost} au lieu de ${baseHost}`),
+    );
+  }
+
+  if (expectedIndexSha256) {
+    const actual = sha256Hex(body);
+    checks.push(
+      actual === expectedIndexSha256
+        ? pass('Empreinte de la page', 'identique au build testé')
+        : fail(
+            'Empreinte de la page',
+            `${actual} au lieu de ${expectedIndexSha256} : le site ne sert pas le build testé`,
+          ),
+    );
+  }
+
+  checks.push(
+    assetCount > 0
+      ? pass('Références du bundle', `${assetCount} fichier(s) /assets/`)
+      : fail('Références du bundle', 'aucun /assets/ dans la page servie'),
+  );
+
+  return checks;
+}
+
+/** Fetches a file and reports its status and size. */
+async function checkFile(url, fetchImpl, minBytes = 1) {
+  let response;
+  let bytes = new Uint8Array();
+  try {
+    response = await fetchImpl(url, { redirect: 'follow' });
+    bytes = new Uint8Array(await response.arrayBuffer());
+  } catch (error) {
+    return { status: 0, size: 0, error: error instanceof Error ? error.message : String(error) };
+  }
+  return { status: response.status, size: bytes.byteLength, ok: bytes.byteLength >= minBytes };
+}
+
+/** Checks the bundle files referenced by the page, then the engine files. */
+async function checkReferencedFiles(base, assetUrls, engineFiles, fetchImpl) {
+  const checks = [];
+
+  for (const assetUrl of assetUrls) {
+    const file = await checkFile(`${base}${assetUrl}`, fetchImpl);
+    checks.push(
+      file.status === 200 && file.size > 0
+        ? pass(assetUrl, `${file.size} octets`)
+        : fail(assetUrl, file.error ?? `HTTP ${file.status}, ${file.size} octet(s)`),
+    );
+  }
+
+  for (const { path, minBytes } of engineFiles) {
+    const file = await checkFile(`${base}${path}`, fetchImpl, minBytes);
+    checks.push(
+      file.status === 200 && file.ok
+        ? pass(path, `${file.size} octets`)
+        : fail(
+            path,
+            file.error ?? `HTTP ${file.status}, ${file.size} octet(s), ${minBytes} attendus`,
+          ),
+    );
+  }
+
+  return checks;
+}
+
+/**
  * Asks the live site and returns every check, passing or failing.
  *
  * @param options - Target URL, optional expected HTML hash, attempts and delay
@@ -97,114 +231,19 @@ export async function runDeploymentChecks(options) {
   if (!baseHost) throw new Error(`URL invalide : ${url}`);
   if (typeof fetchImpl !== 'function') throw new Error('fetch indisponible');
 
-  /** Fetches the home page, retrying while the deployment comes up. */
-  async function fetchIndex() {
-    let lastError;
-    for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      try {
-        const response = await fetchImpl(`${base}/`, { redirect: 'follow' });
-        // A freshly attached custom domain answers 404/5xx until it is ready.
-        if (response.status === 200 || (response.status < 500 && response.status !== 404)) {
-          return response;
-        }
-        lastError = `HTTP ${response.status}`;
-      } catch (error) {
-        lastError = error instanceof Error ? error.message : String(error);
-      }
-      if (attempt < attempts) {
-        log(`Tentative ${attempt}/${attempts} : ${lastError}. Nouvel essai dans ${delayMs / 1000} s.`);
-        await sleep(delayMs);
-      }
-    }
-    throw new Error(`Site injoignable après ${attempts} tentatives (${lastError}).`);
-  }
-
-  const index = await fetchIndex();
+  const index = await fetchIndexWithRetry({ base, attempts, delayMs, fetchImpl, log });
   const body = await index.text();
-  const checks = [];
-
-  checks.push(
-    index.status === 200
-      ? pass('Page d’accueil', `HTTP ${index.status}`)
-      : fail('Page d’accueil', `HTTP ${index.status} au lieu de 200`),
-  );
-
-  const contentType = index.headers.get('content-type') ?? '';
-  checks.push(
-    contentType.includes('text/html')
-      ? pass('Type de contenu', contentType)
-      : fail('Type de contenu', `« ${contentType || 'absent'} » au lieu de text/html`),
-  );
-
-  checks.push(
-    body.includes('id="root"')
-      ? pass('Coquille de l’application', 'élément racine présent')
-      : fail('Coquille de l’application', 'id="root" absent de la page servie'),
-  );
-
-  for (const [name, expected] of Object.entries(headers)) {
-    const actual = (index.headers.get(name) ?? '').trim().toLowerCase();
-    checks.push(
-      actual === expected.toLowerCase()
-        ? pass(name, actual)
-        : fail(name, `« ${actual || 'absent'} » au lieu de « ${expected} »`),
-    );
-  }
-
-  const finalHost = index.url ? hostOf(index.url) : undefined;
-  if (finalHost) {
-    checks.push(
-      finalHost === baseHost
-        ? pass('Hôte final', finalHost)
-        : fail('Hôte final', `redirection vers ${finalHost} au lieu de ${baseHost}`),
-    );
-  }
-
-  if (expectedIndexSha256) {
-    const actual = sha256Hex(body);
-    checks.push(
-      actual === expectedIndexSha256
-        ? pass('Empreinte de la page', 'identique au build testé')
-        : fail(
-            'Empreinte de la page',
-            `${actual} au lieu de ${expectedIndexSha256} : le site ne sert pas le build testé`,
-          ),
-    );
-  }
-
   const assetUrls = extractAssetUrls(body);
-  checks.push(
-    assetUrls.length > 0
-      ? pass('Références du bundle', `${assetUrls.length} fichier(s) /assets/`)
-      : fail('Références du bundle', 'aucun /assets/ dans la page servie'),
-  );
 
-  for (const assetUrl of assetUrls) {
-    const response = await fetchImpl(`${base}${assetUrl}`, { redirect: 'follow' });
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    checks.push(
-      response.status === 200 && bytes.byteLength > 0
-        ? pass(assetUrl, `${bytes.byteLength} octets`)
-        : fail(assetUrl, `HTTP ${response.status}, ${bytes.byteLength} octet(s)`),
-    );
-  }
-
-  for (const { path, minBytes } of engineFiles) {
-    let response;
-    let bytes = new Uint8Array();
-    try {
-      response = await fetchImpl(`${base}${path}`, { redirect: 'follow' });
-      bytes = new Uint8Array(await response.arrayBuffer());
-    } catch (error) {
-      checks.push(fail(path, error instanceof Error ? error.message : String(error)));
-      continue;
-    }
-    checks.push(
-      response.status === 200 && bytes.byteLength >= minBytes
-        ? pass(path, `${bytes.byteLength} octets`)
-        : fail(path, `HTTP ${response.status}, ${bytes.byteLength} octet(s), ${minBytes} attendus`),
-    );
-  }
+  const checks = [
+    ...checkIndexDocument(index, body, {
+      headers,
+      baseHost,
+      expectedIndexSha256,
+      assetCount: assetUrls.length,
+    }),
+    ...(await checkReferencedFiles(base, assetUrls, engineFiles, fetchImpl)),
+  ];
 
   return { checks, ok: checks.every((check) => check.ok) };
 }
