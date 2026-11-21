@@ -480,6 +480,140 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
   });
 });
 
+/**
+ * The five modes on the three reference formats (PREF-07).
+ *
+ * One test per format and mode: a failure names the format and the mode instead
+ * of hiding them in a loop. What is checked is the invariant the refonte must
+ * keep — board and clocks on screen, only inner surfaces scrolling, the mode's
+ * commands present in the action bar — never a pixel comparison, which belongs
+ * to the visual campaign and to real devices.
+ */
+test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
+  const FORMATS = [
+    { name: 'portrait court 320x568', width: 320, height: 568 },
+    { name: 'portrait 390x844', width: 390, height: 844 },
+    { name: 'paysage 844x390', width: 844, height: 390 },
+  ] as const;
+
+  const MODES = [
+    { id: 'analysis', startTestId: null, hasClocks: false },
+    { id: 'humanVsBot', startTestId: 'solo-start-btn', hasClocks: true },
+    { id: 'humanVsHumanLocal', startTestId: 'human-vs-human-local-start-btn', hasClocks: true },
+    { id: 'botVsBot', startTestId: 'simulation-start', hasClocks: false },
+    { id: 'lab', startTestId: 'solo-start-btn', hasClocks: true },
+  ] as const;
+
+  for (const format of FORMATS) {
+    for (const mode of MODES) {
+      test(`${mode.id} holds its board, clocks and commands on ${format.name}`, async ({
+        page,
+      }) => {
+        const xiangqi = new XiangqiPage(page);
+        await page.setViewportSize({ width: format.width, height: format.height });
+        await xiangqi.goto();
+
+        if (mode.startTestId) {
+          await xiangqi.selectGameMode(mode.id);
+          await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
+          // A setup screen never shows a board: the board appears on start only.
+          await expect(xiangqi.boardSvg).toHaveCount(0);
+          await page.getByTestId(mode.startTestId).click();
+        }
+
+        await expect(xiangqi.boardSvg).toBeVisible();
+        await expect(page.getByTestId('mobile-action-bar')).toBeVisible();
+        if (mode.hasClocks) {
+          await expect(page.getByTestId('clock-red')).toBeVisible();
+          await expect(page.getByTestId('clock-black')).toBeVisible();
+        }
+        await xiangqi.expectNoViewportScroll();
+        await expectNoHorizontalOverflow(page);
+      });
+    }
+  }
+
+  test('panel open and close leaves the game state intact', async ({ page }) => {
+    const xiangqi = new XiangqiPage(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await xiangqi.goto();
+
+    await page.getByTestId('btn-mobile-sheet-moves').click();
+    await expect(page.getByTestId('mobile-board-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
+
+    // The board still answers: selecting a piece highlights it, as before the panel.
+    const ply = await xiangqi.boardArea.getAttribute('data-ply');
+    await xiangqi.getIntersection(1, 2).click({ force: true });
+    await expect(page.getByTestId('selected-square-highlight')).toBeVisible();
+    await expect(xiangqi.boardArea).toHaveAttribute('data-ply', ply ?? '0');
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  test('exploring the history does not recentre the move strip', async ({ page }) => {
+    const xiangqi = new XiangqiPage(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await xiangqi.goto();
+
+    const strip = page.getByTestId('mobile-move-strip');
+    if ((await strip.count()) === 0) {
+      // Short screens and short games hide the strip in favour of the moves sheet.
+      test.skip(true, 'no room for the portrait move strip at this size');
+      return;
+    }
+    const track = page.getByTestId('mobile-move-strip-track');
+    await expect(strip).toBeVisible();
+
+    // Read the strip at its end, where the active chip sits inside the frame.
+    await xiangqi.btnLastMove.click();
+    await track.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth;
+    });
+    const settled = await track.evaluate((element) => element.scrollLeft);
+    expect(settled, 'the strip must have room to scroll').toBeGreaterThan(0);
+
+    const scrollLeft = () => track.evaluate((element) => element.scrollLeft);
+    // Stepping inside the visible chips must not pull the row back into view.
+    await xiangqi.btnPrevMove.click();
+    expect(Math.abs((await scrollLeft()) - settled), 'no recentring on prev').toBeLessThanOrEqual(
+      1,
+    );
+    await xiangqi.btnNextMove.click();
+    await xiangqi.btnPrevMove.click();
+    expect(
+      Math.abs((await scrollLeft()) - settled),
+      'no recentring on repeated steps',
+    ).toBeLessThanOrEqual(1);
+    await xiangqi.expectNoViewportScroll();
+  });
+
+  test('browser back and forward never leave a broken document', async ({ page }) => {
+    const xiangqi = new XiangqiPage(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await xiangqi.goto();
+    await xiangqi.selectGameMode('humanVsBot');
+    await page.getByTestId('solo-start-btn').click();
+    await expect(xiangqi.boardSvg).toBeVisible();
+
+    // Finding of the PREF-07 campaign: the app never writes to the History API,
+    // so Back leaves the single-page app instead of stepping through screens.
+    // The test therefore checks the contract that does hold — the app boots into
+    // a screen it can render when the player comes back — rather than pretending
+    // Back is a navigation.
+    await page.goBack();
+    await page.goForward();
+
+    // Either the browser reloads the app (landing screen) or restores it from its
+    // back/forward cache (the board it left): both are coherent, neither is blank.
+    const screen = page.locator(
+      '[data-testid="board-area"], [data-testid="setup-screen"], [data-testid="home-screen"]',
+    );
+    await expect(screen).toHaveCount(1);
+    await expect(screen).toBeVisible();
+  });
+});
+
 test.describe('Mobile board shell (D11 / W-17)', () => {
   let xiangqi: XiangqiPage;
 

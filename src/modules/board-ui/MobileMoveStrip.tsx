@@ -57,6 +57,7 @@ export function MobileMoveStrip({
     >
       <div
         ref={strip}
+        data-testid="mobile-move-strip-track"
         className="min-w-0 flex-1 flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       >
         <button
