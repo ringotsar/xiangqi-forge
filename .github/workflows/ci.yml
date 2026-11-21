@@ -324,12 +324,16 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
+      # The image is part of the key on purpose: `runner.os` is just "Linux", so
+      # a browser cached on another Ubuntu release is restored here and fails to
+      # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
+      # repair a binary linked against a newer ICU.
       - name: Cache Playwright Chromium
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -398,12 +402,16 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
+      # The image is part of the key on purpose: `runner.os` is just "Linux", so
+      # a browser cached on another Ubuntu release is restored here and fails to
+      # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
+      # repair a binary linked against a newer ICU.
       - name: Cache Playwright Chromium
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -472,12 +480,16 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
+      # The image is part of the key on purpose: `runner.os` is just "Linux", so
+      # a browser cached on another Ubuntu release is restored here and fails to
+      # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
+      # repair a binary linked against a newer ICU.
       - name: Cache Playwright browser (chromium)
         id: playwright-mobile-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright chromium (cache miss)
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
@@ -546,12 +558,16 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
+      # The image is part of the key on purpose: `runner.os` is just "Linux", so
+      # a browser cached on another Ubuntu release is restored here and fails to
+      # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
+      # repair a binary linked against a newer ICU.
       - name: Cache Playwright browser (webkit)
         id: playwright-mobile-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright webkit (cache miss)
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
