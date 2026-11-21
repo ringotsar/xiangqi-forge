@@ -79,33 +79,41 @@ test.describe('Mobile layout', () => {
     await xiangqi.goto();
   });
 
-  test('has no horizontal overflow at 320, 360, 375, 390 and 430 px', async ({ page }) => {
-    for (const width of PORTRAIT_WIDTHS) {
-      await page.setViewportSize({ width, height: 844 });
-      await page.waitForTimeout(50);
-      await expectNoHorizontalOverflow(page);
-    }
-  });
+  test(
+    'has no horizontal overflow at 320, 360, 375, 390 and 430 px',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      for (const width of PORTRAIT_WIDTHS) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(50);
+        await expectNoHorizontalOverflow(page);
+      }
+    },
+  );
 
-  test('opens the drawer, traps the page behind it and closes it', async ({ page }) => {
-    await expect(xiangqi.mobileHeader).toBeVisible();
+  test(
+    'opens the drawer, traps the page behind it and closes it',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      await expect(xiangqi.mobileHeader).toBeVisible();
 
-    const box = await xiangqi.mobileMenuButton.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      const box = await xiangqi.mobileMenuButton.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
 
-    await xiangqi.mobileMenuButton.tap();
-    await expect(xiangqi.mobileCloseButton).toBeVisible();
+      await xiangqi.mobileMenuButton.tap();
+      await expect(xiangqi.mobileCloseButton).toBeVisible();
 
-    const closeBox = await xiangqi.mobileCloseButton.boundingBox();
-    expect(closeBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+      const closeBox = await xiangqi.mobileCloseButton.boundingBox();
+      expect(closeBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-    const viewport = page.viewportSize();
-    await xiangqi.sidebarBackdrop.tap({
-      position: { x: (viewport?.width ?? 400) - 10, y: 220 },
-    });
-    await expect(xiangqi.mobileCloseButton).toBeHidden();
-  });
+      const viewport = page.viewportSize();
+      await xiangqi.sidebarBackdrop.tap({
+        position: { x: (viewport?.width ?? 400) - 10, y: 220 },
+      });
+      await expect(xiangqi.mobileCloseButton).toBeHidden();
+    },
+  );
 
   test('keeps the PGN dialog inside the viewport and closes it with Escape', async ({ page }) => {
     await xiangqi.mobileMenuButton.tap();
@@ -117,15 +125,19 @@ test.describe('Mobile layout', () => {
     await expect(xiangqi.pgnModal).toBeHidden();
   });
 
-  test('selects and deselects a piece with an unforced touch on the painted board', async () => {
-    // Internal row 2 is Red's cannon rank (row 0 is Red's back rank).
-    await xiangqi.tapIntersection(1, 2);
-    await expect(xiangqi.selectedSquareHighlight).toBeVisible();
+  test(
+    'selects and deselects a piece with an unforced touch on the painted board',
+    { tag: '@webkit' },
+    async () => {
+      // Internal row 2 is Red's cannon rank (row 0 is Red's back rank).
+      await xiangqi.tapIntersection(1, 2);
+      await expect(xiangqi.selectedSquareHighlight).toBeVisible();
 
-    // Empty square outside the cannon's lines: a second tap clears the selection.
-    await xiangqi.tapIntersection(4, 5);
-    await expect(xiangqi.selectedSquareHighlight).toBeHidden();
-  });
+      // Empty square outside the cannon's lines: a second tap clears the selection.
+      await xiangqi.tapIntersection(4, 5);
+      await expect(xiangqi.selectedSquareHighlight).toBeHidden();
+    },
+  );
 
   test('keeps the drawer and PGN and engine actions reachable at 320x568', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -154,74 +166,77 @@ test.describe('Mobile layout', () => {
   });
 
   for (const mode of ['humanVsHumanLocal', 'humanVsBot'] as const) {
-    test(`keeps live captures and clocks inside the board and uses the board piece icons (${mode})`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 360, height: 800 });
-      await page.addInitScript(() => {
-        localStorage.setItem(
-          'xiangqi-forge_theme_configuration',
-          JSON.stringify({
-            category: 'personalized',
-            presetId: null,
-            boardThemeId: 'classic-wood',
-            pieceThemeId: 'chess-icons',
-          }),
-        );
-      });
-      await xiangqi.goto();
-      await xiangqi.mobileMenuButton.tap();
-      await xiangqi.selectGameMode(mode);
-      await (
-        mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn
-      ).tap();
-      await expect(xiangqi.clock('red')).toHaveAttribute('data-active', 'true');
-
-      // The cannon jumps the opposing cannon to capture a horse on its home rank.
-      await xiangqi.tapIntersection(1, 2);
-      await xiangqi.tapIntersection(1, 9);
-      await expect(xiangqi.capturedToken('black', 'h')).toBeVisible();
-      if (mode === 'humanVsHumanLocal') {
-        await expect(xiangqi.materialDiff('red')).toHaveText('+4');
-        await expect(xiangqi.clock('black')).toHaveAttribute('data-active', 'true');
-      }
-      await expectNoHorizontalOverflow(page);
-      await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
-
-      if (mode === 'humanVsHumanLocal') {
-        await xiangqi.tapIntersection(7, 7);
-        await xiangqi.tapIntersection(7, 0);
-        await expect(xiangqi.capturedToken('red', 'h')).toBeVisible();
+    test(
+      `keeps live captures and clocks inside the board and uses the board piece icons (${mode})`,
+      { tag: mode === 'humanVsHumanLocal' ? ['@webkit'] : [] },
+      async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.addInitScript(() => {
+          localStorage.setItem(
+            'xiangqi-forge_theme_configuration',
+            JSON.stringify({
+              category: 'personalized',
+              presetId: null,
+              boardThemeId: 'classic-wood',
+              pieceThemeId: 'chess-icons',
+            }),
+          );
+        });
+        await xiangqi.goto();
+        await xiangqi.mobileMenuButton.tap();
+        await xiangqi.selectGameMode(mode);
+        await (
+          mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn
+        ).tap();
         await expect(xiangqi.clock('red')).toHaveAttribute('data-active', 'true');
-      }
-      // A bot may respond while layout is measured; never assert its particular move.
-      const colours =
-        mode === 'humanVsHumanLocal' ? (['red', 'black'] as const) : (['black'] as const);
-      for (const color of colours) {
-        const captured = await xiangqi.pieceArtwork('captured', color, 'h');
-        expect(captured.paths.length).toBeGreaterThan(0);
-        expect(captured.text).toEqual([]);
-        expect(captured).toEqual(await xiangqi.pieceArtwork('board', color, 'h'));
-      }
-      for (const width of PORTRAIT_WIDTHS) {
-        await page.setViewportSize({ width, height: 844 });
+
+        // The cannon jumps the opposing cannon to capture a horse on its home rank.
+        await xiangqi.tapIntersection(1, 2);
+        await xiangqi.tapIntersection(1, 9);
+        await expect(xiangqi.capturedToken('black', 'h')).toBeVisible();
+        if (mode === 'humanVsHumanLocal') {
+          await expect(xiangqi.materialDiff('red')).toHaveText('+4');
+          await expect(xiangqi.clock('black')).toHaveAttribute('data-active', 'true');
+        }
         await expectNoHorizontalOverflow(page);
-        await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
         await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
-      }
-      // Perspective changes are intentionally unavailable during a human match;
-      // the imported-position regression below covers captures after flipping.
-    });
+
+        if (mode === 'humanVsHumanLocal') {
+          await xiangqi.tapIntersection(7, 7);
+          await xiangqi.tapIntersection(7, 0);
+          await expect(xiangqi.capturedToken('red', 'h')).toBeVisible();
+          await expect(xiangqi.clock('red')).toHaveAttribute('data-active', 'true');
+        }
+        // A bot may respond while layout is measured; never assert its particular move.
+        const colours =
+          mode === 'humanVsHumanLocal' ? (['red', 'black'] as const) : (['black'] as const);
+        for (const color of colours) {
+          const captured = await xiangqi.pieceArtwork('captured', color, 'h');
+          expect(captured.paths.length).toBeGreaterThan(0);
+          expect(captured.text).toEqual([]);
+          expect(captured).toEqual(await xiangqi.pieceArtwork('board', color, 'h'));
+        }
+        for (const width of PORTRAIT_WIDTHS) {
+          await page.setViewportSize({ width, height: 844 });
+          await expectNoHorizontalOverflow(page);
+          await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
+          await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
+        }
+        // Perspective changes are intentionally unavailable during a human match;
+        // the imported-position regression below covers captures after flipping.
+      },
+    );
   }
 
-  test('wraps all six captured piece groups, counts and long player names without overflow', async ({
-    page,
-  }) => {
-    await xiangqi.mobileMenuButton.tap();
-    await xiangqi.btnOpenImport.tap();
-    // Synthetic UI fixture: every capturable type is missing on both sides; a pawn
-    // blocks the generals and gives Black a material advantage. No engine outcome asserted.
-    await xiangqi.pgnTextarea.fill(`[Red "JoueurAuNomExtrêmementLongPourTesterLaMiseEnPage"]
+  test(
+    'wraps all six captured piece groups, counts and long player names without overflow',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      await xiangqi.mobileMenuButton.tap();
+      await xiangqi.btnOpenImport.tap();
+      // Synthetic UI fixture: every capturable type is missing on both sides; a pawn
+      // blocks the generals and gives Black a material advantage. No engine outcome asserted.
+      await xiangqi.pgnTextarea.fill(`[Red "JoueurAuNomExtrêmementLongPourTesterLaMiseEnPage"]
 [Black "AdversaireAuNomExtrêmementLongPourTesterLaMiseEnPage"]
 [RedElo "2500"]
 [BlackElo "2500"]
@@ -229,55 +244,62 @@ test.describe('Mobile layout', () => {
 [Result "*"]
 
 *`);
-    await xiangqi.btnSubmitPgn.tap();
-    await expect(xiangqi.pgnModal).toBeHidden();
-    await expect(xiangqi.capturedTokens('top')).toHaveCount(6);
-    await expect(xiangqi.capturedTokens('bottom')).toHaveCount(6);
-    await expect(xiangqi.materialDiff('black')).toHaveText('+1');
-    for (const viewport of [
-      ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
-      { width: 844, height: 390 },
-    ]) {
-      await page.setViewportSize(viewport);
+      await xiangqi.btnSubmitPgn.tap();
+      await expect(xiangqi.pgnModal).toBeHidden();
+      await expect(xiangqi.capturedTokens('top')).toHaveCount(6);
+      await expect(xiangqi.capturedTokens('bottom')).toHaveCount(6);
+      await expect(xiangqi.materialDiff('black')).toHaveText('+1');
+      for (const viewport of [
+        ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
+        { width: 844, height: 390 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await expectNoHorizontalOverflow(page);
+        await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
+        await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
+      }
+      await xiangqi.btnFlipBoard.tap();
+      await expect(xiangqi.capturedPieces('top')).toHaveAttribute('data-camp', 'red');
       await expectNoHorizontalOverflow(page);
       await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
       await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
-    }
-    await xiangqi.btnFlipBoard.tap();
-    await expect(xiangqi.capturedPieces('top')).toHaveAttribute('data-camp', 'red');
-    await expectNoHorizontalOverflow(page);
-    await expectCompartmentContentsFit(xiangqi.capturedPieces('top'));
-    await expectCompartmentContentsFit(xiangqi.capturedPieces('bottom'));
-  });
+    },
+  );
 
-  test('exposes the isolation capabilities required by the threaded local engine', async ({
-    page,
-  }) => {
-    const capabilities = await page.evaluate(() => ({
-      secureContext: window.isSecureContext,
-      crossOriginIsolated: window.crossOriginIsolated,
-      sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
-    }));
-    expect(capabilities).toEqual({
-      secureContext: true,
-      crossOriginIsolated: true,
-      sharedArrayBuffer: true,
-    });
-  });
+  test(
+    'exposes the isolation capabilities required by the threaded local engine',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      const capabilities = await page.evaluate(() => ({
+        secureContext: window.isSecureContext,
+        crossOriginIsolated: window.crossOriginIsolated,
+        sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+      }));
+      expect(capabilities).toEqual({
+        secureContext: true,
+        crossOriginIsolated: true,
+        sharedArrayBuffer: true,
+      });
+    },
+  );
 
-  test('stays usable after rotating to landscape (844x390)', async ({ page }) => {
-    await page.setViewportSize({ width: 844, height: 390 });
-    await page.waitForTimeout(150);
+  test(
+    'stays usable after rotating to landscape (844x390)',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(150);
 
-    await expectNoHorizontalOverflow(page);
-    await expect(xiangqi.mobileHeader).toBeVisible();
-    await expect(xiangqi.boardSvg).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await expect(xiangqi.mobileHeader).toBeVisible();
+      await expect(xiangqi.boardSvg).toBeVisible();
 
-    const board = await xiangqi.boardSvg.boundingBox();
-    expect(board).not.toBeNull();
-    expect(board!.width).toBeLessThanOrEqual(844);
-    expect(board!.height).toBeLessThanOrEqual(390);
-  });
+      const board = await xiangqi.boardSvg.boundingBox();
+      expect(board).not.toBeNull();
+      expect(board!.width).toBeLessThanOrEqual(844);
+      expect(board!.height).toBeLessThanOrEqual(390);
+    },
+  );
 });
 
 test.describe('Mobile home screen (D11 / W-15)', () => {
@@ -289,28 +311,30 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     { label: 'compact landscape 844x390', width: 844, height: 390 },
   ];
 
-  test('fits within 100dvh with zero scroll and all controls inside the viewport', async ({
-    page,
-  }) => {
-    const xiangqi = new XiangqiPage(page);
-    await xiangqi.gotoHome();
+  test(
+    'fits within 100dvh with zero scroll and all controls inside the viewport',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      const xiangqi = new XiangqiPage(page);
+      await xiangqi.gotoHome();
 
-    for (const vp of HOME_VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await xiangqi.expectNoViewportScroll();
+      for (const vp of HOME_VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await xiangqi.expectNoViewportScroll();
 
-      for (const control of [
-        xiangqi.homePlayBotBtn,
-        xiangqi.homeLabBtn,
-        xiangqi.homeAnalysisBtn,
-        xiangqi.homeMoreBtn,
-        page.getByTestId('language-selector-trigger'),
-        page.getByTestId('dark-mode-toggle'),
-      ]) {
-        await expectInsideViewport(page, control);
+        for (const control of [
+          xiangqi.homePlayBotBtn,
+          xiangqi.homeLabBtn,
+          xiangqi.homeAnalysisBtn,
+          xiangqi.homeMoreBtn,
+          page.getByTestId('language-selector-trigger'),
+          page.getByTestId('dark-mode-toggle'),
+        ]) {
+          await expectInsideViewport(page, control);
+        }
       }
-    }
-  });
+    },
+  );
 
   test('meets 44px touch targets on Home and inside the More sheet, and supports Return-to-Home', async ({
     page,
@@ -360,42 +384,44 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 
-  test('renders all three setup screens without board or scroll across portrait and landscape viewports', async ({
-    page,
-  }) => {
-    const viewports = [
-      { width: 320, height: 568, label: 'compact portrait 320x568' },
-      { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780' },
-      { width: 390, height: 844, label: 'iPhone 14 portrait 390x844' },
-      { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915' },
-      { width: 844, height: 390, label: 'mobile landscape 844x390' },
-    ];
-    const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
+  test(
+    'renders all three setup screens without board or scroll across portrait and landscape viewports',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      const viewports = [
+        { width: 320, height: 568, label: 'compact portrait 320x568' },
+        { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780' },
+        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844' },
+        { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915' },
+        { width: 844, height: 390, label: 'mobile landscape 844x390' },
+      ];
+      const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
 
-    const xiangqi = new XiangqiPage(page);
-    await page.setViewportSize(viewports[0]);
-    await xiangqi.gotoHome();
+      const xiangqi = new XiangqiPage(page);
+      await page.setViewportSize(viewports[0]);
+      await xiangqi.gotoHome();
 
-    for (const mode of modes) {
-      await xiangqi.openModeFromHome(mode);
-      await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
-      await expect(xiangqi.boardSvg).toHaveCount(0);
+      for (const mode of modes) {
+        await xiangqi.openModeFromHome(mode);
+        await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
+        await expect(xiangqi.boardSvg).toHaveCount(0);
 
-      const startBtn =
-        mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn;
+        const startBtn =
+          mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn;
 
-      for (const vp of viewports) {
-        await page.setViewportSize({ width: vp.width, height: vp.height });
-        await xiangqi.expectNoViewportScroll();
-        await expectNoHorizontalOverflow(page);
-        await expectInsideViewport(page, xiangqi.setupBackHomeBtn);
-        await expectInsideViewport(page, startBtn);
+        for (const vp of viewports) {
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          await xiangqi.expectNoViewportScroll();
+          await expectNoHorizontalOverflow(page);
+          await expectInsideViewport(page, xiangqi.setupBackHomeBtn);
+          await expectInsideViewport(page, startBtn);
+        }
+
+        await xiangqi.setupBackHomeBtn.click();
+        await expect(xiangqi.homeScreen).toBeVisible();
       }
-
-      await xiangqi.setupBackHomeBtn.click();
-      await expect(xiangqi.homeScreen).toBeVisible();
-    }
-  });
+    },
+  );
 
   test('enforces >= 44px touch targets, zero-scroll custom cadence modal, and setup <-> board return on mobile', async ({
     page,
@@ -506,30 +532,32 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
 
   for (const format of FORMATS) {
     for (const mode of MODES) {
-      test(`${mode.id} holds its board, clocks and commands on ${format.name}`, async ({
-        page,
-      }) => {
-        const xiangqi = new XiangqiPage(page);
-        await page.setViewportSize({ width: format.width, height: format.height });
-        await xiangqi.goto();
+      test(
+        `${mode.id} holds its board, clocks and commands on ${format.name}`,
+        { tag: mode.id === 'humanVsHumanLocal' ? ['@webkit'] : [] },
+        async ({ page }) => {
+          const xiangqi = new XiangqiPage(page);
+          await page.setViewportSize({ width: format.width, height: format.height });
+          await xiangqi.goto();
 
-        if (mode.startTestId) {
-          await xiangqi.selectGameMode(mode.id);
-          await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
-          // A setup screen never shows a board: the board appears on start only.
-          await expect(xiangqi.boardSvg).toHaveCount(0);
-          await page.getByTestId(mode.startTestId).click();
-        }
+          if (mode.startTestId) {
+            await xiangqi.selectGameMode(mode.id);
+            await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
+            // A setup screen never shows a board: the board appears on start only.
+            await expect(xiangqi.boardSvg).toHaveCount(0);
+            await page.getByTestId(mode.startTestId).click();
+          }
 
-        await expect(xiangqi.boardSvg).toBeVisible();
-        await expect(page.getByTestId('mobile-action-bar')).toBeVisible();
-        if (mode.hasClocks) {
-          await expect(page.getByTestId('clock-red')).toBeVisible();
-          await expect(page.getByTestId('clock-black')).toBeVisible();
-        }
-        await xiangqi.expectNoViewportScroll();
-        await expectNoHorizontalOverflow(page);
-      });
+          await expect(xiangqi.boardSvg).toBeVisible();
+          await expect(page.getByTestId('mobile-action-bar')).toBeVisible();
+          if (mode.hasClocks) {
+            await expect(page.getByTestId('clock-red')).toBeVisible();
+            await expect(page.getByTestId('clock-black')).toBeVisible();
+          }
+          await xiangqi.expectNoViewportScroll();
+          await expectNoHorizontalOverflow(page);
+        },
+      );
     }
   }
 
@@ -588,30 +616,34 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 
-  test('browser back and forward never leave a broken document', async ({ page }) => {
-    const xiangqi = new XiangqiPage(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await xiangqi.goto();
-    await xiangqi.selectGameMode('humanVsBot');
-    await page.getByTestId('solo-start-btn').click();
-    await expect(xiangqi.boardSvg).toBeVisible();
+  test(
+    'browser back and forward never leave a broken document',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      const xiangqi = new XiangqiPage(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await xiangqi.goto();
+      await xiangqi.selectGameMode('humanVsBot');
+      await page.getByTestId('solo-start-btn').click();
+      await expect(xiangqi.boardSvg).toBeVisible();
 
-    // Finding of the PREF-07 campaign: the app never writes to the History API,
-    // so Back leaves the single-page app instead of stepping through screens.
-    // The test therefore checks the contract that does hold — the app boots into
-    // a screen it can render when the player comes back — rather than pretending
-    // Back is a navigation.
-    await page.goBack();
-    await page.goForward();
+      // Finding of the PREF-07 campaign: the app never writes to the History API,
+      // so Back leaves the single-page app instead of stepping through screens.
+      // The test therefore checks the contract that does hold — the app boots into
+      // a screen it can render when the player comes back — rather than pretending
+      // Back is a navigation.
+      await page.goBack();
+      await page.goForward();
 
-    // Either the browser reloads the app (landing screen) or restores it from its
-    // back/forward cache (the board it left): both are coherent, neither is blank.
-    const screen = page.locator(
-      '[data-testid="board-area"], [data-testid="setup-screen"], [data-testid="home-screen"]',
-    );
-    await expect(screen).toHaveCount(1);
-    await expect(screen).toBeVisible();
-  });
+      // Either the browser reloads the app (landing screen) or restores it from its
+      // back/forward cache (the board it left): both are coherent, neither is blank.
+      const screen = page.locator(
+        '[data-testid="board-area"], [data-testid="setup-screen"], [data-testid="home-screen"]',
+      );
+      await expect(screen).toHaveCount(1);
+      await expect(screen).toBeVisible();
+    },
+  );
 });
 
 test.describe('Mobile board shell (D11 / W-17)', () => {
@@ -622,20 +654,22 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await xiangqi.goto();
   });
 
-  test('keeps the board shell zero-scroll across portrait widths and landscape', async ({
-    page,
-  }) => {
-    for (const viewport of [
-      ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
-      { width: 844, height: 390 },
-    ]) {
-      await page.setViewportSize(viewport);
-      await page.waitForTimeout(80);
-      await xiangqi.expectNoViewportScroll();
-      await expect(xiangqi.boardSvg).toBeVisible();
-      await expectNoHorizontalOverflow(page);
-    }
-  });
+  test(
+    'keeps the board shell zero-scroll across portrait widths and landscape',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      for (const viewport of [
+        ...PORTRAIT_WIDTHS.map((width) => ({ width, height: 844 })),
+        { width: 844, height: 390 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.waitForTimeout(80);
+        await xiangqi.expectNoViewportScroll();
+        await expect(xiangqi.boardSvg).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+      }
+    },
+  );
 
   test('analysis mode shows the compact eval strip and the navigation action bar', async ({
     page,
@@ -683,16 +717,20 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     }
   });
 
-  test('the moves bottom sheet opens, shows the move list and closes', async ({ page }) => {
-    await page.getByTestId('btn-mobile-sheet-moves').click();
-    const sheet = page.getByTestId('mobile-board-sheet');
-    await expect(sheet).toBeVisible();
-    await expect(page.getByTestId('mobile-sheet-tab-moves')).toBeVisible();
-    await expect(page.getByTestId('move-history-table')).toBeVisible();
+  test(
+    'the moves bottom sheet opens, shows the move list and closes',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      await page.getByTestId('btn-mobile-sheet-moves').click();
+      const sheet = page.getByTestId('mobile-board-sheet');
+      await expect(sheet).toBeVisible();
+      await expect(page.getByTestId('mobile-sheet-tab-moves')).toBeVisible();
+      await expect(page.getByTestId('move-history-table')).toBeVisible();
 
-    await page.getByTestId('btn-close-mobile-sheet').click();
-    await expect(sheet).toHaveCount(0);
-  });
+      await page.getByTestId('btn-close-mobile-sheet').click();
+      await expect(sheet).toHaveCount(0);
+    },
+  );
 
   test('the analysis tab of the sheet renders the evaluation graph', async ({ page }) => {
     await page.getByTestId('btn-mobile-sheet-moves').click();
