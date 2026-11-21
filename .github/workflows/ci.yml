@@ -30,6 +30,10 @@ jobs:
     outputs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
       ui-changed: ${{ steps.classify-ui.outputs.ui-changed }}
+      run-e2e-ui: ${{ steps.classify-ui.outputs.run-e2e-ui }}
+      run-e2e-engine: ${{ steps.classify-ui.outputs.run-e2e-engine }}
+      run-e2e-mobile-chrome: ${{ steps.classify-ui.outputs.run-e2e-mobile-chrome }}
+      run-e2e-mobile-safari: ${{ steps.classify-ui.outputs.run-e2e-mobile-safari }}
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
     permissions:
       contents: read
@@ -134,9 +138,9 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun .github/ci/comment-only.ts
 
-      # Skips the mobile suite when no changed file can reach the rendered UI.
-      # Fails safe: any doubt leaves `ui-changed` unset, and an unset value runs the suite.
-      - name: Detect PRs that cannot affect the rendered UI
+      # Classifies which E2E legs can be affected by a PR.
+      # Fails safe: any unset output defaults to running the corresponding leg.
+      - name: Classify PR E2E target suites
         id: classify-ui
         if: github.event_name == 'pull_request' && steps.classify-code.outputs.code-changed != 'false'
         continue-on-error: true
@@ -184,23 +188,17 @@ jobs:
         if: always()
         run: bun run coverage:summary
 
-  e2e:
-    name: End-to-End Tests (${{ matrix.project }})
+  e2e-ui:
+    name: End-to-End Tests (ui)
     needs: [checks]
     # A job skipped by its own condition is reported as `skipped`, which GitHub counts as a
     # success for a required check; a workflow filtered out by `paths-ignore` reports nothing.
     if: >-
       needs.checks.outputs.code-changed != 'false' &&
-      needs.checks.outputs.ui-changed != 'false' &&
-      needs.checks.outputs.skip-browser-tests != 'true'
+      needs.checks.outputs.skip-browser-tests != 'true' &&
+      needs.checks.outputs.run-e2e-ui != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    # UI and engine suites run on two separate runners in parallel. fail-fast
-    # is off so one suite still runs (and reports) when the other fails.
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [ui, engine]
     steps:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -253,34 +251,26 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: bun run test:e2e:install-deps
 
-      - name: End-to-End Tests (Playwright ${{ matrix.project }})
-        run: bun run test:e2e:chromium-${{ matrix.project }}
+      - name: End-to-End Tests (Playwright ui)
+        run: bun run test:e2e:chromium-ui
 
       - name: Upload Playwright Report on Failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-ui
           path: playwright-report/
           retention-days: 7
 
-  e2e-mobile:
-    name: End-to-End Mobile Tests (${{ matrix.project }})
+  e2e-engine:
+    name: End-to-End Tests (engine)
     needs: [checks]
     if: >-
       needs.checks.outputs.code-changed != 'false' &&
-      needs.checks.outputs.ui-changed != 'false' &&
-      needs.checks.outputs.skip-browser-tests != 'true'
+      needs.checks.outputs.skip-browser-tests != 'true' &&
+      needs.checks.outputs.run-e2e-engine != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: mobile-chrome
-            browser: chromium
-          - project: mobile-safari
-            browser: webkit
     steps:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -315,35 +305,173 @@ jobs:
           PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Playwright browser (${{ matrix.browser }})
-        id: playwright-mobile-cache
+      - name: Cache Playwright Chromium
+        id: playwright-cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ matrix.browser }}-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
 
-      - name: Install Playwright ${{ matrix.browser }} (cache miss)
-        if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
-        run: bunx playwright install --with-deps ${{ matrix.browser }}
+      - name: Install Playwright Chromium with deps (cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bun run test:e2e:install
 
       - name: Install Playwright OS system deps (cache hit)
-        if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
-        run: bunx playwright install-deps ${{ matrix.browser }}
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: bun run test:e2e:install-deps
 
-      - name: End-to-End Mobile Tests (${{ matrix.project }})
-        run: bun run test:e2e:${{ matrix.project }}
+      - name: End-to-End Tests (Playwright engine)
+        run: bun run test:e2e:chromium-engine
 
       - name: Upload Playwright Report on Failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-engine
+          path: playwright-report/
+          retention-days: 7
+
+  e2e-mobile-chrome:
+    name: End-to-End Mobile Tests (mobile-chrome)
+    needs: [checks]
+    if: >-
+      needs.checks.outputs.code-changed != 'false' &&
+      needs.checks.outputs.skip-browser-tests != 'true' &&
+      needs.checks.outputs.run-e2e-mobile-chrome != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup Node.js (LTS 22)
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
+      - name: Setup Bun (1.4.4)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Production Build (Vite, typecheck skipped)
+        run: bun run build:vite
+
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
+          echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browser (chromium)
+        id: playwright-mobile-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright chromium (cache miss)
+        if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install --with-deps chromium
+
+      - name: Install Playwright OS system deps (cache hit)
+        if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
+        run: bunx playwright install-deps chromium
+
+      - name: End-to-End Mobile Tests (mobile-chrome)
+        run: bun run test:e2e:mobile-chrome
+
+      - name: Upload Playwright Report on Failure
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-mobile-chrome
+          path: playwright-report/
+          retention-days: 7
+
+  e2e-mobile-safari:
+    name: End-to-End Mobile Tests (mobile-safari)
+    needs: [checks]
+    if: >-
+      needs.checks.outputs.code-changed != 'false' &&
+      needs.checks.outputs.skip-browser-tests != 'true' &&
+      needs.checks.outputs.run-e2e-mobile-safari != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup Node.js (LTS 22)
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
+      - name: Setup Bun (1.4.4)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Production Build (Vite, typecheck skipped)
+        run: bun run build:vite
+
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
+          echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browser (webkit)
+        id: playwright-mobile-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright webkit (cache miss)
+        if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install --with-deps webkit
+
+      - name: Install Playwright OS system deps (cache hit)
+        if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
+        run: bunx playwright install-deps webkit
+
+      - name: End-to-End Mobile Tests (mobile-safari)
+        run: bun run test:e2e:mobile-safari
+
+      - name: Upload Playwright Report on Failure
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-mobile-safari
           path: playwright-report/
           retention-days: 7
 
   deploy-alpha:
     name: Deploy Alpha
-    needs: [checks, unit-tests, e2e, e2e-mobile]
+    needs: [checks, unit-tests, e2e-ui, e2e-engine, e2e-mobile-chrome, e2e-mobile-safari]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5

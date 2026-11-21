@@ -3,7 +3,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { affectsRenderedUi, changedPaths, isRenderingInertPath } from '../../.github/ci/ui-scope';
+import {
+  affectsRenderedUi,
+  changedPaths,
+  classifyE2eTargets,
+  e2eTargetsForPath,
+  isRenderingInertPath,
+} from '../../.github/ci/ui-scope';
 
 describe('mobile suite scope', () => {
   it.each([
@@ -52,6 +58,103 @@ describe('mobile suite scope', () => {
   it('treats an empty diff as inert but never decides without paths', () => {
     expect(affectsRenderedUi([])).toBe(false);
     expect(isRenderingInertPath('')).toBe(false);
+  });
+});
+
+describe('per-leg E2E targeting', () => {
+  it('isolates single E2E spec files to their own runner(s)', () => {
+    expect(e2eTargetsForPath('e2e/home.spec.ts')).toEqual({
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(e2eTargetsForPath('e2e/engine-analysis.spec.ts')).toEqual({
+      runUi: false,
+      runEngine: true,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(e2eTargetsForPath('e2e/mobile-layout.spec.ts')).toEqual({
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: true,
+      runMobileSafari: true,
+    });
+    expect(e2eTargetsForPath('e2e/mobile-visual.spec.ts')).toEqual({
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(e2eTargetsForPath('e2e/mobile-visual.spec.ts-snapshots/board.png')).toEqual({
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+  });
+
+  it('skips chromium-engine for CSS, audio, mobile-only components, locales and icons', () => {
+    for (const path of [
+      'src/index.css',
+      'src/modules/audio/sound.ts',
+      'src/modules/board-ui/MobileBoardActionBar.tsx',
+      'src/modules/board-ui/MobileBoardSheet.tsx',
+      'src/modules/board-ui/MobileMoveStrip.tsx',
+      'src/modules/board-ui/CompactEvalStrip.tsx',
+      'src/modules/board-ui/ThemeSelector.tsx',
+      'packages/core/src/i18n/locales/fr.ts',
+      'public/favicon.svg',
+    ]) {
+      expect(e2eTargetsForPath(path)).toEqual({
+        runUi: true,
+        runEngine: false,
+        runMobileChrome: true,
+        runMobileSafari: true,
+      });
+    }
+  });
+
+  it('triggers chromium-engine for core engine edits without forcing mobile/ui', () => {
+    expect(classifyE2eTargets(['packages/core/src/engine/parser.ts'])).toEqual({
+      uiChanged: false,
+      runUi: false,
+      runEngine: true,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+  });
+
+  it('fails safe to all four legs for shared code, helpers and engine assets', () => {
+    for (const path of [
+      'src/App.tsx',
+      'src/modules/board-ui/XiangqiBoard.tsx',
+      'e2e/pages/XiangqiPage.ts',
+      'e2e/support/engine-traffic.ts',
+      'public/engine/stockfish.wasm',
+      'public/_headers',
+      'playwright.config.ts',
+      'unknown-file.bin',
+      '',
+    ]) {
+      expect(e2eTargetsForPath(path)).toEqual({
+        runUi: true,
+        runEngine: true,
+        runMobileChrome: true,
+        runMobileSafari: true,
+      });
+    }
+  });
+
+  it('unions targets across all changed files in a PR', () => {
+    expect(classifyE2eTargets(['e2e/home.spec.ts', 'e2e/engine-analysis.spec.ts'])).toEqual({
+      uiChanged: true,
+      runUi: true,
+      runEngine: true,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
   });
 });
 
