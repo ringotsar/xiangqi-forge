@@ -194,10 +194,12 @@ réellement obtenues de la préparation. Aucun run de ce workflow n’est décla
 | Cache entre runs | Emplacement | Clé |
 | :--- | :--- | :--- |
 | **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
-| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-<version>` |
-| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-playwright-<browser>-<version>` |
+| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<version>` |
+| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<browser>-<version>` |
 
-`<version>` est lu depuis `node_modules/@playwright/test/package.json` après `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par `cache-hit`. Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié : le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
+`<version>` est lu depuis `node_modules/@playwright/test/package.json` après `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par `cache-hit`.
+
+**L'image du runner fait partie de la clé.** `runner.os` vaut seulement `Linux` : sans le nom de l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré sur `ubuntu-24.04` puis refuse de démarrer (`libicudata.so.78` introuvable, observé sur la PR #86), et `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente. Changer l'image imposée à `runs-on:` impose donc de changer aussi les trois clés — c'est le prix d'un cache partagé entre versions d'OS. Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié : le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
 
 | Artefact | Contenu | Conservation |
 | :--- | :--- | :--- |
