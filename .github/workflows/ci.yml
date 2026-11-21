@@ -15,10 +15,11 @@ on:
 permissions:
   contents: read
 
-# Automatically cancel obsolete previous runs on the same branch / PR
+# Automatically cancel obsolete previous runs on PRs / feature branches,
+# while never interrupting an in-flight push / Alpha deploy on main.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   checks:
@@ -64,10 +65,17 @@ jobs:
 
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
         if: steps.classify-code.outputs.code-changed != 'false'
+        shell: bash
         run: |
-          curl --proto '=https' --tlsv1.2 -sSfL https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 -o /usr/local/bin/osv-scanner
-          chmod +x /usr/local/bin/osv-scanner
-          osv-scanner scan -L bun.lock
+          tool_dir="$RUNNER_TEMP/osv-scanner"
+          bin="$tool_dir/osv-scanner"
+          mkdir -p "$tool_dir"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
+            -o "$bin"
+          printf '%s  %s\n' 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8' "$bin" | sha256sum --check
+          chmod +x "$bin"
+          "$bin" scan -L bun.lock
 
       - name: Setup Node.js (LTS 22)
         if: steps.classify-code.outputs.code-changed != 'false'
@@ -141,7 +149,7 @@ jobs:
     needs: [checks]
     if: needs.checks.outputs.code-changed != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -186,7 +194,7 @@ jobs:
       needs.checks.outputs.ui-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     # UI and engine suites run on two separate runners in parallel. fail-fast
     # is off so one suite still runs (and reports) when the other fails.
     strategy:
@@ -227,7 +235,7 @@ jobs:
       - name: Resolve Playwright version
         id: playwright-version
         run: |
-          PW_VERSION=$(node -p 'require("./package.json").devDependencies["@playwright/test"]')
+          PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright Chromium
@@ -238,9 +246,11 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run test:e2e:install
 
       - name: Install Playwright OS system deps (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: bun run test:e2e:install-deps
 
       - name: End-to-End Tests (Playwright ${{ matrix.project }})
@@ -255,14 +265,22 @@ jobs:
           retention-days: 7
 
   e2e-mobile:
-    name: End-to-End Mobile Tests
+    name: End-to-End Mobile Tests (${{ matrix.project }})
     needs: [checks]
     if: >-
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.ui-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: mobile-chrome
+            browser: chromium
+          - project: mobile-safari
+            browser: webkit
     steps:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -294,26 +312,32 @@ jobs:
       - name: Resolve Playwright version
         id: playwright-version
         run: |
-          PW_VERSION=$(node -p 'require("./package.json").devDependencies["@playwright/test"]')
+          PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Playwright browsers
+      - name: Cache Playwright browser (${{ matrix.browser }})
+        id: playwright-mobile-cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-mobile-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-playwright-${{ matrix.browser }}-${{ steps.playwright-version.outputs.version }}
 
-      - name: Install Playwright Chromium and WebKit
-        run: bunx playwright install --with-deps chromium webkit
+      - name: Install Playwright ${{ matrix.browser }} (cache miss)
+        if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: End-to-End Mobile Tests (Chromium + WebKit)
-        run: bun run test:e2e:mobile
+      - name: Install Playwright OS system deps (cache hit)
+        if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
+        run: bunx playwright install-deps ${{ matrix.browser }}
+
+      - name: End-to-End Mobile Tests (${{ matrix.project }})
+        run: bun run test:e2e:${{ matrix.project }}
 
       - name: Upload Playwright Report on Failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-mobile
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
 
@@ -322,7 +346,7 @@ jobs:
     needs: [checks, unit-tests, e2e, e2e-mobile]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     environment:
       name: alpha
       url: https://alpha.xiangqiforge.com
@@ -341,6 +365,14 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
