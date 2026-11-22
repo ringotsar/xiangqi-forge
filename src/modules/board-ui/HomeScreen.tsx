@@ -66,161 +66,29 @@ interface MoreItemDescriptor {
 }
 
 /**
- * Pure vector calligraphic backdrop (cinnabar brush sweeps, misty Shan Shui
- * mountains & pagoda, and bottom ink-ribbon wave) with zero SVG filters.
+ * Full-bleed painted backdrop: a portrait image on small screens and a landscape
+ * image from the `lg` breakpoint, each with a light and a dark variant.
+ *
+ * @remarks
+ * Light and dark images share the same composition, so the pagoda keeps its
+ * position when the theme changes. `cover` with a centred position keeps that
+ * composition on every viewport. Only the background of the matching variant is
+ * requested by the browser. The images live in `public/images/home-backdrop/`
+ * with their PNG sources and provenance record.
  */
+const HOME_BACKDROP_CLASS = [
+  'bg-cover bg-center bg-no-repeat',
+  "bg-[url('/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.webp')]",
+  "dark:bg-[url('/images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.webp')]",
+  "lg:bg-[url('/images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp')]",
+  "lg:dark:bg-[url('/images/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.webp')]",
+].join(' ');
+
 const HomeBackdrop: React.FC = () => (
-  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-    {/* Soft central paper / night-sky halo behind medallion & title */}
-    <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-[36rem] h-[28rem] rounded-full bg-[radial-gradient(circle,rgba(255,253,249,0.92)_0%,rgba(250,246,238,0)_72%)] dark:bg-[radial-gradient(circle,rgba(30,41,59,0.45)_0%,rgba(11,17,30,0)_72%)]" />
-
-    {/* Top-left cinnabar calligraphic brush sweep */}
-    <svg
-      viewBox="0 0 360 360"
-      className="absolute -top-6 -left-6 w-56 h-56 sm:w-72 sm:h-72 opacity-90 dark:opacity-85"
-      fill="none"
-    >
-      <defs>
-        <linearGradient id="xf-brush-top" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#DC2626" />
-          <stop offset="55%" stopColor="#C81D24" />
-          <stop offset="100%" stopColor="#991B1B" stopOpacity="0.12" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M-12,-10 L215,-10 C150,42 96,104 54,184 C32,226 16,274 2,326 L-12,326 Z"
-        fill="url(#xf-brush-top)"
-      />
-      <path
-        d="M206,-8 C142,46 88,112 46,192 C32,218 22,246 14,274"
-        stroke="#B91C1C"
-        strokeWidth="4"
-        strokeOpacity="0.45"
-        strokeLinecap="round"
-      />
-      <path
-        d="M234,-4 C172,44 124,98 84,162"
-        stroke="#DC2626"
-        strokeWidth="2"
-        strokeOpacity="0.35"
-        strokeLinecap="round"
-      />
-    </svg>
-
-    {/* Misty Shan Shui mountains & pagoda behind the hero */}
-    <svg
-      viewBox="0 0 800 420"
-      preserveAspectRatio="xMidYMid slice"
-      className="absolute inset-x-0 top-10 sm:top-8 w-full h-[22rem] sm:h-[26rem]"
-      fill="none"
-    >
-      <defs>
-        <linearGradient id="xf-mtn-far-light" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#CFC7BA" stopOpacity="0.52" />
-          <stop offset="100%" stopColor="#FAF6EE" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="xf-mtn-mid-light" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#BEB5A6" stopOpacity="0.58" />
-          <stop offset="100%" stopColor="#FAF6EE" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="xf-mtn-far-dark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1E293B" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#0B111E" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="xf-mtn-mid-dark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#27354D" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#0B111E" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      {/* Light mode mountain layers */}
-      <g className="dark:hidden">
-        <path
-          d="M0,185 Q75,115 155,152 T315,120 T485,158 T650,118 T800,165 L800,360 L0,360 Z"
-          fill="url(#xf-mtn-far-light)"
-        />
-        <path
-          d="M0,240 Q95,180 188,215 T360,205 T545,222 T710,165 L800,205 L800,390 L0,390 Z"
-          fill="url(#xf-mtn-mid-light)"
-        />
-        {/* Pagoda silhouette on right slope */}
-        <g transform="translate(612, 128)" fill="#8F887D" opacity="0.65">
-          <path d="M22,0 L24,10 L20,10 Z" />
-          <path d="M9,14 Q22,18 35,14 L30,22 L14,22 Z" />
-          <rect x="15" y="22" width="14" height="10" />
-          <path d="M5,32 Q22,37 39,32 L33,41 L11,41 Z" />
-          <rect x="13" y="41" width="18" height="12" />
-          <path d="M1,53 Q22,59 43,53 L36,63 L8,63 Z" />
-          <rect x="10" y="63" width="24" height="18" />
-        </g>
-      </g>
-
-      {/* Dark mode mountain layers + warmly lit pagoda */}
-      <g className="hidden dark:inline">
-        <path
-          d="M0,185 Q75,115 155,152 T315,120 T485,158 T650,118 T800,165 L800,360 L0,360 Z"
-          fill="url(#xf-mtn-far-dark)"
-        />
-        <path
-          d="M0,240 Q95,180 188,215 T360,205 T545,222 T710,165 L800,205 L800,390 L0,390 Z"
-          fill="url(#xf-mtn-mid-dark)"
-        />
-        <g transform="translate(612, 128)">
-          <g fill="#0F172A">
-            <path d="M22,0 L24,10 L20,10 Z" />
-            <path d="M9,14 Q22,18 35,14 L30,22 L14,22 Z" />
-            <rect x="15" y="22" width="14" height="10" />
-            <path d="M5,32 Q22,37 39,32 L33,41 L11,41 Z" />
-            <rect x="13" y="41" width="18" height="12" />
-            <path d="M1,53 Q22,59 43,53 L36,63 L8,63 Z" />
-            <rect x="10" y="63" width="24" height="18" />
-          </g>
-          {/* Tiny warm lantern windows */}
-          <g fill="#F59E0B" opacity="0.88">
-            <rect x="19" y="25" width="2" height="4" rx="0.5" />
-            <rect x="23" y="25" width="2" height="4" rx="0.5" />
-            <rect x="17" y="45" width="2.5" height="4.5" rx="0.5" />
-            <rect x="21" y="45" width="2.5" height="4.5" rx="0.5" />
-            <rect x="25" y="45" width="2.5" height="4.5" rx="0.5" />
-            <rect x="15" y="67" width="3" height="5" rx="0.5" />
-            <rect x="20.5" y="67" width="3" height="5" rx="0.5" />
-            <rect x="26" y="67" width="3" height="5" rx="0.5" />
-          </g>
-        </g>
-      </g>
-    </svg>
-
-    {/* Bottom decorative ink wave + cinnabar ribbon */}
-    <svg
-      viewBox="0 0 1200 120"
-      preserveAspectRatio="none"
-      className="absolute inset-x-0 bottom-0 w-full h-12 sm:h-16"
-      fill="none"
-    >
-      <defs>
-        <linearGradient id="xf-wave-red" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#B91C1C" />
-          <stop offset="55%" stopColor="#C81D24" />
-          <stop offset="100%" stopColor="#DC2626" />
-        </linearGradient>
-      </defs>
-      {/* Subtle misty base curve */}
-      <path
-        d="M0,76 C280,104 540,94 820,66 C980,50 1100,48 1200,56 L1200,120 L0,120 Z"
-        className="fill-[#E9E2D5]/75 dark:fill-[#11192A]/85"
-      />
-      {/* Cinnabar red brush ribbon */}
-      <path
-        d="M360,120 C620,96 860,64 1200,42 L1200,72 C900,88 680,108 470,120 Z"
-        fill="url(#xf-wave-red)"
-      />
-      {/* Deep ink foreground wave */}
-      <path
-        d="M0,84 C230,96 420,108 660,108 C880,108 1040,92 1200,72 L1200,120 L0,120 Z"
-        className="fill-[#0F172A] dark:fill-[#070B14]"
-      />
-    </svg>
-  </div>
+  <div
+    aria-hidden="true"
+    className={`pointer-events-none absolute inset-0 overflow-hidden ${HOME_BACKDROP_CLASS}`}
+  />
 );
 
 /** Dedicated zero-scroll application home screen (mobile portrait/landscape and desktop). */
