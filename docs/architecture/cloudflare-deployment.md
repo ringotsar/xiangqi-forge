@@ -55,6 +55,29 @@ production qui ne passe pas par `promote.yml`. Si l'objectif est « un seul robo
 suivante est de déconnecter cette connexion dans les réglages du Worker ; ce n'est pas décidé à ce
 jour.
 
+### Retirer le robot Cloudflare (connexion Git / Workers Builds)
+
+Décision du 21 novembre 2026 : la connexion Git du Worker de production est déconnectée, pour qu'un
+seul chemin publie (GitHub Actions). Le deploy hook `Deploy-Main-To-Prod` a été supprimé le même
+jour ; voici le second geste.
+
+1. **Workers & Pages** → ouvrir le Worker **`xiangqi-forge`** (la production ; ne pas confondre avec
+   `xiangqi-forge-alpha` ni `xiangqi-forge-beta`).
+2. Onglet **Deployments** → ligne la plus récente → **Build settings**.
+3. Dans ces réglages, le bouton de déconnexion du dépôt (*Disconnect*, *Remove Git connection* selon
+   la version de l'interface). S'il n'est pas là, il se trouve dans les réglages du Worker,
+   section **Build**.
+4. Confirmer.
+
+**Ce que ça ne fait pas** : le Worker reste en place, la production continue de répondre, les
+domaines personnalisés ne bougent pas, et l'historique des déploiements déjà publiés reste
+consultable. **Ce que ça empêche** : la page du Worker ne peut plus compiler `main` ni publier en un
+clic.
+
+**Après la déconnexion**, deux vérifications : la page du Worker ne propose plus de configuration de
+build (l'invite « connect to Git » revient), et un déploiement GitHub fonctionne toujours —
+`Deploy Alpha`, puis une promotion — puisqu'il utilise `CLOUDFLARE_API_TOKEN`, pas cette connexion.
+
 ---
 
 ## Alpha est protégé par Cloudflare Access : laisser la CI entrer
