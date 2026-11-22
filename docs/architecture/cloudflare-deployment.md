@@ -115,18 +115,30 @@ application.
 2. Ouvrir l'application qui protège `alpha.xiangqiforge.com` (vérifier dans sa colonne *Domain* que
    c'est bien `alpha.xiangqiforge.com`, et non la Bêta ou la Production).
 3. **Edit** (ou *Configure*).
-4. Section **Policies** → **Add a policy**.
-5. Renseigner :
-   * **Policy name** : `CI verify alpha` ;
+4. Section **Policies** : l'interface propose deux boutons, et ce n'est pas le même geste.
+   * **Create a policy** — construit une politique ici même. **C'est celui qu'il faut utiliser.**
+   * **Add existing policy** — rattache une politique déjà rangée dans la bibliothèque commune
+     (*Zero Trust → Access controls → **Policies***). Utile seulement pour partager une même
+     politique entre plusieurs applications (variante en fin de section) ; il n'y a rien à
+     sélectionner ici si aucune politique n'a encore été créée.
+5. Dans le formulaire **Create a policy** :
+   * **Policy name** — **champ libre** : tape `CI verify alpha`. Ce nom n'existe pas encore, c'est
+     toi qui le crées ; il n'y a rien à chercher dans une liste ;
    * **Action** : **Service Auth** (et non *Allow* : c'est ce qui distingue une machine d'une
      personne) ;
    * **Configure rules** → **Include** → **Selector** : `Service Token` → **Value** :
-     `ci-verify-alpha`.
+     `ci-verify-alpha`. C'est la **seule** valeur à choisir dans une liste, et elle n'y apparaît
+     que si le jeton du geste 1 existe déjà. Liste vide = jeton manquant, pas politique manquante.
 6. **Save** la politique, puis **Save** l'application.
 
 **Ne pas supprimer la politique existante** (celle qui autorise les courriels des testeurs). Access
 accorde l'accès dès qu'**une** politique l'autorise : les deux coexistent, l'humain se connecte
 normalement, la CI passe par son jeton.
+
+**Variante, plusieurs applications à ouvrir.** Créer la politique *Service Auth* une seule fois dans
+*Zero Trust → Access controls → **Policies***, puis la rattacher à chaque application avec **Add
+existing policy**. C'est l'intérêt de la bibliothèque commune ; sur une seule application, **Create a
+policy** reste le chemin le plus court.
 
 ### 5. Donner les deux valeurs à GitHub
 
