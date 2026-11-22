@@ -11,6 +11,7 @@
     "./time-control": "./src/time-control/index.ts",
     "./i18n": "./src/i18n/index.ts",
     "./engine": "./src/engine/index.ts",
+    "./utils": "./src/utils/index.ts",
     "./solo-game": "./src/solo-game/index.ts",
     "./game-mode": "./src/game-mode/index.ts",
     "./game-review": "./src/game-review/index.ts",

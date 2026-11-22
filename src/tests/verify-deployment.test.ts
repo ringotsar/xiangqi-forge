@@ -1,9 +1,9 @@
 /**
- * Unit tests for scripts/verify-deployment.mjs.
+ * Unit tests for scripts/verify-deployment.ts.
  *
  * The script is the only thing standing between a successful upload and a
- * broken live site, so its retry logic, its header assertions and its integrity
- * comparison are covered here with a fake `fetch`.
+ * broken live site, so its retry logic, its header assertions, its integrity
+ * comparison and its Zero Trust diagnostic are covered here with a fake `fetch`.
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -11,10 +11,12 @@ import {
   REQUIRED_HEADERS,
   buildDeploymentSummary,
   extractAssetUrls,
+  isAccessLoginPage,
+  readAccessHeaders,
   runDeploymentChecks,
   sha256Hex,
-} from '../../scripts/verify-deployment.mjs';
-import type { FetchedResponse, FetchLike } from '../../scripts/verify-deployment.d.mts';
+} from '../../scripts/verify-deployment';
+import type { FetchedResponse, FetchLike } from '../../scripts/verify-deployment';
 
 interface Route {
   status?: number;
@@ -22,6 +24,8 @@ interface Route {
   url?: string;
   headers?: Record<string, string>;
 }
+
+type FetchInit = Parameters<FetchLike>[1];
 
 const HTML = [
   '<!doctype html><html><head>',
@@ -31,6 +35,12 @@ const HTML = [
   '<script type="module" src="/assets/index-xyz.js"></script>',
   '<script src="https://cdn.example.com/analytics.js"></script>',
   '</body></html>',
+].join('');
+
+const ACCESS_LOGIN = [
+  '<!doctype html><html><head><title>Sign in ・ Cloudflare Access</title></head>',
+  '<body><form action="https://acme.cloudflareaccess.com/cdn-cgi/access/authorized">',
+  '</form></body></html>',
 ].join('');
 
 const ENGINE_BODIES = new Map(ENGINE_FILES.map((file) => [file.path, 'x'.repeat(file.minBytes)]));
@@ -49,8 +59,8 @@ function response(route: Route): FetchedResponse {
     url: route.url ?? '',
     headers: {
       get: (name: string) => {
-        const headers: Record<string, string> = { 'content-type': 'text/html; charset=utf-8' };
-        return (route.headers ?? headers)[name.toLowerCase()] ?? null;
+        const defaults: Record<string, string> = { 'content-type': 'text/html; charset=utf-8' };
+        return (route.headers ?? defaults)[name.toLowerCase()] ?? null;
       },
     },
     text: () => Promise.resolve(body),
@@ -59,10 +69,15 @@ function response(route: Route): FetchedResponse {
 }
 
 /** Fake `fetch`: `routes` maps a path to its response, or to a queue of responses. */
-function fakeFetch(routes: Record<string, Route | Route[]>, calls: string[] = []): FetchLike {
-  return (input) => {
+function fakeFetch(
+  routes: Record<string, Route | Route[]>,
+  calls: string[] = [],
+  inits: FetchInit[] = [],
+): FetchLike {
+  return (input, init) => {
     const path = new URL(input).pathname;
     calls.push(path);
+    inits.push(init);
     const route = routes[path];
     if (!route) return Promise.resolve(response({ status: 404, body: 'not found' }));
     const next = Array.isArray(route) ? route.shift() : route;
@@ -109,6 +124,17 @@ describe('verify-deployment: sha256Hex', () => {
 
   it('accepts bytes as well as text', () => {
     expect(sha256Hex(new TextEncoder().encode('abc'))).toBe(sha256Hex('abc'));
+  });
+});
+
+describe('verify-deployment: trimTrailingSlashes (via the URL)', () => {
+  it('normalises a trailing slash on the target', async () => {
+    const calls: string[] = [];
+    await runDeploymentChecks({
+      url: 'https://alpha.example.com///',
+      fetchImpl: fakeFetch(healthySite(), calls),
+    });
+    expect(calls.filter((path) => path === '/').length).toBe(1);
   });
 });
 
@@ -215,15 +241,6 @@ describe('verify-deployment: runDeploymentChecks', () => {
     ).rejects.toThrow(/URL invalide/);
   });
 
-  it('normalises a trailing slash', async () => {
-    const calls: string[] = [];
-    await runDeploymentChecks({
-      url: 'https://alpha.example.com///',
-      fetchImpl: fakeFetch(healthySite(), calls),
-    });
-    expect(calls.filter((path) => path === '/').length).toBe(1);
-  });
-
   it('fails when the page has no bundle reference at all', async () => {
     const routes = healthySite();
     routes['/'] = { body: '<div id="root"></div>', headers: HEADERS };
@@ -232,6 +249,108 @@ describe('verify-deployment: runDeploymentChecks', () => {
       fetchImpl: fakeFetch(routes),
     });
     expect(result.checks.find((check) => check.label === 'Références du bundle')?.ok).toBe(false);
+  });
+});
+
+describe('verify-deployment: Cloudflare Access', () => {
+  it('reports one explicit sentence instead of a list when Access intercepts', async () => {
+    const routes = healthySite();
+    routes['/'] = {
+      body: ACCESS_LOGIN,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      url: 'https://acme.cloudflareaccess.com/cdn-cgi/access/login?redirect_url=…',
+    };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.checks).toHaveLength(1);
+    expect(result.checks[0]?.label).toBe('Cloudflare Access');
+    expect(result.checks[0]?.detail).toMatch(/CF_ACCESS_CLIENT_ID/);
+    expect(result.checks[0]?.detail).toMatch(/cloudflare-deployment\.md/);
+  });
+
+  it('detects the login page even when the redirect target is the same host', async () => {
+    const routes = healthySite();
+    routes['/'] = { body: ACCESS_LOGIN, headers: { 'content-type': 'text/html; charset=utf-8' } };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.checks).toHaveLength(1);
+    expect(result.checks[0]?.detail).toMatch(/Cible protégée par Cloudflare Access/);
+  });
+
+  it('says the token was rejected when Access still answers with credentials', async () => {
+    const routes = healthySite();
+    routes['/'] = { body: ACCESS_LOGIN, url: 'https://acme.cloudflareaccess.com/login' };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      accessHeaders: {
+        'CF-Access-Client-Id': 'id.access',
+        'CF-Access-Client-Secret': 'secret',
+      },
+      fetchImpl: fakeFetch(routes),
+    });
+    expect(result.checks[0]?.detail).toMatch(/Jeton de service refusé/);
+  });
+
+  it('sends the service-token headers on every request', async () => {
+    const inits: FetchInit[] = [];
+    const accessHeaders = {
+      'CF-Access-Client-Id': 'id.access',
+      'CF-Access-Client-Secret': 'secret',
+    };
+    const result = await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      accessHeaders,
+      fetchImpl: fakeFetch(healthySite(), [], inits),
+    });
+    expect(result.ok).toBe(true);
+    expect(inits.length).toBeGreaterThan(3);
+    for (const init of inits) {
+      expect(init?.headers).toEqual(accessHeaders);
+    }
+  });
+
+  it('sends no custom header when no token is configured', async () => {
+    const inits: FetchInit[] = [];
+    await runDeploymentChecks({
+      url: 'https://alpha.example.com',
+      fetchImpl: fakeFetch(healthySite(), [], inits),
+    });
+    expect(inits.every((init) => init?.headers === undefined)).toBe(true);
+  });
+
+  it('does not mistake a normal page for a login page', () => {
+    expect(
+      isAccessLoginPage(response({ body: HTML, url: 'https://alpha.example.com/' }), HTML),
+    ).toBe(false);
+  });
+});
+
+describe('verify-deployment: readAccessHeaders', () => {
+  it('returns both headers when both variables are present', () => {
+    expect(
+      readAccessHeaders({ CF_ACCESS_CLIENT_ID: 'id.access', CF_ACCESS_CLIENT_SECRET: 'secret' }),
+    ).toEqual({ 'CF-Access-Client-Id': 'id.access', 'CF-Access-Client-Secret': 'secret' });
+  });
+
+  it('ignores an unset secret, which GitHub passes as an empty string', () => {
+    expect(
+      readAccessHeaders({ CF_ACCESS_CLIENT_ID: 'id.access', CF_ACCESS_CLIENT_SECRET: '' }),
+    ).toBe(undefined);
+    expect(readAccessHeaders({})).toBe(undefined);
+  });
+
+  it('trims accidental whitespace from pasted values', () => {
+    expect(
+      readAccessHeaders({
+        CF_ACCESS_CLIENT_ID: ' id.access ',
+        CF_ACCESS_CLIENT_SECRET: 'secret\n',
+      }),
+    ).toEqual({ 'CF-Access-Client-Id': 'id.access', 'CF-Access-Client-Secret': 'secret' });
   });
 });
 

@@ -16,6 +16,101 @@ Working rules for AI agents (and humans) changing this codebase.
 > Android retest (`G0-Android`), and real-device Safari iPhone/iPad (`G0-Safari`) is
 > `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to verify changes.
 
+## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
+
+A single user message mixes two kinds of items. **Classify every item before touching a file**, and
+keep the two apart in the reply. This section exists because an agent mixed them: it answered three
+questions by changing four files, and made three decisions the user had not delegated.
+
+**0.1 A question is not an action.** "Why does X happen?", "is it in Y?", "what do you think of
+Z?" need an answer in prose. Answering never authorises a code change, not even an obvious one.
+An action needs a verb directed at the agent: "put that in a constant", "add the token", "fix the
+menu path". When an item could be either, **ask** — one short question beats a wrong commit.
+
+**0.2 Reply shape: answers first, actions second.** Structure every substantial reply as:
+
+1. **Réponses** — numbered like the user's questions, one paragraph each, no file changed.
+2. **Actions** — one line per file or behaviour changed, each line naming the user sentence that
+   requested it.
+
+If the actions list is empty, write that it is empty. Never let a change appear in the answers
+section as if it were a consequence of the question.
+
+**0.3 The goal is delegated, the mechanism is not.** A request fixes *what* must be true, not *how*.
+When several mechanisms are viable, present them with their pros, cons, cost and reversibility, and
+then **wait**. Do not implement "the best one" and explain afterwards. Concrete precedent to keep in
+mind: "the runner image is hardcoded, put it in a single constant" does **not** authorise creating a
+GitHub repository variable — that moves a build input out of the repository, which is a decision
+belonging to the user.
+
+**0.4 Decisions arrive as a form, implications first.** When the answer requires the user to
+*choose* — two or more viable options, each with a cost — never decide it and never bury it in a
+paragraph. Two steps, in this order:
+
+1. **The implications, in text.** One paragraph or one table row per option: what it gives, what it
+   costs, what changes for the user, whether it can be undone. A comparison the user has to
+   reconstruct themselves is not an explanation.
+2. **The form.** One question per decision, two to four options, a neutral label plus one line of
+   description each, and room for a free answer. Two decisions never share a question. If the
+   environment provides a multiple-choice prompt, use it; if not, write the same structure as a
+   numbered list of questions with lettered options.
+
+Naming your recommendation is allowed and useful, but it goes **in the text**, next to the
+implications — never as a pre-selected option, never as the only one worded positively. A form where
+one option is obviously the "good" one is not a question, it is a decision wearing a costume.
+
+**0.5 Never adjust behaviour the user did not mention.** Retention periods, timeouts, retries,
+video capture, thresholds, cache keys, log verbosity, cost, and any third-party configuration are
+**findings to report**, not levers to pull. Give the measure, the cause, the options with pros and
+cons; the change waits for an explicit "do it". "It seemed obviously better" is not a mandate.
+
+**0.6 Facts about files are quoted, never recalled.** Do not write "it is in `wrangler.json`"
+without pasting the lines. If the user says a file does not contain what you claimed, **the user is
+right until the file proves otherwise**: re-read it, then state plainly which of your sentences was
+wrong and why. Do not re-explain a wrong claim as if the user had misread it.
+
+**0.7 A third-party console path is a claim that can be false.** A procedure describing Cloudflare,
+GitHub, Playwright or any external UI is only valid if the path exists in the console the user is
+looking at. Keep a "where to click" table, mention the old label when the UI was renamed, and when
+unsure ask for a screenshot instead of composing a plausible menu. A screenshot always overrides the
+documentation.
+
+**0.8 A correction is not a new task.** "Nobody asked you to do this" requires three things and
+nothing else: acknowledge it, revert it, and ask. Reverting the unrequested change is part of the
+answer, not new scope.
+
+**0.9 Scope of a request is literal.** "Check whether a helper already exists" is an investigation,
+not a refactor. "Explain" is documentation, not a fix. "Explain" + "fix" are two items: do the
+explanation first, then the fix, and keep them visibly separate.
+
+**0.10 Plain language before precision.** The reader is not a CI or Cloudflare engineer, and saying
+so once is not enough. State what happens **to them** — time, money, storage, risk — before how it
+works. Define every technical term in the sentence where it first appears, and never use a term you
+have not defined. A number is either measured (say when and how) or estimated (say "ordre de
+grandeur"); never present an estimate as a measurement.
+
+The same fact, written twice — left column is what has actually been sent, right column is what the
+reader needed:
+
+| Do not write | Write instead |
+| :--- | :--- |
+| « la rétention des artefacts est de 7 jours » | « GitHub supprime le rapport de test au bout de 7 jours » |
+| « la clé de cache contient l'image du runner » | « les navigateurs enregistrés sont rattachés à la version d'Ubuntu ; si elle change, ils sont retéléchargés » |
+| « ça expose le taux de flakiness » | « ça affiche combien de fois un test échoue alors qu'aucune ligne de code n'a changé » |
+| « une action composite factorise `runs-on` » | « un fichier commun contient le nom de l'image, et les autres fichiers l'appellent » |
+| « `retain-on-failure` supprime les vidéos des tests verts » | « la caméra filme tous les tests, puis la vidéo des tests réussis est jetée ; seuls les échecs en gardent une » |
+
+When two options are compared, the table carries a column that answers « ce que ça change pour
+toi ». Menu paths obey §0.7 (a screenshot overrides the documentation).
+
+**0.11 End-of-turn check.** Before ending a turn:
+
+- list every modified path; next to each, name the user sentence that requested it — anything
+  without one is a defect: revert it and propose it instead;
+- re-read the user's message and tick **every** numbered question with an answer in the reply;
+- confirm that no metric, threshold, retention or external setting moved without a matching
+  request.
+
 ## 1. SCOPE
 
 **Current state (v1):** Xiangqi Forge is a **client-only SPA** for Chinese Chess (Xiangqi): board
@@ -129,7 +224,10 @@ packages/
         ├── solo-game/            # Bot difficulties & personas
         ├── game-mode/            # Five modes, declarative ANALYSIS_AID_DEFINITIONS, pure player/clock display
         ├── game-review/          # Move classification, accuracy scoring & structured ReviewExplanationCode
-        └── game-database/        # Pure GameCatalog & sample-game adapter (no unverified editorial data)
+        ├── game-database/        # Pure GameCatalog & sample-game adapter (no unverified editorial data)
+        └── utils/                # Only the pure helpers shared across packages *and* CI scripts
+                                 #   (trimTrailingSlashes: linear-time, used by engine/safe-url.ts
+                                 #   and scripts/verify-deployment.ts). Subpath: @xiangqi-forge/core/utils
 
 src/
 ├── App.tsx                       # Web layout + state coordinator (keep it thin; extract hooks)
@@ -154,7 +252,7 @@ src/
 | ----- | ----- | 
 | `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
-| `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
+| `scripts/*` | Three families, listed in `scripts/README.md`: the offline WSL/Linux toolchain that rebuilds the WASM binaries (never in `dev`/`build`/CI); `check-jsx-literals.mjs` (informative, `bun run check:jsx-literals`); and `verify-deployment.ts`, the post-deploy verifier run by the `verify-alpha` job. The verifier runs under Bun with **no install**, because it imports `packages/core/src/utils/` rather than keeping a private copy of a helper. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
@@ -815,6 +913,9 @@ regexes into this doc — the code and its tests are the contract.
 
 ## 9. CHANGE CHECKLIST
 
+* \[ \] Every changed file traces back to an explicit user request (§0.11); unrequested
+  improvements were **proposed with pros and cons**, not applied.
+
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
 
 * \[ \] Typecheck, lint, format check and `bun run test` green; new tests cover the change.
@@ -825,7 +926,7 @@ regexes into this doc — the code and its tests are the contract.
 
 * \[ \] Engine work still falls back gracefully; settings still Zod-validated.
 
-* \[ \] No edits under `public/engine/` or `scripts/`; no new runtime dependency without a reason.
+* \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/`; no new runtime dependency without a reason. (`scripts/verify-deployment.ts` and `check-jsx-literals.mjs` are CI code, not engine tooling: they are meant to change with the pipeline.)
 
 * \[ \] Every new or updated embedded dataset or binary carries a provenance record (§5.11);
   no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.

@@ -908,6 +908,16 @@ pour les checks requis ; Sonar optionnel et séparé.
 côté Cloudflare de l'ancien hook exposé ; cette confirmation n'a pas pu être vérifiée
 indépendamment depuis le sandbox (connexion à `api.cloudflare.com` indisponible).
 
+> **Note du 21 novembre 2026.** Un **autre** deploy hook, nommé `Deploy-Main-To-Prod` (branche
+> `main`, dernière sollicitation le 18 novembre 2026), a été constaté dans les réglages du Worker de
+> production ; l'utilisateur l'a **supprimé le 21 novembre 2026**. La connexion Git *Workers Builds*
+> du même Worker restait configurée à cette date (`bun run build` puis `bunx wrangler deploy`, sans
+> `--env`, donc la production), avec cinq déploiements portant la mention *Manually deployed* le
+> 19 novembre 2026 ; la connexion a été **déconnectée le 21 novembre 2026** (confirmé par
+l'utilisateur). Détail :
+> `docs/architecture/cloudflare-deployment.md`, section « État de la publication de Production au
+> 21 novembre 2026 ».
+
 ## Note de livraison et de vérification
 
 1. **Script de déploiement sécurisé** : création de `scripts/deploy-prod.mjs` et son fichier de types `scripts/deploy-prod.d.mts`.
