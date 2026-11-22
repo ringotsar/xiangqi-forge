@@ -15,7 +15,7 @@ describe('mobile suite scope', () => {
   it.each([
     '.github/workflows/ci.yml',
     '.github/ci/ui-scope.ts',
-    'scripts/generate-coverage-summary.mjs',
+    'scripts/ci/generate-coverage-summary.mjs',
     'docs/architecture/ci-cd-architecture.md',
     'AGENTS.md',
     'README.md',

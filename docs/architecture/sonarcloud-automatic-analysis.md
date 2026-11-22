@@ -106,7 +106,7 @@ Résultat sans exclusion : chaque PR affiche « Quality Gate failed » sur une m
 | Besoin | Outil | Emplacement |
 | :--- | :--- | :--- |
 | **Bloquer** une érosion de couverture | Vitest (`test.coverage.thresholds`, 88 / 87 / 81 / 80) | job `unit-tests`, échec du job |
-| **Suivre** les 4 taux à chaque run | `scripts/generate-coverage-summary.mjs` | résumé du run GitHub |
+| **Suivre** les 4 taux à chaque run | `scripts/ci/generate-coverage-summary.mjs` | résumé du run GitHub |
 | **Voir fichier par fichier** | `coverage/lcov.info` + extension *Coverage Gutters* (VS Code) | en local, après `bun run test:coverage` |
 
 C'est un arbitrage assumé : la couverture par fichier disparaît de Sonar, mais elle n'y a jamais été qu'un affichage. Le contrôle, lui, est désormais bloquant côté CI.

@@ -115,7 +115,7 @@ Compile **une seule fois** le bundle de production et le publie comme artefact d
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min 30, timeout: 5 min)
 Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` vaut `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
 * **Tests unitaires & couverture (`bun run test:coverage`)** : Exécute l'intégralité de la suite Vitest (règles Xiangqi, protocole moteur UCI, sessions, notation PGN) et génère les formats LCOV (`coverage/lcov.info`) et JSON summary (`coverage/coverage-summary.json`).
-* **Résumé de couverture CI (`$GITHUB_STEP_SUMMARY`)** : Exécute `scripts/generate-coverage-summary.mjs` pour injecter automatiquement un tableau markdown récapitulatif des taux de couverture (lignes, branches, fonctions, instructions) directement visible sur la page du run GitHub Actions.
+* **Résumé de couverture CI (`$GITHUB_STEP_SUMMARY`)** : Exécute `scripts/ci/generate-coverage-summary.mjs` pour injecter automatiquement un tableau markdown récapitulatif des taux de couverture (lignes, branches, fonctions, instructions) directement visible sur la page du run GitHub Actions.
 * **Seuil bloquant** : `vite.config.ts` fixe un plancher global (`lines` 88, `statements` 87, `functions` 81, `branches` 80), calé juste sous les valeurs mesurées sur `main`. Un dépassement à la baisse fait échouer `bun run test:coverage` avec un message du type `ERROR: Coverage for lines (88.8%) does not meet global threshold (99%)`, donc le job `unit-tests` échoue aussi. Pour relever le plancher après avoir ajouté des tests, lancer en local `bun run test:coverage --coverage.thresholds.autoUpdate` et committer `vite.config.ts`. Ne pas viser 100 % : les dernières lignes sont des garde-fous défensifs et des branches de plateforme.
 * **Aucun artefact de couverture** : `coverage/lcov.info` reste produit en local (éditeurs, SonarLint), mais plus aucun job ne le consomme. L'artefact `coverage-lcov` a été supprimé avec le job `sonar` : il représentait un stockage sans lecteur.
 
@@ -151,7 +151,7 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 
 ### F bis. Job `verify-alpha` (Vérification après déploiement — ~20 s, timeout : 5 min)
 
-Une publication acceptée par Cloudflare n'est pas un site qui fonctionne. Ce job s'exécute après `deploy-alpha`, uniquement sur un push sur `main`, et interroge l'URL réelle avec `scripts/verify-deployment.ts` :
+Une publication acceptée par Cloudflare n'est pas un site qui fonctionne. Ce job s'exécute après `deploy-alpha`, uniquement sur un push sur `main`, et interroge l'URL réelle avec `scripts/ci/verify-deployment.ts` :
 
 * **Page d'accueil** : code `200`, `text/html`, coquille `id="root"` présente. L'appel réessaie pendant une minute (8 tentatives espacées de 10 s) : une propagation de domaine répond souvent `404` ou `5xx` au début.
 * **En-têtes d'isolation** : `Cross-Origin-Opener-Policy: same-origin` et `Cross-Origin-Embedder-Policy: require-corp`. Sans eux, le navigateur refuse `SharedArrayBuffer` et le moteur perd ses workers multithread ; un `_headers` mal déployé se voyait jusqu'ici uniquement en production, à l'usage.

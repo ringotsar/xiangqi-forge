@@ -1,82 +1,82 @@
-# Maquettes — écrans de l'existant
+# Maquettes — écrans de l'interface existante
 
-**Statut :** ⬜ en cours de cadrage — maquettes générées automatiquement à partir du code, à **revoir à la main dans Figma** et à convertir en frames vectorielles propres avant de servir de référence.
+**Statut :** ✅ Générées directement depuis l'application réelle via Playwright (`chromium` + `webkit`), prêtes à importer dans Figma comme base de revue avant refonte (`PREF-08`, `W-18`).
 
-> ⚠️ **Nature de ces maquettes.** Elles sont **générées** pour illustrer le rendu actuel (le navigateur headless n'est pas disponible dans l'environnement : ni capture Playwright, ni `chromium` système — CDN et `apt` bloqués). Elles sont approximatives : positions de pièces non légales, caractères et chiffres reconstitués, mise en page respectée mais pas l'affichage pixel-perfect. **Elles ne remplacent ni l'app réelle ni `docs/design/design-system.md`** — elles servent de point de départ à corriger, pas de contrat de rendu.
+## Arborescence
 
-## Contenu actuel (6 maquettes)
+```text
+docs/mockups/
+├── desktop/         # 36 captures — Desktop Chrome (Chromium, 1440×810 @ 2x DPR, clair & sombre)
+├── mobile-chrome/   # 94 captures — Pixel 7 (Chromium : 390×844, 320×568, paysage 844×390, clair & sombre)
+├── mobile-safari/   # 94 captures — iPhone 14 (WebKit : 390×844, 320×568, paysage 844×390, clair & sombre)
+└── old/             # Archive des 6 premières maquettes approximatives pré-Playwright
+```
 
-| Fichier | Écran | Format |
-|---|---|---|
-| `home-desktop.png` | Accueil | Desktop 16:9 (clair) |
-| `home-mobile.png` | Accueil | Portrait mobile 390×844 (clair) |
-| `setup-desktop.png` | Préparation — humain contre IA | Desktop 16:9 (clair) |
-| `board-desktop.png` | Plateau — mode Analyse | Desktop 16:9 (clair) |
-| `board-mobile.png` | Plateau — mode Analyse | Portrait 390×844 (clair) |
-| `board-landscape.png` | Plateau — mode Analyse | Paysage mobile 844×390 (clair) |
+## Régénération automatique
 
-## Mockups manquants
+Les maquettes sont produites par [`scripts/mockups/generate-mockups.mjs`](../../scripts/mockups/generate-mockups.mjs) à partir du bundle de production (`dist/`) servi en local par `vite preview` :
 
-### Accueil (`home`)
-| Écran manquant | Format |
-|---|---|
-| Accueil | Paysage mobile 844×390 (double colonne, grille 2 colonnes sur faible hauteur) |
-| Accueil | Dark mode (clair produit) |
+```bash
+# Régénérer l'ensemble des 3 dossiers (224 captures)
+bun run mockups:generate
 
-### Préparation (`setup`) — par mode
-| Écran manquant | Format |
-|---|---|
-| Human contre IA | Portrait mobile 390×844 et 320×568 |
-| Human contre IA | Paysage mobile 844×390 (avec bouton Démarrer + grille 2×2) |
-| Human contre humain (PvP) | Desktop + mobile |
-| Laboratoire | Desktop + mobile (cartes adversaire + moteur d'analyse + aides) |
-| IA contre IA (simulation) | Desktop + mobile (cartes Rouge / Noir, copie entre camps, sans pendule ou Fischer) |
+# Régénérer un seul profil cible
+node scripts/mockups/generate-mockups.mjs --profile desktop
+node scripts/mockups/generate-mockups.mjs --profile mobile-chrome
+node scripts/mockups/generate-mockups.mjs --profile mobile-safari
+```
 
-### Plateau (`board`) — par mode et état
-| Écran manquant | Format |
-|---|---|
-| Humain contre IA | Desktop + mobile, avec **pendules** visibles et undo/replay |
-| Humain contre humain | Desktop + mobile, avec **pendules** et commandes de partie (Nouvelle partie / Abandonner) |
-| Laboratoire | Desktop + mobile, **panneau Aides** ouvert (interrupteur de chaque aide) |
-| IA contre IA | Desktop + mobile, **pause/reprise**, historique consultable sans pause implicite |
-| Analyse (dark mode) | Desktop + mobile |
-| Analyse — **fin de partie** (modal de résultat) | Desktop |
-| Analyse — **historique consulté** (coup consulté, retour au direct) | Mobile |
+Le script ne modifie jamais `docs/mockups/old/` ni ce `README.md`.
 
-### Écrans et modales
-| Écran manquant | Format |
-|---|---|
-| Paramètres généraux | Desktop (thème, langue, son, coordonnées, habillage, moteur avancé) + mobile |
-| Import PGN / FEN | Desktop + mobile |
-| Base de parties (bibliothèque) | Desktop + mobile |
-| Modale Options (affichage du plateau) | Mobile |
-| Écran d'accueil — onglet **Plus** (tiroir) | Mobile |
-| Résultat de fin de partie (nulle / abandon / mat) | Desktop + mobile |
+---
 
-### Variantes à produire ensuite
-- **Dark mode** : à chaque écran de la liste au-dessus.
-- **Captures `320×568`** (plus petit appareil de référence) : à chaque écran mobile.
+## Inventaire des écrans capturés
+
+Chaque écran est généré en thème **clair (`-light.png`)** et **sombre (`-dark.png`)**.
+Sur `mobile-chrome` et `mobile-safari`, les écrans portrait sont déclinés en **`390×844`** (sans suffixe) et **`320×568`** (`-320x568`), et les écrans clés en paysage **`844×390`** (`-landscape`).
+
+### 1. Accueil (`home`)
+| Préfixe | Écran | Profils & formats |
+| :--- | :--- | :--- |
+| `home` | Accueil principal | `desktop` (`1440×810`), `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`, `844×390`) |
+| `home-more` | Tiroir / modale **Plus** de l'accueil | `desktop` (`1440×810`), `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+
+### 2. Préparation (`setup-*`)
+| Préfixe | Écran | Profils & formats |
+| :--- | :--- | :--- |
+| `setup-human-vs-bot` | Préparation — Humain contre IA | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`, `844×390`) |
+| `setup-lab` | Préparation — Laboratoire (adversaire sur mesure + aides) | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`, `844×390`) |
+| `setup-human-vs-human` | Préparation — Humain contre humain local | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`, `844×390`) |
+| `setup-bot-vs-bot` | Préparation — IA contre IA (simulation) | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`, `844×390`) |
+
+### 3. Plateau (`board-*`)
+| Préfixe | Écran | Profils & formats |
+| :--- | :--- | :--- |
+| `board-analysis` | Plateau — Mode Analyse (barre d'évaluation, flèche PV, bandeau/strip moteur) | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`, `844×390`) |
+| `board-analysis-history` | Plateau — Mode Analyse avec partie chargée consultée à mi-parcours (ply 6) | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `board-human-vs-bot` | Plateau — Humain contre IA avec pendules Blitz actives et contrôles Annuler / Nulle / Abandonner activés | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`, `844×390`) |
+| `board-human-vs-human` | Plateau — Humain contre humain avec pendules Blitz et coup joué | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `board-lab-aids` | Plateau — Laboratoire avec panneau / tiroir **Aides** ouvert et interrupteurs actifs | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `board-bot-vs-bot` | Plateau — Simulation IA contre IA en pause inspectable après ouverture | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+
+### 4. Modales et tiroirs (`modal-*`)
+| Préfixe | Écran | Profils & formats |
+| :--- | :--- | :--- |
+| `modal-general-settings` | Paramètres généraux (thème, langue, son, habillage, moteur) | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `modal-engine-settings` | Paramètres du moteur d'analyse (réglages avancés dépliés) | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `modal-appearance` | Apparence du plateau et des pièces + coordonnées | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `modal-database` | Bibliothèque de parties mémorables | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `modal-import-pgn` | Import PGN / FEN | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `modal-game-over` | Modale de résultat de fin de partie | `desktop`, `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `modal-mobile-options` | Tiroir mobile **Options** (`MobileBoardSheet`) | `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+| `modal-mobile-moves` | Tiroir mobile **Coups** avec historique rempli (`MobileBoardSheet`) | `mobile-chrome` & `mobile-safari` (`390×844`, `320×568`) |
+
+---
 
 ## Marche à suivre
 
-1. **Revoir et accepter dans Figma.** Charge chaque PNG comme référence. Pour chaque écran, décider :
-   - ce qui est conservé (structure, tokens, hiérarchie) ;
-   - ce qui est refondu (mise en page, espacement, titres, action principale) ;
-   - ce qui est refusé (inspiration parfaite « Xiangqi One », etc.).
-2. **Convertir les frames Figma en tokens documentés.** Dès que la direction est établie :
-   - mets à jour `docs/design/design-system.md` avec l'état adopté (couleurs, typographie, espaciage, élévations, cibles tactiles) ;
-   - stabilise les tokens (`packages/design` visés pour la phase 1) ou conserve ceux actuels dans le code — mais ne touche pas au code avant que la direction soit confirmée ;
-   - note l'état des maquettes dans ce README (✅ adopté / 🔧 à retravailler / ❌ rejeté).
-3. **Rester synchronisé avec l'implémentation.** Le design adopté doit ensuite être réconcilié avec `apps/web` (ou la racine actuel) : la refonte des paramètres (`PREF-08`) et le chantier responsive (`W-18`) passent par cette étape — **ne jamais faire de modifs code avant d'avoir signé les écrans**.
-4. **Produire les mockups manquants progressivement.** Une ou deux frames par session :
-   - fixe d'abord l'accueil et la préparation (les deux écrans de lancement) ;
-   - puis les modes du plateau (humain contre IA est le plus chargé) ;
-   - puis les dark modes et les variantes mobiles à petit format ;
-   - enfin les modales.
-5. **Prendre garde à la preuve de rendu.** Les maquettes générées ne prouvent rien : la validation définitive reste l'app réelle (Playwright E2E, captures visuelles W-13, appareils réels). Garde cette distinction dans Figma (frame « approximative / cible » vs « livrée »).
-
-## Notes
-
-- Les 6 maquettes actuelles sont des **approximations** générées (la capture n'étant pas possible dans ce sandbox). Le rendu réel de l'app reste la référence ; les maquettes servent à fixer la direction avant de toucher au code.
-- Les écrans livrés en CI (PREF-01 à PREF-07) ne sont pas couverts par ces maquettes — elles servent de point de départ, pas de re-vérification.
-- Dossier non commité tant que rien n'est décidé : il regroupera des PNG lourds qui passeront souvent en revue.
+1. **Revoir et annoter dans Figma.** Importer les PNG de `desktop/`, `mobile-chrome/` et `mobile-safari/` comme frames de référence de l'existant :
+   - conserver ce qui est validé (structure, hiérarchie, tokens) ;
+   - identifier ce qui est refondu (mise en page, espacement, réglages `PREF-08`, responsive `W-18`).
+2. **Stabiliser le design system avant modification du code.** Toute évolution retenue alimente d'abord `docs/design/design-system.md` avant réconciliation dans le code applicatif.
+3. **Distinguer maquettes de revue et preuves de rendu CI.** Ces captures documentent l'interface existante pour le travail de design ; les références de non-régression visuelle restent gérées séparément par `e2e/mobile-visual.spec.ts` et `.github/workflows/visual-validation.yml`.

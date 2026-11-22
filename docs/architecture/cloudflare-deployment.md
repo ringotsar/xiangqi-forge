@@ -138,7 +138,7 @@ se contrôlent pas l'un l'autre.
 4. **Alpha est déjà vérifié par la CI.** Le job `Verify Alpha deployment` interroge le site après chaque déploiement : code HTTP, en-têtes `Cross-Origin-Opener-Policy: same-origin` et `Cross-Origin-Embedder-Policy: require-corp`, empreinte du `index.html` comparée au build testé, disponibilité des `/assets/…` et des fichiers du moteur, absence de redirection vers un domaine technique. Un run rouge sur ce job signifie que le site ne sert pas ce que la CI a testé : ne pas promouvoir.
 5. **Bêta et Production restent une recette humaine**, car `verify-alpha` ne s'exécute qu'après le déploiement Alpha. Sur le domaine cible, vérifiez le HTTPS, les deux en-têtes ci-dessus sur `/`, le bon fonctionnement de l'analyse locale WASM, puis confirmez côté Cloudflare que les routes `workers.dev` et les URL de prévisualisation sont désactivées. Les réglages DNS, TLS et d'accès doivent être vérifiés après le premier déploiement réel. Pour rejouer les contrôles automatiques sur une autre cible :
    ```bash
-   bun scripts/verify-deployment.ts --url https://beta.xiangqiforge.com
+   bun scripts/ci/verify-deployment.ts --url https://beta.xiangqiforge.com
    ```
 
 Pour revenir à une version antérieure, relancez une promotion avec l'identifiant et le numéro de tentative d'un build connu encore disponible (fenêtre de 14 jours), ou relancez la CI sur le commit à restaurer. Identifiez les versions par leur SHA dans Cloudflare. L'absence de nom civil dans les URL de l'application ne couvre ni les mentions légales, ni les données d'enregistrement du domaine, ni l'historique Git.
@@ -248,7 +248,7 @@ CF-Access-Client-Id: xxxxxxxx.access
 CF-Access-Client-Secret: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
-Le script `scripts/verify-deployment.ts` lit ces deux valeurs dans les variables
+Le script `scripts/ci/verify-deployment.ts` lit ces deux valeurs dans les variables
 `CF_ACCESS_CLIENT_ID` et `CF_ACCESS_CLIENT_SECRET`, et les ajoute à **toutes** ses requêtes (page,
 assets, fichiers du moteur). Si l'une des deux manque, il considère qu'il n'y a pas de jeton : il
 ne tente rien et le dit.
@@ -333,7 +333,7 @@ tailles des fichiers du moteur…).
 ```bash
 export CF_ACCESS_CLIENT_ID='xxxxxxx.access'
 export CF_ACCESS_CLIENT_SECRET='xxxxxxxx'
-bun scripts/verify-deployment.ts --url https://alpha.xiangqiforge.com
+bun scripts/ci/verify-deployment.ts --url https://alpha.xiangqiforge.com
 ```
 
 Sortie attendue : une ligne `✅` par contrôle, puis `Déploiement conforme.`. Sortie en cas de jeton

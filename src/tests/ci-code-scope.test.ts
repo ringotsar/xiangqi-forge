@@ -26,7 +26,7 @@ describe('pipeline scope', () => {
     'packages/core/src/xiangqi-core/material.ts',
     '.github/workflows/ci.yml',
     '.github/ci/code-scope.ts',
-    'scripts/generate-coverage-summary.mjs',
+    'scripts/ci/generate-coverage-summary.mjs',
     'package.json',
     'bun.lock',
     'vite.config.ts',

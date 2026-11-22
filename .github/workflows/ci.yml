@@ -692,4 +692,4 @@ jobs:
           DEPLOYMENT_URL: https://alpha.xiangqiforge.com
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-        run: bun scripts/verify-deployment.ts --url "$DEPLOYMENT_URL" --dist dist
+        run: bun scripts/ci/verify-deployment.ts --url "$DEPLOYMENT_URL" --dist dist

@@ -26,7 +26,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "coverage:summary": "node scripts/generate-coverage-summary.mjs",
+    "coverage:summary": "node scripts/ci/generate-coverage-summary.mjs",
     "test:e2e": "playwright test",
     "test:e2e:chromium-ui": "playwright test --project=chromium-ui",
     "test:e2e:chromium-engine": "playwright test --project=chromium-engine --no-deps",
@@ -39,7 +39,8 @@
     "test:e2e:install-deps": "playwright install-deps chromium",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
-    "check:jsx-literals": "node scripts/check-jsx-literals.mjs"
+    "check:jsx-literals": "node scripts/ci/check-jsx-literals.mjs",
+    "mockups:generate": "node scripts/mockups/generate-mockups.mjs"
   },
   "dependencies": {
     "@xiangqi-forge/core": "workspace:*",

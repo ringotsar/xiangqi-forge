@@ -179,6 +179,7 @@ Scripts are the source of truth (`package.json`).
 | Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 and shellcheck on `PATH` (CI fails when shellcheck is missing) |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
 | E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
+| UI mockups | `bun run mockups:generate` (`scripts/mockups/generate-mockups.mjs` — captures live Playwright screenshots into `docs/mockups/{desktop,mobile-chrome,mobile-safari}`) |
 | CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/architecture/ci-cd-architecture.md`. |
 
 A change is **done** only when:
@@ -227,7 +228,7 @@ packages/
         ├── game-database/        # Pure GameCatalog & sample-game adapter (no unverified editorial data)
         └── utils/                # Only the pure helpers shared across packages *and* CI scripts
                                  #   (trimTrailingSlashes: linear-time, used by engine/safe-url.ts
-                                 #   and scripts/verify-deployment.ts). Subpath: @xiangqi-forge/core/utils
+                                 #   and scripts/ci/verify-deployment.ts). Subpath: @xiangqi-forge/core/utils
 
 src/
 ├── App.tsx                       # Web layout + state coordinator (keep it thin; extract hooks)
@@ -252,7 +253,7 @@ src/
 | ----- | ----- | 
 | `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
-| `scripts/*` | Three families, listed in `scripts/README.md`: the offline WSL/Linux toolchain that rebuilds the WASM binaries (never in `dev`/`build`/CI); `check-jsx-literals.mjs` (informative, `bun run check:jsx-literals`); and `verify-deployment.ts`, the post-deploy verifier run by the `verify-alpha` job. The verifier runs under Bun with **no install**, because it imports `packages/core/src/utils/` rather than keeping a private copy of a helper. | 
+| `scripts/*` | Three isolated subdirectories, listed in `scripts/README.md`: `scripts/fairy-stockfish/` for the offline WSL/Linux Fairy-Stockfish WASM + GPLv3 source toolchain (never in `dev`/`build`/CI); `scripts/ci/` for repository checks and CI helpers (`check-jsx-literals.mjs` via `bun run check:jsx-literals`, `generate-coverage-summary.mjs` via `bun run coverage:summary`, and `verify-deployment.ts`, the post-deploy verifier run under Bun with **no install** via `packages/core/src/utils/`); and `scripts/mockups/` (`generate-mockups.mjs` via `bun run mockups:generate`, capturing Playwright UI mockups into `docs/mockups/{desktop,mobile-chrome,mobile-safari}`). | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
@@ -720,7 +721,7 @@ compatible licence.
   distributions below keep their own terms under roadmap §7.2.
 * **Third-party engines stay isolated.** `public/engine/*` belongs to the web app only, is
   never edited, and keeps its GPLv3 source offer (`LicenseModal`,
-  `scripts/package-engine-source.sh`). Android's Fairy-Stockfish subprocess and its NNUE
+  `scripts/fairy-stockfish/package-engine-source.sh`). Android's Fairy-Stockfish subprocess and its NNUE
   network stay out of shared/native iOS code; Android integration remains planned.
   iOS builds must contain zero GPLv3 artefacts. The MIT notice of
   `packages/rust-engine` (copyright Trần Bảo Cường) travels with every platform.
@@ -926,7 +927,7 @@ regexes into this doc — the code and its tests are the contract.
 
 * \[ \] Engine work still falls back gracefully; settings still Zod-validated.
 
-* \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/`; no new runtime dependency without a reason. (`scripts/verify-deployment.ts` and `check-jsx-literals.mjs` are CI code, not engine tooling: they are meant to change with the pipeline.)
+* \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/fairy-stockfish/`; no new runtime dependency without a reason. (`scripts/ci/*` and `scripts/mockups/*` are CI and developer tooling, not engine compilation scripts.)
 
 * \[ \] Every new or updated embedded dataset or binary carries a provenance record (§5.11);
   no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.
