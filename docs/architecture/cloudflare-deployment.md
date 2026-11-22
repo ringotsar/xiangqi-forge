@@ -8,6 +8,85 @@
 
 Chaque cible est un Worker distinct qui sert ses propres fichiers statiques. Les origines distinctes isolent le `localStorage` du navigateur. Aucun backend ni stockage serveur n'est partagé. `wrangler.json` contient les domaines et désactive `workers_dev` et `preview_urls` pour les trois cibles. Ces réglages n'effacent pas d'anciennes URL déjà publiées et ne rendent pas Alpha ou Bêta privés.
 
+## Comprendre ce qu'on déploie
+
+### Un « Worker », c'est quoi ?
+
+L'application n'a **aucun serveur** : tout est calculé dans le navigateur du joueur. Quand
+`bun run build` se termine, on obtient un dossier `dist/` qui contient une poignée de fichiers — la
+page `index.html`, un gros fichier JavaScript, une feuille de style, les images et les fichiers du
+moteur.
+
+Un **Worker** Cloudflare, c'est **ce dossier**, posé sur un grand nombre de machines réparties dans
+le monde, avec deux choses en plus : **un nom** qui l'identifie, et **une liste de domaines** qui
+pointent dessus. Rien d'autre. Il ne calcule rien et ne consulte aucune base : il rend le fichier
+demandé, octet pour octet.
+
+Deux conséquences concrètes :
+
+- **publier = remplacer le contenu du dossier** pour tout le monde d'un coup. Chaque publication
+  laisse une trace dans l'onglet *Deployments*, mais le site ne sert jamais que la dernière ;
+- **une adresse qui ne correspond à aucun fichier** — `https://xiangqiforge.com/nimporte-quoi` par
+  exemple — ne renvoie pas une page « introuvable ». Le réglage `not_found_handling:
+  "single-page-application"` de `wrangler.json` fait servir `index.html` à la place. C'est le
+  comportement standard d'une application en une seule page : ici, un **filet de sécurité**, pas une
+  fonctionnalité utilisée — l'application n'ouvre aucune adresse interne, elle vit entièrement
+  sur `/`.
+
+`workers_dev: false` et `preview_urls: false` ferment les adresses techniques (`*.workers.dev`) :
+le site n'est joignable que par ses vrais domaines.
+
+### Pourquoi deux Workers visibles pour trois environnements ?
+
+Parce qu'**un Worker n'existe qu'à partir de sa première publication**. Le nom écrit dans
+`wrangler.json` est une intention ; Cloudflare ne crée l'objet qu'au premier déploiement.
+
+| Environnement | Worker attendu | Existe au 21 novembre 2026 | Pourquoi |
+| :--- | :--- | :--- | :--- |
+| Alpha | `xiangqi-forge-alpha` | oui | `deploy-alpha` tourne à chaque push sur `main` |
+| Production | `xiangqi-forge` | oui | publié par le robot Cloudflare (5 déploiements le 19 novembre) et d'anciens envois manuels |
+| Bêta | `xiangqi-forge-beta` | **non** | `wrangler deploy --env beta` ne s'exécute que dans `promote.yml`, qui n'a jamais tourné |
+
+`beta.xiangqiforge.com` ne répond donc pas : la route est déclarée dans le fichier, aucun Worker ne
+la sert. Ce n'est pas une panne — c'est la conséquence directe du fait que la promotion n'a jamais
+servi. La première promotion vers `beta` **créera** le Worker à cet instant.
+
+### Comment la production est-elle publiée ?
+
+`wrangler.json` décrit **trois Workers dans un seul fichier** : la section racine (`name:
+"xiangqi-forge"`) est la production, et chaque clé de `env` décrit un Worker distinct. C'est le
+drapeau de la commande qui choisit la section lue :
+
+| Commande | Section lue | Worker visé | Domaine |
+| :--- | :--- | :--- | :--- |
+| `bun run wrangler deploy --env=''` | racine | `xiangqi-forge` | `xiangqiforge.com`, `www.xiangqiforge.com` |
+| `bun run wrangler deploy --env alpha` | `env.alpha` | `xiangqi-forge-alpha` | `alpha.xiangqiforge.com` |
+| `bun run wrangler deploy --env beta` | `env.beta` | `xiangqi-forge-beta` | `beta.xiangqiforge.com` |
+
+**`--env=''` signifie production**, et c'est aussi ce qui se passe quand on n'écrit aucun `--env` :
+un `wrangler deploy` nu publie en production, sans avertissement. C'est exactement ce que faisait le
+robot Cloudflare (`bunx wrangler deploy`, sans `--env`) avant sa déconnexion du 21 novembre 2026.
+
+Le chemin de `promote.yml`, pas à pas : téléchargement de l'artefact du run déjà testé, vérification
+de `dist.sha256`, puis `wrangler deploy --env='' --message <sha>`. Cloudflare crée une version et la
+met en service ; les domaines pointent déjà sur ce Worker, il n'y a rien à faire côté DNS.
+
+### « Environnement » GitHub et `env` de wrangler : deux choses différentes
+
+Les deux portent les mêmes mots (`alpha`, `beta`, `production`) et n'ont **rien à voir** :
+
+| | Environnement GitHub | `env` de `wrangler.json` |
+| :--- | :--- | :--- |
+| Ce que c'est | un **porte-clés nommé** : les secrets et variables rangés sous ce nom, plus éventuellement une règle d'approbation | un **nom de Worker cible** |
+| Où il vit | dans les réglages du dépôt GitHub | dans `wrangler.json` |
+| Ce qu'il décide | **quels secrets** le job a le droit de lire | **quel Worker** reçoit les fichiers |
+| S'il n'existe pas | le job n'a pas les secrets et échoue | wrangler publie la section racine, donc la production |
+
+En une phrase : l'environnement GitHub dit **quelles clés on prend**, le `env` de wrangler dit
+**quelle porte on ouvre**. Un job peut parfaitement tourner dans l'environnement GitHub `alpha` et
+publier sur le Worker de production s'il oublie `--env alpha` — les deux noms qui se ressemblent ne
+se contrôlent pas l'un l'autre.
+
 ## Configuration initiale (administration)
 
 1. **Cloudflare** : activez la zone `xiangqiforge.com` dans le compte cible et vérifiez sa délégation DNS. Wrangler rattache les domaines personnalisés et Cloudflare gère leurs certificats. Si un nom est déjà attaché à Pages, à un autre Worker ou à un enregistrement DNS incompatible, planifiez le basculement avant de détacher l'ancien service, surtout en Production. Ne créez pas de CNAME vers une URL technique.
