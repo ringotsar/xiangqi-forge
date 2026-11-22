@@ -231,13 +231,22 @@ l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré su
 refuse de démarrer (`libicudata.so.78` introuvable, observé sur la PR #86), et
 `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente. Changer
 l'image imposée à `runs-on:` impose donc de changer aussi les trois clés — c'est le prix d'un cache
-partagé entre versions d'OS. **Question ouverte** : le nom de l'image est aujourd'hui recopié dans
-les quatre workflows (16 occurrences). Le rassembler en une seule valeur demanderait soit une
-variable de dépôt (`vars.CI_RUNNER_IMAGE`, mais le réglage sort alors du dépôt), soit une recopie
-assumée avec un test qui vérifie la cohérence. Aucune des deux n'a été tranchée : rien n'est
-appliqué. Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture
-n'est publié : le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas
-l'importer (§3.C).
+partagé entre versions d'OS.
+
+**Décision du 21 novembre 2026 : littéraux + un contrôle automatique.** L'image reste écrite en
+clair dans les quatre workflows — 16 occurrences, soit 12 `runs-on:` et 4 clés de cache — et
+`src/tests/workflow-runner-image.test.ts` échoue dès que deux fichiers, ou un fichier et les clés de
+cache, ne disent plus la même image. Le test affiche alors la valeur trouvée fichier par fichier.
+
+C'est ce que demandait la consigne « un changement d'image doit être une seule modification », sans
+en payer le prix : une variable de dépôt (`vars.CI_RUNNER_IMAGE`) aurait sorti le réglage du dépôt,
+où ni revue, ni `git log`, ni un clone ne le montrent ; un workflow réutilisable aurait imposé de
+réécrire les sept jobs en appels, pour centraliser une ligne. Le compromis assumé est donc : un
+changement d'image reste 16 remplacements, **mais un oubli devient impossible** — la CI refuse le
+run avant qu'un navigateur incompatible n'arrive sur le runner.
+
+Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié :
+le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
 
 ### Les artefacts actuels
 
@@ -266,13 +275,26 @@ Les rapports Playwright représentaient **~72 %** du volume. La raison est méca
 en échec, Playwright archive une **trace** (instantanés du DOM, réseau, console) **et une vidéo**
 pour chaque test raté ; un seul rapport mobile a atteint 50 Mo.
 
-Deux leviers réduiraient ce volume. **Aucun n'est appliqué** : ils changent le matériel de
-diagnostic et la durée de conservation, donc ils attendent une décision.
+Deux précisions, souvent confondues :
 
-| Levier | Pour | Contre |
+1. `retain-on-failure` **filme tous les tests**, puis supprime le film des tests réussis : la caméra
+   tourne pendant tout le run, seuls les échecs laissent un fichier.
+2. L'envoi de l'artefact est lui-même conditionné à `if: failure()` : **sur un run vert, aucun
+   rapport n'est publié du tout.**
+
+**Décision du 21 novembre 2026 : statu quo, documenté.** La vidéo reste activée et les rapports
+restent conservés **7 jours**. Le raisonnement est conservé ici pour que personne ne refasse
+l'analyse si le stockage manque à nouveau — et pour que la réponse soit alors une décision
+explicite, pas une redécouverte :
+
+| Levier écarté | Ce qu'il aurait apporté | Pourquoi il a été écarté |
 | :--- | :--- | :--- |
-| Vidéo désactivée en CI (`video: isCI ? 'off' : 'retain-on-failure'`) | Retire le gros du poids ; la trace rejoue déjà le DOM, le réseau, la console et les captures d'échec ; réversible en une ligne | Une vidéo montre le geste, le défilement et le rythme, ce qu'aucune trace ne restitue ; gêne l'analyse d'un bug d'animation ou de rendu |
-| Rapports conservés 3 jours au lieu de 7 | Divise environ par 2,3 le stockage des échecs ; un rapport ne sert qu'après le run qui l'a produit | Un rapport peut disparaître avant la fin d'une revue qui traîne (week-end, congés) |
+| Vidéo désactivée en CI (`video: isCI ? 'off' : 'retain-on-failure'`) | ~70 % de stockage en moins sur les échecs ; effet quasi nul sur la durée d'un run (quelques secondes, dont 2 à 5 s d'envoi d'artefact) | La vidéo est la seule preuve du geste, du défilement et du rythme : une trace montre l'état de la page, pas le mouvement. C'est le moyen le plus rapide de comprendre un échec visuel ou d'animation |
+| Rapports conservés 3 jours au lieu de 7 | Division par ~2,3 du stockage des échecs | Un rapport d'un run de vendredi peut disparaître avant la fin de la revue du lundi ; 7 jours couvrent une revue de PR normale |
+
+Conséquence assumée : le stockage reste autour de 400 Mo pour 500 Mo inclus. La marge (~100 Mo) se
+surveille ; si elle se referme, le tableau ci-dessus est le point de départ de la décision, pas une
+nouvelle enquête.
 
 `dist/` pèse ~21 Mo sur disque mais **11,5 Mo** une fois compressé par l'artefact, et sa conservation
 a été ramenée de 90 à 14 jours sur `main` (3 jours sur PR) : la promotion ne lit qu'un run de `main`
@@ -391,9 +413,10 @@ Total : 1 688,8 minutes brutes → **2 017 minutes facturées** (+19 % d'arrondi
 version précédente de ce document attribuait ce volume aux `dist/` conservés 90 jours ; la mesure
 artefact par artefact du 21 novembre (§4) montre l'inverse : les `dist/` ne pèsent que ~11,5 Mo
 chacun, et **~72 % du volume venait des rapports Playwright** (traces et vidéos des runs en échec,
-jusqu'à 50 Mo pour un seul rapport mobile). Deux leviers sont chiffrés en §4 (vidéo désactivée,
-conservation réduite) mais **aucun n'est appliqué** : le stockage reste donc à ce niveau, et la
-marge de ~100 Mo se surveille avant d'y toucher. La conservation des `dist/` (14 jours sur `main`,
+jusqu'à 50 Mo pour un seul rapport mobile). Les deux leviers sont chiffrés puis **écartés** en §4
+(décision du 21 novembre 2026 : vidéo conservée, rapports à 7 jours) : le stockage reste donc à ce
+niveau, et la marge de ~100 Mo se surveille — le tableau des leviers de §4 sert de point de départ
+si elle se referme. La conservation des `dist/` (14 jours sur `main`,
 3 jours sur PR) est, elle, déjà en place.
 
 ### Leviers appliqués ou à l'étude
@@ -411,7 +434,7 @@ marge de ~100 Mo se surveille avant d'y toucher. La conservation des `dist/` (14
 | Build unique partagé (§3.A bis) | −4 compilations par run ; les legs n'installent plus que leurs dépendances | un job de plus à relire |
 | `retries: 1` au lieu de 2 | Un run vert ne peut plus masquer un test instable rejoué deux fois ; −1 à −2 min sur les runs instables | nul |
 | Conservation des artefacts `dist/` : 14 j / 3 j | Une copie par déploiement au lieu de 90 (§4) | nul |
-| Vidéo Playwright désactivée / rapports conservés 3 j | Retirerait le poste responsable de ~72 % du stockage (§4) — **non appliqué, en attente de décision** | nul côté code, mais perte du matériel de diagnostic visuel |
+| Vidéo Playwright désactivée / rapports conservés 3 j | Retirerait le poste responsable de ~72 % du stockage (§4) — **écarté le 21 novembre 2026** : la vidéo reste la seule preuve du mouvement | nul côté code, mais perte du matériel de diagnostic visuel |
 | `verify-alpha` (§3.F bis) | **+~1 min par push sur `main`** | un script testé, quelques lignes de workflow |
 | `wrangler --dry-run` dans `build` | 0 min : quelques secondes, et une configuration invalide échoue avant `main` | nul |
 

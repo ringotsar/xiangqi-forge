@@ -50,6 +50,10 @@ export default defineConfig({
     // uploaded as an artifact), so capture them only on failure to save the
     // per-test disk I/O.
     screenshot: isCI ? 'only-on-failure' : 'on',
+    // Kept on purpose (decision of 21 November 2026): the video is the only record of the gesture,
+    // the scroll and the rhythm, which a trace cannot show. The storage measurement behind that
+    // choice — and the two levers that were costed then rejected — live in
+    // docs/architecture/ci-cd-architecture.md §4, so nobody re-runs the analysis if space runs out.
     video: 'retain-on-failure',
   },
   projects: [
