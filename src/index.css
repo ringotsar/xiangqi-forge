@@ -252,6 +252,14 @@ html {
   background: rgba(148, 163, 184, 0.6);
 }
 
+/* Set for one frame by ThemeProvider while the colour scheme changes */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 /* Xiangqi piece smooth sliding animation */
 .xiangqi-piece {
   transform-box: view-box;
