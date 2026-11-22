@@ -23,7 +23,160 @@ Chaque cible est un Worker distinct qui sert ses propres fichiers statiques. Les
 4. **Alpha est déjà vérifié par la CI.** Le job `Verify Alpha deployment` interroge le site après chaque déploiement : code HTTP, en-têtes `Cross-Origin-Opener-Policy: same-origin` et `Cross-Origin-Embedder-Policy: require-corp`, empreinte du `index.html` comparée au build testé, disponibilité des `/assets/…` et des fichiers du moteur, absence de redirection vers un domaine technique. Un run rouge sur ce job signifie que le site ne sert pas ce que la CI a testé : ne pas promouvoir.
 5. **Bêta et Production restent une recette humaine**, car `verify-alpha` ne s'exécute qu'après le déploiement Alpha. Sur le domaine cible, vérifiez le HTTPS, les deux en-têtes ci-dessus sur `/`, le bon fonctionnement de l'analyse locale WASM, puis confirmez côté Cloudflare que les routes `workers.dev` et les URL de prévisualisation sont désactivées. Les réglages DNS, TLS et d'accès doivent être vérifiés après le premier déploiement réel. Pour rejouer les contrôles automatiques sur une autre cible :
    ```bash
-   node scripts/verify-deployment.mjs --url https://beta.xiangqiforge.com
+   bun scripts/verify-deployment.ts --url https://beta.xiangqiforge.com
    ```
 
 Pour revenir à une version antérieure, relancez une promotion avec l'identifiant et le numéro de tentative d'un build connu encore disponible (fenêtre de 14 jours), ou relancez la CI sur le commit à restaurer. Identifiez les versions par leur SHA dans Cloudflare. L'absence de nom civil dans les URL de l'application ne couvre ni les mentions légales, ni les données d'enregistrement du domaine, ni l'historique Git.
+
+---
+
+## Alpha est protégé par Cloudflare Access : laisser la CI entrer
+
+Cette section est la procédure complète pour le cas où le job **Verify Alpha deployment** devient
+rouge avec une seule ligne du genre :
+
+> ❌ Cloudflare Access — Cible protégée par Cloudflare Access : définir CF_ACCESS_CLIENT_ID et
+> CF_ACCESS_CLIENT_SECRET, voir docs/architecture/cloudflare-deployment.md (« Vérifier une cible
+> protégée par Zero Trust »).
+
+### 1. Ce qui se passe, en clair
+
+Alpha est volontairement fermé par **Cloudflare Access** (Zero Trust) : un visiteur non autorisé est
+redirigé vers une page de connexion Cloudflare. C'est le principe même d'un environnement de test,
+et il ne faut pas y toucher pour faire passer la CI.
+
+Le job de vérification, lui, n'est pas un navigateur : il fait des requêtes HTTP. Sans jeton, il
+reçoit la **page de connexion** au lieu de l'application. C'est exactement ce qu'il annonce en une
+phrase, au lieu d'aligner six contrôles rouges qui répètent tous la même cause.
+
+La solution n'est pas d'ouvrir Alpha au public : c'est de donner à la CI **sa propre clé**, appelée
+**jeton de service** (*service token*).
+
+### 2. Ce qu'est un jeton de service
+
+| Ce que ce n'est pas | Ce que c'est |
+| :--- | :--- |
+| Un mot de passe utilisateur | Un couple identifiant + secret, créé par Cloudflare, qui représente **une machine**, pas une personne |
+| Un jeton d'API Cloudflare (celui qui déploie) | Une clé lue uniquement par Access, à l'entrée d'une application |
+| Un réglage qui affaiblit Alpha | Une **règle de plus** : les humains doivent toujours se connecter, la CI passe par une porte séparée |
+
+Il se présente sous la forme de deux en-têtes HTTP, envoyés à chaque requête :
+
+```
+CF-Access-Client-Id: xxxxxxxx.access
+CF-Access-Client-Secret: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+Le script `scripts/verify-deployment.ts` lit ces deux valeurs dans les variables
+`CF_ACCESS_CLIENT_ID` et `CF_ACCESS_CLIENT_SECRET`, et les ajoute à **toutes** ses requêtes (page,
+assets, fichiers du moteur). Si l'une des deux manque, il considère qu'il n'y a pas de jeton : il
+ne tente rien et le dit.
+
+### 3. Créer le jeton dans Cloudflare (2 minutes)
+
+1. Ouvrir le tableau de bord Cloudflare du compte qui héberge `xiangqiforge.com`.
+2. Menu de gauche : **Zero Trust**.
+3. **Access** → **Service Auth** → onglet **Service Tokens**.
+4. Bouton **Create Service Token**.
+5. **Name** : `ci-verify-alpha` (le nom apparaît dans les journaux Access ; il doit dire qui
+   l'utilise).
+6. **Duration** : `1 year` (ou *Non-expiring* si l'option est proposée). Une durée finie est
+   préférable : elle oblige à revoir le jeton une fois par an, et le §8 explique comment le
+   remplacer sans coupure.
+7. Cliquer sur **Generate token**.
+8. **Copier immédiatement** les deux valeurs affichées :
+   * **Client ID** — visible ensuite dans la liste ;
+   * **Client Secret** — **affiché une seule fois**, jamais récupérable après. Le coller tout de
+     suite dans un gestionnaire de mots de passe, pas dans un ticket ni dans un fichier du dépôt.
+9. **Save** / fermer la fenêtre. Le jeton apparaît dans la liste avec la date d'expiration.
+
+### 4. Autoriser le jeton sur l'application Alpha
+
+Créer le jeton ne suffit pas : il faut dire à Access qu'il a le droit d'entrer sur *cette*
+application.
+
+1. **Zero Trust** → **Access** → **Applications**.
+2. Ouvrir l'application qui protège `alpha.xiangqiforge.com` (vérifier dans sa colonne *Domain* que
+   c'est bien `alpha.xiangqiforge.com`, et non la Bêta ou la Production).
+3. **Edit** (ou *Configure*).
+4. Section **Policies** → **Add a policy**.
+5. Renseigner :
+   * **Policy name** : `CI verify alpha` ;
+   * **Action** : **Service Auth** (et non *Allow* : c'est ce qui distingue une machine d'une
+     personne) ;
+   * **Configure rules** → **Include** → **Selector** : `Service Token` → **Value** :
+     `ci-verify-alpha`.
+6. **Save** la politique, puis **Save** l'application.
+
+**Ne pas supprimer la politique existante** (celle qui autorise les courriels des testeurs). Access
+accorde l'accès dès qu'**une** politique l'autorise : les deux coexistent, l'humain se connecte
+normalement, la CI passe par son jeton.
+
+### 5. Donner les deux valeurs à GitHub
+
+1. Dépôt GitHub → **Settings** → **Secrets and variables** → **Actions**.
+2. Onglet **Secrets** → **New repository secret**.
+3. Créer `CF_ACCESS_CLIENT_ID` avec le *Client ID* (la valeur se termine souvent par `.access`).
+4. **New repository secret** → `CF_ACCESS_CLIENT_SECRET` avec le *Client Secret*.
+5. Coller **sans guillemets et sans espace** au début ou à la fin : un espace invisible est la
+   cause d'échec la plus fréquente. Le script supprime les espaces de bordure, mais autant ne pas
+   compter dessus.
+
+Les deux secrets peuvent aussi être créés dans l'environnement **`alpha`** (onglet **Environments**
+→ `alpha`), puisque le job `verify-alpha` déclare `environment: alpha`. Les deux emplacements
+fonctionnent ; en cas de doute, mettre les valeurs au niveau du **dépôt** : elles sont alors visibles
+par tous les jobs, et donc jamais « au mauvais endroit ».
+
+### 6. Vérifier que ça marche
+
+**Dans GitHub.** Onglet **Actions** → le run concerné → bouton **Re-run failed jobs** (le
+déploiement a réussi, seul `verify-alpha` a échoué ; inutile de tout relancer). Le job doit afficher
+la liste des contrôles verts, chacun avec sa valeur (`HTTP 200`, `same-origin`, empreinte identique,
+tailles des fichiers du moteur…).
+
+**En local, sans toucher à GitHub** (utile pour tester un jeton avant de le ranger) :
+
+```bash
+export CF_ACCESS_CLIENT_ID='xxxxxxx.access'
+export CF_ACCESS_CLIENT_SECRET='xxxxxxxx'
+bun scripts/verify-deployment.ts --url https://alpha.xiangqiforge.com
+```
+
+Sortie attendue : une ligne `✅` par contrôle, puis `Déploiement conforme.`. Sortie en cas de jeton
+refusé : `❌ Cloudflare Access — Jeton de service refusé…`, qui signifie que le jeton existe mais
+n'est autorisé sur aucune politique de cette application.
+
+### 7. Diagnostic, symptôme par symptôme
+
+| Message ou symptôme | Cause probable | Correction |
+| :--- | :--- | :--- |
+| « Cible protégée par Cloudflare Access » **alors que les secrets existent** | Les secrets sont dans l'environnement `alpha` mais le job tourne sans lui, ou l'inverse ; ou un nom mal orthographié (`CF_ACCESS_CLIENT_ID` vs `CLOUDFLARE_ACCESS_CLIENT_ID`) | Vérifier dans le log que la variable est bien transmise : ajouter temporairement une étape `run: test -n "$CF_ACCESS_CLIENT_ID" && echo defined \|\| echo empty` (n'affiche jamais la valeur) |
+| « Jeton de service refusé » | Jeton créé mais aucune politique *Service Auth* sur **cette** application ; ou jeton supprimé/expiré | Refaire le §4 ; vérifier la date d'expiration dans la liste des jetons |
+| Page d'erreur Cloudflare `403` au lieu d'une page de connexion | Une règle WAF ou un *rate limit* bloque l'appelant ; ou l'application Access ne couvre pas le domaine appelé | Consulter **Zero Trust → Logs → Access** et **Security → Events** à l'heure du run |
+| Le job passe mais `Hôte final` échoue | Le jeton est bon, mais le domaine redirige ailleurs (par exemple `*.workers.dev`) | Problème de déploiement, pas de jeton : voir §« Promouvoir et vérifier une version » |
+| `HTTP 403` en boucle après rotation du jeton | L'ancien secret est encore dans GitHub | Refaire le §5 avec les nouvelles valeurs |
+
+Les journaux **Zero Trust → Logs → Access** indiquent, requête par requête, quelle politique a
+accepté ou refusé l'appel : c'est la source la plus directe quand le message du script ne suffit pas.
+
+### 8. Remplacer un jeton arrivé à expiration (sans interruption)
+
+1. Créer un **nouveau** jeton (§3), nommé par exemple `ci-verify-alpha-2027`.
+2. Ajouter une politique *Service Auth* sur la même application (§4), en incluant les deux jetons
+   (deux valeurs dans le même *Include*, ou deux politiques).
+3. Mettre à jour les deux secrets GitHub (§5) avec le nouveau couple.
+4. Relancer `verify-alpha` : il doit rester vert.
+5. Supprimer l'ancienne politique, puis l'ancien jeton dans **Service Tokens**.
+
+### 9. Ce que ce jeton ne permet pas
+
+* Il ne donne **aucun** droit d'administration Cloudflare, aucun accès à l'API de déploiement
+  (`CLOUDFLARE_API_TOKEN` reste un secret distinct).
+* Il n'ouvre que l'application Access sur laquelle la politique a été ajoutée. Il ne rend pas
+  `alpha` public, ne contourne pas la page de connexion pour un humain, et n'a d'effet ni sur la
+  Bêta ni sur la Production.
+* Il ne doit **jamais** être écrit dans un workflow, un fichier versionné, un journal ou une
+  capture d'écran. GitHub masque les valeurs des secrets dans les logs ; le script, lui, n'imprime
+  que le nom du contrôle et son résultat.
+* **Rendre Alpha public pour faire passer la CI est la seule chose à ne pas faire.** Alpha est un
+  environnement de test fermé : la porte machine du §3–§4 est là exactement pour éviter ce choix.

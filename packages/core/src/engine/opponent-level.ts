@@ -188,8 +188,10 @@ export function pickMoveForLevel(
   level: number,
   random: () => number = Math.random,
 ): string | null {
+  // Explicit call: `map` passes the array index as second argument, which worked
+  // but read as an accident to every reviewer (and to static analysis).
   const ranked = candidates
-    .map(rankCandidate)
+    .map((candidate, index) => rankCandidate(candidate, index))
     .sort((a, b) => b.priority - a.priority || b.value - a.value || a.index - b.index);
   const best = ranked[0];
   if (!best) return null;

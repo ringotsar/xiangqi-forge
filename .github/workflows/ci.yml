@@ -25,7 +25,7 @@ jobs:
   checks:
     # Keep the existing status check name stable for branch protection.
     name: Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 10
     outputs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
@@ -167,7 +167,7 @@ jobs:
     name: Production Build (shared artifact)
     needs: [checks]
     if: needs.checks.outputs.code-changed != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -236,7 +236,7 @@ jobs:
     name: Unit & Integration Tests (Vitest)
     needs: [checks]
     if: needs.checks.outputs.code-changed != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -281,7 +281,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -333,7 +333,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -352,7 +352,7 @@ jobs:
         with:
           name: playwright-report-ui
           path: playwright-report/
-          retention-days: 7
+          retention-days: 3
 
   e2e-engine:
     name: E2E Tests (engine)
@@ -361,7 +361,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -411,7 +411,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -430,7 +430,7 @@ jobs:
         with:
           name: playwright-report-engine
           path: playwright-report/
-          retention-days: 7
+          retention-days: 3
 
   e2e-mobile-chrome:
     name: E2E Mobile Tests (mobile-chrome)
@@ -439,7 +439,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -489,7 +489,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-chromium-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright chromium (cache miss)
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
@@ -508,7 +508,7 @@ jobs:
         with:
           name: playwright-report-mobile-chrome
           path: playwright-report/
-          retention-days: 7
+          retention-days: 3
 
   e2e-mobile-safari:
     name: E2E Mobile Tests (mobile-safari)
@@ -517,7 +517,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -567,7 +567,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright webkit (cache miss)
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
@@ -586,13 +586,13 @@ jobs:
         with:
           name: playwright-report-mobile-safari
           path: playwright-report/
-          retention-days: 7
+          retention-days: 3
 
   deploy-alpha:
     name: Deploy Alpha
     needs: [checks, build, unit-tests, e2e-ui, e2e-engine, e2e-mobile-chrome, e2e-mobile-safari]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 6
     environment:
       name: alpha
@@ -656,7 +656,7 @@ jobs:
     name: Verify Alpha deployment
     needs: [deploy-alpha]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 5
     environment:
       name: alpha
@@ -667,10 +667,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # Bun runs the TypeScript verifier directly, so the script imports the same
+      # trailing-slash helper as the app instead of keeping a private copy. No
+      # install is needed: the script only imports Node builtins and one core file.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 22
+          bun-version: 1.4.4
 
       - name: Download the tested build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -680,7 +683,13 @@ jobs:
 
       # No install, no browser: the checks are plain HTTP requests, so this job
       # costs seconds and fails for a real reason instead of a slow runner.
+      #
+      # Alpha sits behind Cloudflare Access on purpose. A service token lets the
+      # check reach the real page; without one the script stops after a single
+      # line saying the target is protected instead of inventing six failures.
       - name: Verify the live site
         env:
           DEPLOYMENT_URL: https://alpha.xiangqiforge.com
-        run: node scripts/verify-deployment.mjs --url "$DEPLOYMENT_URL" --dist dist
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: bun scripts/verify-deployment.ts --url "$DEPLOYMENT_URL" --dist dist
