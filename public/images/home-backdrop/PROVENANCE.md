@@ -28,15 +28,27 @@ distribution: application web (bureau et mobile web), sans attribution requise �
 ```
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.png
-origin: création interne par génération d'image (outil ChatGPT, OpenAI) ; prompt non conservé
-version: image générée, non versionnée ; modèle non renseigné
-license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet ; conditions du compte OpenAI non archivées)
-retrieved: 2026-11-22 (date de réception dans le dépôt) ; date de génération non renseignée
-sha256: d588b6857f1dd3360c019717c00b0407d6279748fcdf751fb682e4f0ca4681b6
-modifications: aucune ; dépôt tel que généré
+asset: public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1024x1536.png
+origin: génération d'image par l'outil d'image Copilot (session de développement, à la demande du responsable du projet) ; prompt résumé : tour de pagode et montagnes à l'encre au tiers droit, bande rouge en haut à gauche, bande bleu nuit en bas, image de référence = fond clair mobile précédent
+version: image générée au format 1024×1536 (seul format portrait disponible) ; modèle non renseigné
+license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet)
+retrieved: 2026-11-22 (date de génération)
+sha256: ece1763fc62c9dfd2c24fcc480d86a18d42ce5522d59a6bed2893391dcf3d4af
+modifications: aucune ; source brute conservée, recadrée puis agrandie dans la fiche suivante
 evidence: confirmation orale du responsable du projet sur les droits d'usage (2026-11-22)
-distribution: application web (mobile web), sans attribution requise à ce jour
+distribution: aucune directe (source conservée ; servie via la version 1080×1920)
+```
+
+```yaml
+asset: public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.png
+origin: dérivé de xiangqi_forge_fond_clair_mobile_1024x1536.png (fiche ci-dessus), par recadrage 864×1536 à partir de x=139 puis agrandissement Lanczos avec ffmpeg
+version: recadrage 9:16 et agrandissement ; ne crée aucun détail nouveau, la netteté est celle de la source
+license: LicenseRef-Xiangqi-Forge-Proprietary (même droits que la source)
+retrieved: 2026-11-22 (date de réalisation de la dérivation)
+sha256: 9772af6a391dbafdfafd200c0140ba2d426fa1fc63d1b64bd71ffda7f252a9b2
+modifications: recadrage (supprime 139 px à gauche et 21 px à droite, la tour reste à environ 85 % de la largeur), puis agrandissement 1,25×
+evidence: fiche de la source ; commande ffmpeg `-vf crop=864:1536:139:0,scale=1080:1920:flags=lanczos`
+distribution: application web (mobile web)
 ```
 
 ```yaml
@@ -46,20 +58,32 @@ version: image générée, non versionnée ; modèle non renseigné
 license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet ; conditions du compte OpenAI non archivées)
 retrieved: 2026-11-22 (date de réception dans le dépôt) ; date de génération non renseignée
 sha256: 3f888e824fc2d87d83fcb20aeac8f4c6cb2d20acb797c508e41149dc57d46514
-modifications: aucune ; dépôt tel que généré. Source de la version 1080×1920 ci-dessous, non utilisée par l'application
+modifications: aucune ; dépôt tel que généré. Plus source de la version servie (remplacée par le fond 1024×1536 régénéré)
 evidence: confirmation orale du responsable du projet sur les droits d'usage (2026-11-22)
 distribution: aucune (fichier source conservé ; non servi par l'application)
 ```
 
 ```yaml
+asset: public/images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1024x1536.png
+origin: génération d'image par l'outil d'image Copilot (session de développement, à la demande du responsable du projet) ; prompt résumé : même composition que le fond clair mobile, en mode sombre, tour et montagnes au même emplacement ; images de référence = fond clair mobile 1024×1536 et fond sombre mobile précédent
+version: image générée au format 1024×1536 ; modèle non renseigné
+license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet)
+retrieved: 2026-11-22 (date de génération)
+sha256: b4ce25f0a031ffdf684a8a88d5b3a77bd4c1a9047498abc808f2f5d3ae06d706
+modifications: aucune ; source brute conservée, recadrée puis agrandie dans la fiche suivante
+evidence: confirmation orale du responsable du projet sur les droits d'usage (2026-11-22)
+distribution: aucune directe (source conservée ; servie via la version 1080×1920)
+```
+
+```yaml
 asset: public/images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.png
-origin: dérivé de xiangqi_forge_fond_sombre_mobile_768x1360.png (fiche ci-dessus), par agrandissement Lanczos avec ffmpeg
-version: agrandissement de la source 768×1360 à 1080×1920 ; ne crée aucun détail nouveau, la netteté est celle de la source
+origin: dérivé de xiangqi_forge_fond_sombre_mobile_1024x1536.png (fiche ci-dessus), par recadrage 864×1536 à partir de x=139 puis agrandissement Lanczos avec ffmpeg
+version: recadrage 9:16 et agrandissement ; ne crée aucun détail nouveau, la netteté est celle de la source
 license: LicenseRef-Xiangqi-Forge-Proprietary (même droits que la source)
 retrieved: 2026-11-22 (date de réalisation de la dérivation)
-sha256: a36025510971e9083a0a0f696df241f8b3c576492f6665ff4553c68e5444c816
-modifications: agrandissement non proportionnel de 1,406 (horizontal) et 1,412 (vertical), soit un écart d'environ 0,4 % par rapport au 9:16
-evidence: fiche de la source ; commande ffmpeg `-vf scale=1080:1920:flags=lanczos`
+sha256: 7be4d88737df6ef5842192991e1701b54adafdc77f0a30e74e499c7ee10fab96
+modifications: recadrage identique au fond clair (mêmes coordonnées), puis agrandissement 1,25×
+evidence: fiche de la source ; commande ffmpeg `-vf crop=864:1536:139:0,scale=1080:1920:flags=lanczos`
 distribution: application web (mobile web)
 ```
 

@@ -29,6 +29,7 @@ import {
 import type { GameMode, HomeMoreMode, HomePrimaryMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
 import { DarkModeToggle } from './DarkModeToggle';
+import { HomeWordmark } from './HomeWordmark';
 import { LanguageSelector } from './LanguageSelector';
 import { ModalShell } from './ModalShell';
 
@@ -231,8 +232,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </picture>
 
             <div className="space-y-1">
-              <h1 className="text-[1.75rem] sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white leading-tight">
-                Xiangqi Forge
+              <h1 className="text-[1.75rem] sm:text-3xl leading-none font-extrabold tracking-tight text-[#0F172A] dark:text-white">
+                <span className="sr-only">Xiangqi Forge</span>
+                <HomeWordmark />
               </h1>
               <p className="text-xs sm:text-sm text-[#3F4652] dark:text-slate-300 leading-snug max-w-xs">
                 {t('ui.home.tagline')}
