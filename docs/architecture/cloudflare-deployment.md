@@ -26,12 +26,48 @@ Deux conséquences concrètes :
 
 - **publier = remplacer le contenu du dossier** pour tout le monde d'un coup. Chaque publication
   laisse une trace dans l'onglet *Deployments*, mais le site ne sert jamais que la dernière ;
-- **une adresse qui ne correspond à aucun fichier** — `https://xiangqiforge.com/nimporte-quoi` par
-  exemple — ne renvoie pas une page « introuvable ». Le réglage `not_found_handling:
-  "single-page-application"` de `wrangler.json` fait servir `index.html` à la place. C'est le
-  comportement standard d'une application en une seule page : ici, un **filet de sécurité**, pas une
-  fonctionnalité utilisée — l'application n'ouvre aucune adresse interne, elle vit entièrement
-  sur `/`.
+- **une adresse qui ne correspond à aucun fichier** ne renvoie pas une page « introuvable » : le
+  réglage `not_found_handling: "single-page-application"` de `wrangler.json` fait servir
+  `index.html` à la place. Le détail et ce que cela change — ou non — pour cette application est
+  ci-dessous.
+
+#### Pourquoi « renvoyer index.html pour toute adresse inconnue » ?
+
+Deux familles de sites, deux façons d'avoir des adresses.
+
+| | Site classique | Application en une seule page (celle-ci) |
+| :--- | :--- | :--- |
+| Ce que le serveur possède | un fichier par écran (`contact.html`, `tarifs.html`…) | un seul `index.html` et un gros fichier JavaScript |
+| Ce qui choisit l'écran | le serveur, en renvoyant le bon fichier | le JavaScript, une fois la page chargée, dans le navigateur |
+| Ajouter un écran | créer un fichier et le déployer | écrire du code ; aucun fichier de plus |
+
+C'est ce que veut dire « sans serveur » : aucun code côté serveur ne fabrique les écrans. Le seul
+serveur qui existe est un **serveur de fichiers**, qui tend `index.html` et ses dépendances ; il ne
+sait rien de l'application.
+
+Dans une application en une seule page, une adresse comme `/analyse` n'est donc **pas un fichier** :
+c'est une **étiquette**. Un morceau de code — un *routeur* — lit l'adresse et décide de l'écran, sans
+consulter le serveur. Trois moments, trois comportements :
+
+1. **Navigation interne** : le code change l'adresse sans recharger la page. Aucune demande au
+   serveur.
+2. **Rechargement (F5) sur cette adresse** : le navigateur repart de zéro et demande `/analyse` au
+   serveur, qui n'a pas ce fichier. Réponse classique : page « introuvable ».
+3. **Lien partagé** : même situation qu'au point 2, dès la première visite.
+
+Le réglage `not_found_handling: "single-page-application"` traite les cas 2 et 3 : quand le fichier
+demandé n'existe pas, le serveur renvoie `index.html` au lieu d'une erreur. La page se charge, le
+JavaScript démarre, lit l'adresse et affiche le bon écran — l'utilisateur ne voit pas la différence.
+L'image qui résume : le bibliothécaire ne possède qu'**un seul livre** ; à qui demande « le
+chapitre 3 », il tend le livre entier plutôt que de répondre qu'il ne l'a pas.
+
+**Ici, ce réglage est un filet de sécurité, pas une fonctionnalité.** L'application n'a **aucun
+routeur** : rien ne lit l'adresse, elle vit entièrement sur `/`. L'adresse
+`https://xiangqiforge.com/nimporte-quoi` charge donc l'application en ignorant le chemin ; sans le
+réglage, la même adresse afficherait une page d'erreur, sans rien changer au fonctionnement sur `/`.
+
+Vérification dans les outils du navigateur (F12 → onglet **Réseau**) : une navigation interne ne
+produit aucune demande de page ; un F5 en produit une vers le domaine.
 
 `workers_dev: false` et `preview_urls: false` ferment les adresses techniques (`*.workers.dev`) :
 le site n'est joignable que par ses vrais domaines.
