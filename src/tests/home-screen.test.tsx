@@ -152,6 +152,13 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-action-analysis')).not.toBeNull();
     expect(byTestId('home-btn-more')).not.toBeNull();
 
+    const homeTitle = document.querySelector('h1');
+    expect(homeTitle?.textContent).toBe('Xiangqi Forge');
+    expect(homeTitle?.querySelectorAll('svg path')).toHaveLength(2);
+    expect(homeTitle?.querySelector('svg path:nth-child(2)')?.getAttribute('class')).toContain(
+      'fill-[#C81D24]',
+    );
+
     // Deferred engine startup (WA-UX-003): zero worker init, search, or pause calls on Home
     expect(initSpy).not.toHaveBeenCalled();
     expect(evalSpy).not.toHaveBeenCalled();
