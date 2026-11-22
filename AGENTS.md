@@ -700,7 +700,8 @@ review of distributions with GPL components remains a release requirement (§7.2
 
 The repository ships first-party code alongside third-party engines. Every asset copied in —
 source, opening book (ECCO), endgame table, study collection, NNUE network, historical-game
-catalogue, binary, or generated dataset — must carry a **provenance record** before a new
+catalogue, binary, generated dataset, or generated image (such as the home-screen backdrops under
+`public/images/`) — must carry a **provenance record** before a new
 addition or update is merged. The provenance inventory explicitly records legacy gaps; this
 policy is not a claim that those gaps have been audited away. Keep the record in a
 `PROVENANCE.md` next to the asset (or in a header comment for a single file) and follow the
