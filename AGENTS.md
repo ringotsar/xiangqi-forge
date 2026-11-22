@@ -67,7 +67,27 @@ answer, not new scope.
 not a refactor. "Explain" is documentation, not a fix. "Explain" + "fix" are two items: do the
 explanation first, then the fix, and keep them visibly separate.
 
-**0.9 End-of-turn check.** Before ending a turn:
+**0.9 Plain language before precision.** The reader is not a CI or Cloudflare engineer, and saying
+so once is not enough. State what happens **to them** — time, money, storage, risk — before how it
+works. Define every technical term in the sentence where it first appears, and never use a term you
+have not defined. A number is either measured (say when and how) or estimated (say "ordre de
+grandeur"); never present an estimate as a measurement.
+
+The same fact, written twice — left column is what has actually been sent, right column is what the
+reader needed:
+
+| Do not write | Write instead |
+| :--- | :--- |
+| « la rétention des artefacts est de 7 jours » | « GitHub supprime le rapport de test au bout de 7 jours » |
+| « la clé de cache contient l'image du runner » | « les navigateurs enregistrés sont rattachés à la version d'Ubuntu ; si elle change, ils sont retéléchargés » |
+| « ça expose le taux de flakiness » | « ça affiche combien de fois un test échoue alors qu'aucune ligne de code n'a changé » |
+| « une action composite factorise `runs-on` » | « un fichier commun contient le nom de l'image, et les autres fichiers l'appellent » |
+| « `retain-on-failure` supprime les vidéos des tests verts » | « la caméra filme tous les tests, puis la vidéo des tests réussis est jetée ; seuls les échecs en gardent une » |
+
+When two options are compared, the table carries a column that answers « ce que ça change pour
+toi ». Menu paths obey §0.6 (a screenshot overrides the documentation).
+
+**0.10 End-of-turn check.** Before ending a turn:
 
 - list every modified path; next to each, name the user sentence that requested it — anything
   without one is a defect: revert it and propose it instead;
@@ -877,7 +897,7 @@ regexes into this doc — the code and its tests are the contract.
 
 ## 9. CHANGE CHECKLIST
 
-* \[ \] Every changed file traces back to an explicit user request (§0.9); unrequested
+* \[ \] Every changed file traces back to an explicit user request (§0.10); unrequested
   improvements were **proposed with pros and cons**, not applied.
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
