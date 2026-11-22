@@ -16,6 +16,65 @@ Working rules for AI agents (and humans) changing this codebase.
 > Android retest (`G0-Android`), and real-device Safari iPhone/iPad (`G0-Safari`) is
 > `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to verify changes.
 
+## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
+
+A single user message mixes two kinds of items. **Classify every item before touching a file**, and
+keep the two apart in the reply. This section exists because an agent mixed them: it answered three
+questions by changing four files, and made three decisions the user had not delegated.
+
+**0.1 A question is not an action.** "Why does X happen?", "is it in Y?", "what do you think of
+Z?" need an answer in prose. Answering never authorises a code change, not even an obvious one.
+An action needs a verb directed at the agent: "put that in a constant", "add the token", "fix the
+menu path". When an item could be either, **ask** — one short question beats a wrong commit.
+
+**0.2 Reply shape: answers first, actions second.** Structure every substantial reply as:
+
+1. **Réponses** — numbered like the user's questions, one paragraph each, no file changed.
+2. **Actions** — one line per file or behaviour changed, each line naming the user sentence that
+   requested it.
+
+If the actions list is empty, write that it is empty. Never let a change appear in the answers
+section as if it were a consequence of the question.
+
+**0.3 The goal is delegated, the mechanism is not.** A request fixes *what* must be true, not *how*.
+When several mechanisms are viable, present them with their pros, cons, cost and reversibility, and
+then **wait**. Do not implement "the best one" and explain afterwards. Concrete precedent to keep in
+mind: "the runner image is hardcoded, put it in a single constant" does **not** authorise creating a
+GitHub repository variable — that moves a build input out of the repository, which is a decision
+belonging to the user.
+
+**0.4 Never adjust behaviour the user did not mention.** Retention periods, timeouts, retries,
+video capture, thresholds, cache keys, log verbosity, cost, and any third-party configuration are
+**findings to report**, not levers to pull. Give the measure, the cause, the options with pros and
+cons; the change waits for an explicit "do it". "It seemed obviously better" is not a mandate.
+
+**0.5 Facts about files are quoted, never recalled.** Do not write "it is in `wrangler.json`"
+without pasting the lines. If the user says a file does not contain what you claimed, **the user is
+right until the file proves otherwise**: re-read it, then state plainly which of your sentences was
+wrong and why. Do not re-explain a wrong claim as if the user had misread it.
+
+**0.6 A third-party console path is a claim that can be false.** A procedure describing Cloudflare,
+GitHub, Playwright or any external UI is only valid if the path exists in the console the user is
+looking at. Keep a "where to click" table, mention the old label when the UI was renamed, and when
+unsure ask for a screenshot instead of composing a plausible menu. A screenshot always overrides the
+documentation.
+
+**0.7 A correction is not a new task.** "Nobody asked you to do this" requires three things and
+nothing else: acknowledge it, revert it, and ask. Reverting the unrequested change is part of the
+answer, not new scope.
+
+**0.8 Scope of a request is literal.** "Check whether a helper already exists" is an investigation,
+not a refactor. "Explain" is documentation, not a fix. "Explain" + "fix" are two items: do the
+explanation first, then the fix, and keep them visibly separate.
+
+**0.9 End-of-turn check.** Before ending a turn:
+
+- list every modified path; next to each, name the user sentence that requested it — anything
+  without one is a defect: revert it and propose it instead;
+- re-read the user's message and tick **every** numbered question with an answer in the reply;
+- confirm that no metric, threshold, retention or external setting moved without a matching
+  request.
+
 ## 1. SCOPE
 
 **Current state (v1):** Xiangqi Forge is a **client-only SPA** for Chinese Chess (Xiangqi): board
@@ -817,6 +876,9 @@ regexes into this doc — the code and its tests are the contract.
   * **Performance & Memory:** For functions interacting with WASM workers, `SharedArrayBuffer`, search trees, or large game databases, document time/space complexity or memory lifecycle constraints inside `@remarks`.
 
 ## 9. CHANGE CHECKLIST
+
+* \[ \] Every changed file traces back to an explicit user request (§0.9); unrequested
+  improvements were **proposed with pros and cons**, not applied.
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
 

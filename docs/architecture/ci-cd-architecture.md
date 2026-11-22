@@ -89,15 +89,6 @@ graph TD
 
 ## 3. Détail des Jobs
 
-**Image des runners.** Aucun workflow n'écrit le nom de l'image en dur : tous utilisent
-`runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}`. Le nom vit dans une **variable de dépôt**
-(*Settings → Secrets and variables → Actions → onglet Variables → `CI_RUNNER_IMAGE`*) ; le littéral
-`ubuntu-24.04` n'est conservé que comme **repli**, pour qu'un dépôt fraîchement cloné fonctionne
-même si la variable n'a pas encore été créée (une variable absente vaut chaîne vide, donc le `||`
-prend le relais — un job ne casse pas pour cela). Mettre à jour l'image = modifier cette variable,
-et rien d'autre : les trois clés de cache Playwright contiennent la même expression, donc l'ancien
-cache n'est pas restauré sur une nouvelle image (§4).
-
 ### A. Job `checks` (Fast Feedback — timeout : 10 min)
 Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
 
@@ -227,29 +218,33 @@ pipeline contiennent des paquets Bun et des navigateurs Playwright — rien du m
 | Cache entre runs | Emplacement | Clé |
 | :--- | :--- | :--- |
 | **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
-| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE \|\| 'ubuntu-24.04' }}-playwright-<version>` |
-| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE \|\| 'ubuntu-24.04' }}-playwright-<browser>-<version>` |
+| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<version>` |
+| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<browser>-<version>` |
 
 `<version>` est lu depuis `node_modules/@playwright/test/package.json` après
 `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de
 `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par
 `cache-hit`.
 
-**L'image du runner fait partie de la clé — via la même variable que `runs-on:`.** `runner.os` vaut
-seulement `Linux` : sans le nom de l'image, un WebKit téléchargé sur une autre version d'Ubuntu est
-restauré sur `ubuntu-24.04` puis refuse de démarrer (`libicudata.so.78` introuvable, observé sur la
-PR #86), et `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente.
-C'est pourquoi la clé contient exactement la même expression que `runs-on:` : changer l'image dans
-la variable `CI_RUNNER_IMAGE` change **à la fois** le runner et la clé, sans oubli possible. Il n'y
-a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié : le
-rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
+**L'image du runner fait partie de la clé.** `runner.os` vaut seulement `Linux` : sans le nom de
+l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré sur `ubuntu-24.04` puis
+refuse de démarrer (`libicudata.so.78` introuvable, observé sur la PR #86), et
+`playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente. Changer
+l'image imposée à `runs-on:` impose donc de changer aussi les trois clés — c'est le prix d'un cache
+partagé entre versions d'OS. **Question ouverte** : le nom de l'image est aujourd'hui recopié dans
+les quatre workflows (16 occurrences). Le rassembler en une seule valeur demanderait soit une
+variable de dépôt (`vars.CI_RUNNER_IMAGE`, mais le réglage sort alors du dépôt), soit une recopie
+assumée avec un test qui vérifie la cohérence. Aucune des deux n'a été tranchée : rien n'est
+appliqué. Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture
+n'est publié : le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas
+l'importer (§3.C).
 
 ### Les artefacts actuels
 
 | Artefact | Contenu | Conservation |
 | :--- | :--- | :--- |
 | `xiangqi-forge-dist-<tentative>` | `dist/` et `dist.sha256` produits par `build` | 14 jours sur `main`, 3 jours sur PR |
-| `playwright-report-*` | Rapport HTML, traces et captures, **uniquement en cas d'échec** | 3 jours |
+| `playwright-report-*` | Rapport HTML, traces, vidéos et captures, **uniquement en cas d'échec** | 7 jours |
 | `gitleaks-results.sarif` (créé par l'action Gitleaks) | Résultat du scan, envoyé aussi à l'onglet Sécurité | par défaut |
 | `web-visual-*` | Captures, manifeste d'environnement, polices | 14 jours |
 
@@ -269,13 +264,15 @@ L'API GitHub ne renvoie que les 100 artefacts les plus récents ; ils pèsent d�
 
 Les rapports Playwright représentaient **~72 %** du volume. La raison est mécanique : à chaque job
 en échec, Playwright archive une **trace** (instantanés du DOM, réseau, console) **et une vidéo**
-pour chaque test raté ; un seul rapport mobile a atteint 50 Mo. Deux leviers ont été appliqués :
+pour chaque test raté ; un seul rapport mobile a atteint 50 Mo.
 
-* **vidéo désactivée en CI** (`video: isCI ? 'off' : 'retain-on-failure'` dans `playwright.config.ts`) :
-  la trace suffit à rejouer un scénario (DOM, réseau, console, captures d'écran d'échec), la vidéo
-  était le gros du poids ;
-* **conservation ramenée de 7 à 3 jours** : un rapport d'échec ne sert que le temps de corriger le
-  test ou de relire la PR.
+Deux leviers réduiraient ce volume. **Aucun n'est appliqué** : ils changent le matériel de
+diagnostic et la durée de conservation, donc ils attendent une décision.
+
+| Levier | Pour | Contre |
+| :--- | :--- | :--- |
+| Vidéo désactivée en CI (`video: isCI ? 'off' : 'retain-on-failure'`) | Retire le gros du poids ; la trace rejoue déjà le DOM, le réseau, la console et les captures d'échec ; réversible en une ligne | Une vidéo montre le geste, le défilement et le rythme, ce qu'aucune trace ne restitue ; gêne l'analyse d'un bug d'animation ou de rendu |
+| Rapports conservés 3 jours au lieu de 7 | Divise environ par 2,3 le stockage des échecs ; un rapport ne sert qu'après le run qui l'a produit | Un rapport peut disparaître avant la fin d'une revue qui traîne (week-end, congés) |
 
 `dist/` pèse ~21 Mo sur disque mais **11,5 Mo** une fois compressé par l'artefact, et sa conservation
 a été ramenée de 90 à 14 jours sur `main` (3 jours sur PR) : la promotion ne lit qu'un run de `main`
@@ -394,10 +391,10 @@ Total : 1 688,8 minutes brutes → **2 017 minutes facturées** (+19 % d'arrondi
 version précédente de ce document attribuait ce volume aux `dist/` conservés 90 jours ; la mesure
 artefact par artefact du 21 novembre (§4) montre l'inverse : les `dist/` ne pèsent que ~11,5 Mo
 chacun, et **~72 % du volume venait des rapports Playwright** (traces et vidéos des runs en échec,
-jusqu'à 50 Mo pour un seul rapport mobile). Trois changements ont suivi : conservation `dist/`
-ramenée à 14 jours sur `main` / 3 jours sur PR, **vidéo désactivée en CI**, et conservation des
-`playwright-report-*` ramenée à 3 jours. À surveiller sur les prochains runs : le volume doit
-redescendre de plusieurs centaines de Mo vers quelques dizaines.
+jusqu'à 50 Mo pour un seul rapport mobile). Deux leviers sont chiffrés en §4 (vidéo désactivée,
+conservation réduite) mais **aucun n'est appliqué** : le stockage reste donc à ce niveau, et la
+marge de ~100 Mo se surveille avant d'y toucher. La conservation des `dist/` (14 jours sur `main`,
+3 jours sur PR) est, elle, déjà en place.
 
 ### Leviers appliqués ou à l'étude
 
@@ -414,7 +411,7 @@ redescendre de plusieurs centaines de Mo vers quelques dizaines.
 | Build unique partagé (§3.A bis) | −4 compilations par run ; les legs n'installent plus que leurs dépendances | un job de plus à relire |
 | `retries: 1` au lieu de 2 | Un run vert ne peut plus masquer un test instable rejoué deux fois ; −1 à −2 min sur les runs instables | nul |
 | Conservation des artefacts `dist/` : 14 j / 3 j | Une copie par déploiement au lieu de 90 (§4) | nul |
-| Vidéo Playwright désactivée en CI + rapports conservés 3 j | Retire le poste responsable de ~72 % du stockage (§4) | nul : la trace suffit au diagnostic |
+| Vidéo Playwright désactivée / rapports conservés 3 j | Retirerait le poste responsable de ~72 % du stockage (§4) — **non appliqué, en attente de décision** | nul côté code, mais perte du matériel de diagnostic visuel |
 | `verify-alpha` (§3.F bis) | **+~1 min par push sur `main`** | un script testé, quelques lignes de workflow |
 | `wrangler --dry-run` dans `build` | 0 min : quelques secondes, et une configuration invalide échoue avant `main` | nul |
 
