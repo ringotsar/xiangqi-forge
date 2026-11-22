@@ -1,5 +1,5 @@
 /**
- * Unit tests for scripts/verify-deployment.ts.
+ * Unit tests for scripts/ci/verify-deployment.ts.
  *
  * The script is the only thing standing between a successful upload and a
  * broken live site, so its retry logic, its header assertions, its integrity
@@ -15,8 +15,8 @@ import {
   readAccessHeaders,
   runDeploymentChecks,
   sha256Hex,
-} from '../../scripts/verify-deployment';
-import type { FetchedResponse, FetchLike } from '../../scripts/verify-deployment';
+} from '../../scripts/ci/verify-deployment';
+import type { FetchedResponse, FetchLike } from '../../scripts/ci/verify-deployment';
 
 interface Route {
   status?: number;

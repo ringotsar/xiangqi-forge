@@ -801,7 +801,7 @@ Les cibles sont à recalibrer après N-14.
     jamais conditionné à un achat intégré ;
   - autonomie réelle de l'application grâce au sélecteur fonctionnel entre `rust` (MIT),
     `fairy-hce`/`fairy-nnue` (GPLv3), `chessdb` et `custom-api` ;
-  - extension de `scripts/package-engine-source.sh` pour inclure le commit C++ exact,
+  - extension de `scripts/fairy-stockfish/package-engine-source.sh` pour inclure le commit C++ exact,
     `COPYING.txt`, `xiangqi-c07e94a5c7cb.nnue` et les scripts/flags NDK de compilation de
     `libfairystockfish.so`, exposée dans `LicenseModal` via une URL HTTPS pérenne (Cloudflare
     Pages / GitHub Release, conforme GPLv3 §6(d) sans alourdir l'APK de ~5 Mo).
@@ -1013,7 +1013,7 @@ rattachés à `C-00`, `C-02`, `C-06`–`C-09`, `C-11`–`C-13`, `N-05`, `D11`, `
 | `src/modules/board-ui/` (composants) | `apps/web/modules/board-ui` | déplacement |
 | `src/App.tsx`, `index.html`, `vite.config.ts`, `public/` | `apps/web/` | déplacement (C-15) |
 | `public/engine/` (WASM Fairy-Stockfish + archive sources, + WASM `rust`) | `apps/web/public/engine` | déplacement (strictement exclu d'iOS) |
-| `scripts/package-engine-source.sh` | `scripts/package-engine-source.sh` | extension sources + flags Android NDK (`P-02`/`R-03`) |
+| `scripts/fairy-stockfish/package-engine-source.sh` | `scripts/fairy-stockfish/package-engine-source.sh` | extension sources + flags Android NDK (`P-02`/`R-03`) |
 | — | `LICENSE` | nouveau (`C-00`, licence du code propre) |
 | — | `packages/rust-engine/` | nouveau (`C-16`, `co-tuong/engine` v0.8.2 vendorisé MIT + `uci.rs`) |
 | — | `apps/mobile/` | nouveau (Rust FFI Android/iOS + `ProcessBuilder` FS Android, sans OEX) |

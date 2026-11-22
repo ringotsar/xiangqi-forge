@@ -14,7 +14,7 @@
  * bytes served at `/` must be identical to the `dist/index.html` that was built
  * and tested in the same workflow run.
  *
- * It runs under Bun (`bun scripts/verify-deployment.ts`) so it can import the
+ * It runs under Bun (`bun scripts/ci/verify-deployment.ts`) so it can import the
  * same pure helpers as the app instead of keeping a private copy; no install is
  * needed, the only imports are Node builtins and one core module.
  *
@@ -24,7 +24,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { trimTrailingSlashes } from '../packages/core/src/utils/string';
+import { trimTrailingSlashes } from '../../packages/core/src/utils/string';
 
 /**
  * Headers the browser requires before it exposes `SharedArrayBuffer`.
@@ -200,7 +200,9 @@ async function fetchIndexWithRetry(
       lastError = error instanceof Error ? error.message : String(error);
     }
     if (attempt < attempts) {
-      log(`Tentative ${attempt}/${attempts} : ${lastError}. Nouvel essai dans ${delayMs / 1000} s.`);
+      log(
+        `Tentative ${attempt}/${attempts} : ${lastError}. Nouvel essai dans ${delayMs / 1000} s.`,
+      );
       await sleep(delayMs);
     }
   }
@@ -417,7 +419,9 @@ export async function main(
   const url = readArgument('--url') ?? env.DEPLOYMENT_URL;
   const distDir = readArgument('--dist');
   if (!url) {
-    console.error('Usage : bun scripts/verify-deployment.ts --url <https://…> [--dist <dossier>]');
+    console.error(
+      'Usage : bun scripts/ci/verify-deployment.ts --url <https://…> [--dist <dossier>]',
+    );
     return 1;
   }
 

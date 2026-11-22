@@ -41,7 +41,7 @@ wasmMemory = new WebAssembly.Memory({ "initial": INITIAL_MEMORY / 65536,
 
 Soit **2 048 pages de 64 Kio = 128 Mio réservés à l'instanciation**, avec un plafond de 32 768 pages (2 Gio). La croissance est autorisée et utilisée pour la table de hachage : `h.grow(...)` côté HCE, `emscripten_resize_heap` côté NNUE. Une fois crue, **la mémoire linéaire Wasm ne redescend jamais** : baisser `Hash` après coup ne rend pas les pages au système.
 
-Cette valeur de 128 Mio **n'est pas choisie par l'application** : [`scripts/build-wasm-nnue.sh`](../../scripts/build-wasm-nnue.sh) ne fixe ni `INITIAL_MEMORY` ni `ALLOW_MEMORY_GROWTH`, elle hérite donc des valeurs du `emscripten/Makefile` amont. Le segment `data` du binaire NNUE pèse par ailleurs **10,8 Mio** (les ~11,3 Mo du réseau `xiangqi-c07e94a5c7cb.nnue` embarqués), contre 70 Kio pour HCE.
+Cette valeur de 128 Mio **n'est pas choisie par l'application** : [`scripts/fairy-stockfish/build-wasm-nnue.sh`](../../scripts/fairy-stockfish/build-wasm-nnue.sh) ne fixe ni `INITIAL_MEMORY` ni `ALLOW_MEMORY_GROWTH`, elle hérite donc des valeurs du `emscripten/Makefile` amont. Le segment `data` du binaire NNUE pèse par ailleurs **10,8 Mio** (les ~11,3 Mo du réseau `xiangqi-c07e94a5c7cb.nnue` embarqués), contre 70 Kio pour HCE.
 
 ### 2.2 Jusqu'à trois instances vivantes
 
@@ -94,7 +94,7 @@ Une lecture « 600 Mio pour un jeu d'échecs » est donc trompeuse : l'applicati
 | 1 | Retirer le worker inactif du pool à chaque bascule de build | `LocalWorkerProvider.select()` + `terminateWorker()` existants | jusqu'à 128 Mio + hash | Réintroduit un chargement + handshake au retour sur l'autre build ; à arbitrer contre le test `local-worker-provider.test.ts:150` |
 | 2 | Libérer l'adversaire en fin de partie, à la sortie du mode et au démontage du planificateur | `useBotMoveScheduler`, `useMatchActions`, `useModeSwitch` | 128 Mio + hash | Un premier coup plus lent à la partie suivante (le worker est recréé) |
 | 3 | Suspendre les moteurs quand l'onglet est masqué | `useEngineAnalysis` / service, via `visibilitychange` | recherche et croissance du hash | Ne rend pas la mémoire déjà crue ; démarrage de recherche au retour à gérer |
-| 4 | Compiler avec `-sINITIAL_MEMORY=67108864` (la croissance reste active) | `scripts/build-wasm-nnue.sh`, puis remplacement des binaires | ~64 Mio **par instance**, soit ~190 Mio sur trois | Recompilation WSL à refaire ; latence de démarrage à mesurer ; `public/engine/*` étant tiers, la valeur ne se corrige pas à la main |
+| 4 | Compiler avec `-sINITIAL_MEMORY=67108864` (la croissance reste active) | `scripts/fairy-stockfish/build-wasm-nnue.sh`, puis remplacement des binaires | ~64 Mio **par instance**, soit ~190 Mio sur trois | Recompilation WSL à refaire ; latence de démarrage à mesurer ; `public/engine/*` étant tiers, la valeur ne se corrige pas à la main |
 | 5 | Aligner la modale sur `detectEngineResourceLimits()` | `EngineSettingsModal.tsx` | aucun gain direct | Aucun ; supprime un mensonge d'interface |
 | 6 | Plafonner le nombre d'instances sur mobile (réutiliser le worker d'analyse pour l'adversaire, ou forcer HCE côté bot) | `opponent-engine.ts` / `engine-service.ts` | jusqu'à 192 Mio | Deux rôles partageraient un worker : contraire à l'invariant actuel (« les deux instances ne partagent rien ») |
 
@@ -116,4 +116,4 @@ Rien de tout cela n'est instrumenté dans l'application : il n'existe aujourd'hu
 - Aucun profilage exécuté : pas de navigateur dans l'environnement de rédaction, donc pas de vérification de la part exacte des pages réservées dans la ligne du gestionnaire de tâches.
 - Aucune mesure sur appareil réel (Chrome Android, Safari iPhone/iPad) : les seuils Jetsam et la politique de compression mémoire d'iOS ne peuvent pas être déduits de Chromium desktop.
 - Les deux comportements « anormaux » du §4 sont établis par lecture du code et des tests, pas par observation du cycle de vie en session.
-- Les binaires sont tiers et figés ([`AGENTS.md`](../../AGENTS.md) §4) : ce rapport ne propose aucune modification de `public/engine/*`, seulement une recompilation via `scripts/`.
+- Les binaires sont tiers et figés ([`AGENTS.md`](../../AGENTS.md) §4) : ce rapport ne propose aucune modification de `public/engine/*`, seulement une recompilation via `scripts/fairy-stockfish/`.

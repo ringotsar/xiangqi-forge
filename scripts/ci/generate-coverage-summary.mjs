@@ -77,7 +77,8 @@ export function runCoverageSummary(summaryFilePath, outputStepSummaryPath) {
 }
 
 // Execute when run as CLI
-const isDirectExecution = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
+const isDirectExecution =
+  process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
 if (isDirectExecution || process.env.NODE_ENV !== 'test') {
   const defaultSummaryPath = resolve(process.cwd(), 'coverage/coverage-summary.json');
   runCoverageSummary(defaultSummaryPath, process.env.GITHUB_STEP_SUMMARY);

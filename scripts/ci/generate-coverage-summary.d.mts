@@ -1,5 +1,5 @@
 /**
- * Type declarations for scripts/generate-coverage-summary.mjs.
+ * Type declarations for scripts/ci/generate-coverage-summary.mjs.
  */
 
 export interface CoverageMetricTotal {

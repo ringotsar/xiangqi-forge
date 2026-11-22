@@ -1,5 +1,5 @@
 /**
- * Unit tests for scripts/generate-coverage-summary.mjs.
+ * Unit tests for scripts/ci/generate-coverage-summary.mjs.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -9,9 +9,9 @@ import {
   formatPercentageBadge,
   buildCoverageSummaryMarkdown,
   runCoverageSummary,
-} from '../../scripts/generate-coverage-summary.mjs';
+} from '../../scripts/ci/generate-coverage-summary.mjs';
 
-describe('Coverage Summary Generator (scripts/generate-coverage-summary.mjs)', () => {
+describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)', () => {
   describe('formatPercentageBadge', () => {
     it('returns green badge for >= 80%', () => {
       expect(formatPercentageBadge(85)).toBe('🟢 **85%**');

@@ -15,7 +15,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SCAN_DIRS = [join(ROOT, 'src', 'modules'), join(ROOT, 'packages'), join(ROOT, 'apps')].filter(
   existsSync,
 );
