@@ -50,10 +50,7 @@ export default defineConfig({
     // uploaded as an artifact), so capture them only on failure to save the
     // per-test disk I/O.
     screenshot: isCI ? 'only-on-failure' : 'on',
-    // Videos were the bulk of a failing report (one mobile run produced a 50 MB
-    // artifact) while the trace already replays DOM snapshots, network and
-    // console. Off in CI, kept locally when hunting a visual bug.
-    video: isCI ? 'off' : 'retain-on-failure',
+    video: 'retain-on-failure',
   },
   projects: [
     {

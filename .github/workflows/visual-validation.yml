@@ -24,7 +24,7 @@ concurrency:
 jobs:
   visual:
     name: Chromium and WebKit visual evidence
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       VISUAL_MODE: ${{ inputs.mode }}

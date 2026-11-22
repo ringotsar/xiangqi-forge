@@ -39,6 +39,21 @@ rouge avec une seule ligne du genre :
 > CF_ACCESS_CLIENT_SECRET, voir docs/architecture/cloudflare-deployment.md (« Vérifier une cible
 > protégée par Zero Trust »).
 
+### 0. Où cliquer dans l'interface (novembre 2026)
+
+Les libellés de Cloudflare changent souvent : ce tableau donne le chemin **tel qu'il apparaît
+aujourd'hui** dans *Zero Trust*, à côté du nom employé dans la suite du guide.
+
+| Ce que ce guide appelle | Chemin actuel dans l'interface |
+| :--- | :--- |
+| Jeton de service | **Zero Trust** → **Access controls** → **Service credentials** |
+| Application Access | **Zero Trust** → **Access controls** → **Applications** |
+| Politique d'une application | l'application ouverte → section **Policies** |
+| Journal des acceptations/refus | **Zero Trust** → **Insights & Logs** |
+
+Les versions précédentes de l'interface rangeaient les jetons sous *Access → Service Auth → Service
+Tokens* : c'est le même objet, à un autre endroit du menu.
+
 ### 1. Ce qui se passe, en clair
 
 Alpha est volontairement fermé par **Cloudflare Access** (Zero Trust) : un visiteur non autorisé est
@@ -76,7 +91,8 @@ ne tente rien et le dit.
 
 1. Ouvrir le tableau de bord Cloudflare du compte qui héberge `xiangqiforge.com`.
 2. Menu de gauche : **Zero Trust**.
-3. **Access** → **Service Auth** → onglet **Service Tokens**.
+3. Dans le sous-menu **Access controls**, ouvrir **Service credentials** (l'ancien chemin était
+   *Access → Service Auth → Service Tokens*). La liste des jetons de service s'y trouve.
 4. Bouton **Create Service Token**.
 5. **Name** : `ci-verify-alpha` (le nom apparaît dans les journaux Access ; il doit dire qui
    l'utilise).
@@ -95,7 +111,7 @@ ne tente rien et le dit.
 Créer le jeton ne suffit pas : il faut dire à Access qu'il a le droit d'entrer sur *cette*
 application.
 
-1. **Zero Trust** → **Access** → **Applications**.
+1. **Zero Trust** → **Access controls** → **Applications**.
 2. Ouvrir l'application qui protège `alpha.xiangqiforge.com` (vérifier dans sa colonne *Domain* que
    c'est bien `alpha.xiangqiforge.com`, et non la Bêta ou la Production).
 3. **Edit** (ou *Configure*).
@@ -152,12 +168,13 @@ n'est autorisé sur aucune politique de cette application.
 | :--- | :--- | :--- |
 | « Cible protégée par Cloudflare Access » **alors que les secrets existent** | Les secrets sont dans l'environnement `alpha` mais le job tourne sans lui, ou l'inverse ; ou un nom mal orthographié (`CF_ACCESS_CLIENT_ID` vs `CLOUDFLARE_ACCESS_CLIENT_ID`) | Vérifier dans le log que la variable est bien transmise : ajouter temporairement une étape `run: test -n "$CF_ACCESS_CLIENT_ID" && echo defined \|\| echo empty` (n'affiche jamais la valeur) |
 | « Jeton de service refusé » | Jeton créé mais aucune politique *Service Auth* sur **cette** application ; ou jeton supprimé/expiré | Refaire le §4 ; vérifier la date d'expiration dans la liste des jetons |
-| Page d'erreur Cloudflare `403` au lieu d'une page de connexion | Une règle WAF ou un *rate limit* bloque l'appelant ; ou l'application Access ne couvre pas le domaine appelé | Consulter **Zero Trust → Logs → Access** et **Security → Events** à l'heure du run |
+| Page d'erreur Cloudflare `403` au lieu d'une page de connexion | Une règle WAF ou un *rate limit* bloque l'appelant ; ou l'application Access ne couvre pas le domaine appelé | Consulter **Zero Trust → Insights & Logs** (Access) et **Application security → Events** à l'heure du run |
 | Le job passe mais `Hôte final` échoue | Le jeton est bon, mais le domaine redirige ailleurs (par exemple `*.workers.dev`) | Problème de déploiement, pas de jeton : voir §« Promouvoir et vérifier une version » |
 | `HTTP 403` en boucle après rotation du jeton | L'ancien secret est encore dans GitHub | Refaire le §5 avec les nouvelles valeurs |
 
-Les journaux **Zero Trust → Logs → Access** indiquent, requête par requête, quelle politique a
-accepté ou refusé l'appel : c'est la source la plus directe quand le message du script ne suffit pas.
+Les journaux **Zero Trust → Insights & Logs** (onglet Access) indiquent, requête par requête,
+quelle politique a accepté ou refusé l'appel : c'est la source la plus directe quand le message du
+script ne suffit pas.
 
 ### 8. Remplacer un jeton arrivé à expiration (sans interruption)
 

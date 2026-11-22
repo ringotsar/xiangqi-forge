@@ -25,7 +25,7 @@ jobs:
   checks:
     # Keep the existing status check name stable for branch protection.
     name: Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
@@ -167,7 +167,7 @@ jobs:
     name: Production Build (shared artifact)
     needs: [checks]
     if: needs.checks.outputs.code-changed != 'false'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -236,7 +236,7 @@ jobs:
     name: Unit & Integration Tests (Vitest)
     needs: [checks]
     if: needs.checks.outputs.code-changed != 'false'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -281,7 +281,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -333,7 +333,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -352,7 +352,7 @@ jobs:
         with:
           name: playwright-report-ui
           path: playwright-report/
-          retention-days: 3
+          retention-days: 7
 
   e2e-engine:
     name: E2E Tests (engine)
@@ -361,7 +361,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -411,7 +411,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium with deps (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -430,7 +430,7 @@ jobs:
         with:
           name: playwright-report-engine
           path: playwright-report/
-          retention-days: 3
+          retention-days: 7
 
   e2e-mobile-chrome:
     name: E2E Mobile Tests (mobile-chrome)
@@ -439,7 +439,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -489,7 +489,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright chromium (cache miss)
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
@@ -508,7 +508,7 @@ jobs:
         with:
           name: playwright-report-mobile-chrome
           path: playwright-report/
-          retention-days: 3
+          retention-days: 7
 
   e2e-mobile-safari:
     name: E2E Mobile Tests (mobile-safari)
@@ -517,7 +517,7 @@ jobs:
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -567,7 +567,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright webkit (cache miss)
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
@@ -586,13 +586,13 @@ jobs:
         with:
           name: playwright-report-mobile-safari
           path: playwright-report/
-          retention-days: 3
+          retention-days: 7
 
   deploy-alpha:
     name: Deploy Alpha
     needs: [checks, build, unit-tests, e2e-ui, e2e-engine, e2e-mobile-chrome, e2e-mobile-safari]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 6
     environment:
       name: alpha
@@ -656,7 +656,7 @@ jobs:
     name: Verify Alpha deployment
     needs: [deploy-alpha]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment:
       name: alpha
