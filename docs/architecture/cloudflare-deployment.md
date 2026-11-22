@@ -48,12 +48,11 @@ deployed* ; un deploy hook nommé `Deploy-Main-To-Prod` avait été déclenché 
 compilation Cloudflare — **sans test, sans vérification d'empreinte, sans passage par la
 promotion** — et non d'un build validé par la CI.
 
-**Ce qui reste.** Rien n'indique que la connexion Git ait été retirée : les réglages de build
-montrent toujours le dépôt, la branche et les deux commandes. Elle permet donc encore un déploiement
-manuel en un clic depuis le tableau de bord Cloudflare — c'est le seul chemin restant vers la
-production qui ne passe pas par `promote.yml`. Si l'objectif est « un seul robot publie », l'étape
-suivante est de déconnecter cette connexion dans les réglages du Worker ; ce n'est pas décidé à ce
-jour.
+**Suite donnée le 21 novembre 2026.** La connexion Git a été **déconnectée** le même jour,
+confirmée par l'utilisateur : le tableau de bord Cloudflare ne peut plus compiler `main` ni publier
+en un clic. Il ne reste donc plus qu'**un seul chemin** vers la production — `promote.yml`, via
+`wrangler deploy` et `CLOUDFLARE_API_TOKEN`. Le premier passage réel par ce chemin reste à faire
+(point 1 ci-dessus).
 
 ### Retirer le robot Cloudflare (connexion Git / Workers Builds)
 
@@ -74,9 +73,11 @@ domaines personnalisés ne bougent pas, et l'historique des déploiements déjà
 consultable. **Ce que ça empêche** : la page du Worker ne peut plus compiler `main` ni publier en un
 clic.
 
-**Après la déconnexion**, deux vérifications : la page du Worker ne propose plus de configuration de
-build (l'invite « connect to Git » revient), et un déploiement GitHub fonctionne toujours —
-`Deploy Alpha`, puis une promotion — puisqu'il utilise `CLOUDFLARE_API_TOKEN`, pas cette connexion.
+**Après la déconnexion**, deux vérifications. La première, sans chercher un libellé précis : la page
+du Worker ne montre plus le dépôt, la branche ni les deux commandes de build — l'historique des
+déploiements déjà publiés, lui, reste affiché et ne prouve donc rien. La seconde : un déploiement
+GitHub fonctionne toujours — `Deploy Alpha`, puis une promotion — puisqu'il utilise
+`CLOUDFLARE_API_TOKEN`, pas cette connexion.
 
 ---
 

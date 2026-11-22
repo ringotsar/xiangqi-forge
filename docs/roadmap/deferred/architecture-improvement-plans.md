@@ -913,7 +913,8 @@ indépendamment depuis le sandbox (connexion à `api.cloudflare.com` indisponibl
 > production ; l'utilisateur l'a **supprimé le 21 novembre 2026**. La connexion Git *Workers Builds*
 > du même Worker restait configurée à cette date (`bun run build` puis `bunx wrangler deploy`, sans
 > `--env`, donc la production), avec cinq déploiements portant la mention *Manually deployed* le
-> 19 novembre 2026 ; la décision de la **déconnecter** a été prise le 21 novembre 2026. Détail :
+> 19 novembre 2026 ; la connexion a été **déconnectée le 21 novembre 2026** (confirmé par
+l'utilisateur). Détail :
 > `docs/architecture/cloudflare-deployment.md`, section « État de la publication de Production au
 > 21 novembre 2026 ».
 
