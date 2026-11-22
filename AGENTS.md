@@ -43,31 +43,47 @@ mind: "the runner image is hardcoded, put it in a single constant" does **not** 
 GitHub repository variable — that moves a build input out of the repository, which is a decision
 belonging to the user.
 
-**0.4 Never adjust behaviour the user did not mention.** Retention periods, timeouts, retries,
+**0.4 Decisions arrive as a form, implications first.** When the answer requires the user to
+*choose* — two or more viable options, each with a cost — never decide it and never bury it in a
+paragraph. Two steps, in this order:
+
+1. **The implications, in text.** One paragraph or one table row per option: what it gives, what it
+   costs, what changes for the user, whether it can be undone. A comparison the user has to
+   reconstruct themselves is not an explanation.
+2. **The form.** One question per decision, two to four options, a neutral label plus one line of
+   description each, and room for a free answer. Two decisions never share a question. If the
+   environment provides a multiple-choice prompt, use it; if not, write the same structure as a
+   numbered list of questions with lettered options.
+
+Naming your recommendation is allowed and useful, but it goes **in the text**, next to the
+implications — never as a pre-selected option, never as the only one worded positively. A form where
+one option is obviously the "good" one is not a question, it is a decision wearing a costume.
+
+**0.5 Never adjust behaviour the user did not mention.** Retention periods, timeouts, retries,
 video capture, thresholds, cache keys, log verbosity, cost, and any third-party configuration are
 **findings to report**, not levers to pull. Give the measure, the cause, the options with pros and
 cons; the change waits for an explicit "do it". "It seemed obviously better" is not a mandate.
 
-**0.5 Facts about files are quoted, never recalled.** Do not write "it is in `wrangler.json`"
+**0.6 Facts about files are quoted, never recalled.** Do not write "it is in `wrangler.json`"
 without pasting the lines. If the user says a file does not contain what you claimed, **the user is
 right until the file proves otherwise**: re-read it, then state plainly which of your sentences was
 wrong and why. Do not re-explain a wrong claim as if the user had misread it.
 
-**0.6 A third-party console path is a claim that can be false.** A procedure describing Cloudflare,
+**0.7 A third-party console path is a claim that can be false.** A procedure describing Cloudflare,
 GitHub, Playwright or any external UI is only valid if the path exists in the console the user is
 looking at. Keep a "where to click" table, mention the old label when the UI was renamed, and when
 unsure ask for a screenshot instead of composing a plausible menu. A screenshot always overrides the
 documentation.
 
-**0.7 A correction is not a new task.** "Nobody asked you to do this" requires three things and
+**0.8 A correction is not a new task.** "Nobody asked you to do this" requires three things and
 nothing else: acknowledge it, revert it, and ask. Reverting the unrequested change is part of the
 answer, not new scope.
 
-**0.8 Scope of a request is literal.** "Check whether a helper already exists" is an investigation,
+**0.9 Scope of a request is literal.** "Check whether a helper already exists" is an investigation,
 not a refactor. "Explain" is documentation, not a fix. "Explain" + "fix" are two items: do the
 explanation first, then the fix, and keep them visibly separate.
 
-**0.9 Plain language before precision.** The reader is not a CI or Cloudflare engineer, and saying
+**0.10 Plain language before precision.** The reader is not a CI or Cloudflare engineer, and saying
 so once is not enough. State what happens **to them** — time, money, storage, risk — before how it
 works. Define every technical term in the sentence where it first appears, and never use a term you
 have not defined. A number is either measured (say when and how) or estimated (say "ordre de
@@ -85,9 +101,9 @@ reader needed:
 | « `retain-on-failure` supprime les vidéos des tests verts » | « la caméra filme tous les tests, puis la vidéo des tests réussis est jetée ; seuls les échecs en gardent une » |
 
 When two options are compared, the table carries a column that answers « ce que ça change pour
-toi ». Menu paths obey §0.6 (a screenshot overrides the documentation).
+toi ». Menu paths obey §0.7 (a screenshot overrides the documentation).
 
-**0.10 End-of-turn check.** Before ending a turn:
+**0.11 End-of-turn check.** Before ending a turn:
 
 - list every modified path; next to each, name the user sentence that requested it — anything
   without one is a defect: revert it and propose it instead;
@@ -897,7 +913,7 @@ regexes into this doc — the code and its tests are the contract.
 
 ## 9. CHANGE CHECKLIST
 
-* \[ \] Every changed file traces back to an explicit user request (§0.10); unrequested
+* \[ \] Every changed file traces back to an explicit user request (§0.11); unrequested
   improvements were **proposed with pros and cons**, not applied.
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).

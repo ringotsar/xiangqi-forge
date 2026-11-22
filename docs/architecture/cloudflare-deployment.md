@@ -28,6 +28,33 @@ Chaque cible est un Worker distinct qui sert ses propres fichiers statiques. Les
 
 Pour revenir à une version antérieure, relancez une promotion avec l'identifiant et le numéro de tentative d'un build connu encore disponible (fenêtre de 14 jours), ou relancez la CI sur le commit à restaurer. Identifiez les versions par leur SHA dans Cloudflare. L'absence de nom civil dans les URL de l'application ne couvre ni les mentions légales, ni les données d'enregistrement du domaine, ni l'historique Git.
 
+### État de la publication de Production au 21 novembre 2026
+
+Deux faits vérifiés, à lire avant la première promotion réelle.
+
+**1. Le workflow de promotion n'a jamais servi.** `promote.yml` compte **zéro exécution** (relevé de
+l'API GitHub le 21 novembre 2026). Le chemin « build testé → promotion manuelle » existe dans le
+dépôt, il est couvert par des tests unitaires, mais il n'a **jamais** été exercé de bout en bout. La
+première promotion en Bêta sera donc son premier essai réel : la faire d'abord vers `beta`, relire le
+résumé du run (provenance du build, vérification de `dist.sha256`), puis seulement vers
+`production`.
+
+**2. La production a été publiée par Cloudflare, pas par GitHub Actions.** Le Worker
+`xiangqi-forge` est relié au dépôt par *Workers Builds* : branche `main`, commande de build
+`bun run build`, commande de déploiement `bunx wrangler deploy` **sans `--env`** — donc la
+production, pas l'alpha. Ses déploiements du 19 novembre 2026 portent la mention *Manually
+deployed* ; un deploy hook nommé `Deploy-Main-To-Prod` avait été déclenché le 18 novembre, et il a
+été **supprimé le 21 novembre 2026**. Conséquence : ce qui était en ligne provenait d'une
+compilation Cloudflare — **sans test, sans vérification d'empreinte, sans passage par la
+promotion** — et non d'un build validé par la CI.
+
+**Ce qui reste.** Rien n'indique que la connexion Git ait été retirée : les réglages de build
+montrent toujours le dépôt, la branche et les deux commandes. Elle permet donc encore un déploiement
+manuel en un clic depuis le tableau de bord Cloudflare — c'est le seul chemin restant vers la
+production qui ne passe pas par `promote.yml`. Si l'objectif est « un seul robot publie », l'étape
+suivante est de déconnecter cette connexion dans les réglages du Worker ; ce n'est pas décidé à ce
+jour.
+
 ---
 
 ## Alpha est protégé par Cloudflare Access : laisser la CI entrer
