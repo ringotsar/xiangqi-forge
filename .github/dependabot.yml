@@ -20,6 +20,14 @@ updates:
       interval: monthly
       time: '06:00'
       timezone: UTC
+    # typescript-eslint 8.x throws on TypeScript >= 7 ("typescript-eslint does
+    # not support TS 7.0"), which breaks `bun run lint` in CI. Block major
+    # bumps of typescript until typescript-eslint supports TS 7 (tracked in
+    # https://github.com/typescript-eslint/typescript-eslint/issues/10940);
+    # minor/patch updates within the current major keep flowing.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     groups:
       dependencies:
         patterns:
