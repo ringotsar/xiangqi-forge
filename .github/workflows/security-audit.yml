@@ -16,7 +16,7 @@ concurrency:
 jobs:
   osv-scan:
     name: Dependency Vulnerability Scan (OSV-Scanner)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - name: Checkout repository

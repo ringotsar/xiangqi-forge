@@ -129,7 +129,10 @@ packages/
         ├── solo-game/            # Bot difficulties & personas
         ├── game-mode/            # Five modes, declarative ANALYSIS_AID_DEFINITIONS, pure player/clock display
         ├── game-review/          # Move classification, accuracy scoring & structured ReviewExplanationCode
-        └── game-database/        # Pure GameCatalog & sample-game adapter (no unverified editorial data)
+        ├── game-database/        # Pure GameCatalog & sample-game adapter (no unverified editorial data)
+        └── utils/                # Only the pure helpers shared across packages *and* CI scripts
+                                 #   (trimTrailingSlashes: linear-time, used by engine/safe-url.ts
+                                 #   and scripts/verify-deployment.ts). Subpath: @xiangqi-forge/core/utils
 
 src/
 ├── App.tsx                       # Web layout + state coordinator (keep it thin; extract hooks)
@@ -154,7 +157,7 @@ src/
 | ----- | ----- | 
 | `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
-| `scripts/*` | Offline WSL/Linux toolchain to rebuild the WASM binaries (`scripts/README.md`). Not part of `dev`/`build`; don't wire it into CI or the app. | 
+| `scripts/*` | Three families, listed in `scripts/README.md`: the offline WSL/Linux toolchain that rebuilds the WASM binaries (never in `dev`/`build`/CI); `check-jsx-literals.mjs` (informative, `bun run check:jsx-literals`); and `verify-deployment.ts`, the post-deploy verifier run by the `verify-alpha` job. The verifier runs under Bun with **no install**, because it imports `packages/core/src/utils/` rather than keeping a private copy of a helper. | 
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
@@ -825,7 +828,7 @@ regexes into this doc — the code and its tests are the contract.
 
 * \[ \] Engine work still falls back gracefully; settings still Zod-validated.
 
-* \[ \] No edits under `public/engine/` or `scripts/`; no new runtime dependency without a reason.
+* \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/`; no new runtime dependency without a reason. (`scripts/verify-deployment.ts` and `check-jsx-literals.mjs` are CI code, not engine tooling: they are meant to change with the pipeline.)
 
 * \[ \] Every new or updated embedded dataset or binary carries a provenance record (§5.11);
   no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.

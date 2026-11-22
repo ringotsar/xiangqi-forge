@@ -12,6 +12,7 @@
  * Mitigates Client-Side Request Forgery (CSRF / SSRF - SonarQube rule tssecurity:S8476)
  * and parameter injection attacks.
  */
+import { trimTrailingSlashes } from '../utils/string';
 
 /**
  * Strict regex for valid Xiangqi FEN string characters.
@@ -159,12 +160,9 @@ export function buildSafeRemoteEvaluateUrl(rawEndpoint: string): string | null {
       return null;
     }
 
-    // Safely strip trailing slashes without regex backtracking (O(k) linear time, immune to ReDoS)
-    let cleanPath = parsed.pathname;
-    while (cleanPath.endsWith('/')) {
-      cleanPath = cleanPath.slice(0, -1);
-    }
-    parsed.pathname = `${cleanPath}/evaluate`;
+    // Strip trailing slashes in linear time (no regex backtracking): the shared
+    // helper is also used by the CI deployment verifier.
+    parsed.pathname = `${trimTrailingSlashes(parsed.pathname)}/evaluate`;
 
     const result = parsed.toString();
     if (!SAFE_REMOTE_EVALUATE_URL_REGEX.test(result)) {

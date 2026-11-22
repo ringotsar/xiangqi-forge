@@ -89,6 +89,15 @@ graph TD
 
 ## 3. Détail des Jobs
 
+**Image des runners.** Aucun workflow n'écrit le nom de l'image en dur : tous utilisent
+`runs-on: ${{ vars.CI_RUNNER_IMAGE || 'ubuntu-24.04' }}`. Le nom vit dans une **variable de dépôt**
+(*Settings → Secrets and variables → Actions → onglet Variables → `CI_RUNNER_IMAGE`*) ; le littéral
+`ubuntu-24.04` n'est conservé que comme **repli**, pour qu'un dépôt fraîchement cloné fonctionne
+même si la variable n'a pas encore été créée (une variable absente vaut chaîne vide, donc le `||`
+prend le relais — un job ne casse pas pour cela). Mettre à jour l'image = modifier cette variable,
+et rien d'autre : les trois clés de cache Playwright contiennent la même expression, donc l'ancien
+cache n'est pas restauré sur une nouvelle image (§4).
+
 ### A. Job `checks` (Fast Feedback — timeout : 10 min)
 Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
 
@@ -151,14 +160,15 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 
 ### F bis. Job `verify-alpha` (Vérification après déploiement — ~20 s, timeout : 5 min)
 
-Une publication acceptée par Cloudflare n'est pas un site qui fonctionne. Ce job s'exécute après `deploy-alpha`, uniquement sur un push sur `main`, et interroge l'URL réelle avec `scripts/verify-deployment.mjs` :
+Une publication acceptée par Cloudflare n'est pas un site qui fonctionne. Ce job s'exécute après `deploy-alpha`, uniquement sur un push sur `main`, et interroge l'URL réelle avec `scripts/verify-deployment.ts` :
 
 * **Page d'accueil** : code `200`, `text/html`, coquille `id="root"` présente. L'appel réessaie pendant une minute (8 tentatives espacées de 10 s) : une propagation de domaine répond souvent `404` ou `5xx` au début.
 * **En-têtes d'isolation** : `Cross-Origin-Opener-Policy: same-origin` et `Cross-Origin-Embedder-Policy: require-corp`. Sans eux, le navigateur refuse `SharedArrayBuffer` et le moteur perd ses workers multithread ; un `_headers` mal déployé se voyait jusqu'ici uniquement en production, à l'usage.
 * **Empreinte** : le SHA-256 du `index.html` servi doit être identique à celui du build testé. C'est la preuve, après déploiement, que la promesse « on publie ce qu'on a testé » tient.
 * **Ressources** : chaque `/assets/…` référencé par la page répond `200`, et les deux fichiers du moteur (`engine-worker.js`, `stockfish-nnue.wasm`) sont servis avec une taille plausible.
 * **Hôte final** : aucune redirection vers un domaine technique (`*.workers.dev`).
-* **Coût** : aucune installation, aucun navigateur — de simples requêtes HTTP. Le job est court et ne peut pas échouer pour une raison de runner.
+* **Cloudflare Access** : Alpha est derrière Zero Trust **par choix**. Si la réponse est la page de connexion Access (hôte `*.cloudflareaccess.com`, ou titre « Cloudflare Access »), le script arrête tout et n'écrit **qu'une seule ligne** : soit « cible protégée, définir `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` », soit « jeton de service refusé » quand un jeton a bien été envoyé. Six contrôles rouges qui répètent la même cause ne disent rien de plus que cette phrase. La procédure d'obtention du jeton est décrite pas à pas dans le [guide de déploiement](cloudflare-deployment.md).
+* **Coût** : aucun navigateur, aucune dépendance du projet installée — de simples requêtes HTTP. Le script est écrit en TypeScript et lancé par **Bun** (déjà l'outil de tous les autres jobs) : c'est ce qui lui permet d'importer `trimTrailingSlashes` depuis `packages/core/src/utils/` au lieu d'en garder une copie privée (§4). Le job reste court et ne peut pas échouer pour une raison de runner.
 
 Il ne s'agit pas d'un check requis (§6) : il ne s'exécute que sur `main`, après le déploiement.
 
@@ -189,25 +199,89 @@ vrai Android/iPhone. La [procédure commune](../test-plans/mobile-test-plan.md),
 l’exécution ; le [relevé local](../test-plans/g0-prevalidation-report.md) distingue les preuves
 réellement obtenues de la préparation. Aucun run de ce workflow n’est déclaré à sa création.
 
-## 4. Matrice des Caches et Performances
+## 4. Caches et Artefacts : Deux Comptabilités Différentes
+
+**Un cache ne stocke pas plusieurs exemplaires de la même chose.** C'est la réponse courte à la
+question « pourquoi 399 Mo alors qu'on ne met en cache que deux moteurs ? » : ces 399 Mo ne sont
+pas un cache. GitHub tient **deux comptes séparés**, et il faut les distinguer avant de parler
+d'octets.
+
+| | Cache (`actions/cache`) | Artefact (`actions/upload-artifact`) |
+| :--- | :--- | :--- |
+| Ce qu'on y range | ce qui est **reconstructible** : paquets Bun, binaires de navigateurs Playwright | ce que **ce run a produit** : `dist/`, rapport Playwright, captures visuelles |
+| Nombre d'exemplaires | **un seul par clé** : une seconde sauvegarde avec la même clé est ignorée (« cache hit, not saving ») | **un exemplaire neuf par run et par job**, immuable |
+| Durée de vie | éviction LRU au-delà de 10 Go ; stockage non facturé | `retention-days`, décompté du quota d'artefacts (500 Mo inclus) |
+| Effet d'un nouveau run | réutilise l'entrée existante ; elle n'est remplacée que si la clé change | **ajoute** une entrée de plus |
+
+Conséquence directe : mettre les moteurs en cache ne multiplierait **aucune** copie (une clé = une
+entrée, réutilisée par tous les runs tant que la clé ne change pas). Ce n'est d'ailleurs pas ce que
+fait le pipeline.
+
+**Le moteur Fairy-Stockfish n'est jamais mis en cache.** Le `.wasm` (14,5 Mo) est versionné dans
+`public/engine/`, copié dans `dist/` par le build, puis transporté par l'artefact
+`xiangqi-forge-dist-*` (11,5 Mo compressé) que chaque job d'E2E télécharge. Les deux seuls caches du
+pipeline contiennent des paquets Bun et des navigateurs Playwright — rien du moteur.
+
+### Les caches actuels
 
 | Cache entre runs | Emplacement | Clé |
 | :--- | :--- | :--- |
 | **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
-| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<version>` |
-| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<browser>-<version>` |
+| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE \|\| 'ubuntu-24.04' }}-playwright-<version>` |
+| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-${{ vars.CI_RUNNER_IMAGE \|\| 'ubuntu-24.04' }}-playwright-<browser>-<version>` |
 
-`<version>` est lu depuis `node_modules/@playwright/test/package.json` après `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par `cache-hit`.
+`<version>` est lu depuis `node_modules/@playwright/test/package.json` après
+`bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de
+`bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par
+`cache-hit`.
 
-**L'image du runner fait partie de la clé.** `runner.os` vaut seulement `Linux` : sans le nom de l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré sur `ubuntu-24.04` puis refuse de démarrer (`libicudata.so.78` introuvable, observé sur la PR #86), et `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente. Changer l'image imposée à `runs-on:` impose donc de changer aussi les trois clés — c'est le prix d'un cache partagé entre versions d'OS. Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié : le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
+**L'image du runner fait partie de la clé — via la même variable que `runs-on:`.** `runner.os` vaut
+seulement `Linux` : sans le nom de l'image, un WebKit téléchargé sur une autre version d'Ubuntu est
+restauré sur `ubuntu-24.04` puis refuse de démarrer (`libicudata.so.78` introuvable, observé sur la
+PR #86), et `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente.
+C'est pourquoi la clé contient exactement la même expression que `runs-on:` : changer l'image dans
+la variable `CI_RUNNER_IMAGE` change **à la fois** le runner et la clé, sans oubli possible. Il n'y
+a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié : le
+rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
+
+### Les artefacts actuels
 
 | Artefact | Contenu | Conservation |
 | :--- | :--- | :--- |
 | `xiangqi-forge-dist-<tentative>` | `dist/` et `dist.sha256` produits par `build` | 14 jours sur `main`, 3 jours sur PR |
-| `playwright-report-*` | Rapport HTML et traces, uniquement en cas d'échec | 7 jours |
+| `playwright-report-*` | Rapport HTML, traces et captures, **uniquement en cas d'échec** | 3 jours |
+| `gitleaks-results.sarif` (créé par l'action Gitleaks) | Résultat du scan, envoyé aussi à l'onglet Sécurité | par défaut |
 | `web-visual-*` | Captures, manifeste d'environnement, polices | 14 jours |
 
-`dist/` pèse ~21 Mo : c'est le poste de stockage dominant, et la raison pour laquelle sa conservation a été ramenée de 90 à 14 jours. La promotion ne lit qu'un run de `main` récent, et un build plus ancien se reconstruit en relançant la CI sur son commit.
+### Ce que pèsent réellement les 399 Mo — relevé du 21 novembre 2026
+
+L'API GitHub ne renvoie que les 100 artefacts les plus récents ; ils pèsent déjà **367 Mo**
+(répartition ci-dessous), le reste étant plus ancien. Le poste dominant n'est pas `dist/` :
+
+| Artefact | Poids cumulé (échantillon) | Occurrences | Poids moyen |
+| :--- | ---: | ---: | ---: |
+| `playwright-report-ui` | 134,3 Mo | 9 | 15,0 Mo |
+| `xiangqi-forge-dist-*` | 103,4 Mo | 9 | 11,5 Mo |
+| `playwright-report-mobile` | 84,6 Mo | 4 | 21,1 Mo |
+| `playwright-report-engine` | 44,5 Mo | 2 | 22,3 Mo |
+| `playwright-report-mobile-safari` | 0,7 Mo | 1 | 0,7 Mo |
+| `gitleaks-results.sarif` | 0,5 Mo | 75 | 0,01 Mo |
+
+Les rapports Playwright représentaient **~72 %** du volume. La raison est mécanique : à chaque job
+en échec, Playwright archive une **trace** (instantanés du DOM, réseau, console) **et une vidéo**
+pour chaque test raté ; un seul rapport mobile a atteint 50 Mo. Deux leviers ont été appliqués :
+
+* **vidéo désactivée en CI** (`video: isCI ? 'off' : 'retain-on-failure'` dans `playwright.config.ts`) :
+  la trace suffit à rejouer un scénario (DOM, réseau, console, captures d'écran d'échec), la vidéo
+  était le gros du poids ;
+* **conservation ramenée de 7 à 3 jours** : un rapport d'échec ne sert que le temps de corriger le
+  test ou de relire la PR.
+
+`dist/` pèse ~21 Mo sur disque mais **11,5 Mo** une fois compressé par l'artefact, et sa conservation
+a été ramenée de 90 à 14 jours sur `main` (3 jours sur PR) : la promotion ne lit qu'un run de `main`
+récent, et un build plus ancien se reconstruit en relançant la CI sur son commit. Ce n'était
+néanmoins pas le poste responsable des 399 Mo : la version précédente de ce document l'affirmait à
+tort, faute d'avoir mesuré artefact par artefact.
 
 ---
 
@@ -226,7 +300,15 @@ Seul `checks` (Gitleaks) déclare en plus `pull-requests: read` au niveau du job
 | Nom du Secret | Obligatoire | Usage |
 | :--- | :--- | :--- |
 | `CLOUDFLARE_API_TOKEN` | Oui (pour CD) | Secret du GitHub Environment cible. `CLOUDFLARE_ACCOUNT_ID` est une variable du même environnement. |
+| `CF_ACCESS_CLIENT_ID` | Recommandé | Jeton de service Cloudflare Access, pour que `verify-alpha` traverse le Zero Trust d'Alpha (procédure : [guide de déploiement](cloudflare-deployment.md)). |
+| `CF_ACCESS_CLIENT_SECRET` | Recommandé | Secret du même jeton, affiché **une seule fois** par Cloudflare à sa création. |
 | `GITHUB_TOKEN` | Automatique | Fourni par GitHub Actions pour l'action Gitleaks et les statuts de checks. |
+
+Les deux variables `CF_ACCESS_*` sont **facultatives au sens technique** : absentes, le job ne
+casse pas, il s'arrête sur une phrase explicite (« cible protégée par Cloudflare Access… »). Elles
+sont **nécessaires** pour obtenir une vérification réelle : sans elles, `verify-alpha` ne dit plus
+si le site sert le build testé. Rien n'est jamais affiché dans les logs : GitHub masque la valeur
+d'un secret, et le script n'imprime que le nom du contrôle et son résultat.
 
 ---
 
@@ -308,7 +390,14 @@ Relevé du **19 novembre 2026**, sur les 123 runs et 733 jobs déclenchés depui
 
 Total : 1 688,8 minutes brutes → **2 017 minutes facturées** (+19 % d'arrondi par job), soit ≈ 12,10 $ brut et **0,10 $ net** après les 2 000 minutes incluses.
 
-**Stockage des artefacts.** Le relevé du 19 novembre donnait 398,9 Mo sur 500 Mo inclus, pour l'essentiel des `dist/` conservés 90 jours. Depuis, cet artefact est conservé 14 jours sur `main` et 3 jours sur une PR (§4) : la marge redevient confortable, alors qu'un `dist/` de ~21 Mo par déploiement pendant 90 jours l'aurait dépassée en quelques semaines.
+**Stockage des artefacts.** Le relevé du 19 novembre affichait 398,9 Mo sur les 500 Mo inclus. La
+version précédente de ce document attribuait ce volume aux `dist/` conservés 90 jours ; la mesure
+artefact par artefact du 21 novembre (§4) montre l'inverse : les `dist/` ne pèsent que ~11,5 Mo
+chacun, et **~72 % du volume venait des rapports Playwright** (traces et vidéos des runs en échec,
+jusqu'à 50 Mo pour un seul rapport mobile). Trois changements ont suivi : conservation `dist/`
+ramenée à 14 jours sur `main` / 3 jours sur PR, **vidéo désactivée en CI**, et conservation des
+`playwright-report-*` ramenée à 3 jours. À surveiller sur les prochains runs : le volume doit
+redescendre de plusieurs centaines de Mo vers quelques dizaines.
 
 ### Leviers appliqués ou à l'étude
 
@@ -324,7 +413,8 @@ Total : 1 688,8 minutes brutes → **2 017 minutes facturées** (+19 % d'arrondi
 | Sharding `e2e-mobile` (`mobile-chrome` / `mobile-safari`) | Divise le chemin critique mobile par ~2 et élimine les timeouts à 10 min | matrice à 2 runners en place |
 | Build unique partagé (§3.A bis) | −4 compilations par run ; les legs n'installent plus que leurs dépendances | un job de plus à relire |
 | `retries: 1` au lieu de 2 | Un run vert ne peut plus masquer un test instable rejoué deux fois ; −1 à −2 min sur les runs instables | nul |
-| Conservation des artefacts `dist/` : 14 j / 3 j | Ramène le stockage bien sous les 500 Mo inclus (§4) | nul |
+| Conservation des artefacts `dist/` : 14 j / 3 j | Une copie par déploiement au lieu de 90 (§4) | nul |
+| Vidéo Playwright désactivée en CI + rapports conservés 3 j | Retire le poste responsable de ~72 % du stockage (§4) | nul : la trace suffit au diagnostic |
 | `verify-alpha` (§3.F bis) | **+~1 min par push sur `main`** | un script testé, quelques lignes de workflow |
 | `wrangler --dry-run` dans `build` | 0 min : quelques secondes, et une configuration invalide échoue avant `main` | nul |
 
