@@ -132,12 +132,17 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (typeof document === 'undefined') return;
 
     const root = document.documentElement;
+    // Colour transitions are suspended for the switch so that backgrounds (which change at once)
+    // and controls (which would otherwise fade) repaint in the same frame.
+    root.classList.add('theme-switching');
     if (resolvedTheme === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
     root.style.colorScheme = resolvedTheme;
+    void root.offsetHeight;
+    requestAnimationFrame(() => root.classList.remove('theme-switching'));
 
     // Keep the mobile browser/status bar colour in sync with the resolved theme.
     const themeColor = document.querySelector('meta[name="theme-color"]');

@@ -76,10 +76,6 @@ export const DarkModeToggle: React.FC<{
         {theme === 'light' && <Sun className="w-[18px] h-[18px]" />}
         {theme === 'dark' && <Moon className="w-[18px] h-[18px]" />}
         {theme === 'system' && <Laptop className="w-[18px] h-[18px]" />}
-        <span
-          aria-hidden="true"
-          className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-[#C81D24] dark:bg-[#EF4444]"
-        />
       </button>
     );
   }
