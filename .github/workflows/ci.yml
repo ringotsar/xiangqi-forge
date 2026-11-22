@@ -667,10 +667,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # Bun runs the TypeScript verifier directly, so the script imports the same
+      # trailing-slash helper as the app instead of keeping a private copy. No
+      # install is needed: the script only imports Node builtins and one core file.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 22
+          bun-version: 1.4.4
 
       - name: Download the tested build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -680,7 +683,13 @@ jobs:
 
       # No install, no browser: the checks are plain HTTP requests, so this job
       # costs seconds and fails for a real reason instead of a slow runner.
+      #
+      # Alpha sits behind Cloudflare Access on purpose. A service token lets the
+      # check reach the real page; without one the script stops after a single
+      # line saying the target is protected instead of inventing six failures.
       - name: Verify the live site
         env:
           DEPLOYMENT_URL: https://alpha.xiangqiforge.com
-        run: node scripts/verify-deployment.mjs --url "$DEPLOYMENT_URL" --dist dist
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: bun scripts/verify-deployment.ts --url "$DEPLOYMENT_URL" --dist dist
