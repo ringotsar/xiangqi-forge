@@ -61,7 +61,11 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
    - **iOS** : **moteur local par défaut** (deux instances natives indépendantes : analyse + bot) ;
    - **Android** : alternative locale intégrée et filet de sécurité immédiat ;
    - **Web** : compilé en WebAssembly (~70–120 Ko brut) dans un Web Worker comme mode rapide
-     et remplaçant non bloquant de `fallback-evaluator.ts`.
+     et comme repli non bloquant du worker Fairy-Stockfish (échec de chargement ou dépassement
+     de `OPPONENT_ENGINE_LOAD_TIMEOUT_MS`). `fallback-evaluator.ts` (TS pur, thread principal,
+     sans WASM) reste le dernier recours si le worker Rust ne démarre pas à son tour ou si
+     `Worker`/WASM est indisponible : la chaîne de repli local est `fairy-stockfish` → `rust`
+     (WASM) → évaluateur TS (décision `D21`, §2.5.1).
 2. **Android — Variante A (sans OEX)** : Fairy-Stockfish (GPLv3) est embarqué en tant
    qu'**exécutable UCI séparé** (`nativeLibraryDir/libfairystockfish.so`, aligné 16 Ko), lancé
    via `ProcessBuilder` et piloté exclusivement par flux texte UCI standard (`stdin`/`stdout`).
@@ -76,7 +80,7 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
 
 | Mode (`EngineMode`) | Licence | Web (`apps/web`) | Android (`apps/mobile`, Variante A) | iOS (`apps/mobile`) |
 |---|---|---|---|---|
-| `rust` (`co-tuong/engine`) | MIT | ✅ Mode rapide + fallback auto (WASM Worker) | ✅ Embarqué (natif FFI, alternative + secours) | ✅ **Défaut local** (natif FFI, bot + analyse) |
+| `rust` (`co-tuong/engine`) | MIT | ✅ Mode rapide + repli du worker Fairy-Stockfish (WASM Worker) | ✅ Embarqué (natif FFI, alternative + secours) | ✅ **Défaut local** (natif FFI, bot + analyse) |
 | `fairy-hce` | GPLv3 | ✅ **Défaut actuel** (WASM 1,6 Mo) | ✅ Sous-processus UCI (`Use NNUE=false`, défaut avant NNUE) | ❌ Absent |
 | `fairy-nnue` | GPLv3 | ✅ Inclus (WASM ~13 Mo) | ✅ **Cible locale** (sous-processus UCI + `.nnue` téléchargé) | ❌ Absent |
 | `chessdb` | API publique | ✅ Inclus | ✅ Inclus | ✅ **Mis en avant** (analyse GM en ligne) |
@@ -109,7 +113,7 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
 | Domaine | Objectif mesurable |
 |---|---|
 | Web responsive | Aucun débordement horizontal de 320 à 430 px ; Lighthouse mobile ≥ 85 (perf) et ≥ 95 (a11y) ; E2E mobile vert |
-| Cœur & moteur Rust | 100 % des règles/PGN/i18n/moteur logique dans `packages/core` ; `perft(5) = 133 312 995` et contrat UCI verts sur `packages/rust-engine` ; ~900+ tests TS verts ; bundle web initial stable (±5 %) |
+| Cœur & moteur Rust | 100 % des règles/PGN/i18n/moteur logique dans `packages/core` ; `perft(5) = 133 312 995` et contrat UCI verts sur `packages/rust-engine` ; chaîne de repli local `fairy-stockfish` → `rust` → évaluateur TS testée (`D21`) ; ~900+ tests TS verts ; bundle web initial stable (±5 %) |
 | MVP natif | Partie complète hors-ligne contre le bot (moteur Rust MIT, 2 instances analyse + bot) sur Android ; démarrage à froid < 2,5 s sur milieu de gamme ; latence tactile p95 < 50 ms |
 | Parité | 100 % de la matrice « must-have » ; ChessDB/API distante sur Android ; Fairy-Stockfish UCI + NNUE uniquement si l’intégration est validée ; NPS mesuré à titre comparatif |
 | Conformité & stores | 0 artefact GPLv3 dans l'IPA iOS ; offre de sources GPLv3 complète sur Web et Android ; notice MIT partout ; publication Google Play approuvée, crash-free ≥ 99,5 % |
@@ -304,6 +308,13 @@ instances totalement isolées et ne communiquent qu'en texte UCI standard (coord
 - **`WebWorkerUciTransport` (Web)** : pilote indifféremment les workers WASM de Fairy-Stockfish
   (HCE / NNUE) et le worker WASM de `packages/rust-engine` (mode `rust` et repli automatique
   si le chargement de Fairy-Stockfish échoue ou dépasse `OPPONENT_ENGINE_LOAD_TIMEOUT_MS`).
+  La chaîne de repli local s'arrête sur `fallback-evaluator.ts` : si le worker Rust ne charge
+  pas à son tour — WASM indisponible, `Worker` absent, worker en erreur — la requête retombe
+  sur l'évaluateur TS du thread principal, qui ne dépend ni de WASM ni d'un worker. Ce
+  dernier échelon est commun à tous les modes locaux et reste atteignable après `C-17`
+  (`D21`) ; il couvre le seul cas où un repli WASM→WASM ne peut rien (WASM lui-même
+  défaillant), les défaillances réelles de Fairy-Stockfish étant celles de la charge
+  (téléchargement 1,6/13 Mo, décodage, mémoire) que le ~100 Ko du crate Rust évite.
 - **`NativeRustUciTransport` (Android + iOS)** : module Expo instanciant un `Searcher` Rust
   par `engineId` (analyse, bot) sur un thread dédié, sans aucun état global partagé, avec
   annulation atomique (`StopFlag`) et encadrement `catch_unwind` à la frontière FFI/JNI.
@@ -520,8 +531,9 @@ natif ni extraction partagée n’a été lancé avant la porte prévue au §1.3
 vendoriser `packages/rust-engine` (validé en Rust natif et en WebAssembly sur le web).
 
 **Porte G1 :** l'app web est iso-fonctionnelle sur les modes existants, le mode `rust` (WASM
-Worker + fallback auto) fonctionne de bout en bout, `perft(5)` et les tests de contrat UCI
-sont verts, le bundle JS initial varie de moins de 5 % et les ~900+ tests TS restent verts.
+Worker) et la chaîne de repli `fairy-stockfish` → `rust` → évaluateur TS (`D21`) fonctionnent
+de bout en bout, `perft(5)` et les tests de contrat UCI sont verts, le bundle JS initial varie
+de moins de 5 % et les ~900+ tests TS restent verts.
 
 ### 4.1 Backlog de phase
 
@@ -543,7 +555,7 @@ sont verts, le bundle JS initial varie de moins de 5 % et les ~900+ tests TS res
 | C-13 | Tests de contrat | Suite commune transports/stockage/feedback/export + fixtures Xiangqi partagées TS ↔ Rust (conseillers au palais, Général volant, écrans de canon, clouages, SEE) | Même suite exécutable web, natif et futurs détecteurs `core` | ⬜ |
 | C-14 | CI, couverture, Sonar | Chemins workspaces, job `cargo test`/`perft`/WASM, coverage, `sonar-project.properties` | CI verte, couverture conservée | ⬜ |
 | C-16 | Vendoriser `packages/rust-engine` | Importer `co-tuong/engine` v0.8.2 (`6ce53dd`) + notice MIT, élaguer, appliquer les 8 correctifs §2.5.2, écrire `uci.rs` (`a1..i10`, `MultiPV`, `go nodes`, `OwnBook`) | `cargo clippy -D warnings`, `cargo test --release`, `perft(5)` + perft milieu/finale verts | ⬜ |
-| C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, remplacement du fallback main-thread, presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut | ⬜ |
+| C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, repli du worker Fairy-Stockfish sur le worker Rust (échec de chargement ou timeout) à la place de l'évaluateur TS, `fallback-evaluator.ts` conservé comme dernier recours hors-WASM (`D21`), presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut, chaîne `fairy-stockfish` → `rust` → évaluateur TS testée de bout en bout (dont worker Rust en échec simulé) | ⬜ |
 | C-15 | Déplacer l'app web | `apps/web/` (PR finale dédiée, aucun changement fonctionnel) | Build et déploiement identiques | ⬜ |
 
 > **Validation de `C-00`, `C-01` et `C-02` (2026-11-18)** : `C-00` validé en CI standard sur `main`
@@ -585,7 +597,8 @@ export function runUciTransportContract(factory: () => UciTransport) {
   // coup forcé unique → « info » valide + « bestmove » cohérent
   // mat forcé → « score mate ±K » en coups complets (pas en demi-coups)
   // « stop » → « bestmove » rapide ; double instance simultanée sans interférence
-  // erreur d'initialisation → statut « error » + fallback ; dispose → plus aucun callback
+  // erreur d'initialisation → statut « error » + fallback (chaîne §2.5.1 : worker Rust
+  // si le mode le permet, puis fallback-evaluator.ts — D21) ; dispose → plus aucun callback
 }
 ```
 
@@ -945,6 +958,7 @@ Les cibles sont à recalibrer après N-14.
 | D18 | Ne pas figer le produit en « client-only pour toujours » : les comptes (éventuellement obligatoires), les fonctions payantes, les bases de données utilisateur et de problèmes restent des directions ouvertes, hors périmètre des phases 0–4. Toute introduction exige une décision dédiée, la mise à jour d'`AGENTS.md`, et la mise à jour légale associée | ✅ Accepté | 2026-11-18 | §0.4, §2.6, `AGENTS.md` §1 |
 | D19 | Code applicatif original **propriétaire** : notice `LICENSE` racine, métadonnée `UNLICENSED` ; licences et droits des composants tiers inchangés | ✅ Accepté | 2026-11-18 | Choix du responsable du projet ; `C-00` ; aucune attribution ou cession de droits inventée ; revue qualifiée de distribution GPL requise (§7.2) |
 | D20 | Découper `G0` en trois sous-portes honnêtes (`G0-Auto` CI + visuel, `G0-Android` Chrome Android réel, `G0-Safari` Safari iPhone/iPad réel — marqué `BLOQUÉ` / `NON EXÉCUTÉ` faute d'iPhone disponible, jamais remplacé par WebKit émulé) ; autoriser l'extraction sans impact UX web de la phase 1 (`C-01` → `C-14`, `C-16`, `C-17`) sur CI standard verte tout en maintenant `G0` global ouvert | ✅ Accepté | 2026-11-18 | §1.3, plans de test Web Android / Web Safari |
+| D21 | Figer la chaîne de repli local Web à trois échelons : `fairy-stockfish` (WASM) → `rust` (WASM Worker) → `fallback-evaluator.ts` (TS pur, thread principal, sans WASM). Le worker Rust remplace l'évaluateur TS comme repli du worker Fairy-Stockfish (défaillances réelles : poids 1,6/13 Mo, téléchargement NNUE, timeout, OOM de décodage), mais l'évaluateur TS reste le dernier recours quand WASM/`Worker` est indisponible ou que le worker Rust échoue à son tour — il n'est ni supprimé ni « remplacé » par `C-17`. Sans effet sur le natif, où Rust est en FFI et hors du domaine WASM | ✅ Accepté | 2026-11-22 | §0.3, §2.5.1, `C-17` |
 
 ---
 
