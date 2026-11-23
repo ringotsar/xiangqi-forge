@@ -126,7 +126,24 @@ une citation de l'utilisateur ou de l'outil.
 | le naming | le nommage |
 | un split | un découpage |
 
-**0.12 End-of-turn check.** Before ending a turn:
+**0.13 Lotir de façon exécutable.** Un plan découpé en lots doit se dérouler **1 → 2 → 3 → …**
+sans réordonnancement. Un ordre imposé autre que l'ordre de numérotation n'est pas un découpage,
+c'est une liste d'étapes déguisée : il oblige le lecteur à reconstruire la séquence et rend chaque lot
+impossible à prendre seul.
+
+* Numéroter les lots dans l'ordre où ils peuvent être exécutés, et s'y tenir.
+* Rendre explicite **la seule** dépendance qui justifie une position : « le lot 3 ne peut pas passer
+  avant le lot 2 parce que … ». Une dépendance qui n'est pas écrite n'existe pas.
+* Un découpage qui exige l'ordre 1 → 5 → 2 → 3 → 4 est faux : le réécrire jusqu'à ce que 1 → 2 → 3
+  → 4 → 5 soit exécutable.
+* Un lot = une raison de le livrer (un comportement, un risque, une mesure), pas une couche de code.
+* Tout chantier livré ainsi nomme, pour chacun de ses lots : ce qui change pour l'utilisateur, les
+  fichiers touchés, les tests à écrire et ceux à réécrire, et le lot qui doit précéder.
+
+Reste vrai sans exception : un lot qui touche un comportement dont la décision est **reportée** ne
+l'anticipe pas. Il est écrit pour fonctionner avec le comportement actuel, ou il attend.
+
+**0.14 End-of-turn check.** Before ending a turn:
 
 - list every modified path; next to each, name the user sentence that requested it — anything
   without one is a defect: revert it and propose it instead;
@@ -940,8 +957,11 @@ regexes into this doc — the code and its tests are the contract.
 
 ## 9. CHANGE CHECKLIST
 
-* \[ \] Every changed file traces back to an explicit user request (§0.12); unrequested
+* \[ \] Every changed file traces back to an explicit user request (§0.14); unrequested
   improvements were **proposed with pros and cons**, not applied.
+
+* \[ \] A plan split into lots runs 1 → 2 → 3 → … with no reordering; every dependency that
+  justifies a position is written down (§0.13).
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
 

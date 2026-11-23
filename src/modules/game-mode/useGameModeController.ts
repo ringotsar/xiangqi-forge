@@ -67,6 +67,22 @@ import { useMatchSetup } from './useMatchSetup';
 import { useMatchActions } from './useMatchActions';
 import { useGameOverController } from './useGameOverController';
 import { useBotRequestGate, useBotMoveScheduler } from './useBotMoveScheduler';
+import { opponentEngine } from '../engine/opponent-engine';
+
+/**
+ * Frees the opponent's worker once the match that used it is over.
+ *
+ * @remarks
+ * A worker reserves its linear memory as soon as it is instantiated and never
+ * gives it back while alive, so an engine that outlives its match keeps it until
+ * the page is reloaded. Every ending goes through this single function: mate,
+ * resignation, agreed draw, 60-move claim, timeout, abandoned match, leaving for
+ * analysis and unmount of the controller. A match that simply starts needs no
+ * call — the previous one already released its worker before it ended.
+ */
+function releaseOpponentEngine(): void {
+  opponentEngine.releaseIdle();
+}
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -343,6 +359,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setSelectedSquare,
     setIsPlaying,
     setParsedPgn,
+    releaseOpponentEngine,
   });
 
   const { triggerBotMove } = useBotMoveScheduler({
@@ -392,6 +409,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setGameMode,
     setMatchStatus,
     cancelPendingBot,
+    releaseOpponentEngine,
     clearGameOverModalTimer,
     setIsGameOverModalOpen,
     setIsBotThinking,
@@ -742,6 +760,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const resetModeState = useCallback(() => {
     cancelPendingBot();
+    // Loading another game abandons the match the bot was playing in.
+    releaseOpponentEngine();
     clearGameOverModalTimer();
     setIsBotThinking(false);
     setGameResult(null);
@@ -865,6 +885,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   useEffect(
     () => () => {
       cancelPendingBot();
+      releaseOpponentEngine();
     },
     [cancelPendingBot],
   );

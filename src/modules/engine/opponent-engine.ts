@@ -308,6 +308,37 @@ export class OpponentEngine {
     if (this.slot) this.discardSlot(this.slot);
   }
 
+  /**
+   * Releases the worker and its memory once no move request depends on it.
+   *
+   * @remarks
+   * A request in flight has already been answered when the match ends, so the
+   * usual path is immediate: the pending search is cancelled and the worker is
+   * discarded at once, without pausing to acknowledge `stop` — nothing waits for
+   * its `bestmove` any more, and a destroyed worker cannot answer anything late.
+   *
+   * A search owned by the worker is awaited only when it still belongs to a
+   * request someone awaits: destroying the worker under it would resolve that
+   * request without a worker. The event handlers are detached and `quit` is sent
+   * to the destroyed instance before {@link OpponentEngine.requestMove} creates
+   * the next one, so no late message can reach a replacement.
+   */
+  public releaseIdle(): void {
+    if (this.current) {
+      this.terminate();
+      return;
+    }
+    const slot = this.slot;
+    if (!slot) return;
+    if (!slot.inFlight) {
+      this.discardSlot(slot);
+      return;
+    }
+    void this.whenIdle(slot).then(() => {
+      if (this.slot === slot) this.discardSlot(slot);
+    });
+  }
+
   private async run(search: Search): Promise<void> {
     const slot = canUseWorkers() ? this.acquireSlot(search.request.engine) : null;
     if (!slot) {
