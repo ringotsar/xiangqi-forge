@@ -7,7 +7,8 @@
 # served them at 71.1 kB/s instead of the 8051 kB/s of the same mirror two minutes earlier, and the
 # job died at its own cap. This action removes the transfer instead of watching it.
 #
-# Only `/var/cache/apt/archives` is cached, and it holds nothing but `.deb` files: `apt` verifies
+# Only top-level `.deb` files in `/var/cache/apt/archives` are cached. The `partial` directory is
+# private to `_apt`; walking it as the runner makes `tar` fail when the cache is saved. `apt` verifies
 # each archive against the checksum of its package index before using it, so a stale entry is
 # re-fetched rather than installed. `/var/lib/apt/lists` is deliberately left out — it saved 2 s of
 # index download against an extra artifact in the key and one more way for the cache to go stale.
@@ -46,7 +47,7 @@ runs:
     - name: Restore apt archives
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: /var/cache/apt/archives
+        path: /var/cache/apt/archives/*.deb
         key: ${{ runner.os }}-ubuntu-24.04-apt-${{ inputs.prefix }}-${{ steps.day.outputs.day }}
 
     # A cache entry only ever contains archives some run actually fetched, and `apt` still writes
