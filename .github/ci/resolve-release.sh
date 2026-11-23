@@ -57,7 +57,11 @@ if [ -n "$expected_sha" ] && [ "$sha" != "$expected_sha" ]; then
   echo 'Beta metadata does not match the CI commit.' >&2
   exit 1
 fi
-gh run download "$alpha_run" --repo "$GITHUB_REPOSITORY" --name "xiangqi-forge-dist-$alpha_attempt" --dir "$RUNNER_TEMP/release-dist"
+# The build artifact carries no attempt number: a partial re-run of the CI run
+# keeps the `build` job from the earlier attempt, so its upload can never match
+# a name that embeds the current attempt. The attempt stays recorded next to the
+# build, in `alpha_attempt` below and in the Beta receipt.
+gh run download "$alpha_run" --repo "$GITHUB_REPOSITORY" --name "xiangqi-forge-dist" --dir "$RUNNER_TEMP/release-dist"
 digest=$(bash .github/ci/restore-release.sh "$RUNNER_TEMP/release-dist" "$RUNNER_TEMP/restored-dist")
 if [ -n "$expected_digest" ] && [ "$digest" != "$expected_digest" ]; then
   echo 'The CI build differs from the build verified in Beta.' >&2

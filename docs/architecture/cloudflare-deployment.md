@@ -197,9 +197,11 @@ Les artefacts CI de `main` sont conservés **14 jours**, et le reçu Bêta 14 jo
 sous réserve de la politique GitHub. La production exige que **les deux** soient encore disponibles :
 un reçu plus récent ne prolonge pas la vie du build Alpha. Si l'un manque, relancez la CI sur le
 commit voulu, promouvez ce nouveau run en Bêta et refaites la vérification et la recette avant la
-production. Le numéro de tentative est indispensable après un rerun : s'il ne dispose pas de son
-artefact CI ou de son reçu Bêta propre, choisissez une tentative complète valide ou relancez tous les
-jobs nécessaires.
+production. Le build CI s'appelle `xiangqi-forge-dist`, sans numéro de tentative : une relance
+partielle y retrouve donc le build de la tentative précédente, et c'est le numéro de tentative
+enregistré à côté du build, dans le reçu Bêta, qui l'identifie. Un reçu Bêta reste propre à sa
+tentative : s'il a disparu, choisissez une tentative complète valide ou relancez **tous** les jobs
+du run.
 
 ### Si une vérification échoue : autoriser un retour arrière
 
