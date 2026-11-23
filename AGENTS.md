@@ -164,14 +164,15 @@ takes its gloss at its first occurrence in the document, in this shape: `长将`
 single reference for domain terms; an unglossed term is a defect in the document that introduced it.
 Identifying a term is not enough: « the `长将` rule » tells a reader who cannot read Chinese nothing.
 
-**0.11 bis Documentation is French, this guide excepted.** The owner of this repository reads
-French and works in French; a document is written for its reader, not for a hypothetical audience.
-Two exceptions only:
+**0.11 bis Documentation is French, three exceptions.** The owner of this repository reads French
+and works in French; a document is written for its reader, not for a hypothetical audience. The
+exceptions are settled, not oversights:
 
 | Document | Language | Why |
 | :--- | :--- | :--- |
 | `AGENTS.md` | **English** | It is the contract handed to an outside agent and quoted verbatim in tooling contexts. |
-| `docs/decisions/**` | **English** | The register did not exist in French; it is cited from code and from documents in both languages, and translating it now would rewrite a record instead of adding one. Open question, not a settled rule. |
+| `docs/decisions/**` | **English** | The register did not exist in French; it is cited from code and from documents in both languages, and translating it now would rewrite a record instead of adding one. |
+| Root `README.md` | **English** | It is the project's public face, read before anything else by someone who does not work in this repository; the owner reads English and does not want it translated. **Settled, 2026-11-23.** |
 | Everything else under `docs/**` | **French** | Procedures, architecture notes, analyses, test plans, glossaries and roadmaps are read by the owner while doing the work. |
 
 **Translating a document is a decision, not a chore.** No translation lot is opened without a real
@@ -902,10 +903,10 @@ regexes into this doc — the code and its tests are the contract.
 * Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
   don't copy the habit). Identifiers, keys, and API/type names are English. French is only the
   **default UI language**, not the source language of code; all UI copy goes through i18n (§5.3).
-  English is the language of **code and documentation** alike: `docs/**`, `README.md` and this
-  guide follow §0.11 bis, with `docs/roadmap/**` and the editorial catalogue as the two stated
-  exceptions. French survives only in the written exchange with the user — replies, commit
-  messages, pull-request bodies — which obeys §0.11 and carries no anglicisms.
+  Code is English (`docs/**` is not): per §0.11 bis, the documentation under `docs/**` is French,
+  root `README.md` is English, and this guide is English. French also remains the language of the
+  written exchange with the user — replies, commit messages, pull-request bodies — which obeys
+  §0.11 and carries no anglicisms.
 
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity
   matters (worker message handlers, effects).
