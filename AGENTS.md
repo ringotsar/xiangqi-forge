@@ -158,6 +158,12 @@ nommant la chose, pas en cherchant un synonyme plus court.
 Le test est mécanique : si la phrase se traduit mot à mot en anglais et garde son sens, c'est un
 calque ; si le verbe exige un complément que le dictionnaire ne lui donne pas, c'est un barbarisme.
 
+**0.11 ter Termes chinois dans la communication.** Dans une réponse à l'utilisateur et dans toute
+prose française que l'agent rédige, ne jamais employer un terme chinois sans en donner la traduction
+française dès sa première occurrence. Si la traduction fiable n'est pas connue, ne pas citer le terme
+et demander une précision. Traduire un nom ne définit pas une règle du jeu : ne jamais déduire un
+critère réglementaire à partir du seul terme.
+
 **0.12 Une explication se juge à la première lecture.** Une réponse que l'utilisateur doit relire
 pour comprendre est un défaut de l'auteur, pas un malentendu du lecteur. Réexpliquer avec des mots
 nouveaux ne corrige rien : c'est le texte initial qu'on réécrit, plus court, avec un exemple chiffré.
@@ -226,7 +232,16 @@ l'anticipe pas. Il est écrit pour fonctionner avec le comportement actuel, ou i
   without one is a defect: revert it and propose it instead;
 - re-read the user's message and tick **every** numbered question with an answer in the reply;
 - confirm that no metric, threshold, retention or external setting moved without a matching
-  request.
+  request;
+- translate every Chinese term in the reply at first use, and do not infer an unresolved rule
+  (§0.11 ter).
+
+**0.15 Documentation follows the implementation.** When a change alters user-visible behaviour,
+architecture, module responsibilities, commands/workflows, or a roadmap item's scope or status,
+update the authoritative documentation in the same change. Before changing a claim or marking a lot
+as delivered, verify it against the current code, tests and workflows; label partial, deferred and
+unverified work honestly. Correct stale paths and cross-links when touching their document. If a
+rule is undecided, say so rather than filling the gap by inference.
 
 ## 1. SCOPE
 
@@ -1101,5 +1116,8 @@ regexes into this doc — the code and its tests are the contract.
   no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.
 
 * \[ \] COOP/COEP headers, worker wiring, and build config intact unless the task is about them.
+
+* \[ \] The relevant README, architecture, workflow, and roadmap documents match any changed behaviour,
+  interfaces, commands, or delivery status; partial and unverified work stays labelled (§0.15).
 
 * \[ \] This file updated if any of the above changed.

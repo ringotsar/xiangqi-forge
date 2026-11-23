@@ -341,8 +341,9 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
   (allégé), `eval.rs` (échelle identique à `fallback-evaluator.ts` : `P=100, A=200, E=200,
   H=400, C=450, R=900, K=10000` + sécurité du roi), `see.rs` (SEE exact gérant les écrans de
   canon et clouages), `book.rs` (11 lignes d'ouverture ICCS en clair), `search.rs` (ID,
-  aspiration, PVS, TT, NMP, LMR, extension d'échec, MVV-LVA/killers/history, quiescence,
-  pat = défaite, règle des 60 coups, répétitions `长将` / `长捉`), `tests/perft.rs`.
+  aspiration, PVS, TT, NMP, LMR, extension d'échec, MVV-LVA/killers/history et quiescence,
+  avec gestion interne des positions terminales et des répétitions pour la recherche ; l'arbitrage
+  officiel de la partie reste dans `packages/core`), `tests/perft.rs`.
 - **Périmètre élagué (~1 250 l.)** : `notation.rs` (vietnamien), `learn.rs` (expérience
   locale), `MoveReport`/`Formation` dans `board.rs`, ainsi que `engine-wasm/` d'origine
   (`serde-wasm-bindgen`). Remplacé par un module unique **`uci.rs` (~250 l.)** partagé entre
@@ -379,8 +380,9 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
      compléter `tests/perft.rs` par 3–4 positions de milieu de jeu et finale.
 - **Force et évolution** : force initiale estimée à **~1650–1900 Elo** (à mesurer en `C-17`
   contre Fairy-Stockfish HCE). Si un palier supérieur est souhaité sur iOS en phase 3+,
-  l'ajout de mobilité, colonnes ouvertes, motifs de canon (*空头炮*, canons doublés), phase
-  milieu/finale dans `eval.rs` et l'extension de `book.rs` offrent une réserve de +150–250 Elo
+  l'ajout de mobilité, de colonnes ouvertes, de motifs tactiques de canon (comme les canons doublés)
+  et d'une évaluation adaptée aux phases de milieu et de finale dans `eval.rs`, ainsi que l'extension
+  de `book.rs`, offrent une réserve de +150–250 Elo
   sans dépendance externe.
 
 #### 2.5.3 Adaptations dans `packages/core/engine`
@@ -390,8 +392,8 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
   configuration de l'app hôte (ex. masquer `fairy-hce`/`fairy-nnue` sur iOS).
 - **Historique de position UCI** : envoyer `position fen <initial> moves <m1> <m2> ...` plutôt
   que le seul `position fen <courant>` (actuellement dans `opponent-engine.ts` et
-  `local-worker-provider.ts`) afin d'activer les règles de répétition (`长将` / `长捉`) et de
-  mieux réutiliser la TT sur les deux moteurs.
+  `local-worker-provider.ts`) afin que la recherche moteur puisse tenir compte des positions déjà
+  rencontrées et mieux réutiliser la table de transpositions ; l'arbitrage reste dans le cœur TypeScript.
 - **Livre d'ouvertures** : `OwnBook=false` sur `EngineService` (analyse), activable sur
   `OpponentEngine` (variété en solo).
 - **Calibrage par famille de moteur** : indexer les presets de difficulté et `elo-estimator.ts`
@@ -545,7 +547,7 @@ de moins de 5 % et les ~900+ tests TS restent verts.
 | C-03 | Port stockage | `KeyValueStorage`, adaptateur `localStorage`, migration des contextes et réglages | Aucun `localStorage` hors adaptateur | ⬜ |
 | C-04 | Port feedback | `FeedbackService`, adaptateur Web Audio | Aucun `AudioContext` hors adaptateur | ⬜ |
 | C-05 | Port export | `FileExporter`, adaptateur navigateur | `usePgnExport` sans `Blob`/`document` | ⬜ |
-| C-06 | Port UCI & historique | `UciTransport`, `WebWorkerUciTransport`, envoi `position fen <init> moves ...`, capacités par plateforme, provenance sur `EngineEvaluation` (famille/mode, repli) | Mêmes résultats UCI, répétitions prises en compte, contrats verts | ⬜ |
+| C-06 | Port UCI & historique | `UciTransport`, `WebWorkerUciTransport`, envoi `position fen <init> moves ...`, capacités par plateforme, provenance sur `EngineEvaluation` (famille/mode, repli) | Mêmes résultats UCI ; historique transmis pour que la recherche moteur tienne compte des répétitions ; contrats verts | ⬜ |
 | C-07 | Découpler les hooks | Supprimer `window`/`document`/`localStorage` directs ; injecter les ports ; préserver `positionFens`, accès `O(1)` par `ply` et séparation `getReliableEvaluations` / `displayedEvaluation` | Cœur testable en Node pur, compatible React 18/19 | ⬜ |
 | C-08 | Géométrie et machine de drag | `posToCoords`, `coordsToPos`, snapping, `getHandDrawnLinePath`, `getScissorCutPoints`, primitives d'overlays découplées de `EnginePvMove` (issues de `pv-arrow.ts` : droite, L cavalier, voûte canon, rayon, anneau), FSM de drag | Aucun type DOM/SVG ni dépendance `engine` dans la géométrie | ⬜ |
 | C-09 | Tokens de design | Déplacer `BoardTheme`, `PieceTheme`, presets, capacités ; extraire une palette sémantique d'overlays/annotations (remplaçant les hex codés en dur dans `BoardHighlights.tsx`) | Catalogue unique, zéro couleur d'overlay en dur, tests de complétude | ⬜ |
@@ -558,6 +560,10 @@ de moins de 5 % et les ~900+ tests TS restent verts.
 | C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, repli du worker Fairy-Stockfish sur le worker Rust (échec de chargement ou timeout) à la place de l'évaluateur TS, `fallback-evaluator.ts` conservé comme dernier recours hors-WASM (`D21`), presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut, chaîne `fairy-stockfish` → `rust` → évaluateur TS testée de bout en bout (dont worker Rust en échec simulé) | ⬜ |
 | C-15 | Déplacer l'app web | `apps/web/` (PR finale dédiée, aucun changement fonctionnel) | Build et déploiement identiques | ⬜ |
 
+> **Lien avec le lot 5 de [`plan-workers-moteur.md`](./plan-workers-moteur.md) — complémentaire, pas une dépendance.** Le lot 5 applique la règle de répétition dans `packages/core` : `XiangqiGame` conserve les positions, puis le cœur TypeScript décide de la fin de partie. La mise en œuvre actuelle couvre la répétition ordinaire et l'échec perpétuel, mais pas la détection de la poursuite perpétuelle. `C-06` concerne un autre maillon : transmettre au moteur UCI le FEN initial et les coups joués (`position fen <init> moves ...`), gérer les capacités par plateforme et exposer la provenance de l'évaluation. Les appels actuels de `local-worker-provider.ts` et `opponent-engine.ts` envoient seulement le FEN courant. L'historique transmis permettra à la recherche du moteur de tenir compte des coups précédents ; il ne remplace pas l'arbitrage du cœur. `C-06` reste non livré.
+>
+> **Point de reprise (2026-11-22) — profils WXF/CXA, cadrage non validé.** L'utilisateur souhaite au moins deux profils couvrant répétition et poursuite, limite sans prise et issue du pat ; les axes détaillés sont consignés au lot 5 de [`plan-workers-moteur.md`](./plan-workers-moteur.md). Le cadrage commun de la poursuite a été demandé, sans que ses critères soient encore définis ; les questions complémentaires sont restées sans réponse. Les sources et éditions, valeurs par profil, sanctions, priorité des cas simultanés, sélection et profil par défaut restent à décider. Aucun profil n'est donc défini ni implémenté. Cette discussion concerne l'arbitrage dans le cœur TypeScript ; elle ne change pas le périmètre distinct de `C-06`, qui reste le transport UCI de l'historique et la provenance des évaluations.
+>
 > **Validation de `C-00`, `C-01` et `C-02` (2026-11-18)** : `C-00` validé en CI standard sur `main`
 > (`26dba17`, run `44332793279`). `C-01` et `C-02` installent les workspaces Bun et extraient
 > `@xiangqi-forge/core` (`packages/core`, 10 sous-chemins TypeScript source, dépendance unique
@@ -736,7 +742,7 @@ Les services distants sont facultatifs. Avant tout envoi, expliquer à quel serv
 
 Doit être à 100 % avant la phase 4 :
 
-- plateau, coups légaux, échec/échec et mat, pat (= défaite), répétitions `长将`/`长捉`, nulle ;
+- plateau, coups légaux, échec/échec et mat, pat (= défaite), échec perpétuel et poursuite perpétuelle, nulle ;
 - horloges et cadences ;
 - solo vs bot (toutes difficultés, presets calibrés par famille de moteur) ;
 - analyse : score, meilleur coup, PV, MultiPV (locale hors-ligne partout + ChessDB/API distante) ;
@@ -859,7 +865,7 @@ Les cibles sont à recalibrer après N-14.
 | Niveau | Outil | Périmètre | Bloquant ? |
 |---|---|---|---|
 | Unitaire cœur | Vitest (Node) | Règles, PGN, moteur logique, i18n, design | ✅ |
-| Moteur Rust MIT | `cargo test` + `clippy` + `perft` | Règles, `perft(5)`, SEE, répétitions `长将`/`长捉`, `MultiPV`, `uci.rs` | ✅ |
+| Moteur Rust MIT | `cargo test` + `clippy` + `perft` | Règles internes du moteur, `perft(5)`, SEE, répétitions internes à la recherche (fin de partie arbitrée par `packages/core`), `MultiPV`, `uci.rs` | ✅ |
 | Contrat | Vitest | `UciTransport` (FS WASM, Rust WASM, Rust natif, FS sous-processus Android), stockage, feedback, export | ✅ |
 | Hygiène licences & binaires | Scripts CI | Zéro artefact GPLv3 dans le bundle iOS ; alignement ELF 16 Ko Android ; présence notices MIT/GPLv3 | ✅ |
 | Intégration web | Vitest (happy-dom) | Hooks et composants | ✅ |
