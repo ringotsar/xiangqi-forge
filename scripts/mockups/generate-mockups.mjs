@@ -29,6 +29,7 @@ const { chromium, webkit, devices } = require('@playwright/test');
 
 const ROOT_MOCKUPS = path.join(ROOT_DIR, 'docs', 'mockups');
 const DIST_INDEX = path.join(ROOT_DIR, 'dist', 'index.html');
+const VITE_BIN = path.join(ROOT_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
 
 function stripBrowserType(deviceDescriptor) {
   const { defaultBrowserType: _ignored, ...contextOptions } = deviceDescriptor;
@@ -90,7 +91,7 @@ function parseArgs(argv) {
 function ensureProductionBuild() {
   if (fs.existsSync(DIST_INDEX)) return;
   console.log('No dist/index.html found — building production bundle with Vite...');
-  execFileSync('npx', ['vite', 'build'], { cwd: ROOT_DIR, stdio: 'inherit' });
+  execFileSync(process.execPath, [VITE_BIN, 'build'], { cwd: ROOT_DIR, stdio: 'inherit' });
 }
 
 async function waitForServer(url, timeoutMs = 25_000) {
@@ -109,9 +110,7 @@ async function waitForServer(url, timeoutMs = 25_000) {
 
 async function settlePage(page) {
   await page.evaluate(async () => {
-    if (document.fonts?.ready) {
-      await document.fonts.ready;
-    }
+    await document.fonts?.ready;
   });
   await page.waitForTimeout(120);
 }
@@ -543,11 +542,10 @@ async function main() {
     }
   }
 
-  const viteBin = path.join(ROOT_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
   const serverStderr = [];
   const server = spawn(
     process.execPath,
-    [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+    [VITE_BIN, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
     { cwd: ROOT_DIR, stdio: ['ignore', 'ignore', 'pipe'] },
   );
   server.stderr.on('data', (chunk) => {
