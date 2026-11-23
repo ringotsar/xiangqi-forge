@@ -103,7 +103,30 @@ reader needed:
 When two options are compared, the table carries a column that answers « ce que ça change pour
 toi ». Menu paths obey §0.7 (a screenshot overrides the documentation).
 
-**0.11 End-of-turn check.** Before ending a turn:
+**0.11 La prose française est française.** Le README, la feuille de route, les docs, les
+messages de commit, les corps de PR et les réponses à l'utilisateur sont rédigés en français
+(§0.10). On n'importe pas un mot anglais dans une phrase française quand un mot français existe :
+ni « cheap », « timeout », « fallback », « setup », « cleanup », « pool », « TTL », « LRU »,
+« feature », « naming », « helper », « split », ni empilement du type « le fallback du pool en
+TTL ». Identifiants, noms de commandes, chemins de fichiers, messages de journal et commentaires
+de code restent anglais (§8) : la règle porte sur la prose, pas sur le code. On ne traduit pas
+une citation de l'utilisateur ou de l'outil.
+
+| Ne pas écrire | Écrire |
+| :--- | :--- |
+| cheap à ré-instancier | peu coûteux à ré-instancier |
+| un timeout de 10 s | un délai d'attente de 10 s |
+| le fallback | le repli |
+| le pool de workers | la réserve de workers |
+| un TTL | un délai de rétention |
+| une éviction LRU | une éviction du moins récemment utilisé |
+| le setup | la configuration |
+| un cleanup | un nettoyage |
+| un helper | une fonction d'aide |
+| le naming | le nommage |
+| un split | un découpage |
+
+**0.12 End-of-turn check.** Before ending a turn:
 
 - list every modified path; next to each, name the user sentence that requested it — anything
   without one is a defect: revert it and propose it instead;
@@ -882,6 +905,8 @@ regexes into this doc — the code and its tests are the contract.
 * Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
   don't copy the habit). Identifiers, keys, and API/type names are English. French is only the
   **default UI language**, not the source language of code; all UI copy goes through i18n (§5.3).
+  This English rule covers **code only**: French prose (docs, README, roadmap, commit and PR
+  bodies, replies to the user) obeys §0.11 and carries no anglicisms.
 
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity
   matters (worker message handlers, effects).
@@ -915,7 +940,7 @@ regexes into this doc — the code and its tests are the contract.
 
 ## 9. CHANGE CHECKLIST
 
-* \[ \] Every changed file traces back to an explicit user request (§0.11); unrequested
+* \[ \] Every changed file traces back to an explicit user request (§0.12); unrequested
   improvements were **proposed with pros and cons**, not applied.
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
