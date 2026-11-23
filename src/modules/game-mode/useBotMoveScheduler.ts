@@ -216,7 +216,10 @@ export function useBotMoveScheduler({
 
         // The bot's own engine judged the position it played from, so the draw
         // claim never reads the analysis instance (`AGENTS.md` §5.2).
-        if (canClaimDraw && drawStanceFromScore(res.scoreRed ?? null, botColor, thresholdCp).accepts) {
+        if (
+          canClaimDraw &&
+          drawStanceFromScore(res.scoreRed ?? null, botColor, thresholdCp).accepts
+        ) {
           if (gameInstance.claim60MovesDraw()) {
             handleGameOver(
               claimedDrawResult(isSoloMode(modeRef.current) ? botName : null, {
