@@ -132,7 +132,9 @@ L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` util
 ### D. Jobs `e2e-ui` et `e2e-engine` (Tests Navigateur Desktop — ~3 min 30, timeout: 8 min)
 Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`), sauf si `code-changed` vaut `false`, si la PR ne touche que des commentaires, ou si le classifieur `ui-scope.ts` indique que le sous-ensemble n'est pas concerné (`run-e2e-ui` / `run-e2e-engine` à `false`). Valident l'intégration complète de la SPA contre le bundle de production sur **deux runners indépendants** :
 * **Téléchargement du bundle testé (`actions/download-artifact`)** : le dossier `dist/` produit par `build` est récupéré tel quel, puis servi par `vite preview`. Aucun leg ne recompile : ce que le navigateur évalue est exactement ce que `deploy-alpha` publiera.
-* **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` avec une clé basée sur la version **installée** de `@playwright/test` (`node_modules/@playwright/test/package.json`, §4). En cas de cache manqué (`cache-hit != 'true'`), `playwright install --with-deps chromium` installe le navigateur et les paquets OS ; en cas de cache touché (`cache-hit == 'true'`), seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo. Cette seconde commande passe par `apt` et dure **15 à 35 s** ; elle porte son propre plafond de **5 min** (`timeout-minutes: 5` sur l'étape), pour qu'un blocage du gestionnaire de paquets nomme l'étape fautive en cinq minutes au lieu de faire mourir le job entier à son plafond de 8 min — l'incident du 23 novembre 2026 sur `main`, où l'étape est restée bloquée jusqu'à l'annulation. L'étape du cache manqué n'est pas plafonnée : elle télécharge aussi le navigateur, dont la durée varie davantage.
+* **Deux caches, deux objets.** L'étape `Restore Playwright Chromium from cache` met en cache `~/.cache/ms-playwright` — **les binaires de navigateur, et eux seuls** — avec une clé basée sur la version **installée** de `@playwright/test` (`node_modules/@playwright/test/package.json`, §4). L'étape `Restore apt archives` (action composite [`.github/actions/apt-archive-cache`](../../.github/actions/apt-archive-cache/action.yml)) met en cache `/var/cache/apt/archives` — **les paquets Debian, et eux seuls**. Aucun des deux ne contient l'autre, et `cache-hit` ne parle jamais que du premier.
+* **Pourquoi deux.** Les branchements de `ci.yml` ne portent que sur le cache **navigateur**, et leurs noms le disent : `Install Chromium and system packages [browser cache miss]` puis `Install system packages [browser cache hit]`. Les paquets système sont installés dans **les deux** branches — 28 paquets déjà fournis par l'image, plus 9 nouveaux et 4 mises à niveau, soit 32,1 Mo observés le 23 novembre 2026. Un cache navigateur touché n'en dispense donc pas : sans le second cache, chaque job de chaque run repayait ces 32,1 Mo.
+* **Le plafond de 5 min** porte sur l'étape `Install system packages [browser cache hit]`, qui passe par `apt` et dure **15 à 35 s** au régime nominal. Il fait nommer l'étape fautive en cinq minutes au lieu de laisser mourir le job entier à son plafond de 8 min. L'incident du 23 novembre 2026 n'était pas un verrou `dpkg` : le miroir a servi les archives à **71,1 kB/s** après avoir servi les index à **8051 kB/s** deux minutes plus tôt, et l'étape a consommé 7 min 31 s sur les 7 min 48 s restantes. L'étape du cache manqué n'est pas plafonnée : elle télécharge aussi le navigateur, dont la durée varie davantage.
 * **`e2e-ui` (`bun run test:e2e:chromium-ui`)** : tests UI existants et audits axe (WCAG 2.1 A/AA). Les détails des violations sont joints au rapport Playwright en cas d'échec.
 * **`e2e-engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * **Stabilité** : Playwright rejoue un test qui échoue **une seule fois** (`retries: 1`). Un second essai transformerait un test réellement instable en run vert, et le journal de la CI serait alors le seul endroit où le défaut subsiste encore.
@@ -142,7 +144,7 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 ### E. Jobs `e2e-mobile-chrome` et `e2e-mobile-safari` (Tests Navigateur Mobile — ~2 min 30, timeout: 8 min)
 Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`), sauf si `code-changed` vaut `false`, si la PR ne touche que des commentaires, ou si le classifieur `ui-scope.ts` les exclut (`run-e2e-mobile-chrome` / `run-e2e-mobile-safari` à `false`). Valident les résolutions mobiles sur **deux runners indépendants** (`mobile-chrome` / Chromium et `mobile-safari` / WebKit).
 * **Téléchargement du bundle testé (`actions/download-artifact`)** : même artefact que les legs desktop, servi par `vite preview`, sans recompilation.
-* **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` séparément pour Chromium et WebKit sur la version installée (`${{ runner.os }}-playwright-${{ matrix.browser }}-<version>`) ; chaque runner n'installe que son navigateur en cas de cache manqué (`playwright install --with-deps <browser>`) et uniquement ses paquets système en cas de cache touché (`playwright install-deps <browser>`). Comme pour les legs desktop, l'étape `playwright install-deps <browser>` porte un plafond de **5 min** propre à l'étape.
+* **Deux caches, comme pour les legs desktop** : `Restore Playwright <navigateur> from cache` couvre `~/.cache/ms-playwright` séparément pour Chromium et WebKit sur la version installée (`${{ runner.os }}-playwright-${{ matrix.browser }}-<version>`), et `Restore apt archives` couvre les paquets Debian avec le préfixe `chromium` ou `webkit`. Les préfixes sont distincts à dessein : le jeu WebKit n'est pas un sur-ensemble du jeu Chromium, et une clé partagée ferait restaurer les archives de l'autre leg sans rien épargner au sien. Chaque étape d'installation garde son plafond de **5 min** sur la branche `[browser cache hit]`.
 * **Tests Playwright Mobile (`bun run test:e2e:mobile-chrome` / `test:e2e:mobile-safari`)** : `mobile-chrome` exécute les **40 scénarios** de `e2e/mobile-layout.spec.ts` (suite complète). `mobile-safari` filtre via `grep: /@webkit/` sur les **15 scénarios** pertinents sous WebKit Linux (débordements CSS/layout, `100dvh`, SVG des pièces et du plateau, tap tactile non forcé, tiroir/modale/sheet, `COI/SAB`, `bfcache` retour/avance), sans dupliquer les 25 scénarios purement DOM/état déjà couverts par Chromium. Les tests de régression visuelle (`mobile-visual.spec.ts`) restent isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML sous deux artifacts distincts (`playwright-report-mobile-chrome`, `playwright-report-mobile-safari`).
 
@@ -225,8 +227,9 @@ fait le pipeline.
 
 **Le moteur Fairy-Stockfish n'est jamais mis en cache.** Le `.wasm` (14,5 Mo) est versionné dans
 `public/engine/`, copié dans `dist/` par le build, puis transporté par l'artefact
-`xiangqi-forge-dist` (11,5 Mo compressé) que chaque job d'E2E télécharge. Les deux seuls caches du
-pipeline contiennent des paquets Bun et des navigateurs Playwright — rien du moteur.
+`xiangqi-forge-dist` (11,5 Mo compressé) que chaque job d'E2E télécharge. Les trois familles de
+caches du pipeline contiennent des paquets Bun, des navigateurs Playwright et des paquets Debian —
+rien du moteur.
 
 ### Les caches actuels
 
@@ -235,23 +238,38 @@ pipeline contiennent des paquets Bun et des navigateurs Playwright — rien du m
 | **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
 | **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<version>` |
 | **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<browser>-<version>` |
+| **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-24.04-apt-<browser>-<date UTC>` |
 
 `<version>` est lu depuis `node_modules/@playwright/test/package.json` après
 `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de
 `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par
 `cache-hit`.
 
+**La clé `apt` tourne au jour, pas au run, et c'est une limite assumée.** Un cache GitHub est
+immuable pour une clé donnée : une clé fixe figerait les archives au premier run, indéfiniment. La
+date UTC (`date -u +%F`, produite par une étape de l'action composite puisque ni `ci.yml` ni
+`github.*` ne sait la calculer dans une clé) fait donc tourner l'entrée une fois par jour : tous les
+jobs d'une même journée partagent une entrée, et la péremption est bornée à 24 h. L'étape
+`Report the restored archives` écrit dans le journal la date retenue, le nombre de `.deb` présents
+et leur taille, pour que le taux de touche se lise sans instrumenter quoi que ce soit.
+
+Aucun cache ne rend `apt` gratuit : le premier job d'une nouvelle journée paie le transfert entier,
+et il le paiera toutes les 24 h. Ce qui est supprimé, c'est la répétition — quatre jobs et une
+vingtaine de runs par jour qui retéléchargeaient les mêmes 32,1 Mo.
+
 **L'image du runner fait partie de la clé.** `runner.os` vaut seulement `Linux` : sans le nom de
 l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré sur `ubuntu-24.04` puis
 refuse de démarrer (`libicudata.so.78` introuvable, observé sur la PR #86), et
 `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente. Changer
-l'image imposée à `runs-on:` impose donc de changer aussi les trois clés — c'est le prix d'un cache
+l'image imposée à `runs-on:` impose donc de changer aussi les cinq clés — c'est le prix d'un cache
 partagé entre versions d'OS.
 
 **Décision du 21 novembre 2026 : littéraux + un contrôle automatique.** L'image reste écrite en
-clair dans les quatre workflows — 16 occurrences, soit 12 `runs-on:` et 4 clés de cache — et
+clair dans les quatre workflows et dans l'action composite — 17 occurrences, soit 12 `runs-on:`,
+4 clés de cache Playwright et 1 clé de cache `apt` — et
 `src/tests/workflow-runner-image.test.ts` échoue dès que deux fichiers, ou un fichier et les clés de
-cache, ne disent plus la même image. Le test affiche alors la valeur trouvée fichier par fichier.
+cache, ne disent plus la même image. Le test lit aussi `.github/actions/**`, sans quoi la clé `apt`
+serait le seul littéral capable de dériver en silence. Le test affiche alors la valeur trouvée fichier par fichier.
 
 C'est ce que demandait la consigne « un changement d'image doit être une seule modification », sans
 en payer le prix : une variable de dépôt (`vars.CI_RUNNER_IMAGE`) aurait sorti le réglage du dépôt,

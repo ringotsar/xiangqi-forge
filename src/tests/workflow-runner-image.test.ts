@@ -1,12 +1,12 @@
 /**
- * Guards the runner image shared by every workflow.
+ * Guards the runner image shared by every workflow and every composite action.
  *
  * The image (`ubuntu-24.04`) is deliberately written in plain text in each workflow rather than
  * read from a repository variable: a variable would move a build input out of the repository,
- * where no diff, review or clone can see it. The price of that choice is 16 occurrences
- * (12 `runs-on:` and 4 Playwright cache keys), and the risk is forgetting one when the image
- * changes — a half-updated pipeline restores a browser built for another Ubuntu and fails with
- * `libicudata.so.78: cannot open shared object file`, as observed on PR #86.
+ * where no diff, review or clone can see it. The price of that choice is 17 occurrences
+ * (12 `runs-on:`, 4 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
+ * when the image changes — a half-updated pipeline restores a browser built for another Ubuntu and
+ * fails with `libicudata.so.78: cannot open shared object file`, as observed on PR #86.
  *
  * This test is the answer to that risk: the literals may be many, but they can no longer
  * disagree. Change the image by editing all of them; this file tells you if you missed one.
@@ -16,6 +16,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const WORKFLOWS_DIR = resolve(process.cwd(), '.github/workflows');
+const ACTIONS_DIR = resolve(process.cwd(), '.github/actions');
 
 /** An image name GitHub accepts for a hosted Ubuntu runner, e.g. `ubuntu-24.04`. */
 const RUNNER_IMAGE = /^ubuntu-\d{2}\.\d{2}$/;
@@ -25,11 +26,21 @@ interface WorkflowSource {
   content: string;
 }
 
+function readYamlFiles(dir: string): WorkflowSource[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return readYamlFiles(path);
+      if (!entry.name.endsWith('.yml') && !entry.name.endsWith('.yaml')) return [];
+      const name = path.slice(resolve(process.cwd()).length + 1);
+      return [{ name, content: readFileSync(path, 'utf-8') }];
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Every file that can pin a runner image: workflows and the composite actions they call. */
 function readWorkflows(): WorkflowSource[] {
-  return readdirSync(WORKFLOWS_DIR)
-    .filter((file) => file.endsWith('.yml') || file.endsWith('.yaml'))
-    .sort()
-    .map((file) => ({ name: file, content: readFileSync(join(WORKFLOWS_DIR, file), 'utf-8') }));
+  return [...readYamlFiles(WORKFLOWS_DIR), ...readYamlFiles(ACTIONS_DIR)];
 }
 
 /** Values declared by `runs-on:` lines; an empty string marks the list form. */
@@ -51,9 +62,10 @@ function declaredImages(content: string): string[] {
 function cacheKeyImages(content: string): string[] {
   const images: string[] = [];
   for (const line of content.split('\n')) {
-    const match = /^\s*key:\s*\$\{\{\s*runner\.os\s*\}\}-(ubuntu-\d{2}\.\d{2})-playwright-/.exec(
-      line,
-    );
+    // Both key families in use: `<os>-<image>-playwright-…` for the browser caches and
+    // `<os>-<image>-apt-…` for the apt archives.
+    const match =
+      /^\s*key:\s*\$\{\{\s*runner\.os\s*\}\}-(ubuntu-\d{2}\.\d{2})-(?:playwright|apt)-/.exec(line);
     if (match?.[1]) images.push(match[1]);
   }
   return images;
@@ -71,10 +83,11 @@ describe('Workflow runner image', () => {
   it('finds the workflows it is supposed to guard', () => {
     expect(workflows.map((workflow) => workflow.name)).toEqual(
       expect.arrayContaining([
-        'ci.yml',
-        'promote.yml',
-        'security-audit.yml',
-        'visual-validation.yml',
+        '.github/workflows/ci.yml',
+        '.github/workflows/promote.yml',
+        '.github/workflows/security-audit.yml',
+        '.github/workflows/visual-validation.yml',
+        '.github/actions/apt-archive-cache/action.yml',
       ]),
     );
     expect(runsOn.length).toBeGreaterThan(0);
