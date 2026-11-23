@@ -10,39 +10,67 @@ assumés hors grille. Un dossier non décrit ici n'existe pas ; le §1 dit pourq
 docs/
 ├── README.md            # Ce document : charte et index
 ├── reference/           # Diátaxis — Référence : qu'est-ce que c'est ?
-│   ├── ci-cd-architecture.md
-│   ├── cloudflare-deployment.md
-│   ├── design-system.md
-│   ├── glossary.md
-│   ├── provenance.md
-│   ├── settings-taxonomy.md
+│   ├── ci-cd-architecture.md          # pipeline GitHub Actions
+│   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière
+│   ├── design-system.md               # charte graphique, palette, typographie
+│   ├── engine-boundary.md             # les deux instances de moteur et leurs règles
+│   ├── game-course.md                 # hooks du contrôleur, ordre, abandon
+│   ├── game-modes.md                  # les cinq modes et qui joue quoi
+│   ├── glossary.md                    # glossaire trilingue chinois / anglais / français
+│   ├── board-commands.md              # liste de commandes du plateau, raccourcis
+│   ├── provenance.md                  # origine du code et des données embarquées
+│   ├── session-wiring.md              # ordre des sessions dans `App.tsx`
+│   ├── settings-taxonomy.md           # nature de chaque réglage
 │   └── sonarcloud-automatic-analysis.md
 ├── how-to/              # Diátaxis — Guide pratique : comment faire X ?
-│   ├── g0-prevalidation-report.md
-│   ├── mobile-test-plan.md
-│   ├── pre-publication-checklist.md
-│   ├── web-android-test-plan.md
-│   └── web-safari-test-plan.md
+│   ├── g0-prevalidation-report.md     # relevé de préparation G0
+│   ├── mobile-test-plan.md            # protocole partagé des campagnes mobiles
+│   ├── pre-publication-checklist.md   # SEO, légal, RGPD, licences, en-têtes
+│   ├── web-android-test-plan.md       # procédure Chrome Android
+│   └── web-safari-test-plan.md        # procédure Safari iPhone / iPad
 ├── explanation/         # Diátaxis — Explication : pourquoi est-ce ainsi ?
-│   ├── ci-cd-e2e-analysis.md
-│   ├── memoire-moteurs-wasm.md
+│   ├── ci-cd-e2e-analysis.md          # durées mesurées des contrôles
+│   ├── memoire-moteurs-wasm.md        # relevé mémoire d'un onglet
 │   ├── mobile-web-ux-remediation-strategy.md
-│   ├── pool-workers-concurrence.md
-│   ├── reorganisation-parametres.md
-│   ├── revue-evaluations-en-direct.md
-│   └── revue-post-partie-moteur.md
-├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant. Vide pour l'instant
+│   ├── pool-workers-concurrence.md    # défauts de concurrence et ce qu'ils ont façonné
+│   ├── reorganisation-parametres.md   # proposition UX à l'origine de la refonte
+│   ├── revue-evaluations-en-direct.md # ce que devient la revue sans moteur
+│   └── revue-post-partie-moteur.md    # approches concurrentes et conception
+├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant. Vide, et le manque est réel
 ├── decisions/           # Hors grille — pourquoi ce choix, et ce qui le rouvrirait
+│   ├── README.md                      # registre des 26 décisions, gabarit, code des identifiants
+│   ├── ADR-022-live-analysis-for-review.md
+│   └── ADR-024-editorial-catalogue-localisation.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plan actif
+│   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
+│   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
+│   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
+│   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
 │   ├── deferred/        # Chantiers ajournés
+│   │   ├── architecture-improvement-plans.md
+│   │   ├── automatic-content-generation.md
+│   │   ├── board-theme-ideas.md
+│   │   ├── editorial-catalogue-localisation.md
+│   │   ├── pattern-detection-design.md
+│   │   └── server-features-and-accounts.md
 │   └── archive/         # Plans remplacés, conservés pour l'historique
-└── mockups/             # Hors documentation — captures d'écran générées
-    ├── desktop/         # Chromium 1440×810, clair et sombre
-    ├── mobile-chrome/   # Pixel 7 : 390×844, 320×568, 844×390
-    ├── mobile-safari/   # iPhone 14 (WebKit), mêmes formats
-    └── old/             # Captures antérieures, conservées pour comparaison
+│       ├── README.md                  # table de correspondance
+│       ├── mobile-native-architecture-and-testing.md
+│       └── responsive-mobile-chrome-safari-plan.md
+└── mockups/             # Hors documentation — captures d'écran générées, non indexées
+    ├── README.md                      # comment les régénérer
+    ├── desktop/                       # Chromium 1440×810, clair et sombre
+    ├── mobile-chrome/                 # Pixel 7 : 390×844, 320×568, 844×390
+    ├── mobile-safari/                 # iPhone 14 (WebKit), mêmes formats
+    └── old/                           # captures antérieures, conservées pour comparaison
 ```
+
+**Cette arborescence est exhaustive, et un test le vérifie.** Chaque fichier `.md` de `docs/` y figure,
+chaque dossier aussi : `docs-integrity.test.ts` échoue sur un dossier non décrit, et sur un fichier
+absent de l'arbre. Un document ajouté se déclare ici **et** dans l'index du §5, dans le même
+changement.
+
 
 ---
 
