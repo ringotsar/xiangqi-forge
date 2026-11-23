@@ -100,7 +100,7 @@ Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier le
 * **Audit i18n (`bun run check:jsx-literals`)** : Signale les textes JSX potentiellement codés en dur pour relecture (en stdout et dans `$GITHUB_STEP_SUMMARY` lorsqu'il y a des résultats), sans bloquer la CI.
 * **ESLint (`bun run lint`)** : Applique les règles TypeScript et React Hooks, dont l'ordre des hooks et les dépendances des effets. Les règles de format restent dans Prettier.
 * **Prettier (`bun run format:check`)** : Vérifie le formatage sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
-* **actionlint + shellcheck (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows, puis confie chaque bloc `run:` à shellcheck — c'est lui qui attrape les variables non protégées par des guillemets et les `set -euo pipefail` manquants, or `promote.yml` est presque entièrement du bash. La CI télécharge actionlint 1.7.12 et vérifie son empreinte SHA-256 avant de l'exécuter, puis **échoue si shellcheck est absent** : un linter silencieusement dégradé ne vaut pas mieux qu'aucun linter. En local, installer les deux sur le `PATH`.
+* **actionlint + shellcheck (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows, puis confie chaque bloc `run:` à shellcheck — c'est lui qui attrape les variables non protégées par des guillemets et les `set -euo pipefail` manquants, les scripts de promotion sont également contrôlés directement par shellcheck et leurs garde-fous sont testés hors ligne en CI. La CI télécharge actionlint 1.7.12 et vérifie son empreinte SHA-256 avant de l'exécuter, puis **échoue si shellcheck est absent** : un linter silencieusement dégradé ne vaut pas mieux qu'aucun linter. En local, installer les deux sur le `PATH`.
 * **Classifieurs de changement** : `code-scope.ts` (tous les événements) décide si le pipeline est nécessaire, `ui-scope.ts` et `comment-only.ts` (PRs seulement) décident si les navigateurs le sont. Trois questions distinctes, voir §2. Les deux classifieurs de PR s'exécutent après l'installation : `comment-only.ts` lit les sources TypeScript et reconstruit deux bundles Vite.
 
 ### A bis. Job `build` (Build unique partagé — ~30 s, timeout : 8 min)
@@ -147,7 +147,19 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 
 `deploy-alpha` télécharge le bundle produit par `build`, vérifie `dist.sha256`, puis le publie via Wrangler. Une compilation ou un test en échec empêche la publication. Les PR ne déploient rien.
 
-[`promote.yml`](../../.github/workflows/promote.yml) vérifie que le run source est un push réussi sur `main`, télécharge l'artefact de cette exécution, **vérifie l'empreinte du build** quand le manifeste est présent (les runs antérieurs à cette réorganisation n'en ont pas : un avertissement est alors publié), extrait la configuration de déploiement au SHA exact de ce run (`ref: ${{ steps.release.outputs.sha }}`) et la publie manuellement en Bêta ou Production, sans rebuild. Voir le [guide de déploiement](cloudflare-deployment.md) pour les domaines, les accès et la procédure de promotion. **Contexte vérifié le 21 novembre 2026** : `promote.yml` n'a encore jamais été exécuté, et la production a été publiée par la connexion Git de Cloudflare — le détail et ce qu'il faut vérifier avant la première promotion sont dans ce guide, section « État de la publication de Production au 21 novembre 2026 ».
+[`promote.yml`](../../.github/workflows/promote.yml) exige pour Bêta un run CI `push` réussi sur `main` dont `Verify Alpha deployment` a réussi. Il télécharge le build et le déploie sans recompilation. `Verify Beta deployment` contrôle ensuite le site réel et publie un reçu contenant le run Alpha, sa tentative, son SHA et une empreinte de tous les fichiers du build. Pour la production, le run source doit être une promotion Bêta réussie avec vérification et reçu valides ; le build Alpha est retéléchargé et son empreinte comparée au reçu avant déploiement. `Verify Production deployment` contrôle le site réel après publication. Les deux vérifications réutilisent le script HTTP d'Alpha et comparent l'index servi au build ; elles ne prouvent pas la recette humaine. Une approbation de production reste nécessaire pour celle-ci. Un verrou par cible couvre le déploiement et sa vérification au sein de ce workflow. Voir le [guide de déploiement](cloudflare-deployment.md) pour les secrets, les limites de conservation et la procédure de retour arrière. **Contexte vérifié le 21 novembre 2026** : `promote.yml` n'avait alors jamais été exécuté ; le guide décrit l'état historique et les vérifications avant la première promotion réelle.
+
+### F ter. Retour arrière après approbation
+
+Pour Alpha, Bêta et Production, les jobs de déploiement enregistrent avant publication la version
+Cloudflare précédente et l'empreinte de la page servie, puis identifient le déploiement créé. Si la
+vérification échoue, un job prépare un résumé et le job de retour attend dans l'environnement
+`alpha-rollback`, `beta-rollback` ou `production-rollback`. Après approbation humaine, il refuse de
+revenir en arrière si le déploiement actif a changé, restaure la version Cloudflare enregistrée puis
+vérifie l'index et le site. Il vérifie aussi que l'approbation humaine est nouvelle pour cette demande,
+ce qui empêche un environnement non protégé ou une approbation ancienne d'autoriser le retour. La
+configuration effective des approbateurs et secrets reste nécessaire. Le [guide de déploiement](cloudflare-deployment.md)
+décrit les clics, les cas sans retour possible, la concurrence et les limites de propagation.
 
 ### F bis. Job `verify-alpha` (Vérification après déploiement — ~20 s, timeout : 5 min)
 
