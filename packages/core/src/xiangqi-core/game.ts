@@ -134,7 +134,7 @@ export class XiangqiGame {
     const isCheck = isKingInCheck(this.board, this.turn);
     const legalMoves = generateLegalMoves(this.board, this.turn);
 
-    let termination: GameTermination | null = null;
+    let termination: GameTermination | null;
     if (this.claimedTermination) {
       termination = this.claimedTermination;
     } else if (legalMoves.length === 0) {
