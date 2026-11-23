@@ -345,21 +345,29 @@ jobs:
       # a browser cached on another Ubuntu release is restored here and fails to
       # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
       # repair a binary linked against a newer ICU.
-      - name: Cache Playwright Chromium
+      - name: Restore Playwright Chromium from cache
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
 
-      - name: Install Playwright Chromium with deps (cache miss)
+      # The two branches below split on the *browser* cache only. System packages are installed in
+      # both, and no cache holds them unless the step before this one restored one.
+      - name: Install Chromium and system packages [browser cache miss]
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run test:e2e:install
 
-      - name: Install Playwright OS system deps (cache hit)
+      - name: Restore apt archives
+        uses: ./.github/actions/apt-archive-cache
+        with:
+          prefix: chromium
+
+      # `apt` needs 15 to 35 s when the archives are missing and 16 s when they are restored. On
+      # 2026-11-23 a throttled mirror served them at 71.1 kB/s and the job ended at its own
+      # 8-minute cap, which never named the faulty step.
+      - name: Install system packages [browser cache hit]
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        # `apt` needs 15 to 35 s here. On 2026-11-23 it hung on one runner and
-        # the job ended at its own 8-minute cap, which never named the faulty step.
         timeout-minutes: 5
         run: bun run test:e2e:install-deps
 
@@ -426,21 +434,29 @@ jobs:
       # a browser cached on another Ubuntu release is restored here and fails to
       # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
       # repair a binary linked against a newer ICU.
-      - name: Cache Playwright Chromium
+      - name: Restore Playwright Chromium from cache
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
 
-      - name: Install Playwright Chromium with deps (cache miss)
+      # The two branches below split on the *browser* cache only. System packages are installed in
+      # both, and no cache holds them unless the step before this one restored one.
+      - name: Install Chromium and system packages [browser cache miss]
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run test:e2e:install
 
-      - name: Install Playwright OS system deps (cache hit)
+      - name: Restore apt archives
+        uses: ./.github/actions/apt-archive-cache
+        with:
+          prefix: chromium
+
+      # `apt` needs 15 to 35 s when the archives are missing and 16 s when they are restored. On
+      # 2026-11-23 a throttled mirror served them at 71.1 kB/s and the job ended at its own
+      # 8-minute cap, which never named the faulty step.
+      - name: Install system packages [browser cache hit]
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        # `apt` needs 15 to 35 s here. On 2026-11-23 it hung on one runner and
-        # the job ended at its own 8-minute cap, which never named the faulty step.
         timeout-minutes: 5
         run: bun run test:e2e:install-deps
 
@@ -507,21 +523,26 @@ jobs:
       # a browser cached on another Ubuntu release is restored here and fails to
       # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
       # repair a binary linked against a newer ICU.
-      - name: Cache Playwright browser (chromium)
+      - name: Restore Playwright chromium from cache
         id: playwright-mobile-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
 
-      - name: Install Playwright chromium (cache miss)
+      # The two branches below split on the *browser* cache only. System packages are installed in
+      # both, and no cache holds them unless the step before this one restored one.
+      - name: Install chromium and system packages [browser cache miss]
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --with-deps chromium
 
-      - name: Install Playwright OS system deps (cache hit)
+      - name: Restore apt archives
+        uses: ./.github/actions/apt-archive-cache
+        with:
+          prefix: chromium
+
+      - name: Install system packages [browser cache hit]
         if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
-        # `apt` needs 15 to 35 s here. On 2026-11-23 it hung on one runner and
-        # the job ended at its own 8-minute cap, which never named the faulty step.
         timeout-minutes: 5
         run: bunx playwright install-deps chromium
 
@@ -588,21 +609,26 @@ jobs:
       # a browser cached on another Ubuntu release is restored here and fails to
       # launch (missing libicudata.so.78 on 24.04), and `install-deps` cannot
       # repair a binary linked against a newer ICU.
-      - name: Cache Playwright browser (webkit)
+      - name: Restore Playwright webkit from cache
         id: playwright-mobile-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-ubuntu-24.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
-      - name: Install Playwright webkit (cache miss)
+      # The two branches below split on the *browser* cache only. System packages are installed in
+      # both, and no cache holds them unless the step before this one restored one.
+      - name: Install webkit and system packages [browser cache miss]
         if: steps.playwright-mobile-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --with-deps webkit
 
-      - name: Install Playwright OS system deps (cache hit)
+      - name: Restore apt archives
+        uses: ./.github/actions/apt-archive-cache
+        with:
+          prefix: webkit
+
+      - name: Install system packages [browser cache hit]
         if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
-        # `apt` needs 15 to 35 s here. On 2026-11-23 it hung on one runner and
-        # the job ended at its own 8-minute cap, which never named the faulty step.
         timeout-minutes: 5
         run: bunx playwright install-deps webkit
 

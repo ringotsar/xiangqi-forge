@@ -1,0 +1,60 @@
+# Outcome: the `.deb` archives that `apt` is about to fetch are already on the runner.
+#
+# `playwright install-deps` runs `apt-get install` for a dozen packages the runner image does not
+# ship yet (9 new and 4 upgrades, 32.1 MB on 2026-11-23). Nothing else in the pipeline caches them:
+# `actions/cache` keeps `~/.cache/ms-playwright`, which holds the browser binaries and never the
+# Debian libraries, so every job of every run fetched those 32.1 MB again. On 2026-11-23 one runner
+# served them at 71.1 kB/s instead of the 8051 kB/s of the same mirror two minutes earlier, and the
+# job died at its own cap. This action removes the transfer instead of watching it.
+#
+# Only `/var/cache/apt/archives` is cached, and it holds nothing but `.deb` files: `apt` verifies
+# each archive against the checksum of its package index before using it, so a stale entry is
+# re-fetched rather than installed. `/var/lib/apt/lists` is deliberately left out — it saved 2 s of
+# index download against an extra artifact in the key and one more way for the cache to go stale.
+name: 'APT archive cache'
+description: 'Restore the downloadable .deb archives so apt skips its slowest transfer'
+
+inputs:
+  prefix:
+    description: >
+      Namespace of the cache key. The webkit packages are not a superset of the chromium ones, so
+      one entry per prefix: sharing a key would make one job restore the archives of the other and
+      still fetch its own.
+    required: true
+
+outputs:
+  day:
+    description: 'UTC date the key was derived from, for the log'
+    value: ${{ steps.day.outputs.day }}
+
+runs:
+  using: composite
+  steps:
+    # GitHub caches are immutable per key: a fixed key would freeze the archives at the first run
+    # forever, so the key has to rotate. A date rotates it once a day, which keeps every job of the
+    # same day on one shared entry and caps staleness at 24 h. `github.run_number` would rotate on
+    # every run and therefore never restore anything — the cache would only litter.
+    - name: Resolve the rotation date
+      id: day
+      shell: bash
+      run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+    # The image is written in plain text on purpose, exactly like the Playwright keys: a `.deb`
+    # built for another Ubuntu release is the failure this repository already paid for on PR #86
+    # (`libicudata.so.78`). `src/tests/workflow-runner-image.test.ts` reads this file and fails when
+    # the literal drifts from the `runs-on:` images.
+    - name: Restore apt archives
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /var/cache/apt/archives
+        key: ${{ runner.os }}-ubuntu-24.04-apt-${{ inputs.prefix }}-${{ steps.day.outputs.day }}
+
+    # A cache entry only ever contains archives some run actually fetched, and `apt` still writes
+    # `.deb` files the entry does not have. The first job of a new day can be the one that pays the
+    # whole transfer, and nothing here pretends otherwise.
+    - name: Report the restored archives
+      shell: bash
+      run: |
+        count=$(find /var/cache/apt/archives -maxdepth 1 -name '*.deb' | wc -l)
+        kib=$(du -sk /var/cache/apt/archives 2>/dev/null | cut -f1)
+        echo "apt archives available before install: ${count} .deb, ${kib:-0} KiB (key day ${{ steps.day.outputs.day }})"
