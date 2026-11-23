@@ -245,7 +245,8 @@ npm run preview
 Cloudflare Workers serves three independent environments: Alpha at
 `alpha.xiangqiforge.com`, Beta at `beta.xiangqiforge.com`, and Production at
 `xiangqiforge.com`. A successful push to `main` builds and publishes Alpha;
-Beta and Production receive a selected Alpha build only through manual promotion.
+Beta receives a selected Alpha build through manual promotion; Production requires
+a successfully verified Beta promotion of that same build.
 See the [setup and release guide](docs/architecture/cloudflare-deployment.md).
 
 > **Building or running from an archive without `.git`** (or with git unavailable) is

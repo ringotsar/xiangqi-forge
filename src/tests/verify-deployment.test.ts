@@ -5,13 +5,14 @@
  * broken live site, so its retry logic, its header assertions, its integrity
  * comparison and its Zero Trust diagnostic are covered here with a fake `fetch`.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   ENGINE_FILES,
   REQUIRED_HEADERS,
   buildDeploymentSummary,
   extractAssetUrls,
   isAccessLoginPage,
+  main,
   readAccessHeaders,
   runDeploymentChecks,
   sha256Hex,
@@ -368,5 +369,23 @@ describe('verify-deployment: buildDeploymentSummary', () => {
     expect(summary).toContain('| Page d’accueil | ✅ | HTTP 200 |');
     expect(summary).toContain('| cross-origin-opener-policy | ❌ | absent |');
     expect(summary).toContain('❌ non conforme');
+  });
+});
+
+describe('verify-deployment: rollback index argument', () => {
+  it('rejects a missing or malformed hash and a conflicting dist option', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await main(['--url', 'https://example.test', '--index-sha256'], {})).toBe(1);
+      expect(await main(['--url', 'https://example.test', '--index-sha256', 'bad'], {})).toBe(1);
+      expect(
+        await main(
+          ['--url', 'https://example.test', '--index-sha256', 'a'.repeat(64), '--dist', 'dist'],
+          {},
+        ),
+      ).toBe(1);
+    } finally {
+      error.mockRestore();
+    }
   });
 });
