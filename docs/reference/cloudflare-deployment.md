@@ -77,15 +77,19 @@ le site n'est joignable que par ses vrais domaines.
 Parce qu'**un Worker n'existe qu'à partir de sa première publication**. Le nom écrit dans
 `wrangler.json` est une intention ; Cloudflare ne crée l'objet qu'au premier déploiement.
 
-| Environnement | Worker attendu | Existe au 21 novembre 2026 | Pourquoi |
+| Environnement | Worker attendu | Existe au 23 novembre 2026 | Pourquoi |
 | :--- | :--- | :--- | :--- |
 | Alpha | `xiangqi-forge-alpha` | oui | `deploy-alpha` tourne à chaque push sur `main` |
-| Production | `xiangqi-forge` | oui | publié par le robot Cloudflare (5 déploiements le 19 novembre) et d'anciens envois manuels |
-| Bêta | `xiangqi-forge-beta` | **non** | `wrangler deploy --env beta` ne s'exécute que dans `promote.yml`, qui n'a jamais tourné |
+| Production | `xiangqi-forge` | oui | publié par le robot Cloudflare (5 déploiements le 19 novembre), d'anciens envois manuels, puis par `promote.yml` le 23 novembre |
+| Bêta | `xiangqi-forge-beta` | **oui** | créé par l'une des deux promotions du 23 novembre 2026 |
 
-`beta.xiangqiforge.com` ne répond donc pas : la route est déclarée dans le fichier, aucun Worker ne
-la sert. Ce n'est pas une panne — c'est la conséquence directe du fait que la promotion n'a jamais
-servi. La première promotion vers `beta` **créera** le Worker à cet instant.
+`beta.xiangqiforge.com` répond désormais ; il est protégé par **Cloudflare Access**, donc un
+visiteur non authentifié reçoit la page de connexion et non le site. Ce comportement est voulu si
+seuls les testeurs doivent y accéder.
+
+Jusqu'au 23 novembre 2026, ce Worker n'existait pas : `wrangler deploy --env beta` ne s'exécute que
+dans `promote.yml`, qui n'avait jamais tourné. La route était déclarée dans `wrangler.json`, mais
+aucun Worker ne la servait. La promotion du 23 novembre a créé le Worker à cet instant.
 
 ### Comment la production est-elle publiée ?
 
@@ -203,6 +207,13 @@ enregistré à côté du build, dans le reçu Bêta, qui l'identifie. Un reçu B
 tentative : s'il a disparu, choisissez une tentative complète valide ou relancez **tous** les jobs
 du run.
 
+**Une nouvelle promotion ne peut pas s'appuyer sur les runs du 23 novembre 2026.** La version de
+`promote.yml` qui a tourné ce matin-là cherchait un artefact nommé `xiangqi-forge-dist-<tentative>`,
+alors que la CI actuelle publie `xiangqi-forge-dist`, sans numéro de tentative. Les deux runs ont
+malgré tout réussi, donc leurs builds leur étaient accessibles ; en revanche, cette version ne
+produisait aucun reçu Bêta. Or la production actuelle **exige** un reçu : repartez d'un run CI `push`
+récent, promu à nouveau vers Bêta avec la version actuelle du workflow.
+
 ### Si une vérification échoue : autoriser un retour arrière
 
 Ce mécanisme concerne **Alpha, Bêta et Production**. Il ne concerne que l'échec de vérification
@@ -246,31 +257,42 @@ tentative, si son reçu et son build Alpha sont encore disponibles, puis promouv
 après approbation. Sinon, relancez la CI sur le commit à restaurer et repassez par Bêta. En urgence,
 un retour direct dans Cloudflare contourne cette chaîne : documentez-le et vérifiez le site.
 
-### État de la publication de Production au 21 novembre 2026
+### État de la publication de Production au 23 novembre 2026
 
-Deux faits vérifiés, à lire avant la première promotion réelle.
+**1. Le workflow de promotion a servi, dans sa version d'avant la refonte.** `promote.yml` compte
+**deux exécutions**, toutes deux réussies, le 23 novembre 2026 à 06:47:19Z et 06:48:15Z (07:47 et
+07:48 à Paris), sur le commit `be11a6f`, en `workflow_dispatch` sur `main` (relevé de l'API GitHub).
+C'est le premier passage réel par le chemin « build testé → promotion manuelle ».
 
-**1. Le workflow de promotion n'a jamais servi.** `promote.yml` compte **zéro exécution** (relevé de
-l'API GitHub le 21 novembre 2026). Le chemin « build testé → promotion manuelle » existe dans le
-dépôt, il est couvert par des tests unitaires, mais il n'a **jamais** été exercé de bout en bout. La
-première promotion en Bêta sera donc son premier essai réel : la faire d'abord vers `beta`, relire le
-résumé du run (provenance du build, vérification de `dist.sha256`), puis seulement vers
-`production`.
+Trois précisions, pour que ce relevé ne soit pas relu de travers :
 
-**2. La production a été publiée par Cloudflare, pas par GitHub Actions.** Le Worker
+- **Bêta puis Production.** Deux runs distincts, d'une minute chacun environ, correspondent au motif
+  attendu : l'un vise Bêta, l'autre la production. Le verrou par cible
+  (`group: promote-${{ inputs.target }}`) laisse ces deux runs s'exécuter sans s'attendre, ce qui
+  explique leur écart de 56 secondes. En revanche, l'environnement GitHub qu'un run a réellement
+  utilisé n'est pas exposé par l'API : la répartition exacte entre les deux se lit dans le résumé de
+  chacun des runs, pas dans ce document.
+- **Ils n'ont pas exercé la version actuelle.** La refonte « promotion Bêta vérifiée + retour arrière
+  approuvé » est entrée dans `main` par le commit `89a3ec1`, daté de 07:44:37Z — soit **juste après**
+  ces deux runs. Ils ont donc fait tourner la version précédente, celle du 21 novembre.
+- **Ce qui n'a donc jamais tourné** : `verify-beta`, `verify-production`, le reçu de provenance Bêta
+  et les jobs de retour arrière. Le premier essai réel de ces quatre briques reste à faire, et il
+  vaut mieux le faire vers `beta` avant `production`.
+
+**2. La production avait été publiée par Cloudflare, pas par GitHub Actions — jusqu'au 23 novembre.** Le Worker
 `xiangqi-forge` est relié au dépôt par *Workers Builds* : branche `main`, commande de build
 `bun run build`, commande de déploiement `bunx wrangler deploy` **sans `--env`** — donc la
 production, pas l'alpha. Ses déploiements du 19 novembre 2026 portent la mention *Manually
 deployed* ; un deploy hook nommé `Deploy-Main-To-Prod` avait été déclenché le 18 novembre, et il a
-été **supprimé le 21 novembre 2026**. Conséquence : ce qui était en ligne provenait d'une
-compilation Cloudflare — **sans test, sans vérification d'empreinte, sans passage par la
-promotion** — et non d'un build validé par la CI.
+été **supprimé le 21 novembre 2026**. Conséquence : ce qui était en ligne avant le 23 novembre
+provenait d'une compilation Cloudflare — **sans test, sans vérification d'empreinte, sans passage par
+la promotion** — et non d'un build validé par la CI.
 
 **Suite donnée le 21 novembre 2026.** La connexion Git a été **déconnectée** le même jour,
 confirmée par l'utilisateur : le tableau de bord Cloudflare ne peut plus compiler `main` ni publier
 en un clic. Il ne reste donc plus qu'**un seul chemin** vers la production — `promote.yml`, via
-`wrangler deploy` et `CLOUDFLARE_API_TOKEN`. Le premier passage réel par ce chemin reste à faire
-(point 1 ci-dessus).
+`wrangler deploy` et `CLOUDFLARE_API_TOKEN`. Ce chemin a servi le 23 novembre 2026 (point 1
+ci-dessus).
 
 ### Retirer le robot Cloudflare (connexion Git / Workers Builds)
 
