@@ -165,12 +165,17 @@ function scoreRedOfScore(score: CandidateMove['score'], turn: PieceColor): numbe
   return (score.value * sign) / 100;
 }
 
-/** Score in pawns from Red's view of the last line the search kept, if any. */
+/**
+ * Score in pawns from Red's view of the line the engine rates best, if any.
+ *
+ * @remarks
+ * `Search.lines` is keyed by `MultiPV` index, so its first value is the engine's
+ * own first line. Reading it directly avoids iterating a map that is only ever
+ * consulted for that entry.
+ */
 function scoreRedOf(search: Search, turn: PieceColor): number | null {
-  for (const line of search.lines.values()) {
-    return scoreRedOfScore(line.score, turn);
-  }
-  return null;
+  const line = search.lines.values().next().value;
+  return line ? scoreRedOfScore(line.score, turn) : null;
 }
 
 /**
