@@ -38,7 +38,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | [`pool-workers-concurrence.md`](./analyses/pool-workers-concurrence.md) | Pourquoi la réserve de workers existe et quels défauts de concurrence l'ont façonnée : worker détruit à chaque bascule, sorties attribuées à la mauvaise position, `stop` acquitté par le mauvais worker, file bloquée par une panne, avec les commits et les tests qui les figent |
 | [`revue-evaluations-en-direct.md`](./analyses/revue-evaluations-en-direct.md) | Ce que devient la revue de partie si le moteur d'analyse est éteint : repli sur un évaluateur de matériel, coups classés « meilleur », précisions proches de 100 %, sacrifices pris pour des gaffes ; appui de la décision `D22` |
 | [`reorganisation-parametres.md`](./analyses/reorganisation-parametres.md) | Inventaire et proposition UX : portée des réglages, accès rapides par mode et adaptation desktop/mobile |
-| [`revue-post-partie-moteur.md`](./analyses/revue-post-partie-moteur.md) | Revue post-partie contre un bot : approches concurrentes (PyChess, xiangqi.com, Xiangqi One, 天天象棋, Xiangqiful, Sachess…), Option A (pendant) vs B (one-shot après) côté client, durée et facteurs d'une analyse WASM (Pikafish/Fairy-Stockfish), réconciliation du < 10 s de Xiangqi One et conception d'une barre de progression cohérente |
+| [`revue-post-partie-moteur.md`](./analyses/revue-post-partie-moteur.md) | Revue post-partie contre un bot : approches concurrentes (PyChess, xiangqi.com, Xiangqi One, Xiangqiful, Sachess…), Option A (pendant) vs B (one-shot après) côté client, durée et facteurs d'une analyse WASM (Pikafish/Fairy-Stockfish), réconciliation du < 10 s de Xiangqi One et conception d'une barre de progression cohérente |
 
 ## Design (`design/`)
 
@@ -53,7 +53,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Plan unique de référence : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan de cinq lots (libération de l'adversaire, une seule instance d'analyse après bascule, fenêtre de bascule annulable, repos de l'onglet, répétition `长将`/`长捉` en TypeScript), avec les tests de non-régression à conserver et ceux à réécrire |
+| [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et perte pour échec perpétuel, sans détection de la poursuite perpétuelle) ; profils WXF/CXA proposés, valeurs non décidées ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 
 ### Ajournée (`roadmap/deferred/`)
