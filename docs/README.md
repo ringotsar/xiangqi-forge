@@ -134,8 +134,16 @@ qu'un écart réel a été trouvé : c'est le test qui a trouvé les quatre, pas
 
 ## 3. Langue
 
-La documentation est en **français**, langue de son lecteur. Deux exceptions : `AGENTS.md` et
-`docs/decisions/`, en anglais, pour la raison donnée en §0.11 bis de ce fichier.
+La documentation est en **français**, langue de son lecteur. Trois exceptions, toutes assumées et
+motivées au §0.11 bis d'[`AGENTS.md`](../AGENTS.md) : `AGENTS.md` lui-même, `docs/decisions/**` (un
+registre immuable, cité depuis le code) et le `README.md` de la racine — la vitrine du projet, lue en
+premier par quelqu'un qui ne travaille pas dans ce dépôt. Le propriétaire lit l'anglais et a demandé
+que ce README n'y soit pas traduit.
+
+**Une exception écrite n'est pas une contradiction.** C'était le défaut, et il est corrigé : la
+charte et le guide se renvoyaient dos à dos, l'un disant « français partout sauf `AGENTS.md` »,
+l'autre disant « l'anglais est la langue du code et de la documentation ». La règle est maintenant la
+même des deux côtés, et ce tableau la porte : `docs/**` en français, les trois exceptions ci-dessus.
 
 - **Une traduction est une décision, pas une tâche de fond.** Aucun lot de traduction n'est ouvert
   sans un second lecteur réel, et aucun ne couvre une analyse (§1).
