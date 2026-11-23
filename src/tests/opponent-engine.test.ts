@@ -578,6 +578,50 @@ describe('OpponentEngine: engine builds', () => {
     await expect(move).resolves.toEqual({ uci: 'h3e3' });
   });
 
+  it('releases an idle worker at once when asked to release it, without a search to settle', async () => {
+    const { worker } = await startSearch();
+    worker.emit('bestmove h3e3');
+    await advance(0);
+
+    opponent.releaseIdle();
+
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+    expect(opponent.isSearching()).toBe(false);
+  });
+
+  it('cancels the pending request and discards its worker when released mid-search', async () => {
+    const { worker, move } = await startSearch();
+
+    opponent.releaseIdle();
+
+    await expect(move).resolves.toEqual({ uci: '' });
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a new worker for the next match after a release, and adopts no late message from the old one', async () => {
+    const { worker } = await startSearch();
+    worker.emit('bestmove h3e3');
+    await advance(0);
+    opponent.releaseIdle();
+
+    const next = opponent.requestMove(request());
+    const replacement = MockWorker.opponent();
+    expect(replacement).not.toBe(worker);
+    replacement.becomeReady();
+    await advance(0);
+    worker.emit('bestmove a10a9');
+    replacement.emit('bestmove h3e3');
+
+    await expect(next).resolves.toEqual({ uci: 'h3e3' });
+    expect(replacement.terminate).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when asked to release an engine that never started', () => {
+    opponent.releaseIdle();
+
+    expect(MockWorker.opponents()).toHaveLength(0);
+  });
+
   it('releases the worker when terminated, and starts a new one on the next request', async () => {
     const { worker, move } = await startSearch();
 

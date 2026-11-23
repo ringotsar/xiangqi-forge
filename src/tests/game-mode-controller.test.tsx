@@ -17,6 +17,7 @@ import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import type { BotPresetDifficulty, BotCustomSettings } from '../modules/solo-game';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
+import { opponentEngine } from '../modules/engine/opponent-engine';
 
 describe('useGameModeController Hook', () => {
   interface HarnessResult {
@@ -357,6 +358,78 @@ describe('useGameModeController Hook', () => {
     controller.handleResign();
 
     expect(lastPgnUpdated.current?.metadata.result).toBe('0-1');
+  });
+
+  it('releases the opponent engine when the match ends by resignation', () => {
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      currentPly: 8,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleResign();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('releases the opponent engine only once when the same ending is reported twice', () => {
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      currentPly: 8,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleResign();
+    controller.handleGameOver({
+      winner: 'bot',
+      reason: 'checkmate',
+      resultScore: '0-1',
+      terminationCode: 'checkmate',
+      totalPlies: 8,
+      date: '2026.11.23',
+    });
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('releases the opponent engine when the match ends by a claimed 60-move draw', () => {
+    const fen120 = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 120 61';
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      customGame: new XiangqiGame(fen120),
+      currentPly: 120,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleClaim60MovesDraw();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('releases the opponent engine when the mode resets to analysis', () => {
+    const { controller } = renderGameModeControllerHarness({ initialGameMode: 'humanVsBot' });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.resetModeState();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('keeps the opponent engine alive while the match is running', () => {
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      currentPly: 8,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleUndo();
+
+    expect(release).not.toHaveBeenCalled();
+    release.mockRestore();
   });
 
   it('should reset mode state cleanly to analysis', () => {
