@@ -63,7 +63,7 @@
 | COOP / COEP | ✅ | `public/_headers` (`same-origin` / `require-corp`), dupliqué dans `vite.config.ts` pour dev/preview |
 | CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | ❌ | Non configurés |
 | Cache HTTP des assets | ❌ | Aucune règle `Cache-Control` dans `_headers` ; WASM moteur à noms **non hachés** (`/engine/stockfish-nnue.wasm`) |
-| Analytics / traceurs / cookies | ✅ (par absence) | Aucun script tiers de mesure ; 0 cookie ; 8 clés `localStorage` fonctionnelles (thème, palette, langue, son ×2, réglages moteur, coordonnées, sidebar) |
+| Analytics / traceurs / cookies | ✅ (par absence) | Aucun script tiers de mesure ; 0 cookie ; les clés `localStorage` fonctionnelles sont celles de [`preferences/registry.ts`](../../../src/modules/preferences/registry.ts) (voir la note sous ce tableau) |
 | Requêtes tierces | ❌ | Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`) dans `index.html` |
 | Backend / base de données | ✅ (par absence) | 100 % client, aucune donnée utilisateur transmise |
 | CI sécurité | ✅ | `.github/workflows/ci.yml` : Gitleaks, OSV-Scanner, ESLint, `tsc`, Vitest, E2E, deploy |
@@ -72,6 +72,16 @@
 | Version visible | ✅ (partiel) | Hash de commit en pied de sidebar ; pas de version sémantique ni de changelog |
 | Accessibilité automatisée | ✅ (partiel) | `e2e/accessibility.spec.ts` (axe) sur un sous-ensemble d'écrans |
 | Soft 404 | ❌ | `wrangler.json` : `not_found_handling: single-page-application` → toute URL inconnue répond `200` |
+
+> **Où vivent les clés `localStorage`.** Ce document en donnait une liste nominative et un total.
+> Le registre a changé sous lui : trois clés manquaient (disposition desktop, bannière d'analyse,
+> et la clé d'ancienne disposition `xiangqi_sidebar_collapsed`, désormais migrée et non plus
+> écrite), et une ancienne clé y figurait encore. La liste vit donc à un seul endroit —
+> [`src/modules/preferences/registry.ts`](../../../src/modules/preferences/registry.ts) pour les
+> préférences, `src/modules/audio/types.ts` pour le son et
+> `packages/core/src/engine/settings.ts` pour les réglages moteur.
+> `src/tests/docs-integrity.test.ts` échoue si ce document réintroduit une clé absente du registre
+> ou un total faux.
 
 ---
 
@@ -101,7 +111,7 @@
 |---|---|---|---|---|
 | LEG-01 | Mentions légales | Page dédiée (URL stable `/mentions-legales`) accessible depuis le pied de page. Contenu minimal (LCEN art. 6 III) : identité de l'éditeur (nom, prénom, contact ; l'adresse postale peut être remplacée par celle de l'hébergeur pour un éditeur non professionnel), responsable de la publication, hébergeur (Cloudflare, Inc. — nom, adresse, téléphone), contact de signalement. | Page en ligne, liens depuis toutes les pages, informations exactes | ❌ |
 | LEG-02 | Politique de confidentialité | Traitements réels à décrire : journaux de connexion Cloudflare (IP, user-agent) avec finalité sécurité et durée de conservation, absence de comptes/cookies publicitaires, stockage local des préférences, éventuel outil de mesure d'audience, éventuel outil de remontée d'erreurs, polices (voir LEG-04). Ajouter : bases légales, destinataires/sous-traitants, transferts hors UE (DPF / clauses contractuelles types), droits RGPD, réclamation CNIL, date de dernière mise à jour, contact. | Page en ligne, cohérente avec les pratiques constatées (aucun écart) | ❌ |
-| LEG-03 | Cookies & traceurs | Inventaire documenté : 0 cookie, 8 clés `localStorage` (`xiangqi-forge_theme`, `xiangqi-forge_theme_configuration`, `xiangqi-forge_language`, `xiangqi_sound_enabled`, `xiangqi_sound_volume`, `xiangqi-forge_stockfish_settings_v1`, `xiangqi-forge_show_coordinates`, `xiangqi_sidebar_collapsed`). Les préférences d'affichage demandées par l'utilisateur (thème, langue, son, réglages) relèvent des traceurs fonctionnels dispensés de consentement selon la doctrine CNIL : le documenter, et faire confirmer la qualification. **Ne pas** ajouter de bandeau si aucun traceur non essentiel n'est déployé. Toute mesure d'audience doit être sans cookie (Cloudflare Web Analytics, Plausible, Umami). | Tableau des traceurs + décision « pas de bandeau » justifiée, revue après ajout de tout script | ❌ |
+| LEG-03 | Cookies & traceurs | Inventaire documenté : 0 cookie ; les clés `localStorage` sont celles du registre de préférences, seul propriétaire de ces identifiants (voir la note sous ce tableau — la liste n'est pas recopiée ici, elle a déjà divergé une fois). Les préférences d'affichage demandées par l'utilisateur (thème, langue, son, réglages) relèvent des traceurs fonctionnels dispensés de consentement selon la doctrine CNIL : le documenter, et faire confirmer la qualification. **Ne pas** ajouter de bandeau si aucun traceur non essentiel n'est déployé. Toute mesure d'audience doit être sans cookie (Cloudflare Web Analytics, Plausible, Umami). | Tableau des traceurs + décision « pas de bandeau » justifiée, revue après ajout de tout script | ❌ |
 | LEG-04 | Auto-hébergement des polices | Les Google Fonts sont chargées depuis les serveurs de Google (transfert d'IP hors UE, jurisprudence allemande) et compliquent CSP/COEP. Rapatrier Cinzel, Inter et Noto Serif SC dans `public/fonts/` avec sous-ensembles. Recoupe le point 8 des plans d'architecture (polices locales et CSP). | Zéro requête vers `fonts.googleapis.com` / `fonts.gstatic.com` | ❌ |
 | LEG-05 | Conditions d'utilisation | CGU courtes : objet du service, gratuité, absence de garantie sur les analyses du moteur, usage loyal, propriété intellectuelle, données importées (PGN) traitées localement, droit applicable. | Page en ligne, liée depuis le pied de page | ⬜ |
 | LEG-06 | `LICENSE` du projet | Poser une licence explicite à la racine (MIT / Apache-2.0 / propriétaire — décision à prendre, cohérente avec le point `C-00` de la roadmap actuelle). Ajouter `THIRD-PARTY-NOTICES.md` généré (ou maintenu) : Fairy-Stockfish GPLv3, NNUE, React, Vite, Tailwind, Lucide, Zod. | `LICENSE` + notices présents et cohérents avec `package.json` | ❌ |

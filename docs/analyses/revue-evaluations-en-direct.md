@@ -5,7 +5,7 @@
 
 Cette note répond à une question précise : *si l'analyse en direct est coupée dans les modes où
 aucune aide n'est affichée, que devient la revue de partie ?* Elle ne recommande pas l'extinction :
-`D22` la repousse explicitement. Elle établit ce qui se passerait.
+`ADR-022` la repousse explicitement. Elle établit ce qui se passerait.
 
 ## 1. Comment la revue obtient ses évaluations
 
@@ -62,9 +62,9 @@ Le résultat d'ensemble, en source B pure : presque tous les coups « meilleur �
 100 %, liste des moments critiques vide. La revue n'est pas seulement moins précise — elle est
 **systématiquement flatteuse**, ce qui la rend trompeuse plutôt qu'approximative.
 
-## 4. La comparaison que `D22` demande
+## 4. La comparaison que `ADR-022` demande
 
-`D22` ne compare pas la revue « avec moteur » à une revue « sans moteur » : cette note ne décrit le
+`ADR-022` ne compare pas la revue « avec moteur » à une revue « sans moteur » : cette note ne décrit le
 repli sur matériel que pour établir ce qui se perd **si l'analyse est coupée sans rien mettre à la
 place**, ce qui n'est pas l'option étudiée.
 

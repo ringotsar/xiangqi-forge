@@ -24,7 +24,7 @@ impose cet ordre 1 → 5 sans réordonnancement, et l'écriture de la seule dép
 
 ## Ce que ce plan ne touche pas
 
-* **L'analyse en direct reste allumée pendant la partie, dans tous les modes** (`D22`). Aucun lot ne
+* **L'analyse en direct reste allumée pendant la partie, dans tous les modes** (`ADR-022`). Aucun lot ne
   la coupe, ne réduit ses réglages ni son moment de démarrage. La comparaison « petit moteur en
   direct » contre « gros moteur en une passe » est une décision ultérieure : forme et échéance non
   arrêtées.
@@ -175,7 +175,7 @@ d'abord, libérer ensuite.
 
 **Note de périmètre.** Ce lot touche indirectement l'analyse en direct, puisqu'il l'arrête dans un
 onglet caché. Il ne change ni son existence, ni ses réglages, ni son déclenchement au premier plan :
-il est donc compatible avec `D22`.
+il est donc compatible avec `ADR-022`.
 
 **Tests à écrire — les deux comportements sont validés séparément.** Un fichier de test unitaire du
 crochet, avec les horloges simulées de Vitest (`vi.useFakeTimers`) et un faux `document`, sans aucune

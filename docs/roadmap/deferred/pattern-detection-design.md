@@ -524,13 +524,13 @@ cinquième aide **`patternHints`** :
    ni au-dessous du plateau afin de ne pas augmenter `--board-chrome` et de conserver le plateau
    complet sans scroll vertical en paysage (`844 × 390`). Les motifs s'affichent dans le panneau
    latéral (desktop) et dans la zone d'analyse secondaire en accordéon/onglet (mobile web et natif,
-   décision `D11`).
+   décision `ADR-011`).
 2. **Interaction 100 % tactile, zéro survol seul (`F6`, `W-07`)** : chaque motif est rendu comme
    une puce actionnable (`min-h-11` / ≥ 44 px sur pointeur grossier), avec troncature propre à
    320 px dans les 8 langues (dont `de` et `ru`). Un tap sur la puce :
    - déplie une explication courte (1–2 phrases + nom traditionnel chinois optionnel, ex. `馬後炮`) ;
    - active la surbrillance correspondante sur le plateau (un second tap la désactive).
-3. **Surbrillances de plateau à la demande et compatibles `react-native-svg` (`D5`, `W-05`, `W-11`)** :
+3. **Surbrillances de plateau à la demande et compatibles `react-native-svg` (`ADR-005`, `W-05`, `W-11`)** :
    - par défaut, **aucun nœud SVG supplémentaire** n'est rendu tant qu'aucun motif n'est inspecté
      (préserve la lisibilité à 320 px où une intersection fait ~27 px, ainsi que la parité des
      tests de structure et des captures visuelles) ;
@@ -614,7 +614,7 @@ respectées **pendant** les phases 0 à 4, sans implémenter les motifs à l'ava
 | **`C-11` & `N-05`** | Prévoir dans les renderers plateau web et `react-native-svg` un calque d'annotations générique `pointer-events: none`, vide par défaut (0 nœud rendu), sans dépendance obligatoire à `<filter>` SVG ni animation CSS continue. | Refactoring des deux plateaux, régression de `board-markup-parity` ou dépassement des 16 ms/frame RNSVG. |
 | **`C-12`** | Interdire dans `packages/*` à la fois les imports UI/DOM/RN et les API spécifiques à un seul bundler (`import.meta.glob`, `require.context`). | Code de `packages/core` qui compile sous Vite mais casse sous Metro (ou l'inverse). |
 | **`C-13` & `C-16`** | Déposer dans `packages/test-support` les positions de référence des cas limites Xiangqi (conseillers au palais, Général volant, écrans de canon, clouages, SEE) validées sur `packages/rust-engine`. | Divergence subtile de règles/SEE entre le moteur Rust et les futurs détecteurs TS. |
-| **`D11`, `P-03`–`P-06`** | Choisir sur mobile une architecture d'information (onglets ou accordéons + fiche repliable) extensible à une section « Motifs », 100 % tactile (≥ 44 px, zéro hover-only). | Écran d'analyse mobile figé sans place pour afficher ouvertures, tactiques ou finales. |
+| **`ADR-011`, `P-03`–`P-06`** | Choisir sur mobile une architecture d'information (onglets ou accordéons + fiche repliable) extensible à une section « Motifs », 100 % tactile (≥ 44 px, zéro hover-only). | Écran d'analyse mobile figé sans place pour afficher ouvertures, tactiques ou finales. |
 | **`P-12`** | Concevoir le mécanisme de consentement d'envoi de position à un service tiers de façon réutilisable par tout raccourci contextuel (dont la vérification ChessDB en finale). | Second flux de consentement divergent ou oubli de conformité confidentialité. |
 
 ---

@@ -3,7 +3,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { changesReachPipeline, isPipelineIgnorablePath } from '../../.github/ci/code-scope';
+import {
+  changesReachPipeline,
+  changesTouchDocumentation,
+  isPipelineIgnorablePath,
+} from '../../.github/ci/code-scope';
 import { changedPaths, isZeroSha } from '../../.github/ci/git-paths';
 
 describe('pipeline scope', () => {
@@ -46,6 +50,30 @@ describe('pipeline scope', () => {
   it('never decides without paths', () => {
     expect(changesReachPipeline([])).toBe(false);
     expect(isPipelineIgnorablePath('')).toBe(false);
+  });
+
+  it.each(['docs/architecture/settings-taxonomy.md', 'docs/README.md', 'README.md', 'AGENTS.md'])(
+    'asks the documentation guards to run for %s',
+    (path) => {
+      // The two questions are independent: these paths are inert for the build, yet they are
+      // exactly what docs-integrity.test.ts reads. Answering only the first question used to send
+      // a documentation-only pull request to a green check that ran nothing.
+      expect(isPipelineIgnorablePath(path)).toBe(true);
+      expect(changesTouchDocumentation([path])).toBe(true);
+    },
+  );
+
+  it.each([['src/App.tsx'], ['packages/core/src/xiangqi-core/material.ts'], ['bun.lock']])(
+    'does not ask the documentation guards to run for %s',
+    (path) => {
+      expect(changesTouchDocumentation([path])).toBe(false);
+    },
+  );
+
+  it('asks the documentation guards to run as soon as one file is documentation', () => {
+    expect(changesTouchDocumentation(['src/App.tsx', 'docs/a.md'])).toBe(true);
+    expect(changesTouchDocumentation(['docs/a.md', 'README.md'])).toBe(true);
+    expect(changesTouchDocumentation([])).toBe(false);
   });
 
   it('differs from the rendering scope: a deploy script is not inert here', () => {
@@ -103,11 +131,15 @@ describe('shared changed paths helper', () => {
     expect(changesReachPipeline(changedPaths(repo, base))).toBe(true);
   });
 
-  it('reports a documentation-only change as ignorable', () => {
+  it('reports a documentation-only change as ignorable, but not as unguarded', () => {
     writeFileSync(join(repo, 'README.md'), '# Updated\n');
     commit('Edit the readme');
 
-    expect(changesReachPipeline(changedPaths(repo, base))).toBe(false);
+    const paths = changedPaths(repo, base);
+    // Ignorable for the build and the tests...
+    expect(changesReachPipeline(paths)).toBe(false);
+    // ...but the documentation guards must still run, because this is what they read.
+    expect(changesTouchDocumentation(paths)).toBe(true);
   });
 
   it('throws on an unknown base so the caller can fall back to running the pipeline', () => {
