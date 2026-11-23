@@ -35,7 +35,7 @@ Les conditions sont évaluées **au niveau de chaque job** (`if:` sur `needs.che
 
 Le déploiement reste soumis à tous les tests habituels : `deploy-alpha` attend le succès des sept jobs de gate sur un push sur `main`, récupère le bundle produit par `build`, vérifie son empreinte SHA-256 puis le publie, **sans recompiler**. `verify-alpha` interroge ensuite le site réel et publie son verdict (§3.F bis).
 
-Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), total pipeline ~5 min. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20** sur ce périmètre historique. Le job `sonar` (~3 min, en parallèle, ~4 min 20 dans un run plus chargé) a depuis été retiré du workflow (§3.C) : il n'allongeait pas le chemin critique, mais il coûtait des minutes de runner. Pour le chemin critique avec le mobile et le temps jusqu’au hook, voir les [durées par job mesurées le 18 novembre](../analyses/ci-cd-e2e-analysis.md) — relevé antérieur au retrait, qui décrit donc encore le job `sonar`.
+Durées mesurées sur `main` le 2026-11-17 (run `44100360336`, avant optimisation) : `checks` ~30 s, `unit-tests` ~4 min (dont SonarCloud ~2 min 40), `e2e` ~6 min 25 (dont Playwright ~5 min 38), `deploy` ~9 s. Après les optimisations de novembre 2026 (projets Playwright parallélisés, `vite preview` en CI), mesuré sur la PR `n°34` : `unit-tests` ~1 min, `e2e` ~4 min 55 (dont Playwright ~4 min 10 ; le cache navigateur était manqué au premier run car la clé a changé — régime établi ~4 min 35), total pipeline ~5 min. Depuis le sharding sur deux runners (PR `n°35`), mesuré : leg `ui` ~1 min 50, leg `engine` ~3 min 20, total pipeline **~3 min 20** sur ce périmètre historique. Le job `sonar` (~3 min, en parallèle, ~4 min 20 dans un run plus chargé) a depuis été retiré du workflow (§3.C) : il n'allongeait pas le chemin critique, mais il coûtait des minutes de runner. Pour le chemin critique avec le mobile et le temps jusqu’au hook, voir les [durées par job mesurées le 18 novembre](../explanation/ci-cd-e2e-analysis.md) — relevé antérieur au retrait, qui décrit donc encore le job `sonar`.
 
 ```mermaid
 graph TD
@@ -152,7 +152,7 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 
 `deploy-alpha` télécharge le bundle produit par `build`, vérifie `dist.sha256`, puis le publie via Wrangler. Une compilation ou un test en échec empêche la publication. Les PR ne déploient rien.
 
-[`promote.yml`](../../.github/workflows/promote.yml) exige pour Bêta un run CI `push` réussi sur `main` dont `Verify Alpha deployment` a réussi. Il télécharge le build et le déploie sans recompilation. `Verify Beta deployment` contrôle ensuite le site réel et publie un reçu contenant le run Alpha, sa tentative, son SHA et une empreinte de tous les fichiers du build. Pour la production, le run source doit être une promotion Bêta réussie avec vérification et reçu valides ; le build Alpha est retéléchargé et son empreinte comparée au reçu avant déploiement. `Verify Production deployment` contrôle le site réel après publication. Les deux vérifications réutilisent le script HTTP d'Alpha et comparent l'index servi au build ; elles ne prouvent pas la recette humaine. Une approbation de production reste nécessaire pour celle-ci. Un verrou par cible couvre le déploiement et sa vérification au sein de ce workflow. Voir le [guide de déploiement](cloudflare-deployment.md) pour les secrets, les limites de conservation et la procédure de retour arrière. **Contexte vérifié le 21 novembre 2026** : `promote.yml` n'avait alors jamais été exécuté ; le guide décrit l'état historique et les vérifications avant la première promotion réelle.
+[`promote.yml`](../../.github/workflows/promote.yml) exige pour Bêta un run CI `push` réussi sur `main` dont `Verify Alpha deployment` a réussi. Il télécharge le build et le déploie sans recompilation. `Verify Beta deployment` contrôle ensuite le site réel et publie un reçu contenant le run Alpha, sa tentative, son SHA et une empreinte de tous les fichiers du build. Pour la production, le run source doit être une promotion Bêta réussie avec vérification et reçu valides ; le build Alpha est retéléchargé et son empreinte comparée au reçu avant déploiement. `Verify Production deployment` contrôle le site réel après publication. Les deux vérifications réutilisent le script HTTP d'Alpha et comparent l'index servi au build ; elles ne prouvent pas la recette humaine. Une approbation de production reste nécessaire pour celle-ci. Un verrou par cible couvre le déploiement et sa vérification au sein de ce workflow. Voir le [guide de déploiement](./cloudflare-deployment.md) pour les secrets, les limites de conservation et la procédure de retour arrière. **Contexte vérifié le 21 novembre 2026** : `promote.yml` n'avait alors jamais été exécuté ; le guide décrit l'état historique et les vérifications avant la première promotion réelle.
 
 ### F ter. Retour arrière après approbation
 
@@ -163,7 +163,7 @@ vérification échoue, un job prépare un résumé et le job de retour attend da
 revenir en arrière si le déploiement actif a changé, restaure la version Cloudflare enregistrée puis
 vérifie l'index et le site. Il vérifie aussi que l'approbation humaine est nouvelle pour cette demande,
 ce qui empêche un environnement non protégé ou une approbation ancienne d'autoriser le retour. La
-configuration effective des approbateurs et secrets reste nécessaire. Le [guide de déploiement](cloudflare-deployment.md)
+configuration effective des approbateurs et secrets reste nécessaire. Le [guide de déploiement](./cloudflare-deployment.md)
 décrit les clics, les cas sans retour possible, la concurrence et les limites de propagation.
 
 ### F bis. Job `verify-alpha` (Vérification après déploiement — ~20 s, timeout : 5 min)
@@ -175,7 +175,7 @@ Une publication acceptée par Cloudflare n'est pas un site qui fonctionne. Ce jo
 * **Empreinte** : le SHA-256 du `index.html` servi doit être identique à celui du build testé. C'est la preuve, après déploiement, que la promesse « on publie ce qu'on a testé » tient.
 * **Ressources** : chaque `/assets/…` référencé par la page répond `200`, et les deux fichiers du moteur (`engine-worker.js`, `stockfish-nnue.wasm`) sont servis avec une taille plausible.
 * **Hôte final** : aucune redirection vers un domaine technique (`*.workers.dev`).
-* **Cloudflare Access** : Alpha est derrière Zero Trust **par choix**. Si la réponse est la page de connexion Access (hôte `*.cloudflareaccess.com`, ou titre « Cloudflare Access »), le script arrête tout et n'écrit **qu'une seule ligne** : soit « cible protégée, définir `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` », soit « jeton de service refusé » quand un jeton a bien été envoyé. Six contrôles rouges qui répètent la même cause ne disent rien de plus que cette phrase. La procédure d'obtention du jeton est décrite pas à pas dans le [guide de déploiement](cloudflare-deployment.md).
+* **Cloudflare Access** : Alpha est derrière Zero Trust **par choix**. Si la réponse est la page de connexion Access (hôte `*.cloudflareaccess.com`, ou titre « Cloudflare Access »), le script arrête tout et n'écrit **qu'une seule ligne** : soit « cible protégée, définir `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` », soit « jeton de service refusé » quand un jeton a bien été envoyé. Six contrôles rouges qui répètent la même cause ne disent rien de plus que cette phrase. La procédure d'obtention du jeton est décrite pas à pas dans le [guide de déploiement](./cloudflare-deployment.md).
 * **Coût** : aucun navigateur, aucune dépendance du projet installée — de simples requêtes HTTP. Le script est écrit en TypeScript et lancé par **Bun** (déjà l'outil de tous les autres jobs) : c'est ce qui lui permet d'importer `trimTrailingSlashes` depuis `packages/core/src/utils/` au lieu d'en garder une copie privée (§4). Le job reste court et ne peut pas échouer pour une raison de runner.
 
 Il ne s'agit pas d'un check requis (§6) : il ne s'exécute que sur `main`, après le déploiement.
@@ -203,8 +203,8 @@ branche et ne lance aucun déploiement.
   soumettre leur référence de run/SHA en revue, puis comparer la révision avec ces baselines.
 
 Le résultat est une preuve à joindre à G0 dans la roadmap, pas un substitut aux tests sur
-vrai Android/iPhone. La [procédure commune](../test-plans/mobile-test-plan.md), §8.1, décrit
-l’exécution ; le [relevé local](../test-plans/g0-prevalidation-report.md) distingue les preuves
+vrai Android/iPhone. La [procédure commune](../how-to/mobile-test-plan.md), §8.1, décrit
+l’exécution ; le [relevé local](../how-to/g0-prevalidation-report.md) distingue les preuves
 réellement obtenues de la préparation. Aucun run de ce workflow n’est déclaré à sa création.
 
 ## 4. Caches et Artefacts : Deux Comptabilités Différentes
@@ -353,7 +353,7 @@ Seul `checks` (Gitleaks) déclare en plus `pull-requests: read` au niveau du job
 | Nom du Secret | Obligatoire | Usage |
 | :--- | :--- | :--- |
 | `CLOUDFLARE_API_TOKEN` | Oui (pour CD) | Secret du GitHub Environment cible. `CLOUDFLARE_ACCOUNT_ID` est une variable du même environnement. |
-| `CF_ACCESS_CLIENT_ID` | Recommandé | Jeton de service Cloudflare Access, pour que `verify-alpha` traverse le Zero Trust d'Alpha (procédure : [guide de déploiement](cloudflare-deployment.md)). |
+| `CF_ACCESS_CLIENT_ID` | Recommandé | Jeton de service Cloudflare Access, pour que `verify-alpha` traverse le Zero Trust d'Alpha (procédure : [guide de déploiement](./cloudflare-deployment.md)). |
 | `CF_ACCESS_CLIENT_SECRET` | Recommandé | Secret du même jeton, affiché **une seule fois** par Cloudflare à sa création. |
 | `GITHUB_TOKEN` | Automatique | Fourni par GitHub Actions pour l'action Gitleaks et les statuts de checks. |
 
@@ -421,7 +421,7 @@ Auparavant, le workflow portait `paths-ignore` : une PR de documentation seule *
 2. Casser volontairement un check : l'état de fusion doit être `BLOCKED`, sans bouton de contournement.
 3. Fusionner normalement : `main` repart en pipeline complet et déploie Alpha.
 
-Voir aussi l'[analyse CI/CD](../analyses/ci-cd-e2e-analysis.md).
+Voir aussi l'[analyse CI/CD](../explanation/ci-cd-e2e-analysis.md).
 
 ## 7. Coût des Minutes GitHub Actions
 

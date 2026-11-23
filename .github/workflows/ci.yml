@@ -61,6 +61,15 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun .github/ci/code-scope.ts
 
+      # A documentation-only pull request is inert for the build, but not unguarded:
+      # `docs-integrity.test.ts` reads the Markdown, the badges and the preference registry, and a
+      # broken link or a stale version is precisely what such a change produces. This step keeps
+      # the guards alive in the one case the classifier classifies as inert. It needs neither an
+      # install nor Bun — Node and a checkout are enough, so it runs before `Setup Node.js`.
+      - name: Documentation guards (docs-only change)
+        if: github.event_name == 'pull_request' && steps.classify-code.outputs['code-changed'] == 'false' && steps.classify-code.outputs['docs-changed'] == 'true'
+        run: npx --yes vitest@5.1.1 run --config .github/ci/vitest.docs.config.mjs
+
       # Not conditional: a secret can be pasted into a README just as easily as into code.
       - name: Secret Scanning (Gitleaks)
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0

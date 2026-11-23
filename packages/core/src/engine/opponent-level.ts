@@ -18,7 +18,7 @@
  *
  * The module has no platform imports, mutable state or clock access. Its only
  * effect is reading the injected random source (Math.random by default).
- * Design and provenance: docs/architecture/provenance.md, C-00, 2026-11-18.
+ * Design and provenance: docs/reference/provenance.md, C-00, 2026-11-18.
  *
  * @packageDocumentation
  */
