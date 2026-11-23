@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Plan, milestones and acceptance criteria
+    url: https://github.com/ringotsar/xiangqi-forge/blob/main/docs/roadmap/current/multi-platform-roadmap.md
+    about: Where planned work lives. An issue never carries a W-/C-/P-/N-/R- identifier or a criterion.
+  - name: A decision, and what would reopen it
+    url: https://github.com/ringotsar/xiangqi-forge/tree/main/docs/decisions
+    about: Before opening an idea, check whether it has already been arbitrated.

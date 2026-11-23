@@ -1,0 +1,60 @@
+name: Friction or idea
+description: Something works but gets in the way, or an idea not yet decided.
+title: '[idea] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This template is for **an observation that is not yet a decision**: an awkward gesture, a
+        screen that makes you think twice, a feature you are considering.
+
+        It records the friction and the context. It does **not** record the plan: acceptance
+        criteria, identifiers and milestones go to `docs/roadmap/` (`docs/README.md` §2). An issue
+        that survives the discussion is promoted there, then closed with a link.
+
+        If the idea is already arbitrated — a decision exists in `docs/decisions/` — this is not
+        an issue: reopen the decision or add a roadmap line instead.
+
+  - type: textarea
+    id: friction
+    attributes:
+      label: What gets in the way
+      description: |
+        Describe the gesture or the moment, not the solution. "I look for the review button three
+        times before finding it" is more useful than "move the button".
+      placeholder: I never remember that the review lives in the move table header.
+    validations:
+      required: true
+
+  - type: textarea
+    id: who
+    attributes:
+      label: Who hits it, and when
+      description: |
+        Which mode, which screen, which device. If it is you alone, say so — that changes the weight
+        of the idea, not its validity.
+      placeholder: Me, every time, in Analysis and after a game against the bot. Never noticed on mobile.
+    validations:
+      required: true
+
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+      description: |
+        Two or three shapes the solution could take, and what each one costs. "Do nothing" is an
+        option worth naming when it is defensible.
+    validations:
+      required: false
+
+  - type: textarea
+    id: links
+    attributes:
+      label: Related documents
+      description: |
+        The document that owns the subject today, or the decision that already covers it — a roadmap
+        file, an `ADR-`, an explanation. A link here saves the discussion from re-arguing what is
+        already written.
+    validations:
+      required: false
