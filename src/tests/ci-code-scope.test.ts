@@ -12,7 +12,7 @@ import { changedPaths, isZeroSha } from '../../.github/ci/git-paths';
 
 describe('pipeline scope', () => {
   it.each([
-    'docs/architecture/ci-cd-architecture.md',
+    'docs/reference/ci-cd-architecture.md',
     'docs/README.md',
     'AGENTS.md',
     'README.md',
@@ -52,7 +52,7 @@ describe('pipeline scope', () => {
     expect(isPipelineIgnorablePath('')).toBe(false);
   });
 
-  it.each(['docs/architecture/settings-taxonomy.md', 'docs/README.md', 'README.md', 'AGENTS.md'])(
+  it.each(['docs/reference/settings-taxonomy.md', 'docs/README.md', 'README.md', 'AGENTS.md'])(
     'asks the documentation guards to run for %s',
     (path) => {
       // The two questions are independent: these paths are inert for the build, yet they are

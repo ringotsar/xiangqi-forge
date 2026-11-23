@@ -17,7 +17,7 @@
 > **Documents liés :** [`AGENTS.md`](../../../AGENTS.md) ·
 > [`docs/roadmap/current/multi-platform-roadmap.md`](../current/multi-platform-roadmap.md) ·
 > [`docs/roadmap/deferred/architecture-improvement-plans.md`](./architecture-improvement-plans.md) ·
-> [`docs/test-plans/mobile-test-plan.md`](../../test-plans/mobile-test-plan.md).
+> [`docs/how-to/mobile-test-plan.md`](../../how-to/mobile-test-plan.md).
 
 ---
 

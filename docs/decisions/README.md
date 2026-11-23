@@ -33,7 +33,7 @@ means `ADR-011`: the number never changed when the prefix did.
 | ADR-008 | Playwright engine suite is desktop-only | ✅ Accepted | 2026-11-17 | not recorded | Mobile E2E is targeted |
 | ADR-009 | Align the React versions of web and native | ⬜ To decide | — | not recorded | Phase 1 |
 | ADR-010 | iOS 16.4 minimum for both apps | ⬜ To decide | — | not recorded | Consistency with Tailwind 4 |
-| ADR-011 | Zero-scroll screen architecture (`home` → `setup` where `humanVsBot`, `humanVsHumanLocal` and `lab` are drawn without a board → `board` locked to `100dvh`, in the style of *Xiangqi One*) on mobile and desktop: three primary actions plus a "More" menu on the landing screen; a one-line evaluation strip on mobile in `board` (when `aids.engineBanner` is on), a fixed action bar of at least 44 px and superimposed drawers (*bottom sheets*) for moves, graph, laboratory aids, review and options, extensible for `ADR-017` and outside `--board-chrome` | ✅ Accepted | 2026-11-18 | partial | `W-15`–`W-18`, [`mobile-web-ux-remediation-strategy.md`](../analyses/mobile-web-ux-remediation-strategy.md); model reused in phase 2 (`apps/mobile`) |
+| ADR-011 | Zero-scroll screen architecture (`home` → `setup` where `humanVsBot`, `humanVsHumanLocal` and `lab` are drawn without a board → `board` locked to `100dvh`, in the style of *Xiangqi One*) on mobile and desktop: three primary actions plus a "More" menu on the landing screen; a one-line evaluation strip on mobile in `board` (when `aids.engineBanner` is on), a fixed action bar of at least 44 px and superimposed drawers (*bottom sheets*) for moves, graph, laboratory aids, review and options, extensible for `ADR-017` and outside `--board-chrome` | ✅ Accepted | 2026-11-18 | partial | `W-15`–`W-18`, [`mobile-web-ux-remediation-strategy.md`](../explanation/mobile-web-ux-remediation-strategy.md); model reused in phase 2 (`apps/mobile`) |
 | ADR-012 | Installable PWA | ⬜ Deferred | — | not recorded | After G4 |
 | ADR-013 | Monitoring (Sentry or equivalent) | ⬜ To decide | — | not recorded | Phase 4, opt-in |
 | ADR-014 | Application identifiers and branding | ⬜ To decide | — | not recorded | Phase 2 |
@@ -44,8 +44,8 @@ means `ADR-011`: the number never changed when the prefix did.
 | ADR-019 | Original application code is **proprietary**: `LICENSE` notice at the root, `UNLICENSED` metadata; third-party licences and rights unchanged | ✅ Accepted | 2026-11-18 | partial | Project owner's choice; `C-00`; no invented attribution or transfer of rights; qualified review of the GPL distribution still required (roadmap §7.2) |
 | ADR-020 | Split `G0` into three honest sub-gates: `G0-Auto` (CI plus visual), `G0-Android` (real Chrome Android), `G0-Safari` (real Safari on iPhone/iPad, marked `BLOCKED` / `NOT RUN` for lack of a physical iPhone, never replaced by emulated WebKit); allow the phase-1 extraction with no web UX impact (`C-01` → `C-14`, `C-16`, `C-17`) on a green standard CI while keeping the overall `G0` open | ✅ Accepted | 2026-11-18 | partial | Roadmap §1.3, Web Android and Web Safari test plans |
 | ADR-021 | Freeze the local Web fallback chain at three levels: `fairy-stockfish` (WASM) → `rust` (WASM worker) → `fallback-evaluator.ts` (pure TypeScript, main thread, no WASM). The Rust worker replaces the TypeScript evaluator as the fallback of the Fairy-Stockfish worker (real failures: 1.6/13 MB payloads, NNUE download, timeout, decoding OOM), but the TypeScript evaluator remains the last resort when WASM or `Worker` is unavailable or the Rust worker fails in turn — it is neither removed nor "replaced" by `C-17`. No effect on native, where Rust is FFI and outside the WASM domain | ✅ Accepted | 2026-11-22 | partial | Roadmap §0.3, §2.5.1, `C-17` |
-| ADR-022 | Keep live analysis running during the game, **including the modes where no aid is displayed** (`humanVsBot`, `humanVsHumanLocal`): it does not serve the display but the evaluation dictionary the game review reads. Turning analysis off outside `analysis` mode, with a review computed on demand after the game, remains an open option **subject to a quality measurement** with the light engines `fairy-stockfish-hce` / `fairy-stockfish-nnue`; it is not decided here. Assumed consequence: the memory cost of permanent analysis (128 MiB per instance) is not reduced by this decision | ✅ Accepted | 2026-11-23 | recorded | [`ADR-022`](./ADR-022-live-analysis-for-review.md), [`revue-evaluations-en-direct.md`](../analyses/revue-evaluations-en-direct.md), roadmap §0.5 |
-| ADR-023 | Free the opponent worker at the end of every game and let the bot's own engine judge a draw it may claim or accept | ⬜ Proposed | — | not recorded | Open question named by [`ADR-022`](./ADR-022-live-analysis-for-review.md) §4; assess with the memory measurements in [`memoire-moteurs-wasm.md`](../analyses/memoire-moteurs-wasm.md) |
+| ADR-022 | Keep live analysis running during the game, **including the modes where no aid is displayed** (`humanVsBot`, `humanVsHumanLocal`): it does not serve the display but the evaluation dictionary the game review reads. Turning analysis off outside `analysis` mode, with a review computed on demand after the game, remains an open option **subject to a quality measurement** with the light engines `fairy-stockfish-hce` / `fairy-stockfish-nnue`; it is not decided here. Assumed consequence: the memory cost of permanent analysis (128 MiB per instance) is not reduced by this decision | ✅ Accepted | 2026-11-23 | recorded | [`ADR-022`](./ADR-022-live-analysis-for-review.md), [`revue-evaluations-en-direct.md`](../explanation/revue-evaluations-en-direct.md), roadmap §0.5 |
+| ADR-023 | Free the opponent worker at the end of every game and let the bot's own engine judge a draw it may claim or accept | ⬜ Proposed | — | not recorded | Open question named by [`ADR-022`](./ADR-022-live-analysis-for-review.md) §4; assess with the memory measurements in [`memoire-moteurs-wasm.md`](../explanation/memoire-moteurs-wasm.md) |
 | ADR-024 | Localise the built-in historical-games catalogue: the 13 games of `memorable-games-data.ts` are French editorial content today (titles, annotations, historical context), outside the `TranslationDictionary`; they join the i18n layer once a lot is opened for them | ⬜ Open | 2026-11-23 | recorded | [`ADR-024`](./ADR-024-editorial-catalogue-localisation.md); work item in [`deferred/editorial-catalogue-localisation.md`](../roadmap/deferred/editorial-catalogue-localisation.md); `AGENTS.md` §5.3 and §0.11 bis |
 | ADR-025 | **Documentation governance.** Every fact has exactly one owner, and a document that cites a fact links to its owner instead of copying it. The graph invariants — each relative link resolves, each file under `docs/` appears in the index, no badge contradicts `package.json`, no document cites a `localStorage` key the preference registry does not declare, no theme catalogue is copied — are enforced by one Vitest suite that reads files as text (`src/tests/docs-integrity.test.ts`), not by a linter, a service or a review habit. A documentation-only pull request stays inert for the build but runs that suite through a dependency-free `npx vitest` step. The documentation is French, `AGENTS.md` and this register excepted | ✅ Accepted | 2026-11-23 | recorded | `docs/README.md` (charter), [§6](#6-documentation-governance-the-reasoning) below, `AGENTS.md` §6, `.github/ci/code-scope.ts` |
 
@@ -98,7 +98,7 @@ A decision explains *why a choice was made between options*. It is not:
 * a **gate** — `G0`, `G0-Android` are checkpoints, owned by the test plans;
 * a **specification** — what the application does belongs in a product reference document, and none exists yet;
 * a **measurement** — a figure with no choice attached belongs in an analysis under
-  `docs/analyses/`.
+  `docs/explanation/`.
 
 ## 4. Identifier code
 
@@ -113,11 +113,11 @@ document owns them; the roadmap is French and temporary, this register is not.
 | `N-` | Native (Android/iOS) work item | `N-02` | roadmap |
 | `P-` | Platform-wide feature task | `P-12` | roadmap |
 | `R-` | Rust engine task | `R-01` | roadmap |
-| `M-` | Manual mobile test case, in `docs/test-plans/` | `M-29` | test plans |
+| `M-` | Manual mobile test case, in `docs/how-to/` | `M-29` | test plans |
 | `G` | Gate: `G0`–`G4`, with `G0-Auto`, `G0-Android`, `G0-Safari` | `G0-Android` | test plans |
 | `F` | Mobile web audit finding (archived plan) | `F1` | archive, frozen |
 | `WA-UX-` | Usability defect found on a real device | `WA-UX-003` | roadmap |
-| `SEO-`, `LEG-`, `SEC-`, `PERF-`, `OPS-`, `A11Y-` | Pre-publication checklist item | `LEG-03` | [`pre-publication-checklist.md`](../roadmap/deferred/pre-publication-checklist.md) |
+| `SEO-`, `LEG-`, `SEC-`, `PERF-`, `OPS-`, `A11Y-` | Pre-publication checklist item | `LEG-03` | [`pre-publication-checklist.md`](../how-to/pre-publication-checklist.md) |
 | `TD` | Test device in the mobile plans — not used: the plans write `D1`…`D7`, kept as device identifiers and distinct from the decision identifiers they used to collide with | `D3` | test plans |
 
 ## 5. Migration map from the former `D` identifiers
@@ -128,8 +128,8 @@ changed, the number did not: `D22` is `ADR-022`. Documents that are **not** rewr
 * `docs/roadmap/archive/responsive-mobile-chrome-safari-plan.md` — an archived plan. Rewriting it
   would falsify what was written at the time; it mentions `D1`–`D8`, which map one-to-one to
   `ADR-001`–`ADR-008` through this table. Its `D` identifiers are decisions, never test devices.
-* `docs/test-plans/*` — their `D1`…`D7` are **test devices**, never decisions. The same holds for
-  the `D` device rows of `docs/test-plans/mobile-test-plan.md` §3.
+* `docs/how-to/*` — their `D1`…`D7` are **test devices**, never decisions. The same holds for
+  the `D` device rows of `docs/how-to/mobile-test-plan.md` §3.
 * Four other collisions, each left alone on purpose: a **hexadecimal colour** (`#D7D1C7`, in
   `design-system.md`), an **ECO opening code** (`'D12'`, in `pattern-detection-design.md`), the
   **Cloudflare `D1` database** (in `server-features-and-accounts.md`) and the **`W-*` / `C-*` task
@@ -191,6 +191,6 @@ the link check and the Vitest assertion becomes redundant.
 * **Whether `README.md` at the root should be French too.** It is English today, which contradicts
   the charter's language rule; `ADR-025` records the rule without picking a side on that file.
 * **Where a product reference lives.** `ADR-025` does not create one; the register's §3 notes that no
-  specification document exists yet, and `docs/architecture/` is where it would go.
+  specification document exists yet, and `docs/reference/` is where it would go.
 * **The sound gain on touch devices** and the other open items of the settings refactor belong to
   `PREF-02` and the roadmap, not here.

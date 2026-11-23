@@ -160,7 +160,7 @@ barbarism.
 **Chinese is never left unglossed.** A Chinese term appearing in prose — `长将`, `长捉`, `七星聚会` —
 takes its gloss at its first occurrence in the document, in this shape: `长将` (perpetual check /
 échec perpétuel), then the Chinese term alone afterwards. Glossary entries live in
-[`docs/glossary.md`](docs/glossary.md), which is trilingual Chinese / English / French and is the
+[`docs/reference/glossary.md`](./docs/reference/glossary.md), which is trilingual Chinese / English / French and is the
 single reference for domain terms; an unglossed term is a defect in the document that introduced it.
 Identifying a term is not enough: « the `长将` rule » tells a reader who cannot read Chinese nothing.
 
@@ -179,13 +179,13 @@ second reader, and a lot never covers an **analysis**: an analysis is a dated re
 measured and is closed at its date (§4). Re-translating it rewrites a record, which is the one thing
 a record must not undergo.
 
-**A document keeps the language it was written in.** A roadmap promoted to `docs/architecture/`
+**A document keeps the language it was written in.** A roadmap promoted to `docs/reference/`
 keeps its French. Mixed languages inside one folder are accepted: the table above is the rule, not an
 oversight. A translation replaces content only when it is asked for.
 
 The built-in historical-games catalogue (`game-database/memorable-games-data.ts`) is **editorial
 content in French**, not UI copy and not documentation (§5.3). Its future localisation is an open
-decision recorded in [`docs/decisions/`](docs/decisions/README.md), not a documentation task.
+decision recorded in [`docs/decisions/`](./docs/decisions/README.md), not a documentation task.
 
 **0.12 An explanation is judged on its first reading.** A reply the user has to read twice to
 understand is a defect of the author, not a misunderstanding of the reader. Re-explaining with new
@@ -314,7 +314,7 @@ the roadmap.
 
 * **Legal follows the feature.** Any account, payment or personal-data feature updates, in the
   same change: privacy policy, terms of use (and sales terms if paid), cookie/tracker inventory,
-  and the pre-publication checklist (`docs/roadmap/deferred/pre-publication-checklist.md`).
+  and the pre-publication checklist (`docs/how-to/pre-publication-checklist.md`).
 
 ## 2. STACK (WHAT IS ACTUALLY INSTALLED)
 
@@ -353,7 +353,7 @@ Scripts are the source of truth (`package.json`).
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
 | E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
 | UI mockups | `bun run mockups:generate` (`scripts/mockups/generate-mockups.mjs` — captures live Playwright screenshots into `docs/mockups/{desktop,mobile-chrome,mobile-safari}`) |
-| CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/architecture/ci-cd-architecture.md`. |
+| CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/reference/ci-cd-architecture.md`. |
 
 A change is **done** only when:
 
@@ -475,10 +475,11 @@ src/
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
+| `docs/` | Organised on **Diátaxis** (adapted): `docs/reference/` (what the system is), `docs/how-to/` (how to do X), `docs/explanation/` (why it is so), `docs/tutorials/` (empty, and the gap is real: nothing teaches a first analysis yet). Two folders sit outside the grid on purpose: `docs/decisions/` (immutable, so not revisable like explanation) and `docs/roadmap/` (planning, which documents nothing — a plan never owns a fact). `docs/mockups/` is a generated artefact, not documentation. `docs/README.md` is the charter and the index; every folder under `docs/` must appear in its tree, and `src/tests/docs-integrity.test.ts` fails when one does not. |
 | `docs/decisions/` | The **single decision register** (`README.md`): every `ADR-<nnn>` with its status, date and reasoning state, the template of a decision file, the repository's identifier prefixes (`C-`, `W-`, `N-`, `P-`, `R-`, `M-`, `G`, `F`, `WA-UX-`, the checklist prefixes) and the migration map from the former `D<n>` identifiers. A decision never lives in a roadmap: the roadmap is rewritten, a decision is not. |
-| `docs/architecture/settings-taxonomy.md` | The **nature** of each setting: `portable` preference, `device` preference, parameter frozen when a game starts, or session state, plus the decision table for classifying a new one. Values, keys and defaults stay in the code files it names (§5.5): never copy a default into it. |
-| `docs/glossary.md` | Trilingual Chinese / English / French domain glossary (rules, pieces, geometry, ECCO openings, classical studies), the reference for every Chinese term used in prose (§0.11). A new Chinese term adds its row in the same change. |
-| `docs/test-plans/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). Their `D1`–`D7` are **test devices**, never decisions. |
+| `docs/reference/settings-taxonomy.md` | The **nature** of each setting: `portable` preference, `device` preference, parameter frozen when a game starts, or session state, plus the decision table for classifying a new one. Values, keys and defaults stay in the code files it names (§5.5): never copy a default into it. |
+| `docs/reference/glossary.md` | Trilingual Chinese / English / French domain glossary (rules, pieces, geometry, ECCO openings, classical studies), the reference for every Chinese term used in prose (§0.11). A new Chinese term adds its row in the same change. |
+| `docs/how-to/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). Their `D1`–`D7` are **test devices**, never decisions. |
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
 not from deep file paths, when crossing module boundaries.
@@ -743,7 +744,7 @@ export the key from the registry entry instead, and keep the historical key read
 hand-written reader; a test keeps it aligned with `THEME_MODE_PREFERENCE`.
 
 **A setting is not always a preference.** Before adding one, decide which of the four natures it
-has — see `docs/architecture/settings-taxonomy.md`: a preference (portable or device), a parameter
+has — see `docs/reference/settings-taxonomy.md`: a preference (portable or device), a parameter
 frozen when a game starts (side, bot difficulty, cadence, simulation pace), or session state (board
 orientation, open panels, lab aid switches). Getting this wrong is a visible defect, not a naming
 quibble: a start-of-game parameter treated as a preference changes the running match under the
@@ -927,7 +928,7 @@ import dialog).
 
 **Original first-party code is proprietary** (root `LICENSE`, `package.json` uses
 `UNLICENSED`; `ADR-019`, recorded in
-[`docs/decisions/`](docs/decisions/README.md)). Do not apply these terms to third-party code or data,
+[`docs/decisions/`](./docs/decisions/README.md)). Do not apply these terms to third-party code or data,
 remove their notices, or infer that UCI isolation establishes GPL compliance. Qualified
 review of distributions with GPL components remains a release requirement (§7.2 of the roadmap).
 
@@ -939,7 +940,7 @@ addition or update is merged. The provenance inventory explicitly records legacy
 policy is not a claim that those gaps have been audited away. Keep the record in a
 `PROVENANCE.md` next to the asset (or in a header comment for a single file) and follow the
 template in
-[`docs/architecture/provenance.md`](docs/architecture/provenance.md): origin URL, exact version
+[`docs/reference/provenance.md`](./docs/reference/provenance.md): origin URL, exact version
 or commit, SPDX licence (or a documented `LicenseRef-...` for proprietary first-party code),
 retrieval date, checksum for binaries, and evidence of authorship, public-domain status or a
 compatible licence.
@@ -960,10 +961,10 @@ compatible licence.
   iOS builds must contain zero GPLv3 artefacts. The MIT notice of
   `packages/rust-engine` (copyright Trần Bảo Cường) travels with every platform.
 * **Data added later follows the same rule.** Future opening/endgame/tactical detectors (`ADR-017`,
-  [`docs/roadmap/deferred/pattern-detection-design.md`](docs/roadmap/deferred/pattern-detection-design.md))
+  [`docs/roadmap/deferred/pattern-detection-design.md`](./docs/roadmap/deferred/pattern-detection-design.md))
   must record provenance for every catalogue and reject datasets with unclear licensing (for
   example `BOOK.DAT` of `xqbase/xqwlight` or an opaque `opening_book.bin`). See §7.2 of the
-  [roadmap](docs/roadmap/current/multi-platform-roadmap.md) and the provenance document for
+  [roadmap](./docs/roadmap/current/multi-platform-roadmap.md) and the provenance document for
   the review checklist; `C-12` will turn these rules into CI guardrails.
 
 ### 5.12 Board surfaces and keyboard shortcuts
@@ -1022,8 +1023,10 @@ switches, so all three stay in sync. Covered by `sound-shortcut.test.tsx` and
   `package.json`, when the README announces or enumerates a theme count, when a document cites a
   `localStorage` key the preference registry does not declare or a wrong key total, when a relative
   doc link does not resolve, or when a file under `docs/` is missing from the index in
-  `docs/README.md`. A failing assertion names the file and line: fix the prose, or remove the copy
-  and link to the owner — the charter (`docs/README.md` §2) prefers the link.
+  `docs/README.md`, or when a folder under `docs/` is missing from the charter's tree. Links are
+  checked in `docs/` **and** in the root `README.md` and this file, so a move cannot silently break
+  them. A failing assertion names the file and line: fix the prose, or remove the copy and link to
+  the owner — the charter (`docs/README.md` §2) prefers the link.
 
 * Architecture boundaries: `src/tests/module-boundaries.test.ts` scans `xiangqi-core`, `engine`,
   and `pgn-parser` to ensure pure modules never import UI or higher-level modules (`board-ui`,
@@ -1044,7 +1047,7 @@ switches, so all three stay in sync. Covered by `sound-shortcut.test.tsx` and
   commits nor deploys and is not a fifth automatic CI gate. No baseline may be approved from
   a local substituted browser. Guarded by `visual-validation-config.test.ts`.
 
-* Real-device Web validation has separate plans in `docs/test-plans/`: Chrome Android
+* Real-device Web validation has separate plans in `docs/how-to/`: Chrome Android
   (`web-android-test-plan.md`) and Safari iPhone/iPad (`web-safari-test-plan.md`). The shared
   `mobile-test-plan.md` owns prerequisites, diagnostics and evidence conventions. Keep plan
   revision, application version/SHA and execution campaign distinct. Preserve historical
@@ -1098,7 +1101,7 @@ regexes into this doc — the code and its tests are the contract.
    the codebase.
 
 8. Sonar config lives only in the SonarCloud UI (Automatic Analysis ignores property files);
-   `docs/architecture/sonarcloud-automatic-analysis.md` records the values to mirror. Keep new
+   `docs/reference/sonarcloud-automatic-analysis.md` records the values to mirror. Keep new
    source inside `src/` or `packages/core/src/` so it is analysed.
 
 ## 8. CODE STYLE

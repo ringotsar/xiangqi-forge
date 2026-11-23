@@ -135,7 +135,7 @@ Ce tableau dit **où aller lire**, jamais **ce qu'il faut y lire**.
 | Instantané de partie suspendue | [`src/modules/solo-game/solo-match-storage.ts`](../../src/modules/solo-game/solo-match-storage.ts) |
 | Écran de préparation et ses contrôles | [`src/modules/board-ui/SetupScreen.tsx`](../../src/modules/board-ui/SetupScreen.tsx) |
 | Pourquoi ces frontières existent (portée, non-synchronisation du moteur) | [`roadmap/current/refonte-parametres.md`](../roadmap/current/refonte-parametres.md) §`PREF-01`, et l'inventaire qu'il contient |
-| Proposition UX qui a motivé le découpage | [`analyses/reorganisation-parametres.md`](../analyses/reorganisation-parametres.md) |
+| Proposition UX qui a motivé le découpage | [`analyses/reorganisation-parametres.md`](../explanation/reorganisation-parametres.md) |
 
 ## 7. Ce qui reste ouvert
 

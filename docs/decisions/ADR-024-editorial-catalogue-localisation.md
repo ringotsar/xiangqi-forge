@@ -41,7 +41,7 @@ The decision reopens — and becomes a schedulable lot — when **either** of th
   interface strings.
 * **Who translates.** Seeded translation, external translator or a hybrid. The README states that a
   missing key never falls back to another language, so a partial translation is not an option.
-* **The legal status of the annotations.** [`provenance.md`](../architecture/provenance.md) §4 records
+* **The legal status of the annotations.** [`provenance.md`](../reference/provenance.md) §4 records
   that the references of the scores and the status of the annotations are not sufficiently
   established. Translating a text whose rights are unclear multiplies the exposure. Provenance is a
   prerequisite, not a parallel track.
@@ -56,5 +56,5 @@ The decision reopens — and becomes a schedulable lot — when **either** of th
   outside `packages/core` by `C-02`).
 * Rule today: `AGENTS.md` §5.3 (the editorial exception) and §0.11 bis (documentation language).
 * Guardrail: `src/tests/module-boundaries.test.ts` keeps the catalogue out of the pure package.
-* Provenance: [`provenance.md`](../architecture/provenance.md) §4.
+* Provenance: [`provenance.md`](../reference/provenance.md) §4.
 * Planned work: [`deferred/editorial-catalogue-localisation.md`](../roadmap/deferred/editorial-catalogue-localisation.md).

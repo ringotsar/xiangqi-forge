@@ -15,7 +15,7 @@ impose cet ordre 1 → 5 sans réordonnancement, et l'écriture de la seule dép
 
 1. **Tests de non-régression des défauts moteur déjà corrigés.** Les défauts de concurrence qui ont
    façonné l'architecture actuelle (voir
-   [`analyses/pool-workers-concurrence.md`](../../analyses/pool-workers-concurrence.md)) doivent
+   [`analyses/pool-workers-concurrence.md`](../../explanation/pool-workers-concurrence.md)) doivent
    rester couverts par un test qui échoue si le défaut revient. Un lot qui touche au pool, à la file
    ou à la destruction d'un worker **ajoute** sa couverture ; il n'en retire aucune.
 2. **Réécriture des tests fondés sur des hypothèses devenues fausses.** Certains tests figent un
@@ -85,7 +85,7 @@ endroits qui appellent aujourd'hui `select()`).
 
 **Garde-fou central.** `evict()` ne détruit jamais un worker détenant une recherche. C'est la
 garantie qui protège de toute la famille de défauts décrite dans
-[`pool-workers-concurrence.md`](../../analyses/pool-workers-concurrence.md).
+[`pool-workers-concurrence.md`](../../explanation/pool-workers-concurrence.md).
 
 **Tests de non-régression à conserver (les défauts ne doivent pas revenir).**
 

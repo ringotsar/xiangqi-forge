@@ -4,7 +4,7 @@
  *
  * @remarks
  * Holds zero embedded game datasets (catalogue data with pending editorial provenance
- * stays isolated in the host app per `docs/architecture/provenance.md` §4). All query
+ * stays isolated in the host app per `docs/reference/provenance.md` §4). All query
  * methods return fresh arrays and perform O(1) ID lookups via an internal `Map`.
  *
  * @packageDocumentation

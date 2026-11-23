@@ -18,7 +18,7 @@ Turning analysis off in those modes, with a review computed on demand after the 
 
 | Option | Why it is not kept today |
 |---|---|
-| **Turn analysis off outside `analysis` mode** | The review would fall back entirely on `evaluateXiangqiStatic`, which only sees material already captured (see [`revue-evaluations-en-direct.md`](../analyses/revue-evaluations-en-direct.md)). Nearly every move is then classified "best", and accuracy hovers near 100 %: a wrong measurement presented as a result. |
+| **Turn analysis off outside `analysis` mode** | The review would fall back entirely on `evaluateXiangqiStatic`, which only sees material already captured (see [`revue-evaluations-en-direct.md`](../explanation/revue-evaluations-en-direct.md)). Nearly every move is then classified "best", and accuracy hovers near 100 %: a wrong measurement presented as a result. |
 | **On-demand review: one pass with a large engine** | Not rejected on substance — it is the alternative still to be investigated. It becomes the target if the small live engine does not give a reliable review, or if one pass with the large engine does better at an acceptable cost. Rejected **for now**, for lack of data to decide. |
 | **Fall back on the bot's own evaluations** | Covers only the positions where the bot has thought, with its settings rather than the analysis settings. Not enough as a primary source. |
 
@@ -40,7 +40,7 @@ be taken later, once the rest of the plan has shipped.
   dictionary is filled through the same path.
 * The memory cost of the choice. It is real — 128 MiB reserved per instance, plus the hash table,
   plus one worker per build after a switch — and documented in
-  [`memoire-moteurs-wasm.md`](../analyses/memoire-moteurs-wasm.md); it is not arbitrated here.
+  [`memoire-moteurs-wasm.md`](../explanation/memoire-moteurs-wasm.md); it is not arbitrated here.
 
 ## 5. References
 

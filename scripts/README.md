@@ -9,7 +9,7 @@ scripts/
 └── mockups/           # Playwright UI mockup capture across Desktop, Mobile Chrome & Mobile Safari
 ```
 
-> **Note:** None of the scripts in `scripts/fairy-stockfish/` or `scripts/mockups/` run during regular application development (`bun run dev`) or production builds (`bun run build`); precompiled WASM binaries are already served from [`public/engine/`](../public/engine/).
+> **Note:** None of the scripts in `scripts/fairy-stockfish/` or `scripts/mockups/` run during regular application development (`bun run dev`) or production builds (`bun run build`); precompiled WASM binaries are already served from [`public/engine/`](../public/engine).
 
 ---
 
@@ -61,4 +61,4 @@ cp /opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js public/engine/st
 
 | File | Command | Purpose |
 | :--- | :--- | :--- |
-| `generate-mockups.mjs` | `bun run mockups:generate` (or `node scripts/mockups/generate-mockups.mjs [--profile desktop\|mobile-chrome\|mobile-safari] [--port 4179]`) | Serves the production build (`dist/`, building it automatically if missing) via `vite preview` and drives Playwright (`chromium` + `webkit`) across light and dark themes to populate [`docs/mockups/desktop/`](../docs/mockups/desktop/), [`docs/mockups/mobile-chrome/`](../docs/mockups/mobile-chrome/), and [`docs/mockups/mobile-safari/`](../docs/mockups/mobile-safari/). Never touches `docs/mockups/old/` or `docs/mockups/README.md`. |
+| `generate-mockups.mjs` | `bun run mockups:generate` (or `node scripts/mockups/generate-mockups.mjs [--profile desktop\|mobile-chrome\|mobile-safari] [--port 4179]`) | Serves the production build (`dist/`, building it automatically if missing) via `vite preview` and drives Playwright (`chromium` + `webkit`) across light and dark themes to populate [`docs/mockups/desktop/`](../docs/mockups/desktop), [`docs/mockups/mobile-chrome/`](../docs/mockups/mobile-chrome), and [`docs/mockups/mobile-safari/`](../docs/mockups/mobile-safari). Never touches `docs/mockups/old/` or `docs/mockups/README.md`. |
