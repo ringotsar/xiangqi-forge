@@ -36,7 +36,8 @@ docs/
 │   ├── reorganisation-parametres.md   # proposition UX à l'origine de la refonte
 │   ├── revue-evaluations-en-direct.md # ce que devient la revue sans moteur
 │   └── revue-post-partie-moteur.md    # approches concurrentes et conception
-├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant. Vide, et le manque est réel
+├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant
+│   └── premiere-analyse.md             # analyser sa première partie, de bout en bout
 ├── decisions/           # Hors grille — pourquoi ce choix, et ce qui le rouvrirait
 │   ├── README.md                      # registre des 26 décisions, gabarit, code des identifiants
 │   ├── ADR-022-live-analysis-for-review.md
@@ -114,13 +115,18 @@ temps ignoré par la grille.
 - **Une explication mesurée est datée et close.** On ne la met pas à jour : on en écrit une
   nouvelle, et l'ancienne reste comme trace de ce qu'on croyait ce jour-là.
 
-### La case vide, et pourquoi elle le reste
+### La case longtemps vide
 
-`tutorials/` est vide, et c'est un constat, pas un oubli : **aucun document n'apprend aujourd'hui à
-quelqu'un comment faire sa première analyse**, ni n'explique le vocabulaire du plateau à qui arrive.
-C'est le genre qui manque le plus côté produit. Le dossier existe pour que le premier tutoriel ait
-une place, pas pour faire joli dans l'arbre : un dossier vide qui correspond à un manque réel se voit,
-alors qu'un manque sans dossier ne se voit pas.
+`tutorials/` est resté vide plusieurs semaines, et c'était un constat, pas un oubli : **aucun document
+n'apprenait à quelqu'un comment faire sa première analyse**. Le dossier existait pour que le premier
+tutoriel ait une place, pas pour faire joli dans l'arbre — un dossier vide qui correspond à un manque
+réel se voit, alors qu'un manque sans dossier ne se voit pas.
+
+[`tutorials/premiere-analyse.md`](./tutorials/premiere-analyse.md) a comblé ce manque. Ce qu'il
+faut en retenir pour la suite : un tutoriel **se teste sur quelqu'un qui n'a jamais vu
+l'application**, sinon il est écrit de mémoire. Celui-ci n'a pas encore été essayé sur un lecteur
+neuf ; c'est sa faiblesse connue, et la raison pour laquelle il décrit des gestes vérifiés dans le
+code plutôt que des impressions d'usage.
 
 ## 2. Un seul propriétaire par fait
 
@@ -280,8 +286,9 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 ### Tutoriels (`tutorials/`)
 
-Aucun document. La case existe parce que le manque est réel — rien n'apprend aujourd'hui à un
-nouvel arrivant à faire sa première analyse — et non pour équilibrer l'arbre.
+| Document | Contenu |
+|---|---|
+| [`premiere-analyse.md`](./tutorials/premiere-analyse.md) | Leçon unique, de bout en bout : charger une partie de la bibliothèque, la parcourir pour que le moteur l'ait vue, demander sa revue, lire la précision et les six qualités de coup, retrouver les aides du mode Analyse, et reconnaître le cas où la revue est flatteuse |
 
 ### Captures (`mockups/`)
 
