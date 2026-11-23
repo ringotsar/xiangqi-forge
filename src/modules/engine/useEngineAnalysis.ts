@@ -117,6 +117,16 @@ export interface EngineAnalysisSession {
   readonly cancelEngineSwitch: () => void;
   /** Red-relative score of each main-line position by ply; `null` where unanalysed. */
   readonly evalHistory: (number | null)[];
+  /**
+   * Asks the engine for the displayed position again, from the current game.
+   *
+   * @remarks
+   * Needed after the analysis stopped while the tab was hidden: this hook only
+   * reacts to a new game. It reloads workers after a long absence, or reuses the
+   * existing workers after a shorter one. It does nothing when analysis is disabled
+   * or when no game is loaded.
+   */
+  readonly restart: () => void;
 }
 
 /**
@@ -318,6 +328,33 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   // with `enabled: false` stays completely side-effect-free on `engineService`.
   const hasRequestedEvalRef = useRef(false);
 
+  // Every request this hook issues goes through `requestAnalysis`, which records
+  // that an analysis was asked for and for which position. `restart` below reuses
+  // it: the engine can be released while the tab is hidden, and only this hook
+  // knows what was being searched.
+  const requestAnalysis = useCallback((fen: string) => {
+    hasRequestedEvalRef.current = true;
+    // Set before the request: a position already analysed to completion is
+    // answered synchronously, and that answer says the engine is idle.
+    setSearchingFen(fen);
+    engineService.evaluate(fen);
+  }, []);
+
+  /**
+   * Asks for the displayed position again after the tab returns to the foreground.
+   *
+   * @remarks
+   * `useEngineIdleRelease` stops the search after a minute and releases the workers
+   * after a longer absence. This hook only reacts to a new game, so without an
+   * explicit request the evaluation bar would stay frozen on a search that no longer
+   * runs. `evaluate` resumes on the existing worker after a stop, or loads a new one
+   * after a release and reports the engine's `loading` status to the view.
+   */
+  const restart = useCallback(() => {
+    if (!enabled || !currentGame) return;
+    requestAnalysis(currentGame.getFen());
+  }, [enabled, currentGame, requestAnalysis]);
+
   // Analyse every position displayed when active. The bot opponent chooses its
   // moves with an engine of its own, so the analysis neither waits for it nor is
   // interrupted by it. When `enabled` is `false` (landing screen), no worker is
@@ -331,13 +368,8 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
       }
       return;
     }
-    const fen = currentGame.getFen();
-    hasRequestedEvalRef.current = true;
-    // Set before the request: a position already analysed to completion is
-    // answered synchronously, and that answer says the engine is idle.
-    setSearchingFen(fen);
-    engineService.evaluate(fen);
-  }, [currentGame, enabled]);
+    requestAnalysis(currentGame.getFen());
+  }, [currentGame, enabled, requestAnalysis]);
 
   const isSearchingDisplayedFen = searchingFen === displayedFen;
   const keptPositionEvaluation = evaluationsByFen[displayedFen] ?? null;
@@ -426,6 +458,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     positionEvaluation,
     displayedEvaluation,
     evalCache,
+    restart,
     getReliableEvaluations,
     getReliableEvaluationUpTo,
     clearEvalCache,

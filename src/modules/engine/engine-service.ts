@@ -782,6 +782,45 @@ export class EngineService {
     this.currentFen = null;
   }
 
+  /**
+   * Stops the analysis and destroys every worker of the analysis engine, keeping
+   * the settings and the worker of the opponent untouched.
+   *
+   * @remarks
+   * A worker reserves its linear memory for its whole lifetime, so a tab left
+   * hidden for a long time gives back tens of megabytes here. The next
+   * {@link EngineService.evaluate} recreates a worker: `init()` sees the status
+   * `uninitialized` and loads the build again from the UCI options the settings
+   * describe (see `onApplyOptions`), which is why the settings are not reset.
+   *
+   * `stop()` runs first on purpose. A worker that owns a running search must
+   * answer its `bestmove` before being destroyed, otherwise the queue waits
+   * forever (see `docs/analyses/pool-workers-concurrence.md`). The release waits
+   * for that answer rather than treating the `stop` command itself as proof that
+   * the worker is idle.
+   *
+   * A new evaluation can arrive while the worker is answering. In that case the
+   * release backs out: the new request owns the still-live worker and will resume
+   * its search, rather than having its worker destroyed underneath it.
+   *
+   * @returns Whether the workers were released, so a caller can log the transition
+   * once instead of guessing.
+   */
+  public async release(): Promise<boolean> {
+    if (this.getWorkerPoolSize() === 0 && this.status === 'uninitialized') return false;
+    this.stop();
+    const releaseRequestId = ++this.evaluationRequestId;
+    await this.localWorkers.waitForSearchEnd();
+    if (this.evaluationRequestId !== releaseRequestId) return false;
+    this.localWorkers.terminate();
+    this.activeUciSearch = null;
+    this.pendingLocalSearches.clear();
+    this.isCalculating = false;
+    this.analysisInFlight = null;
+    this.setStatus('uninitialized');
+    return true;
+  }
+
   private isUciDebugEnabled(): boolean {
     return uciDebugLog.isEnabled();
   }
@@ -988,7 +1027,11 @@ export class EngineService {
     }
 
     // 3 & 4. Calcul local (Fairy HCE ou Fairy NNUE via WebAssembly / Fallback)
-    if (this.useFallback || !this.worker) {
+    // A missing worker is not by itself a reason to use the fallback: `release()`
+    // deliberately removes it, and `startLocalEvaluation` loads it again through
+    // `waitForLocalEngineReady`. That method still chooses the fallback if workers
+    // are genuinely unavailable or fail to become ready.
+    if (this.useFallback) {
       this.analysisInFlight = null;
       this.isCalculating = true;
       this.beginUciSearch(fen, 'fallback');
