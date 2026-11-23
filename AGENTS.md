@@ -47,17 +47,32 @@ belonging to the user.
 *choose* — two or more viable options, each with a cost — never decide it and never bury it in a
 paragraph. Two steps, in this order:
 
-1. **The implications, in text.** One paragraph or one table row per option: what it gives, what it
-   costs, what changes for the user, whether it can be undone. A comparison the user has to
-   reconstruct themselves is not an explanation.
+1. **Every option with its advantages and its disadvantages.** No option is proposed without both
+   columns filled. Write one table row per option, with at least one real advantage and one real
+   disadvantage — the cost may be time, risk, a behaviour the user loses, a maintenance burden, or a
+   decision deferred. **An option with no written disadvantage is an incomplete proposal**, and an
+   option with no written advantage is a straw man: both cases mean the comparison is not finished
+   yet. A comparison the user has to reconstruct themselves is not an explanation.
+
+   | Option | Advantages | Disadvantages | Reversible? |
+   | :--- | :--- | :--- | :--- |
+   | … | what it gives, to whom, and when | what it costs, to whom, and what it forecloses | yes / no, and at what price |
+
+   Two limits worth stating rather than hiding: "no disadvantage found" is allowed only with the
+   search that was made to find one ("nothing found in the two call sites"), and an advantage that
+   applies to every option belongs to the context, not to the table.
 2. **The form.** One question per decision, two to four options, a neutral label plus one line of
    description each, and room for a free answer. Two decisions never share a question. If the
    environment provides a multiple-choice prompt, use it; if not, write the same structure as a
-   numbered list of questions with lettered options.
+   numbered list of questions with lettered options. The one-line descriptions carry the shortest
+   honest version of each option's advantage and disadvantage, so the form alone is not misleading
+   for someone who reads only it.
 
 Naming your recommendation is allowed and useful, but it goes **in the text**, next to the
 implications — never as a pre-selected option, never as the only one worded positively. A form where
-one option is obviously the "good" one is not a question, it is a decision wearing a costume.
+one option is obviously the "good" one is not a question, it is a decision wearing a costume. If the
+recommendation survives an honest disadvantages column, say which disadvantage you accept and why;
+if none of the options is acceptable, say that instead of proposing the least bad one.
 
 **0.5 Never adjust behaviour the user did not mention.** Retention periods, timeouts, retries,
 video capture, thresholds, cache keys, log verbosity, cost, and any third-party configuration are
