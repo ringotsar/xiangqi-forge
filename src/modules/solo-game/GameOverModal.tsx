@@ -46,10 +46,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const isDraw = result.resultScore === '1/2-1/2';
 
   const reasonPlayer = result.terminationParams?.['player'];
+  const reasonCode =
+    result.terminationCode === 'repetition' && result.winner !== 'draw'
+      ? 'repetition_loss'
+      : result.terminationCode;
   const reasonText =
     reasonPlayer && PLAYER_AWARE_CODES.has(result.terminationCode)
       ? t(`ui.gameOver.reasons.${result.terminationCode}_bot`).replace('{player}', reasonPlayer)
-      : t(`ui.gameOver.reasons.${result.terminationCode}`);
+      : t(`ui.gameOver.reasons.${reasonCode}`);
 
   const handleDownload = () => {
     const filename = `xiangqi_vs_stockfish_${result.date || 'match'}.pgn`;

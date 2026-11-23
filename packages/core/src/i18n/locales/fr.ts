@@ -348,6 +348,7 @@ export const fr = {
         draw_claim_60_bot: 'Nulle revendiquée par {player} (règle des 60 coups)',
         draw_auto_80: 'Nulle automatique (80 coups sans prise)',
         repetition: 'Nulle par répétition',
+        repetition_loss: 'Défaite pour répétition interdite',
       },
     },
     lab: {

@@ -343,6 +343,7 @@ export const vi = {
         draw_claim_60_bot: '{player} yêu cầu hòa (luật 60 nước)',
         draw_auto_80: 'Hòa tự động (80 nước không ăn quân)',
         repetition: 'Hòa do lặp lại',
+        repetition_loss: 'Thua do lặp lại bị cấm',
       },
     },
     lab: {

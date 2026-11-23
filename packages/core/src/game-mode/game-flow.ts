@@ -149,12 +149,32 @@ export function outcomeAfterMove(position: XiangqiGame, context: MoveContext): G
     return decisive('stalemate', 'stalemate');
   }
 
-  if (position.getTermination()?.reason === GameTerminationReason.RULE_60_MOVES) {
+  const termination = position.getTermination();
+  if (termination?.reason === GameTerminationReason.RULE_60_MOVES) {
     return {
       winner: 'draw',
       reason: 'rule_60_moves',
       resultScore: '1/2-1/2',
       terminationCode: 'draw_auto_80',
+      totalPlies,
+      date,
+    };
+  }
+
+  if (termination?.reason === GameTerminationReason.REPETITION) {
+    const winner =
+      termination.winner === null
+        ? 'draw'
+        : versusBot
+          ? termination.winner === humanColor
+            ? 'human'
+            : 'bot'
+          : termination.winner;
+    return {
+      winner,
+      reason: 'repetition',
+      resultScore: termination.winner === null ? '1/2-1/2' : scoreForWinner(termination.winner),
+      terminationCode: 'repetition',
       totalPlies,
       date,
     };
