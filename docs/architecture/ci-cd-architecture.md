@@ -245,17 +245,18 @@ rien du moteur.
 `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par
 `cache-hit`.
 
-**La clé `apt` tourne au jour, pas au run, et c'est une limite assumée.** Un cache GitHub est
-immuable pour une clé donnée : une clé fixe figerait les archives au premier run, indéfiniment. La
-date UTC (`date -u +%F`, produite par une étape de l'action composite puisque ni `ci.yml` ni
-`github.*` ne sait la calculer dans une clé) fait donc tourner l'entrée une fois par jour : tous les
-jobs d'une même journée partagent une entrée, et la péremption est bornée à 24 h. L'étape
-`Report the restored archives` écrit dans le journal la date retenue, le nombre de `.deb` présents
-et leur taille, pour que le taux de touche se lise sans instrumenter quoi que ce soit.
+**La clé `apt` tourne au jour, pas à chaque exécution, et c'est une limite assumée.** Un cache
+GitHub est immuable pour une clé donnée : une clé fixe figerait les archives de la première
+exécution, indéfiniment. La date UTC (`date -u +%F`, produite par une étape de l'action composite
+puisque ni `ci.yml` ni `github.*` ne sait la calculer dans une clé) fait donc tourner l'entrée une
+fois par jour : tous les jobs d'une même journée partagent une entrée, et la péremption est bornée à
+24 h. L'étape `Report the restored archives` écrit dans le journal la date retenue, le nombre de
+`.deb` présents et leur taille, pour que la part des exécutions où le cache a servi se lise sans
+ajouter la moindre mesure.
 
 Aucun cache ne rend `apt` gratuit : le premier job d'une nouvelle journée paie le transfert entier,
 et il le paiera toutes les 24 h. Ce qui est supprimé, c'est la répétition — quatre jobs et une
-vingtaine de runs par jour qui retéléchargeaient les mêmes 32,1 Mo.
+vingtaine d'exécutions par jour qui retéléchargeaient les mêmes 32,1 Mo.
 
 **L'image du runner fait partie de la clé.** `runner.os` vaut seulement `Linux` : sans le nom de
 l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré sur `ubuntu-24.04` puis
