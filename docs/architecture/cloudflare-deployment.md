@@ -103,9 +103,10 @@ drapeau de la commande qui choisit la section lue :
 un `wrangler deploy` nu publie en production, sans avertissement. C'est exactement ce que faisait le
 robot Cloudflare (`bunx wrangler deploy`, sans `--env`) avant sa déconnexion du 21 novembre 2026.
 
-Le chemin de `promote.yml`, pas à pas : téléchargement de l'artefact du run déjà testé, vérification
-de `dist.sha256`, puis `wrangler deploy --env='' --message <sha>`. Cloudflare crée une version et la
-met en service ; les domaines pointent déjà sur ce Worker, il n'y a rien à faire côté DNS.
+Le chemin de `promote.yml`, pas à pas : choix d'une Bêta vérifiée pour la production, téléchargement
+de l'artefact Alpha d'origine, vérification des empreintes, puis `wrangler deploy --env='' --message
+<sha>`. Le job `Verify Production deployment` vérifie ensuite le site réel. Cloudflare crée une version
+et la met en service ; les domaines pointent déjà sur ce Worker, il n'y a rien à faire côté DNS.
 
 ### « Environnement » GitHub et `env` de wrangler : deux choses différentes
 
@@ -127,21 +128,121 @@ se contrôlent pas l'un l'autre.
 
 1. **Cloudflare** : activez la zone `xiangqiforge.com` dans le compte cible et vérifiez sa délégation DNS. Wrangler rattache les domaines personnalisés et Cloudflare gère leurs certificats. Si un nom est déjà attaché à Pages, à un autre Worker ou à un enregistrement DNS incompatible, planifiez le basculement avant de détacher l'ancien service, surtout en Production. Ne créez pas de CNAME vers une URL technique.
 2. **GitHub → Settings → Environments** : créez `alpha`, `beta` et `production`. Pour chacun, autorisez uniquement la branche `main`, protégez `main` par revue, et définissez la variable `CLOUDFLARE_ACCOUNT_ID` et le secret `CLOUDFLARE_API_TOKEN` **au niveau de l'environnement**. Utilisez des jetons distincts, limités au compte cible et à la zone `xiangqiforge.com`, avec les droits d'édition Workers Scripts et Workers Routes requis pour publier et rattacher les domaines. Les droits de publication Workers restent à l'échelle du compte : les secrets séparés ne constituent pas une isolation administrative entre Workers d'un même compte.
-3. **Approbation** : laissez Alpha sans approbation manuelle. Configurez un approbateur pour Production si votre offre GitHub le permet. Le workflow vérifie la provenance du build, pas la recette Bêta : l'approbateur doit vérifier que le même couple ID de run / numéro de tentative a été validé en Bêta.
-4. **Ancien hébergement** : désactivez les builds automatiques Cloudflare (Pages ou Workers Builds), révoquez l'ancien hook Pages et supprimez son secret GitHub s'il existe. Après basculement, désactivez les anciennes routes/URL techniques et retirez l'ancien projet Pages s'il n'a plus d'usage. Vérifiez aussi qu'aucune redirection DNS/HTTP ne pointe vers une adresse technique. Si seuls les testeurs doivent accéder à Bêta, configurez Cloudflare Access sur son domaine personnalisé.
+3. **Approbation** : laissez Alpha sans approbation manuelle. Configurez un approbateur pour Production si votre offre GitHub le permet. Le workflow impose un run de promotion Bêta techniquement vérifié, mais ne prouve pas la recette humaine : l'approbateur doit confirmer qu'elle a été effectuée pour cette version.
+4. **Accès aux sites vérifiés** : si Bêta est protégée par Cloudflare Access, créez un jeton de service autorisé sur cette application et configurez les secrets **du dépôt** `BETA_CF_ACCESS_CLIENT_ID` et `BETA_CF_ACCESS_CLIENT_SECRET`. Pour une Production protégée, utilisez `PRODUCTION_CF_ACCESS_CLIENT_ID` et `PRODUCTION_CF_ACCESS_CLIENT_SECRET`. Ces jobs de vérification n'utilisent pas d'environnement GitHub, afin de ne pas demander une seconde approbation après publication : des secrets limités aux environnements ne leur sont donc pas accessibles. Aucun jeton n'est nécessaire pour un site public.
+5. **Ancien hébergement** : désactivez les builds automatiques Cloudflare (Pages ou Workers Builds), révoquez l'ancien hook Pages et supprimez son secret GitHub s'il existe. Après basculement, désactivez les anciennes routes/URL techniques et retirez l'ancien projet Pages s'il n'a plus d'usage. Vérifiez aussi qu'aucune redirection DNS/HTTP ne pointe vers une adresse technique. Si seuls les testeurs doivent accéder à Bêta, configurez Cloudflare Access sur son domaine personnalisé.
+
+### Activer les retours arrière soumis à approbation
+
+À faire **avant de compter sur cette fonction**. Le code ne crée pas ces réglages à votre place.
+
+**État constaté le 23 novembre 2026 :** le dépôt est privé ; les environnements `alpha`, `beta` et
+`production` ne déclaraient que des règles de branche, et les trois environnements `*-rollback`
+n'existaient pas. La possibilité d'exiger des approbateurs pour un dépôt privé dépend de l'offre
+GitHub ; sur Free, Pro et Team, cette règle est réservée aux dépôts publics. Il faut donc vérifier
+l'offre et la disponibilité effective du réglage avant d'activer ce mécanisme. Sans elle, la garde
+empêche le retour automatique, mais GitHub ne présentera pas la demande d'approbation attendue.
+
+1. Dans GitHub, ouvrez **Settings → Environments**. Créez trois environnements :
+   `alpha-rollback`, `beta-rollback` et `production-rollback`.
+2. Pour chacun, sélectionnez **Required reviewers** et ajoutez les personnes autorisées à décider
+   du retour de cet environnement. Limitez les branches à `main`. Si vous êtes le seul approbateur,
+   n'activez pas l'interdiction de s'approuver soi-même sans prévoir une autre personne. Désactivez
+   aussi le contournement des règles par les administrateurs si la politique du dépôt le demande.
+   La disponibilité des approbateurs obligatoires dépend de l'offre GitHub et de la visibilité du
+   dépôt : vérifiez que GitHub permet réellement d'enregistrer la règle.
+3. Dans **chacun des trois nouveaux environnements**, définissez la variable
+   `CLOUDFLARE_ACCOUNT_ID` et le secret `CLOUDFLARE_API_TOKEN` autorisant le retour sur le Worker
+   correspondant. Les secrets des environnements `alpha`, `beta` et `production` ne sont pas
+   automatiquement visibles dans les environnements `*-rollback`. Ne mettez pas ces valeurs dans
+   le dépôt. Les droits Cloudflare doivent permettre de consulter les versions et de redéployer la
+   version choisie.
+4. Pour un site derrière Cloudflare Access, les contrôles doivent pouvoir accéder à sa page **avant
+   le déploiement et après le retour**. Alpha utilise `CF_ACCESS_CLIENT_ID` et
+   `CF_ACCESS_CLIENT_SECRET` : si ces secrets ne sont définis que dans l'environnement `alpha`,
+   copiez-les aussi dans `alpha-rollback` ou définissez-les au niveau du dépôt. Bêta utilise
+   `BETA_CF_ACCESS_CLIENT_ID` et `BETA_CF_ACCESS_CLIENT_SECRET` ; Production utilise les noms
+   correspondants préfixés `PRODUCTION_`. Ceux de Bêta et Production doivent être des secrets du dépôt, car leurs jobs de vérification
+   après déploiement ne déclarent pas d'environnement GitHub.
+
+**Sécurité si la configuration manque :** GitHub peut créer automatiquement un environnement sans
+règle d'approbation. Le job vérifie donc lui-même qu'une **nouvelle approbation humaine** a bien été
+accordée pour le retour demandé ; sans celle-ci, il s'arrête sans rien remettre en ligne. Une ancienne
+approbation, l'écoulement d'un délai automatique ou un redémarrage d'une ancienne tentative ne
+suffisent pas. Un environnement mal configuré ne présentera cependant pas le bouton de validation :
+il faut corriger la configuration avant un nouvel essai.
 
 ## Promouvoir et vérifier une version
 
-1. Dans **Actions → CI & CD**, choisissez un run réussi de type `push` sur `main` avec le job **Deploy Alpha** réussi. Relevez l'identifiant numérique dans `/actions/runs/<id>`.
-2. Dans **Actions → Promote release to Beta or Production → Run workflow**, laissez `main`, sélectionnez `beta`, puis saisissez l'identifiant dans `alpha_run_id` et le numéro de tentative dans `alpha_run_attempt` (1 par défaut).
-3. Testez Bêta. Pour publier officiellement, relancez le workflow avec `production` et **le même identifiant et le même numéro de tentative**. Il n'y a pas de recompilation : c'est le build testé qui est publié, et son empreinte `dist.sha256` est vérifiée quand le run source la publie. Les archives sont conservées **14 jours** sur `main` (3 jours pour une PR), sous réserve de la politique GitHub du dépôt. Une archive supprimée ou expirée bloque la promotion — pour un build plus ancien, relancer la CI sur son commit.
-4. **Alpha est déjà vérifié par la CI.** Le job `Verify Alpha deployment` interroge le site après chaque déploiement : code HTTP, en-têtes `Cross-Origin-Opener-Policy: same-origin` et `Cross-Origin-Embedder-Policy: require-corp`, empreinte du `index.html` comparée au build testé, disponibilité des `/assets/…` et des fichiers du moteur, absence de redirection vers un domaine technique. Un run rouge sur ce job signifie que le site ne sert pas ce que la CI a testé : ne pas promouvoir.
-5. **Bêta et Production restent une recette humaine**, car `verify-alpha` ne s'exécute qu'après le déploiement Alpha. Sur le domaine cible, vérifiez le HTTPS, les deux en-têtes ci-dessus sur `/`, le bon fonctionnement de l'analyse locale WASM, puis confirmez côté Cloudflare que les routes `workers.dev` et les URL de prévisualisation sont désactivées. Les réglages DNS, TLS et d'accès doivent être vérifiés après le premier déploiement réel. Pour rejouer les contrôles automatiques sur une autre cible :
-   ```bash
-   bun scripts/ci/verify-deployment.ts --url https://beta.xiangqiforge.com
-   ```
+1. Dans **Actions → CI & CD**, choisissez un run `push` sur `main` terminé avec succès, dont **Verify Alpha deployment** a réussi. Relevez l'identifiant numérique dans `/actions/runs/<id>` et le numéro de tentative correspondant.
+2. Dans **Actions → Promote release to Beta or Production → Run workflow**, laissez `main`, sélectionnez `beta` et renseignez cet identifiant dans `source_run_id`, puis la tentative dans `source_run_attempt` (1 par défaut). Après publication, **Verify Beta deployment** compare notamment la page servie au build et vérifie les en-têtes, les ressources et le domaine. Attendez que le run entier réussisse.
+3. Faites la **recette humaine en Bêta** : notamment l'analyse locale WASM, ainsi que DNS, TLS, accès et réglages Cloudflare lors du premier déploiement. Une vérification HTTP verte ne remplace pas ces tests. Relevez l'ID **du run de promotion Bêta** et sa tentative, et notez la version ainsi validée.
+4. Relancez le workflow avec `production` : `source_run_id` est cette fois l'ID du run Bêta, `source_run_attempt` sa tentative. L'approbateur confirme la recette humaine. La production refuse un run Bêta échoué, non vérifié ou sans reçu de provenance. Elle retrouve le run Alpha et son SHA, vérifie l'empreinte de l'ensemble du build par rapport au reçu Bêta et publie les mêmes fichiers, **sans recompilation**. `dist.sha256` est aussi vérifié lorsqu'il est présent ; pour les anciens artefacts sans manifeste, un avertissement est émis.
+5. Après publication, **Verify Production deployment** contrôle le site de production comme Alpha et Bêta. Un échec rend le run rouge mais ne défait pas la publication : diagnostiquez et, si nécessaire, appliquez la procédure de retour arrière ci-dessous.
 
-Pour revenir à une version antérieure, relancez une promotion avec l'identifiant et le numéro de tentative d'un build connu encore disponible (fenêtre de 14 jours), ou relancez la CI sur le commit à restaurer. Identifiez les versions par leur SHA dans Cloudflare. L'absence de nom civil dans les URL de l'application ne couvre ni les mentions légales, ni les données d'enregistrement du domaine, ni l'historique Git.
+Les jobs de vérification interrogent les sites réels : HTTP, en-têtes COOP/COEP, empreinte de
+`index.html`, disponibilité des assets et fichiers du moteur et absence de redirection vers un autre
+hôte. Ils ne comparent pas tous les octets servis et ne remplacent pas les tests humains. Pour rejouer
+manuellement les contrôles avec comparaison de l'index, fournissez le build d'origine :
+
+```bash
+bun scripts/ci/verify-deployment.ts --url https://beta.xiangqiforge.com --dist dist
+```
+
+Le verrou du workflow sérialise publication et vérification pour une même cible **entre runs de ce
+workflow** ; il ne protège pas contre un déploiement manuel ou un autre système. GitHub ne conserve
+qu'un run en attente par groupe de concurrence : un nouveau run en attente peut remplacer l'ancien.
+
+Les artefacts CI de `main` sont conservés **14 jours**, et le reçu Bêta 14 jours après sa création,
+sous réserve de la politique GitHub. La production exige que **les deux** soient encore disponibles :
+un reçu plus récent ne prolonge pas la vie du build Alpha. Si l'un manque, relancez la CI sur le
+commit voulu, promouvez ce nouveau run en Bêta et refaites la vérification et la recette avant la
+production. Le numéro de tentative est indispensable après un rerun : s'il ne dispose pas de son
+artefact CI ou de son reçu Bêta propre, choisissez une tentative complète valide ou relancez tous les
+jobs nécessaires.
+
+### Si une vérification échoue : autoriser un retour arrière
+
+Ce mécanisme concerne **Alpha, Bêta et Production**. Il ne concerne que l'échec de vérification
+**après un déploiement réussi** ; un échec avant publication ne provoque pas de retour arrière.
+
+1. Avant publication, la CI relève la version Cloudflare et l'empreinte de la page actuellement
+   servie. Après publication, elle identifie aussi précisément le nouveau déploiement.
+2. Si le job `Verify … deployment` échoue, ouvrez dans GitHub **Actions → l'exécution concernée →
+   Summary**. Le bloc « Retour arrière proposé » montre l'environnement, les deux identifiants de
+   versions Cloudflare, les commits lorsqu'ils sont connus et l'empreinte de la page précédente.
+   Consultez le job de vérification en échec pour comprendre le problème : un jeton Access ou un
+   téléchargement d'artefact peut échouer même si le site fonctionne.
+3. Pour remettre l'ancienne version, sur cette même exécution, cliquez sur **Review deployments**,
+   choisissez `alpha-rollback`, `beta-rollback` ou `production-rollback`, puis **Approve and deploy**.
+   GitHub ne permet pas de renommer ce bouton : **dans ce contexte, il autorise bien un retour
+   arrière**, pas une nouvelle promotion. Pour ne rien changer, cliquez sur **Reject**.
+4. Après approbation, le job vérifie que le déploiement en place est toujours celui qui a échoué.
+   Si ce n'est plus le cas, il s'arrête sans toucher au site. Sinon, il demande à Cloudflare de
+   restaurer la version précédente, vérifie la version active et refait les contrôles HTTP en
+   comparant la page à l'empreinte relevée avant publication. Le run reste en échec : le retour ne
+   transforme pas le premier déploiement en succès. Consultez le job de retour pour savoir si
+   **celui-ci et sa vérification** ont réussi.
+
+**Quand aucun retour n'est proposé :** premier déploiement sans version précédente, page précédente
+inaccessible (par exemple jeton Access manquant), trafic réparti entre plusieurs versions, ou versions
+Cloudflare impossibles à identifier. Le résumé le signale ; le déploiement initial peut néanmoins
+avoir eu lieu. La version précédente enregistrée est celle qui était en service, **pas une garantie
+qu'elle était déjà saine**. Si elle a été supprimée chez Cloudflare, si le retour ou la nouvelle
+vérification échoue, intervenez manuellement dans Cloudflare et contrôlez le site.
+
+En attente d'une décision, le verrou du workflow reste pris : les déploiements suivants de la même
+cible peuvent attendre. Décidez ou rejetez rapidement. Un contrôle juste avant le retour détecte un
+déploiement plus récent, mais ne constitue pas un verrou Cloudflare atomique : évitez aussi les
+publications manuelles concurrentes. Cloudflare peut mettre du temps à propager le retour ; des
+navigateurs qui avaient ouvert l'ancienne page peuvent encore demander des ressources d'une autre
+version. Si la vérification après retour échoue, cela doit être examiné, même si Cloudflare a accepté
+le retour.
+
+**Autre retour vers une version plus ancienne :** sélectionnez une promotion Bêta réussie et sa
+tentative, si son reçu et son build Alpha sont encore disponibles, puis promouvez-la en production
+après approbation. Sinon, relancez la CI sur le commit à restaurer et repassez par Bêta. En urgence,
+un retour direct dans Cloudflare contourne cette chaîne : documentez-le et vérifiez le site.
 
 ### État de la publication de Production au 21 novembre 2026
 

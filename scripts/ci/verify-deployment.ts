@@ -418,16 +418,24 @@ export async function main(
 
   const url = readArgument('--url') ?? env.DEPLOYMENT_URL;
   const distDir = readArgument('--dist');
+  const indexSha256 = readArgument('--index-sha256');
   if (!url) {
     console.error(
-      'Usage : bun scripts/ci/verify-deployment.ts --url <https://…> [--dist <dossier>]',
+      'Usage : bun scripts/ci/verify-deployment.ts --url <https://…> [--dist <dossier> | --index-sha256 <empreinte>]',
     );
     return 1;
   }
 
+  if (
+    (distDir && indexSha256) ||
+    (argv.includes('--index-sha256') && (!indexSha256 || !/^[0-9a-f]{64}$/.test(indexSha256)))
+  ) {
+    console.error('Utiliser soit --dist, soit une empreinte SHA-256 valide avec --index-sha256.');
+    return 1;
+  }
   const expectedIndexSha256 = distDir
     ? sha256Hex(readFileSync(join(distDir, 'index.html')))
-    : undefined;
+    : indexSha256;
   const accessHeaders = readAccessHeaders(env);
   const result = await runDeploymentChecks({
     url,
