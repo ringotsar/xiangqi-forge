@@ -332,7 +332,7 @@ bunx playwright install chromium webkit
 # Mobile projects only
 bun run test:e2e:mobile
 # or
-npx playwright test --project=mobile-chrome --project=mobile-safari
+bunx playwright test --project=mobile-chrome --project=mobile-safari
 ```
 
 Supported browser baseline: Safari iOS 16.4+, Chrome Android 111+, desktop Chrome/Edge/Firefox

@@ -505,6 +505,16 @@ export const zhTW = {
     resetButton: '重設為預設值',
     cancelButton: '取消',
     applyButton: '套用設定',
+    switch: {
+      title: '切換引擎',
+      preparing: '正在準備引擎…',
+      negotiating: '正在協商協定…',
+      applying: '正在套用設定…',
+      closeNow: '關閉並保留目前引擎',
+      closeIn: '{seconds} 秒後關閉',
+      cancel: '取消切換',
+      failed: '新引擎無法啟動，先前的引擎仍然有效。',
+    },
     advanced: {
       title: '進階設定',
       summary: '分析變化數量、深度、思考時間、處理器核心數和記憶體',

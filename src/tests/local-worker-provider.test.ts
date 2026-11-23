@@ -208,6 +208,127 @@ describe('local worker pool and UCI handshake', () => {
   });
 });
 
+describe('retiring the previous build', () => {
+  it('keeps the old worker alive until the new one is ready', () => {
+    provider.select('fairy-stockfish-hce');
+    const hce = FakeWorker.instances[0]!;
+    hce.emit('ready');
+    hce.emit('uci', 'uciok');
+    hce.emit('uci', 'readyok');
+    expect(provider.isReady('fairy-stockfish-hce')).toBe(true);
+
+    provider.select('fairy-stockfish-nnue');
+    const nnue = FakeWorker.instances[1]!;
+    // Not ready yet: destroying HCE here would leave nothing able to analyse.
+    expect(provider.poolSize).toBe(2);
+    expect(hce.terminate).not.toHaveBeenCalled();
+
+    nnue.emit('ready');
+    nnue.emit('uci', 'uciok');
+    nnue.emit('uci', 'readyok');
+
+    expect(hce.terminate).toHaveBeenCalledTimes(1);
+    expect(hce.commands().at(-1)).toBe('quit');
+    expect(provider.poolSize).toBe(1);
+  });
+
+  it('never retires the worker that owes the running search', () => {
+    const hce = selectReady('fairy-stockfish-hce');
+    provider.startSearch('fen-a', 'go depth 5');
+    expect(provider.hasSearchInFlight()).toBe(true);
+
+    // A switch to NNUE while HCE still owes its bestmove.
+    provider.select('fairy-stockfish-nnue');
+    const nnue = FakeWorker.instances.at(-1)!;
+    nnue.emit('ready');
+    nnue.emit('uci', 'uciok');
+    nnue.emit('uci', 'readyok');
+
+    expect(hce.terminate).not.toHaveBeenCalled();
+    expect(provider.evict('fairy-stockfish-hce')).toBe(false);
+
+    // Its bestmove brings the pool back to the single serving worker.
+    hce.emit('uci', 'bestmove a9a8');
+    expect(provider.hasSearchInFlight()).toBe(false);
+    expect(hce.terminate).toHaveBeenCalledTimes(1);
+    expect(provider.poolSize).toBe(1);
+  });
+
+  it('evicts the new build when a cancelled switch leaves it behind', async () => {
+    const hce = selectReady('fairy-stockfish-hce');
+    provider.select('fairy-stockfish-nnue');
+    const nnue = FakeWorker.instances.at(-1)!;
+
+    // Cancelling: the previous build serves again, the half-loaded one is retired.
+    provider.select('fairy-stockfish-hce');
+    provider.evictWhenIdle('fairy-stockfish-nnue');
+    expect(provider.activeEngine).toBe('fairy-stockfish-hce');
+    expect(provider.poolSize).toBe(1);
+    expect(nnue.terminate).toHaveBeenCalledTimes(1);
+    expect(hce.terminate).not.toHaveBeenCalled();
+  });
+
+  it('refuses to retire the selected build', () => {
+    selectReady('fairy-stockfish-hce');
+    expect(provider.evict('fairy-stockfish-hce')).toBe(false);
+    expect(provider.poolSize).toBe(1);
+  });
+
+  it('reports the three observable steps of a load, and none after readyok', () => {
+    const phases: Array<[LocalEngineType, string | null]> = [];
+    provider = new LocalWorkerProvider({
+      onStatus() {},
+      onFallback() {},
+      onReady() {},
+      onApplyOptions() {},
+      onUciLine() {},
+      onHandshakeLine() {},
+      onFailure() {},
+      onCommand() {},
+      onSearchCommand() {},
+      onSearchFinished() {},
+      onInitPhase: (engine, phase) => phases.push([engine, phase]),
+      getStatus: () => 'loading',
+    });
+
+    provider.select('fairy-stockfish-hce');
+    const hce = FakeWorker.instances.at(-1)!;
+    hce.emit('ready');
+    hce.emit('uci', 'uciok');
+    hce.emit('uci', 'readyok');
+
+    expect(phases).toEqual([
+      ['fairy-stockfish-hce', 'preparing'],
+      ['fairy-stockfish-hce', 'negotiating'],
+      ['fairy-stockfish-hce', 'applying'],
+      ['fairy-stockfish-hce', null],
+    ]);
+  });
+
+  it('clears the step of a build that failed to load', () => {
+    const phases: Array<string | null> = [];
+    provider = new LocalWorkerProvider({
+      onStatus() {},
+      onFallback() {},
+      onReady() {},
+      onApplyOptions() {},
+      onUciLine() {},
+      onHandshakeLine() {},
+      onFailure() {},
+      onCommand() {},
+      onSearchCommand() {},
+      onSearchFinished() {},
+      onInitPhase: (_engine, phase) => phases.push(phase),
+      getStatus: () => 'loading',
+    });
+
+    provider.select('fairy-stockfish-hce');
+    FakeWorker.instances.at(-1)!.emit('error');
+
+    expect(phases).toEqual(['preparing', null]);
+  });
+});
+
 describe('single local worker search queue', () => {
   it('waits for the owner bestmove while a different selected worker handshakes', async () => {
     const hce = selectReady('fairy-stockfish-hce');

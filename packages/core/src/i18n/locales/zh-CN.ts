@@ -506,6 +506,16 @@ export const zhCN = {
     resetButton: '重置为默认值',
     cancelButton: '取消',
     applyButton: '应用设置',
+    switch: {
+      title: '切换引擎',
+      preparing: '正在准备引擎…',
+      negotiating: '正在协商协议…',
+      applying: '正在应用设置…',
+      closeNow: '关闭并保留当前引擎',
+      closeIn: '{seconds} 秒后关闭',
+      cancel: '取消切换',
+      failed: '新引擎无法启动，之前的引擎仍然有效。',
+    },
     advanced: {
       title: '高级设置',
       summary: '分析变化数量、深度、思考时间、处理器核心数和内存',

@@ -18,6 +18,7 @@
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { engineService } from './engine-service';
+import type { EngineSwitchState } from './engine-service';
 import {
   ANALYSIS_DISPLAY_MAX_WAIT_MS,
   isReliable,
@@ -103,6 +104,17 @@ export interface EngineAnalysisSession {
   readonly engineSettings: EngineSettings;
   readonly updateEngineSettings: (settings: EngineSettings) => void;
   readonly resetEngineSettings: () => void;
+  /**
+   * Switch of engine in progress, or `null`.
+   *
+   * @remarks
+   * Follows `EngineService.getSwitchState()`: it is non-null from the moment a
+   * validated settings change targets another binary, until the switch settles or
+   * is abandoned. The settings dialog renders its waiting window from it.
+   */
+  readonly engineSwitch: EngineSwitchState | null;
+  /** Abandons the switch in progress; the engine that served keeps serving. */
+  readonly cancelEngineSwitch: () => void;
   /** Red-relative score of each main-line position by ply; `null` where unanalysed. */
   readonly evalHistory: (number | null)[];
 }
@@ -132,6 +144,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const { currentGame, positionFens, enabled = true } = options;
 
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
+  const [engineSwitch, setEngineSwitch] = useState<EngineSwitchState | null>(null);
   const [isFallbackActive, setIsFallbackActive] = useState<boolean>(() =>
     engineService.isFallbackMode(),
   );
@@ -194,6 +207,10 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   useEffect(() => {
     const unsubStatus = engineService.onStatusChange((status) => {
       setEngineStatus(status);
+    });
+
+    const unsubSwitch = engineService.onSwitchChange((state) => {
+      setEngineSwitch(state);
     });
 
     const unsubFallback = engineService.onFallbackChange((fallback) => {
@@ -261,6 +278,7 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
 
     return () => {
       unsubStatus();
+      unsubSwitch();
       unsubFallback();
       unsubEval();
       unsubSettings();
@@ -398,6 +416,10 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     engineService.resetToDefaults();
   }, []);
 
+  const cancelEngineSwitch = useCallback(() => {
+    engineService.cancelSwitch();
+  }, []);
+
   return {
     engineStatus,
     isFallbackActive,
@@ -410,6 +432,8 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     engineSettings,
     updateEngineSettings,
     resetEngineSettings,
+    engineSwitch,
+    cancelEngineSwitch,
     evalHistory,
   };
 }

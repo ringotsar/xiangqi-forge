@@ -47,17 +47,32 @@ belonging to the user.
 *choose* — two or more viable options, each with a cost — never decide it and never bury it in a
 paragraph. Two steps, in this order:
 
-1. **The implications, in text.** One paragraph or one table row per option: what it gives, what it
-   costs, what changes for the user, whether it can be undone. A comparison the user has to
-   reconstruct themselves is not an explanation.
+1. **Every option with its advantages and its disadvantages.** No option is proposed without both
+   columns filled. Write one table row per option, with at least one real advantage and one real
+   disadvantage — the cost may be time, risk, a behaviour the user loses, a maintenance burden, or a
+   decision deferred. **An option with no written disadvantage is an incomplete proposal**, and an
+   option with no written advantage is a straw man: both cases mean the comparison is not finished
+   yet. A comparison the user has to reconstruct themselves is not an explanation.
+
+   | Option | Advantages | Disadvantages | Reversible? |
+   | :--- | :--- | :--- | :--- |
+   | … | what it gives, to whom, and when | what it costs, to whom, and what it forecloses | yes / no, and at what price |
+
+   Two limits worth stating rather than hiding: "no disadvantage found" is allowed only with the
+   search that was made to find one ("nothing found in the two call sites"), and an advantage that
+   applies to every option belongs to the context, not to the table.
 2. **The form.** One question per decision, two to four options, a neutral label plus one line of
    description each, and room for a free answer. Two decisions never share a question. If the
    environment provides a multiple-choice prompt, use it; if not, write the same structure as a
-   numbered list of questions with lettered options.
+   numbered list of questions with lettered options. The one-line descriptions carry the shortest
+   honest version of each option's advantage and disadvantage, so the form alone is not misleading
+   for someone who reads only it.
 
 Naming your recommendation is allowed and useful, but it goes **in the text**, next to the
 implications — never as a pre-selected option, never as the only one worded positively. A form where
-one option is obviously the "good" one is not a question, it is a decision wearing a costume.
+one option is obviously the "good" one is not a question, it is a decision wearing a costume. If the
+recommendation survives an honest disadvantages column, say which disadvantage you accept and why;
+if none of the options is acceptable, say that instead of proposing the least bad one.
 
 **0.5 Never adjust behaviour the user did not mention.** Retention periods, timeouts, retries,
 video capture, thresholds, cache keys, log verbosity, cost, and any third-party configuration are
@@ -269,7 +284,8 @@ Scripts are the source of truth (`package.json`).
 
 A change is **done** only when:
 
-1. `npx tsc --noEmit` is clean (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — the root `tsc` and the DOM-free `packages/core` `tsc`
+   (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 
@@ -281,6 +297,48 @@ A change is **done** only when:
 5. No stray `console.log` debugging remains. Production builds drop `console`/`debugger`
    (`vite.config.ts`), so logging is useless in prod and misleading in dev — surface problems
    through component state/error UI instead.
+
+### 3.1 The pre-PR gate runs once, before the pull request
+
+Not after every turn. A turn that touches a file and ends is not a release point; the moment the
+branch becomes reviewable is the pull request. Run the whole gate **once, immediately before opening
+or updating a pull request**:
+
+```bash
+bun run typecheck && bunx prettier --check . && bun run lint && bun run test
+```
+
+**Bun first, npm as a fallback.** The repository installs and locks its dependencies with Bun
+(`bun.lock`), so `bun run` and `bunx` are the preferred way to reach every tool. Use `npm run`,
+`npx` or `node_modules/.bin` **only when Bun is not installed where the work is done** — an
+environment without Bun is not a reason to skip a step of the gate:
+
+| Preferred | Same result without Bun | Note |
+| :--- | :--- | :--- |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit` | both projects, as the script does |
+| `bunx prettier --check .` | `npx prettier --check .` | |
+| `bun run lint` | `npx eslint . --max-warnings=0` | |
+| `bun run test` | `npx vitest run` | never `npx bun test`, and never Bun's own runner |
+| `bunx vitest run <file>` | `npx vitest run <file>` | targeted run between two gate passes |
+
+Say in the reply which column was used: a gate run through npm is still a gate, and the reader must
+be able to tell how it was checked.
+
+Why each one is in the gate, and none of them is optional:
+
+| Command | What it catches that the other three miss |
+| :--- | :--- |
+| `bun run typecheck` | a type error in `packages/core`, whose separate `tsconfig.json` the root `tsc` never reads |
+| `bunx prettier --check .` | a line left over the width limit — CI fails on it before any test runs, and nothing else sees it |
+| `bun run lint` | a React Hook dependency mistake, which compiles and whose tests may still pass |
+| `bun run test` | a behaviour change with no test, and the 1 300 tests that guard the rest |
+
+Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with
+`npx` and without Prettier. The gate costs about a minute; a red pull request costs a review round.
+
+Between two runs of the gate, verify only what the change can break: `bunx vitest run <file>` (or
+`npx vitest run <file>` without Bun) for the files touched, and nothing else. Do not re-run the four
+commands after every edit.
 
 Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
 `bun run lint:workflows` in `checks`, without modifying files. Anything under `.github/**` must
@@ -1011,7 +1069,8 @@ regexes into this doc — the code and its tests are the contract.
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
 
-* \[ \] Typecheck, lint, format check and `bun run test` green; new tests cover the change.
+* \[ \] The pre-PR gate of §3.1 ran once, green, before the pull request; new tests cover
+  the change.
 
 * \[ \] UI strings translated in all 8 languages; tests updated where they assert copy.
 

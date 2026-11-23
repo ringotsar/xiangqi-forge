@@ -150,33 +150,39 @@ describe('local analysis worker contract', () => {
     expect(statuses.at(-1)).toBe('ready');
   });
 
-  it('keeps one worker per build, reuses HCE and terminates each instance once', async () => {
+  it('retires the previous build once the new one is ready, leaving one worker at rest', async () => {
     const hce = await startHceSearch();
     hce.emit(info(30, 'h2e2'));
     hce.emit('bestmove h2e2');
 
     service.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
     const nnue = FakeWorker.for('fairy-stockfish-nnue');
+    // Until the replacement answers `readyok`, the old worker is still the only
+    // one able to serve: it must not be destroyed yet.
+    expect(hce.terminate).not.toHaveBeenCalled();
     nnue.becomeReady();
     await advance(EVALUATION_DEBOUNCE_MS);
     expect(nnue.searchCommands()).toEqual([`position fen ${FEN_A}`, GO]);
+    expect(hce.terminate).toHaveBeenCalledTimes(1);
+    expect(service.getWorkerPoolSize()).toBe(1);
     nnue.emit(info(40, 'h2e2'));
     nnue.emit('bestmove h2e2');
 
+    // Coming back costs a fresh load of HCE: the previous instance is gone.
     service.updateSettings({ engineMode: 'fairy-stockfish-hce' });
+    const reloaded = FakeWorker.instances.at(-1)!;
+    expect(reloaded).not.toBe(hce);
+    expect(reloaded.url).toContain('engine=fairy-stockfish-hce');
+    reloaded.becomeReady();
     await advance(EVALUATION_DEBOUNCE_MS);
-    expect(FakeWorker.for('fairy-stockfish-hce')).toBe(hce);
-    expect(FakeWorker.instances).toHaveLength(2);
-    expect(service.getWorkerPoolSize()).toBe(2);
-    expect(hce.searchedFens()).toEqual([FEN_A, FEN_A]);
-    expect(hce.commands().filter((command) => command === 'uci')).toHaveLength(1);
+    expect(reloaded.searchedFens()).toEqual([FEN_A]);
+    expect(nnue.terminate).toHaveBeenCalledTimes(1);
+    expect(service.getWorkerPoolSize()).toBe(1);
 
     service.terminate();
     expect(service.getWorkerPoolSize()).toBe(0);
-    expect(hce.commands().filter((command) => command === 'quit')).toHaveLength(1);
-    expect(nnue.commands().filter((command) => command === 'quit')).toHaveLength(1);
-    expect(hce.terminate).toHaveBeenCalledTimes(1);
-    expect(nnue.terminate).toHaveBeenCalledTimes(1);
+    expect(reloaded.commands().filter((command) => command === 'quit')).toHaveLength(1);
+    expect(reloaded.terminate).toHaveBeenCalledTimes(1);
   });
 
   it('stops the worker that owns go, not the newly active one, and waits for its bestmove', async () => {
