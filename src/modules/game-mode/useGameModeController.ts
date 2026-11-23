@@ -24,7 +24,6 @@ import {
 import { INITIAL_XIANGQI_FEN, XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { Position, PieceColor, Move } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
-import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import {
   type GameMode,
   type NavigationTarget,
@@ -67,6 +66,22 @@ import { useMatchSetup } from './useMatchSetup';
 import { useMatchActions } from './useMatchActions';
 import { useGameOverController } from './useGameOverController';
 import { useBotRequestGate, useBotMoveScheduler } from './useBotMoveScheduler';
+import { opponentEngine } from '../engine/opponent-engine';
+
+/**
+ * Frees the opponent's worker once the match that used it is over.
+ *
+ * @remarks
+ * A worker reserves its linear memory as soon as it is instantiated and never
+ * gives it back while alive, so an engine that outlives its match keeps it until
+ * the page is reloaded. Every ending goes through this single function: mate,
+ * resignation, agreed draw, 60-move claim, timeout, abandoned match, leaving for
+ * analysis and unmount of the controller. A match that simply starts needs no
+ * call — the previous one already released its worker before it ended.
+ */
+function releaseOpponentEngine(): void {
+  opponentEngine.releaseIdle();
+}
 
 /** Current game state and actions required by the mode controller. */
 export interface UseGameModeControllerOptions {
@@ -80,14 +95,6 @@ export interface UseGameModeControllerOptions {
   readonly selectedSquare: Position | null;
   readonly setSelectedSquare: (pos: Position | null) => void;
   readonly setIsPlaying: Dispatch<SetStateAction<boolean>>;
-  readonly currentEvaluation?: EngineEvaluation | null | undefined;
-  /**
-   * Source of the bot opponent's judgement of the game, for its draw
-   * decisions: the engine's latest reliable evaluation of the position at `ply`
-   * or of the closest earlier one. Must not depend on what is displayed.
-   * Takes precedence over `currentEvaluation`.
-   */
-  readonly getEvaluationUpTo?: ((ply: number) => EngineEvaluation | null) | undefined;
   readonly onBoardFlipChange?: ((flipped: boolean) => void) | undefined;
   readonly onResetAuxiliaryState?: (() => void) | undefined;
   readonly onGoHome?: (() => void) | undefined;
@@ -204,8 +211,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     selectedSquare,
     setSelectedSquare,
     setIsPlaying,
-    currentEvaluation,
-    getEvaluationUpTo,
     onBoardFlipChange,
     onResetAuxiliaryState,
     initialGameMode,
@@ -343,6 +348,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setSelectedSquare,
     setIsPlaying,
     setParsedPgn,
+    releaseOpponentEngine,
   });
 
   const { triggerBotMove } = useBotMoveScheduler({
@@ -357,8 +363,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     simulationRef,
     soloOpponentRef,
     soloResourcesRef,
-    currentEvaluation,
-    getEvaluationUpTo,
     checkClock,
     completeClockMove,
     getRemainingMs,
@@ -392,6 +396,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     setGameMode,
     setMatchStatus,
     cancelPendingBot,
+    releaseOpponentEngine,
     clearGameOverModalTimer,
     setIsGameOverModalOpen,
     setIsBotThinking,
@@ -714,8 +719,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       pickedDifficulty,
       botDifficulty,
       customBotSettings,
-      currentEvaluation,
-      getEvaluationUpTo,
       checkClock,
       undoClockToPly,
       cancelPendingBot,
@@ -742,6 +745,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
    */
   const resetModeState = useCallback(() => {
     cancelPendingBot();
+    // Loading another game abandons the match the bot was playing in.
+    releaseOpponentEngine();
     clearGameOverModalTimer();
     setIsBotThinking(false);
     setGameResult(null);
@@ -865,6 +870,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   useEffect(
     () => () => {
       cancelPendingBot();
+      releaseOpponentEngine();
     },
     [cancelPendingBot],
   );

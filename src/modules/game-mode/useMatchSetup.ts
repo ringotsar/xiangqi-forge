@@ -65,6 +65,8 @@ interface UseMatchSetupOptions {
   setGameMode: (mode: GameMode) => void;
   setMatchStatus: (status: MatchStatus) => void;
   cancelPendingBot: () => void;
+  /** Frees the opponent's worker once no move request depends on it. */
+  releaseOpponentEngine: () => void;
   clearGameOverModalTimer: () => void;
   setIsGameOverModalOpen: (open: boolean) => void;
   setIsBotThinking: (thinking: boolean) => void;
@@ -109,6 +111,7 @@ export function useMatchSetup({
   setGameMode,
   setMatchStatus,
   cancelPendingBot,
+  releaseOpponentEngine,
   clearGameOverModalTimer,
   setIsGameOverModalOpen,
   setIsBotThinking,
@@ -474,6 +477,8 @@ export function useMatchSetup({
   /** Leaves a live match for analysis, cancelling its bot and clock. */
   const enterAnalysisMode = useCallback(() => {
     cancelPendingBot();
+    // Leaving a match for analysis: the bot will not move again in it.
+    releaseOpponentEngine();
     resetSimulationPause();
     clearGameOverModalTimer();
     setIsBotThinking(false);
@@ -487,6 +492,7 @@ export function useMatchSetup({
     setDrawOfferNotification(null);
   }, [
     cancelPendingBot,
+    releaseOpponentEngine,
     resetSimulationPause,
     clearGameOverModalTimer,
     setIsBotThinking,

@@ -17,6 +17,15 @@ import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
 import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import type { BotPresetDifficulty, BotCustomSettings } from '../modules/solo-game';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
+import { opponentEngine } from '../modules/engine/opponent-engine';
+
+/**
+ * Makes the bot's own engine answer with a judgement of the position, in pawns
+ * from Red's point of view. Draw decisions read that answer, never the analysis
+ * instance's reports.
+ */
+const mockOwnJudgement = (scoreRed: number) =>
+  vi.spyOn(opponentEngine, 'evaluate').mockResolvedValue(scoreRed);
 
 describe('useGameModeController Hook', () => {
   interface HarnessResult {
@@ -73,8 +82,6 @@ describe('useGameModeController Hook', () => {
         selectedSquare: session.selectedSquare,
         setSelectedSquare: session.setSelectedSquare,
         setIsPlaying: session.setIsPlaying,
-        currentEvaluation: options?.currentEvaluation ?? null,
-        getEvaluationUpTo: options?.getEvaluationUpTo,
         initialGameMode: options?.initialGameMode,
         initialHumanColor: options?.initialHumanColor,
         initialBotDifficulty: options?.initialBotDifficulty,
@@ -180,93 +187,64 @@ describe('useGameModeController Hook', () => {
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
   });
 
-  it('should accept draw in human-vs-bot when the bot is losing (human advantage, Math.abs removed)', () => {
+  it('should accept draw in human-vs-bot when the bot is losing (human advantage, Math.abs removed)', async () => {
     // Human is Red (default), bot is Black.
     // scoreRed = +2.50 means Red is winning, bot is down -250 cp.
-    const mockEval: EngineEvaluation = {
-      fen: '',
-      depth: 12,
-      seldepth: 14,
-      nps: 100000,
-      nodes: 50000,
-      timeMs: 500,
-      isSearching: false,
-      score: { type: 'cp', value: 250, scoreRed: 2.5, formatted: '+2.50' },
-      pvUci: [],
-      pvMoves: [],
-    };
-
+    const own = mockOwnJudgement(2.5);
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
       initialGameMode: 'humanVsBot',
       currentPly: 14,
-      currentEvaluation: mockEval,
     });
 
-    controller.handleOfferDraw();
+    await controller.handleOfferDraw();
 
-    // The bot is losing, so it must gladly accept the draw!
+    // The bot is losing according to its own engine, so it accepts the draw.
+    expect(own).toHaveBeenCalledTimes(1);
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
     expect(controller.gameResult?.reason).toBe('draw_agreement');
     expect(controller.gameResult?.terminationParams?.player).toBe('Maître Zhang');
     expect(controller.gameResult?.terminationCode).toBe('draw_agreed');
   });
 
-  it('judges a draw offer on the last position of the game, not on the move being looked at', () => {
-    // Human is Red, bot is Black. The harness looks at ply 14 of a longer game and
-    // offers an evaluation that would make the bot accept; the evaluation asked for
-    // the last position of the game makes it refuse.
-    const evaluation = (scoreRed: number): EngineEvaluation => ({
-      fen: '',
-      depth: 12,
-      seldepth: 14,
-      nps: 100000,
-      nodes: 50000,
-      timeMs: 500,
-      isSearching: false,
-      score: { type: 'cp', value: scoreRed * 100, scoreRed, formatted: '' },
-      pvUci: [],
-      pvMoves: [],
-    });
-    const getEvaluationUpTo = vi.fn((_ply: number) => evaluation(-2.1));
-
-    const { controller, lastPgnUpdated, gameLength } = renderGameModeControllerHarness({
+  it("answers a draw offer with its own engine's judgement of the live position", async () => {
+    // Human is Red, bot is Black. Its own engine reports Red two pawns ahead,
+    // so the bot is lost and agrees.
+    const own = mockOwnJudgement(2.1);
+    const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
       initialGameMode: 'humanVsBot',
       currentPly: 14,
-      currentEvaluation: evaluation(2.5),
-      getEvaluationUpTo,
     });
 
-    controller.handleOfferDraw();
+    await controller.handleOfferDraw();
 
-    expect(gameLength).toBeGreaterThan(14);
-    expect(getEvaluationUpTo).toHaveBeenCalledWith(gameLength);
-    expect(lastPgnUpdated.current).toBeNull();
-    expect(controller.drawOfferNotification).toContain('refuse la nulle');
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
+    expect(controller.gameResult?.terminationCode).toBe('draw_agreed');
   });
 
-  it('should refuse draw in human-vs-bot when the bot is winning and show bot name in notification', () => {
+  it('plays on when its own engine returns no judgement, instead of assuming a level game', async () => {
+    mockOwnJudgement(null as unknown as number);
+    const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      currentPly: 14,
+    });
+
+    await controller.handleOfferDraw();
+
+    expect(lastPgnUpdated.current).toBeNull();
+    expect(controller.drawOfferNotification).toBeNull();
+  });
+
+  it('should refuse draw in human-vs-bot when the bot is winning and show bot name in notification', async () => {
     // Human is Red, bot is Black.
     // scoreRed = -2.10 means Black (bot) is winning by +210 cp (above the 120 cp threshold).
-    const mockEval: EngineEvaluation = {
-      fen: '',
-      depth: 12,
-      seldepth: 14,
-      nps: 100000,
-      nodes: 50000,
-      timeMs: 500,
-      isSearching: false,
-      score: { type: 'cp', value: -210, scoreRed: -2.1, formatted: '-2.10' },
-      pvUci: [],
-      pvMoves: [],
-    };
-
+    mockOwnJudgement(-2.1);
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
       initialGameMode: 'humanVsBot',
       currentPly: 16,
-      currentEvaluation: mockEval,
     });
 
-    controller.handleOfferDraw();
+    await controller.handleOfferDraw();
 
     // Game should NOT end
     expect(lastPgnUpdated.current).toBeNull();
@@ -275,57 +253,31 @@ describe('useGameModeController Hook', () => {
     expect(controller.drawOfferNotification).toContain('avantage');
   });
 
-  it('should evaluate correctly from bot perspective when human plays Black and bot is Red', () => {
+  it('should evaluate correctly from bot perspective when human plays Black and bot is Red', async () => {
     // Bot is Red, human is Black.
     // scoreRed = +2.20 means Red (bot) is winning by +220 cp.
-    const mockEval: EngineEvaluation = {
-      fen: '',
-      depth: 12,
-      seldepth: 14,
-      nps: 100000,
-      nodes: 50000,
-      timeMs: 500,
-      isSearching: false,
-      score: { type: 'cp', value: 220, scoreRed: 2.2, formatted: '+2.20' },
-      pvUci: [],
-      pvMoves: [],
-    };
-
+    mockOwnJudgement(2.2);
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
       initialGameMode: 'humanVsBot',
       currentPly: 16,
-      currentEvaluation: mockEval,
       initialHumanColor: 'black',
     });
 
-    controller.handleOfferDraw();
+    await controller.handleOfferDraw();
 
     // Bot is winning, refuses draw
     expect(lastPgnUpdated.current).toBeNull();
     expect(controller.drawOfferNotification).toContain('Maître Zhang refuse la nulle');
   });
 
-  it('should respect the draw acceptance threshold of the custom bot in the laboratory', () => {
+  it('should respect the draw acceptance threshold of the custom bot in the laboratory', async () => {
     // Human is Red, bot is Black.
     // scoreRed = -1.80 means Black (bot) is winning by +180 cp.
     // Standard threshold is 120 cp (would refuse), but custom threshold is set to 250 cp.
-    const mockEval: EngineEvaluation = {
-      fen: '',
-      depth: 12,
-      seldepth: 14,
-      nps: 100000,
-      nodes: 50000,
-      timeMs: 500,
-      isSearching: false,
-      score: { type: 'cp', value: -180, scoreRed: -1.8, formatted: '-1.80' },
-      pvUci: [],
-      pvMoves: [],
-    };
-
+    mockOwnJudgement(-1.8);
     const { controller, lastPgnUpdated } = renderGameModeControllerHarness({
       initialGameMode: 'lab',
       currentPly: 16,
-      currentEvaluation: mockEval,
       initialCustomSettings: {
         nodes: 0,
         multiPv: 4,
@@ -340,7 +292,7 @@ describe('useGameModeController Hook', () => {
       },
     });
 
-    controller.handleOfferDraw();
+    await controller.handleOfferDraw();
 
     // Custom threshold of 250 cp >= 180 cp -> Bot accepts the draw!
     expect(lastPgnUpdated.current?.metadata.result).toBe('1/2-1/2');
@@ -357,6 +309,78 @@ describe('useGameModeController Hook', () => {
     controller.handleResign();
 
     expect(lastPgnUpdated.current?.metadata.result).toBe('0-1');
+  });
+
+  it('releases the opponent engine when the match ends by resignation', () => {
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      currentPly: 8,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleResign();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('releases the opponent engine only once when the same ending is reported twice', () => {
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      currentPly: 8,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleResign();
+    controller.handleGameOver({
+      winner: 'bot',
+      reason: 'checkmate',
+      resultScore: '0-1',
+      terminationCode: 'checkmate',
+      totalPlies: 8,
+      date: '2026.11.23',
+    });
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('releases the opponent engine when the match ends by a claimed 60-move draw', () => {
+    const fen120 = '3k5/9/9/9/9/9/9/9/9/5K3 w - - 120 61';
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      customGame: new XiangqiGame(fen120),
+      currentPly: 120,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleClaim60MovesDraw();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('releases the opponent engine when the mode resets to analysis', () => {
+    const { controller } = renderGameModeControllerHarness({ initialGameMode: 'humanVsBot' });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.resetModeState();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    release.mockRestore();
+  });
+
+  it('keeps the opponent engine alive while the match is running', () => {
+    const { controller } = renderGameModeControllerHarness({
+      initialGameMode: 'humanVsBot',
+      currentPly: 8,
+    });
+    const release = vi.spyOn(opponentEngine, 'releaseIdle');
+
+    controller.handleUndo();
+
+    expect(release).not.toHaveBeenCalled();
+    release.mockRestore();
   });
 
   it('should reset mode state cleanly to analysis', () => {

@@ -33,6 +33,8 @@ interface UseGameOverControllerOptions {
   setSelectedSquare: (pos: Position | null) => void;
   setIsPlaying: (playing: boolean) => void;
   setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
+  /** Frees the opponent's worker once no move request depends on it. */
+  releaseOpponentEngine?: (() => void) | undefined;
 }
 
 /** Owns the result guard, PGN headers and cancellable modal timer. */
@@ -45,6 +47,7 @@ export function useGameOverController({
   setSelectedSquare,
   setIsPlaying,
   setParsedPgn,
+  releaseOpponentEngine,
 }: UseGameOverControllerOptions) {
   const [isGameOverModalOpen, setIsGameOverModalOpen] = useState<boolean>(false);
   const [gameResult, setGameResultState] = useState<GameResult | null>(null);
@@ -97,6 +100,11 @@ export function useGameOverController({
         },
       }));
 
+      // The match is over: the opponent's engine has answered everything it will
+      // be asked in it. Returning its memory here covers every ending — mate,
+      // resignation, draw, timeout and the autonomous simulation.
+      releaseOpponentEngine?.();
+
       // Auditory cue for game conclusion (victory / defeat)
       if (result.winner === 'human') {
         setTimeout(() => audioService.play('victory'), 250);
@@ -126,6 +134,7 @@ export function useGameOverController({
       setMatchStatus,
       matchStatusRef,
       setIsBotThinking,
+      releaseOpponentEngine,
     ],
   );
 

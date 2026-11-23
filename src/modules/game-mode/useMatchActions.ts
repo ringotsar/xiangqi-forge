@@ -13,11 +13,13 @@ import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction 
 import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
-import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import type { I18nContextValue } from '../i18n';
+import { engineService } from '../engine/engine-service';
+import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
 import {
   DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP,
   getBotPersona,
+  getDifficultyConfig,
   type BotCustomSettings,
   type BotDifficulty,
   type BotPresetDifficulty,
@@ -26,8 +28,8 @@ import {
 } from '../solo-game';
 import {
   agreedDrawResult,
-  botDrawStance,
   claimedDrawResult,
+  drawStanceFromScore,
   resignationResult,
 } from '@xiangqi-forge/core/game-mode';
 import {
@@ -53,8 +55,6 @@ interface UseMatchActionsOptions {
   pickedDifficulty: BotPresetDifficulty;
   botDifficulty: BotDifficulty;
   customBotSettings: BotCustomSettings;
-  currentEvaluation: EngineEvaluation | null | undefined;
-  getEvaluationUpTo: ((ply: number) => EngineEvaluation | null) | undefined;
   checkClock: () => boolean;
   undoClockToPly: (ply: number) => boolean;
   cancelPendingBot: () => void;
@@ -92,8 +92,6 @@ export function useMatchActions({
   pickedDifficulty,
   botDifficulty,
   customBotSettings,
-  currentEvaluation,
-  getEvaluationUpTo,
   checkClock,
   undoClockToPly,
   cancelPendingBot,
@@ -273,36 +271,56 @@ export function useMatchActions({
     const persona = getBotPersona(botDifficulty, customBotSettings);
     const botName = t(`soloGame.bots.${botDifficulty}.name`);
     const thresholdCp = persona.drawAcceptanceThresholdCp ?? DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
+    const search = getDifficultyConfig(botDifficulty, customBotSettings);
 
-    // Judged on the last position of the game, whichever move is being looked at.
-    const evalObj = getEvaluationUpTo
-      ? getEvaluationUpTo(latestPlyRef.current)
-      : (currentEvaluation ?? null);
-
-    // The bot accepts if it is losing or if its advantage is below or equal to its threshold.
-    // It only refuses if its advantage strictly exceeds the configured threshold.
+    // The bot answers with its own engine, as it does for its moves: the
+    // analysis instance judges nothing here (`AGENTS.md` §5.2). It is the same
+    // search the bot would run to play, so no second engine is started.
     const botColor: PieceColor = actualHumanColor === 'red' ? 'black' : 'red';
-    const stance = botDrawStance(evalObj, botColor, thresholdCp);
+    setIsBotThinking(true);
+    void opponentEngine
+      .evaluate({
+        fen: currentGame.getFen(),
+        ...opponentResourcesFrom(engineService.getSettings()),
+        nodes: search.nodes,
+        depth: search.depth,
+        multiPv: 1,
+        level: search.skillLevel,
+        movetimeMs: search.movetimeMs,
+      })
+      .then((scoreRed) => {
+        setIsBotThinking(false);
+        if (gameResultRef.current) return;
+        // A cancelled request carries no judgement: the bot then plays on.
+        if (scoreRed === null) return;
 
-    if (stance.accepts) {
-      handleGameOver(agreedDrawResult(botName, { totalPlies: currentPly }));
-    } else {
-      const advantageText = formatDecimal(stance.scorePawns, { minDecimals: 2, maxDecimals: 2 });
-      setDrawOfferNotification(
-        t('ui.soloGame.drawRefused')
-          .replace('{bot}', botName)
-          .replace('{advantage}', advantageText),
-      );
-      setTimeout(() => setDrawOfferNotification(null), 4500);
-    }
+        // The bot accepts if it is losing or if its advantage is below or equal to its threshold.
+        // It only refuses if its advantage strictly exceeds the configured threshold.
+        const stance = drawStanceFromScore(scoreRed, botColor, thresholdCp);
+
+        if (stance.accepts) {
+          handleGameOver(agreedDrawResult(botName, { totalPlies: currentPly }));
+        } else {
+          const advantageText = formatDecimal(stance.scorePawns, {
+            minDecimals: 2,
+            maxDecimals: 2,
+          });
+          setDrawOfferNotification(
+            t('ui.soloGame.drawRefused')
+              .replace('{bot}', botName)
+              .replace('{advantage}', advantageText),
+          );
+          setTimeout(() => setDrawOfferNotification(null), 4500);
+        }
+      });
   }, [
     gameMode,
     isBotThinking,
     currentPly,
-    currentEvaluation,
-    getEvaluationUpTo,
+    currentGame,
     handleGameOver,
     checkClock,
+    setIsBotThinking,
     formatDecimal,
     t,
     botDifficulty,
@@ -310,7 +328,6 @@ export function useMatchActions({
     actualHumanColor,
     setDrawOfferNotification,
     gameResultRef,
-    latestPlyRef,
   ]);
 
   /** Claim the 60-move draw only when the current position qualifies. */

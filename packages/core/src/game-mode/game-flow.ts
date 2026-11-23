@@ -188,9 +188,26 @@ export function botDrawStance(
   botColor: PieceColor,
   thresholdCp: number,
 ): DrawStance {
-  const scoreRed = evaluation?.score?.scoreRed ?? 0;
+  return drawStanceFromScore(evaluation?.score?.scoreRed ?? 0, botColor, thresholdCp);
+}
+
+/**
+ * Decides whether the bot opponent takes a draw from a score it produced
+ * itself, without depending on the analysis engine's report.
+ *
+ * @param scoreRed Judgement of the position in pawns from Red's point of view;
+ * `null` or `0` counts as level.
+ * @param botColor Side the bot plays.
+ * @param thresholdCp Largest advantage, in centipawns, with which it still takes a draw.
+ * @returns The bot's advantage and its decision.
+ */
+export function drawStanceFromScore(
+  scoreRed: number | null,
+  botColor: PieceColor,
+  thresholdCp: number,
+): DrawStance {
   // `+ 0` turns the -0 of a level score seen from Black's side into 0.
-  const scorePawns = (botColor === 'red' ? scoreRed : -scoreRed) + 0;
+  const scorePawns = (botColor === 'red' ? (scoreRed ?? 0) : -(scoreRed ?? 0)) + 0;
   const scoreCp = Math.round(scorePawns * 100);
   return { scoreCp, scorePawns, accepts: scoreCp <= thresholdCp };
 }
