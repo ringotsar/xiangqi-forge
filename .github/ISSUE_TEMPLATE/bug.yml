@@ -1,0 +1,69 @@
+name: Bug or regression
+description: Something does not work as documented. A symptom, not a plan.
+title: '[bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This template is for **something broken**. It records a symptom and how to reproduce it.
+
+        It is not a place for planned work: identifiers (`W-`, `C-`, `P-`, `N-`, `R-`), acceptance
+        criteria and milestones belong to `docs/roadmap/`, and to it alone (`docs/README.md` §2).
+        Once a bug is understood and accepted, it becomes a roadmap line and this issue closes with
+        a link to the commit.
+
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: The observed behaviour, in one or two sentences. Name the screen or the mode if it matters.
+      placeholder: On iPhone Safari, the evaluation bar disappears when the board is in landscape.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: The documented or intended behaviour. Link the document that says so, when one exists.
+      placeholder: The bar stays beside the board, as `docs/reference/design-system.md` describes.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered, from a fresh load. Say when the bug does *not* happen — that is often the useful half.
+      placeholder: |
+        1. Open the application on an iPhone in landscape.
+        2. Enter the Analysis mode.
+        3. Notice the bar is missing.
+        Not reproduced on Android Chrome, nor in portrait.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and version, device, operating system. The test plans `docs/how-to/` name the targets that matter.
+      placeholder: Safari 18.2 · iPhone 14 · iOS 18.1
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: |
+        Console errors, a failing CI run URL, a screenshot, the commit where it started. Text is enough
+        most of the time; a screenshot of the board also carries the position, which is what makes it
+        reproducible.
+    validations:
+      required: false

@@ -166,6 +166,31 @@ ou un total de clés faux, quand un lien relatif ne résout vers aucun fichier, 
 Markdown de `docs/` n'apparaît pas dans l'index du §5. Trois de ces règles ont été écrites après
 qu'un écart réel a été trouvé : c'est le test qui a trouvé les quatre, pas la relecture.
 
+### Le plan reste ici, les symptômes vont dans les issues
+
+Le backlog vit dans `docs/roadmap/`, et **pas** dans les issues GitHub. La raison n'est pas le
+goût : une ligne de roadmap porte quatre choses — un identifiant, les fichiers qu'elle touche, un
+critère d'acceptation et un statut mesuré — dont une issue ne sait porter que le titre et un état
+ouvert/fermé. Le statut `🟨`, qui distingue « code livré, validation tactile attendue » de « non
+commencé », n'a pas d'équivalent dans une issue.
+
+Les issues servent à ce qui n'est **pas encore décidé** : un bug avec sa reproduction, une friction
+d'usage, une idée à instruire. Elles portent un **symptôme**, jamais un plan.
+
+La frontière est explicite, et elle est testée par
+[`src/tests/issue-templates.test.ts`](../src/tests/issue-templates.test.ts) :
+
+| Ce qui appartient au plan | Ce qui appartient à une issue |
+|---|---|
+| Un identifiant `W-`, `C-`, `P-`, `N-`, `R-`, un jalon `G0` | Rien : les gabarits de `.github/ISSUE_TEMPLATE/` interdisent ces formes dans leur titre |
+| Un critère d'acceptation | Une reproduction, une observation, des options écartées |
+| Un statut mesuré (`✅` / `🟨` / `⬜`) | Ouverte, puis close par un lien vers le commit |
+
+Quand une issue survit à la discussion, elle devient une ligne de roadmap et se ferme avec un
+renvoi. L'inverse — une roadmap qui renvoie à une issue pour son critère d'acceptation — est le
+défaut que cette règle existe pour empêcher : le plan se lirait alors en deux endroits, dont un
+qui ne se versionne pas avec le code.
+
 ## 3. Langue
 
 La documentation est en **français**, langue de son lecteur. Trois exceptions, toutes assumées et
