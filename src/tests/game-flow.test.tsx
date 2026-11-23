@@ -12,6 +12,7 @@ import {
   agreedDrawResult,
   claimedDrawResult,
   botDrawStance,
+  drawStanceFromScore,
   outcomeAfterMove,
   pgnDate,
   recordMove,
@@ -451,6 +452,37 @@ describe('botDrawStance', () => {
 
   it('counts a missing evaluation as a level game', () => {
     expect(botDrawStance(null, 'black', 120)).toEqual({ scoreCp: 0, scorePawns: 0, accepts: true });
+  });
+});
+
+describe('drawStanceFromScore', () => {
+  it('reads a score in pawns from the side the bot plays', () => {
+    expect(drawStanceFromScore(1.5, 'red', 120)).toEqual({
+      scoreCp: 150,
+      scorePawns: 1.5,
+      accepts: false,
+    });
+    expect(drawStanceFromScore(1.5, 'black', 120)).toEqual({
+      scoreCp: -150,
+      scorePawns: -1.5,
+      accepts: true,
+    });
+  });
+
+  it('takes a draw exactly at the threshold, with no rounding slack', () => {
+    expect(drawStanceFromScore(1.2, 'red', 120).accepts).toBe(true);
+    expect(drawStanceFromScore(1.21, 'red', 120).accepts).toBe(false);
+  });
+
+  it('agrees with the analysis-based decision it replaces', () => {
+    // Same position judged both ways: the rule does not depend on who reports it.
+    for (const score of [-3, -0.4, 0, 0.4, 3]) {
+      for (const side of ['red', 'black'] as const) {
+        expect(drawStanceFromScore(score, side, 120)).toEqual(
+          botDrawStance(evaluationFor(score), side, 120),
+        );
+      }
+    }
   });
 });
 
@@ -968,7 +1000,6 @@ describe('useGameModeController: a move that ends the game', () => {
     mode: GameMode;
     position?: XiangqiGame;
     humanColor?: PieceColor;
-    evaluation?: EngineEvaluation;
   }): Harness {
     let controller: GameModeController | null = null;
     let record: ParsedPgn | null = null;
@@ -988,7 +1019,6 @@ describe('useGameModeController: a move that ends the game', () => {
         selectedSquare: session.selectedSquare,
         setSelectedSquare: session.setSelectedSquare,
         setIsPlaying: session.setIsPlaying,
-        currentEvaluation: options.evaluation ?? null,
         initialGameMode: options.mode,
         initialHumanColor: options.humanColor,
         initialBotDifficulty: 'easy',
@@ -1122,12 +1152,12 @@ describe('useGameModeController: a move that ends the game', () => {
 
   it("declares the draw of the 80-move limit after the bot's move when it did not claim one earlier", async () => {
     const { before, move } = play('red', 'moveLimit');
-    vi.spyOn(opponentEngine, 'requestMove').mockResolvedValue({ uci: move.uci });
-    // The bot plays Black and is five pawns ahead: it does not claim the draw it is entitled to.
+    // The bot plays Black and is five pawns ahead according to its own engine:
+    // it does not claim the draw it is entitled to and plays its move.
+    vi.spyOn(opponentEngine, 'requestMove').mockResolvedValue({ uci: move.uci, scoreRed: -5 });
     const { controller } = render({
       mode: 'humanVsBot',
       humanColor: 'red',
-      evaluation: evaluationFor(-5),
     });
 
     controller.startSoloGame('red', 'easy');
@@ -1141,13 +1171,14 @@ describe('useGameModeController: a move that ends the game', () => {
     });
   });
 
-  it('has the bot claim the draw instead of moving when it is not clearly ahead', async () => {
-    const requestMove = vi.spyOn(opponentEngine, 'requestMove').mockImplementation(neverAnswers);
+  it('has the bot claim the draw instead of moving when its own engine is not clearly ahead', async () => {
+    const requestMove = vi
+      .spyOn(opponentEngine, 'requestMove')
+      .mockResolvedValue({ uci: '', scoreRed: -0.5 });
     const { before } = play('red', 'moveLimit');
     const { controller } = render({
       mode: 'humanVsBot',
       humanColor: 'red',
-      evaluation: evaluationFor(0.5),
     });
 
     controller.startSoloGame('red', 'easy');
@@ -1159,7 +1190,8 @@ describe('useGameModeController: a move that ends the game', () => {
       terminationCode: 'draw_claim_60',
       totalPlies: 0,
     });
-    expect(requestMove).not.toHaveBeenCalled();
+    // Entitled to the draw, the bot still asked its own engine before claiming.
+    expect(requestMove).toHaveBeenCalledTimes(1);
   });
 
   it("plays a legal move and reports the answer when the engine's move cannot be played", async () => {
