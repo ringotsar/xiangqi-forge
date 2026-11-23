@@ -113,12 +113,13 @@ describe('Workflow runner image', () => {
     }
   });
 
-  it('reports only top-level .deb files instead of walking into APT’s private partial directory', () => {
+  it('caches and reports only top-level .deb files, not APT’s private partial directory', () => {
     const action = workflows.find(
       (workflow) => workflow.name === '.github/actions/apt-archive-cache/action.yml',
     );
     const reportStep = action?.content.split('    - name: Report the restored archives\n')[1] ?? '';
 
+    expect(action?.content).toContain('path: /var/cache/apt/archives/*.deb');
     expect(reportStep).toMatch(/find "\$archive_dir" -maxdepth 1 -type f -name '\*\.deb'/);
     expect(reportStep).not.toContain('du -sk');
   });
