@@ -269,7 +269,8 @@ Scripts are the source of truth (`package.json`).
 
 A change is **done** only when:
 
-1. `npx tsc --noEmit` is clean (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — the root `tsc` and the DOM-free `packages/core` `tsc`
+   (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 
@@ -281,6 +282,33 @@ A change is **done** only when:
 5. No stray `console.log` debugging remains. Production builds drop `console`/`debugger`
    (`vite.config.ts`), so logging is useless in prod and misleading in dev — surface problems
    through component state/error UI instead.
+
+### 3.1 The pre-PR gate runs once, before the pull request
+
+Not after every turn. A turn that touches a file and ends is not a release point; the moment the
+branch becomes reviewable is the pull request. Run the whole gate **once, immediately before opening
+or updating a pull request**, with `bunx` and never `npx` — the repository installs and locks
+dependencies with Bun (`bun.lock`), and `npx` resolves binaries through npm, which is a second
+toolchain for the same job:
+
+```bash
+bun run typecheck && bunx prettier --check . && bun run lint && bun run test
+```
+
+Why each one is in the gate, and none of them is optional:
+
+| Command | What it catches that the other three miss |
+| :--- | :--- |
+| `bun run typecheck` | a type error in `packages/core`, whose separate `tsconfig.json` the root `tsc` never reads |
+| `bunx prettier --check .` | a line left over the width limit — CI fails on it before any test runs, and nothing else sees it |
+| `bun run lint` | a React Hook dependency mistake, which compiles and whose tests may still pass |
+| `bun run test` | a behaviour change with no test, and the 1 300 tests that guard the rest |
+
+Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with
+`npx` and without Prettier. The gate costs about a minute; a red pull request costs a review round.
+
+Between two runs of the gate, verify only what the change can break: `bunx vitest run <file>` for the
+files touched, and nothing else. Do not re-run the four commands after every edit.
 
 Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
 `bun run lint:workflows` in `checks`, without modifying files. Anything under `.github/**` must
@@ -1011,7 +1039,8 @@ regexes into this doc — the code and its tests are the contract.
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
 
-* \[ \] Typecheck, lint, format check and `bun run test` green; new tests cover the change.
+* \[ \] The pre-PR gate of §3.1 ran once, green, before the pull request; new tests cover
+  the change.
 
 * \[ \] UI strings translated in all 8 languages; tests updated where they assert copy.
 
