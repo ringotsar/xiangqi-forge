@@ -113,6 +113,16 @@ describe('Workflow runner image', () => {
     }
   });
 
+  it('reports only top-level .deb files instead of walking into APT’s private partial directory', () => {
+    const action = workflows.find(
+      (workflow) => workflow.name === '.github/actions/apt-archive-cache/action.yml',
+    );
+    const reportStep = action?.content.split('    - name: Report the restored archives\n')[1] ?? '';
+
+    expect(reportStep).toMatch(/find "\$archive_dir" -maxdepth 1 -type f -name '\*\.deb'/);
+    expect(reportStep).not.toContain('du -sk');
+  });
+
   it('does not read the image from a repository variable', () => {
     // Decision of 21 November 2026: the image stays in the repository. A `vars.CI_RUNNER_IMAGE`
     // would move it into the GitHub settings, invisible to review — rejected for that reason.
