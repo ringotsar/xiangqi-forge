@@ -15,7 +15,7 @@
  *
  * @packageDocumentation
  */
-import { parseFen, type PieceColor } from '@xiangqi-forge/core/xiangqi-core';
+import { parseFen, XiangqiGame, type PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import {
   choosesAmongLines,
   clampCandidateLines,
@@ -23,6 +23,7 @@ import {
   parseUciInfoLine,
   pickMoveForLevel,
   resolveEffectiveEngineResources,
+  evaluateXiangqiStatic,
   runFallbackSearch,
   type CandidateMove,
   type EngineSettings,
@@ -133,6 +134,60 @@ export interface OpponentMove {
    * replaced by another one, or when no move could be found.
    */
   readonly uci: string;
+  /**
+   * The engine's judgement of the position it played from, in pawns from Red's
+   * point of view; `null` when the request was cancelled and the engine said
+   * nothing.
+   *
+   * @remarks
+   * This is the bot's own appraisal of the game, which its draw decisions read.
+   * It never comes from the analysis engine: the two instances share nothing
+   * (`AGENTS.md` §5.2).
+   */
+  readonly scoreRed?: number | null;
+}
+
+/**
+ * Converts a line score to pawns from Red's point of view.
+ *
+ * @remarks
+ * UCI scores are relative to the side to move, so the sign flips for Black. A
+ * mate is mapped far outside any centipawn range, which keeps a won or lost game
+ * unambiguous whatever threshold the bot compares it with.
+ */
+function scoreRedOfScore(score: CandidateMove['score'], turn: PieceColor): number {
+  const sign = turn === 'red' ? 1 : -1;
+  if (score.type === 'mate') {
+    const winningForSideToMove = score.value > 0;
+    const winningForRed = winningForSideToMove === (turn === 'red');
+    return winningForRed ? 100 - Math.abs(score.value) : -100 + Math.abs(score.value);
+  }
+  return (score.value * sign) / 100;
+}
+
+/**
+ * Score in pawns from Red's view of the line the engine rates best, if any.
+ *
+ * @remarks
+ * `Search.lines` is keyed by `MultiPV` index, so its first value is the engine's
+ * own first line. Reading it directly avoids iterating a map that is only ever
+ * consulted for that entry.
+ */
+function scoreRedOf(search: Search, turn: PieceColor): number | null {
+  const line = search.lines.values().next().value;
+  return line ? scoreRedOfScore(line.score, turn) : null;
+}
+
+/**
+ * Material judgement of a position by the built-in evaluator, in pawns from
+ * Red's point of view.
+ */
+function staticScoreRed(fen: string): number | null {
+  try {
+    return evaluateXiangqiStatic(new XiangqiGame(fen)) / 100;
+  } catch {
+    return null;
+  }
 }
 
 /** Optional dependencies of an {@link OpponentEngine}, for tests. */
@@ -280,7 +335,7 @@ export class OpponentEngine {
   public cancel(): void {
     const search = this.current;
     if (!search) return;
-    this.settle(search, { uci: '' });
+    this.settle(search, { uci: '', scoreRed: null });
 
     const slot = this.slot;
     if (slot && slot.inFlight === search && !search.stopped) {
@@ -306,6 +361,37 @@ export class OpponentEngine {
   public terminate(): void {
     this.cancel();
     if (this.slot) this.discardSlot(this.slot);
+  }
+
+  /**
+   * Releases the worker and its memory once no move request depends on it.
+   *
+   * @remarks
+   * A request in flight has already been answered when the match ends, so the
+   * usual path is immediate: the pending search is cancelled and the worker is
+   * discarded at once, without pausing to acknowledge `stop` — nothing waits for
+   * its `bestmove` any more, and a destroyed worker cannot answer anything late.
+   *
+   * A search owned by the worker is awaited only when it still belongs to a
+   * request someone awaits: destroying the worker under it would resolve that
+   * request without a worker. The event handlers are detached and `quit` is sent
+   * to the destroyed instance before {@link OpponentEngine.requestMove} creates
+   * the next one, so no late message can reach a replacement.
+   */
+  public releaseIdle(): void {
+    if (this.current) {
+      this.terminate();
+      return;
+    }
+    const slot = this.slot;
+    if (!slot) return;
+    if (!slot.inFlight) {
+      this.discardSlot(slot);
+      return;
+    }
+    void this.whenIdle(slot).then(() => {
+      if (this.slot === slot) this.discardSlot(slot);
+    });
   }
 
   private async run(search: Search): Promise<void> {
@@ -375,10 +461,28 @@ export class OpponentEngine {
         () => {},
         (bestLine) => {
           const parsed = parseBestmoveLine(bestLine);
-          this.settle(search, { uci: parsed?.bestMove ?? '' });
+          this.settle(search, {
+            uci: parsed?.bestMove ?? '',
+            // The built-in evaluator judges material: a bot that loses the
+            // engine still answers a draw offer with something it computed.
+            scoreRed: staticScoreRed(search.request.fen),
+          });
         },
       );
     }, FALLBACK_START_DELAY_MS);
+  }
+
+  /**
+   * Evaluates a position with the opponent's own engine, without playing a move.
+   *
+   * @param request Position, limits and engine resources; only the search
+   * settings and the engine build are used.
+   * @returns The engine's judgement in pawns from Red's point of view, or `null`
+   * when the request was cancelled or the engine could not answer.
+   */
+  public async evaluate(request: OpponentMoveRequest): Promise<number | null> {
+    const move = await this.requestMove({ ...request, multiPv: 1 });
+    return move.scoreRed ?? null;
   }
 
   /** Returns the worker for `engine`, starting it or replacing another build's. */
@@ -575,8 +679,6 @@ export class OpponentEngine {
 
   /** Keeps the latest line of each `MultiPV` index, and the lines to choose from. */
   private recordLine(search: Search, line: string): void {
-    // When the engine's own best move is played, no line is needed.
-    if (!choosesAmongLines(search.request.level, search.request.multiPv)) return;
     // A bound is not a score: the engine reports the exact value afterwards.
     if (line.includes(' lowerbound') || line.includes(' upperbound')) return;
 
@@ -589,6 +691,10 @@ export class OpponentEngine {
       score: { type: parsed.score.type, value: parsed.score.value },
       depth: parsed.depth ?? 0,
     });
+
+    // When the engine's own best move is played, the line is kept for its
+    // score only and no choice is made among the lines.
+    if (!choosesAmongLines(search.request.level, search.request.multiPv)) return;
 
     // A search cut short by a limit leaves lines of two depths: the choice is
     // made among lines that were all searched to the same depth.
@@ -607,15 +713,19 @@ export class OpponentEngine {
       return;
     }
 
+    const scoreRed = scoreRedOf(search, search.turn);
     const { level, multiPv } = search.request;
     if (!choosesAmongLines(level, multiPv)) {
-      this.settle(search, { uci: engineMove });
+      this.settle(search, { uci: engineMove, scoreRed });
       return;
     }
 
     // No line at all: `pickMoveForLevel` returns `null` and the engine's move is played.
     const candidates = search.choice ?? [];
-    this.settle(search, { uci: pickMoveForLevel(candidates, level, this.random) ?? engineMove });
+    this.settle(search, {
+      uci: pickMoveForLevel(candidates, level, this.random) ?? engineMove,
+      scoreRed,
+    });
   }
 
   private setOption(slot: WorkerSlot, name: string, value: string, search: Search): void {

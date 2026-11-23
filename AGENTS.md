@@ -126,7 +126,69 @@ une citation de l'utilisateur ou de l'outil.
 | le naming | le nommage |
 | un split | un découpage |
 
-**0.12 End-of-turn check.** Before ending a turn:
+**0.12 Une explication se juge à la première lecture.** Une réponse que l'utilisateur doit relire
+pour comprendre est un défaut de l'auteur, pas un malentendu du lecteur. Réexpliquer avec des mots
+nouveaux ne corrige rien : c'est le texte initial qu'on réécrit, plus court, avec un exemple chiffré.
+Les reproches reçus — « incompréhensible », « blabla », « tu te contredis » — venaient tous du même
+défaut : une explication juste, mais mal construite.
+
+* **Un seul nom par chose.** Le même objet garde le même mot d'un bout à l'autre de la réponse et
+  d'une réponse à l'autre ; deux mots pour une chose se lisent comme deux choses. Aucun terme maison
+  — « la note du bot » — ne s'emploie avant d'avoir été défini.
+* **Définir dans la phrase qui emploie.** Chaque terme technique reçoit sa définition à sa première
+  apparition : « la note, c'est-à-dire l'avantage en pions que le moteur du bot attribue à la
+  position ». Pas de définition trois paragraphes plus bas, pas de renvoi à une lecture antérieure.
+* **Citer un symbole TypeScript, c'est le situer.** Un nom de fonction nu — `getEvaluationUpTo`,
+  `drawStanceFromScore` — ne dit rien à qui ne vient pas de lire le fichier. Toute citation donne,
+  dans cet ordre et en une phrase chacune : **le module** (à quoi sert cet ensemble de fichiers), **le
+  fichier** (ce qu'il contient), **la fonction** (ce qu'elle reçoit, ce qu'elle rend, dans quel but).
+  Puis, seulement, la ligne et l'extrait. Un chemin de fichier n'est pas un contexte : il faut dire ce
+  que le fichier fait dans l'application.
+* **Une chaîne se décrit une fois, puis on situe le défaut dessus.** Quand un fait traverse plusieurs
+  composants, écrire la chaîne en entier (`App.tsx` → `EngineService` → la règle), puis nommer le
+  maillon fautif. Deux affirmations justes, portant sur deux maillons différents, énoncées sans la
+  chaîne, se lisent comme une contradiction — même quand les deux sont vraies.
+* **La conclusion d'abord.** Première phrase = la réponse. Le mécanisme ensuite, les numéros de ligne
+  en dernier. Jamais l'inverse, jamais noyée au milieu d'un rappel du contexte.
+* **Tout nombre porte son unité, son camp et son signe.** « 1,50 pion d'avance pour les Rouges »,
+  pas « −150 » ni « score cp −150 relevé sur la ligne principale ».
+* **Un exemple chiffré vaut une définition abstraite.** Une règle s'explique par un cas résolu : « le
+  bot joue Noir, la note vaut `+2`, son avantage vaut `−2`, `−2 ≤ 1,20` donc il accepte ».
+* **Aucun fait nouveau dans la dernière phrase.** Une conclusion qui apporte une information oblige à
+  relire tout ce qui précède pour la situer ; si ce fait compte, il appartient à la première phrase.
+
+| Ne pas écrire | Écrire |
+| :--- | :--- |
+| « le bot jugeait avec la note du moteur d'analyse, à travers une fonction pure » | « le bot demandait son avis au moteur d'analyse ; la règle qui traduit cet avis en décision, elle, est en TypeScript pur » |
+| « le code faisait déjà la seconde option » | « le code avait déjà la règle pure, mais il lui manquait la bonne source de la note » |
+| « `scoreRed` est renseigné sur la ligne principale » | « le moteur du bot annonce son avis en pions, ramené du point de vue des Rouges » |
+| « ça attend une courte recherche » | « le bot réfléchit d'abord, puis répond ; sa réponse arrive donc une seconde ou deux plus tard » |
+| « `handleOfferDraw` appelle `getEvaluationUpTo(ply)` ligne 279 » | « `useMatchActions.ts` regroupe les actions d'une partie (abandon, annulation, nulle). Sa fonction `handleOfferDraw` traite ta proposition de nulle : elle décide si le bot accepte. Pour cela elle demandait un avis au moteur d'analyse, par `getEvaluationUpTo(ply)` ligne 279 » |
+
+Avant d'envoyer : l'utilisateur peut-il reformuler la réponse après **une** lecture ? Un terme est-il
+employé avant sa définition ? Chaque fonction citée est-elle située par son module, son fichier et son
+rôle ? Deux phrases de la réponse ont-elles besoin d'une troisième pour ne pas sembler se
+contredire ? Si une réponse est fausse, réécrire la phrase fautive et nommer l'erreur
+(§0.6) — ne jamais la re-justifier comme si le lecteur avait mal lu.
+
+**0.13 Lotir de façon exécutable.** Un plan découpé en lots doit se dérouler **1 → 2 → 3 → …**
+sans réordonnancement. Un ordre imposé autre que l'ordre de numérotation n'est pas un découpage,
+c'est une liste d'étapes déguisée : il oblige le lecteur à reconstruire la séquence et rend chaque lot
+impossible à prendre seul.
+
+* Numéroter les lots dans l'ordre où ils peuvent être exécutés, et s'y tenir.
+* Rendre explicite **la seule** dépendance qui justifie une position : « le lot 3 ne peut pas passer
+  avant le lot 2 parce que … ». Une dépendance qui n'est pas écrite n'existe pas.
+* Un découpage qui exige l'ordre 1 → 5 → 2 → 3 → 4 est faux : le réécrire jusqu'à ce que 1 → 2 → 3
+  → 4 → 5 soit exécutable.
+* Un lot = une raison de le livrer (un comportement, un risque, une mesure), pas une couche de code.
+* Tout chantier livré ainsi nomme, pour chacun de ses lots : ce qui change pour l'utilisateur, les
+  fichiers touchés, les tests à écrire et ceux à réécrire, et le lot qui doit précéder.
+
+Reste vrai sans exception : un lot qui touche un comportement dont la décision est **reportée** ne
+l'anticipe pas. Il est écrit pour fonctionner avec le comportement actuel, ou il attend.
+
+**0.14 End-of-turn check.** Before ending a turn:
 
 - list every modified path; next to each, name the user sentence that requested it — anything
   without one is a defect: revert it and propose it instead;
@@ -589,8 +651,9 @@ API. What a move or a player's action means for the game is decided by pure func
   stalemate, mandatory draw after 80 moves without a capture: the single place that tells
   whether a move ended the game, for a person's move and for the bot's), the results of a
   player's action (`resignationResult`, `agreedDrawResult`, `claimedDrawResult`,
-  `timeoutResult`) and `botDrawStance` (the one rule by which the bot takes a draw,
-  whether offered or claimable);
+  `timeoutResult`) and `drawStanceFromScore` (the one rule by which the bot takes a
+  draw, whether offered or claimable; `botDrawStance` wraps it for an analysis
+  report, but the bot itself is judged by its own engine — see §5.2);
 * `game-records.ts` — the empty record (PGN headers and metadata) of each kind of game;
   user-facing record strings (event titles, player names, side tags) are passed in as
   localized `RecordLabels` by `useMatchSetup` (which builds them from `t()`) — the builders
@@ -940,8 +1003,11 @@ regexes into this doc — the code and its tests are the contract.
 
 ## 9. CHANGE CHECKLIST
 
-* \[ \] Every changed file traces back to an explicit user request (§0.12); unrequested
+* \[ \] Every changed file traces back to an explicit user request (§0.14); unrequested
   improvements were **proposed with pros and cons**, not applied.
+
+* \[ \] A plan split into lots runs 1 → 2 → 3 → … with no reordering; every dependency that
+  justifies a position is written down (§0.13).
 
 * \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
 

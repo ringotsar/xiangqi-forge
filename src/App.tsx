@@ -170,7 +170,6 @@ const XiangqiForgeAppContent: React.FC = () => {
     selectedSquare: gameSession.selectedSquare,
     setSelectedSquare: gameSession.setSelectedSquare,
     setIsPlaying: gameSession.setIsPlaying,
-    getEvaluationUpTo: (ply) => evalLookupRef.current(ply),
     onBoardFlipChange: setIsFlipped,
     onGoHome: () => {
       setMobileMenuOpen(false);
