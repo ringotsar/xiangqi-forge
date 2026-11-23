@@ -91,7 +91,7 @@ réel. L’iPhone SE de 1re génération ne constitue pas une cible Safari 16.4+
 
 Un serveur accessible via une IP LAN en HTTP ne suffit pas à valider le moteur threadé. Les
 commandes de lancement du projet et les preuves CI restent documentées dans `package.json`,
-[`AGENTS.md`](../../AGENTS.md) et le [document CI/CD](../architecture/ci-cd-architecture.md).
+[`AGENTS.md`](../../AGENTS.md) et le [document CI/CD](../reference/ci-cd-architecture.md).
 
 ## 5. Remplir les résultats
 

@@ -23,13 +23,13 @@ traduits ; pas ce contenu.
 2. **Une clé manquante ne retombe sur rien.** La règle du dépôt interdit le repli d'une langue sur une
    autre : une traduction partielle afficherait un vide, pas du français. Le lot est donc tout-ou-rien
    par partie.
-3. **La provenance n'est pas établie.** [`provenance.md`](../../architecture/provenance.md) §4 note que
+3. **La provenance n'est pas établie.** [`provenance.md`](../../reference/provenance.md) §4 note que
    les références des partitions et le statut des annotations ne sont pas suffisamment établis.
    Traduire un texte dont les droits sont flous élargit l'exposition : la provenance est un
    **prérequis** du lot, pas un chantier parallèle.
 4. **Le vocabulaire est technique et historique.** `长将`, `屏风马`, noms de dynasties, titres
    d'études classiques : une traduction automatique altère des faits historiques. Le
-   [`glossaire`](../../glossary.md) fixe déjà la traduction de plusieurs de ces termes ; le lot doit
+   [`glossaire`](../../reference/glossary.md) fixe déjà la traduction de plusieurs de ces termes ; le lot doit
    s'y conformer.
 
 ## 3. Formes possibles, aucune tranchée

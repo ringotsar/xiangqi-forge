@@ -93,7 +93,7 @@ client et hors-ligne ; toute brique serveur arrive par un chantier dédié, apr�
   *clean-room*, domaine public, MIT/CC0, ou autorisation écrite. Aucun import massif de bases
   existantes sans licence compatible.
 - Fournit un socle naturel aux pages statiques évoquées dans la check-list de publication
-  (`docs/roadmap/deferred/pre-publication-checklist.md`, SEO-07/SEO-08).
+  (`docs/how-to/pre-publication-checklist.md`, SEO-07/SEO-08).
 
 ### 2.5 Analyse serveur (optionnelle)
 

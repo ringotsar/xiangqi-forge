@@ -7,7 +7,7 @@
 > **publié officiellement** (annonce publique, référencement, conformité, sécurité, exploitation).
 > Le site étant déjà accessible, cette liste sert de **plan de mise en conformité avant annonce**
 > et de **porte de sortie de la v1 web**. Elle ne remplace pas les contrôles de publication
-> mobiles/stores (voir [`multi-platform-roadmap.md`](../current/multi-platform-roadmap.md) §7.3,
+> mobiles/stores (voir [`multi-platform-roadmap.md`](../roadmap/current/multi-platform-roadmap.md) §7.3,
 > porte G4, qui traite Play Store, fiches store et conformité native).
 >
 > Convention de statut : `✅ En place (vérifié dans le dépôt)` · `❌ Absent (vérifié)` ·
@@ -63,11 +63,11 @@
 | COOP / COEP | ✅ | `public/_headers` (`same-origin` / `require-corp`), dupliqué dans `vite.config.ts` pour dev/preview |
 | CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | ❌ | Non configurés |
 | Cache HTTP des assets | ❌ | Aucune règle `Cache-Control` dans `_headers` ; WASM moteur à noms **non hachés** (`/engine/stockfish-nnue.wasm`) |
-| Analytics / traceurs / cookies | ✅ (par absence) | Aucun script tiers de mesure ; 0 cookie ; les clés `localStorage` fonctionnelles sont celles de [`preferences/registry.ts`](../../../src/modules/preferences/registry.ts) (voir la note sous ce tableau) |
+| Analytics / traceurs / cookies | ✅ (par absence) | Aucun script tiers de mesure ; 0 cookie ; les clés `localStorage` fonctionnelles sont celles de [`preferences/registry.ts`](../../src/modules/preferences/registry.ts) (voir la note sous ce tableau) |
 | Requêtes tierces | ❌ | Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`) dans `index.html` |
 | Backend / base de données | ✅ (par absence) | 100 % client, aucune donnée utilisateur transmise |
 | CI sécurité | ✅ | `.github/workflows/ci.yml` : Gitleaks, OSV-Scanner, ESLint, `tsc`, Vitest, E2E, deploy |
-| Déploiement | ✅ | [Workers static assets](../../architecture/cloudflare-deployment.md) : workflows configurés, activation et recette à effectuer |
+| Déploiement | ✅ | [Workers static assets](../reference/cloudflare-deployment.md) : workflows configurés, activation et recette à effectuer |
 | Sourcemaps / `console` en prod | ✅ | `vite.config.ts` : `sourcemap: false`, `dropConsole`/`dropDebugger` |
 | Version visible | ✅ (partiel) | Hash de commit en pied de sidebar ; pas de version sémantique ni de changelog |
 | Accessibilité automatisée | ✅ (partiel) | `e2e/accessibility.spec.ts` (axe) sur un sous-ensemble d'écrans |
@@ -77,7 +77,7 @@
 > Le registre a changé sous lui : trois clés manquaient (disposition desktop, bannière d'analyse,
 > et la clé d'ancienne disposition `xiangqi_sidebar_collapsed`, désormais migrée et non plus
 > écrite), et une ancienne clé y figurait encore. La liste vit donc à un seul endroit —
-> [`src/modules/preferences/registry.ts`](../../../src/modules/preferences/registry.ts) pour les
+> [`src/modules/preferences/registry.ts`](../../src/modules/preferences/registry.ts) pour les
 > préférences, `src/modules/audio/types.ts` pour le son et
 > `packages/core/src/engine/settings.ts` pour les réglages moteur.
 > `src/tests/docs-integrity.test.ts` échoue si ce document réintroduit une clé absente du registre
@@ -116,7 +116,7 @@
 | LEG-05 | Conditions d'utilisation | CGU courtes : objet du service, gratuité, absence de garantie sur les analyses du moteur, usage loyal, propriété intellectuelle, données importées (PGN) traitées localement, droit applicable. | Page en ligne, liée depuis le pied de page | ⬜ |
 | LEG-06 | `LICENSE` du projet | Poser une licence explicite à la racine (MIT / Apache-2.0 / propriétaire — décision à prendre, cohérente avec le point `C-00` de la roadmap actuelle). Ajouter `THIRD-PARTY-NOTICES.md` généré (ou maintenu) : Fairy-Stockfish GPLv3, NNUE, React, Vite, Tailwind, Lucide, Zod. | `LICENSE` + notices présents et cohérents avec `package.json` | ❌ |
 | LEG-07 | Conformité GPLv3 du moteur | Le WASM Fairy-Stockfish est distribué au navigateur : vérifier que `public/engine/fairy-stockfish-nnue-src.zip` correspond **exactement** au binaire déployé (version du commit, options de compilation, fichier `.nnue` inclus), depuis une URL HTTPS pérenne, et que l'offre de sources reste valable (art. 6). Automatiser un contrôle CI (hash du `.wasm` publié vs archive). | Preuve de correspondance archivée ; contrôle CI vert | ⬜ |
-| LEG-08 | Propriété intellectuelle du contenu | Documenter la provenance des parties historiques et des annotations (`game-database`, `memorable-games-data`) : les coups sont des faits, les commentaires et traductions sont protégés. Identifier auteur/licence de chaque commentaire, du logo et des visuels. | Fichier `docs/architecture/content-provenance.md` + mention « Sources & crédits » en ligne | ⬜ |
+| LEG-08 | Propriété intellectuelle du contenu | Documenter la provenance des parties historiques et des annotations (`game-database`, `memorable-games-data`) : les coups sont des faits, les commentaires et traductions sont protégés. Identifier auteur/licence de chaque commentaire, du logo et des visuels. | Fichier `docs/reference/content-provenance.md` + mention « Sources & crédits » en ligne | ⬜ |
 | LEG-09 | Accessibilité (déclaration) | Publier une déclaration d'accessibilité (modèle RGAA adapté) : niveau visé WCAG 2.2 AA, état de conformité, moyens de signalement. Vérifier le périmètre de l'*European Accessibility Act* (applicable depuis le 28/06/2025 à des services consommateurs listés — un site gratuit hors secteurs listés semble hors champ, **à confirmer**). | Déclaration publiée et cohérente avec l'audit G | ⬜ |
 | LEG-10 | Mineurs / âge | Aucun compte, aucun chat, aucune donnée personnelle collectée : risque faible. Le mentionner dans la politique de confidentialité plutôt que d'ajouter un contrôle d'âge. | Mention explicite | ⬜ |
 | LEG-11 | Contact & signalement | Adresse de contact pérenne (ex. `contact@xiangqiforge.com`) + procédure de signalement pour ayants droit. Voir OPS-01 (SPF/DKIM/DMARC si l'adresse reçoit du courrier). | Adresse opérationnelle, réponse testée | ⬜ |
@@ -125,7 +125,7 @@
 
 > **Évolutions prévues.** Si un mode connecté, des fonctions payantes ou des bases de données
 > utilisateur voient le jour (directions ouvertes, voir
-> [`server-features-and-accounts.md`](./server-features-and-accounts.md)), cette section devra
+> [`server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md)), cette section devra
 > être reprise : CGV et droit de rétractation, TVA, consentement, durées de conservation,
 > sous-traitants, procédure de suppression de compte et portabilité des données.
 
@@ -166,14 +166,14 @@
 | ID | Élément | Détail | Critère d'acceptation | État |
 |---|---|---|---|---|
 | OPS-01 | Messagerie du domaine | Si `contact@xiangqiforge.com` est utilisé : SPF, DKIM, DMARC (`p=none` puis `quarantine`), alias de secours. | Test d'envoi/réception + rapport DMARC | ⬜ |
-| OPS-02 | Chaîne de déploiement clarifiée | Workers static assets (`wrangler.json`) retenu ; activer les environnements GitHub avec `main` protégé et retirer le pipeline Pages historique. | Schéma à jour dans `docs/architecture/ci-cd-architecture.md`, `README.md` corrigé | ❓ |
+| OPS-02 | Chaîne de déploiement clarifiée | Workers static assets (`wrangler.json`) retenu ; activer les environnements GitHub avec `main` protégé et retirer le pipeline Pages historique. | Schéma à jour dans `docs/reference/ci-cd-architecture.md`, `README.md` corrigé | ❓ |
 | OPS-03 | Rollback testé | Répéter une fois : redéploiement de la version précédente (Cloudflare versions) ou `git revert` + deploy, chronométré. | Rollback < 10 min, procédure écrite | ⬜ |
 | OPS-04 | Surveillance de disponibilité | Sonde externe sur `/` et `/engine/stockfish-nnue.wasm` (le vrai risque est un asset moteur cassé, pas la page), alerte e-mail. Mesure d'audience sans cookie (Cloudflare Web Analytics) ou aucune mesure — décision tracée. | Alerte reçue lors d'un test de panne simulé | ⬜ |
 | OPS-05 | Remontée d'erreurs | Décider : aucune (statu quo, `ErrorBoundary` local) ou outil avec DPA + mise à jour de la politique de confidentialité. | Décision tracée | ❓ |
 | OPS-06 | Version & journal des modifications | Introduire une version sémantique (`package.json` 1.0.0 déjà présent), un `CHANGELOG.md` tenu, un tag Git et une release GitHub par publication. Afficher la version (pas seulement le hash) en pied de page. | Release taguée et notes publiées | ⬜ |
 | OPS-07 | Recette post-déploiement | Script ou checklist : `/` 200, COOP/COEP présents, `/engine/stockfish-nnue.wasm` 200, sitemap 200, analyse moteur fonctionnelle, aucune erreur console. | Vérification systématique après chaque deploy | ⬜ |
 | OPS-08 | Coûts et quotas | Suivre l'egress Cloudflare (le WASM + NNUE est volumineux), les limites du plan gratuit, et fixer un seuil d'alerte. | Seuil défini, consommation connue | ⬜ |
-| OPS-09 | Runbook | Documenter : déploiement, rollback, rotation de secrets, réponse à incident, qui contacter. | `docs/architecture/runbook.md` | ⬜ |
+| OPS-09 | Runbook | Documenter : déploiement, rollback, rotation de secrets, réponse à incident, qui contacter. | `docs/reference/runbook.md` | ⬜ |
 
 ---
 

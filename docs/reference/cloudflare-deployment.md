@@ -305,7 +305,7 @@ Cette section est la procédure complète pour le cas où le job **Verify Alpha 
 rouge avec une seule ligne du genre :
 
 > ❌ Cloudflare Access — Cible protégée par Cloudflare Access : définir CF_ACCESS_CLIENT_ID et
-> CF_ACCESS_CLIENT_SECRET, voir docs/architecture/cloudflare-deployment.md (« Vérifier une cible
+> CF_ACCESS_CLIENT_SECRET, voir docs/reference/cloudflare-deployment.md (« Vérifier une cible
 > protégée par Zero Trust »).
 
 ### 0. Où cliquer dans l'interface (novembre 2026)

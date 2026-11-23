@@ -11,7 +11,7 @@
  * - {@link ENGINE_IDLE_RELEASE_MS}: the workers of both engines are destroyed, which
  *   returns their memory. A worker that owns a running search must be told to stop
  *   before it is destroyed (see
- *   `docs/analyses/pool-workers-concurrence.md`), hence the stop before the release.
+ *   `docs/explanation/pool-workers-concurrence.md`), hence the stop before the release.
  *
  * Neither delay fires while the tab is visible. Coming back cancels both. If the
  * analysis had stopped, it restarts on that return; if its workers were also

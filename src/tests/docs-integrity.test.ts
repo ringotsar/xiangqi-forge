@@ -165,7 +165,7 @@ describe('README : le catalogue de thèmes n’est pas recopié', () => {
 });
 
 describe('check-list de publication : les clés localStorage sont celles du registre', () => {
-  const checklist = read('docs/roadmap/deferred/pre-publication-checklist.md');
+  const checklist = read('docs/how-to/pre-publication-checklist.md');
   const registry = read('src/modules/preferences/registry.ts');
   const audioTypes = read('src/modules/audio/types.ts');
   const engineSettings = read('packages/core/src/engine/settings.ts');
@@ -249,9 +249,19 @@ describe('check-list de publication : les clés localStorage sont celles du regi
 });
 
 describe('documentation : aucun lien relatif mort', () => {
+  /**
+   * Les fichiers Markdown dont les liens sont vérifiés : tout `docs/`, plus les deux documents de
+   * la racine qui pointent vers `docs/` (`README.md`, `AGENTS.md`). Sans eux, un déplacement dans
+   * `docs/` casserait leurs liens sans qu'aucun test ne s'en aperçoive — le trou qui existait
+   * avant la réorganisation en quatre cases.
+   */
+  function linkedMarkdownFiles(): string[] {
+    return [...markdownFiles(), resolve(ROOT, 'README.md'), resolve(ROOT, 'AGENTS.md')];
+  }
+
   it('résout chaque cible relative', () => {
     const broken: string[] = [];
-    for (const file of markdownFiles()) {
+    for (const file of linkedMarkdownFiles()) {
       const content = readFileSync(file, 'utf8');
       for (const match of content.matchAll(/\]\(([^)#\s]+)(#[^)]*)?\)/g)) {
         const target = match[1] ?? '';
@@ -268,6 +278,43 @@ describe('documentation : aucun lien relatif mort', () => {
       'Ces liens de documentation ne résolvent vers aucun fichier. Un fichier déplacé doit ' +
         'être corrigé dans le même changement :\n' +
         broken.join('\n'),
+    ).toEqual([]);
+  });
+});
+
+describe('documentation : chaque dossier est décrit dans la charte', () => {
+  /**
+   * L'arborescence est décrite au §1 de `docs/README.md`, et cette description avait déjà dérivé :
+   * quatre dossiers de `mockups/` existaient sans y figurer. Un dossier non décrit est un dossier
+   * où quelqu'un finira par déposer un document que personne ne cherchera.
+   *
+   * La règle est volontairement stricte : tout dossier sous `docs/`, à n'importe quelle
+   * profondeur, doit apparaître dans l'arbre de la charte, suffixé d'un `/`.
+   */
+  it('décrit chaque dossier existant', () => {
+    const charter = read('docs/README.md');
+    const folders: string[] = [];
+    const walk = (absolute: string): void => {
+      for (const entry of readdirSync(absolute, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const child = resolve(absolute, entry.name);
+        folders.push(child.replace(`${ROOT}/docs/`, ''));
+        walk(child);
+      }
+    };
+    walk(resolve(ROOT, 'docs'));
+
+    // `node_modules` ou tout dossier d'outillage n'a pas sa place ici, mais on ne le suppose pas :
+    // ce qui n'est pas décrit échoue, quelle qu'en soit la raison.
+    const described = (folder: string): boolean =>
+      charter.includes(`${folder.split('/').pop()}/`) || charter.includes(`${folder}/`);
+
+    const missing = folders.filter((folder) => !described(folder));
+    expect(
+      missing,
+      'Ces dossiers de docs/ n’apparaissent pas dans l’arborescence du §1 de docs/README.md. ' +
+        'Décrire le dossier, ou le supprimer s’il est vide et sans rôle :\n' +
+        missing.join('\n'),
     ).toEqual([]);
   });
 });

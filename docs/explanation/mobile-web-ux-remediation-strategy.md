@@ -7,7 +7,7 @@
 > Ce document consigne l'arbitrage d'ordonnancement, les retours terrain relevés sur Chrome Android
 > (Galaxy S26) et l'architecture d'interface retenue pour `ADR-011`. Le suivi d'exécution vit
 > uniquement dans la feuille de route multi-plateforme (`W-15` à `W-18`) et dans le
-> [plan de test Web Android](../test-plans/web-android-test-plan.md) (`WA-UX-003` à `WA-UX-005`) :
+> [plan de test Web Android](../how-to/web-android-test-plan.md) (`WA-UX-003` à `WA-UX-005`) :
 > pas de backlog parallèle.
 
 ---
@@ -36,7 +36,7 @@
 |---|---|
 | **P0 — Bloquant / cassé** (débordement, contrôle inaccessible/tronqué, geste tactile pénible, modale inutilisable, lisibilité plateau/horloges/prises) | **Maintenant** (`W-15`–`W-18`), avant de reprendre `C-03` |
 | **P1 — Architecture d'écrans & zéro scroll (`ADR-011`)** (page d'accueil, configuration d'avant-partie sans échiquier, verrouillage `100dvh` dans tous les modes, tiroirs mobiles, paysage) | **Maintenant** (`W-15`–`W-18`), avant `W-13` et `G0-Android` |
-| **P2 — Détails cosmétiques mineurs** ou **cas propres à Safari iOS non reproductibles sans iPhone** (`ADR-020` / `G0-Safari`) | **Consigner** dans la roadmap ou le [plan Safari](../test-plans/web-safari-test-plan.md) sans bloquer la suite |
+| **P2 — Détails cosmétiques mineurs** ou **cas propres à Safari iOS non reproductibles sans iPhone** (`ADR-020` / `G0-Safari`) | **Consigner** dans la roadmap ou le [plan Safari](../how-to/web-safari-test-plan.md) sans bloquer la suite |
 | **Refactor interne du dessin des pièces et des thèmes** (`PieceIcon.tsx`, `themes.ts`) | Ne corriger maintenant que les défauts visibles ; laisser la restructuration interne à `C-09`/`C-10` |
 
 ---

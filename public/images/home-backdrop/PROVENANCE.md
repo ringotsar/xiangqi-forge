@@ -1,6 +1,6 @@
 # Provenance — fonds de l'écran d'accueil
 
-Fiches au format de [`docs/architecture/provenance.md`](../../../docs/architecture/provenance.md) §3.
+Fiches au format de [`docs/reference/provenance.md`](../../../docs/reference/provenance.md) §3.
 Les PNG sont les sources conservées dans le dépôt ; les WebP sont les versions servies par l'application.
 
 ```yaml
