@@ -251,7 +251,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Plan unique de référence : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés, valeurs non décidées ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
+| [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
 
