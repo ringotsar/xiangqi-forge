@@ -138,6 +138,12 @@ défaut : une explication juste, mais mal construite.
 * **Définir dans la phrase qui emploie.** Chaque terme technique reçoit sa définition à sa première
   apparition : « la note, c'est-à-dire l'avantage en pions que le moteur du bot attribue à la
   position ». Pas de définition trois paragraphes plus bas, pas de renvoi à une lecture antérieure.
+* **Citer un symbole TypeScript, c'est le situer.** Un nom de fonction nu — `getEvaluationUpTo`,
+  `drawStanceFromScore` — ne dit rien à qui ne vient pas de lire le fichier. Toute citation donne,
+  dans cet ordre et en une phrase chacune : **le module** (à quoi sert cet ensemble de fichiers), **le
+  fichier** (ce qu'il contient), **la fonction** (ce qu'elle reçoit, ce qu'elle rend, dans quel but).
+  Puis, seulement, la ligne et l'extrait. Un chemin de fichier n'est pas un contexte : il faut dire ce
+  que le fichier fait dans l'application.
 * **Une chaîne se décrit une fois, puis on situe le défaut dessus.** Quand un fait traverse plusieurs
   composants, écrire la chaîne en entier (`App.tsx` → `EngineService` → la règle), puis nommer le
   maillon fautif. Deux affirmations justes, portant sur deux maillons différents, énoncées sans la
@@ -157,10 +163,12 @@ défaut : une explication juste, mais mal construite.
 | « le code faisait déjà la seconde option » | « le code avait déjà la règle pure, mais il lui manquait la bonne source de la note » |
 | « `scoreRed` est renseigné sur la ligne principale » | « le moteur du bot annonce son avis en pions, ramené du point de vue des Rouges » |
 | « ça attend une courte recherche » | « le bot réfléchit d'abord, puis répond ; sa réponse arrive donc une seconde ou deux plus tard » |
+| « `handleOfferDraw` appelle `getEvaluationUpTo(ply)` ligne 279 » | « `useMatchActions.ts` regroupe les actions d'une partie (abandon, annulation, nulle). Sa fonction `handleOfferDraw` traite ta proposition de nulle : elle décide si le bot accepte. Pour cela elle demandait un avis au moteur d'analyse, par `getEvaluationUpTo(ply)` ligne 279 » |
 
 Avant d'envoyer : l'utilisateur peut-il reformuler la réponse après **une** lecture ? Un terme est-il
-employé avant sa définition ? Deux phrases de la réponse ont-elles besoin d'une troisième pour ne pas
-sembler se contredire ? Si une réponse est fausse, réécrire la phrase fautive et nommer l'erreur
+employé avant sa définition ? Chaque fonction citée est-elle située par son module, son fichier et son
+rôle ? Deux phrases de la réponse ont-elles besoin d'une troisième pour ne pas sembler se
+contredire ? Si une réponse est fausse, réécrire la phrase fautive et nommer l'erreur
 (§0.6) — ne jamais la re-justifier comme si le lecteur avait mal lu.
 
 **0.13 Lotir de façon exécutable.** Un plan découpé en lots doit se dérouler **1 → 2 → 3 → …**
