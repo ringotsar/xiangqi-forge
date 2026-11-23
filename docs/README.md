@@ -36,6 +36,7 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | [`mobile-web-ux-remediation-strategy.md`](./analyses/mobile-web-ux-remediation-strategy.md) | Cadrage UX & ordonnancement (`D11`, retours Galaxy S26) : architecture sans scroll `home` → `setup` (sans échiquier) → `board` (`100dvh` style *Xiangqi One*) et découpage `W-15`–`W-18` avant `W-13`, `G0-Android` et `C-03+` |
 | [`memoire-moteurs-wasm.md`](./analyses/memoire-moteurs-wasm.md) | Relevé de mémoire d'un onglet (~600 Mio) : réserve de 128 Mio par instance WASM, pool HCE/NNUE, worker de l'adversaire, reconstruction chiffrée, points anormaux et correctifs classés |
 | [`reorganisation-parametres.md`](./analyses/reorganisation-parametres.md) | Inventaire et proposition UX : portée des réglages, accès rapides par mode et adaptation desktop/mobile |
+| [`revue-post-partie-moteur.md`](./analyses/revue-post-partie-moteur.md) | Revue post-partie contre un bot : approches concurrentes (PyChess, xiangqi.com, Xiangqi One, 天天象棋, Xiangqiful, Sachess…), Option A (pendant) vs B (one-shot après) côté client, durée et facteurs d'une analyse WASM (Pikafish/Fairy-Stockfish), réconciliation du < 10 s de Xiangqi One et conception d'une barre de progression cohérente |
 
 ## Design (`design/`)
 
