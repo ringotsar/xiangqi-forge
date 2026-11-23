@@ -137,6 +137,13 @@ jobs:
             exit 1
           }
           PATH="$tool_dir:$PATH" bun run lint:workflows
+          shellcheck .github/ci/*release.sh .github/ci/*rollback.sh
+
+      - name: Test release provenance and approved rollbacks
+        if: steps.classify-code.outputs.code-changed != 'false'
+        run: |
+          python3 .github/ci/test_release.py
+          python3 .github/ci/test_rollback.py
 
       - name: Detect comment-only TypeScript changes
         id: classify-changes
@@ -591,6 +598,13 @@ jobs:
   deploy-alpha:
     name: Deploy Alpha
     needs: [checks, build, unit-tests, e2e-ui, e2e-engine, e2e-mobile-chrome, e2e-mobile-safari]
+    outputs:
+      previous_version: ${{ steps.deploy.outputs.previous_version }}
+      previous_sha: ${{ steps.deploy.outputs.previous_sha }}
+      previous_deployment: ${{ steps.deploy.outputs.previous_deployment }}
+      previous_index_hash: ${{ steps.deploy.outputs.previous_index_hash }}
+      new_version: ${{ steps.deploy.outputs.new_version }}
+      new_deployment: ${{ steps.deploy.outputs.new_deployment }}
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
@@ -639,14 +653,21 @@ jobs:
           sha256sum --check --quiet dist.sha256
 
       - name: Deploy Alpha to Cloudflare Workers
+        id: deploy
         env:
+          TARGET: alpha
+          RELEASE_SHA: ${{ github.sha }}
+          DEPLOYMENT_URL: https://alpha.xiangqiforge.com
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
+          set -euo pipefail
           : "${CLOUDFLARE_ACCOUNT_ID:?Configure CLOUDFLARE_ACCOUNT_ID in the alpha environment}"
           : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN in the alpha environment}"
-          bun run wrangler deploy --env alpha --message "$GITHUB_SHA"
+          bash .github/ci/deploy-with-rollback.sh
 
   verify-alpha:
     # An accepted upload is not a working site: Cloudflare may drop the headers
@@ -693,3 +714,100 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: bun scripts/ci/verify-deployment.ts --url "$DEPLOYMENT_URL" --dist dist
+
+  prepare-alpha-rollback:
+    name: Explain proposed Alpha rollback
+    needs: [deploy-alpha, verify-alpha]
+    if: ${{ !cancelled() && needs.deploy-alpha.result == 'success' && needs.verify-alpha.result == 'failure' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      eligible: ${{ steps.explain.outputs.eligible }}
+      approval_count: ${{ steps.explain.outputs.approval_count }}
+      attempt: ${{ steps.explain.outputs.attempt }}
+    steps:
+      - name: Checkout rollback tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Explain what approval would restore
+        id: explain
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: alpha
+          PREVIOUS_VERSION: ${{ needs.deploy-alpha.outputs.previous_version }}
+          PREVIOUS_SHA: ${{ needs.deploy-alpha.outputs.previous_sha }}
+          NEW_SHA: ${{ github.sha }}
+          PREVIOUS_DEPLOYMENT: ${{ needs.deploy-alpha.outputs.previous_deployment }}
+          PREVIOUS_INDEX_HASH: ${{ needs.deploy-alpha.outputs.previous_index_hash }}
+          NEW_VERSION: ${{ needs.deploy-alpha.outputs.new_version }}
+          NEW_DEPLOYMENT: ${{ needs.deploy-alpha.outputs.new_deployment }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PREVIOUS_VERSION" ] || [ -z "$PREVIOUS_DEPLOYMENT" ] || [ -z "$PREVIOUS_INDEX_HASH" ] || [ -z "$NEW_VERSION" ] || [ -z "$NEW_DEPLOYMENT" ]; then
+            echo '## Retour arrière Alpha indisponible' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Les versions Cloudflare ou la page précédente ne sont pas identifiées. Intervenez manuellement.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bash .github/ci/prepare-rollback.sh
+          echo 'eligible=true' >> "$GITHUB_OUTPUT"
+
+  rollback-alpha:
+    name: Roll back Alpha after approval
+    needs: [deploy-alpha, prepare-alpha-rollback]
+    if: ${{ !cancelled() && needs.prepare-alpha-rollback.result == 'success' && needs.prepare-alpha-rollback.outputs.eligible == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+    environment:
+      name: alpha-rollback
+      url: https://alpha.xiangqiforge.com
+    steps:
+      - name: Checkout rollback tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js (LTS 22)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Install Wrangler
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Restore previous version and verify the site
+        id: restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: alpha
+          PREVIOUS_VERSION: ${{ needs.deploy-alpha.outputs.previous_version }}
+          PREVIOUS_INDEX_HASH: ${{ needs.deploy-alpha.outputs.previous_index_hash }}
+          NEW_VERSION: ${{ needs.deploy-alpha.outputs.new_version }}
+          NEW_DEPLOYMENT: ${{ needs.deploy-alpha.outputs.new_deployment }}
+          APPROVAL_COUNT: ${{ needs.prepare-alpha-rollback.outputs.approval_count }}
+          PREPARE_ATTEMPT: ${{ needs.prepare-alpha-rollback.outputs.attempt }}
+          DEPLOYMENT_URL: https://alpha.xiangqiforge.com
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: bash .github/ci/execute-rollback.sh
+      - name: Summarize the rollback outcome
+        if: ${{ !cancelled() }}
+        env:
+          RESTORE_RESULT: ${{ steps.restore.outcome }}
+        run: |
+          if [ "$RESTORE_RESULT" = success ]; then
+            echo '## Retour arrière réussi : version précédente restaurée et site vérifié.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '## Retour arrière ou vérification en échec' >> "$GITHUB_STEP_SUMMARY"
+            echo "Consultez ce job. Ne supposez pas quelle version est en ligne ; vérifiez Cloudflare et le site." >> "$GITHUB_STEP_SUMMARY"
+          fi
