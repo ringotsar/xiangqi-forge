@@ -141,6 +141,23 @@ une citation de l'utilisateur ou de l'outil.
 | le naming | le nommage |
 | un split | un découpage |
 
+**0.11 bis Ni barbarisme, ni anglicisme décoratif.** La §0.11 interdit d'importer un mot anglais
+quand un mot français existe ; elle ne suffisait pas, parce qu'un mot français peut être employé
+dans un sens qu'il n'a pas. On n'invente pas un verbe, on n'étend pas le sens d'un terme technique
+à la prose courante, et on n'habille pas une notion banale d'un mot savant. Le défaut se corrige en
+nommant la chose, pas en cherchant un synonyme plus court.
+
+| Écrit | Défaut | À écrire |
+| :--- | :--- | :--- |
+| « sans rien **épargner** au sien » | *épargner* veut dire éviter une dépense, pas économiser un transfert ; le sujet est une clé, pas une personne | « sans rien faire gagner à son propre job » |
+| « sans **instrumenter** quoi que ce soit » | *instrumenter* veut dire munir d'instruments de mesure ; l'emploi figuré est un jargon de développeur | « sans ajouter la moindre mesure » |
+| « un **leg** de test » | mot anglais importé pour un sens qu'il n'a même pas en anglais | « un passage de tests », « un job de tests » |
+| « un **run** de CI » | mot anglais alors que « exécution » existe, et que le document doit citer `ci.yml` de toute façon | « une exécution de la CI » |
+| « le taux de **touche** » | calque de *hit rate* ; le nom français est « taux de réussite du cache » | « la part des exécutions où le cache a servi » |
+
+Le test est mécanique : si la phrase se traduit mot à mot en anglais et garde son sens, c'est un
+calque ; si le verbe exige un complément que le dictionnaire ne lui donne pas, c'est un barbarisme.
+
 **0.12 Une explication se juge à la première lecture.** Une réponse que l'utilisateur doit relire
 pour comprendre est un défaut de l'auteur, pas un malentendu du lecteur. Réexpliquer avec des mots
 nouveaux ne corrige rien : c'est le texte initial qu'on réécrit, plus court, avec un exemple chiffré.

@@ -10,6 +10,7 @@ import {
   useXiangqiGameSession,
   type XiangqiGameSession,
 } from '../modules/xiangqi-core/useXiangqiGameSession';
+import { GameTerminationReason } from '@xiangqi-forge/core/xiangqi-core';
 import { SAMPLE_GAMES } from '../modules/game-database';
 
 describe('useXiangqiGameSession Hook', () => {
@@ -62,6 +63,17 @@ describe('useXiangqiGameSession Hook', () => {
 
     expect(session.playbackSpeed).toBe(800);
     expect(session.parsedPgn.headers['Event']).toBe('Tencent Xiangqi Masters');
+  });
+
+  it('preserves repetition history while building replay snapshots from a PGN', () => {
+    const horseCycle = ['b1c3', 'b10c8', 'c3b1', 'c8b10'];
+    const moves = [...horseCycle, ...horseCycle];
+    const pgn = `1. ${moves[0]} ${moves[1]} 2. ${moves[2]} ${moves[3]} 3. ${moves[4]} ${moves[5]} 4. ${moves[6]} ${moves[7]} 1/2-1/2`;
+    const session = renderSessionHook({ initialPgnString: pgn, initialPly: moves.length });
+    const termination = session.currentGame.getTermination();
+
+    expect(termination?.reason).toBe(GameTerminationReason.REPETITION);
+    expect(termination?.isDraw()).toBe(true);
   });
 
   it('should handle loadPgn cleanly with valid PGN', () => {

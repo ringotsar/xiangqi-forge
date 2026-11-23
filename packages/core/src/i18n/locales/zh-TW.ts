@@ -329,6 +329,7 @@ export const zhTW = {
         draw_claim_60_bot: '{player} 依據自然限著要求和棋',
         draw_auto_80: '80 回合無吃子自動和棋',
         repetition: '長將和棋',
+        repetition_loss: '重複違規判負',
       },
     },
     lab: {

@@ -47,6 +47,9 @@ import { useXiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSes
 
 const NOW = new Date('2026-03-04T05:06:07Z');
 const TODAY = '2026.03.04';
+const HORSE_REPETITION_CYCLE = ['b1c3', 'b10c8', 'c3b1', 'c8b10'];
+const PERPETUAL_CHECK_FEN = '4k4/9/4R4/9/4P4/9/9/9/9/4K4 b - - 0 1';
+const PERPETUAL_CHECK_CYCLE = ['e10d10', 'e8d8', 'd10e10', 'd8e8'];
 
 /**
  * Positions one move away from each ending, for each side. The move itself is
@@ -94,6 +97,13 @@ function firstMove(game: XiangqiGame): Move {
   const move = candidate && game.clone().makeMove(candidate.from, candidate.to);
   if (!move) throw new Error('no legal move');
   return move;
+}
+
+/** Plays a line of UCI moves on `game`, failing the test at the first illegal move. */
+function playUciMoves(game: XiangqiGame, moves: readonly string[]): void {
+  for (const uci of moves) {
+    if (!game.makeUciMove(uci)) throw new Error(`illegal repetition-test move: ${uci}`);
+  }
 }
 
 const evaluationFor = (scoreRed: number): EngineEvaluation => ({
@@ -231,6 +241,66 @@ describe('outcomeAfterMove', () => {
     ] as const) {
       expect(outcomeAfterMove(game, context({ mode }))).toBeNull();
     }
+  });
+
+  it('reports an ordinary threefold repetition as a draw', () => {
+    const game = new XiangqiGame();
+    playUciMoves(game, [...HORSE_REPETITION_CYCLE, ...HORSE_REPETITION_CYCLE]);
+
+    expect(
+      outcomeAfterMove(game, context({ mode: 'humanVsHumanLocal', mover: 'black', totalPlies: 8 })),
+    ).toEqual({
+      winner: 'draw',
+      reason: 'repetition',
+      resultScore: '1/2-1/2',
+      terminationCode: 'repetition',
+      totalPlies: 8,
+      date: TODAY,
+    });
+  });
+
+  it('assigns the loss for perpetual check to the offending colour in every mode', () => {
+    const game = new XiangqiGame(PERPETUAL_CHECK_FEN);
+    playUciMoves(game, [...PERPETUAL_CHECK_CYCLE, ...PERPETUAL_CHECK_CYCLE]);
+
+    const twoPlayers = outcomeAfterMove(
+      game,
+      context({ mode: 'humanVsHumanLocal', mover: 'red', totalPlies: 8 }),
+    );
+    const humanGivesCheck = outcomeAfterMove(
+      game,
+      context({
+        mode: 'humanVsBot',
+        mover: 'red',
+        author: 'human',
+        humanColor: 'red',
+        totalPlies: 8,
+      }),
+    );
+    const botGivesCheck = outcomeAfterMove(
+      game,
+      context({
+        mode: 'humanVsBot',
+        mover: 'red',
+        author: 'bot',
+        humanColor: 'black',
+        totalPlies: 8,
+      }),
+    );
+    const botsPlay = outcomeAfterMove(
+      game,
+      context({ mode: 'botVsBot', mover: 'red', author: 'bot', totalPlies: 8 }),
+    );
+
+    expect(twoPlayers).toMatchObject({
+      winner: 'black',
+      reason: 'repetition',
+      resultScore: '0-1',
+      terminationCode: 'repetition',
+    });
+    expect(humanGivesCheck).toMatchObject({ winner: 'bot', resultScore: '0-1' });
+    expect(botGivesCheck).toMatchObject({ winner: 'human', resultScore: '0-1' });
+    expect(botsPlay).toMatchObject({ winner: 'black', resultScore: '0-1' });
   });
 
   describe('against the bot', () => {

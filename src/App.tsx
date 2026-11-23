@@ -28,6 +28,7 @@ import {
 } from './modules/preferences/analysis-display-storage';
 import { GeneralSettingsDialog } from './modules/board-ui/GeneralSettingsDialog';
 import { useEngineAnalysis } from './modules/engine/useEngineAnalysis';
+import { useEngineIdleRelease } from './modules/engine/useEngineIdleRelease';
 import { useGameReviewSession } from './modules/game-review/useGameReviewSession';
 import { XiangqiBoard } from './modules/board-ui/XiangqiBoard';
 import { EvaluationBar } from './modules/board-ui/EvaluationBar';
@@ -232,6 +233,11 @@ const XiangqiForgeAppContent: React.FC = () => {
     positionFens: gameSession.positionFens,
     enabled: shouldRunEngineOnScreen(appScreen),
   });
+
+  // 3 bis. A hidden tab stops its analysis after a minute and gives the engine's
+  // memory back after a quarter of an hour. On return, the analysis resumes on the
+  // same worker after a stop, or loads a replacement after a release.
+  useEngineIdleRelease({ restartAnalysis: engineAnalysis.restart });
 
   // 4. Automated Game Review Session
   const gameReviewSession = useGameReviewSession({
