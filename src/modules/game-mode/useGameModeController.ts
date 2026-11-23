@@ -24,7 +24,6 @@ import {
 import { INITIAL_XIANGQI_FEN, XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { Position, PieceColor, Move } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
-import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import {
   type GameMode,
   type NavigationTarget,
@@ -96,14 +95,6 @@ export interface UseGameModeControllerOptions {
   readonly selectedSquare: Position | null;
   readonly setSelectedSquare: (pos: Position | null) => void;
   readonly setIsPlaying: Dispatch<SetStateAction<boolean>>;
-  readonly currentEvaluation?: EngineEvaluation | null | undefined;
-  /**
-   * Source of the bot opponent's judgement of the game, for its draw
-   * decisions: the engine's latest reliable evaluation of the position at `ply`
-   * or of the closest earlier one. Must not depend on what is displayed.
-   * Takes precedence over `currentEvaluation`.
-   */
-  readonly getEvaluationUpTo?: ((ply: number) => EngineEvaluation | null) | undefined;
   readonly onBoardFlipChange?: ((flipped: boolean) => void) | undefined;
   readonly onResetAuxiliaryState?: (() => void) | undefined;
   readonly onGoHome?: (() => void) | undefined;
@@ -220,8 +211,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     selectedSquare,
     setSelectedSquare,
     setIsPlaying,
-    currentEvaluation,
-    getEvaluationUpTo,
     onBoardFlipChange,
     onResetAuxiliaryState,
     initialGameMode,
@@ -374,8 +363,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     simulationRef,
     soloOpponentRef,
     soloResourcesRef,
-    currentEvaluation,
-    getEvaluationUpTo,
     checkClock,
     completeClockMove,
     getRemainingMs,
@@ -732,8 +719,6 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
       pickedDifficulty,
       botDifficulty,
       customBotSettings,
-      currentEvaluation,
-      getEvaluationUpTo,
       checkClock,
       undoClockToPly,
       cancelPendingBot,

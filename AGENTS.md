@@ -606,8 +606,9 @@ API. What a move or a player's action means for the game is decided by pure func
   stalemate, mandatory draw after 80 moves without a capture: the single place that tells
   whether a move ended the game, for a person's move and for the bot's), the results of a
   player's action (`resignationResult`, `agreedDrawResult`, `claimedDrawResult`,
-  `timeoutResult`) and `botDrawStance` (the one rule by which the bot takes a draw,
-  whether offered or claimable);
+  `timeoutResult`) and `drawStanceFromScore` (the one rule by which the bot takes a
+  draw, whether offered or claimable; `botDrawStance` wraps it for an analysis
+  report, but the bot itself is judged by its own engine — see §5.2);
 * `game-records.ts` — the empty record (PGN headers and metadata) of each kind of game;
   user-facing record strings (event titles, player names, side tags) are passed in as
   localized `RecordLabels` by `useMatchSetup` (which builds them from `t()`) — the builders

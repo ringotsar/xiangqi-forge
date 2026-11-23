@@ -20,7 +20,6 @@ import {
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
-import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import { engineService } from '../engine/engine-service';
 import { opponentEngine, opponentResourcesFrom } from '../engine/opponent-engine';
 import type {
@@ -34,8 +33,8 @@ import {
   getBotPersona,
 } from '@xiangqi-forge/core/solo-game';
 import {
-  botDrawStance,
   claimedDrawResult,
+  drawStanceFromScore,
   isUntimedSimulation,
   outcomeAfterMove,
   recordMove,
@@ -120,8 +119,6 @@ interface UseBotMoveSchedulerOptions {
   soloOpponentRef: MutableRefObject<SoloOpponent | null>;
   /** Engine build and resources frozen at the start of the current solo match. */
   soloResourcesRef: MutableRefObject<SoloEngineResources | null>;
-  currentEvaluation: EngineEvaluation | null | undefined;
-  getEvaluationUpTo: ((ply: number) => EngineEvaluation | null) | undefined;
   checkClock: () => boolean;
   completeClockMove: (color: PieceColor) => boolean;
   getRemainingMs: (color: PieceColor) => number;
@@ -144,8 +141,6 @@ export function useBotMoveScheduler({
   simulationRef,
   soloOpponentRef,
   soloResourcesRef,
-  currentEvaluation,
-  getEvaluationUpTo,
   checkClock,
   completeClockMove,
   getRemainingMs,
@@ -178,31 +173,15 @@ export function useBotMoveScheduler({
         saved?.persona ?? opponentDifficultyInMode(modeRef.current, pickedDifficulty);
       const persona = getBotPersona(difficulty, customBotSettings);
       const botName = t(`soloGame.bots.${difficulty}.name`);
-
-      // Check if 60-moves rule (自然限着) can be claimed by the bot
-      if (gameInstance.canClaim60MovesDraw()) {
-        const thresholdCp =
-          (saved ? saved.drawAcceptanceThresholdCp : persona.drawAcceptanceThresholdCp) ??
-          DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
-        const evalObj = getEvaluationUpTo
-          ? getEvaluationUpTo(mainLine.length)
-          : (currentEvaluation ?? null);
-        const botColor: PieceColor = simulation
-          ? mover
-          : actualHumanColor === 'red'
-            ? 'black'
-            : 'red';
-
-        if (botDrawStance(evalObj, botColor, thresholdCp).accepts) {
-          gameInstance.claim60MovesDraw();
-          handleGameOver(
-            claimedDrawResult(isSoloMode(modeRef.current) ? botName : null, {
-              totalPlies: mainLine.length,
-            }),
-          );
-          return;
-        }
-      }
+      const botColor: PieceColor = simulation
+        ? mover
+        : actualHumanColor === 'red'
+          ? 'black'
+          : 'red';
+      const canClaimDraw = gameInstance.canClaim60MovesDraw();
+      const thresholdCp =
+        (saved ? saved.drawAcceptanceThresholdCp : persona.drawAcceptanceThresholdCp) ??
+        DEFAULT_DRAW_ACCEPTANCE_THRESHOLD_CP;
 
       const requestId = ++botRequestIdRef.current;
       botInFlightRef.current = requestId;
@@ -234,6 +213,19 @@ export function useBotMoveScheduler({
               }),
         });
         if (!isCurrentRequest() || !checkClock()) return;
+
+        // The bot's own engine judged the position it played from, so the draw
+        // claim never reads the analysis instance (`AGENTS.md` §5.2).
+        if (canClaimDraw && drawStanceFromScore(res.scoreRed ?? null, botColor, thresholdCp).accepts) {
+          if (gameInstance.claim60MovesDraw()) {
+            handleGameOver(
+              claimedDrawResult(isSoloMode(modeRef.current) ? botName : null, {
+                totalPlies: mainLine.length,
+              }),
+            );
+            return;
+          }
+        }
 
         // A move found sooner than the bot's pace is held back; the game may be
         // cancelled or lost on time meanwhile.
@@ -315,8 +307,6 @@ export function useBotMoveScheduler({
       checkClock,
       completeClockMove,
       getRemainingMs,
-      getEvaluationUpTo,
-      currentEvaluation,
       humanColorRef,
       simulationRef,
       soloOpponentRef,

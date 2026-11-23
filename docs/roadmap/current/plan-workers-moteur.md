@@ -256,6 +256,58 @@ répète ; répétition sans échec ni poursuite → nulle ; historique restaur�
 
 ---
 
+## Lot 6 — Le bot ne juge plus la nulle avec le moteur d'analyse — ✅ livré le 2026-11-22
+
+**État.** Livré. Les décisions de nulle du bot viennent uniquement de son propre moteur ;
+`useGameModeController` ne transmet plus aucune évaluation de l'analyse au planificateur ni aux
+actions de partie. Les tests pilotés par `currentEvaluation` / `getEvaluationUpTo` ont été réécrits
+autour de la note du moteur de l'adversaire.
+
+**Ce qui change pour l'utilisateur.** Le bot décide de prendre ou de refuser une nulle avec sa propre
+appréciation de la position, et non avec celle de la barre d'évaluation. Deux conséquences visibles :
+
+* la réponse à une proposition de nulle attend désormais une courte recherche du bot au lieu d'être
+  immédiate ;
+* lorsqu'un bot revendique la nulle des 60 coups, son propre moteur a d'abord cherché la position.
+
+**Le couplage supprimé.** `useBotMoveScheduler` et `useMatchActions` lisent aujourd'hui
+`getEvaluationUpTo(ply)` — c'est-à-dire les évaluations produites par `EngineService`, le moteur
+d'analyse — pour décider de la nulle (`botDrawStance`). Le bot dépend donc d'un moteur qui ne lui
+appartient pas, alors que `AGENTS.md` §5.2 pose que les deux instances ne partagent rien. Le couplage
+est d'autant plus fragile que la position jugée est celle du dernier demi-coup : si l'analyse n'a pas
+encore conclu, la valeur est `null` et `botDrawStance` la traite comme une position égale — donc le
+bot accepte la nulle.
+
+**Ce qui change dans l'application.** `OpponentMove` porte la note de la position telle que le moteur
+de l'adversaire l'a calculée (`scoreRed`, en pions, du point de vue des Rouges), pour la ligne
+principale. Le repli sur matériel fournit la même information quand le worker est indisponible. Une
+primitive `OpponentEngine.evaluate()` sert la proposition de nulle, qui a besoin d'une note sans coup
+à jouer. `botDrawStance` reste dans `packages/core` et devient une enveloppe de
+`drawStanceFromScore`, qui ne connaît plus le type `EngineEvaluation`.
+
+**Fichiers.** `src/modules/engine/opponent-engine.ts` (`OpponentMove.scoreRed`,
+`OpponentEngine.evaluate`, note relevée sur la ligne principale et sur le repli),
+`packages/core/src/game-mode/game-flow.ts` (`drawStanceFromScore`), `useBotMoveScheduler.ts` et
+`useMatchActions.ts` (décision prise sur la réponse du bot), `useGameModeController.ts` (les
+paramètres d'évaluation de l'analyse ne sont plus transmis au planificateur).
+
+**Garde-fou.** Une réponse annulée ne porte pas de note : le bot ne prend alors aucune décision de
+nulle, il joue. Une recherche déjà en cours n'est pas interrompue par la proposition de nulle
+au-delà de la règle existante (`requestMove` annule la précédente).
+
+**Tests écrits.** `opponent-engine.test.ts` : note de la ligne jouée, signe inversé quand les Noirs
+sont au trait, score de mat hors de toute échelle de centipions, note du repli matériel, absence de
+note sur une annulation, `evaluate()` sans coup à jouer, worker réutilisé d'une question à la
+suivante. `game-flow.test.tsx` : `drawStanceFromScore` (lecture selon le camp du bot, seuil exact
+sans marge d'arrondi, accord avec `botDrawStance`). `game-mode-controller.test.tsx` : nulle acceptée
+et refusée selon la note du propre moteur du bot, message de refus portant cette note, partie qui
+continue quand la note manque. `game-flow.test.tsx` : revendication des 60 coups jugée par le moteur
+du bot, après sa recherche.
+
+**Dépendance.** Aucune sur les lots 1 à 5.
+
+---
+
 ## Récapitulatif
 
 | Lot | Livre | Complexité | Dépendance écrite |
@@ -265,3 +317,4 @@ répète ; répétition sans échec ni poursuite → nulle ; historique restaur�
 | 3 | fenêtre annulable après 3 s | moyenne | **dépend du lot 2** |
 | 4 | repos de l'onglet : arrêt à 60 s, libération à 15 min | moyenne | — |
 | 5 | répétition `长将` puis `长捉` | moyenne à élevée | — |
+| 6 | le bot juge la nulle avec son propre moteur | moyenne | — |

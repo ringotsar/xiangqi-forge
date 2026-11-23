@@ -14,6 +14,7 @@ import {
   OPPONENT_SEARCH_GRACE_MS,
   OpponentEngine,
   opponentResourcesFrom,
+  type OpponentMove,
   type OpponentMoveRequest,
 } from '../modules/engine/opponent-engine';
 import { DEFAULT_ENGINE_SETTINGS } from '@xiangqi-forge/core/engine';
@@ -146,7 +147,7 @@ let opponent: OpponentEngine;
 /** Starts a request and brings the opponent's worker up to the `go` command. */
 async function startSearch(
   overrides: Partial<OpponentMoveRequest> = {},
-): Promise<{ worker: MockWorker; move: Promise<{ uci: string }> }> {
+): Promise<{ worker: MockWorker; move: Promise<OpponentMove> }> {
   const move = opponent.requestMove(request(overrides));
   const worker = MockWorker.opponent();
   worker.becomeReady();
@@ -169,6 +170,87 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
+});
+
+describe("OpponentEngine: the bot's own draw judgement", () => {
+  it('reports the score of the line it played, from the point of view of Red', async () => {
+    // Red to move and two pawns up: the answer carries that score as is.
+    const { worker, move } = await startSearch();
+    worker.emit(line(6, 1, 200, 'h3e3'));
+    await advance(0);
+    worker.emit('bestmove h3e3');
+
+    expect(await move).toMatchObject({ uci: 'h3e3', scoreRed: 2 });
+  });
+
+  it('flips the score when Black is the side to move', async () => {
+    // Black to move and three pawns up as Black: Red is three pawns down.
+    const { worker, move } = await startSearch({ fen: FEN_B });
+    worker.emit(line(6, 1, 300, 'h3e3'));
+    await advance(0);
+    worker.emit('bestmove h3e3');
+
+    expect(await move).toMatchObject({ scoreRed: -3 });
+  });
+
+  it('maps a mate score far outside any centipawn range', async () => {
+    const { worker, move } = await startSearch();
+    worker.emit('info depth 8 multipv 1 score mate 3 nodes 1000 pv h3e3 a10a9');
+    await advance(0);
+    worker.emit('bestmove h3e3');
+
+    const answer = await move;
+    expect(answer.scoreRed).toBeGreaterThan(50);
+  });
+
+  it('judges the fallback move with the built-in evaluator', async () => {
+    const { worker, move } = await startSearch();
+    // Nothing usable is reported and the engine stops at once: the opponent
+    // falls back to its own material judgement rather than to no score at all.
+    worker.emit('bestmove (none)');
+    await advance(30);
+
+    const answer = await move;
+    expect(answer.uci).not.toBe('');
+    expect(typeof answer.scoreRed).toBe('number');
+  });
+
+  it('reports no score when the answer is cancelled', async () => {
+    const { move } = await startSearch();
+    opponent.cancel();
+
+    expect(await move).toMatchObject({ uci: '', scoreRed: null });
+  });
+
+  it('answers a judgement request with a score and no move to play', async () => {
+    const judgement = opponent.evaluate(request());
+    const worker = MockWorker.opponent();
+    worker.becomeReady();
+    await advance(0);
+    worker.emit(line(6, 1, -150, 'h3e3'));
+    worker.emit('bestmove h3e3');
+
+    expect(await judgement).toBe(-1.5);
+  });
+
+  it('leaves its own worker idle after a judgement, ready for the next move', async () => {
+    const judgement = opponent.evaluate(request());
+    const worker = MockWorker.opponent();
+    worker.becomeReady();
+    await advance(0);
+    worker.emit(line(6, 1, 40, 'h3e3'));
+    worker.emit('bestmove h3e3');
+    await judgement;
+
+    // The same worker serves the next question: no second instance is started.
+    const next = opponent.evaluate(request());
+    await advance(0);
+    worker.emit(line(6, 1, 40, 'h3e3'));
+    worker.emit('bestmove h3e3');
+    await next;
+
+    expect(MockWorker.instances).toHaveLength(1);
+  });
 });
 
 describe('OpponentEngine: its own engine instance', () => {
@@ -211,7 +293,7 @@ describe('OpponentEngine: its own engine instance', () => {
 
     worker.emit(line(4, 1, 30, 'h3e3'));
     worker.emit('bestmove h3e3');
-    await expect(move).resolves.toEqual({ uci: 'h3e3' });
+    await expect(move).resolves.toMatchObject({ uci: 'h3e3' });
   });
 
   it('turns NNUE evaluation on for the NNUE build', async () => {
@@ -319,7 +401,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     // The engine names a move that is in neither line: it is the one played.
     worker.emit('bestmove c4c5 ponder h8e8');
 
-    await expect(move).resolves.toEqual({ uci: 'c4c5' });
+    await expect(move).resolves.toMatchObject({ uci: 'c4c5' });
   });
 
   it("plays the engine's best move when a single line is asked for, whatever the level", async () => {
@@ -329,7 +411,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     worker.emit(line(4, 2, 80, 'b1c3'));
     worker.emit('bestmove c4c5');
 
-    await expect(move).resolves.toEqual({ uci: 'c4c5' });
+    await expect(move).resolves.toMatchObject({ uci: 'c4c5' });
   });
 
   it("chooses among the lines the engine reported, not the engine's best move", async () => {
@@ -342,7 +424,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     worker.emit(line(4, 4, 0, 'a4a5'));
     worker.emit('bestmove h3e3');
 
-    await expect(move).resolves.toEqual({ uci: 'b1c3' });
+    await expect(move).resolves.toMatchObject({ uci: 'b1c3' });
   });
 
   it('chooses among the lines of the deepest depth, not among earlier ones', async () => {
@@ -361,7 +443,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     }
     worker.emit('bestmove c4c5');
 
-    await expect(move).resolves.toEqual({ uci: 'g4g5' });
+    await expect(move).resolves.toMatchObject({ uci: 'g4g5' });
   });
 
   it('chooses among as many lines as the engine reports', async () => {
@@ -374,7 +456,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     }
     worker.emit('bestmove h3e3');
 
-    await expect(move).resolves.toEqual({ uci: 'b1c3' });
+    await expect(move).resolves.toMatchObject({ uci: 'b1c3' });
   });
 
   it('chooses among the lines of the last depth completed when a limit cuts the next one short', async () => {
@@ -393,7 +475,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     worker.emit('bestmove c4c5');
 
     // The second line of depth 4, not the second line of the mixed report.
-    await expect(move).resolves.toEqual({ uci: 'b1c3' });
+    await expect(move).resolves.toMatchObject({ uci: 'b1c3' });
   });
 
   it('chooses among the exact lines when a bound hides one of them', async () => {
@@ -404,7 +486,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     worker.emit(line(1, 2, 80, 'b1c3'));
     worker.emit('bestmove h3e3');
 
-    await expect(move).resolves.toEqual({ uci: 'b1c3' });
+    await expect(move).resolves.toMatchObject({ uci: 'b1c3' });
   });
 
   it('does not take a bound for a score', async () => {
@@ -416,14 +498,14 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     worker.emit(`${line(3, 2, 900, 'h1g3').replace(' nodes', ' lowerbound nodes')}`);
     worker.emit('bestmove h3e3');
 
-    await expect(move).resolves.toEqual({ uci: 'b1c3' });
+    await expect(move).resolves.toMatchObject({ uci: 'b1c3' });
   });
 
   it("plays the engine's move when the engine reported no line", async () => {
     const { worker, move } = await startSearch({ level: 3 });
     worker.emit('bestmove h3e3');
 
-    await expect(move).resolves.toEqual({ uci: 'h3e3' });
+    await expect(move).resolves.toMatchObject({ uci: 'h3e3' });
   });
 
   it('forgets the lines of the previous search', async () => {
@@ -439,7 +521,7 @@ describe('OpponentEngine: the move chosen among the lines the engine reports', (
     worker.emit(line(4, 1, 20, 'a10a9'));
     worker.emit('bestmove a10a9');
 
-    await expect(next).resolves.toEqual({ uci: 'a10a9' });
+    await expect(next).resolves.toMatchObject({ uci: 'a10a9' });
   });
 });
 
@@ -450,7 +532,7 @@ describe('OpponentEngine: one request at a time', () => {
 
     opponent.cancel();
 
-    await expect(move).resolves.toEqual({ uci: '' });
+    await expect(move).resolves.toMatchObject({ uci: '' });
     expect(worker.commands()).toEqual(['stop']);
     expect(opponent.isSearching()).toBe(false);
   });
@@ -472,7 +554,7 @@ describe('OpponentEngine: one request at a time', () => {
 
     const second = opponent.requestMove(request({ fen: FEN_B }));
     await advance(0);
-    await expect(first).resolves.toEqual({ uci: '' });
+    await expect(first).resolves.toMatchObject({ uci: '' });
     // Nothing but `stop` until the engine has answered the first `go`.
     expect(worker.searchCommands()).toEqual(['stop']);
 
@@ -488,7 +570,7 @@ describe('OpponentEngine: one request at a time', () => {
 
     worker.emit(line(4, 1, 20, 'a10a9'));
     worker.emit('bestmove a10a9');
-    await expect(second).resolves.toEqual({ uci: 'a10a9' });
+    await expect(second).resolves.toMatchObject({ uci: 'a10a9' });
   });
 
   it('serves only the last of several requests made in a row', async () => {
@@ -500,12 +582,12 @@ describe('OpponentEngine: one request at a time', () => {
     worker.emit('bestmove h3e3');
     await advance(0);
 
-    await expect(first).resolves.toEqual({ uci: '' });
-    await expect(second).resolves.toEqual({ uci: '' });
+    await expect(first).resolves.toMatchObject({ uci: '' });
+    await expect(second).resolves.toMatchObject({ uci: '' });
     expect(worker.searchCommands()).toEqual([`position fen ${FEN_A}`, 'go depth 6 movetime 200']);
 
     worker.emit('bestmove b1c3');
-    await expect(third).resolves.toEqual({ uci: 'b1c3' });
+    await expect(third).resolves.toMatchObject({ uci: 'b1c3' });
   });
 });
 
@@ -524,21 +606,21 @@ describe('OpponentEngine: engine builds', () => {
     expect(nnue.searchCommands()).toEqual([`position fen ${FEN_B}`, 'go depth 4 movetime 200']);
 
     nnue.emit('bestmove a10a9');
-    await expect(next).resolves.toEqual({ uci: 'a10a9' });
+    await expect(next).resolves.toMatchObject({ uci: 'a10a9' });
   });
 
   it('serves with the new build a request made while the other build was still searching', async () => {
     const { worker: hce, move: first } = await startSearch({ engine: 'fairy-stockfish-hce' });
 
     const second = opponent.requestMove(request({ engine: 'fairy-stockfish-nnue', fen: FEN_B }));
-    await expect(first).resolves.toEqual({ uci: '' });
+    await expect(first).resolves.toMatchObject({ uci: '' });
     expect(hce.terminate).toHaveBeenCalledTimes(1);
 
     const nnue = MockWorker.opponent();
     nnue.becomeReady();
     await advance(0);
     nnue.emit('bestmove a10a9');
-    await expect(second).resolves.toEqual({ uci: 'a10a9' });
+    await expect(second).resolves.toMatchObject({ uci: 'a10a9' });
   });
 
   it('keeps the same worker from one move to the next', async () => {
@@ -575,7 +657,7 @@ describe('OpponentEngine: engine builds', () => {
 
     expect(MockWorker.opponents()).toHaveLength(1);
     worker.emit('bestmove h3e3');
-    await expect(move).resolves.toEqual({ uci: 'h3e3' });
+    await expect(move).resolves.toMatchObject({ uci: 'h3e3' });
   });
 
   it('releases an idle worker at once when asked to release it, without a search to settle', async () => {
@@ -594,7 +676,7 @@ describe('OpponentEngine: engine builds', () => {
 
     opponent.releaseIdle();
 
-    await expect(move).resolves.toEqual({ uci: '' });
+    await expect(move).resolves.toMatchObject({ uci: '' });
     expect(worker.terminate).toHaveBeenCalledTimes(1);
   });
 
@@ -612,7 +694,7 @@ describe('OpponentEngine: engine builds', () => {
     worker.emit('bestmove a10a9');
     replacement.emit('bestmove h3e3');
 
-    await expect(next).resolves.toEqual({ uci: 'h3e3' });
+    await expect(next).resolves.toMatchObject({ uci: 'h3e3' });
     expect(replacement.terminate).not.toHaveBeenCalled();
   });
 
@@ -627,7 +709,7 @@ describe('OpponentEngine: engine builds', () => {
 
     opponent.terminate();
 
-    await expect(move).resolves.toEqual({ uci: '' });
+    await expect(move).resolves.toMatchObject({ uci: '' });
     expect(worker.terminate).toHaveBeenCalledTimes(1);
 
     void opponent.requestMove(request());
@@ -738,7 +820,7 @@ describe('OpponentEngine: falls back to the built-in evaluator', () => {
     await advance(0);
     worker.emit('bestmove a10a9');
 
-    await expect(next).resolves.toEqual({ uci: 'a10a9' });
+    await expect(next).resolves.toMatchObject({ uci: 'a10a9' });
   });
 
   it('does not answer a request that was cancelled meanwhile', async () => {
@@ -748,7 +830,7 @@ describe('OpponentEngine: falls back to the built-in evaluator', () => {
     opponent.cancel();
     await advance(100);
 
-    await expect(move).resolves.toEqual({ uci: '' });
+    await expect(move).resolves.toMatchObject({ uci: '' });
   });
 });
 
@@ -834,7 +916,7 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     analysis.stop();
     expect(worker.commands()).toEqual([]);
     worker.emit('bestmove a10a9');
-    await expect(move).resolves.toEqual({ uci: 'a10a9' });
+    await expect(move).resolves.toMatchObject({ uci: 'a10a9' });
   });
 
   it("leaves the opponent's search alone when the analysis settings change", async () => {
@@ -847,7 +929,7 @@ describe('OpponentEngine and EngineService: two independent engines', () => {
     expect(worker.commands()).toEqual([]);
     expect(MockWorker.opponents()).toHaveLength(1);
     worker.emit('bestmove a10a9');
-    await expect(move).resolves.toEqual({ uci: 'a10a9' });
+    await expect(move).resolves.toMatchObject({ uci: 'a10a9' });
   });
 
   it('never sends the analysis engine a strength option', async () => {
