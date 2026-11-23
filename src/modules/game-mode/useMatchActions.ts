@@ -301,7 +301,10 @@ export function useMatchActions({
         if (stance.accepts) {
           handleGameOver(agreedDrawResult(botName, { totalPlies: currentPly }));
         } else {
-          const advantageText = formatDecimal(stance.scorePawns, { minDecimals: 2, maxDecimals: 2 });
+          const advantageText = formatDecimal(stance.scorePawns, {
+            minDecimals: 2,
+            maxDecimals: 2,
+          });
           setDrawOfferNotification(
             t('ui.soloGame.drawRefused')
               .replace('{bot}', botName)
