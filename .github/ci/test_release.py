@@ -24,7 +24,7 @@ if args[0] == "api":
 elif args[:2] == ["run", "download"]:
     name = args[args.index("--name") + 1]
     run = args[2]
-    if (name.startswith("xiangqi-forge-dist-") and run != "10") or (name.startswith("xiangqi-forge-beta-release-") and run != "20"):
+    if (name == "xiangqi-forge-dist" and run != "10") or (name.startswith("xiangqi-forge-beta-release-") and run != "20"):
         sys.exit(1)
     dest = pathlib.Path(args[args.index("--dir") + 1])
     source = root / name
@@ -47,7 +47,7 @@ class PromotionTests(unittest.TestCase):
         gh = bin_dir / "gh"
         gh.write_text(GH)
         gh.chmod(0o755)
-        self.artifact = self.fixtures / "xiangqi-forge-dist-1"
+        self.artifact = self.fixtures / "xiangqi-forge-dist"
         (self.artifact / "dist").mkdir(parents=True)
         (self.artifact / "dist" / "index.html").write_text("<html>release</html>")
         index_hash = hashlib.sha256(b"<html>release</html>").hexdigest()
@@ -87,10 +87,11 @@ class PromotionTests(unittest.TestCase):
         result = self.resolve("beta", "10")
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_selected_attempts_resolve_their_own_artifacts(self):
+    def test_selected_attempts_resolve_their_own_receipts(self):
+        # The build artifact is shared by every attempt of a CI run; each attempt
+        # carries its own Beta receipt, and that receipt is what pins it.
         shutil.copy(self.fixtures / "10-1.json", self.fixtures / "10-2.json")
         shutil.copy(self.fixtures / "10-1-jobs.json", self.fixtures / "10-2-jobs.json")
-        shutil.copytree(self.artifact, self.fixtures / "xiangqi-forge-dist-2")
         shutil.copy(self.fixtures / "20-1.json", self.fixtures / "20-2.json")
         shutil.copy(self.fixtures / "20-1-jobs.json", self.fixtures / "20-2-jobs.json")
         self.metadata.update(beta_attempt="2", alpha_attempt="2")
@@ -116,6 +117,17 @@ class PromotionTests(unittest.TestCase):
     def test_alpha_attempt_must_be_verified(self):
         self.write_json("10-1-jobs.json", [{"jobs": []}])
         self.assertNotEqual(self.resolve("beta", "10").returncode, 0)
+
+    def test_second_attempt_downloads_the_shared_build(self):
+        # Only the fixed artifact name exists in the fixtures. A name embedding
+        # the attempt would fail this download, which is exactly what blocked the
+        # 2026-11-23 partial re-run of a `main` run.
+        self.write_json("10-2.json", {"path": ".github/workflows/ci.yml", "event": "push", "head_branch": "main", "status": "completed", "conclusion": "success", "head_sha": SHA})
+        self.write_json("10-2-jobs.json", [{"jobs": [{"name": "Verify Alpha deployment", "conclusion": "success"}]}])
+        self.env["SOURCE_ATTEMPT"] = "2"
+        result = self.resolve("beta", "10")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha_attempt=2", Path(self.env["GITHUB_OUTPUT"]).read_text())
 
     def test_missing_beta_receipt_or_expired_build_fails(self):
         shutil.rmtree(self.receipt)
