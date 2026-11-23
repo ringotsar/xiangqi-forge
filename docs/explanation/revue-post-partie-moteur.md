@@ -5,7 +5,7 @@
 les durées de la section 5 sont des **ordres de grandeur dérivés de benchmarks publics d'engines WASM
 (Stockfish / Pikafish / Fairy-Stockfish)** et non une mesure sur l'appareil de l'utilisateur.
 Le contexte Xiangqi Forge (section 4) s'appuie sur
-[`docs/analyses/memoire-moteurs-wasm.md`](./memoire-moteurs-wasm.md).
+[`docs/explanation/memoire-moteurs-wasm.md`](./memoire-moteurs-wasm.md).
 
 ## Recommandation (résumé)
 
@@ -219,4 +219,4 @@ pendant la partie.
 - [22] « Not So Fast » — WASM 2×–3,4× plus lent selon charge : <https://arxiv.org/pdf/1901.09056>
 
 **Références dépôt**
-- [13] [`docs/analyses/memoire-moteurs-wasm.md`](./memoire-moteurs-wasm.md) — instances WASM (128 Mio chacune), COOP/COEP, `LocalWorkerProvider`, `OpponentEngine`, réglages par défaut.
+- [13] [`docs/explanation/memoire-moteurs-wasm.md`](./memoire-moteurs-wasm.md) — instances WASM (128 Mio chacune), COOP/COEP, `LocalWorkerProvider`, `OpponentEngine`, réglages par défaut.

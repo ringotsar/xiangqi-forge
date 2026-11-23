@@ -795,7 +795,7 @@ export class EngineService {
    *
    * `stop()` runs first on purpose. A worker that owns a running search must
    * answer its `bestmove` before being destroyed, otherwise the queue waits
-   * forever (see `docs/analyses/pool-workers-concurrence.md`). The release waits
+   * forever (see `docs/explanation/pool-workers-concurrence.md`). The release waits
    * for that answer rather than treating the `stop` command itself as proof that
    * the worker is idle.
    *

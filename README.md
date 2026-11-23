@@ -1,10 +1,10 @@
 # Xiangqi Forge (象棋分析器)
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-18.3.1-61dafb?logo=react)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-8.3.7-646cff?logo=vite)](https://vitejs.dev/)
+[![React](https://img.shields.io/badge/React-19.3.1-61dafb?logo=react)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8.3.8-646cff?logo=vite)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4.3.5-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-5.1.0-yellow?logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-5.1.1-yellow?logo=vitest)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright-1.65.1-45ba4b?logo=playwright)](https://playwright.dev/)
 [![Zod](https://img.shields.io/badge/Zod-4.6.7-3068b7?logo=zod)](https://zod.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.4-fbf0df?logo=bun)](https://bun.sh/)
@@ -72,11 +72,7 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
   - Check (*Jiāng*) and checkmate detection.
 
 ### 🎨 Flexible Board & Piece Theming
-- **Board Themes**:
-  - 🪵 *Classic Wood* — Traditional warm grained wood with dark burned lines.
-  - 🎋 *Natural Bamboo* — Golden bamboo texture with spring-like hues.
-  - 📜 *Ink & Parchment* — Antique sepia rice paper with pure calligraphic ink.
-  - 🏛️ *Modern Marble* & *Slate Minimalist* — Clean contemporary aesthetic.
+- **Board Themes**: Built-in boards, from the traditional (*Classic Wood*, *Natural Bamboo*, *Ink & Parchment*) to the contemporary (*Modern Marble*, *Slate Minimalist*). *`src/modules/board-ui/themes.ts` is the only list* — this README deliberately does not enumerate them, because an enumeration here has already drifted from the code once.
 - **Piece Representation Modes**:
   - **Traditional Calligraphy** (繁體): Distinct traditional characters for Red (帥, 仕, 相, 俥, 傌, 炮, 兵) and Black (將, 士, 象, 車, 馬, 砲, 卒).
   - **Simplified Carved** (简体): Clear modern simplified characters.
@@ -108,31 +104,44 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 
 ```
 xiangqi-forge/
+├── packages/
+│   └── core/src/              # `@xiangqi-forge/core` — pure, DOM-free domain layer
+│       ├── xiangqi-core/      # Rules, board logic & FEN
+│       ├── engine/            # UCI engine wrapper, settings schema, safe URLs
+│       ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
+│       ├── pgn-export/        # PGN serializer & download helpers
+│       ├── game-mode/         # Free play / vs-AI / review mode switching
+│       ├── solo-game/         # Bot presets, difficulties, game-over logic
+│       ├── time-control/      # Clocks, time controls & forfeits
+│       ├── game-review/       # Move classification & accuracy scoring
+│       ├── game-database/     # Historical game data & adapters
+│       └── i18n/              # Typed translation dictionaries
 ├── src/
-│   ├── modules/
-│   │   ├── xiangqi-core/      # Pure TypeScript Xiangqi rules, board logic & FEN
-│   │   ├── engine/            # Fairy-Stockfish UCI service, Web Worker & Zod schemas
-│   │   ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
-│   │   ├── board-ui/          # React board rendering, SVG pieces, eval bar, controls
-│   │   ├── game-mode/         # Free play / vs-AI / review mode switching
-│   │   ├── solo-game/         # Bots, their difficulties, panel of a game against a bot
-│   │   ├── time-control/      # Clocks, time controls & forfeits
-│   │   ├── game-review/       # Move classification & accuracy scoring
-│   │   ├── game-database/     # Historical game library, master games & sample games adapter
+│   ├── modules/               # React layer over the core package
+│   │   ├── board-ui/          # SVG board, pieces, eval bar, modals, themes
+│   │   ├── solo-game/         # Solo game panel & game-over modal
+│   │   ├── preferences/       # Preference registry (the single owner of storage keys)
 │   │   ├── audio/             # Procedural Web Audio sound effects
-│   │   ├── i18n/              # Multi-language provider & translation dictionaries
-│   │   └── theme/             # Dark/Light mode & custom palette contexts
+│   │   ├── i18n/              # Language provider, flags, core re-exports
+│   │   ├── theme/             # Dark/light mode & custom palette contexts
+│   │   └── keyboard/          # Keyboard shortcuts
 │   └── tests/                 # Vitest suites (unit & integration tests)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
 ```
 
-- **Frontend Core**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) (Strict mode: `strict: true`, `exactOptionalPropertyTypes: true`, `noUnusedLocals`/`noUnusedParameters`)
+The rule behind these two trees: **a module that does not touch the DOM belongs in
+`packages/core/src`** and is unit-testable under Node; anything that renders, plays audio or
+listens to the window belongs in `src/modules`. Some domains exist on both sides on purpose —
+`xiangqi-core`, `engine`, `game-mode` have their logic in the core package and their wiring in
+`src/modules`. The tree below lists the actual folders.
+
+- **Frontend Core**: [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) (Strict mode: `strict: true`, `exactOptionalPropertyTypes: true`, `noUnusedLocals`/`noUnusedParameters`)
 - **Build Tool**: [Vite 8](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
 - **CSS & UI**: [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) icons
 - **Schema Validation**: [Zod](https://zod.dev/) for validating engine parameters and application configs
-- **Testing**: [Vitest 5](https://vitest.dev/) (v5.1.0)
+- **Testing**: [Vitest 5](https://vitest.dev/) (v5.1.1)
 - **Chess Engine**: [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) compiled to WebAssembly with NNUE neural network support
 
 ---
@@ -145,7 +154,8 @@ xiangqi-forge/
 ├── package.json                   # Bun workspaces root (`packages/*`, `apps/*`) & scripts
 ├── packages/
 │   └── core/                      # `@xiangqi-forge/core` — pure, DOM-free TypeScript domain modules
-│       └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n, engine, solo-game, game-mode, game-review, game-database
+│       └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n,
+│                                  # engine, solo-game, game-mode, game-review, game-database, utils
 ├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` paths)
 ├── vite.config.ts                 # Vite bundler configuration
 ├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
@@ -163,19 +173,20 @@ xiangqi-forge/
     ├── App.tsx                    # Main application layout and state coordinator
     ├── main.tsx                   # React root entry point
     ├── index.css                  # Global styles and Tailwind directives
-    ├── modules/
+    ├── modules/                   # React layer (browser APIs, JSX, Tailwind) over the core package
     │   ├── audio/                 # Procedural Web Audio sound effects
     │   ├── board-ui/              # SVG Board, PieceView, EvaluationBar, Modals, Themes
-    │   ├── engine/                # UCI EngineService, settings schema, safe URLs, fallback evaluator
+    │   ├── engine/                # EngineService wiring, fallback evaluator
     │   ├── game-database/         # Memorable games data, categories, metadata
     │   ├── game-mode/             # Mode switching & interrupt modal
     │   ├── game-review/           # Move classification and accuracy report
     │   ├── i18n/                  # LanguageContext, flags + `@xiangqi-forge/core/i18n` re-exports
-    │   ├── pgn-export/            # PGN download hook + `@xiangqi-forge/core/pgn-export` serializer
-    │   ├── solo-game/             # Solo game panel, game-over modal + core bot presets
+    │   ├── keyboard/              # Keyboard shortcuts
+    │   ├── pgn-export/            # PGN download hook
+    │   ├── preferences/           # Preference registry: the only owner of `localStorage` keys
+    │   ├── solo-game/             # Solo game panel & game-over modal
     │   ├── theme/                 # DarkModeToggle, ThemeContext
-    │   ├── time-control/          # Clock state and time controls
-    │   └── xiangqi-core/          # Board, Game, Rules, Coordinates, Piece definitions
+    │   └── time-control/          # Clock state and time controls
     └── tests/                     # Vitest suites covering all modules
 ```
 
@@ -247,7 +258,7 @@ Cloudflare Workers serves three independent environments: Alpha at
 `xiangqiforge.com`. A successful push to `main` builds and publishes Alpha;
 Beta receives a selected Alpha build through manual promotion; Production requires
 a successfully verified Beta promotion of that same build.
-See the [setup and release guide](docs/architecture/cloudflare-deployment.md).
+See the [setup and release guide](./docs/reference/cloudflare-deployment.md).
 
 > **Building or running from an archive without `.git`** (or with git unavailable) is
 > supported: the dev server prints a `[vite] Git metadata unavailable` warning and starts
@@ -341,12 +352,12 @@ recent versions. The viewport keeps pinch-zoom enabled (`viewport-fit=cover`, no
 
 Manual real-device validation has one executable plan per Web target:
 
-- [Web Android / Chrome](docs/test-plans/web-android-test-plan.md): Android navigation, touch,
+- [Web Android / Chrome](./docs/how-to/web-android-test-plan.md): Android navigation, touch,
   virtual keyboard, engine stability and a per-build execution log.
-- [Web Safari / iPhone and iPad](docs/test-plans/web-safari-test-plan.md): safe areas, Safari
+- [Web Safari / iPhone and iPad](./docs/how-to/web-safari-test-plan.md): safe areas, Safari
   bars, keyboard zoom, interrupted audio, memory and a separate per-build execution log.
 
-The [shared mobile protocol](docs/test-plans/mobile-test-plan.md) holds the device matrix,
+The [shared mobile protocol](./docs/how-to/mobile-test-plan.md) holds the device matrix,
 public test data, diagnostics and evidence rules. Plan revisions are separate from the tested
 application version/SHA; every new build gets its own campaign. These documents contain no
 claimed physical-device passes until actual results and evidence are recorded.
@@ -355,7 +366,7 @@ Visual comparisons are strict: missing references fail rather than being accepte
 The manual [Web visual validation workflow](.github/workflows/visual-validation.yml) separates
 `propose` (candidate images for review) from `compare` (reviewed references, no updates), records
 the Linux/browser environment, and never commits or deploys. See the shared protocol, §8.1,
-and the [local prevalidation report](docs/test-plans/g0-prevalidation-report.md) for current evidence.
+and the [local prevalidation report](./docs/how-to/g0-prevalidation-report.md) for current evidence.
 
 **Touch target exception.** Every interactive control is at least 44×44 px on coarse pointers,
 except board intersections. Their hit circles use `r = cellSize / 2`, so the 90 targets tile the
@@ -469,7 +480,7 @@ and stored in `src/modules/i18n/translations.ts` — a missing key in any langua
 ## License
 
 The original application code is **proprietary**, not open source. See the root
-[`LICENSE`](LICENSE) for the scope and reserved rights (`license: "UNLICENSED"` in
+[`LICENSE`](./LICENSE) for the scope and reserved rights (`license: "UNLICENSED"` in
 `package.json`). Access to the repository is not a general permission to reuse or distribute
 the application; rights already granted and rights under the hosting platform's terms remain
 unaffected.
@@ -478,7 +489,7 @@ unaffected.
 Fairy-Stockfish engine remains GPLv3, and its corresponding source archive is still available
 from the application's License dialog at `/engine/fairy-stockfish-nnue-src.zip`. Dependencies
 and future MIT-licensed engine code keep their own notices; none is relicensed as proprietary.
-The [provenance policy and inventory](docs/architecture/provenance.md) identify boundaries and
+The [provenance policy and inventory](./docs/reference/provenance.md) identify boundaries and
 outstanding provenance checks. UCI messaging alone is not proof that a combined distribution
 is compliant; qualified review remains a release requirement, including for Web/Android with
 Fairy-Stockfish.
@@ -495,7 +506,7 @@ not itself transfer copyright. The following workflow is for authorized contribu
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
 3. Ensure all tests pass (`bun run test` or `npm test`)
 4. Verify build succeeds (`bun run build` or `npm run build`)
-5. Follow the conventions in [`AGENTS.md`](AGENTS.md) (module boundaries, i18n, test placement)
+5. Follow the conventions in [`AGENTS.md`](./AGENTS.md) (module boundaries, i18n, test placement)
 6. Commit your changes (`git commit -m 'feat: add amazing feature'`)
 7. Push to the branch (`git push origin feature/amazing-feature`)
 8. Open a Pull Request

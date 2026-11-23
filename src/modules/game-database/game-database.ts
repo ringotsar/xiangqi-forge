@@ -3,7 +3,7 @@
  *
  * @remarks
  * `memorable-games-data.ts` stays in the web app (outside `packages/core`) until its
- * editorial provenance record is completed (`docs/architecture/provenance.md` §4);
+ * editorial provenance record is completed (`docs/reference/provenance.md` §4);
  * all search, filter, and lookup operations come from `@xiangqi-forge/core/game-database`.
  *
  * @packageDocumentation

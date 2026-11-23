@@ -6,7 +6,7 @@
  * groups secondary modes (Local 2-Player, Bot vs Bot) and PGN tools inside an
  * accessible "More" sheet/dialog, and exposes quick global preference triggers —
  * all within a locked `100dvh` frame that never scrolls on portrait, compact
- * landscape, or desktop screens (roadmap D11 / W-15 and `docs/design/design-system.md`).
+ * landscape, or desktop screens (roadmap D11 / W-15 and `docs/reference/design-system.md`).
  *
  * @packageDocumentation
  */

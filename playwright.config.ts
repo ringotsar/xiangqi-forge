@@ -5,7 +5,7 @@ const isCI = !!process.env.CI;
 /**
  * See https://playwright.dev/docs/test-configuration.
  *
- * CI speed strategy (see docs/architecture/ci-cd-architecture.md):
+ * CI speed strategy (see docs/reference/ci-cd-architecture.md):
  * - UI specs run on 2 workers in parallel (CI runners have 2-4 vCPUs).
  * - engine-analysis.spec.ts drives the real multithreaded Stockfish WASM
  *   workers with strict timing assertions, so it runs alone on a single
@@ -53,7 +53,7 @@ export default defineConfig({
     // Kept on purpose (decision of 21 November 2026): the video is the only record of the gesture,
     // the scroll and the rhythm, which a trace cannot show. The storage measurement behind that
     // choice — and the two levers that were costed then rejected — live in
-    // docs/architecture/ci-cd-architecture.md §4, so nobody re-runs the analysis if space runs out.
+    // docs/reference/ci-cd-architecture.md §4, so nobody re-runs the analysis if space runs out.
     video: 'retain-on-failure',
   },
   projects: [
