@@ -1,11 +1,15 @@
 # Plan d'implémentation — cycle de vie des workers, bascule de moteur, règles pures
 
-**Date** : 2026-11-23 · **Base** : `914de72` · **État** : lot 1 livré sur la branche, lots 2 à 5 à
-implémenter
+**État vérifié sur** : `584ef2c` · **Lots 1 à 4** : livrés · **Lot 5** : partiellement livré
+(répétition triple et échec perpétuel, sans détection de la poursuite perpétuelle) · **Lot 6** : livré.
 
-Cinq lots, exécutables dans l'ordre **1 → 2 → 3 → 4 → 5**. Chaque lot est une livraison : un
-comportement visible ou un risque supprimé, jamais une couche de code. Le lot qui précède est indiqué
-quand il existe une dépendance réelle ; une dépendance qui n'est pas écrite ici n'existe pas.
+**À reprendre** : profils WXF/CXA proposés pour le lot 5, sans sources ni valeurs validées ; voir le
+point de reprise de ce lot.
+
+Le plan principal couvre cinq lots, exécutables dans l'ordre **1 → 2 → 3 → 4 → 5**. Le lot 6 est
+complémentaire et indépendant de cette séquence. Chaque lot est une livraison : un comportement
+visible ou un risque supprimé, jamais une couche de code. Le lot qui précède est indiqué quand il
+existe une dépendance réelle ; une dépendance qui n'est pas écrite ici n'existe pas.
 
 **Règle de lotissement** : elle est écrite dans `AGENTS.md` §0.13 et s'applique à tout chantier. Elle
 impose cet ordre 1 → 5 sans réordonnancement, et l'écriture de la seule dépendance qui déplace un lot
@@ -152,7 +156,7 @@ l'ordre « charger le nouveau, puis détruire l'ancien ».
 
 ---
 
-## Lot 4 — Repos de l'onglet : arrêter, puis libérer
+## Lot 4 — Repos de l'onglet : arrêter, puis libérer — ✅ livré
 
 **Ce qui change pour l'utilisateur.** Rien quand l'onglet reste au premier plan. Onglet laissé de
 côté : les calculs s'arrêtent après un premier délai, et la mémoire est rendue après un délai plus
@@ -232,36 +236,77 @@ ordre.
 
 ---
 
-## Lot 5 — Détection de répétition en TypeScript pur
+## Lot 5 — Détection de répétition en TypeScript pur — ⚠️ partiellement livré
 
-**Ce qui change pour l'utilisateur.** Une partie où les deux camps répètent indéfiniment les mêmes
-positions se termine selon les règles (`长将`, `长捉`) au lieu de continuer sans fin.
+**Ce qui change pour l'utilisateur.** Après la troisième occurrence d'une même position (plateau et
+camp au trait), la partie se termine. Si un seul camp a donné échec à chacun de ses coups pendant les
+deux séquences répétées, ce camp perd pour échec perpétuel. Si aucun camp ou si les deux camps
+satisfont ce critère, la partie est nulle.
 
-**Ce qui change dans l'application.** Le jeu conserve un historique de positions et détecte la
-répétition. Le type de fin de partie existe déjà et est testé
-(`GameTermination.repetition(loserColor)`, `packages/core/src/xiangqi-core/termination.ts:161`) mais
-**aucun appelant ne le déclenche** aujourd'hui.
+**Ce qui est livré.** `XiangqiGame` conserve la position initiale puis la position après chaque coup,
+normalisée pour ignorer les compteurs FEN. `getRepetitionTermination()` repère la troisième occurrence
+dans `packages/core/src/xiangqi-core/repetition.ts` et fournit le résultat à l'agrégat de partie
+TypeScript pur. La détection ne dépend pas du moteur.
 
-**Fichiers.** `packages/core/src/xiangqi-core/game.ts` (historique de positions, FEN normalisée par
-demi-coup), un nouveau module de détection à côté de `termination.ts`, et les tests associés.
-Ne dépend d'aucun fichier des lots 1 à 4.
+**Fichiers.** `packages/core/src/xiangqi-core/game.ts` (historique et arbitrage),
+`packages/core/src/xiangqi-core/repetition.ts` (normalisation et détection),
+`packages/core/src/xiangqi-core/termination.ts` (résultat de fin de partie), et les tests
+`src/tests/xiangqi-repetition.test.ts`, `src/tests/xiangqi-game-session.test.tsx` et
+`src/tests/game-flow.test.tsx`.
 
-**Périmètre honnête, en deux temps.** `长将` (échec perpétuel) se déduit de `isKingInCheck`, déjà
-présent : c'est le premier livrable. `长捉` (poursuite perpétuelle) demande de décider, à chaque
-répétition, si le coup répété est une poursuite et laquelle des deux parties en est responsable :
-c'est un second livrable, avec ses propres tests.
+**Limite explicite.** La détection reconnaît l'échec perpétuel. Elle ne détecte pas la poursuite
+perpétuelle : aucune règle de décision ne doit être supposée à partir de ce plan. Cette partie du lot
+reste non livrée jusqu'à ce que son critère soit défini et testé.
 
-**Note sur le moteur.** Le moteur ne peut pas aider en l'état : les deux transports envoient
-`position fen <courante>` sans les coups (`opponent-engine.ts:355`,
-`local-worker-provider.ts:157`). C'est `C-06` dans la feuille de route, hors de ce plan.
+**Lien avec `C-06` — complémentaire, pas une dépendance.** `C-06` de la feuille de route traite du
+transport UCI : envoyer au moteur le FEN initial et les coups joués (`position fen <initiale> moves …`),
+gérer les capacités par plateforme et exposer la provenance de l'évaluation (famille, mode ou repli).
+Les appels actuels de `local-worker-provider.ts` et `opponent-engine.ts` envoient seulement le FEN
+courant. Transmettre l'historique permettrait à la recherche du moteur de tenir compte des coups
+précédents ; cela ne remplace pas l'arbitrage de la partie, qui reste dans `packages/core`. `C-06`
+reste donc distinct et non livré, et n'est pas nécessaire au fonctionnement actuel de ce lot.
 
-**Tests à écrire.** Répétition triple de la même position ; échec perpétuel → perdu pour celui qui
-répète ; répétition sans échec ni poursuite → nulle ; historique restauré depuis un PGN rejoué.
+**Point de reprise (2026-11-22) — profils WXF/CXA, discussion ouverte.** L'utilisateur souhaite
+pouvoir choisir au moins deux profils de règles, WXF et CXA. La proposition envisagée couvrirait trois
+familles : répétition et poursuite ; limite sans prise ; issue du pat. Les règles resteraient dans le
+cœur TypeScript, sans déléguer l'arbitrage au moteur.
 
-**Tests à réécrire.** Aucun identifié. Les tests de `game-termination.test.ts` sur
-`GameTermination.repetition` restent valables : ils testent la fabrique, pas son déclenchement.
+**Axes proposés par l'utilisateur, sans valeurs approuvées.**
 
-**Dépendance.** Aucune.
+* Répétition et poursuite : `repetition_threshold` (sens et unité à préciser),
+  `allow_protected_target_chase`, `chase_requires_direct_threat`,
+  `multi_victim_chase_is_idle` et `kill_threat_exempt_from_chase_penalty`.
+* Pièces et plateau : `piece_chase_matrix[attaquant][cible]`, `unpromoted_pawn_chase_exempt`,
+  `crossed_river_pawn_as_target` et `general_can_chase`.
+* Sanction et fin de partie : `penalty_on_unilateral_violation`, `mutual_violation_outcome`,
+  `idle_repetition_outcome`, `no_progress_move_limit` et `stalemate_outcome`, avec les priorités,
+  conditions de remise à zéro et conséquences qui restent à définir.
+
+**Base actuelle du code — ne pas la présenter comme les profils officiels.** Le cœur TypeScript
+termine la partie à la troisième occurrence d'une position normalisée ; le camp seul à donner échec
+à chacun de ses coups dans les deux séquences perd, et les autres répétitions aboutissent à une nulle.
+La poursuite n'est pas détectée. La limite sans prise permet une réclamation après 120 demi-coups et
+impose la nulle après 160 ; seules les prises remettent le compteur à zéro. Le pat fait perdre le
+camp bloqué.
+
+**Décisions en attente.** Le cadrage de la poursuite a été accepté en principe, mais aucun critère
+n'a été fourni ; les questions suivantes sont restées sans réponse. Il reste à choisir les textes et
+éditions de référence, ou à fournir une table de valeurs pour chacun des profils ; à confirmer si le
+lot 5 prend en charge les trois familles d'emblée ou par étapes ; à préciser la sélection, le profil
+par défaut et son enregistrement avec la partie ; et à définir les conséquences de `FORCED_CHANGE`,
+`CONTINUE_UNTIL_CLAIM` et des violations simultanées. Aucune valeur WXF/CXA n'est donc validée et
+aucun profil n'est implémenté. Reprendre par la table WXF/CXA et les cas d'essai attendus avant de
+coder.
+
+**Tests déjà écrits.** Normalisation du plateau et du camp au trait ; nulle après répétition triple
+ordinaire ; défaite du camp seul en échec perpétuel ; restauration de l'historique en rejouant le
+PGN ; conservation de la terminaison dans les instantanés de session.
+
+**Tests à ajouter.** Aucun pour la poursuite perpétuelle avant définition explicite de sa règle.
+Les tests de `game-termination.test.ts` sur `GameTermination.repetition` restent utiles pour la
+fabrique ; les tests dédiés ci-dessus couvrent maintenant son déclenchement.
+
+**Dépendance.** Aucune sur les lots 1 à 4. `C-06` n'est pas une dépendance.
 
 ---
 
@@ -321,9 +366,9 @@ du bot, après sa recherche.
 
 | Lot | Livre | Complexité | Dépendance écrite |
 |---|---|---|---|
-| 1 | libération de l'adversaire | faible | — |
+| 1 | libération de l'adversaire — **✅ livré** | faible | — |
 | 2 | une seule instance d'analyse après bascule — **✅ livré le 2026-11-23** | moyenne à élevée | — |
 | 3 | fenêtre annulable après 3 s — **✅ livré le 2026-11-23** | moyenne | **dépend du lot 2** |
-| 4 | repos de l'onglet : arrêt à 60 s, libération à 15 min | moyenne | — |
-| 5 | répétition `长将` puis `长捉` | moyenne à élevée | — |
-| 6 | le bot juge la nulle avec son propre moteur | moyenne | — |
+| 4 | repos de l'onglet : arrêt à 60 s, libération à 15 min — **✅ livré** | moyenne | — |
+| 5 | répétition triple et échec perpétuel — **⚠️ partiellement livré ; poursuite non détectée ; profils WXF/CXA à cadrer** | moyenne à élevée | — |
+| 6 | le bot juge la nulle avec son propre moteur — **✅ livré ; indépendant des lots 1 à 5** | moyenne | — |
