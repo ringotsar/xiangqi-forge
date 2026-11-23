@@ -37,6 +37,6 @@ Privilégier un outil local lançant de petits lots, sans compte, base de donné
 serveur requis. Vérifier qu'un PGN exporté se rejoue jusqu'à la même position finale, et que le
 filtre de problèmes accepte les mats forcés à premier coup unique et rejette les cas ambigus.
 Avant d'intégrer un corpus à l'application, documenter sa provenance et ses droits de
-redistribution selon les [règles du projet](../../architecture/provenance.md). La publication
+redistribution selon les [règles du projet](../../reference/provenance.md). La publication
 d'une [base de problèmes](./server-features-and-accounts.md#24-base-de-problèmes--puzzles) reste
 un chantier distinct.

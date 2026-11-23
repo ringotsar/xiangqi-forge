@@ -427,7 +427,7 @@ export class LocalWorkerProvider {
    * @returns Whether a worker was retired.
    * @remarks
    * This is the guarantee that keeps a switch from destroying the instance that
-   * still owes an answer (see `docs/analyses/pool-workers-concurrence.md`). Call it
+   * still owes an answer (see `docs/explanation/pool-workers-concurrence.md`). Call it
    * after the new worker is ready, never before.
    */
   evict(engine: LocalEngineType): boolean {

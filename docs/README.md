@@ -1,60 +1,253 @@
 # Documentation — Xiangqi Forge
 
-Organisation du dossier `docs/` :
+`docs/` est un dossier de travail, pas une archive. Ce document dit **quel genre de document va où**,
+**qui possède chaque fait**, et **comment un document meurt**. Il tient l'index complet en fin de page.
+
+L'arborescence suit **Diátaxis**, adapté : quatre cases pour la documentation elle-même, deux dossiers
+assumés hors grille. Un dossier non décrit ici n'existe pas ; le §1 dit pourquoi chaque ligne est là.
 
 ```text
 docs/
-├── README.md
-├── architecture/       # Documentation de l'architecture en place
-├── analyses/           # Analyses techniques et audits ponctuels
-├── design/             # Charte graphique et design system
-├── roadmap/
-│   ├── current/        # Feuille de route active (prioritaire)
-│   ├── deferred/       # Chantiers ajournés (après la feuille de route active)
-│   └── archive/        # Anciens plans remplacés (conservés pour l'historique)
-└── test-plans/         # Plans et protocoles de test
+├── README.md            # Ce document : charte et index
+├── reference/           # Diátaxis — Référence : qu'est-ce que c'est ?
+│   ├── ci-cd-architecture.md          # pipeline GitHub Actions
+│   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière
+│   ├── design-system.md               # charte graphique, palette, typographie
+│   ├── engine-boundary.md             # les deux instances de moteur et leurs règles
+│   ├── game-course.md                 # hooks du contrôleur, ordre, abandon
+│   ├── game-modes.md                  # les cinq modes et qui joue quoi
+│   ├── glossary.md                    # glossaire trilingue chinois / anglais / français
+│   ├── board-commands.md              # liste de commandes du plateau, raccourcis
+│   ├── provenance.md                  # origine du code et des données embarquées
+│   ├── session-wiring.md              # ordre des sessions dans `App.tsx`
+│   ├── settings-taxonomy.md           # nature de chaque réglage
+│   └── sonarcloud-automatic-analysis.md
+├── how-to/              # Diátaxis — Guide pratique : comment faire X ?
+│   ├── g0-prevalidation-report.md     # relevé de préparation G0
+│   ├── mobile-test-plan.md            # protocole partagé des campagnes mobiles
+│   ├── pre-publication-checklist.md   # SEO, légal, RGPD, licences, en-têtes
+│   ├── web-android-test-plan.md       # procédure Chrome Android
+│   └── web-safari-test-plan.md        # procédure Safari iPhone / iPad
+├── explanation/         # Diátaxis — Explication : pourquoi est-ce ainsi ?
+│   ├── ci-cd-e2e-analysis.md          # durées mesurées des contrôles
+│   ├── memoire-moteurs-wasm.md        # relevé mémoire d'un onglet
+│   ├── mobile-web-ux-remediation-strategy.md
+│   ├── pool-workers-concurrence.md    # défauts de concurrence et ce qu'ils ont façonné
+│   ├── reorganisation-parametres.md   # proposition UX à l'origine de la refonte
+│   ├── revue-evaluations-en-direct.md # ce que devient la revue sans moteur
+│   └── revue-post-partie-moteur.md    # approches concurrentes et conception
+├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant. Vide, et le manque est réel
+├── decisions/           # Hors grille — pourquoi ce choix, et ce qui le rouvrirait
+│   ├── README.md                      # registre des 26 décisions, gabarit, code des identifiants
+│   ├── ADR-022-live-analysis-for-review.md
+│   └── ADR-024-editorial-catalogue-localisation.md
+├── roadmap/             # Hors grille — planification interne, elle ne documente rien
+│   ├── current/         # Plan actif
+│   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
+│   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
+│   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
+│   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
+│   ├── deferred/        # Chantiers ajournés
+│   │   ├── architecture-improvement-plans.md
+│   │   ├── automatic-content-generation.md
+│   │   ├── board-theme-ideas.md
+│   │   ├── editorial-catalogue-localisation.md
+│   │   ├── pattern-detection-design.md
+│   │   └── server-features-and-accounts.md
+│   └── archive/         # Plans remplacés, conservés pour l'historique
+│       ├── README.md                  # table de correspondance
+│       ├── mobile-native-architecture-and-testing.md
+│       └── responsive-mobile-chrome-safari-plan.md
+└── mockups/             # Hors documentation — captures d'écran générées, non indexées
+    ├── README.md                      # comment les régénérer
+    ├── desktop/                       # Chromium 1440×810, clair et sombre
+    ├── mobile-chrome/                 # Pixel 7 : 390×844, 320×568, 844×390
+    ├── mobile-safari/                 # iPhone 14 (WebKit), mêmes formats
+    └── old/                           # captures antérieures, conservées pour comparaison
 ```
 
-*(Les règles de travail pour modifier le code vivent à la racine dans [`AGENTS.md`](../AGENTS.md),
-et la présentation utilisateur dans [`README.md`](../README.md).)*
+**Cette arborescence est exhaustive, et un test le vérifie.** Chaque fichier `.md` de `docs/` y figure,
+chaque dossier aussi : `docs-integrity.test.ts` échoue sur un dossier non décrit, et sur un fichier
+absent de l'arbre. Un document ajouté se déclare ici **et** dans l'index du §5, dans le même
+changement.
+
 
 ---
 
-## Architecture (`architecture/`)
+## 1. La grille : Diátaxis, et ses deux exceptions
+
+Diátaxis croise deux questions : le document sert-il à **étudier** ou à **travailler** ? Dit-il
+**quoi** ou **comment** ? Quatre cases en sortent, et chacune a son dossier.
+
+| Case | Question | Dossier | Durée de vie |
+|---|---|---|---|
+| **Tutoriel** | *Apprends-moi en faisant, du début à la fin* | `tutorials/` | Durable ; une leçon qui ne marche plus est un défaut |
+| **Guide pratique** | *Comment faire X, moi qui sais déjà de quoi il s'agit ?* | `how-to/` | Versionné ; un relevé d'exécution ne modifie jamais la procédure |
+| **Référence** | *Qu'est-ce que c'est, et de quoi est-ce fait ?* | `reference/` | Durable ; mise à jour dans le même changement que le code qu'elle décrit |
+| **Explication** | *Pourquoi est-ce ainsi ?* | `explanation/` | Datée quand elle repose sur une mesure ; sinon révisable |
+
+Une différence qui compte et qu'on confond tout le temps : **un guide pratique donne une suite
+d'actions, une explication donne un raisonnement.** « Exécuter le plan Safari » est un guide ;
+« pourquoi Safari perd l'audio quand l'écran se verrouille » est une explication. Ranger les deux
+ensemble, c'est ce que faisait l'ancien `test-plans/`, mélange de procédures et de relevés.
+
+### Les deux exceptions, assumées
+
+- **`decisions/`** — une décision est de l'explication, mais son cycle de vie n'est celui d'aucune
+  case : elle est **immuable**, datée, et remplacée par une autre plutôt que révisée. La ranger dans
+  `explanation/` l'exposerait à la réécriture, qui est précisément ce qu'on veut lui interdire.
+  Registre et gabarit : [`decisions/README.md`](./decisions/README.md).
+- **`roadmap/`** — un plan de travail ne documente rien : il dit ce qu'on veut faire, pas ce qui est
+  vrai. Il reste sous `docs/` parce que la documentation du projet vit dans `docs/`, mais il est
+  **hors grille** et ne peut jamais être le seul endroit où un fait est décrit (voir §2).
+
+`mockups/` n'est pas de la documentation mais un **artefact** : des captures régénérées par
+`bun run mockups:generate`. Il vit sous `docs/` parce qu'il est versionné avec elle et le reste du
+temps ignoré par la grille.
+
+### Deux conséquences, déjà violées ici
+
+- **Un plan ne possède jamais un fait.** Si un savoir doit survivre au plan, il appartient à
+  `reference/` (ce que le système est), `how-to/` (comment le faire marcher) ou `decisions/`
+  (pourquoi ce choix). Une roadmap qui contient la seule description d'un mécanisme le condamne à
+  disparaître avec elle.
+- **Une explication mesurée est datée et close.** On ne la met pas à jour : on en écrit une
+  nouvelle, et l'ancienne reste comme trace de ce qu'on croyait ce jour-là.
+
+### La case vide, et pourquoi elle le reste
+
+`tutorials/` est vide, et c'est un constat, pas un oubli : **aucun document n'apprend aujourd'hui à
+quelqu'un comment faire sa première analyse**, ni n'explique le vocabulaire du plateau à qui arrive.
+C'est le genre qui manque le plus côté produit. Le dossier existe pour que le premier tutoriel ait
+une place, pas pour faire joli dans l'arbre : un dossier vide qui correspond à un manque réel se voit,
+alors qu'un manque sans dossier ne se voit pas.
+
+## 2. Un seul propriétaire par fait
+
+Le même fait recopié dans deux documents diverge toujours. Chaque fait a **un** propriétaire ; les
+autres documents y renvoient par un lien au lieu de le répéter.
+
+| Fait | Propriétaire unique |
+|---|---|
+| Pipeline CI, jobs, caches, artefacts | [`reference/ci-cd-architecture.md`](./reference/ci-cd-architecture.md) |
+| Environnements, domaines, secrets de déploiement | [`reference/cloudflare-deployment.md`](./reference/cloudflare-deployment.md) |
+| Licences et provenance des composants embarqués | [`reference/provenance.md`](./reference/provenance.md) |
+| Portée et exclusions SonarCloud | [`reference/sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) |
+| Tokens de couleur, typographie, hiérarchie d'écran | [`reference/design-system.md`](./reference/design-system.md) |
+| Terme chinois → équivalents anglais et français | [`reference/glossary.md`](./reference/glossary.md) |
+| Pourquoi un choix a été fait | [`decisions/`](./decisions/README.md) |
+| Identifiants de tâches (`W-`, `C-`, `P-`, `N-`, `R-`) et jalons (`G0`…) | Roadmap actuelle, et elle seule |
+| Cas de test et état d'une campagne | [`how-to/`](./how-to/) |
+| Clés et valeurs par défaut des réglages | `src/modules/preferences/registry.ts` — **jamais recopiées** dans un document |
+| Nature d'un réglage : préférence portable, préférence d'appareil, paramètre de partie, état de session | [`reference/settings-taxonomy.md`](./reference/settings-taxonomy.md) |
+| Catalogue des thèmes de plateau, de pièces et des presets | `src/modules/board-ui/themes.ts` — **jamais énuméré** dans un document |
+
+Une conséquence de cette règle, apprise en dégraissant `AGENTS.md` : **un guide d'agent contient des
+consignes, pas des descriptions.** Quand une section de `AGENTS.md` décrivait un sous-système en
+160 lignes, la description est partie dans `reference/` et la section a gardé la consigne et le
+renvoi. Le test de la règle est simple : une phrase qui commence par « ne jamais », « toujours » ou
+« avant de fusionner » est une consigne ; une phrase qui décrit l'ordre des hooks, un seuil ou une
+constante est de la référence, même si elle vit aujourd'hui dans un fichier de consignes.
+
+Les deux dernières lignes sont les plus utiles : un tableau de réglages recopié dans `docs/` est faux
+le jour où quelqu'un ajoute un réglage, et une liste de thèmes recopiée est fausse le thème suivant.
+Un document décrit **ce que fait** un réglage et **où il vit**, pas sa valeur.
+
+Cette règle n'est pas une intention : [`src/tests/docs-integrity.test.ts`](../src/tests/docs-integrity.test.ts)
+la vérifie. Il échoue quand un badge du `README.md` contredit `package.json`, quand le README annonce
+un total de thèmes ou les énumère, quand un document cite une clé `localStorage` absente du registre
+ou un total de clés faux, quand un lien relatif ne résout vers aucun fichier, et quand un fichier
+Markdown de `docs/` n'apparaît pas dans l'index du §5. Trois de ces règles ont été écrites après
+qu'un écart réel a été trouvé : c'est le test qui a trouvé les quatre, pas la relecture.
+
+## 3. Langue
+
+La documentation est en **français**, langue de son lecteur. Trois exceptions, toutes assumées et
+motivées au §0.11 bis d'[`AGENTS.md`](../AGENTS.md) : `AGENTS.md` lui-même, `docs/decisions/**` (un
+registre immuable, cité depuis le code) et le `README.md` de la racine — la vitrine du projet, lue en
+premier par quelqu'un qui ne travaille pas dans ce dépôt. Le propriétaire lit l'anglais et a demandé
+que ce README n'y soit pas traduit.
+
+**Une exception écrite n'est pas une contradiction.** C'était le défaut, et il est corrigé : la
+charte et le guide se renvoyaient dos à dos, l'un disant « français partout sauf `AGENTS.md` »,
+l'autre disant « l'anglais est la langue du code et de la documentation ». La règle est maintenant la
+même des deux côtés, et ce tableau la porte : `docs/**` en français, les trois exceptions ci-dessus.
+
+- **Une traduction est une décision, pas une tâche de fond.** Aucun lot de traduction n'est ouvert
+  sans un second lecteur réel, et aucun ne couvre une analyse (§1).
+- **Un document garde la langue dans laquelle il a été écrit.** Un plan promu dans
+  `reference/` garde son français.
+
+Deux règles d'écriture s'appliquent partout :
+
+- **Un terme chinois est glosé à sa première occurrence** dans le document : `长将` (échec
+  perpétuel), puis le terme seul. Le glossaire tient la paire canonique ; une glose inventée
+  localement est un défaut.
+- **Une affirmation sur le code est citée, pas rappelée** (`AGENTS.md` §0.6). Quand ce dossier décrit
+  du code, il nomme le module, le fichier et la règle, et il renvoie au code quand le code fait foi.
+
+## 4. Cycle de vie d'un document
+
+| Étape | Geste |
+|---|---|
+| **Naissance** | Le document entre dans le dossier de son genre (§1), et son nom apparaît dans l'index du §5 dans le même changement |
+| **Vie** | Il est mis à jour avec le code qu'il décrit. Un document périmé est un défaut, pas un héritage |
+| **Remplacement** | Une décision acceptée ne se réécrit pas : une nouvelle la remplace, avec `Supersedes:` |
+| **Mort** | Un plan remplacé part dans `archive/` ; un document qui n'a plus de lecteur est **supprimé**, pas conservé « au cas où » |
+| **Traçabilité** | Un déplacement ou une suppression laisse une ligne dans l'historique du document qui le remplace |
+
+Un document sans lecteur identifiable est un candidat à la suppression. La question à se poser n'est
+pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
+
+## 5. Index complet
+
+### Décisions (`decisions/`)
 
 | Document | Contenu |
 |---|---|
-| [`ci-cd-architecture.md`](./architecture/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
-| [`provenance.md`](./architecture/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
-| [`sonarcloud-automatic-analysis.md`](./architecture/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, portée à reporter, décision sur la couverture, vérifications et alternative `.sonarcloud.properties` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 26 lignes `ADR-000` à `ADR-025`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
+| [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
 
-## Analyses techniques (`analyses/`)
-
-| Document | Contenu |
-|---|---|
-| [`ci-cd-e2e-analysis.md`](./analyses/ci-cd-e2e-analysis.md) | Durée mesurée des contrôles, bilan des E2E et améliorations prioritaires : protection de `main`, vérification du déploiement, caches et fiabilité des tests |
-| [`mobile-web-ux-remediation-strategy.md`](./analyses/mobile-web-ux-remediation-strategy.md) | Cadrage UX & ordonnancement (`D11`, retours Galaxy S26) : architecture sans scroll `home` → `setup` (sans échiquier) → `board` (`100dvh` style *Xiangqi One*) et découpage `W-15`–`W-18` avant `W-13`, `G0-Android` et `C-03+` |
-| [`memoire-moteurs-wasm.md`](./analyses/memoire-moteurs-wasm.md) | Relevé de mémoire d'un onglet (~600 Mio) : réserve de 128 Mio par instance WASM, pool HCE/NNUE, worker de l'adversaire, reconstruction chiffrée, points anormaux et correctifs classés |
-| [`pool-workers-concurrence.md`](./analyses/pool-workers-concurrence.md) | Pourquoi la réserve de workers existe et quels défauts de concurrence l'ont façonnée : worker détruit à chaque bascule, sorties attribuées à la mauvaise position, `stop` acquitté par le mauvais worker, file bloquée par une panne, avec les commits et les tests qui les figent |
-| [`revue-evaluations-en-direct.md`](./analyses/revue-evaluations-en-direct.md) | Ce que devient la revue de partie si le moteur d'analyse est éteint : repli sur un évaluateur de matériel, coups classés « meilleur », précisions proches de 100 %, sacrifices pris pour des gaffes ; appui de la décision `D22` |
-| [`reorganisation-parametres.md`](./analyses/reorganisation-parametres.md) | Inventaire et proposition UX : portée des réglages, accès rapides par mode et adaptation desktop/mobile |
-| [`revue-post-partie-moteur.md`](./analyses/revue-post-partie-moteur.md) | Revue post-partie contre un bot : approches concurrentes (PyChess, xiangqi.com, Xiangqi One, Xiangqiful, Sachess…), Option A (pendant) vs B (one-shot après) côté client, durée et facteurs d'une analyse WASM (Pikafish/Fairy-Stockfish), réconciliation du < 10 s de Xiangqi One et conception d'une barre de progression cohérente |
-
-## Design (`design/`)
+### Référence (`reference/`)
 
 | Document | Contenu |
 |---|---|
-| [`design-system.md`](./design/design-system.md) | Charte graphique et design system : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance |
+| [`glossary.md`](./reference/glossary.md) | Terminologie trilingue chinois / anglais / français : règles et issues, pièces, géométrie du plateau, ouvertures et études, motifs tactiques et mats classiques, vocabulaire logiciel. Règle d'usage : un terme chinois est glosé à sa première occurrence |
+| [`design-system.md`](./reference/design-system.md) | Charte graphique et design system : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance |
+| [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
+| [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
+| [`provenance.md`](./reference/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
+| [`settings-taxonomy.md`](./reference/settings-taxonomy.md) | Réglages par type : préférences (portables ou propres à l'appareil), paramétrages gelés au lancement d'une partie, états de session ; tableau de décision pour classer un nouveau réglage et renvoi aux propriétaires du code |
+| [`engine-boundary.md`](./reference/engine-boundary.md) | Frontière du moteur d'analyse : les deux instances et ce qui ne doit jamais passer de l'une à l'autre, la façade et ses fournisseurs, la dégradation sans plantage, l'attribution d'une évaluation à sa FEN, les quatre modes, les limites mobiles, les règles d'affichage (anti-rebond, une recherche à la fois, seuils de profondeur), le cache des analyses terminées, la force et le rythme d'un bot, et la visibilité des aides |
+| [`game-course.md`](./reference/game-course.md) | Cours d'une partie : les hooks du contrôleur et leur ordre de montage, ce qui survit à un même tick, l'attente d'un coup trouvé tôt, les sessions sans pendule, les fonctions pures qui décident du sens d'un coup, le code de terminaison et la règle de l'abandon |
+| [`game-modes.md`](./reference/game-modes.md) | Les cinq modes, les deux modes solo et ce qui les distingue (l'adversaire), le bot personnalisé réservé au laboratoire, le gel des ressources du bot au lancement, et la fenêtre de réglages du moteur |
+| [`board-commands.md`](./reference/board-commands.md) | Surfaces du plateau et raccourcis : la liste de commandes unique et les trois dispositions qui la lisent, les deux conséquences assumées, les gardes partagés des raccourcis et les liaisons actuelles (`M`, `F`, `Espace`) |
+| [`session-wiring.md`](./reference/session-wiring.md) | Câblage des sessions dans `App.tsx` : l'ordre de déclaration comme dépendance et la paire mutuellement dépendante câblée par des références remplies dans un effet |
+| [`sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, portée à reporter, décision sur la couverture, vérifications et alternative `.sonarcloud.properties` |
 
-## Feuilles de route (`roadmap/`)
+### Explication (`explanation/`)
+
+| Document | Contenu |
+|---|---|
+| [`ci-cd-e2e-analysis.md`](./explanation/ci-cd-e2e-analysis.md) | Durée mesurée des contrôles, bilan des E2E et améliorations prioritaires : protection de `main`, vérification du déploiement, caches et fiabilité des tests |
+| [`mobile-web-ux-remediation-strategy.md`](./explanation/mobile-web-ux-remediation-strategy.md) | Cadrage UX & ordonnancement (`ADR-011`, retours Galaxy S26) : architecture sans scroll `home` → `setup` (sans échiquier) → `board` (`100dvh` style *Xiangqi One*) et découpage `W-15`–`W-18` avant `W-13`, `G0-Android` et `C-03+` |
+| [`memoire-moteurs-wasm.md`](./explanation/memoire-moteurs-wasm.md) | Relevé de mémoire d'un onglet (~600 Mio) : réserve de 128 Mio par instance WASM, pool HCE/NNUE, worker de l'adversaire, reconstruction chiffrée, points anormaux et correctifs classés |
+| [`pool-workers-concurrence.md`](./explanation/pool-workers-concurrence.md) | Pourquoi la réserve de workers existe et quels défauts de concurrence l'ont façonnée : worker détruit à chaque bascule, sorties attribuées à la mauvaise position, `stop` acquitté par le mauvais worker, file bloquée par une panne, avec les commits et les tests qui les figent |
+| [`revue-evaluations-en-direct.md`](./explanation/revue-evaluations-en-direct.md) | Ce que devient la revue de partie si le moteur d'analyse est éteint : repli sur un évaluateur de matériel, coups classés « meilleur », précisions proches de 100 %, sacrifices pris pour des gaffes ; appui de la décision `ADR-022` |
+| [`reorganisation-parametres.md`](./explanation/reorganisation-parametres.md) | Inventaire et proposition UX : portée des réglages, accès rapides par mode et adaptation desktop/mobile |
+| [`revue-post-partie-moteur.md`](./explanation/revue-post-partie-moteur.md) | Revue post-partie contre un bot : approches concurrentes (PyChess, xiangqi.com, Xiangqi One, Xiangqiful, Sachess…), Option A (pendant) vs B (one-shot après) côté client, durée et facteurs d'une analyse WASM (Pikafish/Fairy-Stockfish), réconciliation du < 10 s de Xiangqi One et conception d'une barre de progression cohérente |
+
+### Feuilles de route (`roadmap/`)
 
 ### Actuelle (`roadmap/current/`)
 
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Plan unique de référence : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et perte pour échec perpétuel, sans détection de la poursuite perpétuelle) ; profils WXF/CXA proposés, valeurs non décidées ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
+| [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés, valeurs non décidées ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
+| [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
 
 ### Ajournée (`roadmap/deferred/`)
 
@@ -63,20 +256,34 @@ et la présentation utilisateur dans [`README.md`](../README.md).)*
 | [`architecture-improvement-plans.md`](./roadmap/deferred/architecture-improvement-plans.md) | Backlog des chantiers d'amélioration de l'architecture (points livrés consignés, points restants ajournés ou repris par la roadmap actuelle) |
 | [`board-theme-ideas.md`](./roadmap/deferred/board-theme-ideas.md) | Idées de thèmes visuels à développer pour le plateau, dont des inspirations heroic fantasy, jeux vidéo, pixel art et cyberpunk |
 | [`automatic-content-generation.md`](./roadmap/deferred/automatic-content-generation.md) | Génération automatique de problèmes validés et de parties en lots par des IA jouant l'une contre l'autre |
+| [`editorial-catalogue-localisation.md`](./roadmap/deferred/editorial-catalogue-localisation.md) | Chantier ajouré : localisation des 13 parties historiques et des 6 libellés de catégorie, bloqué par la provenance des annotations (`ADR-024`) |
 | [`pattern-detection-design.md`](./roadmap/deferred/pattern-detection-design.md) | Note de conception pour la recherche de motifs tactiques, d'ouverture et de finale (garde-fous anti-dette déjà intégrés à la roadmap actuelle) |
-| [`pre-publication-checklist.md`](./roadmap/deferred/pre-publication-checklist.md) | Check-list de mise en ligne publique : SEO, mentions légales et RGPD, licences, en-têtes de sécurité, performance, exploitation, accessibilité |
 | [`server-features-and-accounts.md`](./roadmap/deferred/server-features-and-accounts.md) | Cadrage des fonctionnalités serveur futures : comptes (éventuellement obligatoires), fonctions payantes, bases de données utilisateur et de problèmes, garde-fous de conception |
 
 ### Archivée (`roadmap/archive/`)
 
-Voir [`roadmap/archive/README.md`](./roadmap/archive/README.md) pour les documents de travail remplacés par
-[`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md).
+| Document | Contenu |
+|---|---|
+| [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/responsive-mobile-chrome-safari-plan.md`](./roadmap/archive/responsive-mobile-chrome-safari-plan.md) | Ancien plan mobile responsive Chrome/Safari, **non réécrit** : il porte les identifiants antérieurs et sert de source à l'annexe A de la roadmap actuelle |
+| [`archive/mobile-native-architecture-and-testing.md`](./roadmap/archive/mobile-native-architecture-and-testing.md) | Ancienne note d'architecture et de test des applications natives, remplacée par la roadmap actuelle |
 
-## Plans de test (`test-plans/`)
+### Guides pratiques (`how-to/`)
 
 | Document | Contenu |
 |---|---|
-| [`mobile-test-plan.md`](./test-plans/mobile-test-plan.md) | Point d’entrée commun : choix du plan, versions plan/build/campagne, matrice, données publiques et diagnostics, historique du plan combiné |
-| [`web-android-test-plan.md`](./test-plans/web-android-test-plan.md) | Plan exécutable Web Android / Chrome : gestes et navigation Android, clavier, moteur, cas P0/P1, critères de sortie et journal par build |
-| [`web-safari-test-plan.md`](./test-plans/web-safari-test-plan.md) | Plan exécutable Web Safari / iPhone et iPad : safe areas, clavier/zoom, audio interrompu, mémoire, cas P0/P1, critères de sortie et journal par build |
-| [`g0-prevalidation-report.md`](./test-plans/g0-prevalidation-report.md) | Relevé de préparation G0 : installation figée, contrôles statiques/unitaires, E2E locaux et limites ; ni backlog parallèle ni acceptation physique |
+| [`pre-publication-checklist.md`](./how-to/pre-publication-checklist.md) | Check-list de mise en ligne publique : SEO, mentions légales et RGPD, licences, en-têtes de sécurité, performance, exploitation, accessibilité |
+| [`mobile-test-plan.md`](./how-to/mobile-test-plan.md) | Point d’entrée commun : choix du plan, versions plan/build/campagne, matrice, données publiques et diagnostics, historique du plan combiné |
+| [`web-android-test-plan.md`](./how-to/web-android-test-plan.md) | Plan exécutable Web Android / Chrome : gestes et navigation Android, clavier, moteur, cas P0/P1, critères de sortie et journal par build |
+| [`web-safari-test-plan.md`](./how-to/web-safari-test-plan.md) | Plan exécutable Web Safari / iPhone et iPad : safe areas, clavier/zoom, audio interrompu, mémoire, cas P0/P1, critères de sortie et journal par build |
+| [`g0-prevalidation-report.md`](./how-to/g0-prevalidation-report.md) | Relevé de préparation G0 : installation figée, contrôles statiques/unitaires, E2E locaux et limites ; ni backlog parallèle ni acceptation physique |
+
+### Tutoriels (`tutorials/`)
+
+Aucun document. La case existe parce que le manque est réel — rien n'apprend aujourd'hui à un
+nouvel arrivant à faire sa première analyse — et non pour équilibrer l'arbre.
+
+### Captures (`mockups/`)
+
+`desktop/`, `mobile-chrome/`, `mobile-safari/` et `old/` contiennent des captures générées par
+`bun run mockups:generate`, et non de la documentation : elles ne sont pas indexées une à une.

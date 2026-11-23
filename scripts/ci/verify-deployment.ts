@@ -366,7 +366,7 @@ export async function runDeploymentChecks(
   if (isAccessLoginPage(index, body)) {
     const detail = accessHeaders
       ? 'Jeton de service refusé : vérifier la politique « Service Auth » de l’application Access et la validité du jeton.'
-      : 'Cible protégée par Cloudflare Access : définir CF_ACCESS_CLIENT_ID et CF_ACCESS_CLIENT_SECRET, voir docs/architecture/cloudflare-deployment.md (« Vérifier une cible protégée par Zero Trust »).';
+      : 'Cible protégée par Cloudflare Access : définir CF_ACCESS_CLIENT_ID et CF_ACCESS_CLIENT_SECRET, voir docs/reference/cloudflare-deployment.md (« Vérifier une cible protégée par Zero Trust »).';
     return { checks: [fail('Cloudflare Access', detail)], ok: false };
   }
 

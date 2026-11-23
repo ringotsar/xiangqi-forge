@@ -8,7 +8,7 @@ de conformité de l'ensemble du dépôt.
 ## 1. Périmètre et licences
 
 Le **code applicatif original reste propriétaire**, conformément au choix du responsable du
-projet (`D19`, 2026-11-18), à la notice [`LICENSE`](../../LICENSE) et à la métadonnée
+projet (`ADR-019`, 2026-11-18), à la notice [`LICENSE`](../../LICENSE) et à la métadonnée
 `license: "UNLICENSED"` de `package.json`. `LicenseRef-Xiangqi-Forge-Proprietary` désigne cette
 notice dans les fiches de provenance ; ce n'est pas une licence de la liste SPDX.
 La notice ne transfère pas les droits entre contributeurs et ne relicencie aucun composant tiers.
@@ -73,7 +73,7 @@ Une licence non identifiée n'est pas remplacée par la notice propriétaire du 
 | Distribution Fairy-Stockfish WASM dans `public/engine/` | Fairy-Stockfish ; GPLv3 | Archive `fairy-stockfish-nnue-src.zip`, lien dans `LicenseModal`, recette `scripts/fairy-stockfish/package-engine-source.sh`. Le commit C++ exact et la correspondance sources/réseau/binaires restent à vérifier pour la release (`R-03`). Aucun artefact modifié en `C-00`. |
 | `packages/core/src/engine/opponent-level.ts` | Création interne, spécification `C-00` du 2026-11-18, déplacé dans `@xiangqi-forge/core` en `C-02` ; `LicenseRef-Xiangqi-Forge-Proprietary` | Conception au §5 et dans l'en-tête du module ; tests de contrat `opponent-level.test.ts`. La dérivation connue de la règle de handicap est retirée ; ce constat n'est pas une certification juridique. |
 | `src/modules/game-database/memorable-games-data.ts` | Catalogue historique et prose éditoriale en français ; droits à préciser | Les références des partitions et le statut des annotations ne sont pas suffisamment établis. Maintenu **hors de `packages/core`** en `C-02` (seul `GameCatalog` pur est extrait ; garde-fou automatisé dans `src/tests/module-boundaries.test.ts`). Ne pas enrichir ni copier ce catalogue dans `packages/*` sans fiche justifiée. Cette lacune reste à lever pour la conformité de release (§7.2/`R-03`). |
-| `packages/rust-engine` (futur `C-16`) | `engine/` de `tranbaocuongwp-wq/co-tuong` v0.8.2, commit `6ce53dd` ; MIT selon `D15` | À vérifier lors de la vendorisation, avec conservation de `LICENSE` et du copyright Trần Bảo Cường. Pas encore présent dans le dépôt. |
+| `packages/rust-engine` (futur `C-16`) | `engine/` de `tranbaocuongwp-wq/co-tuong` v0.8.2, commit `6ce53dd` ; MIT selon `ADR-015` | À vérifier lors de la vendorisation, avec conservation de `LICENSE` et du copyright Trần Bảo Cường. Pas encore présent dans le dépôt. |
 | Fairy-Stockfish Android (futurs `P-01`/`P-02`) | Exécutable UCI et réseau `.nnue` GPLv3 | Pas encore présent. Fiche, sources exactes, flags NDK, SHA-256 et offre HTTPS à fournir avant distribution ; absent d'iOS. |
 
 ## 5. Spécification de la réécriture `C-00`
@@ -112,5 +112,5 @@ la mention trompeuse « UCI » est retirée du libellé dans les huit langues.
 - [ ] Offre de sources GPL Web/Android et notice MIT préservées ; zéro GPLv3 dans iOS si activé.
 
 Références : [`AGENTS.md` §5.11](../../AGENTS.md), [feuille de route §7.2, `C-00`, `C-12`,
-`C-16`, `P-02`, `R-03`, `D19`](../roadmap/current/multi-platform-roadmap.md) et
-[conception différée `D17`](../roadmap/deferred/pattern-detection-design.md).
+`C-16`, `P-02`, `R-03`, `ADR-019`](../roadmap/current/multi-platform-roadmap.md) et
+[conception différée `ADR-017`](../roadmap/deferred/pattern-detection-design.md).

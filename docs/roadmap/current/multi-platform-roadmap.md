@@ -1,7 +1,7 @@
 # Feuille de route — Web responsive et applications natives Android / iOS
 
 > **Plan unique de référence.** Dernière mise à jour : 2026-11-18 (base `main` `26dba17` ;
-> avancement `D20`, `C-00`, `C-01`, `C-02` et durcissement E2E WebKit `W-12`).
+> avancement `ADR-020`, `C-00`, `C-01`, `C-02` et durcissement E2E WebKit `W-12`).
 >
 > Ce document remplace et archive :
 > - [`docs/roadmap/archive/responsive-mobile-chrome-safari-plan.md`](../archive/responsive-mobile-chrome-safari-plan.md) (plan responsive web, 2026-11-17) ;
@@ -47,9 +47,9 @@ thèmes et la géométrie vivent dans des paquets partagés, en un seul exemplai
 | **Option OEX sur Android** | Aucun package OEX de Xiangqi sur le Play Store (écosystème limité aux échecs occidentaux) ; surcoût natif (`EngineResolver`, `<queries>`, SELinux) sans bénéfice utilisateur. |
 | **`atopx/chessai` et `hezhaoyun/xiangqi_rust`** | Audit de provenance négatif : `atopx/chessai` embarque `BOOK.DAT` et les constantes/PST de `xqbase/xqwlight` (GPL-2.0+) malgré son fichier MIT ; `hezhaoyun/xiangqi_rust` n'a pas de fichier `LICENSE`, inclut un `opening_book.bin` opaque et un UCI non standard. |
 
-### 0.3 Stratégie licences et moteurs (D0, D7, D15, D16)
+### 0.3 Stratégie licences et moteurs (`ADR-000`, `ADR-007`, `ADR-015`, `ADR-016`)
 
-Le code applicatif original de Xiangqi Forge reste **propriétaire** (`D19`), avec notice
+Le code applicatif original de Xiangqi Forge reste **propriétaire** (`ADR-019`), avec notice
 [`LICENSE`](../../../LICENSE) à la racine et métadonnée `UNLICENSED`. Les moteurs et autres
 composants tiers conservent leurs propres licences ; ils ne sont pas relicenciés par cette notice.
 La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonctionnement
@@ -65,7 +65,7 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
      de `OPPONENT_ENGINE_LOAD_TIMEOUT_MS`). `fallback-evaluator.ts` (TS pur, thread principal,
      sans WASM) reste le dernier recours si le worker Rust ne démarre pas à son tour ou si
      `Worker`/WASM est indisponible : la chaîne de repli local est `fairy-stockfish` → `rust`
-     (WASM) → évaluateur TS (décision `D21`, §2.5.1).
+     (WASM) → évaluateur TS (décision `ADR-021`, §2.5.1).
 2. **Android — Variante A (sans OEX)** : Fairy-Stockfish (GPLv3) est embarqué en tant
    qu'**exécutable UCI séparé** (`nativeLibraryDir/libfairystockfish.so`, aligné 16 Ko), lancé
    via `ProcessBuilder` et piloté exclusivement par flux texte UCI standard (`stdin`/`stdout`).
@@ -102,7 +102,7 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
    l'analyse locale fonctionnent 100 % hors-ligne ; `chessdb` et `custom-api` restent des appels
    clients optionnels. **L'ouverture ultérieure à des services serveur** (comptes — éventuellement
    obligatoires —, fonctions payantes, bases de données utilisateur et bases de problèmes) n'est
-   pas exclue : elle exige une décision dédiée (`D18`, §10) et un chantier propre, décrit dans
+   pas exclue : elle exige une décision dédiée (`ADR-018`, §10) et un chantier propre, décrit dans
    [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md).
 6. **Tout changement a un test.** Les règles et le cœur : Vitest. Le moteur Rust : `cargo test`
    et `perft`. Le web : Playwright. Le natif : Maestro + tests de contrat. Aucun test existant
@@ -113,7 +113,7 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
 | Domaine | Objectif mesurable |
 |---|---|
 | Web responsive | Aucun débordement horizontal de 320 à 430 px ; Lighthouse mobile ≥ 85 (perf) et ≥ 95 (a11y) ; E2E mobile vert |
-| Cœur & moteur Rust | 100 % des règles/PGN/i18n/moteur logique dans `packages/core` ; `perft(5) = 133 312 995` et contrat UCI verts sur `packages/rust-engine` ; chaîne de repli local `fairy-stockfish` → `rust` → évaluateur TS testée (`D21`) ; ~900+ tests TS verts ; bundle web initial stable (±5 %) |
+| Cœur & moteur Rust | 100 % des règles/PGN/i18n/moteur logique dans `packages/core` ; `perft(5) = 133 312 995` et contrat UCI verts sur `packages/rust-engine` ; chaîne de repli local `fairy-stockfish` → `rust` → évaluateur TS testée (`ADR-021`) ; ~900+ tests TS verts ; bundle web initial stable (±5 %) |
 | MVP natif | Partie complète hors-ligne contre le bot (moteur Rust MIT, 2 instances analyse + bot) sur Android ; démarrage à froid < 2,5 s sur milieu de gamme ; latence tactile p95 < 50 ms |
 | Parité | 100 % de la matrice « must-have » ; ChessDB/API distante sur Android ; Fairy-Stockfish UCI + NNUE uniquement si l’intégration est validée ; NPS mesuré à titre comparatif |
 | Conformité & stores | 0 artefact GPLv3 dans l'IPA iOS ; offre de sources GPLv3 complète sur Web et Android ; notice MIT partout ; publication Google Play approuvée, crash-free ≥ 99,5 % |
@@ -122,11 +122,11 @@ La stratégie vise publication fermée sur les stores, conformité GPLv3 et fonc
 
 - ✅ Audit web mobile et plan détaillé (archivés, repris en phase 0).
 - ✅ Audit de portabilité et comparatif d'options (archivé, repris en phase 1).
-- ✅ Arbitrage licences/moteurs (D0, D7, D15, D16) et audit du code source de `co-tuong/engine` v0.8.2 (§2.5.2).
-- 🟨 Phase 0 web responsive : socle technique `W-01`–`W-12` livré et CI E2E standard verte sur `main` (`44332793279`, PR #53), mais un essai sur Chrome Android (Galaxy S26) a mis en évidence trois défauts structurels d'ergonomie (`WA-UX-003`–`WA-UX-005`) traités en priorité avant `W-13`, `G0-Android` et `C-03` via la décision **`D11`** et les tâches **`W-15` à `W-18`** ([note de cadrage](../../analyses/mobile-web-ux-remediation-strategy.md)) : page d'accueil sans scroll (mobile & desktop), écran `setup` sans échiquier et sans scroll (`humanVsBot`, `humanVsHumanLocal`, `lab`), et shell `board` `100dvh` zéro scroll dans tous les modes (inspiré de *Xiangqi One*). Porte `G0` découpée en `G0-Auto` / `G0-Android` / `G0-Safari` (`D20`) ; `G0-Safari` reste **bloqué / non exécuté** faute d'iPhone physique.
-- ✅ `C-00` livré : notice propriétaire racine (`D19`), sélection de coups indépendante (Boltzmann / Gumbel-max), [règle de provenance](../../architecture/provenance.md), libellés dans les 8 langues et matrice CI standard verte sur `main` (`44332793279`). Ne vaut pas avis juridique de conformité de release (§7.2 / `R-03`).
+- ✅ Arbitrage licences/moteurs (`ADR-000`, `ADR-007`, `ADR-015`, `ADR-016`) et audit du code source de `co-tuong/engine` v0.8.2 (§2.5.2).
+- 🟨 Phase 0 web responsive : socle technique `W-01`–`W-12` livré et CI E2E standard verte sur `main` (`44332793279`, PR #53), mais un essai sur Chrome Android (Galaxy S26) a mis en évidence trois défauts structurels d'ergonomie (`WA-UX-003`–`WA-UX-005`) traités en priorité avant `W-13`, `G0-Android` et `C-03` via la décision **`ADR-011`** et les tâches **`W-15` à `W-18`** ([note de cadrage](../../explanation/mobile-web-ux-remediation-strategy.md)) : page d'accueil sans scroll (mobile & desktop), écran `setup` sans échiquier et sans scroll (`humanVsBot`, `humanVsHumanLocal`, `lab`), et shell `board` `100dvh` zéro scroll dans tous les modes (inspiré de *Xiangqi One*). Porte `G0` découpée en `G0-Auto` / `G0-Android` / `G0-Safari` (`ADR-020`) ; `G0-Safari` reste **bloqué / non exécuté** faute d'iPhone physique.
+- ✅ `C-00` livré : notice propriétaire racine (`ADR-019`), sélection de coups indépendante (Boltzmann / Gumbel-max), [règle de provenance](../../reference/provenance.md), libellés dans les 8 langues et matrice CI standard verte sur `main` (`44332793279`). Ne vaut pas avis juridique de conformité de release (§7.2 / `R-03`).
 - ✅ `C-01` + `C-02` livrés : workspaces Bun (`packages/*`, `apps/*`) et extraction de `packages/core` (`@xiangqi-forge/core`, 10 sous-chemins TypeScript source, `tsconfig.json` sans `DOM`, unification matérielle `PIECE_CENTIPAWN_VALUES`/`PIECE_MATERIAL_VALUES`, aides d'analyse déclaratives, codes d'explication structurés dans `game-review`, sous-catalogues i18n différés portables Vite/Metro, `GameCatalog` pur avec `memorable-games-data.ts` confiné côté web, garde-fous AST `module-boundaries.test.ts`, couverture et Sonar étendus ; 1 055 tests / 69 fichiers verts, bundle JS +0,15 %, CSS identique).
-- ⏸️ **Pause du chantier mobile/responsive** : priorité à la [refonte des paramètres (`PREF-01` à `PREF-08`)](./refonte-parametres.md). `W-15` à `W-17` restent le socle. Après stabilisation, reprendre les vérifications `W-18`, produire et relire les baselines `W-13`, puis mener le retest Galaxy S26 / `G0-Android`. Les sous-portes de `G0` et les conditions de reprise de `C-03+` restent régies par `D20`.
+- ⏸️ **Pause du chantier mobile/responsive** : priorité à la [refonte des paramètres (`PREF-01` à `PREF-08`)](./refonte-parametres.md). `W-15` à `W-17` restent le socle. Après stabilisation, reprendre les vérifications `W-18`, produire et relire les baselines `W-13`, puis mener le retest Galaxy S26 / `G0-Android`. Les sous-portes de `G0` et les conditions de reprise de `C-03+` restent régies par `ADR-020`.
 
 ---
 
@@ -175,19 +175,19 @@ xiangqi-forge/
 
 ### 1.3 Règles de séquencement
 
-- **G0 (`D20` — trois sous-portes explicites) :**
+- **G0 (`ADR-020` — trois sous-portes explicites) :**
   - **`G0-Auto`** : run CI standard vert (checks, tests unitaires + couverture, `chromium-ui`, `chromium-engine`, `mobile-chrome`, `mobile-safari` — acquis sur `main` `26dba17`, run `44332793279`, et durci contre la flakiness de défilement SVG WebKit) + captures de référence Linux relues (`W-13`, `visual-validation.yml` — encore à exécuter) ;
-  - **`G0-Android`** : campagne manuelle Chrome sur téléphone Android réel ([plan Android](../../test-plans/web-android-test-plan.md), dont retest `WA-UI-001`/`WA-UI-002`) — `NON EXÉCUTÉ` ;
-  - **`G0-Safari`** : campagne manuelle Safari sur iPhone/iPad réel ([plan Safari](../../test-plans/web-safari-test-plan.md)) — **`BLOQUÉ` / `NON EXÉCUTÉ`** tant qu'aucun iPhone physique n'est disponible. L'émulation WebKit de Playwright ne remplace **jamais** un iPhone, et **`G0` global reste ouvert** tant que les trois sous-portes ne sont pas validées.
+  - **`G0-Android`** : campagne manuelle Chrome sur téléphone Android réel ([plan Android](../../how-to/web-android-test-plan.md), dont retest `WA-UI-001`/`WA-UI-002`) — `NON EXÉCUTÉ` ;
+  - **`G0-Safari`** : campagne manuelle Safari sur iPhone/iPad réel ([plan Safari](../../how-to/web-safari-test-plan.md)) — **`BLOQUÉ` / `NON EXÉCUTÉ`** tant qu'aucun iPhone physique n'est disponible. L'émulation WebKit de Playwright ne remplace **jamais** un iPhone, et **`G0` global reste ouvert** tant que les trois sous-portes ne sont pas validées.
   - Les tâches d'extraction pure de la phase 1 (`C-01` → `C-14`, `C-16`, `C-17`), sans changement d'UX web et sous contrôle strict de non-régression bundle/tests/CI, peuvent avancer dès que la CI standard `main` est verte, sans jamais présenter `G0-Android` ou `G0-Safari` comme acquis.
-- `C-00` validé (notice propriétaire `D19`, réécriture clean-room de `opponent-level.ts`, règle de provenance et CI standard verte ; distinct de l'avis juridique de release §7.2). Dès `G0-Android` ou disponibilité d'un appareil Android, faire `N-02` avant le déplacement `C-15` et sans attendre le WASM de production `C-17`.
+- `C-00` validé (notice propriétaire `ADR-019`, réécriture clean-room de `opponent-level.ts`, règle de provenance et CI standard verte ; distinct de l'avis juridique de release §7.2). Dès `G0-Android` ou disponibilité d'un appareil Android, faire `N-02` avant le déplacement `C-15` et sans attendre le WASM de production `C-17`.
 - Extraire progressivement le code partagé nécessaire à un premier parcours complet : ouvrir l'app, jouer hors-ligne, sauvegarder, quitter et reprendre. Le déplacement du web et son nouveau moteur WASM ne bloquent pas la première bêta Android.
 - Anticiper signature, identifiants et piste interne Google Play (`R-01`) dès le squelette Android.
 - **Décision iOS après la bêta Android :** confirmer ou reporter selon les retours utilisateurs, la valeur ajoutée face à Safari mobile, le temps disponible et l'accès à un iPhone et à l'outillage Apple. Si confirmé, refaire `N-02` sur iPhone réel, puis appliquer les validations natives iOS (dont l'absence de GPLv3 dans l'IPA). Sinon, maintenir Safari mobile et ne pas ouvrir de chantier de publication iOS.
 - Une PR par sujet ; éviter les modifications concurrentes de `XiangqiBoard.tsx`, `engine-service.ts` ou `App.tsx`.
 - **Extensions fonctionnelles post-roadmap (zéro dette, zéro *scope creep*) :** les nouvelles
   fonctionnalités métier — en particulier la recherche de motifs tactiques, d'ouverture et de
-  finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md), décision `D17`) —
+  finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md), décision `ADR-017`) —
   sont exécutées **après** cette feuille de route et ne conditionnent aucune porte `G0` → `G4`.
   Aucune interface vide ni code spéculatif n'est pré-implémenté ; en revanche, chaque phase
   respecte les garde-fous de frontières, de géométrie, d'i18n, d'UX tactile et de licences
@@ -312,7 +312,7 @@ instances totalement isolées et ne communiquent qu'en texte UCI standard (coord
   pas à son tour — WASM indisponible, `Worker` absent, worker en erreur — la requête retombe
   sur l'évaluateur TS du thread principal, qui ne dépend ni de WASM ni d'un worker. Ce
   dernier échelon est commun à tous les modes locaux et reste atteignable après `C-17`
-  (`D21`) ; il couvre le seul cas où un repli WASM→WASM ne peut rien (WASM lui-même
+  (`ADR-021`) ; il couvre le seul cas où un repli WASM→WASM ne peut rien (WASM lui-même
   défaillant), les défaillances réelles de Fairy-Stockfish étant celles de la charge
   (téléchargement 1,6/13 Mo, décodage, mémoire) que le ~100 Ko du crate Rust évite.
 - **`NativeRustUciTransport` (Android + iOS)** : module Expo instanciant un `Searcher` Rust
@@ -404,7 +404,7 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
   température et écart maximal pilotés par le niveau, sans constante interne ni formule issue de
   `Skill::pick_best` (Fairy-Stockfish `search.cpp`). La règle de provenance associée est au
   §5.11 d'[`AGENTS.md`](../../../AGENTS.md) et dans
-  [`docs/architecture/provenance.md`](../../architecture/provenance.md).
+  [`docs/reference/provenance.md`](../../reference/provenance.md).
 - **Frontière UCI stricte et provenance d'évaluation** : `UciTransport` et `uci.rs` restent
   cantonnés au protocole UCI texte standard (toute analyse sémantique — revue, futurs motifs
   tactiques/d'ouverture/de finale — vit dans `packages/core` en TypeScript pour rester identique
@@ -419,7 +419,7 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
   surface principale + modales) ; ajouter React Navigation seulement si les écrans se
   multiplient.
 - Un mode connecté, des écrans de compte ou une navigation multi-pages feront l'objet du
-  chantier dédié (`D18`, [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md)) :
+  chantier dédié (`ADR-018`, [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md)) :
   aucune pré-câblure dans les phases 0–4.
 - Persistance via `KeyValueStorage` ; mêmes clés et mêmes schémas Zod qu'aujourd'hui.
 
@@ -428,7 +428,7 @@ Base vendorisée : dossier `engine/` de `tranbaocuongwp-wq/co-tuong` au commit `
 L'app web utilise React 18.3 ; la version embarquée par l'Expo SDK retenu sera probablement
 React 19. Le cœur partagé ne doit dépendre d'aucune API React spécifique ; les hooks doivent
 rester compatibles 18/19, avec une plage de peer dependency large et des tests exécutés dans
-les deux apps. Décision D9 en §10.
+les deux apps. Décision `ADR-009` en §10.
 
 ---
 
@@ -456,10 +456,10 @@ Safari iOS, sans régression desktop.
 | W-11 | Polices, `prefers-reduced-motion`, filtres SVG | `index.html`, `index.css`, composants du plateau | LCP amélioré, animations réduites si demandé | ✅ |
 | W-12 | Projets Playwright `mobile-chrome` / `mobile-safari` + CI | `playwright.config.ts`, `e2e/pages/XiangqiPage.ts`, `e2e/mobile-layout.spec.ts`, `ci.yml` | Dix scénarios mobiles verts par projet (séparation `humanVsHumanLocal` / `humanVsBot` + centrage SVG synchrone anti-flake WebKit), dont compact 320×568, tap non forcé et COI/SAB ; Pixel 7 et iPhone 14 (WebKit) | ✅ |
 | W-13 | Captures de référence clair/sombre, portrait/paysage | `playwright.config.ts`, `e2e/mobile-visual.spec.ts`, `package.json`, `.github/workflows/visual-validation.yml` | Diff ≤ 1 %, zones dynamiques masquées, baselines Linux proposées puis relues, comparaison stricte sans création implicite | 🟨 |
-| W-14 | Documentation : matrice navigateurs, commandes mobiles, exception tactile, plans par cible Web | `README.md`, `AGENTS.md`, `docs/test-plans/`, ce document | Docs à jour, statuts de phase à jour ; campagnes Android/Safari distinctes sans validation implicite | ✅ |
+| W-14 | Documentation : matrice navigateurs, commandes mobiles, exception tactile, plans par cible Web | `README.md`, `AGENTS.md`, `docs/how-to/`, ce document | Docs à jour, statuts de phase à jour ; campagnes Android/Safari distinctes sans validation implicite | ✅ |
 | W-15 | Modèle d'écran (`home` / `setup` / `board`) et page d'accueil sans scroll (mobile & desktop) | `packages/core/src/game-mode/app-screen.ts`, `App.tsx`, `HomeScreen.tsx`, `Sidebar.tsx`, `useEngineAnalysis.ts`, `i18n`, `e2e/` | Ouverture sur `home` (3 boutons principaux : vs Robot, 2 Joueurs local, Analyse + menu « Plus » : Labo, IA vs IA, Parties célèbres, Import PGN + préférences rapides 44 px) ; zéro scroll `100dvh` (portrait 320–430 px, paysage 844×390, desktop) ; retour à l'accueil protégé par `InterruptGameModal` ; moteur WASM non démarré sur `home` (`WA-UX-003`) | ✅ |
 | W-16 | Écrans `setup` d'avant-partie sans échiquier et sans scroll (`humanVsBot`, `humanVsHumanLocal`, `lab`) | `SetupScreen.tsx`, `useModeSwitch.ts`, `HumanVsHumanLocalPanel.tsx`, `LanguageSelector.tsx`, `App.tsx`, `index.css`, `i18n`, `e2e/` | Échiquier masqué pendant `MatchStatus.SETUP` (`'setup'`, mobile & desktop) ; choix du bot/camp/cadence (modale `ModalShell` pour cadence personnalisée), réglages Labo (adversaire sur-mesure, moteur d'analyse, aides initiales) et bouton Démarrer visibles en `100dvh` sans scroll (portrait 320–430 px, paysage `844×390`, desktop, cibles ≥ 44 px) ; moteur WASM différé/mis en pause sur `setup` ; échiquier affiché au démarrage, conservé sur Rejouer, et remasqué si reconfiguration (`WA-UX-005`) | ✅ |
-| W-17 | Shell `board` `100dvh` zéro scroll (style *Xiangqi One*), mini-éval 1 ligne et tiroirs mobiles (`D11`) | `App.tsx`, `index.css`, `GameControls.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `useBoardViewport.ts`, tiroirs `ModalShell` | Zéro scroll de page dans les 5 modes (portrait, paysage `844×390`, desktop) ; plateau + compartiments calibrés en largeur et hauteur ; barre d'actions fixe ≥ 44 px ; mini-bandeau d'éval 1 ligne si `aids.engineBanner` ; coups/graphe/aides Labo/revue/options en tiroir superposé (`WA-UX-004`) | ✅ |
+| W-17 | Shell `board` `100dvh` zéro scroll (style *Xiangqi One*), mini-éval 1 ligne et tiroirs mobiles (`ADR-011`) | `App.tsx`, `index.css`, `GameControls.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `useBoardViewport.ts`, tiroirs `ModalShell` | Zéro scroll de page dans les 5 modes (portrait, paysage `844×390`, desktop) ; plateau + compartiments calibrés en largeur et hauteur ; barre d'actions fixe ≥ 44 px ; mini-bandeau d'éval 1 ligne si `aids.engineBanner` ; coups/graphe/aides Labo/revue/options en tiroir superposé (`WA-UX-004`) | ✅ |
 | W-18 | Vérifications E2E zéro scroll, accessibilité `axe` des nouveaux écrans et retest Galaxy S26 | `e2e/mobile-layout.spec.ts`, `e2e/accessibility.spec.ts`, `e2e/mobile-visual.spec.ts`, `web-android-test-plan.md` | Assertion `scrollHeight <= clientHeight` verte sur `home`, chaque `setup` et chaque mode `board` (320×568, Galaxy S26, 390×844, 844×390, desktop) ; `axe` vert ; baselines `W-13` générées/relues ; retest `WA-UI-001`–`WA-UX-005` sur Galaxy S26 | ⬜ |
 
 > Légende : ✅ critère couvert par les tests unitaires locaux ; 🟨 code livré, validation
@@ -479,7 +479,7 @@ Safari iOS, sans régression desktop.
 - **Plateau** : `width: min(100%, 584px, calc((100dvh - var(--board-chrome)) * 0.9125))` en
   paysage ; ne pas modifier `marginX`/`marginY`/`cellSize` (tests SVG et E2E) et ne jamais loger
   d'indicateurs d'analyse secondaires dans `--board-chrome` (toute aide actuelle ou future vit
-  dans le panneau latéral / accordéon-onglet `D11`, avec cibles ≥ 44 px et zéro info au survol).
+  dans le panneau latéral / accordéon-onglet `ADR-011`, avec cibles ≥ 44 px et zéro info au survol).
 - **Cibles** : `r = cellSize / 2` (28) au lieu de 26 ; compensation du doigt en pixels CSS
   convertis en unités SVG (44 px) ; `-webkit-touch-callout: none`.
 - **Tests** : `sidebar.test.tsx` doit passer de `lg:h-screen` à `lg:h-dvh` (mise à jour, pas
@@ -492,17 +492,17 @@ Safari iOS, sans régression desktop.
 ### 3.3 DoD de la phase 0
 
 - [x] `typecheck`, `test:coverage` (985/985), `build`, `check:jsx-literals` verts localement ; différences navigateur/outillage consignées au §3.4.
-- [ ] Aucun débordement horizontal ni défilement vertical de page (`100dvh` verrouillé) sur `home`, `setup` et `board` dans tous les modes à 320/360/375/390/412/430/844 px et sur desktop (`D11`, `W-15`–`W-18`).
+- [ ] Aucun débordement horizontal ni défilement vertical de page (`100dvh` verrouillé) sur `home`, `setup` et `board` dans tous les modes à 320/360/375/390/412/430/844 px et sur desktop (`ADR-011`, `W-15`–`W-18`).
 - [ ] Toutes les modales utilisables clavier ouvert sur iPhone SE.
 - [x] Cibles ≥ 44 px partout, sauf intersections (≥ 24 px garanti et documenté dans `README.md`).
 - [ ] E2E desktop + mobile verts ; captures validées (W-12/W-13, à exécuter en CI).
 - [ ] Aucune régression desktop.
 
 > La validation manuelle est séparée par cible :
-> - [Web Android / Chrome](../../test-plans/web-android-test-plan.md) ;
-> - [Web Safari / iPhone et iPad](../../test-plans/web-safari-test-plan.md).
+> - [Web Android / Chrome](../../how-to/web-android-test-plan.md) ;
+> - [Web Safari / iPhone et iPad](../../how-to/web-safari-test-plan.md).
 >
-> Le [protocole commun](../../test-plans/mobile-test-plan.md) garde matrice, prérequis, données et
+> Le [protocole commun](../../how-to/mobile-test-plan.md) garde matrice, prérequis, données et
 > diagnostics. Les IDs M-01 → M-43 restent stables ; M-44/M-45 couvrent `C-00`, M-46/M-47 les
 > préférences/horloges. Chaque plan a son journal par build/SHA et appareil. Aucun résultat
 > physique n’est déclaré par cette séparation documentaire ; `G0` et les statuts restent inchangés.
@@ -513,7 +513,7 @@ Safari iOS, sans régression desktop.
 
 ### 3.4 Prévalidation locale avant les appareils (2026-11-18)
 
-Le [relevé de prévalidation](../../test-plans/g0-prevalidation-report.md) consigne l’installation
+Le [relevé de prévalidation](../../how-to/g0-prevalidation-report.md) consigne l’installation
 Bun 1.4.4 figée, les 985 tests/66 fichiers avec couverture, les contrôles statiques et le build.
 Sur le bundle de production, **49 E2E passent avec Chromium 153 de substitution** : 28 UI
 (dont axe), 14 moteur WASM réel et 7 mobiles émulés. Cela ne vaut pas un run de la CI standard,
@@ -533,7 +533,7 @@ natif ni extraction partagée n’a été lancé avant la porte prévue au §1.3
 vendoriser `packages/rust-engine` (validé en Rust natif et en WebAssembly sur le web).
 
 **Porte G1 :** l'app web est iso-fonctionnelle sur les modes existants, le mode `rust` (WASM
-Worker) et la chaîne de repli `fairy-stockfish` → `rust` → évaluateur TS (`D21`) fonctionnent
+Worker) et la chaîne de repli `fairy-stockfish` → `rust` → évaluateur TS (`ADR-021`) fonctionnent
 de bout en bout, `perft(5)` et les tests de contrat UCI sont verts, le bundle JS initial varie
 de moins de 5 % et les ~900+ tests TS restent verts.
 
@@ -557,7 +557,7 @@ de moins de 5 % et les ~900+ tests TS restent verts.
 | C-13 | Tests de contrat | Suite commune transports/stockage/feedback/export + fixtures Xiangqi partagées TS ↔ Rust (conseillers au palais, Général volant, écrans de canon, clouages, SEE) | Même suite exécutable web, natif et futurs détecteurs `core` | ⬜ |
 | C-14 | CI, couverture, Sonar | Chemins workspaces, job `cargo test`/`perft`/WASM, coverage, `sonar-project.properties` | CI verte, couverture conservée | ⬜ |
 | C-16 | Vendoriser `packages/rust-engine` | Importer `co-tuong/engine` v0.8.2 (`6ce53dd`) + notice MIT, élaguer, appliquer les 8 correctifs §2.5.2, écrire `uci.rs` (`a1..i10`, `MultiPV`, `go nodes`, `OwnBook`) | `cargo clippy -D warnings`, `cargo test --release`, `perft(5)` + perft milieu/finale verts | ⬜ |
-| C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, repli du worker Fairy-Stockfish sur le worker Rust (échec de chargement ou timeout) à la place de l'évaluateur TS, `fallback-evaluator.ts` conservé comme dernier recours hors-WASM (`D21`), presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut, chaîne `fairy-stockfish` → `rust` → évaluateur TS testée de bout en bout (dont worker Rust en échec simulé) | ⬜ |
+| C-17 | Intégrer `rust` sur Web & calibrer | Build WASM Worker, mode `rust` dans `settings.ts`, repli du worker Fairy-Stockfish sur le worker Rust (échec de chargement ou timeout) à la place de l'évaluateur TS, `fallback-evaluator.ts` conservé comme dernier recours hors-WASM (`ADR-021`), presets/Elo par famille, notice MIT dans `LicenseModal`, match vs Fairy-Stockfish HCE | Contrat UCI vert en WASM, Elo réel mesuré et consigné, WASM ≤ 120 Ko brut, chaîne `fairy-stockfish` → `rust` → évaluateur TS testée de bout en bout (dont worker Rust en échec simulé) | ⬜ |
 | C-15 | Déplacer l'app web | `apps/web/` (PR finale dédiée, aucun changement fonctionnel) | Build et déploiement identiques | ⬜ |
 
 > **Lien avec le lot 5 de [`plan-workers-moteur.md`](./plan-workers-moteur.md) — complémentaire, pas une dépendance.** Le lot 5 applique la règle de répétition dans `packages/core` : `XiangqiGame` conserve les positions, puis le cœur TypeScript décide de la fin de partie. La mise en œuvre actuelle couvre la répétition ordinaire et l'échec perpétuel, mais pas la détection de la poursuite perpétuelle. `C-06` concerne un autre maillon : transmettre au moteur UCI le FEN initial et les coups joués (`position fen <init> moves ...`), gérer les capacités par plateforme et exposer la provenance de l'évaluation. Les appels actuels de `local-worker-provider.ts` et `opponent-engine.ts` envoient seulement le FEN courant. L'historique transmis permettra à la recherche du moteur de tenir compte des coups précédents ; il ne remplace pas l'arbitrage du cœur. `C-06` reste non livré.
@@ -573,10 +573,10 @@ de moins de 5 % et les ~900+ tests TS restent verts.
 > couverture Vitest étendus à `packages/core/src`). `bun install --frozen-lockfile --ignore-scripts`,
 > `typecheck` (racine + `packages/core`), `lint`, `format:check`, `check:jsx-literals`,
 > `test:coverage` (1 055/1 055 sur 69 fichiers) et `build` sont verts (JS `946,93 Ko` vs `945,50 Ko`,
-> soit `+0,15 %` ; CSS identique octet pour octet à `142,49 Ko`). Conformément à `D20`, `G0` global
+> soit `+0,15 %` ; CSS identique octet pour octet à `142,49 Ko`). Conformément à `ADR-020`, `G0` global
 > reste ouvert (`G0-Safari` `BLOQUÉ` / `NON EXÉCUTÉ`, `G0-Android` `NON EXÉCUTÉ`, `W-13` en attente)
 > et la revue qualifiée de conformité de release (§7.2) reste distincte ; `memorable-games-data.ts`
-> demeure confiné dans `src/modules/game-database/` ([provenance](../../architecture/provenance.md) §4).
+> demeure confiné dans `src/modules/game-database/` ([provenance](../../reference/provenance.md) §4).
 
 ### 4.2 Règles de migration
 
@@ -604,7 +604,7 @@ export function runUciTransportContract(factory: () => UciTransport) {
   // mat forcé → « score mate ±K » en coups complets (pas en demi-coups)
   // « stop » → « bestmove » rapide ; double instance simultanée sans interférence
   // erreur d'initialisation → statut « error » + fallback (chaîne §2.5.1 : worker Rust
-  // si le mode le permet, puis fallback-evaluator.ts — D21) ; dispose → plus aucun callback
+  // si le mode le permet, puis fallback-evaluator.ts — `ADR-021`) ; dispose → plus aucun callback
 }
 ```
 
@@ -615,7 +615,7 @@ via C-17 pour Rust), sur `NativeRustUciTransport` (Android en phase 2 ; iOS si a
 ### 4.4 DoD de la phase 1
 
 - [x] `opponent-level.ts` réécrit sans dérivation GPL, avec règle de provenance documentée.
-- [x] `LICENSE` propriétaire racine en place ; licences tierces préservées (décision `D19`).
+- [x] `LICENSE` propriétaire racine en place ; licences tierces préservées (décision `ADR-019`).
 - [ ] Aucune régression sur le web. Le mode Rust WASM et sa notice MIT sont validés séparément dans C-17.
 - [ ] `packages/rust-engine` : 0 `unsafe`, correctifs §2.5.2 appliqués, `perft(5)` + perft milieu/finale verts, contrat UCI validé ; mesure de force relative séparée dans C-17.
 - [ ] `packages/core` et `packages/design` sans dépendance DOM/React Native.
@@ -728,7 +728,7 @@ Les services distants sont facultatifs. Avant tout envoi, expliquer à quel serv
 | P-01 | Fairy-Stockfish Android (Variante A, sans OEX) | `AndroidSubprocessUciTransport` (`ProcessBuilder` sur `libfairystockfish.so` aligné 16 Ko), 2 processus isolés, threads/hash, `stop`/`quit`, repli auto sur `rust` | Contrat UCI vert sur Android, aucune fuite de processus, bascule `rust` ↔ `fairy-*` fluide | ⬜ |
 | P-02 | NNUE Android & sources GPLv3 | Téléchargement `xiangqi-c07e94a5c7cb.nnue`, vérification SHA-256, stockage, `Use NNUE`/`EvalFile`, `LicenseModal` Android (lien HTTPS archive sources Web+NDK) | Activation/désactivation sans crash ; sources NDK + `.nnue` téléchargeables et reproductibles | ⬜ |
 | P-12 | ChessDB, API distante & UX iOS | Brancher `chessdb-provider` et `remote-api-provider` sur mobile, consentement tiers réutilisable, raccourci « Analyse GM (ChessDB) » sur iOS, repli hors-ligne sur `rust`, renfort optionnel d'`eval.rs` si requis après `C-17` | Analyse cloud fonctionnelle sur iOS/Android, dégradation hors-ligne sans erreur | ⬜ |
-| P-03 | Analyse complète | MultiPV, graphe d'évaluation, flèches, bannière dynamique (moteur actif + Elo calibré), structure d'onglets/accordéons `D11` extensible (cibles ≥ 44 px, zéro survol, `--board-chrome` inchangé) | Parité visuelle et fonctionnelle | ⬜ |
+| P-03 | Analyse complète | MultiPV, graphe d'évaluation, flèches, bannière dynamique (moteur actif + Elo calibré), structure d'onglets/accordéons `ADR-011` extensible (cibles ≥ 44 px, zéro survol, `--board-chrome` inchangé) | Parité visuelle et fonctionnelle | ⬜ |
 | P-04 | Revue de partie | Précision, coups et annotations structurées (`ReviewedMove`), navigation (Rust MIT sur iOS, Fairy-Stockfish ou Rust sur Android, option ChessDB) | Parité avec le web | ⬜ |
 | P-05 | Base de parties | Catalogue, recherche et filtres extensibles par tags/catégories, import | Parité avec le web | ⬜ |
 | P-06 | Laboratoire et modes avancés | Aides générées depuis `ANALYSIS_AIDS`, bot-vs-bot, difficulté personnalisée par famille de moteur | Parité avec le web | ⬜ |
@@ -789,7 +789,7 @@ Les cibles sont à recalibrer après N-14.
 
 > La publication **web** (SEO, mentions légales, RGPD, licences, en-têtes de sécurité,
 > exploitation) est traitée séparément dans
-> [`pre-publication-checklist.md`](../deferred/pre-publication-checklist.md) ; les deux listes
+> [`pre-publication-checklist.md`](../../how-to/pre-publication-checklist.md) ; les deux listes
 > se recoupent uniquement sur les licences moteur (R-03) et la confidentialité (R-02).
 
 ### 7.1 Backlog de phase
@@ -808,7 +808,7 @@ Les cibles sont à recalibrer après N-14.
 
 ### 7.2 Points de conformité
 
-**Code propre propriétaire (`D19`) :** la notice racine ne relicencie aucun moteur, dépendance ou donnée tiers. Faire vérifier la conformité de toute distribution Web/Android avec Fairy-Stockfish par un avis qualifié ; la frontière UCI/Worker/processus ne suffit pas à établir la simple agrégation.
+**Code propre propriétaire (`ADR-019`) :** la notice racine ne relicencie aucun moteur, dépendance ou donnée tiers. Faire vérifier la conformité de toute distribution Web/Android avec Fairy-Stockfish par un avis qualifié ; la frontière UCI/Worker/processus ne suffit pas à établir la simple agrégation.
 
 **Avant toute distribution de Fairy-Stockfish Android :** faire valider la stratégie de licence par un avis qualifié (le processus séparé ne suffit pas à établir la simple agrégation), vérifier les sources correspondant exactement au binaire et valider le lancement depuis un AAB signé installé via une piste interne sur une cible réellement en pages de 16 Ko. Si une preuve manque, distribuer Android avec Rust seul. Le contrôle iOS ne s'applique qu'en cas de build iOS.
 
@@ -833,7 +833,7 @@ Les cibles sont à recalibrer après N-14.
     tout futur livre d'ouvertures ECCO, catalogue de finales ou recueil d'études, sur le modèle du
     rejet de `BOOK.DAT` et `opening_book.bin` en §0.2). La règle de provenance, son modèle de fiche
     et l'inventaire sont consignés dans
-    [`docs/architecture/provenance.md`](../../architecture/provenance.md) (§5.11 d'[`AGENTS.md`](../../../AGENTS.md)).
+    [`docs/reference/provenance.md`](../../reference/provenance.md) (§5.11 d'[`AGENTS.md`](../../../AGENTS.md)).
 - **iOS — Zéro GPLv3** :
   - aucun binaire Fairy-Stockfish, aucun réseau `.nnue` GPLv3, aucune archive
     `fairy-stockfish-nnue-src.zip` et aucune mention de GPLv3 embarqué dans `LicenseModal` iOS ;
@@ -941,33 +941,44 @@ Les cibles sont à recalibrer après N-14.
 
 ## 10. Journal des décisions
 
+> **Le registre des décisions a quitté cette feuille de route.** Une décision survit à la
+> réécriture du plan qui l'a motivée ; un document de `roadmap/` est jetable. Le registre unique
+> est [`docs/decisions/README.md`](../../decisions/README.md) : 25 décisions, statuts, dates, état
+> de la justification, gabarit de fiche et code des identifiants.
+>
+> **Les identifiants changent de préfixe, pas de numéro** : `D22` est devenu `ADR-022`. Le tableau
+> ci-dessous a été converti à la nouvelle forme ; seuls les documents archivés gardent l'ancienne,
+> et la table de migration du registre en donne la correspondance.
+>
+> Ce tableau n'est plus mis à jour. Toute nouvelle décision s'écrit dans le registre, avec sa fiche.
+
 | ID | Décision | Statut | Date | Note |
 |---|---|---|---|---|
-| D0 | Stratégie licences & moteurs : Android Variante A (Fairy-Stockfish en exécutable UCI séparé via `ProcessBuilder` + sources GPLv3 en HTTPS, **sans OEX**) ; zéro GPLv3 sur iOS ; licence propre à la racine (`C-00`) | ✅ Accepté | 2026-11-18 | §0.3, §7.2 |
-| D1 | Web responsive avant le natif | ✅ Accepté | 2026-11-17 | Phase 0 |
-| D2 | Deux applications + cœur partagé | ✅ Accepté | 2026-11-17 | Option C |
-| D3 | React Native/Expo pour Android ; iOS optionnel | ✅ Accepté | 2026-11-17 | Pas de Kotlin/Swift séparés |
-| D4 | Pas de Capacitor comme cible finale | ✅ Accepté | 2026-11-17 | Repli possible seulement si report |
-| D5 | `react-native-svg` d'abord, Skia sur seuil de profilage | ✅ Accepté | 2026-11-17 | Porte en phase 2 |
-| D6 | Expo Modules API plutôt que JSI brut | ✅ Accepté | 2026-11-17 | UCI basse fréquence (Rust FFI et `ProcessBuilder`) |
-| D7 | Défauts moteurs par plateforme : `rust` par défaut sur iOS ; `rust` en MVP puis Fairy-Stockfish HCE → NNUE téléchargeable sur Android ; `fairy-hce` + `fairy-nnue` + `rust` (rapide/fallback) sur Web | ✅ Révisé | 2026-11-18 | Remplace « HCE partout + NNUE optionnel » |
-| D8 | Moteur Playwright desktop-only | ✅ Accepté | 2026-11-17 | E2E mobile ciblé |
-| D9 | Alignement des versions React web/natif | ⬜ À décider | — | Phase 1 |
-| D10 | iOS minimum 16.4 pour les deux apps | ⬜ À décider | — | Cohérence avec Tailwind 4 |
-| D11 | Architecture d'écrans sans scroll (`home` → `setup` sans échiquier → `board` `100dvh` verrouillé style *Xiangqi One*) sur mobile et desktop : accueil à 3 actions principales + menu « Plus » ; `setup` plein écran sans plateau pour `humanVsBot`, `humanVsHumanLocal` et `lab` ; sur mobile en `board`, mini-bandeau d'éval 1 ligne (si `aids.engineBanner`), barre d'actions fixe ≥ 44 px et tiroirs superposés (*bottom sheets*) pour coups/graphe/aides Labo/revue/options (extensibles pour `D17`, hors `--board-chrome`) | ✅ Accepté | 2026-11-18 | `W-15`–`W-18`, [`mobile-web-ux-remediation-strategy.md`](../../analyses/mobile-web-ux-remediation-strategy.md) ; modèle réutilisé en phase 2 (`apps/mobile`) |
-| D12 | PWA installable | ⬜ Reporté | — | Après G4 |
-| D13 | Monitoring (Sentry ou équivalent) | ⬜ À décider | — | Phase 4, opt-in |
-| D14 | Identifiants et marque des apps | ⬜ À décider | — | Phase 2 |
-| D15 | Vendoriser `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, `6ce53dd`, MIT) dans `packages/rust-engine` sur Web/Android/iOS, avec correctifs §2.5.2 et façade UCI 1-indexée ; écarter `atopx/chessai` (dérivé `xqwlight` GPL-2.0) et `hezhaoyun/xiangqi_rust` | ✅ Accepté | 2026-11-18 | §2.5.2, `C-16`, `C-17` |
-| D16 | Intégrer ChessDB et API personnalisée sur mobile et mettre ChessDB en avant sur iOS pour l'analyse de niveau grand maître (repli hors-ligne sur `rust`) | ✅ Accepté | 2026-11-18 | §0.3, `P-12` |
-| D17 | Différer la détection de motifs tactiques, d'ouverture et de finale après la feuille de route multi-plateforme ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)), tout en intégrant ses garde-fous anti-dette dès les phases 0–4 (cœur TS pur dans `packages/core`, tokens/primitives d'overlays dans `packages/design`, portabilité Vite+Metro, données *clean-room*, zéro blocage `G0`–`G4`) | ✅ Accepté | 2026-11-18 | §1.3, §2.3, §2.5.3, §4.5, §7.2 |
-| D18 | Ne pas figer le produit en « client-only pour toujours » : les comptes (éventuellement obligatoires), les fonctions payantes, les bases de données utilisateur et de problèmes restent des directions ouvertes, hors périmètre des phases 0–4. Toute introduction exige une décision dédiée, la mise à jour d'`AGENTS.md`, et la mise à jour légale associée | ✅ Accepté | 2026-11-18 | §0.4, §2.6, `AGENTS.md` §1 |
-| D19 | Code applicatif original **propriétaire** : notice `LICENSE` racine, métadonnée `UNLICENSED` ; licences et droits des composants tiers inchangés | ✅ Accepté | 2026-11-18 | Choix du responsable du projet ; `C-00` ; aucune attribution ou cession de droits inventée ; revue qualifiée de distribution GPL requise (§7.2) |
-| D20 | Découper `G0` en trois sous-portes honnêtes (`G0-Auto` CI + visuel, `G0-Android` Chrome Android réel, `G0-Safari` Safari iPhone/iPad réel — marqué `BLOQUÉ` / `NON EXÉCUTÉ` faute d'iPhone disponible, jamais remplacé par WebKit émulé) ; autoriser l'extraction sans impact UX web de la phase 1 (`C-01` → `C-14`, `C-16`, `C-17`) sur CI standard verte tout en maintenant `G0` global ouvert | ✅ Accepté | 2026-11-18 | §1.3, plans de test Web Android / Web Safari |
-| D21 | Figer la chaîne de repli local Web à trois échelons : `fairy-stockfish` (WASM) → `rust` (WASM Worker) → `fallback-evaluator.ts` (TS pur, thread principal, sans WASM). Le worker Rust remplace l'évaluateur TS comme repli du worker Fairy-Stockfish (défaillances réelles : poids 1,6/13 Mo, téléchargement NNUE, timeout, OOM de décodage), mais l'évaluateur TS reste le dernier recours quand WASM/`Worker` est indisponible ou que le worker Rust échoue à son tour — il n'est ni supprimé ni « remplacé » par `C-17`. Sans effet sur le natif, où Rust est en FFI et hors du domaine WASM | ✅ Accepté | 2026-11-22 | §0.3, §2.5.1, `C-17` |
-| D22 | Conserver l'analyse en direct pendant la partie, **y compris dans les modes où aucune aide n'est affichée** (`humanVsBot`, `humanVsHumanLocal`) : elle ne sert pas l'affichage mais le dictionnaire d'évaluations que lit la revue de partie. L'extinction de l'analyse hors mode `analysis`, avec revue calculée à la demande après la partie, reste une option ouverte **subordonnée à une mesure de qualité** avec les moteurs légers `fairy-stockfish-hce` / `fairy-stockfish-nnue` ; elle n'est pas décidée ici. Conséquence assumée : le coût mémoire de l'analyse permanente (128 Mio par instance) n'est pas réduit par cette décision | ✅ Accepté | 2026-11-23 | [`decisions/D22-analyse-en-direct.md`](./decisions/D22-analyse-en-direct.md), [`analyses/revue-evaluations-en-direct.md`](../../analyses/revue-evaluations-en-direct.md), §0.5 |
+| `ADR-000` | Stratégie licences & moteurs : Android Variante A (Fairy-Stockfish en exécutable UCI séparé via `ProcessBuilder` + sources GPLv3 en HTTPS, **sans OEX**) ; zéro GPLv3 sur iOS ; licence propre à la racine (`C-00`) | ✅ Accepté | 2026-11-18 | §0.3, §7.2 |
+| `ADR-001` | Web responsive avant le natif | ✅ Accepté | 2026-11-17 | Phase 0 |
+| `ADR-002` | Deux applications + cœur partagé | ✅ Accepté | 2026-11-17 | Option C |
+| `ADR-003` | React Native/Expo pour Android ; iOS optionnel | ✅ Accepté | 2026-11-17 | Pas de Kotlin/Swift séparés |
+| `ADR-004` | Pas de Capacitor comme cible finale | ✅ Accepté | 2026-11-17 | Repli possible seulement si report |
+| `ADR-005` | `react-native-svg` d'abord, Skia sur seuil de profilage | ✅ Accepté | 2026-11-17 | Porte en phase 2 |
+| `ADR-006` | Expo Modules API plutôt que JSI brut | ✅ Accepté | 2026-11-17 | UCI basse fréquence (Rust FFI et `ProcessBuilder`) |
+| `ADR-007` | Défauts moteurs par plateforme : `rust` par défaut sur iOS ; `rust` en MVP puis Fairy-Stockfish HCE → NNUE téléchargeable sur Android ; `fairy-hce` + `fairy-nnue` + `rust` (rapide/fallback) sur Web | ✅ Révisé | 2026-11-18 | Remplace « HCE partout + NNUE optionnel » |
+| `ADR-008` | Moteur Playwright desktop-only | ✅ Accepté | 2026-11-17 | E2E mobile ciblé |
+| `ADR-009` | Alignement des versions React web/natif | ⬜ À décider | — | Phase 1 |
+| `ADR-010` | iOS minimum 16.4 pour les deux apps | ⬜ À décider | — | Cohérence avec Tailwind 4 |
+| `ADR-011` | Architecture d'écrans sans scroll (`home` → `setup` sans échiquier → `board` `100dvh` verrouillé style *Xiangqi One*) sur mobile et desktop : accueil à 3 actions principales + menu « Plus » ; `setup` plein écran sans plateau pour `humanVsBot`, `humanVsHumanLocal` et `lab` ; sur mobile en `board`, mini-bandeau d'éval 1 ligne (si `aids.engineBanner`), barre d'actions fixe ≥ 44 px et tiroirs superposés (*bottom sheets*) pour coups/graphe/aides Labo/revue/options (extensibles pour `ADR-017`, hors `--board-chrome`) | ✅ Accepté | 2026-11-18 | `W-15`–`W-18`, [`mobile-web-ux-remediation-strategy.md`](../../explanation/mobile-web-ux-remediation-strategy.md) ; modèle réutilisé en phase 2 (`apps/mobile`) |
+| `ADR-012` | PWA installable | ⬜ Reporté | — | Après G4 |
+| `ADR-013` | Monitoring (Sentry ou équivalent) | ⬜ À décider | — | Phase 4, opt-in |
+| `ADR-014` | Identifiants et marque des apps | ⬜ À décider | — | Phase 2 |
+| `ADR-015` | Vendoriser `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, `6ce53dd`, MIT) dans `packages/rust-engine` sur Web/Android/iOS, avec correctifs §2.5.2 et façade UCI 1-indexée ; écarter `atopx/chessai` (dérivé `xqwlight` GPL-2.0) et `hezhaoyun/xiangqi_rust` | ✅ Accepté | 2026-11-18 | §2.5.2, `C-16`, `C-17` |
+| `ADR-016` | Intégrer ChessDB et API personnalisée sur mobile et mettre ChessDB en avant sur iOS pour l'analyse de niveau grand maître (repli hors-ligne sur `rust`) | ✅ Accepté | 2026-11-18 | §0.3, `P-12` |
+| `ADR-017` | Différer la détection de motifs tactiques, d'ouverture et de finale après la feuille de route multi-plateforme ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)), tout en intégrant ses garde-fous anti-dette dès les phases 0–4 (cœur TS pur dans `packages/core`, tokens/primitives d'overlays dans `packages/design`, portabilité Vite+Metro, données *clean-room*, zéro blocage `G0`–`G4`) | ✅ Accepté | 2026-11-18 | §1.3, §2.3, §2.5.3, §4.5, §7.2 |
+| `ADR-018` | Ne pas figer le produit en « client-only pour toujours » : les comptes (éventuellement obligatoires), les fonctions payantes, les bases de données utilisateur et de problèmes restent des directions ouvertes, hors périmètre des phases 0–4. Toute introduction exige une décision dédiée, la mise à jour d'`AGENTS.md`, et la mise à jour légale associée | ✅ Accepté | 2026-11-18 | §0.4, §2.6, `AGENTS.md` §1 |
+| `ADR-019` | Code applicatif original **propriétaire** : notice `LICENSE` racine, métadonnée `UNLICENSED` ; licences et droits des composants tiers inchangés | ✅ Accepté | 2026-11-18 | Choix du responsable du projet ; `C-00` ; aucune attribution ou cession de droits inventée ; revue qualifiée de distribution GPL requise (§7.2) |
+| `ADR-020` | Découper `G0` en trois sous-portes honnêtes (`G0-Auto` CI + visuel, `G0-Android` Chrome Android réel, `G0-Safari` Safari iPhone/iPad réel — marqué `BLOQUÉ` / `NON EXÉCUTÉ` faute d'iPhone disponible, jamais remplacé par WebKit émulé) ; autoriser l'extraction sans impact UX web de la phase 1 (`C-01` → `C-14`, `C-16`, `C-17`) sur CI standard verte tout en maintenant `G0` global ouvert | ✅ Accepté | 2026-11-18 | §1.3, plans de test Web Android / Web Safari |
+| `ADR-021` | Figer la chaîne de repli local Web à trois échelons : `fairy-stockfish` (WASM) → `rust` (WASM Worker) → `fallback-evaluator.ts` (TS pur, thread principal, sans WASM). Le worker Rust remplace l'évaluateur TS comme repli du worker Fairy-Stockfish (défaillances réelles : poids 1,6/13 Mo, téléchargement NNUE, timeout, OOM de décodage), mais l'évaluateur TS reste le dernier recours quand WASM/`Worker` est indisponible ou que le worker Rust échoue à son tour — il n'est ni supprimé ni « remplacé » par `C-17`. Sans effet sur le natif, où Rust est en FFI et hors du domaine WASM | ✅ Accepté | 2026-11-22 | §0.3, §2.5.1, `C-17` |
+| `ADR-022` | Conserver l'analyse en direct pendant la partie, **y compris dans les modes où aucune aide n'est affichée** (`humanVsBot`, `humanVsHumanLocal`) : elle ne sert pas l'affichage mais le dictionnaire d'évaluations que lit la revue de partie. L'extinction de l'analyse hors mode `analysis`, avec revue calculée à la demande après la partie, reste une option ouverte **subordonnée à une mesure de qualité** avec les moteurs légers `fairy-stockfish-hce` / `fairy-stockfish-nnue` ; elle n'est pas décidée ici. Conséquence assumée : le coût mémoire de l'analyse permanente (128 Mio par instance) n'est pas réduit par cette décision | ✅ Accepté | 2026-11-23 | [`ADR-022`](../../decisions/ADR-022-live-analysis-for-review.md), [`analyses/revue-evaluations-en-direct.md`](../../explanation/revue-evaluations-en-direct.md), §0.5 |
 
-| 2026-11-23 | Décision `D22` : l'analyse en direct reste allumée pendant la partie dans tous les modes, y compris ceux sans aide affichée, pour alimenter le dictionnaire d'évaluations de la revue ; l'extinction hors mode `analysis` et la revue à la demande restent ouvertes, subordonnées à une mesure de qualité avec les moteurs légers. Note d'appui sur les conséquences d'une revue sans moteur ([`revue-evaluations-en-direct.md`](../../analyses/revue-evaluations-en-direct.md)). |
+| 2026-11-23 | Décision `ADR-022` : l'analyse en direct reste allumée pendant la partie dans tous les modes, y compris ceux sans aide affichée, pour alimenter le dictionnaire d'évaluations de la revue ; l'extinction hors mode `analysis` et la revue à la demande restent ouvertes, subordonnées à une mesure de qualité avec les moteurs légers. Note d'appui sur les conséquences d'une revue sans moteur ([`revue-evaluations-en-direct.md`](../../explanation/revue-evaluations-en-direct.md)). |
 ---
 
 ## 11. Annexes
@@ -1002,7 +1013,7 @@ Détail complet et extraits de code : [`docs/roadmap/archive/responsive-mobile-c
 | Document archivé | Contenu conservé | Ce qui a changé |
 |---|---|---|
 | `responsive-mobile-chrome-safari-plan.md` | Audit F1–F18, chantiers A–H, extraits CSS/TSX, tests Playwright | Devient la phase 0 ; les statuts sont désormais suivis ici |
-| `mobile-native-architecture-and-testing.md` | Audit de portabilité, comparatif d'options, ports, stratégie de tests | Skia reporté après profilage (D5) ; monorepo engagé en phase 1 (le document le jugeait prématuré) ; WebKit ajouté aux tests mobiles ; références de lignes et tailles de fichiers à considérer comme obsolètes |
+| `mobile-native-architecture-and-testing.md` | Audit de portabilité, comparatif d'options, ports, stratégie de tests | Skia reporté après profilage (`ADR-005`) ; monorepo engagé en phase 1 (le document le jugeait prématuré) ; WebKit ajouté aux tests mobiles ; références de lignes et tailles de fichiers à considérer comme obsolètes |
 
 [`docs/roadmap/deferred/architecture-improvement-plans.md`](../deferred/architecture-improvement-plans.md) est classé en ajourné et recoupe plusieurs tâches de cette feuille de route :
 
@@ -1013,8 +1024,8 @@ Détail complet et extraits de code : [`docs/roadmap/archive/responsive-mobile-c
 - point 14 (accessibilité) recoupe W-07 et P-08.
 
 [`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md) documente le chantier post-roadmap
-de détection de motifs tactiques, d'ouverture et de finale (`D17`) ; ses garde-fous anti-dette sont
-rattachés à `C-00`, `C-02`, `C-06`–`C-09`, `C-11`–`C-13`, `N-05`, `D11`, `P-03`–`P-06`, `P-12` et
+de détection de motifs tactiques, d'ouverture et de finale (`ADR-017`) ; ses garde-fous anti-dette sont
+rattachés à `C-00`, `C-02`, `C-06`–`C-09`, `C-11`–`C-13`, `N-05`, `ADR-011`, `P-03`–`P-06`, `P-12` et
 §7.2.
 
 ### Annexe C — Cartographie des fichiers
@@ -1078,17 +1089,17 @@ bunx maestro test .maestro/
 
 | Date | Changement |
 |---|---|
-| 2026-11-17 | Création de la feuille de route unique ; archivage des deux documents dans `docs/old/` ; décisions D1–D8 consignées |
-| 2026-11-18 | Intégration de la stratégie licences et moteurs multi-plateforme (D0, D7 révisée, D15, D16) : Android en Variante A (Fairy-Stockfish en sous-processus UCI séparé + sources GPLv3 en HTTPS, **sans OEX**), zéro GPLv3 sur iOS, vendorisation de `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, MIT) dans `packages/rust-engine` sur Web/Android/iOS (défaut local iOS) avec checklist d'audit §2.5.2, mise en avant de ChessDB/API sur iOS, hygiène `LICENSE` + `opponent-level.ts` (`C-00`), mise à jour des phases 1–4, CI, risques et annexes |
+| 2026-11-17 | Création de la feuille de route unique ; archivage des deux documents dans `docs/old/` ; décisions `ADR-001`–`ADR-008` consignées |
+| 2026-11-18 | Intégration de la stratégie licences et moteurs multi-plateforme (`ADR-000`, `ADR-007` révisée, `ADR-015`, `ADR-016`) : Android en Variante A (Fairy-Stockfish en sous-processus UCI séparé + sources GPLv3 en HTTPS, **sans OEX**), zéro GPLv3 sur iOS, vendorisation de `tranbaocuongwp-wq/co-tuong` (`engine/` v0.8.2, MIT) dans `packages/rust-engine` sur Web/Android/iOS (défaut local iOS) avec checklist d'audit §2.5.2, mise en avant de ChessDB/API sur iOS, hygiène `LICENSE` + `opponent-level.ts` (`C-00`), mise à jour des phases 1–4, CI, risques et annexes |
 | 2026-11-18 | Android prioritaire ; décision iOS après la bêta Android ; Safari mobile reste obligatoire. Essai Rust anticipé et publication Android indépendante de la parité et de Fairy-Stockfish. |
-| 2026-11-18 | Clarification du périmètre (`D18`) : `AGENTS.md` §1 et §0.4/§2.6 ne présentent plus « client-only, sans backend » comme un interdit définitif mais comme l'état de la v1 ; ajout de [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md) (comptes, paiements, bases de données) et des garde-fous de conception associés. |
-| 2026-11-18 | Intégration des garde-fous anti-dette (`D17`) pour la future détection de motifs tactiques, d'ouverture et de finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)) : séquencement hors `G0`–`G4` (§1.3), tokens et primitives d'overlays sans filtre SVG obligatoire (§2.3, `C-08`, `C-09`, `C-11`, `N-05`), frontière UCI et provenance d'évaluation (§2.5.3, `C-06`), unification matérielle, modèles structurés, discipline zéro allocation pour Hermes et portabilité Vite+Metro (`C-02`, `C-07`, `C-12`, `C-13`, §4.5), extensibilité UX/consentement (`D11`, `P-03`–`P-06`, `P-12`) et hygiène de provenance des données théoriques (`C-00`, §7.2) ; structuration de `docs/` (`architecture/`, `analyses/`, `roadmap/{current,deferred,archive}/`, `test-plans/`). |
-| 2026-11-18 | `C-00` livré en code (🟨) : notice propriétaire racine (`D19` accepté), métadonnée `UNLICENSED`, réécriture Boltzmann / Gumbel-max sans `Skill::pick_best`, politique et inventaire de provenance, libellés et notice applicative dans les 8 langues. 973 tests verts, couverture du sélecteur à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI, G0 réel et conformité de release non acquis. |
+| 2026-11-18 | Clarification du périmètre (`ADR-018`) : `AGENTS.md` §1 et §0.4/§2.6 ne présentent plus « client-only, sans backend » comme un interdit définitif mais comme l'état de la v1 ; ajout de [`server-features-and-accounts.md`](../deferred/server-features-and-accounts.md) (comptes, paiements, bases de données) et des garde-fous de conception associés. |
+| 2026-11-18 | Intégration des garde-fous anti-dette (`ADR-017`) pour la future détection de motifs tactiques, d'ouverture et de finale ([`docs/roadmap/deferred/pattern-detection-design.md`](../deferred/pattern-detection-design.md)) : séquencement hors `G0`–`G4` (§1.3), tokens et primitives d'overlays sans filtre SVG obligatoire (§2.3, `C-08`, `C-09`, `C-11`, `N-05`), frontière UCI et provenance d'évaluation (§2.5.3, `C-06`), unification matérielle, modèles structurés, discipline zéro allocation pour Hermes et portabilité Vite+Metro (`C-02`, `C-07`, `C-12`, `C-13`, §4.5), extensibilité UX/consentement (`ADR-011`, `P-03`–`P-06`, `P-12`) et hygiène de provenance des données théoriques (`C-00`, §7.2) ; structuration de `docs/` (`architecture/`, `analyses/`, `roadmap/{current,deferred,archive}/`, `test-plans/`). |
+| 2026-11-18 | `C-00` livré en code (🟨) : notice propriétaire racine (`ADR-019` accepté), métadonnée `UNLICENSED`, réécriture Boltzmann / Gumbel-max sans `Skill::pick_best`, politique et inventaire de provenance, libellés et notice applicative dans les 8 langues. 973 tests verts, couverture du sélecteur à 100 %, 2 E2E ciblés Chromium verts ; matrice E2E standard/CI, G0 réel et conformité de release non acquis. |
 | 2026-11-18 | Plans de validation séparés Web Android / Chrome et Web Safari / iPhone-iPad (version 1.0), protocole commun 2.0, IDs hérités conservés, campagnes et preuves par build/SHA et appareil, liens README/AGENTS/docs actualisés ; aucune exécution physique ni promotion de statut `G0`/`C-00`. |
 | 2026-11-18 | Préparation pré-G0 : installation Bun figée, correctif iPad à identité Mac (huit tests), E2E mobiles étendus à sept cas, références strictes et workflow visuel Linux manuel, relevé de preuves. 985 tests avec couverture et 49 E2E locaux sur bundle de production/Chromium 153 de substitution ; CI standard, WebKit, références relues et appareils réels restent attendus. Aucun statut de livraison ni G0 promu, aucun chantier natif/extraction ouvert. |
-| 2026-11-18 | Synchronisation avec les PR #45/#46 : conserver `D18` pour les directions serveur futures déjà acceptées sur `main` ; numéroter le choix de licence propriétaire `D19` et actualiser ses références, sans changer le choix ni le périmètre. |
+| 2026-11-18 | Synchronisation avec les PR #45/#46 : conserver `ADR-018` pour les directions serveur futures déjà acceptées sur `main` ; numéroter le choix de licence propriétaire `ADR-019` et actualiser ses références, sans changer le choix ni le périmètre. |
 | 2026-11-18 | Retour utilisateur Chrome Android : correction préparée du débordement après prises et des miniatures à lettres en thème icônes. Compartiments adaptatifs et dessin SVG partagé avec le plateau ; deux régressions mobiles ajoutées (neuf cas par navigateur), plans cibles 1.2 / protocole 2.2. Retest physique attendu (`WA-UI-001`/`WA-UI-002`), aucun jalon ni statut promu. |
-| 2026-11-18 | Décision `D20` (découpage honnête de `G0` en `G0-Auto` / `G0-Android` / `G0-Safari`, Safari iOS maintenu `BLOQUÉ` / `NON EXÉCUTÉ` faute d'iPhone), clôture CI de `C-00` (`✅`), durcissement anti-flake WebKit de `W-12` (`✅`, 10 cas par projet mobile), et livraison de `C-01` + `C-02` (`✅`) : workspaces Bun et extraction de `@xiangqi-forge/core` (10 sous-chemins TS purs sans DOM, constantes matérielles unifiées, `ANALYSIS_AID_DEFINITIONS`, `ReviewExplanationCode`, `createLazySubcatalog` portable Vite+Metro, `GameCatalog` pur avec quarantaine de `memorable-games-data.ts`, garde-fous AST/couverture/Sonar ; 1 055 tests verts, JS +0,15 %, CSS identique). |
-| 2026-11-18 | Retour utilisateur Chrome Android (Galaxy S26) et validation de `D11` : ajout de `W-15` à `W-18` (prioritaires avant `W-13`, `G0-Android` et `C-03`) pour livrer la page d'accueil compacte sans scroll (3 actions + « Plus »), les écrans `setup` plein écran sans échiquier (`humanVsBot`, `humanVsHumanLocal`, `lab`) et le shell `board` `100dvh` zéro scroll style *Xiangqi One* avec mini-bandeau d'évaluation 1 ligne et tiroirs mobiles ; cadrage détaillé dans [`mobile-web-ux-remediation-strategy.md`](../../analyses/mobile-web-ux-remediation-strategy.md) et défauts `WA-UX-003`–`WA-UX-005` consignés au plan Android (PR #54). |
-| 2026-11-18 | Livraison de `W-15` (lot 1 de `D11`, PR #55) : modèle d'écran pur `AppScreen` (`home` \| `setup` \| `board`) et `NavigationTarget` dans `@xiangqi-forge/core/game-mode`, composant `HomeScreen` `100dvh` sans scroll (portrait 320–430 px, paysage 844×390, desktop) avec 3 actions principales, tiroir/modale « Plus », préférences rapides 44 px, i18n 8 langues, retour à l'accueil protégé par `InterruptGameModal`, démarrage différé du moteur WASM hors `home` (`WA-UX-003`), tests unitaires et E2E/axe desktop & mobile. |
-| 2026-11-18 | Livraison de `W-16` (lot 2 de `D11`) : écran plein écran `SetupScreen` `100vh`/`100dvh` sans échiquier et sans scroll (portrait 320–430 px, paysage `844×390`, desktop) pour `humanVsBot` (grille 2×2 des 4 bots, camp segmenté, cadence), `humanVsHumanLocal` (résumé face-à-face, cadence) et `lab` (bot sur-mesure + `CustomDifficultyModal`, camp, cadence, moteur d'analyse + `EngineSettingsModal`, interrupteurs d'aides initiales 44 px), modale `ModalShell` de cadence personnalisée, i18n 8 langues (`ui.setup`), moteur WASM limité à `board` (`shouldRunEngineOnScreen`), garde `requestReconfigure` (confirmation si partie en cours, remasquage immédiat de l'échiquier sur reconfiguration, maintien sur `board` pour Rejouer — `WA-UX-005`), tests unitaires et E2E/axe desktop & mobile. |
+| 2026-11-18 | Décision `ADR-020` (découpage honnête de `G0` en `G0-Auto` / `G0-Android` / `G0-Safari`, Safari iOS maintenu `BLOQUÉ` / `NON EXÉCUTÉ` faute d'iPhone), clôture CI de `C-00` (`✅`), durcissement anti-flake WebKit de `W-12` (`✅`, 10 cas par projet mobile), et livraison de `C-01` + `C-02` (`✅`) : workspaces Bun et extraction de `@xiangqi-forge/core` (10 sous-chemins TS purs sans DOM, constantes matérielles unifiées, `ANALYSIS_AID_DEFINITIONS`, `ReviewExplanationCode`, `createLazySubcatalog` portable Vite+Metro, `GameCatalog` pur avec quarantaine de `memorable-games-data.ts`, garde-fous AST/couverture/Sonar ; 1 055 tests verts, JS +0,15 %, CSS identique). |
+| 2026-11-18 | Retour utilisateur Chrome Android (Galaxy S26) et validation de `ADR-011` : ajout de `W-15` à `W-18` (prioritaires avant `W-13`, `G0-Android` et `C-03`) pour livrer la page d'accueil compacte sans scroll (3 actions + « Plus »), les écrans `setup` plein écran sans échiquier (`humanVsBot`, `humanVsHumanLocal`, `lab`) et le shell `board` `100dvh` zéro scroll style *Xiangqi One* avec mini-bandeau d'évaluation 1 ligne et tiroirs mobiles ; cadrage détaillé dans [`mobile-web-ux-remediation-strategy.md`](../../explanation/mobile-web-ux-remediation-strategy.md) et défauts `WA-UX-003`–`WA-UX-005` consignés au plan Android (PR #54). |
+| 2026-11-18 | Livraison de `W-15` (lot 1 de `ADR-011`, PR #55) : modèle d'écran pur `AppScreen` (`home` \| `setup` \| `board`) et `NavigationTarget` dans `@xiangqi-forge/core/game-mode`, composant `HomeScreen` `100dvh` sans scroll (portrait 320–430 px, paysage 844×390, desktop) avec 3 actions principales, tiroir/modale « Plus », préférences rapides 44 px, i18n 8 langues, retour à l'accueil protégé par `InterruptGameModal`, démarrage différé du moteur WASM hors `home` (`WA-UX-003`), tests unitaires et E2E/axe desktop & mobile. |
+| 2026-11-18 | Livraison de `W-16` (lot 2 de `ADR-011`) : écran plein écran `SetupScreen` `100vh`/`100dvh` sans échiquier et sans scroll (portrait 320–430 px, paysage `844×390`, desktop) pour `humanVsBot` (grille 2×2 des 4 bots, camp segmenté, cadence), `humanVsHumanLocal` (résumé face-à-face, cadence) et `lab` (bot sur-mesure + `CustomDifficultyModal`, camp, cadence, moteur d'analyse + `EngineSettingsModal`, interrupteurs d'aides initiales 44 px), modale `ModalShell` de cadence personnalisée, i18n 8 langues (`ui.setup`), moteur WASM limité à `board` (`shouldRunEngineOnScreen`), garde `requestReconfigure` (confirmation si partie en cours, remasquage immédiat de l'échiquier sur reconfiguration, maintien sur `board` pour Rejouer — `WA-UX-005`), tests unitaires et E2E/axe desktop & mobile. |
