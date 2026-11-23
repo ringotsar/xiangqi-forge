@@ -109,6 +109,9 @@ Compile **une seule fois** le bundle de production et le publie comme artefact d
 * **Compilation (`bun run build:vite`)** : `vite build` seul, sans `tsc` (déjà garanti par `checks`, qui est un prérequis). Ce job ferme un trou réel : une PR qui ne touche que des fichiers sautant tous les legs navigateur (par exemple `packages/core/src/xiangqi-core/**`) n'était jusqu'ici jamais compilée, alors que `tsc` ne détecte pas toutes les erreurs de bundling.
 * **Empreintes (`dist.sha256`)** : `find dist -type f | sort | xargs sha256sum` produit un manifeste publié avec le bundle. `deploy-alpha` et `promote.yml` le vérifient avant de publier, et `verify-alpha` compare l'empreinte du `index.html` servi à celle du build testé.
 * **Validation de la configuration (`wrangler deploy --dry-run`)** : lit `wrangler.json` et le dossier `dist/` pour les trois cibles (`--env=""` pour la production, `--env alpha`, `--env beta`), sans token et sans publier. Une faute de frappe dans les routes ou dans `assets.directory` échoue ici, et non plus à la fin d'un pipeline sur `main`.
+* **Nom de l'artefact, sans numéro de tentative** : il s'appelle `xiangqi-forge-dist`, et l'envoi est fait avec `overwrite: true`. Le numéro de tentative en aurait fait un nom différent à chaque relance, alors qu'une relance partielle (*Re-run failed jobs*) conserve le job `build` de la tentative précédente : tous les jobs qui téléchargeaient étaient alors certains de ne rien trouver. La provenance d'un déploiement ne repose pas sur ce nom mais sur le numéro de tentative enregistré à côté du build (§F). Contrepartie à connaître : l'action supprime l'artefact existant **avant** d'envoyer le nouveau, donc un envoi interrompu à mi-chemin laisse le run sans build ; dans ce cas, relancer tous les jobs du run.
+
+**Pourquoi la relance partielle ne déploie pas.** Après un *Re-run failed jobs*, seuls les jobs en échec sont recréés ; `build` garde son artefact de la tentative précédente. Un job recréé appartient pourtant à la tentative en cours, et c'est **cette** tentative, et non plus celle du build, qui est enregistrée comme source d'Alpha et comme reçu Bêta. C'est pourquoi une relance ne doit servir qu'à remettre un run en état, jamais à publier un build d'une autre tentative : pour un déploiement de référence, relancer **tous** les jobs du run.
 * **Conservation de l'artefact** : 14 jours sur `main`, 3 jours sur une PR. `dist/` pèse ~21 Mo (le WASM du moteur en représente les deux tiers) : conserver chaque build 90 jours, comme avant, remplissait le quota de stockage des Actions.
 * **Pourquoi un check obligatoire distinct** : un job sauté via `needs` est publié comme `skipped`, ce que la protection de branche compte comme un succès. Un build en échec caché derrière ce job laisserait donc fusionner une PR cassée ; `Production Build (shared artifact)` figure pour cette raison dans les sept statuts requis (§6), et non parmi les jobs facultatifs.
 
@@ -129,7 +132,7 @@ L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` util
 ### D. Jobs `e2e-ui` et `e2e-engine` (Tests Navigateur Desktop — ~3 min 30, timeout: 8 min)
 Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`), sauf si `code-changed` vaut `false`, si la PR ne touche que des commentaires, ou si le classifieur `ui-scope.ts` indique que le sous-ensemble n'est pas concerné (`run-e2e-ui` / `run-e2e-engine` à `false`). Valident l'intégration complète de la SPA contre le bundle de production sur **deux runners indépendants** :
 * **Téléchargement du bundle testé (`actions/download-artifact`)** : le dossier `dist/` produit par `build` est récupéré tel quel, puis servi par `vite preview`. Aucun leg ne recompile : ce que le navigateur évalue est exactement ce que `deploy-alpha` publiera.
-* **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` avec une clé basée sur la version **installée** de `@playwright/test` (`node_modules/@playwright/test/package.json`, §4). En cas de cache manqué (`cache-hit != 'true'`), `playwright install --with-deps chromium` installe le navigateur et les paquets OS ; en cas de cache touché (`cache-hit == 'true'`), seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo.
+* **Cache Playwright Chromium** : Met en cache `~/.cache/ms-playwright` avec une clé basée sur la version **installée** de `@playwright/test` (`node_modules/@playwright/test/package.json`, §4). En cas de cache manqué (`cache-hit != 'true'`), `playwright install --with-deps chromium` installe le navigateur et les paquets OS ; en cas de cache touché (`cache-hit == 'true'`), seules les dépendances système de l'OS (`playwright install-deps chromium`) sont installées, évitant le téléchargement de ~150 Mo. Cette seconde commande passe par `apt` et dure **15 à 35 s** ; elle porte son propre plafond de **5 min** (`timeout-minutes: 5` sur l'étape), pour qu'un blocage du gestionnaire de paquets nomme l'étape fautive en cinq minutes au lieu de faire mourir le job entier à son plafond de 8 min — l'incident du 23 novembre 2026 sur `main`, où l'étape est restée bloquée jusqu'à l'annulation. L'étape du cache manqué n'est pas plafonnée : elle télécharge aussi le navigateur, dont la durée varie davantage.
 * **`e2e-ui` (`bun run test:e2e:chromium-ui`)** : tests UI existants et audits axe (WCAG 2.1 A/AA). Les détails des violations sont joints au rapport Playwright en cas d'échec.
 * **`e2e-engine` (`bun run test:e2e:chromium-engine`)** : les 14 tests moteur WASM réel du projet `chromium-engine`, sur 1 worker, seul sur son runner (aucune contention CPU). `--no-deps` empêche de relancer le projet UI : sans lui, `dependencies` le ré-exécuterait d'abord.
 * **Stabilité** : Playwright rejoue un test qui échoue **une seule fois** (`retries: 1`). Un second essai transformerait un test réellement instable en run vert, et le journal de la CI serait alors le seul endroit où le défaut subsiste encore.
@@ -139,7 +142,7 @@ Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`
 ### E. Jobs `e2e-mobile-chrome` et `e2e-mobile-safari` (Tests Navigateur Mobile — ~2 min 30, timeout: 8 min)
 Démarrent après le succès de `checks` et de `build` (`needs: [checks, build]`), sauf si `code-changed` vaut `false`, si la PR ne touche que des commentaires, ou si le classifieur `ui-scope.ts` les exclut (`run-e2e-mobile-chrome` / `run-e2e-mobile-safari` à `false`). Valident les résolutions mobiles sur **deux runners indépendants** (`mobile-chrome` / Chromium et `mobile-safari` / WebKit).
 * **Téléchargement du bundle testé (`actions/download-artifact`)** : même artefact que les legs desktop, servi par `vite preview`, sans recompilation.
-* **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` séparément pour Chromium et WebKit sur la version installée (`${{ runner.os }}-playwright-${{ matrix.browser }}-<version>`) ; chaque runner n'installe que son navigateur en cas de cache manqué (`playwright install --with-deps <browser>`) et uniquement ses paquets système en cas de cache touché (`playwright install-deps <browser>`).
+* **Cache Playwright Mobile** : Met en cache `~/.cache/ms-playwright` séparément pour Chromium et WebKit sur la version installée (`${{ runner.os }}-playwright-${{ matrix.browser }}-<version>`) ; chaque runner n'installe que son navigateur en cas de cache manqué (`playwright install --with-deps <browser>`) et uniquement ses paquets système en cas de cache touché (`playwright install-deps <browser>`). Comme pour les legs desktop, l'étape `playwright install-deps <browser>` porte un plafond de **5 min** propre à l'étape.
 * **Tests Playwright Mobile (`bun run test:e2e:mobile-chrome` / `test:e2e:mobile-safari`)** : `mobile-chrome` exécute les **40 scénarios** de `e2e/mobile-layout.spec.ts` (suite complète). `mobile-safari` filtre via `grep: /@webkit/` sur les **15 scénarios** pertinents sous WebKit Linux (débordements CSS/layout, `100dvh`, SVG des pièces et du plateau, tap tactile non forcé, tiroir/modale/sheet, `COI/SAB`, `bfcache` retour/avance), sans dupliquer les 25 scénarios purement DOM/état déjà couverts par Chromium. Les tests de régression visuelle (`mobile-visual.spec.ts`) restent isolés sous `bun run test:e2e:visual` / `test:e2e:visual:update`.
 * **Rapports d'échec** : Archive automatiquement le rapport HTML sous deux artifacts distincts (`playwright-report-mobile-chrome`, `playwright-report-mobile-safari`).
 
@@ -222,7 +225,7 @@ fait le pipeline.
 
 **Le moteur Fairy-Stockfish n'est jamais mis en cache.** Le `.wasm` (14,5 Mo) est versionné dans
 `public/engine/`, copié dans `dist/` par le build, puis transporté par l'artefact
-`xiangqi-forge-dist-*` (11,5 Mo compressé) que chaque job d'E2E télécharge. Les deux seuls caches du
+`xiangqi-forge-dist` (11,5 Mo compressé) que chaque job d'E2E télécharge. Les deux seuls caches du
 pipeline contiennent des paquets Bun et des navigateurs Playwright — rien du moteur.
 
 ### Les caches actuels
@@ -264,7 +267,7 @@ le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'imp
 
 | Artefact | Contenu | Conservation |
 | :--- | :--- | :--- |
-| `xiangqi-forge-dist-<tentative>` | `dist/` et `dist.sha256` produits par `build` | 14 jours sur `main`, 3 jours sur PR |
+| `xiangqi-forge-dist` | `dist/` et `dist.sha256` produits par `build`, un seul par run, partagé par toutes ses tentatives | 14 jours sur `main`, 3 jours sur PR |
 | `playwright-report-*` | Rapport HTML, traces, vidéos et captures, **uniquement en cas d'échec** | 7 jours |
 | `gitleaks-results.sarif` (créé par l'action Gitleaks) | Résultat du scan, envoyé aussi à l'onglet Sécurité | par défaut |
 | `web-visual-*` | Captures, manifeste d'environnement, polices | 14 jours |
@@ -277,7 +280,7 @@ L'API GitHub ne renvoie que les 100 artefacts les plus récents ; ils pèsent d�
 | Artefact | Poids cumulé (échantillon) | Occurrences | Poids moyen |
 | :--- | ---: | ---: | ---: |
 | `playwright-report-ui` | 134,3 Mo | 9 | 15,0 Mo |
-| `xiangqi-forge-dist-*` | 103,4 Mo | 9 | 11,5 Mo |
+| `xiangqi-forge-dist-*` (ancien nom, avec le numéro de tentative) | 103,4 Mo | 9 | 11,5 Mo |
 | `playwright-report-mobile` | 84,6 Mo | 4 | 21,1 Mo |
 | `playwright-report-engine` | 44,5 Mo | 2 | 22,3 Mo |
 | `playwright-report-mobile-safari` | 0,7 Mo | 1 | 0,7 Mo |
