@@ -345,6 +345,7 @@ export const es = {
         draw_claim_60_bot: 'Tablas reclamadas por {player} (regla de los 60 movimientos)',
         draw_auto_80: 'Tablas automáticas (80 movimientos sin captura)',
         repetition: 'Tablas por repetición',
+        repetition_loss: 'Derrota por repetición prohibida',
       },
     },
     lab: {

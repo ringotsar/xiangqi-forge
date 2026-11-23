@@ -17,7 +17,7 @@ export const GameTerminationReason = {
   CHECKMATE: 'checkmate', // 绝杀 / 杀 : King is under check with no escape (Loss for side in check)
   STALEMATE: 'stalemate', // 困毙 : King is NOT under check, but player has no legal moves (Loss for stalemated side in Xiangqi)
   RULE_60_MOVES: 'rule_60_moves', // 60 full moves (120 half-moves) without capture / pawn move (Draw)
-  REPETITION: 'repetition', // Perpetual check or repetitive chase violation (Loss/Forfeit) or agreement
+  REPETITION: 'repetition', // Threefold-repetition draw or loss for an identified repeating offender
   RESIGNATION: 'resignation', // Voluntary surrender
   DRAW_AGREEMENT: 'draw_agreement', // Mutual agreement
   TIMEOUT: 'timeout', // Time forfeit
@@ -156,7 +156,7 @@ export class GameTermination {
   }
 
   /**
-   * Factory for Repetition Rule Violation (Répétition / 长将 / 长捉)
+   * Factory for a threefold-repetition draw or a loss assigned to the repeating offender (Répétition / 长将)
    */
   public static repetition(loserColor: PieceColor | null): GameTermination {
     if (loserColor === null) {
@@ -179,7 +179,7 @@ export class GameTermination {
       loser: loserColor,
       isCheck: false,
       score,
-      chineseDescription: '长将/长捉违规判负',
+      chineseDescription: '重复违规判负',
     });
   }
 

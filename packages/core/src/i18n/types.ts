@@ -335,7 +335,7 @@ export interface TranslationDictionary {
       moveCount: string;
       reviewTitle: string;
       reviewTooltip: string;
-      /** Localized sentences for each {@link TerminationCode}; `*_bot` variants name the bot that claimed or accepted the draw (`{player}`). */
+      /** Localized sentences for each {@link TerminationCode}; decisive repetitions have their own sentence. `*_bot` variants name the bot that claimed or accepted a draw (`{player}`). */
       reasons: {
         checkmate: string;
         stalemate: string;
@@ -347,6 +347,7 @@ export interface TranslationDictionary {
         draw_claim_60_bot: string;
         draw_auto_80: string;
         repetition: string;
+        repetition_loss: string;
       };
     };
     lab: {

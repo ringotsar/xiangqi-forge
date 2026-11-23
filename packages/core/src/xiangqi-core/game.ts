@@ -22,6 +22,7 @@ import {
   parseUciMove,
 } from './coordinates';
 import { generateLegalMoves, isKingInCheck, isMoveLegal } from './rules';
+import { getRepetitionTermination, normalizePositionFen } from './repetition';
 
 /**
  * Manages a Xiangqi position, legal moves, notation, history, and termination.
@@ -40,6 +41,8 @@ export class XiangqiGame {
   private halfMoveClock: number;
   private fullMoveNumber: number;
   private history: Move[] = [];
+  /** Normalized starting position followed by the position after every move. */
+  private positionHistory: string[] = [];
   private claimedTermination: GameTermination | null = null;
 
   /**
@@ -54,6 +57,7 @@ export class XiangqiGame {
     this.turn = parsed.turn;
     this.halfMoveClock = parsed.halfMoveClock;
     this.fullMoveNumber = parsed.fullMoveNumber;
+    this.positionHistory.push(normalizePositionFen(this.getFen()));
   }
 
   /**
@@ -130,7 +134,7 @@ export class XiangqiGame {
     const isCheck = isKingInCheck(this.board, this.turn);
     const legalMoves = generateLegalMoves(this.board, this.turn);
 
-    let termination: GameTermination | null = null;
+    let termination: GameTermination | null;
     if (this.claimedTermination) {
       termination = this.claimedTermination;
     } else if (legalMoves.length === 0) {
@@ -141,6 +145,8 @@ export class XiangqiGame {
     } else if (this.halfMoveClock >= RULE_60_MOVES_MANDATORY_PLIES) {
       // Mandatory natural move limit at 80 moves (160 half-moves) without capture
       termination = GameTermination.rule60Moves();
+    } else {
+      termination = getRepetitionTermination(this.positionHistory, this.history);
     }
 
     return { isCheck, legalMoves, termination };
@@ -256,6 +262,7 @@ export class XiangqiGame {
     };
 
     this.history.push(move);
+    this.positionHistory.push(normalizePositionFen(fenAfter));
     return move;
   }
 
@@ -398,6 +405,7 @@ export class XiangqiGame {
     copy.halfMoveClock = this.halfMoveClock;
     copy.fullMoveNumber = this.fullMoveNumber;
     copy.history = [...this.history];
+    copy.positionHistory = [...this.positionHistory];
     copy.claimedTermination = this.claimedTermination;
     return copy;
   }
