@@ -3,8 +3,8 @@
 **État vérifié sur** : `584ef2c` · **Lots 1 à 4** : livrés · **Lot 5** : partiellement livré
 (répétition triple et échec perpétuel, sans détection de la poursuite perpétuelle) · **Lot 6** : livré.
 
-**À reprendre** : profils WXF/CXA proposés pour le lot 5, sans sources ni valeurs validées ; voir le
-point de reprise de ce lot.
+**À reprendre** : profils WXF/CXA proposés pour le lot 5 ; définitions de travail ajoutées, mais
+sources et valeurs par profil non validées. Voir le point de reprise de ce lot.
 
 Le plan principal couvre cinq lots, exécutables dans l'ordre **1 → 2 → 3 → 4 → 5**. Le lot 6 est
 complémentaire et indépendant de cette séquence. Chaque lot est une livraison : un comportement
@@ -271,16 +271,36 @@ pouvoir choisir au moins deux profils de règles, WXF et CXA. La proposition env
 familles : répétition et poursuite ; limite sans prise ; issue du pat. Les règles resteraient dans le
 cœur TypeScript, sans déléguer l'arbitrage au moteur.
 
-**Axes proposés par l'utilisateur, sans valeurs approuvées.**
+**Définitions de travail des variables proposées.** Chaque définition indique le rôle du paramètre,
+mais ne fixe ni sa valeur dans WXF/CXA ni une règle officielle. Les ambiguïtés de la dernière colonne
+restent à trancher avant tout codage.
 
-* Répétition et poursuite : `repetition_threshold` (sens et unité à préciser),
-  `allow_protected_target_chase`, `chase_requires_direct_threat`,
-  `multi_victim_chase_is_idle` et `kill_threat_exempt_from_chase_penalty`.
-* Pièces et plateau : `piece_chase_matrix[attaquant][cible]`, `unpromoted_pawn_chase_exempt`,
-  `crossed_river_pawn_as_target` et `general_can_chase`.
-* Sanction et fin de partie : `penalty_on_unilateral_violation`, `mutual_violation_outcome`,
-  `idle_repetition_outcome`, `no_progress_move_limit` et `stalemate_outcome`, avec les priorités,
-  conditions de remise à zéro et conséquences qui restent à définir.
+| Variable | Définition de travail | À préciser avant codage |
+|---|---|---|
+| `repetition_threshold` | Nombre de répétitions requis avant que le cœur applique l'issue de répétition du profil. | Le seuil compte-t-il les occurrences d'une position ou les cycles complets ? Quelle position normalisée est comparée ? |
+| `allow_protected_target_chase` | Autorise ou exclut une pièce défendue par son camp comme cible d'une poursuite. | Ce qui constitue une protection et à quel moment de la séquence elle est évaluée. |
+| `chase_requires_direct_threat` | Si vrai, seules les menaces immédiates de capture qualifient ; si faux, le profil peut aussi retenir des menaces indirectes. | Le test formel d'une menace directe ou indirecte. |
+| `multi_victim_chase_is_idle` | Si une séquence répétée vise plusieurs pièces distinctes, la classe comme répétition inactive plutôt que comme poursuite sanctionnable. | Ce qui compte comme « plusieurs cibles » et si elles doivent être menacées simultanément ou successivement. |
+| `kill_threat_exempt_from_chase_penalty` | Indique si une séquence répondant au critère distinct de « menace décisive » est exemptée de la pénalité de poursuite. | La définition de cette menace et si l'exemption porte sur un coup, une séquence ou tout le cycle. |
+| `piece_chase_matrix[attaquant][cible]` | Table d'admissibilité par type de pièce poursuivante et type de pièce ciblée ; chaque case indique si ce couple peut compter comme poursuite. | Les types de pièces couverts et la représentation des cases. |
+| `unpromoted_pawn_chase_exempt` | Indique si un pion sans promotion est exempté du classement comme pièce poursuivante. | Confirmer si l'exemption ne concerne que le pion attaquant, ou aussi son statut éventuel de cible. |
+| `crossed_river_pawn_as_target` | Indique si un pion ayant franchi la rivière peut être compté comme cible d'une poursuite. | Le moment où le franchissement est évalué dans une séquence répétée. |
+| `general_can_chase` | Indique si le général peut être classé comme pièce poursuivante. | Les conditions de menace qui rendraient cette poursuite admissible. |
+| `penalty_on_unilateral_violation` | Choisit la conséquence lorsqu'un seul camp commet une violation de répétition ou de poursuite dans le cycle examiné. | Les conséquences possibles, le camp qui doit agir et le moment où la sanction s'applique. |
+| `mutual_violation_outcome` | Choisit le résultat lorsque les deux camps commettent une violation dans le même cycle examiné. | Les résultats permis et leur priorité face aux autres issues. |
+| `idle_repetition_outcome` | Choisit le résultat d'un cycle répété que les autres paramètres classent comme inactif, sans violation sanctionnable. | Les résultats permis et l'interaction avec `multi_victim_chase_is_idle`. |
+| `no_progress_move_limit` | Seuil de demi-coups sans événement de progression avant l'application de la règle de non-progression du profil. | L'unité retenue, ce qui compte comme progression, les événements de remise à zéro et le caractère réclamable ou automatique de l'issue. |
+| `stalemate_outcome` | Choisit le résultat lorsque le camp au trait n'a aucun coup légal et n'est pas en échec. | Les résultats permis et leur priorité dans chaque profil. |
+
+Les deux valeurs de sanction citées pendant le cadrage ont ce sens de travail, à confirmer :
+
+| Valeur | Sens de travail | À préciser |
+|---|---|---|
+| `FORCED_CHANGE` | Obliger le camp fautif à rompre le cycle en choisissant un autre coup légal. | Qui choisit le coup, ce qui arrive s'il n'existe aucun coup non fautif, et si la contrainte intervient avant la terminaison. |
+| `CONTINUE_UNTIL_CLAIM` | Ne pas terminer automatiquement à la répétition ; laisser la partie continuer jusqu'à une réclamation recevable. | Qui peut réclamer, à quel moment, selon quel seuil et avec quelle issue. |
+
+Ces définitions sont un vocabulaire de travail pour discuter des paramètres ; elles ne déterminent pas
+les critères réglementaires de poursuite, de menace décisive ou de progression.
 
 **Base actuelle du code — ne pas la présenter comme les profils officiels.** Le cœur TypeScript
 termine la partie à la troisième occurrence d'une position normalisée ; le camp seul à donner échec
@@ -289,14 +309,15 @@ La poursuite n'est pas détectée. La limite sans prise permet une réclamation 
 impose la nulle après 160 ; seules les prises remettent le compteur à zéro. Le pat fait perdre le
 camp bloqué.
 
-**Décisions en attente.** Le cadrage de la poursuite a été accepté en principe, mais aucun critère
-n'a été fourni ; les questions suivantes sont restées sans réponse. Il reste à choisir les textes et
-éditions de référence, ou à fournir une table de valeurs pour chacun des profils ; à confirmer si le
-lot 5 prend en charge les trois familles d'emblée ou par étapes ; à préciser la sélection, le profil
-par défaut et son enregistrement avec la partie ; et à définir les conséquences de `FORCED_CHANGE`,
-`CONTINUE_UNTIL_CLAIM` et des violations simultanées. Aucune valeur WXF/CXA n'est donc validée et
-aucun profil n'est implémenté. Reprendre par la table WXF/CXA et les cas d'essai attendus avant de
-coder.
+**Décisions en attente.** Le cadrage commun de la poursuite a été demandé, mais aucune définition
+opérationnelle ci-dessus n'a encore été validée ; les questions complémentaires sont restées sans
+réponse. Il reste à choisir les textes et éditions de référence, ou à fournir une table de valeurs
+pour chacun des profils ; à confirmer si le lot 5 prend en charge les trois familles d'emblée ou par
+étapes ; à préciser la sélection, le profil par défaut et son enregistrement avec la partie ; et à
+trancher les ambiguïtés de chaque paramètre, notamment les issues de `FORCED_CHANGE`,
+`CONTINUE_UNTIL_CLAIM` et des violations simultanées. Aucune valeur WXF/CXA n'est validée et aucun
+profil n'est implémenté. Reprendre par la validation de ces définitions, des sources, des valeurs et
+des cas d'essai attendus avant de coder.
 
 **Tests déjà écrits.** Normalisation du plateau et du camp au trait ; nulle après répétition triple
 ordinaire ; défaite du camp seul en échec perpétuel ; restauration de l'historique en rejouant le
@@ -370,5 +391,5 @@ du bot, après sa recherche.
 | 2 | une seule instance d'analyse après bascule — **✅ livré le 2026-11-23** | moyenne à élevée | — |
 | 3 | fenêtre annulable après 3 s — **✅ livré le 2026-11-23** | moyenne | **dépend du lot 2** |
 | 4 | repos de l'onglet : arrêt à 60 s, libération à 15 min — **✅ livré** | moyenne | — |
-| 5 | répétition triple et échec perpétuel — **⚠️ partiellement livré ; poursuite non détectée ; profils WXF/CXA à cadrer** | moyenne à élevée | — |
+| 5 | répétition triple et échec perpétuel — **⚠️ partiellement livré ; poursuite non détectée ; variables WXF/CXA définies à titre de travail, valeurs à valider** | moyenne à élevée | — |
 | 6 | le bot juge la nulle avec son propre moteur — **✅ livré ; indépendant des lots 1 à 5** | moyenne | — |
