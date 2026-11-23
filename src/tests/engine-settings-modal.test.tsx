@@ -9,6 +9,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineSettingsModal } from '../modules/board-ui/EngineSettingsModal';
+import type { EngineSwitchState } from '../modules/engine/engine-service';
 import { DEFAULT_ENGINE_SETTINGS, type EngineSettings } from '@xiangqi-forge/core/engine';
 import { LanguageProvider } from '../modules/i18n';
 
@@ -141,5 +142,111 @@ describe('EngineSettingsModal: the engine choice first, the rest folded', () => 
     expect(saved.depth).toBe(14);
     expect(saved.searchTimeSeconds).toBe(current.searchTimeSeconds);
     expect(saved.hashSizeMb).toBe(current.hashSizeMb);
+  });
+});
+
+describe('EngineSettingsModal: the waiting window of an engine switch', () => {
+  let root: Root;
+  let host: HTMLDivElement;
+
+  const show = (state: EngineSwitchState | null) =>
+    act(() =>
+      root.render(
+        <LanguageProvider>
+          <EngineSettingsModal
+            isOpen
+            onClose={onClose}
+            currentSettings={DEFAULT_ENGINE_SETTINGS}
+            onSave={vi.fn()}
+            onReset={vi.fn()}
+            engineSwitch={state}
+            onCancelSwitch={onCancelSwitch}
+          />
+        </LanguageProvider>,
+      ),
+    );
+
+  const onClose = vi.fn();
+  const onCancelSwitch = vi.fn();
+  const byId = (testId: string) => host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+  const close = () => byId('engine-switch-close') as HTMLButtonElement | null;
+  const step = () => document.querySelector('[data-testid="engine-switch-step"]')?.textContent;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    onClose.mockClear();
+    onCancelSwitch.mockClear();
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    vi.useRealTimers();
+  });
+
+  it('announces the step of the load instead of the settings form', () => {
+    show({ id: 1, phase: 'negotiating', settled: false, failed: false });
+
+    expect(byId('engine-mode-fairy-stockfish-hce')).toBeNull();
+    expect(step()).toBe('Négociation du protocole…');
+  });
+
+  it('says which step is under way, one of the three observable ones', () => {
+    show({ id: 1, phase: 'preparing', settled: false, failed: false });
+    expect(step()).toBe('Préparation du moteur…');
+
+    show({ id: 2, phase: 'applying', settled: false, failed: false });
+    expect(step()).toBe('Application des réglages…');
+  });
+
+  it('keeps its close button disabled during the first three seconds', () => {
+    show({ id: 1, phase: 'preparing', settled: false, failed: false });
+    expect(close()?.disabled).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(2900);
+    });
+    expect(close()?.disabled).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(close()?.disabled).toBe(false);
+  });
+
+  it('counts down the seconds left before it can be closed', () => {
+    show({ id: 1, phase: 'preparing', settled: false, failed: false });
+    expect(close()?.textContent).toBe('Fermer dans 3 s');
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(close()?.textContent).toBe('Fermer dans 2 s');
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(close()?.textContent).toBe('Fermer et garder le moteur actuel');
+  });
+
+  it('abandons the switch when it is closed, and closes the dialog', () => {
+    show({ id: 1, phase: 'preparing', settled: false, failed: false });
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    act(() => close()!.click());
+
+    expect(onCancelSwitch).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces a failed load and the engine that kept the hand', () => {
+    show({ id: 1, phase: null, settled: true, failed: true });
+
+    expect(step()).toContain('Le nouveau moteur n');
+    expect(step()).toContain('reste actif');
   });
 });

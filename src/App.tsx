@@ -399,6 +399,8 @@ const XiangqiForgeAppContent: React.FC = () => {
         currentSettings={engineAnalysis.engineSettings}
         onSave={engineAnalysis.updateEngineSettings}
         onReset={engineAnalysis.resetEngineSettings}
+        engineSwitch={engineAnalysis.engineSwitch}
+        onCancelSwitch={engineAnalysis.cancelEngineSwitch}
       />
 
       {/* License & Source Code Modal */}

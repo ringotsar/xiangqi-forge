@@ -528,6 +528,16 @@ export const fr = {
     resetButton: 'Remise à zéro aux valeurs par défaut',
     cancelButton: 'Annuler',
     applyButton: 'Appliquer les paramètres',
+    switch: {
+      title: 'Changement de moteur',
+      preparing: 'Préparation du moteur…',
+      negotiating: 'Négociation du protocole…',
+      applying: 'Application des réglages…',
+      closeNow: 'Fermer et garder le moteur actuel',
+      closeIn: 'Fermer dans {seconds} s',
+      cancel: 'Annuler le changement',
+      failed: "Le nouveau moteur n'a pas pu démarrer. Le moteur précédent reste actif.",
+    },
     advanced: {
       title: 'Réglages avancés',
       summary:

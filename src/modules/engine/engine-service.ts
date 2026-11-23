@@ -33,13 +33,32 @@ import { uciDebugLog, type UciDebugEvent } from './uci-debug-log';
 import {
   LocalWorkerProvider,
   type LocalEngineType,
+  type LocalInitPhase,
   type LocalSearchEnd,
 } from './providers/local-worker-provider';
 
-export type { LocalEngineType } from './providers/local-worker-provider';
+export type { LocalEngineType, LocalInitPhase } from './providers/local-worker-provider';
 
 type EvaluationListener = (evalResult: EngineEvaluation) => void;
 type StatusListener = (status: EngineStatus, error?: string) => void;
+
+/**
+ * Progress of an engine switch, as published to the settings dialog.
+ *
+ * @remarks
+ * `phase` is the observable step of the new worker (`null` while the previous one
+ * is being asked to stop); `settled` is false while the switch may still be
+ * cancelled, and `failed` tells that the previous engine kept the hand.
+ */
+export interface EngineSwitchState {
+  /** Identifies one switch; a stale id belongs to a cancelled or replaced switch. */
+  readonly id: number;
+  readonly phase: LocalInitPhase | null;
+  readonly settled: boolean;
+  readonly failed: boolean;
+}
+
+type SwitchListener = (state: EngineSwitchState | null) => void;
 type SettingsListener = (settings: EngineSettings) => void;
 type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
@@ -134,6 +153,7 @@ export class EngineService {
     onFailure: (engine, search) => this.handleWorkerFailure(engine, search),
     onCommand: (engine, command) => this.logUciCommand(command, engine),
     onSearchCommand: (command) => this.sendCommand(command),
+    onInitPhase: (engine, phase) => this.handleInitPhase(engine, phase),
     onSearchFinished: (superseded) => {
       // A replacement (including a cloud request) now owns this flag.
       if (!superseded) this.isCalculating = false;
@@ -141,6 +161,12 @@ export class EngineService {
     getStatus: () => this.status,
   });
   private status: EngineStatus = 'uninitialized';
+  /** Switch being carried out; `null` when none is waiting. */
+  private switch: EngineSwitchState | null = null;
+  /** Build that served before the switch in progress. */
+  private switchFrom: LocalEngineType | null = null;
+  private switchListeners: Set<SwitchListener> = new Set();
+  private nextSwitchId = 0;
   private currentFen: string | null = null;
   private currentTurn: PieceColor = 'red';
   private currentEvaluation: EngineEvaluation | null = null;
@@ -269,6 +295,108 @@ export class EngineService {
     }
   }
 
+  /**
+   * Subscribes to the progress of engine switches.
+   *
+   * @param listener Called with the current state, then on every change; `null`
+   * once no switch is running.
+   * @returns A function that unsubscribes.
+   */
+  public onSwitchChange(listener: SwitchListener): () => void {
+    this.switchListeners.add(listener);
+    listener(this.switch);
+    return () => this.switchListeners.delete(listener);
+  }
+
+  /** The switch in progress, or `null`. */
+  public getSwitchState(): EngineSwitchState | null {
+    return this.switch;
+  }
+
+  private publishSwitch(state: EngineSwitchState | null): void {
+    this.switch = state;
+    for (const listener of this.switchListeners) listener(state);
+  }
+
+  private handleInitPhase(engine: LocalEngineType, phase: LocalInitPhase | null): void {
+    if (!this.switch || this.localWorkers.activeEngine !== engine) return;
+    this.publishSwitch({ ...this.switch, phase });
+  }
+
+  /**
+   * Makes `target` the build that answers, without ever leaving the application
+   * without an engine.
+   *
+   * @param target Build to load and use.
+   * @returns Whether the switch succeeded; on failure the previous engine still
+   * answers and a fallback notice has been published.
+   * @remarks
+   * The order is fixed by what the user keeps seeing: stop the running search,
+   * wait for its `bestmove`, load the new worker, and only then destroy the old
+   * one. Destroying first would leave nothing to analyse with if the new binary
+   * failed to load, and would drop the answer of the search being stopped.
+   *
+   * While the switch is unsettled, {@link EngineService.getSwitchState} reports it
+   * so that the settings dialog can offer to abandon it; abandoning keeps the
+   * previous engine, which is still alive for exactly this reason.
+   */
+  private async switchTo(target: LocalEngineType, id: number): Promise<boolean> {
+    const previous = this.localWorkers.activeEngine;
+    this.switchFrom = previous;
+    this.localWorkers.select(target);
+
+    const ready = await this.localWorkers.waitUntilReady();
+    // Cancelled or replaced meanwhile: the caller that settled the switch owns the
+    // outcome, and a cancelled switch must never fall back.
+    if (this.switch?.id !== id || this.switch.settled) return false;
+
+    if (!ready) {
+      if (this.localWorkers.activeEngine === target) this.localWorkers.deactivate();
+      if (previous) this.localWorkers.select(previous);
+      this.publishSwitch({ id, phase: null, settled: true, failed: true });
+      this.setFallback(true);
+      this.setStatus('ready');
+      return false;
+    }
+
+    this.applyUciOptions();
+    this.localWorkers.evictOtherThan(target);
+    this.publishSwitch(null);
+    this.setStatus('ready');
+    return true;
+  }
+
+  /**
+   * Abandons the switch in progress: the previous engine keeps serving.
+   *
+   * @returns Whether a switch was abandoned.
+   * @remarks
+   * Nothing is destroyed here. The new worker, if it was already loading, is
+   * retired once it finishes loading (or at once if it already had), so cancelling
+   * never leaves a half-loaded engine behind.
+   */
+  public cancelSwitch(): boolean {
+    const current = this.switch;
+    if (!current || current.settled) return false;
+
+    const target = this.localWorkers.activeEngine;
+    this.publishSwitch({ ...current, settled: true });
+    if (!target) return true;
+
+    // The previous build is the one the app had before this switch started.
+    const previous = this.switchPreviousEngine;
+    if (previous && this.localWorkers.has(previous)) {
+      this.localWorkers.select(previous);
+      this.localWorkers.evictWhenIdle(target);
+    }
+    return true;
+  }
+
+  /** The engine that served before the switch in progress, if any. */
+  private get switchPreviousEngine(): LocalEngineType | null {
+    return this.switchFrom;
+  }
+
   private setStatus(status: EngineStatus, error?: string) {
     this.status = status;
     for (const l of this.statusListeners) {
@@ -390,8 +518,7 @@ export class EngineService {
       this.localWorkers.activeEngine !== nextTarget ||
       !this.localWorkers.has(nextTarget)
     ) {
-      this.stop();
-      this.localWorkers.select(nextTarget);
+      void this.startSwitch(nextTarget);
     } else {
       this.applyUciOptions();
     }
@@ -404,6 +531,26 @@ export class EngineService {
     }
 
     return this.getSettings();
+  }
+
+  /**
+   * Starts a switch, stopping the running search first.
+   *
+   * @param target Build to load and use.
+   * @returns The switch id, which {@link EngineService.cancelSwitch} and the
+   * progress listeners use.
+   * @remarks
+   * The returned promise resolves once the switch settled; nothing awaits it here
+   * because settings are saved synchronously and the previous engine keeps
+   * answering until the new one is ready.
+   */
+  private startSwitch(target: LocalEngineType): number {
+    const id = ++this.nextSwitchId;
+    this.publishSwitch({ id, phase: null, settled: false, failed: false });
+    // Stopping asks the worker that received `go` to answer before it retires.
+    this.stop();
+    void this.switchTo(target, id);
+    return id;
   }
 
   /**
@@ -425,8 +572,7 @@ export class EngineService {
       this.localWorkers.activeEngine !== nextTarget ||
       !this.localWorkers.has(nextTarget)
     ) {
-      this.stop();
-      this.localWorkers.select(nextTarget);
+      void this.startSwitch(nextTarget);
     } else {
       this.applyUciOptions();
     }

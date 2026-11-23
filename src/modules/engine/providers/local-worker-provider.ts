@@ -1,8 +1,13 @@
 /**
- * Owns the two long-lived analysis workers and their UCI readiness handshake.
+ * Owns the single analysis worker and its UCI readiness handshake.
  * Also owns the single worker-search slot: a stopped search stays with the worker
  * that received `go` until its `bestmove` (or failure). EngineService keeps the
  * debounce, FEN attribution, settings, evaluation cache and publication.
+ *
+ * @remarks
+ * Only one build is instantiated at a time: the active one. A switch loads the new
+ * worker, waits for it, and only then retires the previous one, so the two exist
+ * together for the duration of a handshake and never afterwards.
  *
  * @packageDocumentation
  */
@@ -10,6 +15,16 @@ import type { EngineStatus } from '@xiangqi-forge/core/engine';
 
 /** Identifies the local Fairy-Stockfish WASM worker variant. */
 export type LocalEngineType = 'fairy-stockfish-hce' | 'fairy-stockfish-nnue';
+
+/**
+ * Observable steps of a worker becoming able to answer.
+ *
+ * @remarks
+ * Fetching and compiling the WASM binary is not observable: the worker reports
+ * nothing until it is loaded. `preparing` therefore covers both, and no finer
+ * progress can be reported without inventing it.
+ */
+export type LocalInitPhase = 'preparing' | 'negotiating' | 'applying';
 
 /** What the coordinator needs to know when a failed worker owned a search. */
 export interface LocalSearchEnd {
@@ -35,6 +50,8 @@ export interface LocalWorkerCallbacks {
   onCommand: (engine: LocalEngineType, command: string) => void;
   onSearchCommand: (command: string) => void;
   onSearchFinished: (superseded: boolean) => void;
+  /** Progress of a worker becoming ready; `null` once it is, or when it failed. */
+  onInitPhase?: (engine: LocalEngineType, phase: LocalInitPhase | null) => void;
   getStatus: () => EngineStatus;
 }
 
@@ -61,8 +78,23 @@ export class LocalWorkerProvider {
     );
   }
 
+  /** Number of instantiated workers; one at rest, two only during a switch. */
   get poolSize(): number {
     return this.workers.size;
+  }
+
+  /** Whether a search the queue must wait for is still running. */
+  hasSearchInFlight(): boolean {
+    return this.search !== null;
+  }
+
+  /**
+   * Resolves once the running search has answered `bestmove`, or at once when the
+   * queue is idle. Never rejects: a failed worker releases its slot through
+   * {@link LocalWorkerProvider.fail}.
+   */
+  waitForSearchEnd(): Promise<void> {
+    return this.waitForSearchCompletion();
   }
 
   has(engine: LocalEngineType): boolean {
@@ -176,10 +208,23 @@ export class LocalWorkerProvider {
     this.search = null;
     this.callbacks.onSearchFinished(search.superseded);
     search.resolve();
+    // The build that just answered is no longer needed once another one serves:
+    // this is the step that brings the pool back to a single worker.
+    if (this.selectedEngine && this.selectedEngine !== search.engine) {
+      this.retireOtherBuilds(this.selectedEngine);
+    }
     return { superseded: search.superseded };
   }
 
-  /** Selects or spawns one worker per build, keeping inactive workers pooled. */
+  /**
+   * Makes `engine` the build that answers, instantiating it when it is not alive.
+   *
+   * @param engine Build to serve the next search.
+   * @remarks
+   * A previous build is retired only once the new one is ready, so the application
+   * is never left with no engine: if the new worker fails to load, the old one is
+   * still there and still serving.
+   */
   select(engine: LocalEngineType): void {
     this.selectedEngine = engine;
 
@@ -200,21 +245,25 @@ export class LocalWorkerProvider {
 
     const existing = this.workers.get(engine);
     if (existing && this.isReady(engine)) {
+      this.retireOtherBuilds(engine);
       this.callbacks.onStatus('ready');
       this.callbacks.onApplyOptions();
       return;
     }
     if (existing && this.workerReady.get(engine)) {
       this.callbacks.onStatus('loading');
+      this.reportInitPhase(engine, 'negotiating');
       this.startUciInitialization(engine);
       return;
     }
     if (existing) {
       this.callbacks.onStatus('loading');
+      this.reportInitPhase(engine, 'preparing');
       return;
     }
 
     this.callbacks.onStatus('loading');
+    this.reportInitPhase(engine, 'preparing');
     try {
       const worker = new Worker(`/engine/engine-worker.js?engine=${engine}&role=analysis`);
       this.workers.set(engine, worker);
@@ -300,6 +349,7 @@ export class LocalWorkerProvider {
   private startUciInitialization(engine: LocalEngineType): void {
     if (this.isReady(engine) || this.uciInitializationPhase.has(engine)) return;
     this.uciInitializationPhase.set(engine, 'waiting-uciok');
+    this.reportInitPhase(engine, 'negotiating');
     this.sendTo(engine, 'uci');
   }
 
@@ -307,6 +357,7 @@ export class LocalWorkerProvider {
     const phase = this.uciInitializationPhase.get(engine);
     if (line === 'uciok' && phase === 'waiting-uciok') {
       this.uciInitializationPhase.set(engine, 'waiting-readyok');
+      this.reportInitPhase(engine, 'applying');
       this.sendTo(engine, 'setoption name UCI_Variant value xiangqi');
       this.callbacks.onApplyOptions();
       this.sendTo(engine, 'isready');
@@ -316,9 +367,25 @@ export class LocalWorkerProvider {
     if (line === 'readyok' && phase === 'waiting-readyok') {
       this.uciInitializationPhase.delete(engine);
       this.uciReady.set(engine, true);
+      // The new build answered: the previous one can now be destroyed, unless it
+      // still owes the `bestmove` of a stopped search.
+      this.retireOtherBuilds(engine);
+      this.reportInitPhase(engine, null);
       this.resolveReadyWaiters(engine, true);
       this.callbacks.onStatus('ready');
       this.callbacks.onReady();
+    }
+  }
+
+  /** Publishes a worker's initialization step, when anything listens to it. */
+  private reportInitPhase(engine: LocalEngineType, phase: LocalInitPhase | null): void {
+    this.callbacks.onInitPhase?.(engine, phase);
+  }
+
+  /** Destroys every build other than `engine` that no running search depends on. */
+  private retireOtherBuilds(engine: LocalEngineType): void {
+    for (const other of Array.from(this.workers.keys())) {
+      if (other !== engine) this.evict(other);
     }
   }
 
@@ -329,6 +396,7 @@ export class LocalWorkerProvider {
   }
 
   private terminateWorker(engine: LocalEngineType): void {
+    if (this.workers.has(engine) && !this.isReady(engine)) this.reportInitPhase(engine, null);
     const worker = this.workers.get(engine);
     if (!worker) return;
     try {
@@ -348,6 +416,50 @@ export class LocalWorkerProvider {
     this.uciReady.delete(engine);
     this.uciInitializationPhase.delete(engine);
     this.resolveReadyWaiters(engine, false);
+  }
+
+  /**
+   * Retires the worker of another build, now that the selected one serves the
+   * application.
+   *
+   * @param engine Build to retire. A worker that owns the running search is never
+   * retired: its `bestmove` would be lost and the queue would wait forever.
+   * @returns Whether a worker was retired.
+   * @remarks
+   * This is the guarantee that keeps a switch from destroying the instance that
+   * still owes an answer (see `docs/analyses/pool-workers-concurrence.md`). Call it
+   * after the new worker is ready, never before.
+   */
+  evict(engine: LocalEngineType): boolean {
+    if (engine === this.selectedEngine) return false;
+    if (!this.workers.has(engine)) return false;
+    if (this.search?.engine === engine) return false;
+    this.terminateWorker(engine);
+    return true;
+  }
+
+  /** Retires every build other than `engine` that no running search depends on. */
+  evictOtherThan(engine: LocalEngineType): void {
+    for (const other of Array.from(this.workers.keys())) {
+      if (other !== engine) this.evict(other);
+    }
+  }
+
+  /**
+   * Retires `engine` as soon as it stops owing the running search.
+   *
+   * @param engine Build to retire, typically the one a cancelled switch had loaded.
+   * @remarks
+   * A worker that received `go` must answer before it disappears, otherwise the
+   * queue waits forever. When it is idle, this is an immediate
+   * {@link LocalWorkerProvider.evict}.
+   */
+  evictWhenIdle(engine: LocalEngineType): void {
+    if (this.evict(engine)) return;
+    if (!this.workers.has(engine) || engine === this.selectedEngine) return;
+    void this.waitForSearchEnd().then(() => {
+      this.evict(engine);
+    });
   }
 
   terminate(): void {
