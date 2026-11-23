@@ -321,7 +321,7 @@ the roadmap.
 | Concern | Choice | 
 | ----- | ----- | 
 | Build / dev server | Vite 8 + `@vitejs/plugin-react`; SPA (`index.html` → `src/main.tsx`) | 
-| UI | React 18, function components + hooks, TypeScript 5 (strict; see §8) | 
+| UI | React 19, function components + hooks, TypeScript 5 (strict; see §8) | 
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons | 
 | Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
 | Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
@@ -477,6 +477,7 @@ src/
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
 | `docs/` | Organised on **Diátaxis** (adapted): `docs/reference/` (what the system is), `docs/how-to/` (how to do X), `docs/explanation/` (why it is so), `docs/tutorials/` (empty, and the gap is real: nothing teaches a first analysis yet). Two folders sit outside the grid on purpose: `docs/decisions/` (immutable, so not revisable like explanation) and `docs/roadmap/` (planning, which documents nothing — a plan never owns a fact). `docs/mockups/` is a generated artefact, not documentation. `docs/README.md` is the charter and the index; every folder under `docs/` must appear in its tree, and `src/tests/docs-integrity.test.ts` fails when one does not. |
 | `docs/decisions/` | The **single decision register** (`README.md`): every `ADR-<nnn>` with its status, date and reasoning state, the template of a decision file, the repository's identifier prefixes (`C-`, `W-`, `N-`, `P-`, `R-`, `M-`, `G`, `F`, `WA-UX-`, the checklist prefixes) and the migration map from the former `D<n>` identifiers. A decision never lives in a roadmap: the roadmap is rewritten, a decision is not. |
+| `docs/reference/engine-boundary.md`, `game-course.md`, `game-modes.md`, `board-commands.md`, `session-wiring.md` | How five subsystems actually work today (engine instances, course of a game, modes, board surfaces, `App.tsx` sessions). Each one **used to be the §5.x section here**: the section keeps the instructions, these files keep the description. When a §5.x summary and its reference file disagree, the file is wrong only if the code changed — check the code first. |
 | `docs/reference/settings-taxonomy.md` | The **nature** of each setting: `portable` preference, `device` preference, parameter frozen when a game starts, or session state, plus the decision table for classifying a new one. Values, keys and defaults stay in the code files it names (§5.5): never copy a default into it. |
 | `docs/reference/glossary.md` | Trilingual Chinese / English / French domain glossary (rules, pieces, geometry, ECCO openings, classical studies), the reference for every Chinese term used in prose (§0.11). A new Chinese term adds its row in the same change. |
 | `docs/how-to/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). Their `D1`–`D7` are **test devices**, never decisions. |
@@ -525,169 +526,32 @@ Invariants that must keep working (each has tests — extend them, don't bypass 
 bounds, horse leg, elephant eye, cannon screen, soldier river promotion, flying general, and
 self-check illegality.
 
+
 ### 5.2 Engine boundary
 
-* TypeScript façade: `src/modules/engine/engine-service.ts` (analysis: settings,
-  request identity/FEN attribution, UCI evaluation assembly, debounce, completed-result
-  cache, status, listeners, local fallback), `opponent-engine.ts` (the bot's moves),
-  `parser.ts` (UCI decoding plus compatibility re-export for ChessDB), `uci-evaluation.ts`
-  (shared MultiPV assembly), `settings.ts` (Zod schema). The `providers/` directory owns
-  the `AnalysisProvider` contract, ChessDB GET and Custom API POST, their response parsing,
-  URL checks at each network sink and per-provider `AbortController`.
-  `local-worker-provider.ts` owns the HCE/NNUE worker pool, handshake/readiness, one-search
-  queue, `stop`/`bestmove` ownership, errors and termination; it forwards allowed UCI lines
-  and lifecycle events to the façade via callbacks. Do not move the URL allowlists out
-  of `safe-url.ts`.
+**Two engine instances, one job each, one rule between them: nothing crosses.** `engineService`
+analyses (display, game review, the bot's draw decisions); `opponentEngine` picks the bot's moves in
+`humanVsBot`, `lab` and `botVsBot`. Each owns its workers, options and search queue. Never route a
+bot's move through `EngineService`, nor an analysis through `OpponentEngine`; nothing the opponent's
+instance reports may reach the display. Do not move the URL allowlists out of `safe-url.ts`; do not
+port `public/engine/engine-worker.js` to TypeScript.
 
-* Remote providers return `Promise<EngineEvaluation>` and emit scored `onProgress`
-  reports before completion; the façade alone publishes to listeners and admits final
-  results to its cache. `stop()` calls the active provider's `cancel()`. A late reply
-  must pass both request-ID and FEN checks (including same-FEN retries and switches);
-  an aborted fetch or body promise must not publish, fall back locally or fill the cache.
-  Unknown ChessDB positions and network/URL failures use an uncached local substitute;
-  a schema-invalid or empty Custom API response remains a non-result. Keep best-move
-  listeners and progressive MultiPV behaviour. Covered by `engine-providers.test.ts`.
-  Local worker scheduling and output routing belong to `LocalWorkerProvider`;
-  the façade still interprets scored lines and alone publishes or caches results.
+**A failure degrades, it never crashes.** Retire a failed worker, release its queue, ignore its late
+messages, and never disable a healthy worker because an older search failed. **An evaluation belongs
+to the position named by its `fen` field**, never to what is on screen when it arrives. **A completed
+analysis is never searched twice**; an interrupted one, a fallback result and a local stand-in for a
+cloud provider are never remembered. Any new way of ending or redirecting a search keeps those two
+distinctions (the cache in `engine-service.ts`, the display rules in `analysis-display.ts`).
 
-* Actual UCI process: `public/engine/engine-worker.js`, plain JS, loaded as
-  `new Worker('/engine/engine-worker.js?engine=hce|nnue')`. Don't port it to TS or "fix" it;
-  adapt on the typed side.
+**A bot's strength is its search settings**, one set per bot in `BOT_DIFFICULTY_PRESETS`; a bot's
+pace is `minMoveDelayMs`. To change a bot, change its values there — never add a strength rule to the
+façade or the controller, and never make a difficulty depend on an option only one engine has.
 
-* **Two engine instances, one job each.** `engineService` analyses positions for the display,
-  the game review and the bot's draw decisions; `opponentEngine` chooses the bot's moves
-  in `humanVsBot`, `lab` and `botVsBot`. Each owns its workers (the analysis ones created with
-  `&role=analysis`, the opponent's with `&role=opponent`, which the worker script ignores and
-  the e2e recorder reads), its options and its search queue, so neither stops, delays or
-  reconfigures the other:
-  * never route a bot's move through `EngineService`, nor an analysis through
-    `OpponentEngine`; nothing the opponent's instance reports may reach the display;
-  * the opponent's instance takes its build, threads and hash size from the analysis settings
-    at each request (`opponentResourcesFrom`); it uses the HCE build while the analysis is on a
-    cloud provider, and finishes a move on the build that started it;
-  * `requestMove` never rejects: it resolves with an empty move when cancelled, and with the
-    fallback evaluator's move when the worker fails, times out or cannot load;
-  * `?debugUci=1` (development builds) records the traffic of both through `uci-debug-log.ts`.
+The modules, the degradation paths, the four analysis modes, the mobile limits, the display rules,
+`ANALYSIS_AIDS` and the reasoning behind each of these invariants are described once, in
+[`docs/reference/engine-boundary.md`](./docs/reference/engine-boundary.md) — read it before touching
+the engine, and update it in the same change.
 
-  Covered by `opponent-engine.test.ts`.
-
-* Failures **must degrade, never crash**: an active analysis worker's failure switches
-  to `fallback-evaluator.ts`, reports `ready` and retries an unstopped current analysis.
-  A failed worker can no longer acknowledge `stop`: retire it, release the queue and ignore
-  its late messages. If it was an older search after an engine switch, do **not** disable
-  the healthy selected worker. `opponentEngine` has its own fallback. Covered by
-  `local-worker-contract.test.ts` and `opponent-engine.test.ts`.
-
-* Four analysis modes (`fairy-hce` 1.6 MB, `fairy-nnue` \~13 MB loaded on demand, `chessdb`
-  public API, `custom-api` `POST /evaluate`). All settings are validated by
-  `EngineSettingsSchema` before use; never widen a range without a test.
-
-* Mobile engine limits are resolved in `settings.ts`, not in a renderer: at most four threads
-  (reserve one reported core where possible) and 256 MiB of hash **per instance**, not a total
-  memory budget. An iPad may identify as `Macintosh`; that identity with more than one touch
-  point gets the mobile limits too. Do not cap ordinary Macs or Windows touch desktops.
-  `engine-resources.test.ts` covers the detection and effective bounds; real-device memory
-  validation is still necessary. Vite dev and preview both allow `.e2b.app` preview hosts and
-  retain COOP/COEP headers; do not disable origin isolation to get a browser test to pass.
-
-* **An evaluation belongs to the position named by its `fen` field, not to whatever is on
-  screen when it arrives.** UCI output carries no position identifier and a worker keeps
-  talking until it has processed `stop`, so `LocalWorkerProvider` marks the old search as
-  superseded and `EngineService` discards its remaining output; `useEngineAnalysis` stores
-  evaluations keyed by FEN (its per-ply `evalCache` / `evalHistory` are derived views).
-  Never index engine results by the currently displayed ply. Covered by
-  `engine-evaluation-attribution.test.tsx`.
-
-* A search is handed to the engine only after `EVALUATION_DEBOUNCE_MS` without another
-  `evaluate()` call (documented next to the constant in `engine-service.ts`); a position left
-  earlier is never searched and has no evaluation.
-
-* Each instance runs **one worker search at a time** and waits for the `bestmove` of the previous
-  one before sending the next `go` (or retires a failed worker and releases its queue).
-  The worker that received a `go` therefore stays listened to, and is the one sent `stop`,
-  until that `bestmove` — even after the user selected another engine or enabled fallback
-  (`search.engine` vs `selectedEngine` inside `LocalWorkerProvider`). A `bestmove` from the
-  newly selected but non-owning worker must not free the old search slot. Routing output
-  or `stop` by the active engine alone blocks every later search. Covered by
-  `engine-switch.test.ts`, `local-worker-contract.test.ts` and `local-worker-provider.test.ts`.
-
-* **The display does not follow the engine depth by depth.** The rules live in
-  `analysis-display.ts` (pure, thresholds documented next to their constants) and are applied
-  by `useEngineAnalysis` before an evaluation is stored for display, so the bar, the score, the
-  arrow and the graph all obey them and move twice per position, to a first reliable value and
-  to the conclusion of the search:
-  * on a newly displayed position, reports below `ANALYSIS_DISPLAY_MIN_DEPTH` are withheld for
-    at most `ANALYSIS_DISPLAY_MAX_WAIT_MS`, counted from the engine's first report on that
-    position (not from its display: an engine still loading would use the delay up before
-    saying anything); a position left before that keeps no evaluation;
-  * once an evaluation is shown, the reports of the following depths are left out
-    (`mayRefresh`): the next one shown is the last of the search. Two exceptions: a value
-    shown below the minimum depth is replaced by the first report that reaches it, and a
-    search longer than `ANALYSIS_DISPLAY_REFRESH_MS` refreshes the display at that interval;
-  * an intermediate report never replaces a deeper evaluation obtained with the same settings
-    (a restarted search starts over from depth 1). The last report of a search always does;
-  * when a position is left, the latest reliable report on it becomes its evaluation.
-
-  Because shallower reports are left out, a stored evaluation's `isSearching` flag can be
-  stale: read it from `positionEvaluation` / `displayedEvaluation`, where it tells whether the
-  engine is working on the displayed position now.
-
-* **A completed analysis is not searched again.** `EngineService.evaluate()` answers
-  synchronously, without touching the engine, for a position whose analysis ran until its own
-  depth or time limit under the current settings (`COMPLETED_ANALYSIS_CAPACITY` entries,
-  cleared by any settings change). Interrupted analyses, fallback-evaluator results and local
-  stand-ins for a cloud provider are never remembered. Any new way of ending or redirecting a
-  search must keep that distinction.
-
-  Both are covered by `analysis-display.test.tsx`.
-
-* **A bot's strength is a set of search settings**, one set per bot in
-  `solo-game/constants.ts` (`BOT_DIFFICULTY_PRESETS`; the player's own for the custom bot):
-  `nodes`, `depth` and `movetimeMs` limit the search and are sent with every `go` (the engine
-  stops at the first one reached; `0` nodes means no node limit), `multiPv` is the number of
-  lines the engine reports, and `skillLevel` says how the move is chosen among them. The node
-  limit is the one meant to be reached, because it gives the same strength on every device.
-  The choice is made by the application in `opponent-level.ts` (pure, random source injected):
-  with one line, or at level 20, the engine's own move is played; otherwise `pickMoveForLevel`
-  chooses among the lines of the last depth completed by sampling a **first-party Boltzmann
-  distribution** over their centipawn scores (Gumbel-max, one draw per line): a lower level
-  raises the temperature and the largest admissible gap, so the bot both errs more often and
-  errs further. No engine-internal value, handicap option or engine-derived formula is used,
-  so no engine is ever left weakened. To make a bot stronger or weaker, change its values in
-  `BOT_DIFFICULTY_PRESETS`; never add a strength rule to the engine façade or controller, and
-  never make a difficulty depend on an option only one engine has. The current values are a
-  first setting, not a calibration. Covered by `opponent-level.test.ts`, `opponent-engine.test.ts` and
-  `solo-game.test.ts`.
-
-* **A bot's pace is a setting too**: `minMoveDelayMs`, next to the search settings. The
-  bot scheduler holds back a move the engine found sooner (`botMoveHoldMs` in
-  `game-mode/bot-move.ts`, pure); a longer search is not delayed further. The wait runs
-  on the bot's clock, counts as the bot thinking, and is capped by the thinking time the
-  move was allowed, so a bot never loses on time by waiting. It never changes the move, and
-  the opponent's engine knows nothing of it. Covered by `game-flow.test.tsx` and
-  `game-clock-integration.test.tsx`.
-
-* **Nothing that decides or computes reads the displayed evaluation.** `displayedEvaluation`,
-  `positionEvaluation`, `evalCache` and `evalHistory` are what the indicators show: late and
-  sparse on purpose, and `displayedEvaluation` may describe an earlier position. The bot's draw
-  decisions (`getEvaluationUpTo` option of `useGameModeController`) and the game review
-  (`getEvaluations` option of `useGameReviewSession`) read the engine's latest reliable report
-  per position (`isReliable`: concluded, or from the minimum depth), kept apart from the
-  display by `useEngineAnalysis` (`getReliableEvaluationUpTo`, `getReliableEvaluations`). The
-  bot is given the last position of the game, not the one being looked at.
-
-* **The engine's opinion is displayed only where no human is playing a game, or where the
-  player asked for it.** There are four aids (`ANALYSIS_AIDS`): the evaluation bar, the
-  best-move arrow, the evaluation graph and the engine banner (`EngineBanner`: score, depth,
-  status, lines). `aidsShownInMode(gameMode, labSwitches)` (`game-mode/analysis-aids.ts`, pure)
-  is the single place that says which of them a screen shows: the four in `analysis`; bar,
-  arrow and graph in `botVsBot`; none in `humanVsBot` and `humanVsHumanLocal`; in `lab`, the ones the player
-  switched on in `LabAnalysisPanel` (all off when the application starts; the switches live in
-  `App.tsx` for the session and are not stored). Any new element that tells who is winning or
-  which move to play must be gated the same way, and get its switch. The banner describes the
-  analysis engine, never the opponent. Hiding is a display decision only: `useEngineAnalysis` evaluates the
-  displayed position in every mode, including while the bot is choosing its move, because
-  the game review and the bot's draw decisions read the engine's reports (previous rule).
 
 ### 5.3 i18n — mandatory
 
@@ -766,66 +630,22 @@ changed engine threads/hash apply to the *next* match, never to the running sear
 * `server.allowedHosts` includes the sandbox preview domain; keep it functional when running
   behind a proxy (bind `0.0.0.0`, don't hardcode `localhost` in app code).
 
+
 ### 5.7 Course of a game
 
-`useGameModeController` coordinates the game mode, clock, session and selection. Its
-`useModeSwitch.ts` hook owns pending confirmation and protected transitions, while
-`useGameOverController.ts` owns the immediate result guard, PGN result headers and delayed
-modal timer. `useBotMoveScheduler.ts` owns the opponent request, pacing and cancellation.
-`useMatchSetup.ts` owns the common session reset, localized record setup, mode-specific
-lobbies/starts and the transition to analysis; `useMatchActions.ts` owns undo, restart,
-resignation and draw controls. Restart delegates to those same session starters; undo
-restores the clock before changing the PGN. Keep the hook order: `useBotRequestGate`
-before the result hook so game over can cancel the bot; `useBotMoveScheduler` after the
-result hook so the bot can report an ending; `useMatchSetup` after the scheduler so a new
-bot game can request a move; `useModeSwitch` after setup so it can call its starters.
-Do not create circular callback dependencies. Preserve the synchronous mode, match,
-colour, ply, pending-change, result and simulation-pause refs across same-tick actions;
-cancel old requests on timeout, undo, restart, reset, mode change or unmount. A move the
-bot finds early is held back by a timer owned by `useBotRequestGate`
-(`waitForHold`/`releaseHold`), never by a `setTimeout` left in the scheduler, so a pause,
-a restart, a flag, a mode change or unmount settles it at once instead of playing a move
-into the next match. The wait runs from the start of the bot's turn, is capped by the
-thinking time the move was allowed (which already leaves a margin before the flag), and
-never delays the human. An untimed session never calls `MatchClock.start`, so entering one
-calls `MatchClock.reset`, which clears the flag of the previous match; `stop` keeps it, so
-a capture still refuses a finished game. The controller retains
-`executeMove`, board click/drop handling, clock integration, `resetModeState` and its public
-API. What a move or a player's action means for the game is decided by pure functions of
-`game-mode/`, which receive the position and the facts of the game and return a value:
+**A move's meaning is a pure function of `game-mode/`, never an inline branch in a hook**: add an
+ending, a result or a header to `game-flow.ts` / `game-records.ts` / `bot-move.ts`, and never build a
+`GameResult` by hand. A result carries a machine `terminationCode` and optional `terminationParams`,
+never a pre-rendered sentence. **Undo restores the clock before changing the PGN**; **a new bot game
+leaves through `useMatchSetup`**; **a bot move found early is held by a timer owned by
+`useBotRequestGate`**, never by a `setTimeout` left in the scheduler, so a pause, a restart, a flag, a
+mode change or an unmount settles it at once. **Resignation is asked before it is applied**, and the
+question is a UI state, never a pause: the clock keeps running under it.
 
-* `game-flow.ts` — `recordMove` (adds a move to the line), `outcomeAfterMove` (checkmate,
-  stalemate, mandatory draw after 80 moves without a capture: the single place that tells
-  whether a move ended the game, for a person's move and for the bot's), the results of a
-  player's action (`resignationResult`, `agreedDrawResult`, `claimedDrawResult`,
-  `timeoutResult`) and `drawStanceFromScore` (the one rule by which the bot takes a
-  draw, whether offered or claimable; `botDrawStance` wraps it for an analysis
-  report, but the bot itself is judged by its own engine — see §5.2);
-* `game-records.ts` — the empty record (PGN headers and metadata) of each kind of game;
-  user-facing record strings (event titles, player names, side tags) are passed in as
-  localized `RecordLabels` by `useMatchSetup` (which builds them from `t()`) — the builders
-  stay pure and carry no UI copy; `BOT_ENGINE_NAME` is a proper engine name, not UI copy;
-* `bot-move.ts` — `resolveBotMove`: the engine's answer when it is legal, otherwise a
-  replacement, so that a game never stops on an empty or illegal answer.
+The hook order (which is a dependency constraint, not a preference), what survives a same-tick
+action, the clock rules of an untimed session and the `TerminationCode` list live in
+[`docs/reference/game-course.md`](./docs/reference/game-course.md).
 
-Add an ending, a result or a header there, never inline in the hook, and never build an
-`GameResult` by hand. A result carries a stable machine `terminationCode` (one of the
-`TerminationCode` values: `checkmate`, `stalemate`, `timeout`, `resignation`, `draw_agreed`,
-`draw_claim_60`, `draw_auto_80`, `repetition`) and optional `terminationParams` (`player`, the
-bot display name, for a draw it claimed or accepted) — never a pre-rendered sentence. The code is
-written to the PGN `Termination` header and used as the key into `ui.gameOver.reasons.*` when the
-end-of-game window renders it; `data-reason` selectors keep the domain `reason`. Covered by
-`game-flow.test.tsx`.
-
-**Resignation is asked before it is applied.** The rule lives in the controller, once:
-`canResign` (running match, player's turn, one move played in a solo game), `pendingResign`,
-`requestResign` (opens nothing when resigning is unavailable), `confirmResign` (calls
-`handleResign`) and `cancelResign`. The desktop panel, the mobile bar and the local panel all
-receive `requestResign`, and the shell renders one `ResignConfirmModal` for them. The question
-is a UI state, never a pause: the clock keeps running under it, cancelling leaves the match and
-its clock untouched, and the question closes itself if the match ends meanwhile (timeout,
-capture, mode change). Covered by `game-clock-integration.test.tsx` ("resignation confirmation")
-and `resign-confirm-modal.test.tsx`.
 
 ### 5.8 Game modes
 
@@ -908,99 +728,55 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
   moves (as opposed to `engineService`, the analysis engine), and `supercomputer` is a strength
   category of the Elo estimate.
 
+
 ### 5.10 Session wiring — `App.tsx`
 
-`App.tsx` declares its sessions in dependency order: `gameSession` → `engineAnalysis` →
-`gameModeController` → `gameReviewSession` → `usePgnExport`. No hook may capture a `const`
-declared later in the file — a closure over a later declaration compiles, but any reordering
-turns it into a runtime `ReferenceError`.
+**Declare sessions in dependency order** (`gameSession` → `engineAnalysis` → `gameModeController` →
+`gameReviewSession` → `usePgnExport`); no hook may capture a `const` declared later in the file, and
+**wire a back-edge through a ref populated in an effect** (`reviewResetRef` / `modeResetRef` for the
+one mutually dependent pair), never during render, and invoke it only on user action. Covered by
+`app-wiring.test.tsx`. The one mutually dependent pair and the pattern to copy:
+[`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md).
 
-The one mutually dependent pair (`gameModeController` ↔ `gameReviewSession`) goes through
-`reviewResetRef` / `modeResetRef`: created before either session, populated in a `useEffect`
-that runs after both exist, and invoked only on user action (load PGN, start a review) —
-never during render. When adding a session or a cross-session callback, follow the same
-pattern: declare in dependency order, wire the back-edge through a ref populated in an
-effect, and never reference a hook before its declaration. Covered by
-`src/tests/app-wiring.test.tsx` (mounts the real `App`, loads a different game through the
-import dialog).
 
 ### 5.11 Provenance of code and embedded data
 
-**Original first-party code is proprietary** (root `LICENSE`, `package.json` uses
-`UNLICENSED`; `ADR-019`, recorded in
-[`docs/decisions/`](./docs/decisions/README.md)). Do not apply these terms to third-party code or data,
-remove their notices, or infer that UCI isolation establishes GPL compliance. Qualified
-review of distributions with GPL components remains a release requirement (§7.2 of the roadmap).
+**Original first-party code is proprietary** (root `LICENSE`, `package.json` uses `UNLICENSED`;
+`ADR-019`). Do not apply those terms to third-party code or data, remove their notices, or infer that
+UCI isolation establishes GPL compliance — qualified review of GPL distributions remains a release
+requirement (roadmap §7.2).
 
-The repository ships first-party code alongside third-party engines. Every asset copied in —
-source, opening book (ECCO), endgame table, study collection, NNUE network, historical-game
-catalogue, binary, generated dataset, or generated image (such as the home-screen backdrops under
-`public/images/`) — must carry a **provenance record** before a new
-addition or update is merged. The provenance inventory explicitly records legacy gaps; this
-policy is not a claim that those gaps have been audited away. Keep the record in a
-`PROVENANCE.md` next to the asset (or in a header comment for a single file) and follow the
-template in
-[`docs/reference/provenance.md`](./docs/reference/provenance.md): origin URL, exact version
-or commit, SPDX licence (or a documented `LicenseRef-...` for proprietary first-party code),
-retrieval date, checksum for binaries, and evidence of authorship, public-domain status or a
-compatible licence.
+**Every asset copied in carries a provenance record before merge** — source, opening book, endgame
+table, study collection, NNUE network, historical-game catalogue, binary, generated dataset or
+generated image: a `PROVENANCE.md` next to the asset, or a header comment for a single file.
+**Nothing GPL-derived in first-party code**, and no unlicensed or opaque binary: a reimplementation is
+acceptable only when its design is documented independently and its tests are written from the
+specification. The reference case is `C-00`: `packages/core/src/engine/opponent-level.ts` samples a
+first-party Boltzmann distribution over `MultiPV` scores, and no engine-internal value, handicap
+option or `Skill::pick_best` rule remains. **Third-party engines stay isolated** (`public/engine/*` is web-only and never edited;
+zero GPLv3 artefacts in iOS builds); the MIT notice of `packages/rust-engine` travels with every
+platform.
 
-* **Nothing GPL-derived in first-party code.** `src/`, `packages/core`, `packages/design`,
-  `packages/test-support` and `apps/mobile` must contain no code or data derived from GPL/AGPL
-  sources, and no unlicensed or opaque binary. A reimplementation is acceptable only when its
-  design is documented independently and its tests are written from the specification, not
-  from the upstream implementation. The reference case is `C-00`: `engine/opponent-level.ts`
-  now samples a first-party Boltzmann distribution (Gumbel-max) over `MultiPV` centipawn
-  scores; no engine-internal value, handicap option or `Skill::pick_best` rule remains.
-  These restrictions concern first-party code/data; the isolated third-party engine
-  distributions below keep their own terms under roadmap §7.2.
-* **Third-party engines stay isolated.** `public/engine/*` belongs to the web app only, is
-  never edited, and keeps its GPLv3 source offer (`LicenseModal`,
-  `scripts/fairy-stockfish/package-engine-source.sh`). Android's Fairy-Stockfish subprocess and its NNUE
-  network stay out of shared/native iOS code; Android integration remains planned.
-  iOS builds must contain zero GPLv3 artefacts. The MIT notice of
-  `packages/rust-engine` (copyright Trần Bảo Cường) travels with every platform.
-* **Data added later follows the same rule.** Future opening/endgame/tactical detectors (`ADR-017`,
-  [`docs/roadmap/deferred/pattern-detection-design.md`](./docs/roadmap/deferred/pattern-detection-design.md))
-  must record provenance for every catalogue and reject datasets with unclear licensing (for
-  example `BOOK.DAT` of `xqbase/xqwlight` or an opaque `opening_book.bin`). See §7.2 of the
-  [roadmap](./docs/roadmap/current/multi-platform-roadmap.md) and the provenance document for
-  the review checklist; `C-12` will turn these rules into CI guardrails.
+The template of a record, the licence inventory, the legacy gaps that are *not* audited away, the
+`C-00` rewrite specification and the review checklist are in
+[`docs/reference/provenance.md`](./docs/reference/provenance.md) — the file a reviewer opens before
+merging an asset.
+
+
 
 ### 5.12 Board surfaces and keyboard shortcuts
 
-**One command list, three layouts.** The board is driven by three surfaces — the desktop
-toolbar (`BoardToolbar`), the desktop playback strip (`PlaybackControls`) and the mobile action
-bar (`MobileBoardActionBar`, `layout="bar" | "rail"`). Their layouts differ by design (the
-desktop splits its commands over two bands, the mobile bar packs them into one); their rules may
-not. `board-ui/board-commands.ts` owns both the three mode predicates (`isSpectatorBoardMode`,
-`canAutoplayInMode`, `canFlipBoardInMode`) and the single command list,
-`boardCommandsFor(state)`, which returns every command that exists in a mode and state, its
-group (`navigation` / `match` / `session` / `board`) and whether it is enabled. A surface reads
-that list through `hasBoardCommand` and `isBoardCommandEnabled`; it never re-derives a condition
-such as "is this a live match" or "has the match ended". Adding a command, or changing when it
-is offered, happens in `boardCommandsFor`, and `board-commands.test.tsx` asserts, mode by mode
-and status by status, that each surface shows exactly what the list offers. The facts the list
-needs (undo/draw/claim/resign availability, review loading) come from the controller that owns
-them, which is why `App.tsx` builds the list once and hands it to the three surfaces.
+**A surface never re-derives a condition**: every command a board surface offers comes from
+`boardCommandsFor(state)` in `board-ui/board-commands.ts`, read through `hasBoardCommand` and
+`isBoardCommandEnabled`. Adding a command, or changing when it is offered, happens there and nowhere
+else — `board-commands.test.tsx` asserts each surface against the list, mode by mode. **Every global
+key listener uses the shared guards** in `keyboard/shortcuts.ts` (`isTextEntryTarget`, `hasOpenDialog`,
+`isShortcutUnavailable`, `isPlainKey`): a shortcut that fires while the user types, or behind a
+dialog, is a bug. Current bindings: `M` mute, `F` flip, `Space` replay.
 
-Two consequences are deliberate. The desktop playback strip offers no play/pause during a live
-human match — a replay there would have the player watching an earlier position while their
-clock runs — and no speed selector during a live simulation, where play/pause drives the match
-itself. Undo, draw and resign exist only while a human match runs, so a finished match shows no
-permanently disabled undo: the panel proposes a replay instead.
+Why the desktop strip has no play/pause during a live human match, and the full reasoning:
+[`docs/reference/board-commands.md`](./docs/reference/board-commands.md).
 
-**Every global key listener uses the shared guards.** `keyboard/shortcuts.ts` owns
-`isTextEntryTarget` (input, textarea, select, `contentEditable`), `hasOpenDialog`
-(`[role="dialog"]`), `isShortcutUnavailable` (either of those, or an event another listener
-already handled) and `isPlainKey` (no `Ctrl`/`Meta`/`Alt`, case-insensitive). A shortcut that
-fires while the user types, or behind a dialog, is a bug. Current bindings: `M` mutes and
-unmutes via `useSoundShortcut`, mounted once in the shell so it works on every screen (desktop
-affordance; the mobile `⋯` sheet keeps its toggle); `F` flips where flipping is allowed; `Space`
-starts a replay where autoplay is allowed. The mute shortcut drives
-`audioService.toggleEnabled()`, the same persisted preference as the toolbar and settings
-switches, so all three stay in sync. Covered by `sound-shortcut.test.tsx` and
-`app-wiring.test.tsx` (mounted in the real app).
 
 ## 6. TESTING CONVENTIONS
 

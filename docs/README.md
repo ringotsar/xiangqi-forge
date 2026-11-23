@@ -114,6 +114,13 @@ autres documents y renvoient par un lien au lieu de le répéter.
 | Nature d'un réglage : préférence portable, préférence d'appareil, paramètre de partie, état de session | [`reference/settings-taxonomy.md`](./reference/settings-taxonomy.md) |
 | Catalogue des thèmes de plateau, de pièces et des presets | `src/modules/board-ui/themes.ts` — **jamais énuméré** dans un document |
 
+Une conséquence de cette règle, apprise en dégraissant `AGENTS.md` : **un guide d'agent contient des
+consignes, pas des descriptions.** Quand une section de `AGENTS.md` décrivait un sous-système en
+160 lignes, la description est partie dans `reference/` et la section a gardé la consigne et le
+renvoi. Le test de la règle est simple : une phrase qui commence par « ne jamais », « toujours » ou
+« avant de fusionner » est une consigne ; une phrase qui décrit l'ordre des hooks, un seuil ou une
+constante est de la référence, même si elle vit aujourd'hui dans un fichier de consignes.
+
 Les deux dernières lignes sont les plus utiles : un tableau de réglages recopié dans `docs/` est faux
 le jour où quelqu'un ajoute un réglage, et une liste de thèmes recopiée est fausse le thème suivant.
 Un document décrit **ce que fait** un réglage et **où il vit**, pas sa valeur.
@@ -176,6 +183,11 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
 | [`provenance.md`](./reference/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
 | [`settings-taxonomy.md`](./reference/settings-taxonomy.md) | Réglages par type : préférences (portables ou propres à l'appareil), paramétrages gelés au lancement d'une partie, états de session ; tableau de décision pour classer un nouveau réglage et renvoi aux propriétaires du code |
+| [`engine-boundary.md`](./reference/engine-boundary.md) | Frontière du moteur d'analyse : les deux instances et ce qui ne doit jamais passer de l'une à l'autre, la façade et ses fournisseurs, la dégradation sans plantage, l'attribution d'une évaluation à sa FEN, les quatre modes, les limites mobiles, les règles d'affichage (anti-rebond, une recherche à la fois, seuils de profondeur), le cache des analyses terminées, la force et le rythme d'un bot, et la visibilité des aides |
+| [`game-course.md`](./reference/game-course.md) | Cours d'une partie : les hooks du contrôleur et leur ordre de montage, ce qui survit à un même tick, l'attente d'un coup trouvé tôt, les sessions sans pendule, les fonctions pures qui décident du sens d'un coup, le code de terminaison et la règle de l'abandon |
+| [`game-modes.md`](./reference/game-modes.md) | Les cinq modes, les deux modes solo et ce qui les distingue (l'adversaire), le bot personnalisé réservé au laboratoire, le gel des ressources du bot au lancement, et la fenêtre de réglages du moteur |
+| [`board-commands.md`](./reference/board-commands.md) | Surfaces du plateau et raccourcis : la liste de commandes unique et les trois dispositions qui la lisent, les deux conséquences assumées, les gardes partagés des raccourcis et les liaisons actuelles (`M`, `F`, `Espace`) |
+| [`session-wiring.md`](./reference/session-wiring.md) | Câblage des sessions dans `App.tsx` : l'ordre de déclaration comme dépendance et la paire mutuellement dépendante câblée par des références remplies dans un effet |
 | [`sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, portée à reporter, décision sur la couverture, vérifications et alternative `.sonarcloud.properties` |
 
 ### Explication (`explanation/`)
