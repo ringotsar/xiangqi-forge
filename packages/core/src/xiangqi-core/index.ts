@@ -15,4 +15,5 @@ export * from './coordinates';
 export * from './board';
 export * from './rules';
 export * from './termination';
+export * from './repetition';
 export * from './game';

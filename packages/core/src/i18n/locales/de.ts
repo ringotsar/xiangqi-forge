@@ -348,6 +348,7 @@ export const de = {
         draw_claim_60_bot: 'Remis durch {player} (Sechzig-Züge-Regel)',
         draw_auto_80: 'Automatisches Remis (80 Züge ohne Schlagzug)',
         repetition: 'Remis durch Wiederholung',
+        repetition_loss: 'Niederlage wegen verbotener Wiederholung',
       },
     },
     lab: {

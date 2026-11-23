@@ -344,6 +344,7 @@ export const en = {
         draw_claim_60_bot: 'Draw claimed by {player} (sixty-move rule)',
         draw_auto_80: 'Automatic draw (eighty moves without capture)',
         repetition: 'Draw by repetition',
+        repetition_loss: 'Loss for a prohibited repetition',
       },
     },
     lab: {

@@ -330,6 +330,7 @@ export const zhCN = {
         draw_claim_60_bot: '{player} 依据自然限着要求和棋',
         draw_auto_80: '80 回合无吃子自动和棋',
         repetition: '长将和棋',
+        repetition_loss: '重复违规判负',
       },
     },
     lab: {

@@ -66,6 +66,28 @@ describe('GameOverModal outcome badge', () => {
     expect(claimed).toContain('Nulle revendiquée par Pacifique Zhou');
   });
 
+  it('distinguishes a repetition draw from a loss for perpetual check', () => {
+    const draw = renderModal(
+      baseResult({
+        winner: 'draw',
+        reason: 'repetition',
+        resultScore: '1/2-1/2',
+        terminationCode: 'repetition',
+      }),
+    );
+    const loss = renderModal(
+      baseResult({
+        winner: 'bot',
+        reason: 'repetition',
+        resultScore: '0-1',
+        terminationCode: 'repetition',
+      }),
+    );
+
+    expect(draw).toContain('Nulle par répétition');
+    expect(loss).toContain('Défaite pour répétition interdite');
+  });
+
   it('falls back to the plain sentence when the params carry no player name', () => {
     const html = renderModal(
       baseResult({
@@ -84,7 +106,7 @@ describe('GameOverModal outcome badge', () => {
       ['timeout', 'Temps écoulé'],
       ['resignation', 'Abandon'],
       ['draw_auto_80', 'Nulle automatique'],
-      ['repetition', 'Nulle par répétition'],
+      ['repetition', 'Défaite pour répétition interdite'],
     ];
     for (const [code, sentence] of cases) {
       const html = renderModal(baseResult({ terminationCode: code }));
