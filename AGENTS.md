@@ -126,6 +126,43 @@ une citation de l'utilisateur ou de l'outil.
 | le naming | le nommage |
 | un split | un découpage |
 
+**0.12 Une explication se juge à la première lecture.** Une réponse que l'utilisateur doit relire
+pour comprendre est un défaut de l'auteur, pas un malentendu du lecteur. Réexpliquer avec des mots
+nouveaux ne corrige rien : c'est le texte initial qu'on réécrit, plus court, avec un exemple chiffré.
+Les reproches reçus — « incompréhensible », « blabla », « tu te contredis » — venaient tous du même
+défaut : une explication juste, mais mal construite.
+
+* **Un seul nom par chose.** Le même objet garde le même mot d'un bout à l'autre de la réponse et
+  d'une réponse à l'autre ; deux mots pour une chose se lisent comme deux choses. Aucun terme maison
+  — « la note du bot » — ne s'emploie avant d'avoir été défini.
+* **Définir dans la phrase qui emploie.** Chaque terme technique reçoit sa définition à sa première
+  apparition : « la note, c'est-à-dire l'avantage en pions que le moteur du bot attribue à la
+  position ». Pas de définition trois paragraphes plus bas, pas de renvoi à une lecture antérieure.
+* **Une chaîne se décrit une fois, puis on situe le défaut dessus.** Quand un fait traverse plusieurs
+  composants, écrire la chaîne en entier (`App.tsx` → `EngineService` → la règle), puis nommer le
+  maillon fautif. Deux affirmations justes, portant sur deux maillons différents, énoncées sans la
+  chaîne, se lisent comme une contradiction — même quand les deux sont vraies.
+* **La conclusion d'abord.** Première phrase = la réponse. Le mécanisme ensuite, les numéros de ligne
+  en dernier. Jamais l'inverse, jamais noyée au milieu d'un rappel du contexte.
+* **Tout nombre porte son unité, son camp et son signe.** « 1,50 pion d'avance pour les Rouges »,
+  pas « −150 » ni « score cp −150 relevé sur la ligne principale ».
+* **Un exemple chiffré vaut une définition abstraite.** Une règle s'explique par un cas résolu : « le
+  bot joue Noir, la note vaut `+2`, son avantage vaut `−2`, `−2 ≤ 1,20` donc il accepte ».
+* **Aucun fait nouveau dans la dernière phrase.** Une conclusion qui apporte une information oblige à
+  relire tout ce qui précède pour la situer ; si ce fait compte, il appartient à la première phrase.
+
+| Ne pas écrire | Écrire |
+| :--- | :--- |
+| « le bot jugeait avec la note du moteur d'analyse, à travers une fonction pure » | « le bot demandait son avis au moteur d'analyse ; la règle qui traduit cet avis en décision, elle, est en TypeScript pur » |
+| « le code faisait déjà la seconde option » | « le code avait déjà la règle pure, mais il lui manquait la bonne source de la note » |
+| « `scoreRed` est renseigné sur la ligne principale » | « le moteur du bot annonce son avis en pions, ramené du point de vue des Rouges » |
+| « ça attend une courte recherche » | « le bot réfléchit d'abord, puis répond ; sa réponse arrive donc une seconde ou deux plus tard » |
+
+Avant d'envoyer : l'utilisateur peut-il reformuler la réponse après **une** lecture ? Un terme est-il
+employé avant sa définition ? Deux phrases de la réponse ont-elles besoin d'une troisième pour ne pas
+sembler se contredire ? Si une réponse est fausse, réécrire la phrase fautive et nommer l'erreur
+(§0.6) — ne jamais la re-justifier comme si le lecteur avait mal lu.
+
 **0.13 Lotir de façon exécutable.** Un plan découpé en lots doit se dérouler **1 → 2 → 3 → …**
 sans réordonnancement. Un ordre imposé autre que l'ordre de numérotation n'est pas un découpage,
 c'est une liste d'étapes déguisée : il oblige le lecteur à reconstruire la séquence et rend chaque lot
