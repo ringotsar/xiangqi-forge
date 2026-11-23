@@ -5,13 +5,13 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified for `W-17` (lot 3 of roadmap `D11`: zero-scroll `100dvh`/`100dvh`
+> same commit. Last verified for `W-17` (lot 3 of `ADR-011`: zero-scroll `100dvh`/`100dvh`
 > `board` shell across all 5 modes — mobile portrait, mobile landscape `844×390`, and desktop
 > `lg:` — with a single-line mobile evaluation strip, fixed ≥44 px action bar, `ModalShell`
 > mobile bottom-sheet drawers, height+width calibrated board stage, and `h-dvh overflow-hidden`
 > desktop shell, 2026-11-18), after a frozen Bun 1.4.4 install — `bun run typecheck` (root +
 > DOM-free `packages/core`), `lint`, `format:check`, `check:jsx-literals`, `test:coverage`
-> (1093/1093 across 75 files) and `build` are green. Under roadmap decision `D20`, `G0` stays
+> (1093/1093 across 75 files) and `build` are green. Under `ADR-020`, `G0` stays
 > open: `W-18` and Linux visual baselines (`W-13`) remain ahead of the real-device Chrome
 > Android retest (`G0-Android`), and real-device Safari iPhone/iPad (`G0-Safari`) is
 > `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to verify changes.
@@ -118,16 +118,16 @@ reader needed:
 When two options are compared, the table carries a column that answers « ce que ça change pour
 toi ». Menu paths obey §0.7 (a screenshot overrides the documentation).
 
-**0.11 La prose française est française.** Le README, la feuille de route, les docs, les
-messages de commit, les corps de PR et les réponses à l'utilisateur sont rédigés en français
-(§0.10). On n'importe pas un mot anglais dans une phrase française quand un mot français existe :
-ni « cheap », « timeout », « fallback », « setup », « cleanup », « pool », « TTL », « LRU »,
-« feature », « naming », « helper », « split », ni empilement du type « le fallback du pool en
-TTL ». Identifiants, noms de commandes, chemins de fichiers, messages de journal et commentaires
-de code restent anglais (§8) : la règle porte sur la prose, pas sur le code. On ne traduit pas
-une citation de l'utilisateur ou de l'outil.
+**0.11 Replies are French, and every Chinese term is glossed.** French is the language of the
+**written exchange with the user**: replies to the user, commit messages, pull-request bodies and
+issue texts. Most documentation is French too — the exceptions are listed in §0.11 bis. French prose
+imports no English word when a French one exists (§0.10): not « cheap », « timeout », « fallback »,
+« setup », « cleanup », « pool », « TTL », « LRU », « feature », « naming », « helper », « split »,
+and no stacking such as « le fallback du pool en TTL ». Identifiers, command names, file paths, log
+messages and code comments stay English (§8): the rule is about prose, not code. A quotation from
+the user or from a tool is never translated.
 
-| Ne pas écrire | Écrire |
+| Do not write | Write instead |
 | :--- | :--- |
 | cheap à ré-instancier | peu coûteux à ré-instancier |
 | un timeout de 10 s | un délai d'attente de 10 s |
@@ -141,55 +141,84 @@ une citation de l'utilisateur ou de l'outil.
 | le naming | le nommage |
 | un split | un découpage |
 
-**0.11 bis Ni barbarisme, ni anglicisme décoratif.** La §0.11 interdit d'importer un mot anglais
-quand un mot français existe ; elle ne suffisait pas, parce qu'un mot français peut être employé
-dans un sens qu'il n'a pas. On n'invente pas un verbe, on n'étend pas le sens d'un terme technique
-à la prose courante, et on n'habille pas une notion banale d'un mot savant. Le défaut se corrige en
-nommant la chose, pas en cherchant un synonyme plus court.
+Existence of a French word is not enough: a French word may be used in a meaning it does not have.
+Do not invent a verb, do not stretch a technical term into ordinary prose, and do not dress a
+banal idea in a scholarly word. Name the thing instead of hunting for a shorter synonym.
 
-| Écrit | Défaut | À écrire |
+| Written | Defect | Write instead |
 | :--- | :--- | :--- |
-| « sans rien **épargner** au sien » | *épargner* veut dire éviter une dépense, pas économiser un transfert ; le sujet est une clé, pas une personne | « sans rien faire gagner à son propre job » |
-| « sans **instrumenter** quoi que ce soit » | *instrumenter* veut dire munir d'instruments de mesure ; l'emploi figuré est un jargon de développeur | « sans ajouter la moindre mesure » |
-| « un **leg** de test » | mot anglais importé pour un sens qu'il n'a même pas en anglais | « un passage de tests », « un job de tests » |
-| « un **run** de CI » | mot anglais alors que « exécution » existe, et que le document doit citer `ci.yml` de toute façon | « une exécution de la CI » |
-| « le taux de **touche** » | calque de *hit rate* ; le nom français est « taux de réussite du cache » | « la part des exécutions où le cache a servi » |
+| « sans rien **épargner** au sien » | *épargner* means to avoid a cost, not to save a transfer; the subject is a key, not a person | « sans rien faire gagner à son propre job » |
+| « sans **instrumenter** quoi que ce soit » | *instrumenter* means to fit with measuring instruments; the figurative use is developer jargon | « sans ajouter la moindre mesure » |
+| « un **leg** de test » | English word imported for a meaning it does not even have in English | « un passage de tests », « un job de tests » |
+| « un **run** de CI » | English word although « exécution » exists, and the document must cite `ci.yml` anyway | « une exécution de la CI » |
+| « le taux de **touche** » | calque of *hit rate*; the French name is « taux de réussite du cache » | « la part des exécutions où le cache a servi » |
 
-Le test est mécanique : si la phrase se traduit mot à mot en anglais et garde son sens, c'est un
-calque ; si le verbe exige un complément que le dictionnaire ne lui donne pas, c'est un barbarisme.
+The test is mechanical: if the sentence translates word for word into English and keeps its
+meaning, it is a calque; if the verb demands an object the dictionary does not give it, it is a
+barbarism.
 
-**0.12 Une explication se juge à la première lecture.** Une réponse que l'utilisateur doit relire
-pour comprendre est un défaut de l'auteur, pas un malentendu du lecteur. Réexpliquer avec des mots
-nouveaux ne corrige rien : c'est le texte initial qu'on réécrit, plus court, avec un exemple chiffré.
-Les reproches reçus — « incompréhensible », « blabla », « tu te contredis » — venaient tous du même
-défaut : une explication juste, mais mal construite.
+**Chinese is never left unglossed.** A Chinese term appearing in prose — `长将`, `长捉`, `七星聚会` —
+takes its gloss at its first occurrence in the document, in this shape: `长将` (perpetual check /
+échec perpétuel), then the Chinese term alone afterwards. Glossary entries live in
+[`docs/glossary.md`](docs/glossary.md), which is trilingual Chinese / English / French and is the
+single reference for domain terms; an unglossed term is a defect in the document that introduced it.
+Identifying a term is not enough: « the `长将` rule » tells a reader who cannot read Chinese nothing.
 
-* **Un seul nom par chose.** Le même objet garde le même mot d'un bout à l'autre de la réponse et
-  d'une réponse à l'autre ; deux mots pour une chose se lisent comme deux choses. Aucun terme maison
-  — « la note du bot » — ne s'emploie avant d'avoir été défini.
-* **Définir dans la phrase qui emploie.** Chaque terme technique reçoit sa définition à sa première
-  apparition : « la note, c'est-à-dire l'avantage en pions que le moteur du bot attribue à la
-  position ». Pas de définition trois paragraphes plus bas, pas de renvoi à une lecture antérieure.
-* **Citer un symbole TypeScript, c'est le situer.** Un nom de fonction nu — `getEvaluationUpTo`,
-  `drawStanceFromScore` — ne dit rien à qui ne vient pas de lire le fichier. Toute citation donne,
-  dans cet ordre et en une phrase chacune : **le module** (à quoi sert cet ensemble de fichiers), **le
-  fichier** (ce qu'il contient), **la fonction** (ce qu'elle reçoit, ce qu'elle rend, dans quel but).
-  Puis, seulement, la ligne et l'extrait. Un chemin de fichier n'est pas un contexte : il faut dire ce
-  que le fichier fait dans l'application.
-* **Une chaîne se décrit une fois, puis on situe le défaut dessus.** Quand un fait traverse plusieurs
-  composants, écrire la chaîne en entier (`App.tsx` → `EngineService` → la règle), puis nommer le
-  maillon fautif. Deux affirmations justes, portant sur deux maillons différents, énoncées sans la
-  chaîne, se lisent comme une contradiction — même quand les deux sont vraies.
-* **La conclusion d'abord.** Première phrase = la réponse. Le mécanisme ensuite, les numéros de ligne
-  en dernier. Jamais l'inverse, jamais noyée au milieu d'un rappel du contexte.
-* **Tout nombre porte son unité, son camp et son signe.** « 1,50 pion d'avance pour les Rouges »,
-  pas « −150 » ni « score cp −150 relevé sur la ligne principale ».
-* **Un exemple chiffré vaut une définition abstraite.** Une règle s'explique par un cas résolu : « le
+**0.11 bis Documentation is French, this guide excepted.** The owner of this repository reads
+French and works in French; a document is written for its reader, not for a hypothetical audience.
+Two exceptions only:
+
+| Document | Language | Why |
+| :--- | :--- | :--- |
+| `AGENTS.md` | **English** | It is the contract handed to an outside agent and quoted verbatim in tooling contexts. |
+| `docs/decisions/**` | **English** | The register did not exist in French; it is cited from code and from documents in both languages, and translating it now would rewrite a record instead of adding one. Open question, not a settled rule. |
+| Everything else under `docs/**` | **French** | Procedures, architecture notes, analyses, test plans, glossaries and roadmaps are read by the owner while doing the work. |
+
+**Translating a document is a decision, not a chore.** No translation lot is opened without a real
+second reader, and a lot never covers an **analysis**: an analysis is a dated record of what was
+measured and is closed at its date (§4). Re-translating it rewrites a record, which is the one thing
+a record must not undergo.
+
+**A document keeps the language it was written in.** A roadmap promoted to `docs/architecture/`
+keeps its French. Mixed languages inside one folder are accepted: the table above is the rule, not an
+oversight. A translation replaces content only when it is asked for.
+
+The built-in historical-games catalogue (`game-database/memorable-games-data.ts`) is **editorial
+content in French**, not UI copy and not documentation (§5.3). Its future localisation is an open
+decision recorded in [`docs/decisions/`](docs/decisions/README.md), not a documentation task.
+
+**0.12 An explanation is judged on its first reading.** A reply the user has to read twice to
+understand is a defect of the author, not a misunderstanding of the reader. Re-explaining with new
+words fixes nothing: the first text is what gets rewritten, shorter, with a worked example. The
+complaints received — « incompréhensible », « blabla », « tu te contredis » — all came from the same
+defect: a correct explanation, badly built.
+
+* **One name per thing.** The same object keeps the same word throughout the reply and from one
+  reply to the next; two words for one thing read as two things. No house term — « la note du bot » —
+  is used before it has been defined.
+* **Define in the sentence that uses it.** Every technical term gets its definition at its first
+  appearance: « la note, c'est-à-dire l'avantage en pions que le moteur du bot attribue à la
+  position ». No definition three paragraphs down, no reference back to an earlier reading.
+* **Citing a TypeScript symbol means situating it.** A bare function name — `getEvaluationUpTo`,
+  `drawStanceFromScore` — says nothing to a reader who has not just opened the file. Every citation
+  gives, in this order and one sentence each: **the module** (what this set of files is for), **the
+  file** (what it contains), **the function** (what it takes, what it returns, to what end). Only
+  then the line and the excerpt. A file path is not context: say what the file does in the
+  application.
+* **Describe a chain once, then locate the defect on it.** When a fact crosses several components,
+  write the whole chain (`App.tsx` → `EngineService` → the rule), then name the faulty link. Two
+  correct statements about two different links, made without the chain, read as a contradiction —
+  even when both are true.
+* **The conclusion first.** First sentence = the answer. The mechanism next, line numbers last.
+  Never the other way round, never drowned in a recap of the context.
+* **Every number carries its unit, its side and its sign.** « 1,50 pion d'avance pour les Rouges »,
+  not « −150 » and not « score cp −150 relevé sur la ligne principale ».
+* **A worked example beats an abstract definition.** A rule is explained by a resolved case: « le
   bot joue Noir, la note vaut `+2`, son avantage vaut `−2`, `−2 ≤ 1,20` donc il accepte ».
-* **Aucun fait nouveau dans la dernière phrase.** Une conclusion qui apporte une information oblige à
-  relire tout ce qui précède pour la situer ; si ce fait compte, il appartient à la première phrase.
+* **No new fact in the last sentence.** A conclusion that brings information forces the reader to
+  re-read everything before it; if the fact matters, it belongs in the first sentence.
 
-| Ne pas écrire | Écrire |
+| Do not write | Write instead |
 | :--- | :--- |
 | « le bot jugeait avec la note du moteur d'analyse, à travers une fonction pure » | « le bot demandait son avis au moteur d'analyse ; la règle qui traduit cet avis en décision, elle, est en TypeScript pur » |
 | « le code faisait déjà la seconde option » | « le code avait déjà la règle pure, mais il lui manquait la bonne source de la note » |
@@ -197,28 +226,55 @@ défaut : une explication juste, mais mal construite.
 | « ça attend une courte recherche » | « le bot réfléchit d'abord, puis répond ; sa réponse arrive donc une seconde ou deux plus tard » |
 | « `handleOfferDraw` appelle `getEvaluationUpTo(ply)` ligne 279 » | « `useMatchActions.ts` regroupe les actions d'une partie (abandon, annulation, nulle). Sa fonction `handleOfferDraw` traite ta proposition de nulle : elle décide si le bot accepte. Pour cela elle demandait un avis au moteur d'analyse, par `getEvaluationUpTo(ply)` ligne 279 » |
 
-Avant d'envoyer : l'utilisateur peut-il reformuler la réponse après **une** lecture ? Un terme est-il
-employé avant sa définition ? Chaque fonction citée est-elle située par son module, son fichier et son
-rôle ? Deux phrases de la réponse ont-elles besoin d'une troisième pour ne pas sembler se
-contredire ? Si une réponse est fausse, réécrire la phrase fautive et nommer l'erreur
-(§0.6) — ne jamais la re-justifier comme si le lecteur avait mal lu.
+Before sending: can the user restate the reply after **one** reading? Is a term used before its
+definition? Is every cited function situated by its module, its file and its role? Do two sentences
+need a third one to avoid seeming to contradict each other? If a reply is wrong, rewrite the faulty
+sentence and name the error (§0.6) — never re-justify it as though the reader had misread.
 
-**0.13 Lotir de façon exécutable.** Un plan découpé en lots doit se dérouler **1 → 2 → 3 → …**
-sans réordonnancement. Un ordre imposé autre que l'ordre de numérotation n'est pas un découpage,
-c'est une liste d'étapes déguisée : il oblige le lecteur à reconstruire la séquence et rend chaque lot
-impossible à prendre seul.
+**0.13 Plans are split into executable lots.** A plan split into lots must run **1 → 2 → 3 → …**
+without reordering. An imposed order other than the numbering is not a split, it is a disguised
+list of steps: it forces the reader to rebuild the sequence and makes each lot impossible to take on
+its own.
 
-* Numéroter les lots dans l'ordre où ils peuvent être exécutés, et s'y tenir.
-* Rendre explicite **la seule** dépendance qui justifie une position : « le lot 3 ne peut pas passer
-  avant le lot 2 parce que … ». Une dépendance qui n'est pas écrite n'existe pas.
-* Un découpage qui exige l'ordre 1 → 5 → 2 → 3 → 4 est faux : le réécrire jusqu'à ce que 1 → 2 → 3
-  → 4 → 5 soit exécutable.
-* Un lot = une raison de le livrer (un comportement, un risque, une mesure), pas une couche de code.
-* Tout chantier livré ainsi nomme, pour chacun de ses lots : ce qui change pour l'utilisateur, les
-  fichiers touchés, les tests à écrire et ceux à réécrire, et le lot qui doit précéder.
+* Number the lots in the order they can be executed, and keep to it.
+* State **the only** dependency that justifies a position: « lot 3 cannot run before lot 2 because …
+  ». A dependency that is not written does not exist.
+* A split that demands the order 1 → 5 → 2 → 3 → 4 is wrong: rewrite it until 1 → 2 → 3 → 4 → 5 is
+  executable.
+* One lot = one reason to ship it (a behaviour, a risk, a measurement), not a layer of code.
+* Every piece of work split this way names, for each of its lots: what changes for the user, the
+  files touched, the tests to write and those to rewrite, and the lot that must come first.
 
-Reste vrai sans exception : un lot qui touche un comportement dont la décision est **reportée** ne
-l'anticipe pas. Il est écrit pour fonctionner avec le comportement actuel, ou il attend.
+Remains true without exception: a lot that touches a behaviour whose decision is **deferred** does
+not anticipate it. It is written to work with the current behaviour, or it waits.
+
+**0.13 bis A compacted conversation is announced in the reply.** When the earlier part of the
+conversation has been condensed, summarised or compacted, the **first line of the next reply says
+so**, in the user's language, in a single sentence:
+
+> *Conversation compactée : je reprends depuis le résumé, pas depuis l'échange d'origine.*
+
+Then, and in the same reply, name **what is no longer verbatim**: the exact plan the user wrote, the
+sentence he used, the list of steps agreed earlier. A summary keeps the decisions; it loses the
+wording, and the wording is what the user quotes back.
+
+Why this rule exists: a compacted assistant answers *as if* it still had the original exchange. On
+this repository it produced exactly the failure the rule prevents — a user asked for "the first
+plan", the assistant offered three different plans in a row, each presented as the same one, and the
+user had to repeat himself four times before learning that the original text was gone. An assistant
+that says "I no longer have it verbatim" costs one sentence; an assistant that guesses costs the
+user's whole turn.
+
+Three consequences to apply, not to restate:
+
+* **Never invent a quotation.** If the exact wording is not available, ask for one sentence of it,
+  or say which item cannot be quoted. A reconstructed plan presented as the original is the same
+  defect as a reconstructed fact (§0.6).
+* **Say what survives.** A summary keeps identifiers, file paths, decisions taken and their
+  consequences; it drops the user's phrasing, his examples and the order he gave. State which of the
+  two you are working from.
+* **After announcing it, do not restart the analysis.** The user does not want a fresh diagnosis of
+  the same problem: he wants the agreed step executed.
 
 **0.14 End-of-turn check.** Before ending a turn:
 
@@ -239,7 +295,7 @@ no backend, no auth, no database and no SSR, and stores preferences in `localSto
 **This scope is a description of v1, not a permanent ban.** The product may later add a
 connected mode (possibly required), paid features, user data and problem/game databases. Those
 are **open directions**, not forbidden ones — they are simply out of scope until they get their
-own decision. See `docs/roadmap/deferred/server-features-and-accounts.md` and decision `D18` in
+own decision. See `docs/roadmap/deferred/server-features-and-accounts.md` and `ADR-018` in
 the roadmap.
 
 * **Do not pre-wire server capabilities in a feature branch.** Adding a backend, an auth
@@ -360,9 +416,9 @@ commands after every edit.
 Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
 `bun run lint:workflows` in `checks`, without modifying files. Anything under `.github/**` must
 stay shellcheck-clean: actionlint hands every `run:` block to shellcheck, and a missing
-shellcheck fails the job instead of skipping the lint. Pour éviter ce blocage en CI,
-pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur
-via `.vscode/settings.json`) avant de pousser vos commits.
+shellcheck fails the job instead of skipping the lint. To avoid that CI failure, run
+`bun run format` (or enable format-on-save in your editor through `.vscode/settings.json`) before
+pushing your commits.
 
 On pull requests to `main`, CI skips Playwright only when the full diff edits ordinary comments in
 existing application `.ts` files and the production bundle is unchanged. Static checks and Vitest
@@ -404,6 +460,8 @@ src/
     ├── game-review/              # GameReviewPanel UI + core review re-exports
     ├── game-database/            # Web-only memorable-games-data (quarantined per provenance.md §4), GameDatabase & modals
     ├── audio/                    # Procedural Web Audio SFX (no audio assets)
+    ├── preferences/              # The single preference inventory (registry, contract, storage) — see §5.5
+    ├── keyboard/                 # Shared guards for global keyboard shortcuts (text entry, open dialog)
     ├── i18n/                     # LanguageContext, CountryFlag SVG + core i18n re-exports
     └── theme/                    # Light/dark & board/piece theme context
 
@@ -417,7 +475,10 @@ src/
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
-| `docs/test-plans/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). |
+| `docs/decisions/` | The **single decision register** (`README.md`): every `ADR-<nnn>` with its status, date and reasoning state, the template of a decision file, the repository's identifier prefixes (`C-`, `W-`, `N-`, `P-`, `R-`, `M-`, `G`, `F`, `WA-UX-`, the checklist prefixes) and the migration map from the former `D<n>` identifiers. A decision never lives in a roadmap: the roadmap is rewritten, a decision is not. |
+| `docs/architecture/settings-taxonomy.md` | The **nature** of each setting: `portable` preference, `device` preference, parameter frozen when a game starts, or session state, plus the decision table for classifying a new one. Values, keys and defaults stay in the code files it names (§5.5): never copy a default into it. |
+| `docs/glossary.md` | Trilingual Chinese / English / French domain glossary (rules, pieces, geometry, ECCO openings, classical studies), the reference for every Chinese term used in prose (§0.11). A new Chinese term adds its row in the same change. |
+| `docs/test-plans/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). Their `D1`–`D7` are **test devices**, never decisions. |
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
 not from deep file paths, when crossing module boundaries.
@@ -681,6 +742,16 @@ export the key from the registry entry instead, and keep the historical key read
 `legacyKeys` when a family is renamed. The pre-paint theme script in `index.html` is the one
 hand-written reader; a test keeps it aligned with `THEME_MODE_PREFERENCE`.
 
+**A setting is not always a preference.** Before adding one, decide which of the four natures it
+has — see `docs/architecture/settings-taxonomy.md`: a preference (portable or device), a parameter
+frozen when a game starts (side, bot difficulty, cadence, simulation pace), or session state (board
+orientation, open panels, lab aid switches). Getting this wrong is a visible defect, not a naming
+quibble: a start-of-game parameter treated as a preference changes the running match under the
+player, and a preference treated as session state vanishes on reload. Three rules follow, and each
+has already been broken once: a draft on the setup screen is not an effective match configuration;
+the board never offers a "next game" form; a frozen value is not unfrozen by a global setting —
+changed engine threads/hash apply to the *next* match, never to the running search (§5.7).
+
 ### 5.6 Vite / build invariants (do not remove)
 
 * `server.headers` sets `Cross-Origin-Opener-Policy: same-origin` and
@@ -855,7 +926,8 @@ import dialog).
 ### 5.11 Provenance of code and embedded data
 
 **Original first-party code is proprietary** (root `LICENSE`, `package.json` uses
-`UNLICENSED`; roadmap decision `D19`). Do not apply these terms to third-party code or data,
+`UNLICENSED`; `ADR-019`, recorded in
+[`docs/decisions/`](docs/decisions/README.md)). Do not apply these terms to third-party code or data,
 remove their notices, or infer that UCI isolation establishes GPL compliance. Qualified
 review of distributions with GPL components remains a release requirement (§7.2 of the roadmap).
 
@@ -887,7 +959,7 @@ compatible licence.
   network stay out of shared/native iOS code; Android integration remains planned.
   iOS builds must contain zero GPLv3 artefacts. The MIT notice of
   `packages/rust-engine` (copyright Trần Bảo Cường) travels with every platform.
-* **Data added later follows the same rule.** Future opening/endgame/tactical detectors (`D17`,
+* **Data added later follows the same rule.** Future opening/endgame/tactical detectors (`ADR-017`,
   [`docs/roadmap/deferred/pattern-detection-design.md`](docs/roadmap/deferred/pattern-detection-design.md))
   must record provenance for every catalogue and reject datasets with unclear licensing (for
   example `BOOK.DAT` of `xqbase/xqwlight` or an opaque `opening_book.bin`). See §7.2 of the
@@ -944,6 +1016,14 @@ switches, so all three stay in sync. Covered by `sound-shortcut.test.tsx` and
 
 * Prefer behavioural assertions over snapshots, and assert the *rules* (e.g. "red may not leave
   its own general in check") over implementation details.
+
+* Documentation consistency: `src/tests/docs-integrity.test.ts` reads Markdown and TypeScript as
+  text (it never imports the modules it checks) and fails when the README badge versions contradict
+  `package.json`, when the README announces or enumerates a theme count, when a document cites a
+  `localStorage` key the preference registry does not declare or a wrong key total, when a relative
+  doc link does not resolve, or when a file under `docs/` is missing from the index in
+  `docs/README.md`. A failing assertion names the file and line: fix the prose, or remove the copy
+  and link to the owner — the charter (`docs/README.md` §2) prefers the link.
 
 * Architecture boundaries: `src/tests/module-boundaries.test.ts` scans `xiangqi-core`, `engine`,
   and `pgn-parser` to ensure pure modules never import UI or higher-level modules (`board-ui`,
@@ -1043,8 +1123,10 @@ regexes into this doc — the code and its tests are the contract.
 * Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
   don't copy the habit). Identifiers, keys, and API/type names are English. French is only the
   **default UI language**, not the source language of code; all UI copy goes through i18n (§5.3).
-  This English rule covers **code only**: French prose (docs, README, roadmap, commit and PR
-  bodies, replies to the user) obeys §0.11 and carries no anglicisms.
+  English is the language of **code and documentation** alike: `docs/**`, `README.md` and this
+  guide follow §0.11 bis, with `docs/roadmap/**` and the editorial catalogue as the two stated
+  exceptions. French survives only in the written exchange with the user — replies, commit
+  messages, pull-request bodies — which obeys §0.11 and carries no anglicisms.
 
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity
   matters (worker message handlers, effects).

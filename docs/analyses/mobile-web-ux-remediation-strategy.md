@@ -1,11 +1,11 @@
-# Cadrage UX & ordonnancement — Refonte sans scroll et parcours d'accueil (`D11`)
+# Cadrage UX & ordonnancement — Refonte sans scroll et parcours d'accueil (`ADR-011`)
 
 **Date :** 2026-11-18  
 **Base :** commit `9fa785c` de `main` (après fusion de `C-01` + `C-02` et du durcissement E2E `W-12`)  
-**Référence unique des tâches et jalons :** [`docs/roadmap/current/multi-platform-roadmap.md`](../roadmap/current/multi-platform-roadmap.md) (`D1`, `D11`, `D20`, `W-13`, `W-15`–`W-18`, `G0`, `C-03`, `C-09`/`C-10`)
+**Référence unique des tâches et jalons :** [`docs/roadmap/current/multi-platform-roadmap.md`](../roadmap/current/multi-platform-roadmap.md) (`ADR-001`, `ADR-011`, `ADR-020`, `W-13`, `W-15`–`W-18`, `G0`, `C-03`, `C-09`/`C-10`)
 
 > Ce document consigne l'arbitrage d'ordonnancement, les retours terrain relevés sur Chrome Android
-> (Galaxy S26) et l'architecture d'interface retenue pour `D11`. Le suivi d'exécution vit
+> (Galaxy S26) et l'architecture d'interface retenue pour `ADR-011`. Le suivi d'exécution vit
 > uniquement dans la feuille de route multi-plateforme (`W-15` à `W-18`) et dans le
 > [plan de test Web Android](../test-plans/web-android-test-plan.md) (`WA-UX-003` à `WA-UX-005`) :
 > pas de backlog parallèle.
@@ -18,7 +18,7 @@
    `W-01` à `W-12` ont traité les débordements horizontaux, `100dvh`, les cibles tactiles ≥ 44 px,
    les safe areas et la stabilité E2E, mais `src/App.tsx` ouvre encore directement le mode Analyse
    et empile toute la colonne desktop sous le plateau sur mobile.
-2. **Le web est la référence produit (`D1` — « le web d'abord ») — mobile et desktop.**  
+2. **Le web est la référence produit (`ADR-001` — « le web d'abord ») — mobile et desktop.**  
    Il sert déjà Chrome Android, Safari iOS/iPadOS (d'autant plus important que l'app iOS native est
    optionnelle) et le desktop.
 3. **Les choix d'écrans faits ici servent de modèle direct à `apps/mobile` (Phase 2).**  
@@ -35,8 +35,8 @@
 | Catégorie | Traitement |
 |---|---|
 | **P0 — Bloquant / cassé** (débordement, contrôle inaccessible/tronqué, geste tactile pénible, modale inutilisable, lisibilité plateau/horloges/prises) | **Maintenant** (`W-15`–`W-18`), avant de reprendre `C-03` |
-| **P1 — Architecture d'écrans & zéro scroll (`D11`)** (page d'accueil, configuration d'avant-partie sans échiquier, verrouillage `100dvh` dans tous les modes, tiroirs mobiles, paysage) | **Maintenant** (`W-15`–`W-18`), avant `W-13` et `G0-Android` |
-| **P2 — Détails cosmétiques mineurs** ou **cas propres à Safari iOS non reproductibles sans iPhone** (`D20` / `G0-Safari`) | **Consigner** dans la roadmap ou le [plan Safari](../test-plans/web-safari-test-plan.md) sans bloquer la suite |
+| **P1 — Architecture d'écrans & zéro scroll (`ADR-011`)** (page d'accueil, configuration d'avant-partie sans échiquier, verrouillage `100dvh` dans tous les modes, tiroirs mobiles, paysage) | **Maintenant** (`W-15`–`W-18`), avant `W-13` et `G0-Android` |
+| **P2 — Détails cosmétiques mineurs** ou **cas propres à Safari iOS non reproductibles sans iPhone** (`ADR-020` / `G0-Safari`) | **Consigner** dans la roadmap ou le [plan Safari](../test-plans/web-safari-test-plan.md) sans bloquer la suite |
 | **Refactor interne du dessin des pièces et des thèmes** (`PieceIcon.tsx`, `themes.ts`) | Ne corriger maintenant que les défauts visibles ; laisser la restructuration interne à `C-09`/`C-10` |
 
 ---
@@ -51,7 +51,7 @@
 
 ---
 
-## 3. Architecture d'interface cible (`D11` validé)
+## 3. Architecture d'interface cible (`ADR-011` validé)
 
 ### 3.1 Trois écrans exclusifs, zéro scroll partout
 
@@ -130,7 +130,7 @@ Empilement vertical strict dans `height: 100vh; height: 100dvh; overflow: hidden
    lorsque `aids.engineBanner` est actif (`analysis`, `botVsBot`, ou `lab` avec l'aide activée ;
    absent en `humanVsBot` et `humanVsHumanLocal`). Affiche score, meilleur coup (ou état de
    chargement/repli) et bouton vers les réglages moteur / détail MultiPV. Comptabilisé dans le
-   budget vertical du shell et jamais entassé dans les compartiments du plateau (`D17`).
+   budget vertical du shell et jamais entassé dans les compartiments du plateau (`ADR-017`).
 3. **Scène de plateau flexible (`flex-1 min-h-0`)** :
    - Compartiment adversaire (haut : identité, pièces prises avec icônes du thème, horloge) ;
    - Plateau SVG (et jauge verticale compacte si `aids.evaluationBar` est actif), dimensionné à la
@@ -151,7 +151,7 @@ Empilement vertical strict dans `height: 100vh; height: 100dvh; overflow: hidden
    `Escape`, fermeture au tap extérieur, hauteur max `~75dvh`, défilement interne
    `overscroll-behavior: contain` limité au contenu du tiroir). Hébergent l'historique des coups +
    export/import PGN, le graphe d'évaluation + lignes MultiPV, les aides du Laboratoire, la revue
-   de partie et les réglages d'affichage, de manière extensible pour les futures aides (`D17`).
+   de partie et les réglages d'affichage, de manière extensible pour les futures aides (`ADR-017`).
 
 #### Mobile paysage (`844×390` et petits écrans en paysage)
 
@@ -193,4 +193,4 @@ SonarCloud au vert, et produit une preview Cloudflare testable sur Galaxy S26 :
    chaque mode `board` (dont viewport Galaxy S26), scans `axe` des nouveaux écrans/tiroirs,
    génération et relecture des baselines visuelles Linux (`W-13`), puis campagne physique Chrome
    Android (`G0-Android`) avant la reprise de `C-03` (`G0-Safari` restant honnêtement
-   `BLOQUÉ` / `NON EXÉCUTÉ` faute d'iPhone selon `D20`).
+   `BLOQUÉ` / `NON EXÉCUTÉ` faute d'iPhone selon `ADR-020`).

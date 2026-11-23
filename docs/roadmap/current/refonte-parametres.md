@@ -1,6 +1,6 @@
 # Plan d’implémentation — refonte des paramètres
 
-**Statut :** `PREF-01` à `PREF-06` ont leur code livré et sont couverts par des tests. `PREF-07` a livré sa part automatisée — chaîne complète, balayage E2E cinq modes × trois formats mobiles, formats bureau compacts, résultats consignés dans [la campagne](./pref-07-validation.md). Il ne reste des cases `Validation` que ce qu’un navigateur réel, un appareil ou une écoute peuvent seuls cocher. Prochaine étape : `PREF-08`, une fois ces validations faites. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
+**Statut :** `PREF-01` à `PREF-06` ont leur code livré et sont couverts par des tests. `PREF-07` a livré sa part automatisée — chaîne complète, balayage E2E cinq modes × trois formats mobiles, formats bureau compacts, résultats consignés dans [la campagne](./pref-07-validation.md). Il ne reste des cases `Validation` que ce qu’un navigateur réel, un appareil ou une écoute peuvent seuls cocher. Prochaine étape : `PREF-08`, une fois ces validations faites. Référence produit : [analyse UX](../../analyses/reorganisation-parametres.md). Nature de chaque réglage (préférence portable, préférence d'appareil, paramètre gelé au lancement, état de session) : [référence des réglages](../../architecture/settings-taxonomy.md). Ce chantier passe avant la [reprise du chantier responsive](./multi-platform-roadmap.md). Les lots `PREF-01` à `PREF-08` sont ordonnés ; chaque lot doit pouvoir être revu avec ses propres tests.
 
 ## Pause et périmètre
 
@@ -238,4 +238,4 @@ Tests de référence : `home-screen.test.tsx` pour le démarrage moteur, `analys
 
 - [ ] Une fois la refonte stabilisée, reprendre la partie automatisée de `W-18` sur les nouveaux écrans. Mettre à jour les scénarios et plans de test existants, sans dupliquer la campagne.
 - [ ] Produire puis relire les baselines Linux `W-13` sur l’interface stabilisée (clair/sombre, portrait/paysage), puis clôturer le volet visuel de `W-18` et mener le retest Galaxy S26 / `G0-Android`. Documenter `G0-Auto`, `G0-Android` et `G0-Safari` séparément ; réouvrir le volet physique Safari uniquement si le matériel est disponible.
-- [ ] Mettre à jour les statuts et les preuves dans la feuille de route principale. Reprendre la séquence de portage `C-03+` selon les critères de `D20`, sans rouvrir les lots déjà livrés.
+- [ ] Mettre à jour les statuts et les preuves dans la feuille de route principale. Reprendre la séquence de portage `C-03+` selon les critères de `ADR-020`, sans rouvrir les lots déjà livrés.

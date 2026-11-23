@@ -9,7 +9,7 @@
 > données utilisateur, bases de problèmes), ce qu'elles impliquent, et les garde-fous à respecter
 > **dès maintenant** pour ne pas se fermer de portes.
 >
-> Décision liée : [`D18`](../current/multi-platform-roadmap.md#10-journal-des-décisions)
+> Décision liée : [`ADR-018`](../current/multi-platform-roadmap.md#10-journal-des-décisions)
 > (« ne pas figer le produit en client-only pour toujours »).
 >
 > Convention de statut : `⬜ Planifié` · `🔄 En cours` · `✅ Livré` · `❓ À décider`.
@@ -148,7 +148,7 @@ une migration inutile.
 | Domaine | Impact |
 |---|---|
 | `AGENTS.md` | §1 réécrit (fait) ; toute nouvelle brique serveur met à jour le fichier dans la même PR |
-| Roadmap | `D18`, §0.4, §2.6 (fait) ; les chantiers futurs deviennent des phases 5+ |
+| Roadmap | `ADR-018`, §0.4, §2.6 (fait) ; les chantiers futurs deviennent des phases 5+ |
 | Légal | Comptes : base légale, durées, suppression, portabilité. Paiement : CGV, rétractation, TVA, factures. Puzzles : droits sur les œuvres |
 | Checklist de publication | À enrichir (bandeau de consentement seulement si traceurs non essentiels, sous-traitants, DPA, registre) |
 | CI/CD | Nouveaux besoins : secrets d'environnement, migrations, tests d'intégration, sauvegardes, rollback base |
@@ -190,4 +190,4 @@ jour légale, tests de contrat, CI adaptée.
 
 | Date | Événement |
 |---|---|
-| 2026-11-18 | Création du cadrage ; `AGENTS.md` §1, roadmap §0.4/§2.6 et `D18` mis à jour pour distinguer « état de la v1 » et « directions ouvertes » |
+| 2026-11-18 | Création du cadrage ; `AGENTS.md` §1, roadmap §0.4/§2.6 et `ADR-018` mis à jour pour distinguer « état de la v1 » et « directions ouvertes » |
