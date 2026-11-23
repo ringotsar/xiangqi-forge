@@ -287,13 +287,27 @@ A change is **done** only when:
 
 Not after every turn. A turn that touches a file and ends is not a release point; the moment the
 branch becomes reviewable is the pull request. Run the whole gate **once, immediately before opening
-or updating a pull request**, with `bunx` and never `npx` — the repository installs and locks
-dependencies with Bun (`bun.lock`), and `npx` resolves binaries through npm, which is a second
-toolchain for the same job:
+or updating a pull request**:
 
 ```bash
 bun run typecheck && bunx prettier --check . && bun run lint && bun run test
 ```
+
+**Bun first, npm as a fallback.** The repository installs and locks its dependencies with Bun
+(`bun.lock`), so `bun run` and `bunx` are the preferred way to reach every tool. Use `npm run`,
+`npx` or `node_modules/.bin` **only when Bun is not installed where the work is done** — an
+environment without Bun is not a reason to skip a step of the gate:
+
+| Preferred | Same result without Bun | Note |
+| :--- | :--- | :--- |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit` | both projects, as the script does |
+| `bunx prettier --check .` | `npx prettier --check .` | |
+| `bun run lint` | `npx eslint . --max-warnings=0` | |
+| `bun run test` | `npx vitest run` | never `npx bun test`, and never Bun's own runner |
+| `bunx vitest run <file>` | `npx vitest run <file>` | targeted run between two gate passes |
+
+Say in the reply which column was used: a gate run through npm is still a gate, and the reader must
+be able to tell how it was checked.
 
 Why each one is in the gate, and none of them is optional:
 
@@ -307,8 +321,9 @@ Why each one is in the gate, and none of them is optional:
 Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with
 `npx` and without Prettier. The gate costs about a minute; a red pull request costs a review round.
 
-Between two runs of the gate, verify only what the change can break: `bunx vitest run <file>` for the
-files touched, and nothing else. Do not re-run the four commands after every edit.
+Between two runs of the gate, verify only what the change can break: `bunx vitest run <file>` (or
+`npx vitest run <file>` without Bun) for the files touched, and nothing else. Do not re-run the four
+commands after every edit.
 
 Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
 `bun run lint:workflows` in `checks`, without modifying files. Anything under `.github/**` must
