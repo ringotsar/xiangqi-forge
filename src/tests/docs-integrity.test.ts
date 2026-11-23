@@ -282,6 +282,57 @@ describe('documentation : aucun lien relatif mort', () => {
   });
 });
 
+describe('documentation : chaque fichier figure dans l’arborescence de la charte', () => {
+  /**
+   * L'index du §5 décrit chaque document ; l'arborescence du §1, elle, dit **où le poser**. Les deux
+   * avaient divergé : l'arbre ne listait que 20 des 39 fichiers, et la question « où va un document
+   * de ce genre ? » n'avait donc pas de réponse complète. Le contrôle voisin ne couvrait que les
+   * dossiers, ce qui laissait passer exactement ce cas.
+   *
+   * L'arbre est indenté de quatre caractères par niveau, la première ligne étant `docs/`. Le chemin
+   * d'un fichier se reconstruit donc par sa pile de dossiers — comparer les seuls noms ne suffirait
+   * pas, quatre `README.md` coexistant dans `docs/`.
+   */
+  it('liste chaque fichier Markdown de docs/ dans l’arbre', () => {
+    const charter = read('docs/README.md');
+    const tree = /```text\n([\s\S]*?)```/.exec(charter)?.[1] ?? '';
+    expect(
+      tree.length,
+      'docs/README.md doit contenir un bloc ```text avec son arborescence',
+    ).toBeGreaterThan(0);
+
+    const stack: string[] = [];
+    const declared = new Set<string>();
+    for (const line of tree.split('\n')) {
+      const match = /^([│├└─ ]*)(\S+)/.exec(line);
+      if (!match) continue;
+      const indentation = (match[1] ?? '').length;
+      // Un dossier s'écrit `reference/` dans l'arbre : la barre finale est décorative, elle ne fait
+      // pas partie du segment de chemin.
+      const name = (match[2] ?? '').replace(/\/$/, '');
+      // `docs/` est à l'indentation 0 et n'a pas de parent : c'est la racine de l'arbre.
+      const depth = indentation / 4 - 1;
+      if (!Number.isInteger(depth) || depth < 0) continue;
+      // `name` est le premier mot de la ligne, préfixes de branche exclus. La pile se reconstruit
+      // par `slice` et non par `stack.length = depth` : agrandir un tableau par sa longueur crée des
+      // emplacements vides, que `join` rend visibles sous la forme `reference//fichier.md`.
+      const parents = stack.slice(0, depth);
+      parents.push(name);
+      stack.splice(0, stack.length, ...parents);
+      if (name.endsWith('.md')) declared.add(parents.join('/'));
+    }
+
+    const actual = markdownFiles().map((file) => file.replace(`${ROOT}/docs/`, ''));
+    const missing = actual.filter((relative) => !declared.has(relative));
+    expect(
+      missing,
+      'Ces documents ne figurent pas dans l’arborescence du §1 de docs/README.md. L’arbre dit où ' +
+        'poser un document ; un fichier absent le rend muet :\n' +
+        missing.join('\n'),
+    ).toEqual([]);
+  });
+});
+
 describe('documentation : chaque dossier est décrit dans la charte', () => {
   /**
    * L'arborescence est décrite au §1 de `docs/README.md`, et cette description avait déjà dérivé :
