@@ -129,7 +129,7 @@ bun run test:e2e:mobile
 ```
 
 Installer aussi `rhysd/actionlint` 1.7.12 et exécuter `bun run lint:workflows`, conformément au
-[document CI/CD](../architecture/ci-cd-architecture.md). En CI, les scripts de test servent
+[document CI/CD](../reference/ci-cd-architecture.md). En CI, les scripts de test servent
 le build de production ; en local ils lancent Vite dev si aucun serveur compatible n’est déjà
 disponible. Pour reproduire le contrôle du bundle final, utiliser `vite preview` dans un terminal
 séparé, puis lancer les tests. Les résultats locaux détaillés sont conservés temporairement

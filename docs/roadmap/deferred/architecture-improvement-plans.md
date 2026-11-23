@@ -915,7 +915,7 @@ indépendamment depuis le sandbox (connexion à `api.cloudflare.com` indisponibl
 > `--env`, donc la production), avec cinq déploiements portant la mention *Manually deployed* le
 > 19 novembre 2026 ; la connexion a été **déconnectée le 21 novembre 2026** (confirmé par
 l'utilisateur). Détail :
-> `docs/architecture/cloudflare-deployment.md`, section « État de la publication de Production au
+> `docs/reference/cloudflare-deployment.md`, section « État de la publication de Production au
 > 21 novembre 2026 ».
 
 ## Note de livraison et de vérification

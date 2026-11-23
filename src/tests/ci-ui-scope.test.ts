@@ -16,7 +16,7 @@ describe('mobile suite scope', () => {
     '.github/workflows/ci.yml',
     '.github/ci/ui-scope.ts',
     'scripts/ci/generate-coverage-summary.mjs',
-    'docs/architecture/ci-cd-architecture.md',
+    'docs/reference/ci-cd-architecture.md',
     'AGENTS.md',
     'README.md',
     'src/tests/board-commands.test.tsx',

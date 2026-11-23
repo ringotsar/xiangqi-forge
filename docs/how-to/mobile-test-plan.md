@@ -6,7 +6,7 @@
 
 **Périmètre :** phase 0 « Web responsive » et non-régression `C-00`
 
-**État :** plans préparés ; sous-portes `D20` : `G0-Auto` E2E verts sur `main` (références visuelles `W-13` en attente), `G0-Android` `NON EXÉCUTÉ`, `G0-Safari` `BLOQUÉ` / `NON EXÉCUTÉ` (aucun iPhone disponible) ; `G0` global ouvert
+**État :** plans préparés ; sous-portes `ADR-020` : `G0-Auto` E2E verts sur `main` (références visuelles `W-13` en attente), `G0-Android` `NON EXÉCUTÉ`, `G0-Safari` `BLOQUÉ` / `NON EXÉCUTÉ` (aucun iPhone disponible) ; `G0` global ouvert
 
 > La [roadmap multi-plateforme](../roadmap/current/multi-platform-roadmap.md) reste l’unique
 > backlog de développement et la référence des jalons. Ce document coordonne les preuves de
@@ -47,7 +47,7 @@ et les preuves CI de ce candidat.
 
 **Hors périmètre :** publication native, relance garantie hors-ligne, restauration d’une partie
 après rechargement/fermeture forcée, calibration Elo et certification juridique des licences.
-Le calcul local après chargement n’est pas une promesse de PWA hors-ligne (`D12` reporté).
+Le calcul local après chargement n’est pas une promesse de PWA hors-ligne (`ADR-012` reporté).
 
 ## 3. Matrice de référence
 
@@ -91,7 +91,7 @@ réel. L’iPhone SE de 1re génération ne constitue pas une cible Safari 16.4+
 
 Un serveur accessible via une IP LAN en HTTP ne suffit pas à valider le moteur threadé. Les
 commandes de lancement du projet et les preuves CI restent documentées dans `package.json`,
-[`AGENTS.md`](../../AGENTS.md) et le [document CI/CD](../architecture/ci-cd-architecture.md).
+[`AGENTS.md`](../../AGENTS.md) et le [document CI/CD](../reference/ci-cd-architecture.md).
 
 ## 5. Remplir les résultats
 
@@ -189,7 +189,7 @@ Dans la console de la **page cible** de l’inspecteur distant :
   curseurs : `Threads ≤ max(1, min(4, (hardwareConcurrency || 4) − 1))`, `Hash ≤ 256` Mio sur
   mobile. Ce sont des limites **par instance**, pas un plafond de RAM totale. Deux instances,
   le WASM et NNUE ont d’autres allocations. Source :
-  [`settings.ts`](../../src/modules/engine/settings.ts).
+  [`settings.ts`](../../packages/core/src/engine/settings.ts).
 
 ### Relever les options UCI effectives (M-29/M-45)
 

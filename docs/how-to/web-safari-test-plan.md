@@ -6,7 +6,7 @@
 
 **Produit :** Xiangqi Forge Web — phase 0 (`G0`) et non-régression `C-00`
 
-**Statut de campagne (`G0-Safari`, décision `D20`) :** BLOQUÉ / NON EXÉCUTÉ — aucun iPhone ni iPad physique disponible (aucun cas promu `OK` ni `N/A` ; WebKit Playwright ne s'y substitue pas)
+**Statut de campagne (`G0-Safari`, décision `ADR-020`) :** BLOQUÉ / NON EXÉCUTÉ — aucun iPhone ni iPad physique disponible (aucun cas promu `OK` ni `N/A` ; WebKit Playwright ne s'y substitue pas)
 
 > Ce plan concerne **Safari dans un onglet sur iPhone/iPad**, pas l’application iOS native.
 > Le WebKit de Playwright et un autre navigateur iOS ne remplacent pas cette validation.
@@ -195,7 +195,7 @@ en promesse de restauration de partie, fonctionnalité hors périmètre de cette
 | M-36 | FR/EN/ZH puis, pour les deux textes `C-00`, les huit langues. | Aucune action coupée par un libellé long ; textes traduits sans clé brute. | Captures | NE |
 | M-37 | Activer Réduire les animations dans l’accessibilité du système. | Animations réduites si la préférence est exposée ; jeu toujours utilisable. | Réglage + vidéo | NE |
 | M-38 | Augmenter taille de texte et zoom de page Safari, puis parcourir menu/fenêtres. | Actions critiques toujours accessibles ; pas de chevauchement bloquant ; valeur du réglage consignée. | Captures | NE |
-| M-39 | Ajouter le site à l’écran d’accueil via Safari, puis ouvrir le raccourci. | Icône et titre Xiangqi Forge cohérents ; noter le mode d’ouverture observé. **Ne pas exiger un mode standalone/PWA ni une relance hors-ligne** (`D12` reporté). | Capture icône + ouverture | NE |
+| M-39 | Ajouter le site à l’écran d’accueil via Safari, puis ouvrir le raccourci. | Icône et titre Xiangqi Forge cohérents ; noter le mode d’ouverture observé. **Ne pas exiger un mode standalone/PWA ni une relance hors-ligne** (`ADR-012` reporté). | Capture icône + ouverture | NE |
 | M-40 | Sur D6 : portrait/paysage, Split View ou multi-fenêtre disponible, clavier docké/flottant et matériel si accessibles. | Plateau, menu et fenêtres utilisables dans la largeur disponible ; contenu non masqué par le clavier ; variantes matériel/OS manquantes explicitées. | Captures et dimensions | NE |
 | M-41 | Activer VoiceOver ; parcourir menu et fenêtres. | Noms accessibles annoncés, ordre de focus cohérent ; limitations du plateau documentées. Ce test exploratoire n’est pas une certification complète. | Notes/vidéo | NE |
 | M-42 | Sur D5, rejouer la première passe et les contrôles de safe areas/clavier/paysage. | Résultats cohérents avec D2, notamment avec Dynamic Island et 430 px environ. | Captures + liste des cas rejoués | NE |
