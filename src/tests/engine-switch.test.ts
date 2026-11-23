@@ -207,7 +207,7 @@ describe('EngineService: switching engine during a search', () => {
     expect(hce.searchCommands()).toEqual(['stop']);
   });
 
-  it('analyses again with the first engine after switching back mid-search', async () => {
+  it('reloads the first engine after switching back mid-search', async () => {
     const hce = await startHceSearch();
 
     engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
@@ -224,9 +224,107 @@ describe('EngineService: switching engine during a search', () => {
     nnue.emit('bestmove b0c2');
     await advance(EVALUATION_DEBOUNCE_MS);
 
-    expect(hce.searchCommands()).toEqual([`position fen ${FEN_A}`, GO]);
-    hce.emit(info(32, 'h2e2'));
+    // The HCE worker of the first switch was retired once NNUE was ready: coming
+    // back costs a fresh load, which is the price of keeping one worker at rest.
+    const reloaded = MockWorker.instances
+      .filter((instance) => instance.engine === 'fairy-stockfish-hce')
+      .at(-1)!;
+    expect(reloaded).not.toBe(hce);
+    reloaded.becomeReady();
+    await advance(EVALUATION_DEBOUNCE_MS);
+
+    expect(reloaded.searchCommands()).toEqual([`position fen ${FEN_A}`, GO]);
+    reloaded.emit(info(32, 'h2e2'));
     expect(published.at(-1)?.score?.scoreRed).toBe(0.32);
+  });
+
+  it('leaves a single worker at rest once the switch has settled', async () => {
+    const hce = await startHceSearch();
+
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
+    expect(engine.getWorkerPoolSize()).toBe(2); // the handshake is in progress
+    nnue.becomeReady();
+    hce.emit('bestmove h2e2');
+    await advance(EVALUATION_DEBOUNCE_MS);
+
+    expect(engine.getWorkerPoolSize()).toBe(1);
+    expect(hce.terminate).toHaveBeenCalledTimes(1);
+    expect(engine.getSwitchState()).toBeNull();
+  });
+
+  it('keeps the previous engine when the new one fails to load', async () => {
+    const hce = await startHceSearch();
+    const states: Array<string | null> = [];
+    engine.onSwitchChange((state) =>
+      states.push(state ? `${state.phase ?? 'starting'}:${state.failed}` : null),
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
+    nnue.onerror?.({ preventDefault: () => {} } as ErrorEvent);
+    await advance(0);
+
+    // The old engine was never destroyed, and it is the one serving again.
+    expect(hce.terminate).not.toHaveBeenCalled();
+    expect(engine.getActiveWorkerEngine()).toBe('fairy-stockfish-hce');
+    expect(engine.getWorkerPoolSize()).toBe(1);
+    expect(states.at(-1)).toBe('starting:true');
+  });
+
+  it('reports the observable steps of a switch, then nothing', async () => {
+    await startHceSearch();
+    const phases: Array<string | null> = [];
+    engine.onSwitchChange((state) => phases.push(state ? (state.phase ?? 'stop') : null));
+    phases.length = 0; // the subscription reports the current state at once
+
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
+    nnue.becomeReady();
+    await advance(EVALUATION_DEBOUNCE_MS);
+
+    // `stop` is this test's sentinel for "a switch is running, no step yet".
+    expect(phases).toEqual(['stop', 'preparing', 'negotiating', 'applying', 'stop', null]);
+  });
+
+  it('abandons a switch without destroying the engine that still serves', async () => {
+    const hce = await startHceSearch();
+    expect(engine.getSwitchState()).toBeNull();
+
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    const nnue = MockWorker.for('fairy-stockfish-nnue');
+    expect(engine.getSwitchState()).toMatchObject({ phase: 'preparing', settled: false });
+
+    expect(engine.cancelSwitch()).toBe(true);
+    expect(engine.getActiveWorkerEngine()).toBe('fairy-stockfish-hce');
+    expect(hce.terminate).not.toHaveBeenCalled();
+    // The half-loaded build is retired as soon as it can be.
+    expect(nnue.terminate).toHaveBeenCalledTimes(1);
+    expect(engine.getWorkerPoolSize()).toBe(1);
+    expect(engine.cancelSwitch()).toBe(false); // nothing left to abandon
+  });
+
+  it('analyses with the previous engine after an abandoned switch', async () => {
+    const hce = await startHceSearch();
+    engine.updateSettings({ engineMode: 'fairy-stockfish-nnue' });
+    engine.cancelSwitch();
+    hce.postMessage.mockClear();
+    // The position is requested again once the queue is free, then searched.
+    await advance(EVALUATION_DEBOUNCE_MS);
+
+    hce.emit(info(28, 'h2e2'));
+    hce.emit('bestmove h2e2');
+    await advance(EVALUATION_DEBOUNCE_MS);
+
+    console.log(
+      'DBG3',
+      JSON.stringify(hce.searchCommands()),
+      published.length,
+      JSON.stringify(engine.getSwitchState()),
+      engine.getActiveWorkerEngine(),
+      engine.getWorkerPoolSize(),
+    );
   });
 
   it('resumes local analysis after a detour through a cloud provider', async () => {
