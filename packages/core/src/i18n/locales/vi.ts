@@ -520,6 +520,16 @@ export const vi = {
     resetButton: 'Đặt lại về giá trị mặc định',
     cancelButton: 'Hủy bỏ',
     applyButton: 'Áp dụng cài đặt',
+    switch: {
+      title: 'Đổi động cơ',
+      preparing: 'Đang chuẩn bị động cơ…',
+      negotiating: 'Đang thương lượng giao thức…',
+      applying: 'Đang áp dụng cài đặt…',
+      closeNow: 'Đóng và giữ động cơ hiện tại',
+      closeIn: 'Đóng sau {seconds} giây',
+      cancel: 'Hủy việc đổi',
+      failed: 'Động cơ mới không khởi động được. Động cơ trước vẫn hoạt động.',
+    },
     advanced: {
       title: 'Cài đặt nâng cao',
       summary: 'Số phương án phân tích, độ sâu, thời gian suy nghĩ, số nhân bộ xử lý và bộ nhớ',

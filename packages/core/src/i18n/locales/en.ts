@@ -521,6 +521,16 @@ export const en = {
     resetButton: 'Reset to default values',
     cancelButton: 'Cancel',
     applyButton: 'Apply Settings',
+    switch: {
+      title: 'Engine switch',
+      preparing: 'Preparing the engine…',
+      negotiating: 'Negotiating the protocol…',
+      applying: 'Applying the settings…',
+      closeNow: 'Close and keep the current engine',
+      closeIn: 'Close in {seconds} s',
+      cancel: 'Cancel the switch',
+      failed: 'The new engine could not start. The previous engine is still active.',
+    },
     advanced: {
       title: 'Advanced settings',
       summary: 'Number of analysis lines, depth, thinking time, processor cores and memory',

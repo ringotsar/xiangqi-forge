@@ -527,6 +527,16 @@ export const de = {
     resetButton: 'Auf Standardwerte zurücksetzen',
     cancelButton: 'Abbrechen',
     applyButton: 'Einstellungen anwenden',
+    switch: {
+      title: 'Motorwechsel',
+      preparing: 'Motor wird vorbereitet …',
+      negotiating: 'Protokoll wird ausgehandelt …',
+      applying: 'Einstellungen werden angewendet …',
+      closeNow: 'Schließen und aktuellen Motor behalten',
+      closeIn: 'Schließen in {seconds} s',
+      cancel: 'Wechsel abbrechen',
+      failed: 'Der neue Motor konnte nicht starten. Der vorherige Motor bleibt aktiv.',
+    },
     advanced: {
       title: 'Erweiterte Einstellungen',
       summary: 'Anzahl der Analysevarianten, Tiefe, Bedenkzeit, Prozessorkerne und Speicher',

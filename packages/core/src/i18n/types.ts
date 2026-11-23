@@ -514,6 +514,17 @@ export interface TranslationDictionary {
     resetButton: string;
     cancelButton: string;
     applyButton: string;
+    /** Progress window shown while a selected engine is being loaded. */
+    switch: {
+      title: string;
+      preparing: string;
+      negotiating: string;
+      applying: string;
+      closeNow: string;
+      closeIn: string;
+      cancel: string;
+      failed: string;
+    };
     advanced: {
       title: string;
       summary: string;

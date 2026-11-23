@@ -524,6 +524,16 @@ export const es = {
     resetButton: 'Restablecer a valores predeterminados',
     cancelButton: 'Cancelar',
     applyButton: 'Aplicar ajustes',
+    switch: {
+      title: 'Cambio de motor',
+      preparing: 'Preparando el motor…',
+      negotiating: 'Negociando el protocolo…',
+      applying: 'Aplicando los ajustes…',
+      closeNow: 'Cerrar y mantener el motor actual',
+      closeIn: 'Cerrar en {seconds} s',
+      cancel: 'Cancelar el cambio',
+      failed: 'El nuevo motor no ha podido iniciarse. El motor anterior sigue activo.',
+    },
     advanced: {
       title: 'Ajustes avanzados',
       summary:

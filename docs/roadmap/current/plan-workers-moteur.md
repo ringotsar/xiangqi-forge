@@ -63,7 +63,12 @@ survit à la partie. Chacun est réécrit, pas supprimé.
 
 ---
 
-## Lot 2 — Ne plus garder l'ancien worker d'analyse après une bascule de binaire
+## Lot 2 — Ne plus garder l'ancien worker d'analyse après une bascule de binaire — ✅ livré le 2026-11-23
+
+**État.** Livré avec le lot 3, dans la même livraison : la fenêtre d'annulation du lot 3 n'a de sens
+que sur la séquence de bascule écrite ici. Le test `engine-switch.test.ts` « analyses again with the
+first engine after switching back mid-search » a été réécrit : l'ancien binaire n'est plus réutilisé
+au retour, il est rechargé.
 
 **Ce qui change pour l'utilisateur.** Après un changement de moteur dans les réglages, l'ancien
 moteur ne reste plus en mémoire. Un retour au moteur précédent repaie son chargement, ce qui est le
@@ -110,7 +115,11 @@ terminé une seule fois ; un échec de chargement du nouveau binaire ne laisse p
 
 ---
 
-## Lot 3 — Fenêtre de chargement annulable pour la bascule de moteur
+## Lot 3 — Fenêtre de chargement annulable pour la bascule de moteur — ✅ livré le 2026-11-23
+
+**État.** Livré avec le lot 2. Trois étapes publiées (`preparing`, `negotiating`, `applying`), bouton
+de fermeture débloqué après 3 s (`ENGINE_SWITCH_CANCEL_DELAY_MS`), fermeture = abandon de la bascule,
+échec annoncé dans la fenêtre. Les huit dictionnaires portent les libellés (`engineModal.switch`).
 
 **Ce qui change pour l'utilisateur.** Au moment de valider un changement de moteur, une fenêtre
 indique l'avancement. Elle ne peut être fermée qu'au bout de **3 secondes**, et fermer signifie
@@ -313,8 +322,8 @@ du bot, après sa recherche.
 | Lot | Livre | Complexité | Dépendance écrite |
 |---|---|---|---|
 | 1 | libération de l'adversaire | faible | — |
-| 2 | une seule instance d'analyse après bascule | moyenne à élevée | — |
-| 3 | fenêtre annulable après 3 s | moyenne | **dépend du lot 2** |
+| 2 | une seule instance d'analyse après bascule — **✅ livré le 2026-11-23** | moyenne à élevée | — |
+| 3 | fenêtre annulable après 3 s — **✅ livré le 2026-11-23** | moyenne | **dépend du lot 2** |
 | 4 | repos de l'onglet : arrêt à 60 s, libération à 15 min | moyenne | — |
 | 5 | répétition `长将` puis `长捉` | moyenne à élevée | — |
 | 6 | le bot juge la nulle avec son propre moteur | moyenne | — |
