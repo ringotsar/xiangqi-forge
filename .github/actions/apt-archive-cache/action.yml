@@ -55,6 +55,15 @@ runs:
     - name: Report the restored archives
       shell: bash
       run: |
-        count=$(find /var/cache/apt/archives -maxdepth 1 -name '*.deb' | wc -l)
-        kib=$(du -sk /var/cache/apt/archives 2>/dev/null | cut -f1)
-        echo "apt archives available before install: ${count} .deb, ${kib:-0} KiB (key day ${{ steps.day.outputs.day }})"
+        archive_dir=/var/cache/apt/archives
+        if [[ -d "$archive_dir" ]]; then
+          stats=$(
+            find "$archive_dir" -maxdepth 1 -type f -name '*.deb' -printf '%s\n' |
+              awk '{ count++; bytes += $1 } END { printf "%d %d\n", count, int((bytes + 1023) / 1024) }'
+          )
+          read -r count kib <<< "$stats"
+        else
+          count=0
+          kib=0
+        fi
+        echo "apt archives available before install: ${count} .deb, ${kib} KiB (key day ${{ steps.day.outputs.day }})"
