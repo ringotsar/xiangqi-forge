@@ -317,6 +317,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     async ({ page }) => {
       const xiangqi = new XiangqiPage(page);
       await xiangqi.gotoHome();
+      await page.evaluate(() => document.fonts.ready);
 
       for (const vp of HOME_VIEWPORTS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -333,6 +334,36 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
           await expectInsideViewport(page, control);
         }
       }
+    },
+  );
+
+  test(
+    'selects a theme from home and settings using touch',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      const xiangqi = new XiangqiPage(page);
+      await xiangqi.gotoHome();
+
+      for (const viewport of [
+        { width: 320, height: 568 },
+        { width: 844, height: 390 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.getByTestId('dark-mode-toggle').tap();
+        for (const mode of ['system', 'light', 'dark']) {
+          await expectInsideViewport(page, page.getByTestId(`theme-option-${mode}`));
+        }
+        await page.getByTestId('theme-option-dark').tap();
+        await expect(page.locator('html')).toHaveClass(/dark/);
+      }
+
+      await xiangqi.homeMoreBtn.tap();
+      await xiangqi.homeSettingsBtn.tap();
+      const settings = page.getByTestId('general-settings-dialog');
+      await settings.getByTestId('dark-mode-toggle').tap();
+      await expect(settings.getByTestId('theme-option-light')).toContainText('Clair');
+      await settings.getByTestId('theme-option-light').tap();
+      await expect(page.locator('html')).not.toHaveClass(/dark/);
     },
   );
 
@@ -400,6 +431,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       const xiangqi = new XiangqiPage(page);
       await page.setViewportSize(viewports[0]);
       await xiangqi.gotoHome();
+      await page.evaluate(() => document.fonts.ready);
 
       for (const mode of modes) {
         await xiangqi.openModeFromHome(mode);
@@ -441,10 +473,10 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 
     // 1. humanVsBot setup targets + custom cadence modal
     await xiangqi.homePlayBotBtn.click();
+    await expect(page.getByTestId('language-selector-trigger')).toHaveCount(0);
+    await expect(page.getByTestId('dark-mode-toggle')).toHaveCount(0);
     await expectTouchTargets([
       xiangqi.setupBackHomeBtn,
-      page.getByTestId('language-selector-trigger'),
-      page.getByTestId('dark-mode-toggle'),
       page.getByTestId('solo-difficulty-easy'),
       page.getByTestId('solo-difficulty-expert'),
       page.getByTestId('solo-side-red'),
@@ -747,6 +779,17 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
     const settings = page.getByTestId('general-settings-dialog');
     await expect(settings).toBeVisible();
+    await settings.getByTestId('language-selector-trigger').click();
+    await settings.getByTestId('language-option-en').click();
+    const theme = settings.getByTestId('dark-mode-toggle');
+    await theme.click();
+    await expect(settings.getByTestId('theme-option-dark')).toContainText('Dark');
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeVisible();
+    await expect(settings.getByTestId('theme-option-dark')).toHaveCount(0);
+    await theme.click();
+    await settings.getByTestId('theme-option-dark').click();
+    await expect(theme).toHaveAttribute('aria-label', 'Select theme : Dark');
     const coordinates = settings.getByTestId('settings-coordinates');
     const initial = await coordinates.getAttribute('aria-checked');
     await coordinates.click();

@@ -354,6 +354,7 @@ Scripts are the source of truth (`package.json`).
 | Task | Command | 
 | ----- | ----- | 
 | Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) | 
+| Automatic Linux dev server | `bun run dev:service:install` installs a per-checkout systemd user service; the VS Code folder-open task starts it. `bun run dev:service:remove` stops and removes it. See the [README](./README.md#development-server). |
 | Type-check + build | `bun run build` (runs root `tsc`, DOM-free `packages/core` `tsc`, then `vite build`); `bun run typecheck` / `bun run typecheck:core` for type-checking only | 
 | Lint and format | `bun run lint`, `bun run format:check`; `bun run format` applies fixes locally |
 | Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 and shellcheck on `PATH` (CI fails when shellcheck is missing) |
@@ -478,7 +479,7 @@ src/
 | ----- | ----- | 
 | `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
-| `scripts/*` | Three isolated subdirectories, listed in `scripts/README.md`: `scripts/fairy-stockfish/` for the offline WSL/Linux Fairy-Stockfish WASM + GPLv3 source toolchain (never in `dev`/`build`/CI); `scripts/ci/` for repository checks and CI helpers (`check-jsx-literals.mjs` via `bun run check:jsx-literals`, `generate-coverage-summary.mjs` via `bun run coverage:summary`, and `verify-deployment.ts`, the post-deploy verifier run under Bun with **no install** via `packages/core/src/utils/`); and `scripts/mockups/` (`generate-mockups.mjs` via `bun run mockups:generate`, capturing Playwright UI mockups into `docs/mockups/{desktop,mobile-chrome,mobile-safari}`). | 
+| `scripts/*` | Four isolated subdirectories, listed in `scripts/README.md`: `scripts/dev/` for the optional Linux development-server user service; `scripts/fairy-stockfish/` for the offline WSL/Linux Fairy-Stockfish WASM + GPLv3 source toolchain (never in `dev`/`build`/CI); `scripts/ci/` for repository checks and CI helpers (`check-jsx-literals.mjs` via `bun run check:jsx-literals`, `generate-coverage-summary.mjs` via `bun run coverage:summary`, and `verify-deployment.ts`, the post-deploy verifier run under Bun with **no install** via `packages/core/src/utils/`); and `scripts/mockups/` (`generate-mockups.mjs` via `bun run mockups:generate`, capturing Playwright UI mockups into `docs/mockups/{desktop,mobile-chrome,mobile-safari}`). |
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
@@ -802,12 +803,13 @@ Why the desktop strip has no play/pause during a live human match, and the full 
 * Prefer behavioural assertions over snapshots, and assert the *rules* (e.g. "red may not leave
   its own general in check") over implementation details.
 
-* Documentation consistency: `src/tests/docs-integrity.test.ts` reads Markdown and TypeScript as
+* Documentation consistency: `src/tests/docs-integrity.test.ts` reads Markdown, HTML and TypeScript as
   text (it never imports the modules it checks) and fails when the README badge versions contradict
   `package.json`, when the README announces or enumerates a theme count, when a document cites a
   `localStorage` key the preference registry does not declare or a wrong key total, when a relative
   doc link does not resolve, or when a file under `docs/` is missing from the index in
-  `docs/README.md`, or when a folder under `docs/` is missing from the charter's tree. Links are
+  `docs/README.md`, or when a folder under `docs/` is missing from the charter's tree. HTML links,
+  image sources and local CSS URLs are checked as well as Markdown links. Links are
   checked in `docs/` **and** in the root `README.md` and this file, so a move cannot silently break
   them. A failing assertion names the file and line: fix the prose, or remove the copy and link to
   the owner — the charter (`docs/README.md` §2) prefers the link.

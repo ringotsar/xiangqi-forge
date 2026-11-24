@@ -1,18 +1,24 @@
 /**
- * Provides the application theme toggle control.
+ * Presents the application theme choices.
  *
  * @remarks
- * Theme persistence and system-preference resolution are delegated to the theme
- * context rather than implemented in this component.
+ * Theme persistence and system-preference resolution belong to the theme context.
  *
  * @packageDocumentation
  */
-import React from 'react';
-import { Sun, Moon, Laptop } from 'lucide-react';
-import { useTheme, ThemeMode } from '../theme';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Check, ChevronDown, Laptop, Moon, Sun } from 'lucide-react';
+import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
 
-/** Toggles the application between its light and dark themes. */
+const THEME_ICONS = { system: Laptop, light: Sun, dark: Moon };
+const THEME_LABELS: Record<ThemeMode, string> = {
+  system: 'header.themeSystem',
+  light: 'header.themeLight',
+  dark: 'header.themeDark',
+};
+
+/** Lets the user select the application's system, light, or dark theme. */
 export const DarkModeToggle: React.FC<{
   className?: string;
   showLabel?: boolean;
@@ -20,78 +26,170 @@ export const DarkModeToggle: React.FC<{
 }> = ({ className = '', showLabel = false, variant = 'default' }) => {
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
+  const [isOpen, setIsOpen] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const listId = useId();
+  const Icon = THEME_ICONS[theme];
 
-  const cycleTheme = () => {
-    if (theme === 'system') setTheme('light');
-    else if (theme === 'light') setTheme('dark');
-    else setTheme('system');
+  useEffect(() => {
+    if (isOpen) listRef.current?.focus();
+  }, [isOpen]);
+
+  const open = () => {
+    setFocusedIndex(
+      Math.max(
+        0,
+        THEME_OPTIONS.findIndex((option) => option.mode === theme),
+      ),
+    );
+    setIsOpen(true);
   };
 
-  const getLabel = (mode: ThemeMode): string => {
-    switch (mode) {
-      case 'light':
-        return t('header.themeLight');
-      case 'dark':
-        return t('header.themeDark');
-      case 'system':
-      default:
-        return t('header.themeSystem');
+  const close = () => {
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const select = (mode: ThemeMode) => {
+    setTheme(mode);
+    close();
+  };
+
+  const handleListKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        break;
+      case 'ArrowDown':
+        event.preventDefault();
+        setFocusedIndex((index) => (index + 1) % THEME_OPTIONS.length);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        setFocusedIndex((index) => (index + THEME_OPTIONS.length - 1) % THEME_OPTIONS.length);
+        break;
+      case 'Home':
+        event.preventDefault();
+        setFocusedIndex(0);
+        break;
+      case 'End':
+        event.preventDefault();
+        setFocusedIndex(THEME_OPTIONS.length - 1);
+        break;
+      case 'Enter':
+      case ' ': {
+        event.preventDefault();
+        const option = THEME_OPTIONS[focusedIndex];
+        if (option) select(option.mode);
+        break;
+      }
+      case 'Tab':
+        setIsOpen(false);
+        break;
     }
   };
 
-  if (showLabel) {
-    return (
-      <button
-        type="button"
-        onClick={cycleTheme}
-        title={`${t('header.theme')} : ${getLabel(theme)}`}
-        aria-label={`${t('header.theme')} : ${getLabel(theme)}`}
-        className={`w-full px-2.5 py-2 rounded-xl text-xs font-medium flex items-center justify-between bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/70 transition-colors shadow-2xs ${className}`}
-      >
-        <span className="flex items-center gap-2">
-          {theme === 'light' && <Sun className="w-4 h-4 text-amber-500 shrink-0" />}
-          {theme === 'dark' && <Moon className="w-4 h-4 text-indigo-400 shrink-0" />}
-          {theme === 'system' && (
-            <Laptop className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />
-          )}
-          <span className="truncate">{t('header.theme')}</span>
-        </span>
-        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-          {getLabel(theme)}
-        </span>
-      </button>
-    );
-  }
-
-  if (variant === 'homeSegmented') {
-    return (
-      <button
-        type="button"
-        data-testid="dark-mode-toggle"
-        onClick={cycleTheme}
-        title={`${t('header.theme')} : ${getLabel(theme)}`}
-        aria-label={`${t('header.theme')} : ${getLabel(theme)}`}
-        className={`relative w-11 h-11 flex items-center justify-center shrink-0 text-[#C81D24] dark:text-[#EF4444] hover:bg-[#F5EFE4] dark:hover:bg-[#1E293B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600 ${className}`.trim()}
-      >
-        {theme === 'light' && <Sun className="w-[18px] h-[18px]" />}
-        {theme === 'dark' && <Moon className="w-[18px] h-[18px]" />}
-        {theme === 'system' && <Laptop className="w-[18px] h-[18px]" />}
-      </button>
-    );
-  }
+  const triggerClass = showLabel
+    ? 'w-full min-h-11 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/70'
+    : variant === 'homeSegmented'
+      ? 'min-w-11 h-11 px-3 rounded-full text-[#C81D24] dark:text-[#EF4444] hover:bg-[#F5EFE4] dark:hover:bg-[#1E293B]'
+      : 'min-w-11 min-h-11 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700';
 
   return (
-    <button
-      type="button"
-      data-testid="dark-mode-toggle"
-      onClick={cycleTheme}
-      title={`${t('header.theme')} : ${getLabel(theme)}`}
-      aria-label={`${t('header.theme')} : ${getLabel(theme)}`}
-      className={`${className.includes('w-') ? '' : 'w-8 h-8'} p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors shadow-sm flex items-center justify-center shrink-0 ${className}`.trim()}
-    >
-      {theme === 'light' && <Sun className="w-4 h-4 text-amber-500" />}
-      {theme === 'dark' && <Moon className="w-4 h-4 text-indigo-400" />}
-      {theme === 'system' && <Laptop className="w-4 h-4 text-sky-500 dark:text-sky-400" />}
-    </button>
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-transparent"
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }}
+        />
+      )}
+      <div className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${isOpen ? 'z-50' : ''}`}>
+        <button
+          ref={triggerRef}
+          type="button"
+          data-testid="dark-mode-toggle"
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? listId : undefined}
+          aria-label={`${t('header.selectTheme')} : ${t(THEME_LABELS[theme])}`}
+          title={`${t('header.theme')} : ${t(THEME_LABELS[theme])}`}
+          onClick={() => (isOpen ? close() : open())}
+          onKeyDown={(event) => {
+            if (!isOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+              event.preventDefault();
+              open();
+            }
+          }}
+          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600`.trim()}
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {showLabel && <span className="truncate">{t('header.theme')}</span>}
+          </span>
+          {showLabel && <span className="ml-auto truncate">{t(THEME_LABELS[theme])}</span>}
+          <ChevronDown
+            data-testid="theme-selector-chevron"
+            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+        {isOpen && (
+          <ul
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-label={t('header.selectTheme')}
+            aria-activedescendant={`${listId}-${focusedIndex}`}
+            tabIndex={0}
+            onKeyDown={handleListKeyDown}
+            className={`absolute ${showLabel ? 'left-0 w-full' : 'right-0 w-48'} mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-1 shadow-xl z-50 focus:outline-none`}
+          >
+            {THEME_OPTIONS.map((option, index) => {
+              const OptionIcon = THEME_ICONS[option.mode];
+              return (
+                <li
+                  id={`${listId}-${index}`}
+                  key={option.mode}
+                  role="option"
+                  aria-selected={theme === option.mode}
+                  data-testid={`theme-option-${option.mode}`}
+                  onClick={() => select(option.mode)}
+                  onMouseEnter={() => setFocusedIndex(index)}
+                  className={`px-2.5 py-2 text-xs flex items-center justify-between cursor-pointer ${
+                    theme === option.mode
+                      ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200 font-semibold'
+                      : index === focusedIndex
+                        ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <OptionIcon className="w-4 h-4" aria-hidden="true" />
+                    {t(option.labelKey)}
+                  </span>
+                  {theme === option.mode && <Check className="w-4 h-4" aria-hidden="true" />}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </>
   );
 };

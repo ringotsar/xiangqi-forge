@@ -32,9 +32,9 @@ test.describe('Accessibility', () => {
     await xiangqi.gotoHome();
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
 
-    // Cycle theme system -> light -> dark and verify dark-mode contrast too
     await page.getByTestId('dark-mode-toggle').click();
-    await page.getByTestId('dark-mode-toggle').click();
+    await expectNoViolations(new AxeBuilder({ page }), testInfo);
+    await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await expectNoViolations(new AxeBuilder({ page }), testInfo);
   });
@@ -63,20 +63,19 @@ test.describe('Accessibility', () => {
       }
       await expectNoViolations(new AxeBuilder({ page }), testInfo);
 
-      // Switch to dark theme and re-audit
+      // Switch to dark theme on Home, then re-audit the setup screen.
+      await xiangqi.setupBackHomeBtn.click();
       await page.getByTestId('dark-mode-toggle').click();
-      if (!(await page.locator('html').evaluate((el) => el.classList.contains('dark')))) {
-        await page.getByTestId('dark-mode-toggle').click();
-      }
+      await page.getByTestId('theme-option-dark').click();
       await expect(page.locator('html')).toHaveClass(/dark/);
+      await xiangqi.openModeFromHome(mode);
+      await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
       await expectNoViolations(new AxeBuilder({ page }), testInfo);
 
-      // Restore light theme for the next mode
-      await page.getByTestId('dark-mode-toggle').click();
-      if (await page.locator('html').evaluate((el) => el.classList.contains('dark'))) {
-        await page.getByTestId('dark-mode-toggle').click();
-      }
+      // Restore light theme on Home for the next mode.
       await xiangqi.setupBackHomeBtn.click();
+      await page.getByTestId('dark-mode-toggle').click();
+      await page.getByTestId('theme-option-light').click();
     }
 
     // Audit the custom cadence dialog in light mode

@@ -413,10 +413,21 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       root.render(<App />);
     });
 
-    // Dark mode toggle cycles system -> light -> dark
+    expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(false);
     clickTestId('dark-mode-toggle');
+    expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(true);
+    expect(byTestId('theme-option-system')?.textContent).toContain(
+      TRANSLATIONS.fr.header.themeSystem,
+    );
+    expect(byTestId('theme-option-light')?.textContent).toContain(
+      TRANSLATIONS.fr.header.themeLight,
+    );
+    expect(byTestId('theme-option-dark')?.textContent).toContain(TRANSLATIONS.fr.header.themeDark);
+    clickTestId('theme-option-light');
+    expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(false);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     clickTestId('dark-mode-toggle');
+    clickTestId('theme-option-dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
     const headerControls = byTestId('home-screen')?.querySelectorAll('header button');
@@ -430,6 +441,12 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-action-humanVsBot')?.textContent).toContain(
       TRANSLATIONS.en.ui.home.playBot,
     );
+    clickTestId('dark-mode-toggle');
+    expect(byTestId('theme-option-dark')?.getAttribute('aria-selected')).toBe('true');
+    expect(byTestId('theme-option-system')?.textContent).toContain(
+      TRANSLATIONS.en.header.themeSystem,
+    );
+    clickTestId('theme-option-system');
 
     // General settings is the only entry point to the engine form from Home.
     clickTestId('home-btn-more');

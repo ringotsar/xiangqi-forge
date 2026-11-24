@@ -22,7 +22,7 @@ import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 import App from '../App';
 import { SetupScreen } from '../modules/board-ui/SetupScreen';
-import { LanguageProvider } from '../modules/i18n';
+import { LanguageProvider, saveStoredLanguage } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
 import { engineService } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
@@ -99,7 +99,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     vi.restoreAllMocks();
   });
 
-  it('defers engine initialization on all three setup screens and activates it only on board', () => {
+  it('defers engine initialization on all four setup screens and activates it only on board', () => {
     act(() => {
       root.render(<App />);
     });
@@ -107,6 +107,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     // humanVsBot setup
     clickTestId('home-action-humanVsBot');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
+    expect(byTestId('language-selector-trigger')).toBeNull();
+    expect(byTestId('dark-mode-toggle')).toBeNull();
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(engineService.init).not.toHaveBeenCalled();
     expect(engineService.evaluate).not.toHaveBeenCalled();
@@ -116,6 +118,18 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     clickTestId('home-btn-more');
     clickTestId('home-more-humanVsHumanLocal');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
+    expect(byTestId('language-selector-trigger')).toBeNull();
+    expect(byTestId('dark-mode-toggle')).toBeNull();
+    expect(byTestId('xiangqi-board-svg')).toBeNull();
+    expect(engineService.init).not.toHaveBeenCalled();
+
+    // botVsBot setup (via More sheet)
+    clickTestId('setup-back-home');
+    clickTestId('home-btn-more');
+    clickTestId('home-more-botVsBot');
+    expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('botVsBot');
+    expect(byTestId('language-selector-trigger')).toBeNull();
+    expect(byTestId('dark-mode-toggle')).toBeNull();
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(engineService.init).not.toHaveBeenCalled();
 
@@ -123,6 +137,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     clickTestId('setup-back-home');
     clickTestId('home-action-lab');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
+    expect(byTestId('language-selector-trigger')).toBeNull();
+    expect(byTestId('dark-mode-toggle')).toBeNull();
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(engineService.init).not.toHaveBeenCalled();
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
@@ -135,6 +151,37 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
     expect(engineService.init).toHaveBeenCalledTimes(1);
     expect(engineService.evaluate).toHaveBeenCalled();
+  });
+
+  it('keeps language and theme controls usable in settings opened from setup', () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    clickTestId('home-action-lab');
+    clickTestId('lab-analysis-settings-btn');
+    const settings = byTestId('general-settings-dialog');
+    expect(settings).not.toBeNull();
+    clickTestId('language-selector-trigger');
+    clickTestId('language-option-en');
+    const themeButton = settings?.querySelector<HTMLButtonElement>(
+      `button[aria-label="${TRANSLATIONS.en.header.selectTheme} : ${TRANSLATIONS.en.header.themeSystem}"]`,
+    );
+    expect(themeButton).not.toBeNull();
+    act(() => {
+      themeButton?.click();
+    });
+    clickTestId('theme-option-light');
+    expect(themeButton?.getAttribute('aria-label')).toBe(
+      `${TRANSLATIONS.en.header.selectTheme} : ${TRANSLATIONS.en.header.themeLight}`,
+    );
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(byTestId('general-settings-dialog')).toBeNull();
+    expect(byTestId('language-selector-trigger')).toBeNull();
+    expect(byTestId('dark-mode-toggle')).toBeNull();
+    expect(byTestId('setup-screen')?.textContent).toContain(TRANSLATIONS.en.ui.lab.title);
   });
 
   it('configures humanVsBot, guards mid-game reconfigure, hides board on setup return, and replays on board', async () => {
@@ -394,7 +441,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('evaluation-graph')).toBeNull();
   });
 
-  it('supports header language/theme controls and renders engine fallback alerts + finite node budget', () => {
+  it('renders engine fallback alerts and finite node budget in the saved language', () => {
+    saveStoredLanguage('en');
     act(() => {
       root.render(
         <ThemeProvider>
@@ -424,14 +472,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
 
     expect(byTestId('solo-fallback-alert')).not.toBeNull();
 
-    // Header language switch & dark mode toggle
-    clickTestId('language-selector-trigger');
-    clickTestId('language-option-en');
     expect(document.querySelector('h1')?.textContent).toBe(TRANSLATIONS.en.soloGame.title);
-
-    clickTestId('dark-mode-toggle');
-    clickTestId('dark-mode-toggle');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
 
     // Rerender in lab mode with finite node count and fallback banner active
     act(() => {
