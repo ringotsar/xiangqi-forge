@@ -20,7 +20,7 @@
  * @packageDocumentation
  */
 import { describe, expect, it } from 'vitest';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = process.cwd();
@@ -48,18 +48,22 @@ function lineOf(content: string, index: number): number {
   return content.slice(0, index).split('\n').length;
 }
 
-/** Tous les fichiers Markdown de `docs/`, en chemins absolus. */
-function markdownFiles(): string[] {
+/** Tous les documents Markdown et HTML de `docs/`, en chemins absolus. */
+function documentationFiles(): string[] {
   const found: string[] = [];
   const walk = (absolute: string): void => {
     for (const entry of readdirSync(absolute, { withFileTypes: true })) {
       const child = resolve(absolute, entry.name);
       if (entry.isDirectory()) walk(child);
-      else if (entry.name.endsWith('.md')) found.push(child);
+      else if (entry.name.endsWith('.md') || entry.name.endsWith('.html')) found.push(child);
     }
   };
   walk(resolve(ROOT, 'docs'));
   return found;
+}
+
+function markdownFiles(): string[] {
+  return documentationFiles().filter((file) => file.endsWith('.md'));
 }
 
 describe('README : les badges annoncent les versions installées', () => {
@@ -280,6 +284,37 @@ describe('documentation : aucun lien relatif mort', () => {
         broken.join('\n'),
     ).toEqual([]);
   });
+
+  it('résout les liens, images et ressources CSS des documents HTML', () => {
+    const broken: string[] = [];
+    for (const file of documentationFiles().filter((path) => path.endsWith('.html'))) {
+      const content = readFileSync(file, 'utf8');
+      const targets = [
+        ...content.matchAll(
+          /<(?:a|img|link|script)\b[^>]*\b(?:href|src)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g,
+        ),
+        ...content.matchAll(/url\(['"]?([^'")]+)['"]?\)/g),
+      ];
+      for (const match of targets) {
+        const target = match[1] ?? match[2] ?? match[3] ?? '';
+        if (/^(?:https?:|mailto:|data:)/.test(target)) continue;
+        const [path = '', fragment] = target.split('#');
+        const resolved = path ? resolve(file, '..', path) : file;
+        const exists = existsSync(resolved);
+        const hasFragment =
+          !fragment ||
+          (exists &&
+            statSync(resolved).isFile() &&
+            readFileSync(resolved, 'utf8').includes(`id="${decodeURIComponent(fragment)}"`));
+        if (!exists || !hasFragment) {
+          broken.push(
+            `${file.replace(`${ROOT}/`, '')} → ${target} (ligne ${lineOf(content, match.index ?? 0)})`,
+          );
+        }
+      }
+    }
+    expect(broken, `Ressources HTML introuvables :\n${broken.join('\n')}`).toEqual([]);
+  });
 });
 
 describe('documentation : chaque fichier figure dans l’arborescence de la charte', () => {
@@ -293,7 +328,7 @@ describe('documentation : chaque fichier figure dans l’arborescence de la char
    * d'un fichier se reconstruit donc par sa pile de dossiers — comparer les seuls noms ne suffirait
    * pas, quatre `README.md` coexistant dans `docs/`.
    */
-  it('liste chaque fichier Markdown de docs/ dans l’arbre', () => {
+  it('liste chaque document Markdown ou HTML de docs/ dans l’arbre', () => {
     const charter = read('docs/README.md');
     const tree = /```text\n([\s\S]*?)```/.exec(charter)?.[1] ?? '';
     expect(
@@ -319,10 +354,10 @@ describe('documentation : chaque fichier figure dans l’arborescence de la char
       const parents = stack.slice(0, depth);
       parents.push(name);
       stack.splice(0, stack.length, ...parents);
-      if (name.endsWith('.md')) declared.add(parents.join('/'));
+      if (name.endsWith('.md') || name.endsWith('.html')) declared.add(parents.join('/'));
     }
 
-    const actual = markdownFiles().map((file) => file.replace(`${ROOT}/docs/`, ''));
+    const actual = documentationFiles().map((file) => file.replace(`${ROOT}/docs/`, ''));
     const missing = actual.filter((relative) => !declared.has(relative));
     expect(
       missing,
@@ -371,9 +406,9 @@ describe('documentation : chaque dossier est décrit dans la charte', () => {
 });
 
 describe('documentation : chaque document est indexé', () => {
-  it('cite chaque fichier Markdown de docs/ dans docs/README.md', () => {
+  it('cite chaque document Markdown ou HTML de docs/ dans docs/README.md', () => {
     const index = read('docs/README.md');
-    const missing = markdownFiles()
+    const missing = documentationFiles()
       .map((file) => file.replace(`${ROOT}/docs/`, ''))
       .filter((relative) => relative !== 'README.md')
       .filter((relative) => !index.includes(relative.split('/').pop() ?? relative));

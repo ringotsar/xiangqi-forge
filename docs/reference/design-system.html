@@ -1,0 +1,1564 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Charte graphique — Xiangqi Forge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9e3da; color: #0f172a; font-family: Outfit, sans-serif; line-height: 1.5; }
+    button, select, input, textarea { font: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #b91c1c; outline-offset: 3px; }
+    .wrap { max-width: 1080px; margin: auto; padding: 28px 20px 70px; }
+    h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
+    h2 { font-size: 22px; line-height: 1.3; margin: 0 0 8px; }
+    h3 { margin: 0 0 8px; font-size: 16px; }
+    p { margin: 8px 0; }
+    .intro, .help { color: #475569; }
+    .index { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+    .index a { background: #fffdf9; color: #334155; border: 1px solid #d8cfc2; border-radius: 999px; padding: 8px 12px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    section { scroll-margin-top: 12px; margin: 18px 0; background: #f9f6f1; border: 1px solid #d8cfc2; border-radius: 18px; padding: 20px; }
+    .details { color: #475569; margin: 4px 0 16px; }
+    .preview { margin: 16px 0; border: 1px solid #ddd3c3; border-radius: 16px; overflow: hidden; background: #faf6ee; }
+    .preview-inner { padding: 20px; }
+    .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .swatch { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
+    .color-box { flex: 0 0 46px; height: 46px; border: 1px solid #aaa; border-radius: 10px; }
+    .mini { font-size: 13px; color: #475569; }
+    .preview label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+    .sample-button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #e6ddd0; background: #fffdf9; color: #0f172a; font-weight: 700; font-size: 14px; }
+    .sample-button.primary { background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14); border-color: transparent; color: white; box-shadow: 0 10px 24px -6px rgba(185,28,28,.38); }
+    .sample-button.discreet { background: #ede6da; color: #475569; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .buttons button:disabled { background: #ede6da; color: #475569; cursor: not-allowed; box-shadow: none; }
+    .demo-card { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; box-shadow: 0 4px 14px rgba(15,23,42,.05); margin: 10px 0; }
+    .badge { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; border: 1px solid #f3dfbe; background: #fdf0da; }
+    .badge svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .card-main { flex: 1; }
+    .card-title { font-size: 16px; line-height: 22px; font-weight: 700; }
+    .card-detail { font-size: 14px; line-height: 20px; color: #475569; }
+    .field { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #64748b; border-radius: 12px; color: #0f172a; background: #fffdf9; font-size: 16px; }
+    .input-area { max-width: 360px; }
+    .form-row { margin-bottom: 16px; }
+    .dropdown-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+    .dropdown-trigger::-webkit-details-marker { display: none; }
+    .dropdown-chevron, .motion-chevron { width: 16px; height: 16px; flex: 0 0 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: center; transition: transform 200ms ease; }
+    .dropdown[open] .dropdown-chevron, .motion-chevron.open { transform: rotate(180deg); }
+    .dropdown-menu { margin-top: 4px; overflow: hidden; border: 1px solid #64748b; border-radius: 12px; background: #fffdf9; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
+    .dropdown-option { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 0; color: #0f172a; background: transparent; text-align: left; }
+    .dropdown-option:hover, .dropdown-option:focus-visible { background: #f4ede0; }
+    .dropdown-option:focus-visible { outline-offset: -3px; }
+    .preview .error-label { color: #b91c1c; font-size: 14px; font-weight: 400; margin: 8px 0 0; }
+    .field.error { border: 2px solid #b91c1c; }
+    .status-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+    .state-chip { min-height: 40px; padding: 7px 12px; color: #334155; background: white; border: 1px solid #cbd5e1; border-radius: 999px; }
+    .state-chip[aria-pressed="true"] { color: white; background: #b91c1c; border-color: #b91c1c; }
+    .state-demo { display: grid; gap: 12px; max-width: 360px; padding-top: 16px; }
+    .state-demo[data-state="hover"] .sample-button { background: #b80d14; color: white; }
+    .state-demo[data-state="pressed"] .sample-button { background: #991b1b; color: white; }
+    .state-demo[data-state="keyboard"] .sample-button { outline: 2px solid #b91c1c; outline-offset: 2px; }
+    .state-demo[data-state="selected"] .selected-example { border: 2px solid #b91c1c; padding: 11px; }
+    .selected-example { border: 1px solid #e6ddd0; background: #fffdf9; border-radius: 12px; padding: 12px; }
+    .state-demo[data-state="disabled"] .sample-button { background: #ede6da; color: #475569; box-shadow: none; }
+    .state-demo[data-state="error"] .field { border: 2px solid #b91c1c; }
+    .state-demo .selected-mark, .state-demo .error-label { display: none; }
+    .state-demo[data-state="selected"] .selected-mark, .state-demo[data-state="error"] .error-label { display: block; }
+    .theme-dark { background: #141c2b; color: #f8fafc; }
+    .theme-dark .sample-button:not(.primary), .theme-dark .field { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
+    .theme-dark .sample-button.discreet { background: #1e293b; color: #cbd5e1; }
+    .theme-dark .muted { color: #cbd5e1; }
+    .theme-dark .small { color: #cbd5e1; }
+    .theme-dark .dark-error { color: #f87171; }
+    .theme-light { background: #fffdf9; color: #0f172a; }
+    .theme-light .muted { color: #475569; }
+    .theme-light .dark-error { color: #b91c1c; }
+    .success { color: #166534; }
+    .theme-dark .success { color: #cbd5e1; }
+    .type-sample > div { margin: 0 0 12px; }
+    .type-page { font-size: 28px; line-height: 34px; font-weight: 700; }
+    .type-section { font-size: 20px; line-height: 26px; font-weight: 700; }
+    .type-card { font-size: 16px; line-height: 22px; font-weight: 700; }
+    .type-body { font-size: 16px; line-height: 24px; font-weight: 400; }
+    .type-label { font-size: 14px; line-height: 20px; font-weight: 700; }
+    .type-help { font-size: 14px; line-height: 20px; font-weight: 400; }
+    .type-mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 16px; font-weight: 500; }
+    .frame { display: grid; place-items: center; min-height: 130px; }
+    .exclusion { padding: 9.6px; border: 1px dashed #b91c1c; display: inline-flex; }
+    .exclusion img { display: block; width: 64px; height: 64px; }
+    .art { min-height: 170px; background: #faf6ee url('../../public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.webp') center / cover no-repeat; display: flex; justify-content: center; align-items: center; }
+    .art span { display: inline-block; background: #fffdf9; padding: 10px 16px; border-radius: 12px; }
+    .diamond { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); background: #c81d24; margin-right: 10px; }
+    .sample-dialog-back { background: rgba(15,23,42,.60); padding: 26px 16px; }
+    .sample-dialog { max-width: 448px; margin: auto; padding: 16px; border-radius: 24px; border: 1px solid #e6ddd0; background: #fffdf9; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
+    .layout-stage { background: #e5dfd4; padding: 14px; }
+    .layout-screen { width: 100%; background: #faf6ee; padding: 24px; min-height: 220px; }
+    .layout-screen.phone-width { max-width: 320px; margin: auto; padding: 16px; }
+    .layout-content { max-width: 1024px; margin: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .phone-width .layout-content { grid-template-columns: 1fr; gap: 16px; }
+    .layout-block { border: 1px solid #e6ddd0; background: #fffdf9; border-radius: 16px; padding: 16px; }
+    .spacing-bars { display: grid; gap: 8px; }
+    .spacing-item { display: flex; align-items: center; gap: 12px; }
+    .bar { height: 12px; background: #c81d24; border-radius: 4px; }
+    #motion-toggle { display: inline-flex; align-items: center; gap: 8px; }
+    .motion-box { opacity: 0; max-height: 0; overflow: hidden; transition: opacity 150ms ease; }
+    .motion-box.open { opacity: 1; max-height: 160px; }
+    .motion-zone .sample-button { transition: background-color 150ms ease, box-shadow 150ms ease; }
+    .motion-zone .sample-button:hover { background: #f4ede0; box-shadow: 0 4px 14px rgba(15,23,42,.12); }
+    .motion-zone.reduced .motion-chevron, .motion-zone.reduced .motion-box, .motion-zone.reduced .sample-button { transition: none; }
+    .small { font-size: 13px; color: #475569; }
+    @media (max-width: 640px) { .wrap { padding: 18px 12px 50px; } section { padding: 16px; } .split { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .motion-chevron, .motion-box, .motion-zone .sample-button { transition: none; } }
+  
+      body { background: #faf6ee; color: #0f172a; font-family: Outfit, sans-serif; font-size: 16px; line-height: 24px; }
+.charter { max-width: 1072px; margin: auto; padding: 24px; }
+.charter-header { padding: 24px; border: 1px solid #e6ddd0; border-radius: 24px; background: #fffdf9; }
+.brand-heading { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; }
+.brand-heading img { width: 48px; height: 48px; }
+h1 { margin: 16px 0 8px; font-size: 28px; line-height: 34px; font-weight: 700; }
+h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
+h3, h4 { font-size: 16px; line-height: 22px; font-weight: 700; }
+p { margin: 8px 0; }
+a { color: #991b1b; }
+a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, .table-scroll:focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; }
+.charter-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.charter-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #e6ddd0; border-radius: 12px; background: #fffdf9; color: #0f172a; font-size: 14px; line-height: 20px; font-weight: 700; text-decoration: none; }
+.reference, .comparison-lab, .example { margin: 16px 0; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; }
+.example { scroll-margin-top: 16px; background: #faf6ee; }
+.reference h2 { margin: 32px 0 16px; scroll-margin-top: 16px; }
+.reference h2:first-of-type { margin-top: 16px; }
+.reference h3 { margin: 24px 0 8px; scroll-margin-top: 16px; }
+.reference h4 { margin: 16px 0 8px; }
+.reference hr { border: 0; border-top: 1px solid #e6ddd0; margin: 32px 0; }
+.reference blockquote { margin: 16px 0; padding: 12px 16px; border-left: 4px solid #c81d24; background: #faf6ee; }
+.reference ul, .reference ol { padding-left: 24px; }
+.reference li { margin: 8px 0; }
+.reference code { font-family: 'JetBrains Mono', monospace; font-size: 0.875em; overflow-wrap: anywhere; }
+.table-scroll { max-width: 100%; overflow-x: auto; margin: 16px 0; }
+.reference table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.reference th, .reference td { min-width: 120px; padding: 12px; border: 1px solid #e6ddd0; text-align: left; vertical-align: top; }
+.reference th { background: #f4ede0; }
+.reference .toc { padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; background: #faf6ee; }
+.reference .toc ul { margin: 0; }
+.example .preview-inner { padding: 16px; }
+.example .state-chip { min-height: 44px; }
+.example .input-area { max-width: 360px; }
+.hex-value { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hex-swatch { display: inline-block; flex: 0 0 16px; width: 16px; height: 16px; border: 1px solid #64748b; border-radius: 4px; }
+.section-index { padding: 0 16px 16px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; }
+.section-index summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 700; }
+.section-index ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.section-index a { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; border: 1px solid #e6ddd0; border-radius: 12px; color: #0f172a; font-size: 14px; line-height: 20px; text-decoration: none; }
+#dialog-preview { width: min(448px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; margin: auto; padding: 24px; color: #0f172a; }
+#dialog-preview::backdrop { background: rgba(15, 23, 42, .6); }
+.comparison-lab .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.comparison-lab .tab { min-height: 44px; padding: 8px 16px; border: 1px solid #e6ddd0; border-radius: 12px; background: #fffdf9; color: #0f172a; font-size: 14px; line-height: 20px; font-weight: 700; }
+.comparison-lab .tab, .example .state-chip[aria-pressed] { border-width: 2px; }
+.comparison-lab .tab::before, .example .state-chip[aria-pressed]::before { content: '✓'; display: inline-block; width: 1.4em; visibility: hidden; }
+.comparison-lab .tab[aria-pressed="true"], .example .state-chip[aria-pressed="true"] { border-color: #b91c1c; background: #fffdf9; color: #0f172a; }
+.comparison-lab .tab[aria-pressed="true"]::before, .example .state-chip[aria-pressed="true"]::before { visibility: visible; }
+.comparison-lab .explanation, .comparison-lab .detail { color: #475569; }
+.comparison-lab .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.comparison-lab .option { min-width: 0; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; background: #faf6ee; text-align: center; }
+.comparison-lab .option h5 { margin: 0 0 8px; font-size: 16px; line-height: 22px; }
+.comparison-lab .detail { min-height: 40px; font-size: 14px; line-height: 20px; }
+.comparison-lab .phone { position: relative; overflow: hidden; width: min(100%, 360px); min-height: 620px; margin: auto; border: 1px solid #d6cec2; border-radius: 24px; background: #faf6ee; text-align: left; }
+.comparison-lab .phone.illustrated { background: #faf6ee url('../../public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.webp') center / cover no-repeat; }
+.comparison-lab .phone-header { height: 64px; display: flex; align-items: center; padding: 0 16px; }
+.comparison-lab .back { border: 1px solid #e6ddd0; background: #fffdf9; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
+.comparison-lab .phone-content { padding: 24px 16px 28px; }
+.comparison-lab .brand { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 800; }
+.comparison-lab .brand img { width: 32px; height: 32px; }
+.comparison-lab .page-title { font-size: 28px; line-height: 34px; font-weight: 700; }
+.comparison-lab .lead { color: #475569; font-size: 14px; line-height: 20px; }
+.comparison-lab .cards { display: grid; gap: var(--card-gap); margin-top: var(--group-gap); }
+.comparison-lab .card { min-height: 56px; display: flex; gap: 12px; align-items: center; padding: var(--card-padding); background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 16px; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
+.comparison-lab .card-icon { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fdf0da; border: 1px solid #f3dfbe; }
+.comparison-lab .card-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.comparison-lab .card-text { flex: 1; min-width: 0; }
+.comparison-lab .card-title { font-size: 16px; line-height: 22px; font-weight: 700; }
+.comparison-lab .card-description { color: #475569; font-size: 14px; line-height: 20px; }
+.comparison-lab .arrow { color: #475569; font-size: 22px; }
+.comparison-lab .primary { width: 100%; min-height: 48px; margin-top: var(--group-gap); border: 0; border-radius: 12px; color: #fff; font-weight: 700; background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14); box-shadow: 0 10px 24px -6px rgba(185,28,28,.38); }
+.comparison-lab .phone.plain-button .primary { background: #b80d14; }
+.comparison-lab .phone.compact { --card-padding: 12px; --card-gap: 10px; --group-gap: 16px; }
+.comparison-lab .phone.airy { --card-padding: 16px; --card-gap: 16px; --group-gap: 24px; }
+.comparison-lab .decision-label { font-weight: 700; }
+@media (max-width: 720px) {
+  .charter { padding: 16px; }
+  .charter-header { padding: 16px; }
+  .comparison-lab .comparison { grid-template-columns: 1fr; }
+  .comparison-lab .phone { min-height: 580px; }
+  #dialog-preview { margin: auto 16px 0; padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .charter *, .charter *::before, .charter *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+    </style>
+  </head>
+  <body>
+    <main class="charter">
+      <header class="charter-header">
+        <div class="brand-heading"><img src="../../public/logo_circle.svg" alt="" /><span>Xiangqi Forge</span></div>
+        <h1>Charte graphique</h1>
+        <p>Une référence pour concevoir des écrans et explorer les composants, sans modifier l’application.</p>
+        <p class="small">Les polices Outfit et JetBrains Mono sont chargées depuis Google Fonts ; sans connexion, des polices de remplacement s’affichent.</p>
+      </header>
+      <nav class="charter-nav" aria-label="Sommaire de la charte">
+        <a href="#reference">Référence</a>
+        <a href="#comparaisons">Comparaisons</a>
+        <a href="#6-composants-hierarchie-dinterface">Composants et exemples</a>
+      </nav>
+      <nav class="section-index" aria-label="Sections et exemples de la charte">
+        <details>
+          <summary>Ouvrir le sommaire détaillé</summary>
+          <p>Référence</p>
+          <ul>
+            <li><a href="#1-direction-artistique-positionnement">Direction artistique</a></li>
+            <li><a href="#2-identite-de-marque-logotype">Identité et logo</a></li>
+            <li><a href="#3-palette-de-couleurs-tokens">Couleurs</a></li>
+            <li><a href="#4-typographie">Typographie</a></li>
+            <li><a href="#5-elements-decoratifs-motifs-graphiques">Décor</a></li>
+            <li><a href="#6-composants-hierarchie-dinterface">Composants</a></li>
+            <li><a href="#7-ergonomie-responsive-motion-design">Composition et animations</a></li>
+            <li><a href="#8-gouvernance-correspondance-avec-le-code">Gouvernance</a></li>
+          </ul>
+          <p>Exemples dans les sections</p>
+          <ul>
+            <li><a href="#marque">Logo</a></li><li><a href="#decor">Décor</a></li>
+            <li><a href="#couleurs">Couleurs</a></li><li><a href="#typographie">Typographie</a></li>
+            <li><a href="#actions">Boutons et cartes</a></li><li><a href="#champs">Champs et listes</a></li>
+            <li><a href="#etats">États</a></li><li><a href="#fenetres">Fenêtres</a></li>
+            <li><a href="#icones">Icônes et ombres</a></li><li><a href="#composition">Composition</a></li>
+            <li><a href="#mouvement">Animations</a></li>
+          </ul>
+        </details>
+      </nav>
+      <section id="reference" class="reference">
+        <blockquote>
+<p><strong>Pour qui ?</strong> Cette charte permet de concevoir dans Figma un nouvel écran cohérent avec
+l'accueil : parchemin chaud, paysage à l'encre, bleu nuit et rouge cinabre. Elle documente
+l'existant et distingue les règles validées des points encore à définir.</p>
+</blockquote>
+<p><strong>Comment lire les tableaux :</strong> « Existant » désigne une valeur vérifiée dans l'application ;
+« Choix validé » désigne une direction retenue pour les nouvelles maquettes, sans prétendre
+qu'elle est appliquée partout ; « Proposition » désigne une règle encore à valider. Ces
+directions n'imposent aucune modification du code. Les noms comme <code>surface.card</code> sont des noms
+de travail pour la maquette, pas des variables nécessairement disponibles dans l'application.</p>
+<p>La capture de référence montre l'accueil clair sur un écran vertical. Elle ne permet pas de
+déduire à elle seule les couleurs exactes, le mode sombre ou les mouvements : les valeurs
+existantes ci-dessous proviennent des fichiers cités.</p>
+<hr />
+<h2 id="1-direction-artistique-positionnement">1. Direction artistique &amp; Positionnement</h2>
+<p>Xiangqi Forge marie l'<strong>esthétique traditionnelle du Xiangqi (象棋, Chinese chess / échecs chinois)</strong> — papier de riz, encre de Chine, sceau rouge cinabre, gravure sur bois — à la <strong>clarté fonctionnelle d'un outil d'analyse moderne</strong> :</p>
+<ul>
+<li><strong>Chaleur éditoriale</strong> : surfaces ivoire/parchemin plutôt qu'un blanc clinique, ponctuées d'accents rouge cinabre.</li>
+<li><strong>Lisible d'un coup d'œil</strong> : hiérarchie stricte à trois niveaux sur l'accueil (1 action vedette, 2 actions primaires secondaires, 1 accès groupé <code>Plus</code>).</li>
+<li><strong>Zéro distraction en jeu</strong> : les ornements calligraphiques et paysagers (<em>Shan Shui</em>) sont réservés à l'accueil et aux écrans d'entrée ; l'échiquier et la réflexion tactique conservent la priorité absolue dès l'entrée dans une partie.</li>
+<li><strong>Multi-surface</strong> : conçu nativement pour Desktop, Mobile Web (Chrome Android, Safari iOS) et futures déclinaisons natives, sans défilement sur les écrans principaux (<code>100dvh</code>).</li>
+</ul>
+<p><strong>Application à une nouvelle maquette — choix validés :</strong> utiliser une palette chaude et le
+dégradé rouge de l'accueil pour l'action principale. Le paysage peut aussi apparaître sur les
+écrans d'entrée, sans être placé derrière le plateau ou les formulaires. Les écrans privilégient
+la lisibilité ; les accents de marque ne doivent pas concurrencer le plateau.</p>
+<hr />
+<h2 id="2-identite-de-marque-logotype">2. Identité de marque &amp; Logotype</h2>
+<h3 id="21-nom-et-signature">2.1 Nom et signature</h3>
+<ul>
+<li><strong>Nom officiel</strong> : <code>Xiangqi Forge</code> (associé au caractère <code>象棋</code> dans les titres documentaires et métadonnées <code>&lt;title&gt;</code>).</li>
+<li><strong>Accroche d'accueil</strong> : <em>« Jouez, étudiez et progressez au Xiangqi »</em> (localisée via <code>src/modules/i18n</code>).</li>
+<li><strong>Nom dessiné de l'accueil — existant</strong> : lettres bleu nuit en thème clair, avec les deux
+  points des « i » en rouge. Ce dessin est distinct du médaillon et des textes en Outfit ; ses
+  contours sont dans <a href="../../src/modules/board-ui/HomeWordmark.tsx"><code>HomeWordmark.tsx</code></a>. Ils
+  proviennent de Noto Sans ExtraBold 800, sans chargement de cette police pour le nom.</li>
+</ul>
+<h3 id="22-symbole-officiel-medaillon-du-cavalier">2.2 Symbole officiel (Médaillon du Cavalier)</h3>
+<p>Le logotype principal est un <strong>médaillon circulaire</strong> inspiré d'une pièce de Xiangqi en ivoire/bois clair :</p>
+<ul>
+<li><strong>Disque</strong> : cercle crème/ivoire (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FBF4E1"></span>#FBF4E1</span></code>) doté d'une ombre ambiante douce.</li>
+<li><strong>Emblème central</strong> : silhouette de Cavalier (<em>Mǎ</em>) en encre noire profonde (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F0D0E"></span>#0F0D0E</span></code>), orientée vers la gauche.</li>
+<li><strong>Trait cinabre</strong> : arc de cercle calligraphique rouge cinabre (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C6020B"></span>#C6020B</span></code>) épousant le flanc droit à l'intérieur du disque.</li>
+</ul>
+<h3 id="23-fichiers-et-declinaisons-public">2.3 Fichiers et déclinaisons (<code>public/</code>)</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public/logo_circle.svg</code></td>
+<td>Source vectorielle principale du médaillon</td>
+</tr>
+<tr>
+<td><code>public/logo_circle.png</code></td>
+<td>Déclinaison raster haute définition</td>
+</tr>
+<tr>
+<td><code>public/apple-touch-icon.png</code></td>
+<td>Icône d'écran d'accueil iOS (<code>180×180 px</code>)</td>
+</tr>
+<tr>
+<td><code>public/favicon.png</code> / <code>public/favicon.ico</code></td>
+<td>Icônes d'onglet navigateur (<code>32×32 px</code> et multi-tailles)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pour la maquette, utiliser le <a href="../../public/logo_circle.svg">médaillon vectoriel</a>. Le nom
+dessiné est actuellement intégré au composant cité ci-dessus : aucun fichier vectoriel autonome
+du nom n'est fourni par cette charte. Ne pas remplacer ses points rouges par une couleur uniforme.</p>
+<h3 id="24-regles-dutilisation-du-logo">2.4 Règles d'utilisation du logo</h3>
+<ul>
+<li><strong>Choix validé — zone d'exclusion</strong> : conserver une marge libre autour du disque au moins égale à <strong>15 % du diamètre</strong>.</li>
+<li><strong>Existant — accueil</strong> : <code>64 px</code> de diamètre, <code>72 px</code> à partir de <code>640 px</code> de largeur CSS, et
+  <code>48 px</code> en paysage de faible hauteur ou en portrait compact.</li>
+<li><strong>Choix validé — autres usages</strong> : ne pas étirer ni rogner le cercle, modifier la couleur du
+  croissant hors déclinaison monochrome, ni apposer le disque sur un fond de même couleur sans
+  ombre ou bordure qui le distingue.</li>
+</ul>
+<hr />
+<section id="marque" class="example">
+    <h4>Aperçu : marge du logo</h4>
+
+    <div class="preview preview-inner split">
+      <div class="frame"><div class="exclusion"><img src="../../public/logo_circle.svg" alt="Médaillon du cavalier"></div></div>
+      <div><h3>Espace libre</h3><p>Le carré en pointillés montre la marge de référence : environ <strong>9,6 px</strong> autour d’un médaillon de <strong>64 px</strong>.</p><p class="small">Le pointillé sert à visualiser l’espace ; il n’apparaîtrait pas dans l’interface.</p></div>
+    </div>
+  </section>
+<h2 id="3-palette-de-couleurs-tokens">3. Palette de couleurs &amp; Tokens</h2>
+<p>Chaque code hexadécimal est accompagné d'un échantillon de la couleur opaque correspondante.
+Lorsque le texte précise une transparence, l'échantillon montre la couleur avant cette transparence.</p>
+<h3 id="31-couleurs-de-marque-daccentuation-existant-sur-laccueil">3.1 Couleurs de marque &amp; d'accentuation — existant sur l'accueil</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Token sémantique</th>
+<th>Valeur Hex</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>brand.cinnabar</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C81D24"></span>#C81D24</span></code></td>
+<td>Losange et points du nom de marque ; étape centrale du dégradé de l'action principale</td>
+</tr>
+<tr>
+<td>Croissant du médaillon</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C6020B"></span>#C6020B</span></code></td>
+<td>Arc rouge du symbole ; ne pas le confondre avec l'accent des commandes</td>
+</tr>
+<tr>
+<td><code>brand.cinnabar.light</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span></code></td>
+<td>Début de dégradé du CTA principal (<code>Jouer vs Robot</code>)</td>
+</tr>
+<tr>
+<td><code>brand.cinnabar.dark</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span></code></td>
+<td>Fin du dégradé de l'action principale</td>
+</tr>
+<tr>
+<td><code>brand.ink</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span></code></td>
+<td>Nom de marque et textes principaux de l'accueil clair</td>
+</tr>
+<tr>
+<td>Encre du médaillon</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F0D0E"></span>#0F0D0E</span></code></td>
+<td>Silhouette du cavalier ; distincte de l'encre du texte</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-surfaces-neutres-mode-clair-reference-maquette">3.2 Surfaces &amp; Neutres — Mode Clair (Référence maquette)</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Token sémantique</th>
+<th>Valeur Hex</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>surface.paper</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FAF6EE"></span>#FAF6EE</span></code> → <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code></td>
+<td>Fond général parchemin / papier de riz (dégradé subtil)</td>
+</tr>
+<tr>
+<td><code>surface.card</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code> à 95 %</td>
+<td>Cartes d'actions secondaires et capsules d'en-tête ; cartes et capsule de langue en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFFFF"></span>#FFFFFF</span></code> au survol, capsule de thème en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5EFE4"></span>#F5EFE4</span></code></td>
+</tr>
+<tr>
+<td><code>surface.card.muted</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EDE6DA"></span>#EDE6DA</span></code> à 90 %</td>
+<td>Bouton tertiaire (<code>••• Plus</code>)</td>
+</tr>
+<tr>
+<td><code>surface.badge.warm</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDF0DA"></span>#FDF0DA</span></code></td>
+<td>Pastille circulaire des icônes des cartes secondaires</td>
+</tr>
+<tr>
+<td><code>border.warm</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span></code></td>
+<td>Bordures fines des cartes secondaires et des capsules (<code>1 px</code>)</td>
+</tr>
+<tr>
+<td><code>border.warm.muted</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DDD3C3"></span>#DDD3C3</span></code></td>
+<td>Bordure du bouton <code>Plus</code> (<code>1 px</code>)</td>
+</tr>
+<tr>
+<td><code>text.primary</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span></code></td>
+<td>Titres de cartes, nom de l'application</td>
+</tr>
+<tr>
+<td><code>text.secondary</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span></code></td>
+<td>Descriptions des cartes secondaires</td>
+</tr>
+<tr>
+<td>Accroche</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#3F4652"></span>#3F4652</span></code></td>
+<td>Texte sous le nom de marque</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le paysage et les rubans sont inclus dans une image : leurs couleurs varient et ne sont pas
+des aplats reproductibles à partir d'une seule valeur. Le dégradé <code>surface.paper</code> est un fond
+de repli derrière cette image. La préparation et le plateau utilisent aussi des gris froids :
+la palette chaude ci-dessus ne décrit donc pas tous les écrans existants.</p>
+<h3 id="33-mode-sombre-dark-mode">3.3 Mode Sombre (Dark Mode)</h3>
+<p>Activé par la classe <code>.dark</code> sur <code>&lt;html&gt;</code> et reflété dans <code>&lt;meta name="theme-color"&gt;</code> (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code>) :</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Token sémantique</th>
+<th>Valeur Hex</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dark.surface.base</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code> (<code>slate-950</code>)</td>
+<td>Fond principal de l'application</td>
+</tr>
+<tr>
+<td><code>dark.surface.card</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span></code> (<code>slate-900</code>)</td>
+<td>Cartes d'actions, modales, tiroirs</td>
+</tr>
+<tr>
+<td><code>dark.surface.elevated</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> (<code>slate-800</code>)</td>
+<td>Contrôles utilitaires, bouton <code>Plus</code>, états survolés</td>
+</tr>
+<tr>
+<td><code>dark.border</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span></code> (<code>slate-700</code>)</td>
+<td>Bordures des cartes et boutons</td>
+</tr>
+<tr>
+<td><code>dark.text.primary</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span></code> (<code>slate-50</code>)</td>
+<td>Titres et libellés principaux</td>
+</tr>
+<tr>
+<td><code>dark.text.secondary</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span></code> (<code>slate-400</code>)</td>
+<td>Descriptions et textes auxiliaires</td>
+</tr>
+<tr>
+<td><code>dark.brand.cinnabar</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span></code> → <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span></code></td>
+<td>Conservé pour le CTA principal et les repères de marque</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ces valeurs décrivent des surfaces générales de l'application, pas l'intégralité de l'accueil
+sombre : celui-ci utilise notamment <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span></code> à 90 % pour ses cartes secondaires et une image
+de fond sombre distincte. L'image n'est pas produite par une réduction d'opacité de la version
+claire. Pour les règles validées pour les nouveaux écrans, voir §3.5.</p>
+<h3 id="34-palette-du-plateau-par-defaut-srcindexcss-theme">3.4 Palette du plateau par défaut (<code>src/index.css</code> <code>@theme</code>)</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Variable CSS</th>
+<th>Valeur Hex</th>
+<th>Élément</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--color-xiangqi-board</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E8C287"></span>#E8C287</span></code></td>
+<td>Fond bois classique du plateau</td>
+</tr>
+<tr>
+<td><code>--color-xiangqi-board-border</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#8C501E"></span>#8C501E</span></code></td>
+<td>Bordure du plateau</td>
+</tr>
+<tr>
+<td><code>--color-xiangqi-board-line</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#6B3A11"></span>#6B3A11</span></code></td>
+<td>Lignes de la grille et rivière</td>
+</tr>
+<tr>
+<td><code>--color-xiangqi-palace</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#7E4215"></span>#7E4215</span></code></td>
+<td>Diagonales des palais</td>
+</tr>
+<tr>
+<td><code>--color-xiangqi-red-piece</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C0262D"></span>#C0262D</span></code></td>
+<td>Pièces rouges</td>
+</tr>
+<tr>
+<td><code>--color-xiangqi-black-piece</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code></td>
+<td>Pièces noires</td>
+</tr>
+<tr>
+<td><code>--color-xiangqi-wood-light</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE2"></span>#F4EDE2</span></code></td>
+<td>Reflet bois clair</td>
+</tr>
+<tr>
+<td><code>--color-xiangqi-wood-dark</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#2A1A0F"></span>#2A1A0F</span></code></td>
+<td>Ombre bois foncé</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="35-palette-par-usage-pour-une-nouvelle-maquette-choix-valides">3.5 Palette par usage pour une nouvelle maquette — choix validés</h3>
+<p>Ces associations prolongent l'accueil ; elles ne remplacent pas les couleurs
+des écrans existants. Un fond à 100 % évite qu'un paysage modifie le contraste sous le texte.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Usage</th>
+<th>Clair : texte / fond</th>
+<th>Sombre : texte / fond</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Texte principal sur surface</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span></code></td>
+</tr>
+<tr>
+<td>Texte secondaire sur surface</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span></code></td>
+</tr>
+<tr>
+<td>Action principale, au repos</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFFFF"></span>#FFFFFF</span></code> / dégradé <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span></code> → <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C81D24"></span>#C81D24</span></code> → <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span></code></td>
+<td>Même dégradé et texte blanc</td>
+</tr>
+<tr>
+<td>Action secondaire, au repos</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span></code></td>
+</tr>
+<tr>
+<td>Action discrète ou indisponible</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EDE6DA"></span>#EDE6DA</span></code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code></td>
+</tr>
+<tr>
+<td>Erreur, sur surface</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span></code></td>
+</tr>
+<tr>
+<td>Confirmation, sur surface</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#166534"></span>#166534</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span></code>, accompagnée d'une icône et d'un texte</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ne pas transmettre un état par la couleur seule : ajouter un libellé et, si utile, une icône.
+Une action indisponible reste identifiable et accompagnée d'une explication lorsque la raison
+n'est pas évidente. Pour le détail des états, voir §6.2.</p>
+<section id="couleurs" class="example">
+    <h4>Aperçu : couleurs en clair et en sombre</h4>
+
+    <div class="status-tools"><button class="state-chip palette-toggle" type="button" data-theme="light" aria-pressed="true">Clair</button><button class="state-chip palette-toggle" type="button" data-theme="dark" aria-pressed="false">Sombre</button></div>
+    <div class="preview theme-light" id="palette-preview">
+      <div class="preview-inner">
+        <h3>Texte principal</h3><p class="muted">Texte secondaire et explication.</p>
+        <p class="dark-error">Erreur : un renseignement manque.</p><p class="success">✓ Confirmation : modification enregistrée.</p>
+        <div class="buttons"><button class="sample-button primary" type="button">Action principale</button><button class="sample-button" type="button">Action secondaire</button><button class="sample-button discreet" type="button">Action discrète</button></div>
+        <p class="small" id="palette-values-light">Clair : texte <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span> / fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span> ; secondaire <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span> ; discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EDE6DA"></span>#EDE6DA</span> ; erreur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> ; confirmation <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#166534"></span>#166534</span>.</p>
+        <p class="small" id="palette-values-dark" hidden>Sombre : texte <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span> / fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> ; secondaire <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span> ; discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> ; erreur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> ; confirmation <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span>.</p>
+      </div>
+    </div>
+    <p class="small">La couleur seule ne doit pas transmettre une erreur ou une confirmation. Les couleurs exactes des états et de la sélection au clavier sont montrées au point 7.</p>
+  </section>
+<h3 id="36-accessibilite-contraste">3.6 Accessibilité &amp; contraste</h3>
+<ul>
+<li>Respecter un ratio minimum <strong>WCAG AA</strong> (<code>&gt;= 4.5:1</code> pour les textes courants et descriptions, <code>&gt;= 3:1</code> pour les grands titres, icônes fonctionnelles et bordures de focus).</li>
+<li><strong>Choix validé :</strong> conserver un contour de sélection au clavier de <code>2 px</code>, séparé de <code>2 px</code>
+  du composant ; utiliser <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span></code> sur fond clair et <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span></code> sur fond sombre. Vérifier son
+  contraste avec les couleurs réellement adjacentes, notamment sur une image.</li>
+</ul>
+<p>Les rapports suivants ont été calculés pour des couleurs <strong>opaques</strong> : texte principal clair
+<code>17,57:1</code>, texte secondaire clair <code>7,46:1</code>, texte principal sombre <code>16,31:1</code>, texte secondaire
+sombre <code>11,49:1</code> ; blanc sur les trois étapes du dégradé rouge de gauche à droite <code>4,83:1</code>,
+<code>5,74:1</code> et <code>6,76:1</code>. Les associations sont celles du tableau ci-dessus. Ces calculs ne
+garantissent pas le contraste d'une couleur transparente sur le paysage : vérifier le rendu
+effectif et chaque état de la maquette.</p>
+<hr />
+<h2 id="4-typographie">4. Typographie</h2>
+<h3 id="41-polices-et-usages-dans-lapplication">4.1 Polices et usages dans l'application</h3>
+<p>L'interface utilise <code>Outfit</code> pour le texte courant (<code>font-sans</code>) et <code>JetBrains Mono</code> pour le
+texte à chasse fixe (<code>font-mono</code>), dont les caractères ont la même largeur. Le navigateur choisit
+la première police disponible dans chaque liste ; le résultat peut donc varier selon l'appareil
+et les caractères affichés.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Police ou famille</th>
+<th>Où elle est utilisée</th>
+<th>Si elle n'est pas disponible</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Outfit</code> (<code>font-sans</code>)</td>
+<td>Textes courants de l'accueil, de la préparation et du plateau : titres, boutons, descriptions et fenêtres de dialogue.</td>
+<td>Polices système sans empattement, puis <code>sans-serif</code>.</td>
+</tr>
+<tr>
+<td><code>JetBrains Mono</code> (<code>font-mono</code>)</td>
+<td>Horloges, évaluations, historique des coups, réglages et champs de partie : emplacements détaillés ci-dessous.</td>
+<td>Polices système à chasse fixe, puis <code>monospace</code>.</td>
+</tr>
+<tr>
+<td><code>Noto Serif SC</code></td>
+<td>Inscriptions de la rivière, notation traditionnelle des coups, titres chinois de parties et caractères de certains thèmes de pièces.</td>
+<td>Pour <code>font-chinese</code> : <code>PingFang SC</code>, <code>Microsoft YaHei</code>, puis <code>serif</code>. Pour les pièces : <code>serif</code>.</td>
+</tr>
+<tr>
+<td><code>Cinzel</code></td>
+<td>Lettres de certains thèmes de pièces et rendu occidental des pièces lorsqu'aucun thème ne fournit sa police.</td>
+<td><code>Inter</code>, puis <code>sans-serif</code>.</td>
+</tr>
+<tr>
+<td><code>Inter</code></td>
+<td>Lettres de certains thèmes de pièces ou remplacement de <code>Cinzel</code>.</td>
+<td>Selon le thème : <code>-apple-system</code> puis <code>sans-serif</code>, ou directement <code>sans-serif</code>.</td>
+</tr>
+<tr>
+<td><code>Comic Sans MS</code> et <code>Chalkboard SE</code></td>
+<td>Chiffres des coordonnées du plateau dessiné à la main.</td>
+<td><code>sans-serif</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les listes de remplacement définies dans l'application sont :</p>
+<ul>
+<li><code>font-sans</code> : <code>-apple-system</code>, <code>BlinkMacSystemFont</code>, <code>Segoe UI</code>, <code>Roboto</code>, <code>Helvetica Neue</code>,
+  <code>Noto Sans</code>, <code>Arial</code>, <code>sans-serif</code>, puis <code>Apple Color Emoji</code>, <code>Segoe UI Emoji</code>,
+  <code>Segoe UI Symbol</code> et <code>Noto Color Emoji</code> pour les symboles et émojis.</li>
+<li><code>font-mono</code> : <code>ui-monospace</code>, <code>SFMono-Regular</code>, <code>Menlo</code>, <code>Monaco</code>, <code>Consolas</code>,
+  <code>Liberation Mono</code>, <code>Courier New</code>, puis <code>monospace</code>.</li>
+</ul>
+<p><code>Outfit</code>, <code>Inter</code>, <code>JetBrains Mono</code>, <code>Cinzel</code> et <code>Noto Serif SC</code> sont demandées à Google Fonts par
+<a href="../../index.html"><code>index.html</code></a> ; les autres familles nommées ci-dessus dépendent de l'appareil.
+Si le téléchargement échoue ou n'est pas encore terminé, le navigateur utilise les polices de
+remplacement.
+Leurs listes et leurs usages sont définis dans <a href="../../src/index.css"><code>src/index.css</code></a>,
+<a href="../../src/modules/board-ui/themes.ts"><code>themes.ts</code></a>,
+<a href="../../src/modules/board-ui/PieceArtwork.tsx"><code>PieceArtwork.tsx</code></a> et
+<a href="../../src/modules/board-ui/BoardCoordinates.tsx"><code>BoardCoordinates.tsx</code></a>. Les inscriptions
+traditionnelles de la rivière forment <code>楚河漢界</code> (Chu River, Han Border / rivière Chu, frontière
+Han) ; dans le thème dessiné à la main, le mot « RIVIÈRE » est tracé et n'utilise pas de police.</p>
+<p>Le nom <strong>Xiangqi Forge</strong> sur l'accueil est lui aussi dessiné en contours vectoriels à partir de
+<code>Noto Sans ExtraBold 800</code> : la police n'est ni fournie ni chargée à l'exécution pour ce nom.
+La source et sa licence figurent dans
+<a href="../../src/modules/board-ui/HomeWordmark.tsx"><code>HomeWordmark.tsx</code></a>.</p>
+<h4 id="ou-apparait-outfit">Où apparaît <code>Outfit</code> ?</h4>
+<p><code>Outfit</code> est la police du texte ordinaire : elle s'applique à tous les textes des écrans et
+fenêtres ci-dessous, sauf aux éléments explicitement attribués à une autre police dans les
+sections suivantes. Si elle ne contient pas un caractère, le navigateur le dessine avec une
+police de remplacement.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Écran ou fenêtre</th>
+<th>Éléments concernés</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accueil</td>
+<td>Accroche, titres et descriptions des actions, choix de langue et de thème, contenu et commandes du menu « Plus ». Le nom dessiné <strong>Xiangqi Forge</strong> fait exception.</td>
+</tr>
+<tr>
+<td>Préparation des quatre modes</td>
+<td>Titres des modes, choix de l'adversaire et de la couleur, libellés, descriptions, choix de cadence, aides d'analyse et boutons de démarrage ou de retour. La fenêtre de cadence personnalisée utilise aussi <code>Outfit</code> pour ses titres, libellés, messages et boutons.</td>
+</tr>
+<tr>
+<td>Plateau, tous modes</td>
+<td>Nom des joueurs, indications de tour et infobulles ; intitulés et boutons des panneaux de partie, de la barre latérale et des commandes du plateau ; coordonnées ordinaires autour de la grille ; événement, lieu et ronde au-dessus du plateau.</td>
+</tr>
+<tr>
+<td>Analyse et revue</td>
+<td>Titres et libellés de la barre et du graphique d'évaluation, du bandeau du moteur et de la revue ; commentaires des coups, textes explicatifs, noms de joueurs et boutons de la revue. Dans les réglages du moteur, le libellé <code>ELO</code> à côté de l'estimation utilise explicitement <code>Outfit</code>.</td>
+</tr>
+<tr>
+<td>Mobile</td>
+<td>Titres et boutons de l'en-tête, de la barre d'actions et des panneaux des coups, de l'analyse, des aides et des options.</td>
+</tr>
+<tr>
+<td>Fenêtres communes</td>
+<td>Titres, descriptions, libellés et boutons des réglages généraux, de l'apparence du plateau et des pièces, du moteur et de l'adversaire personnalisé ; bibliothèque, importation, licence, confirmation d'abandon ou de changement de mode, fin de partie et revue. Le message d'erreur général utilise aussi la police par défaut.</td>
+</tr>
+<tr>
+<td>Pièces occidentales</td>
+<td>Le petit caractère chinois au-dessus de la lettre hérite de la police de l'interface : un caractère absent d'<code>Outfit</code> est dessiné par une police de remplacement. La lettre principale utilise la police du thème de pièces.</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="ou-apparait-jetbrains-mono">Où apparaît <code>JetBrains Mono</code> ?</h4>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Écran ou fenêtre</th>
+<th>Éléments concernés</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Préparation et panneaux de partie</td>
+<td>Résumé de la cadence, champs numériques de la cadence personnalisée, estimation de la force et niveau de l'adversaire ; dans le laboratoire, valeurs de ses réglages.</td>
+</tr>
+<tr>
+<td>Plateau, au-dessus et au-dessous du jeu</td>
+<td>Temps restant de chaque joueur et estimation de son classement ; date et résultat de la partie lorsqu'ils sont affichés. Dans le panneau des pendules, le temps restant utilise aussi cette police.</td>
+</tr>
+<tr>
+<td>Plateau, historique des coups</td>
+<td>Numéros des coups, repère de position initiale, notation occidentale et symboles d'annotation, y compris les boutons qui les ajoutent. La notation chinoise traditionnelle conserve <code>Noto Serif SC</code>.</td>
+</tr>
+<tr>
+<td>Plateau d'analyse et laboratoire</td>
+<td>Nombre sous la barre d'évaluation et numéro du coup dans le graphique ; dans le bandeau du moteur, indicateur du moteur, état, profondeur, vitesse de recherche, évaluations et suites de coups proposées. Sur mobile, la barre compacte affiche aussi l'évaluation et la profondeur. Le nombre inscrit dans la barre verticale elle-même utilise <code>Outfit</code>.</td>
+</tr>
+<tr>
+<td>Revue et fin de partie</td>
+<td>Résultat, raison et nombre de coups dans la fenêtre de fin ; dans le bandeau de revue, noms et pourcentages de précision ainsi que numéro et camp du coup courant ; dans la revue complète, pourcentages de précision, nombres de coups et symboles d'annotation.</td>
+</tr>
+<tr>
+<td>Bibliothèque et importation de partie</td>
+<td>Année et résultat dans la liste des parties, aperçu du texte PGN et champ où coller une partie.</td>
+</tr>
+<tr>
+<td>Réglages du moteur et adversaire personnalisé</td>
+<td>Indicateurs des moteurs, adresse du service distant, estimation de force et valeurs des réglages du moteur ; estimation de force, valeurs des curseurs et seuil d'acceptation de nulle de l'adversaire personnalisé.</td>
+</tr>
+<tr>
+<td>Autres éléments</td>
+<td>Raccourci du son dans les réglages ; compteurs des coups et des aides sur mobile et numéro du coup dans le panneau mobile ; indication de licence et taille du téléchargement dans la fenêtre de licence ; informations de version dans la barre latérale en développement.</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="ou-apparaissent-les-autres-polices">Où apparaissent les autres polices ?</h4>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Police</th>
+<th>Emplacements précis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Noto Serif SC</code></td>
+<td>Inscriptions de la rivière sur le plateau, sauf pour le plateau dessiné à la main ; notation traditionnelle dans l'historique des coups ; titre chinois dans la liste et la fiche d'une partie de la bibliothèque ; sous-titre <code>象棋分析器</code> (xiangqi analyser / analyseur de xiangqi) sous le nom de l'application dans la barre latérale développée ; caractères des thèmes de pièces qui la choisissent, sur le plateau, dans les pièces capturées et dans les aperçus.</td>
+</tr>
+<tr>
+<td><code>Inter</code></td>
+<td>Lettres principales des thèmes de pièces qui la choisissent, sur le plateau, dans les pièces capturées et dans les aperçus du sélecteur d'apparence ; remplacement de <code>Cinzel</code> pour les lettres des pièces occidentales.</td>
+</tr>
+<tr>
+<td><code>Cinzel</code></td>
+<td>Lettre principale des thèmes de pièces qui la choisissent, sur le plateau, dans les pièces capturées et dans les aperçus. Elle sert aussi au rendu occidental d'une pièce sans police de thème.</td>
+</tr>
+<tr>
+<td><code>Comic Sans MS</code>, puis <code>Chalkboard SE</code></td>
+<td>Numéros des lignes et colonnes autour du plateau dessiné à la main. Les pièces de ce thème sont des dessins, pas des lettres : leur affichage n'utilise donc pas ces polices.</td>
+</tr>
+<tr>
+<td><code>sans-serif</code></td>
+<td>Les points ou le poisson représentant la rivière dans les miniatures du sélecteur d'apparence utilisent directement la famille générique <code>sans-serif</code>.</td>
+</tr>
+<tr>
+<td><code>Noto Sans ExtraBold 800</code></td>
+<td>Origine des contours du nom de marque sur l'accueil uniquement ; ce dessin ne charge pas la police.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les familles choisies par les thèmes de pièces sont déclarées dans
+<a href="../../src/modules/board-ui/themes.ts"><code>themes.ts</code></a>. Une police de remplacement ne s'affiche que
+si la police précédente manque ou ne contient pas le caractère demandé ; elle n'a pas d'autre
+emplacement réservé dans l'interface. La configuration des pièces dessinées à la main prévoit
+également <code>Inter</code> après <code>Comic Sans MS</code> et <code>Chalkboard SE</code>, mais les pièces de ce thème étant des
+dessins, cette liste n'est pas utilisée pour les afficher.</p>
+<h3 id="42-tailles-de-laccueil-existant">4.2 Tailles de l'accueil — existant</h3>
+<p>Valeurs CSS pour une taille de base de <code>16 px</code> ; <code>sm</code> commence à <code>640 px</code> de largeur CSS.
+La capture est une image : ses pixels ne permettent pas de mesurer avec certitude la taille
+CSS affichée sur l'appareil.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Taille</th>
+<th>Graisse</th>
+<th>Interlignage / Approche</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nom de marque (<code>Xiangqi Forge</code>)</td>
+<td>Hauteur <code>28 px</code>, puis <code>30 px</code> à partir de <code>sm</code></td>
+<td>Contours de <code>Noto Sans ExtraBold 800</code></td>
+<td>Dessin vectoriel, lettres <code>text.primary</code> et points des « i » rouges</td>
+</tr>
+<tr>
+<td>Sous-titre d'accroche</td>
+<td><code>12 px</code>, puis <code>14 px</code> à <code>sm</code></td>
+<td><code>400</code></td>
+<td>Interlignage <code>1,375</code></td>
+</tr>
+<tr>
+<td>Titre de carte d'action</td>
+<td><code>14 px</code>, puis <code>16 px</code> à <code>sm</code></td>
+<td><code>700</code></td>
+<td>Une ligne, tronquée si nécessaire</td>
+</tr>
+<tr>
+<td>Description de carte</td>
+<td><code>12 px</code></td>
+<td><code>400</code></td>
+<td>Une ligne, tronquée si nécessaire ; masquée en paysage de hauteur <code>&lt;= 520 px</code></td>
+</tr>
+<tr>
+<td>Bouton <code>Plus</code></td>
+<td><code>12 px</code>, puis <code>14 px</code> à <code>sm</code></td>
+<td><code>700</code></td>
+<td>Centré avec l'icône <code>Ellipsis</code></td>
+</tr>
+<tr>
+<td>Champs de saisie tactiles</td>
+<td><code>16 px</code></td>
+<td>Selon le champ</td>
+<td>Appliqué sous <code>@media (pointer: coarse)</code> pour empêcher le zoom automatique sur Safari iOS</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-styles-pour-un-nouvel-ecran-choix-valides">4.3 Styles pour un nouvel écran — choix validés</h3>
+<p>Utiliser Outfit, sauf pour les données à chasse fixe détaillées en §4.1. Les tailles ci-dessous
+sont en pixels CSS ; l'interlignage est une hauteur de ligne, pas l'espace ajouté entre deux blocs.
+Ces styles sont destinés aux nouvelles maquettes, non à décrire uniformément les écrans existants.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Style</th>
+<th>Taille / hauteur de ligne</th>
+<th>Graisse</th>
+<th>Utilisation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Titre de page</td>
+<td><code>28 / 34 px</code></td>
+<td><code>700</code></td>
+<td>Un titre principal ; ne pas remplacer le nom de marque dessiné</td>
+</tr>
+<tr>
+<td>Titre de section</td>
+<td><code>20 / 26 px</code></td>
+<td><code>700</code></td>
+<td>Séparer les groupes de contenu</td>
+</tr>
+<tr>
+<td>Titre de carte</td>
+<td><code>16 / 22 px</code></td>
+<td><code>700</code></td>
+<td>Nom d'une action ou d'un groupe</td>
+</tr>
+<tr>
+<td>Texte courant</td>
+<td><code>16 / 24 px</code></td>
+<td><code>400</code></td>
+<td>Explications et contenu à lire</td>
+</tr>
+<tr>
+<td>Libellé de commande</td>
+<td><code>14 / 20 px</code></td>
+<td><code>700</code></td>
+<td>Bouton, champ ou choix</td>
+</tr>
+<tr>
+<td>Aide et texte secondaire</td>
+<td><code>14 / 20 px</code></td>
+<td><code>400</code></td>
+<td>Description ou consigne</td>
+</tr>
+<tr>
+<td>Donnée compacte</td>
+<td><code>12 / 16 px</code></td>
+<td><code>500</code></td>
+<td>Valeur courte, avec JetBrains Mono pour les données de §4.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Privilégier un retour à la ligne pour les textes traduits plutôt qu'une troncature qui cacherait
+une information nécessaire. Ne pas réduire un champ de saisie tactile sous <code>16 px</code>.</p>
+<hr />
+<section id="typographie" class="example">
+    <h4>Aperçu : styles typographiques</h4>
+
+    <div class="preview preview-inner type-sample">
+      <div><span class="type-page">Titre de page</span><br><span class="mini">28 px / ligne 34 px · graisse 700</span></div>
+      <div><span class="type-section">Titre de section</span><br><span class="mini">20 / 26 px · graisse 700</span></div>
+      <div><span class="type-card">Titre de carte</span><br><span class="mini">16 / 22 px · graisse 700</span></div>
+      <div><span class="type-body">Un texte courant qui explique une action.</span><br><span class="mini">16 / 24 px · graisse 400</span></div>
+      <div><span class="type-label">Libellé d’une commande</span><br><span class="mini">14 / 20 px · graisse 700</span></div>
+      <div><span class="type-help">Une aide ou une description de carte.</span><br><span class="mini">14 / 20 px · graisse 400</span></div>
+      <div><span class="type-mono">12:34 · +1.25</span><br><span class="mini">12 / 16 px · graisse 500 · JetBrains Mono</span></div>
+    </div>
+    <p class="small">Règle validée : laisser les traductions revenir à la ligne plutôt que cacher une information nécessaire ; conserver 16 px minimum dans les champs tactiles.</p>
+  </section>
+<h2 id="5-elements-decoratifs-motifs-graphiques">5. Éléments décoratifs &amp; Motifs graphiques</h2>
+<h3 id="51-accueil-existant">5.1 Accueil — existant</h3>
+<p>Sur la capture claire, le trait de pinceau entre par l'angle supérieur gauche ; la pagode et
+les montagnes occupent le côté droit ; des rubans rouges et bleu nuit ferment le bas de l'écran.
+Le losange rouge entre l'accroche et les cartes est, lui, un élément séparé : il mesure <code>8 px</code>
+de côté avant rotation et se trouve entre deux filets.</p>
+<p>Le paysage, le pinceau et les rubans constituent <strong>une seule image</strong>, pas trois éléments
+indépendants. Les images servies sont :</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Écran</th>
+<th>Clair</th>
+<th>Sombre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Largeur inférieure à <code>1024 px</code></td>
+<td><a href="../../public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.webp">Portrait clair</a></td>
+<td><a href="../../public/images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.webp">Portrait sombre</a></td>
+</tr>
+<tr>
+<td>À partir de <code>1024 px</code></td>
+<td><a href="../../public/images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.webp">Paysage clair</a></td>
+<td><a href="../../public/images/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.webp">Paysage sombre</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>L'image est centrée et couvre tout l'écran : selon ses proportions, une partie peut être
+rognée. Pour préparer une maquette, les sources PNG et leur provenance sont disponibles dans
+le <a href="../../public/images/home-backdrop/">dossier des fonds</a> et sa
+<a href="../../public/images/home-backdrop/PROVENANCE.md">fiche de provenance</a>.</p>
+<h3 id="52-reutilisation">5.2 Réutilisation</h3>
+<p><strong>Choix validé :</strong> le fond illustré peut être utilisé à l'accueil et sur d'autres écrans
+d'entrée, mais pas derrière un plateau ou un formulaire.</p>
+<p><strong>Choix validés :</strong></p>
+<ul>
+<li>Réutiliser ponctuellement le losange ou le rouge de marque comme accent, sans en faire un
+  indicateur fonctionnel ambigu. Sur un nouvel écran, préférer une surface unie pour les
+  textes et les commandes.</li>
+<li>Ne pas étirer une image pour remplir le cadre : la recadrer en conservant ses proportions
+  et vérifier que les informations et commandes restent lisibles.</li>
+<li>Préférer des images statiques optimisées ou des éléments vectoriels simples ; éviter les
+  filtres graphiques coûteux sur mobile.</li>
+</ul>
+<hr />
+<section id="decor" class="example">
+    <h4>Aperçu : décor</h4>
+
+    <div class="preview art"><span><i class="diamond"></i>Un accent discret sur une surface unie</span></div>
+    <p class="small">La qualité du fichier et le coût des filtres ne sont pas visibles dans cette maquette : ils restent à lire dans la description.</p>
+  </section>
+<h2 id="6-composants-hierarchie-dinterface">6. Composants &amp; Hiérarchie d'interface</h2>
+<h3 id="61-accueil-existant">6.1 Accueil — existant</h3>
+<p>L'en-tête contient <strong>deux capsules séparées alignées à droite</strong>, espacées de <code>8 px</code> : d'abord
+le choix du thème, puis celui de la langue. Chaque capsule mesure au moins <code>44 px</code> de haut et
+de large, contient une icône et un chevron. Le choix du thème propose système, clair et sombre ;
+la langue utilise un drapeau. Les deux listes portent des libellés localisés et leurs chevrons
+tournent à l'ouverture.</p>
+<p>Les trois cartes sont empilées avec un écart de <code>10 px</code> en portrait mobile standard ; il passe
+à <code>8 px</code> en portrait compact et à <code>12 px</code> à partir de <code>640 px</code> de largeur CSS. Leurs coins ont un
+rayon de <code>16 px</code> ; elles ont une hauteur minimale de <code>56 px</code> en portrait standard et une pastille d'icône de
+<code>40 × 40 px</code>. L'action « Jouer vs Robot » utilise le dégradé rouge de §3.5, une icône blanche
+et un séparateur vertical. « Laboratoire » et « Analyse » utilisent une surface claire, une
+pastille crème <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDF0DA"></span>#FDF0DA</span></code> et une icône sombre. « Plus » utilise la surface sable, une hauteur
+minimale de <code>44 px</code> et un texte centré.</p>
+<p>Le menu « Plus » donne accès aux autres modes, aux parties mémorables, à l'importation, aux
+réglages et à la licence ; une reprise de partie peut aussi y apparaître. L'en-tête ne contient
+pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables dans
+<a href="../../src/modules/board-ui/HomeScreen.tsx"><code>HomeScreen.tsx</code></a>,
+<a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a> et
+<a href="../../src/modules/board-ui/LanguageSelector.tsx"><code>LanguageSelector.tsx</code></a>.</p>
+<h3 id="62-composants-pour-un-nouvel-ecran-choix-valides">6.2 Composants pour un nouvel écran — choix validés</h3>
+<p>Les dimensions sont en pixels CSS ; elles servent aussi de valeurs de départ pour Figma. Les
+couleurs des états sont celles du tableau §3.5. Ces composants ne sont pas une promesse que
+tous leurs états existent déjà dans l'application.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Composant</th>
+<th>Composition et dimensions</th>
+<th>Quand l'utiliser</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bouton principal</td>
+<td>Hauteur minimale <code>44 px</code> ; marges intérieures horizontales <code>16 px</code> ; rayon <code>12 px</code> ; libellé de commande §4.3 centré ; icône éventuelle de <code>20 px</code> à <code>8 px</code> du texte.</td>
+<td>Action la plus importante d'une zone ; une seule action principale par groupe.</td>
+</tr>
+<tr>
+<td>Bouton secondaire</td>
+<td>Mêmes dimensions ; fond de surface et bordure de <code>1 px</code> : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span></code> en sombre.</td>
+<td>Action importante mais non dominante, par exemple annuler.</td>
+</tr>
+<tr>
+<td>Bouton discret</td>
+<td>Mêmes dimensions ; fond discret de §3.5, sans ombre ; bordure de <code>1 px</code> comme le bouton secondaire.</td>
+<td>Action complémentaire, par exemple ouvrir des options.</td>
+</tr>
+<tr>
+<td>Carte d'action</td>
+<td>Largeur du conteneur ; hauteur minimale <code>56 px</code> ; marge intérieure <code>12 px</code> ; rayon <code>16 px</code> ; bordure secondaire. Icône de <code>20 px</code> dans un cercle de <code>40 px</code>, à <code>12 px</code> du texte ; chevron de <code>16 px</code> à droite.</td>
+<td>Choix menant à un écran ou à une action, comme les cartes de la capture. Utiliser les couleurs principales ou secondaires selon la hiérarchie.</td>
+</tr>
+<tr>
+<td>Bouton icône</td>
+<td>Zone interactive minimale <code>44 × 44 px</code> ; icône de <code>20 px</code> centrée ; rayon <code>12 px</code>, ou capsule pour une commande d'en-tête.</td>
+<td>Commande courte dont le nom reste disponible pour les technologies d'assistance.</td>
+</tr>
+<tr>
+<td>Champ de saisie</td>
+<td>Libellé au-dessus ; <code>8 px</code> entre libellé et champ ; hauteur minimale <code>44 px</code>, marge intérieure horizontale <code>12 px</code>, rayon <code>12 px</code>, bordure de <code>1 px</code> <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span></code> en clair ou <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span></code> en sombre ; texte de saisie <code>16 px</code>.</td>
+<td>Saisie de texte ou de nombre ; l'indication de format ne remplace pas le libellé.</td>
+</tr>
+<tr>
+<td>Liste déroulante</td>
+<td>Même fond, bordure, hauteur et coins qu'un champ ; valeur à gauche et chevron de <code>16 px</code> à droite, avec une marge intérieure droite de <code>12 px</code> entre le cadre de l'icône et l'intérieur de la bordure. La liste ouverte a une bordure et des coins arrondis de <code>12 px</code> ; ses lignes mesurent au moins <code>44 px</code> de haut et leur contenu est espacé du bord de <code>12 px</code>. Le chevron tourne autour de son centre à l'ouverture et à la fermeture (§7.3).</td>
+<td>Choix unique ; afficher le libellé choisi, et une coche dans la liste pour l'option sélectionnée.</td>
+</tr>
+<tr>
+<td>Panneau de contenu</td>
+<td>Fond de surface, bordure secondaire, rayon <code>16 px</code>, marge intérieure <code>16 px</code>. Titre puis contenu espacés de <code>16 px</code>.</td>
+<td>Regrouper des éléments liés sans leur donner l'apparence d'un bouton si le panneau ne se clique pas.</td>
+</tr>
+<tr>
+<td>Fenêtre de dialogue</td>
+<td>Surface, bordure secondaire, rayon <code>24 px</code>, marge intérieure <code>16 px</code> sur téléphone et <code>24 px</code> sur écran large ; largeur au plus <code>448 px</code>, sans dépasser l'écran. Prévoir un voile sombre derrière et une fermeture accessible.</td>
+<td>Demander une décision ou présenter un contenu temporaire. Sur téléphone, panneau ancré en bas ; sur écran large, fenêtre centrée.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>États validés pour les commandes :</strong></p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>État</th>
+<th>Apparence et comportement à représenter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repos</td>
+<td>Appliquer les couleurs et la composition du composant ci-dessus.</td>
+</tr>
+<tr>
+<td>Survol</td>
+<td>Bouton principal : fond uni <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span></code>. Secondaire : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> en sombre. Discret : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> en sombre. Le texte garde sa couleur de repos.</td>
+</tr>
+<tr>
+<td>Pressé</td>
+<td>Bouton principal : fond uni <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span></code> ; secondaire et discret : mêmes couleurs qu'au survol. Ne pas déplacer les composants voisins.</td>
+</tr>
+<tr>
+<td>Sélectionné</td>
+<td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code> <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span></code> en clair ou <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span></code> en sombre et une coche avec un libellé. Préserver les dimensions extérieures.</td>
+</tr>
+<tr>
+<td>Ouvert</td>
+<td>Chevron tourné vers le haut et liste visible ; ne pas masquer la valeur choisie.</td>
+</tr>
+<tr>
+<td>Sélection au clavier</td>
+<td>Contour extérieur de §3.6, en plus de tout état sélectionné ou ouvert.</td>
+</tr>
+<tr>
+<td>Indisponible</td>
+<td>Couleurs « action discrète ou indisponible » de §3.5 ; conserver le libellé et expliquer la raison à proximité si elle n'est pas évidente. L'action ne doit pas pouvoir être activée.</td>
+</tr>
+<tr>
+<td>Erreur de saisie</td>
+<td>Bordure et texte d'erreur de §3.5 ; message explicite sous le champ, à <code>8 px</code>. Ne pas se limiter à une bordure rouge.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pour une fenêtre, représenter aussi le voile, le titre et la fermeture ; prévoir la navigation
+au clavier et le retour à la commande qui l'a ouverte. Le comportement réellement partagé par
+les fenêtres de l'application est défini dans
+<a href="../../src/modules/board-ui/ModalShell.tsx"><code>ModalShell.tsx</code></a>.
+La bordure chaude des cartes est décorative : si le contour d'une commande est nécessaire
+pour la distinguer de son fond, employer la bordure du champ et vérifier son contraste avec les
+deux surfaces voisines.</p>
+<section id="actions" class="example">
+    <h4>Aperçu : boutons et carte</h4>
+
+    <div class="preview preview-inner">
+      <div class="buttons"><button class="sample-button primary" type="button">Action principale</button><button class="sample-button" type="button">Action secondaire</button><button class="sample-button discreet" type="button">Action discrète</button></div>
+      <div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 3h6M9 13h.01M15 13h.01"></path></svg></span><span class="card-main"><span class="card-title">Titre de carte</span><br><span class="card-detail">Description de l’action</span></span><span aria-hidden="true">›</span></div>
+      <p class="mini">Bordure secondaire : 1 px, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre. Une carte ne devient cliquable que si elle mène à une action.</p>
+    </div>
+  </section>
+<section id="champs" class="example">
+    <h4>Aperçu : champ et liste</h4>
+
+    <div class="preview preview-inner input-area">
+      <div class="form-row"><label for="demo-name">Nom affiché</label><input class="field" id="demo-name" placeholder="Saisir un nom"></div>
+      <div class="form-row"><label id="demo-choice-label">Affichage</label><details class="dropdown" id="demo-choice"><summary class="field dropdown-trigger" aria-labelledby="demo-choice-label demo-choice-value"><span id="demo-choice-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></details></div>
+      <p class="mini">Tu peux saisir un texte, ouvrir la liste et choisir au clavier. La liste a des coins arrondis ; le chevron tourne sur lui-même. Sa marge intérieure droite de 12 px est validée.</p>
+    </div>
+  </section>
+<section id="etats" class="example">
+    <h4>Aperçu : états des commandes</h4>
+
+    <div class="preview preview-inner">
+      <div class="status-tools" aria-label="État à montrer">
+        <button type="button" class="state-chip" data-state="rest" aria-pressed="true">Repos</button><button type="button" class="state-chip" data-state="hover" aria-pressed="false">Survol</button><button type="button" class="state-chip" data-state="pressed" aria-pressed="false">Appuyé</button><button type="button" class="state-chip" data-state="selected" aria-pressed="false">Sélectionné</button><button type="button" class="state-chip" data-state="keyboard" aria-pressed="false">Clavier</button><button type="button" class="state-chip" data-state="disabled" aria-pressed="false">Indisponible</button><button type="button" class="state-chip" data-state="error" aria-pressed="false">Erreur</button>
+      </div>
+      <div class="state-demo" id="state-demo" data-state="rest">
+        <button class="sample-button primary" type="button">Enregistrer</button>
+        <div class="selected-example">Choix proposé <span class="selected-mark">✓ Sélectionné</span></div>
+        <div><label for="state-field">Champ</label><input class="field" id="state-field" value="Exemple"><p class="error-label">Merci de vérifier ce champ.</p></div>
+      </div>
+      <p class="mini">Principal : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>, appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span>. Secondaire : survol/appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre ; discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Contour et sélection : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. Expliquer une indisponibilité si nécessaire ; ne pas transmettre une erreur par la couleur seule.</p>
+    </div>
+  </section>
+<section id="fenetres" class="example">
+    <h4>Aperçu : fenêtre</h4>
+
+    <div class="status-tools"><button type="button" class="state-chip" id="dialog-toggle" aria-expanded="false">Ouvrir l’exemple</button></div>
+    <dialog class="sample-dialog" id="dialog-preview" aria-labelledby="dialog-title">
+        <h3 id="dialog-title">Confirmer une action</h3><p>Voici le contenu d’une fenêtre fictive.</p>
+        <div class="buttons"><button type="button" class="sample-button" id="close-demo">Fermer</button><button type="button" class="sample-button primary" id="confirm-demo">Confirmer</button></div>
+    </dialog>
+    <p class="small">La fenêtre est ancrée en bas sur téléphone et centrée sur grand écran ; Échap la ferme et rend le clavier à la commande initiale.</p>
+  </section>
+<h3 id="63-iconographie-existant-et-choix-valides">6.3 Iconographie — existant et choix validés</h3>
+<p>Les commandes de l'accueil utilisent les icônes de <code>lucide-react</code> : <code>20 px</code> dans les cartes,
+<code>16 px</code> pour l'icône de thème et <code>14 px</code> pour son chevron. Les drapeaux et le médaillon sont
+des dessins distincts ; les pièces du plateau ont leur propre rendu.</p>
+<p><strong>Choix validé :</strong> pour les nouveaux composants, utiliser les mêmes icônes linéaires, à <code>20 px</code>
+dans les actions et <code>16 px</code> pour les chevrons ; ne pas leur donner une cible interactive plus
+petite que <code>44 × 44 px</code>. Une icône seule doit avoir un nom accessible ; une icône décorative
+ne doit pas être annoncée comme une commande.</p>
+<section id="icones" class="example">
+    <h4>Aperçu : icônes et ombres</h4>
+
+    <div class="preview preview-inner"><div class="buttons"><button type="button" class="sample-button" aria-label="Fermer" style="width:44px;padding:0"><span aria-hidden="true">✕</span></button><button type="button" class="sample-button primary">Action principale</button></div><div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"></path></svg></span><span class="card-main card-title">Carte avec ombre douce</span><span aria-hidden="true">›</span></div></div>
+    <p class="small">L’ombre de fenêtre est visible au point 8. Une icône décorative ne doit pas être annoncée comme une commande.</p>
+  </section>
+<h3 id="64-ombres-choix-valides">6.4 Ombres — choix validés</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Ombre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carte secondaire claire</td>
+<td><code>0 4 px 14 px rgba(15, 23, 42, 0.05)</code></td>
+</tr>
+<tr>
+<td>Action principale</td>
+<td><code>0 10 px 24 px -6 px rgba(185, 28, 28, 0.38)</code></td>
+</tr>
+<tr>
+<td>Fenêtre ou liste ouverte</td>
+<td><code>0 12 px 28 px rgba(15, 23, 42, 0.25)</code> ; voile derrière la fenêtre uniquement</td>
+</tr>
+</tbody>
+</table></div>
+<p>Une ombre suggère une élévation ; elle ne remplace pas une bordure ou un contour de sélection
+visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.</p>
+<hr />
+<h2 id="7-ergonomie-responsive-motion-design">7. Ergonomie, Responsive &amp; Motion Design</h2>
+<h3 id="71-espacements-et-composition-choix-valides">7.1 Espacements et composition — choix validés</h3>
+<p><strong>Choix validé — cartes compactes :</strong> <code>12 px</code> à l'intérieur d'une carte, <code>10 px</code> entre les
+cartes et <code>16 px</code> entre les groupes. L'échelle et les règles de composition ci-dessous sont
+également validées pour les nouvelles maquettes.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Espace</th>
+<th>Valeur</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Très petit</td>
+<td><code>4 px</code></td>
+<td>Éléments visuellement liés, par exemple une valeur et son unité</td>
+</tr>
+<tr>
+<td>Petit</td>
+<td><code>8 px</code></td>
+<td>Libellé et champ ; icône et libellé d'un bouton</td>
+</tr>
+<tr>
+<td>Moyen</td>
+<td><code>12 px</code></td>
+<td>Icône et texte d'une carte ; lignes d'un groupe compact</td>
+</tr>
+<tr>
+<td>Grand</td>
+<td><code>16 px</code></td>
+<td>Marge intérieure d'un panneau ou espace entre groupes de cartes</td>
+</tr>
+<tr>
+<td>Section</td>
+<td><code>24 px</code></td>
+<td>Séparation entre grandes sections</td>
+</tr>
+<tr>
+<td>Grande section</td>
+<td><code>32 px</code></td>
+<td>Séparation des zones principales</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pour une page mobile, prévoir <code>16 px</code> de marge de chaque côté et une colonne de contenu.
+Pour une page large, centrer le contenu dans une largeur maximale de <code>1024 px</code>, conserver
+<code>24 px</code> de marge extérieure minimale et utiliser jusqu'à deux colonnes espacées de <code>24 px</code>
+lorsque chacune reste lisible. Faire passer les colonnes l'une sous l'autre si les libellés
+ou les commandes n'ont plus assez de place ; ne pas réduire la cible tactile pour les faire tenir.
+L'accueil existant utilise notamment un écart de <code>10 px</code> entre ses cartes mobiles et une largeur
+maximale de <code>448 px</code> pour son groupe central.</p>
+<section id="composition" class="example">
+    <h4>Aperçu : espacements et composition</h4>
+
+    <div class="preview preview-inner spacing-bars">
+      <div class="spacing-item"><span style="width:46px">4 px</span><span class="bar" style="width:4px"></span><span>valeur et unité</span></div>
+      <div class="spacing-item"><span style="width:46px">8 px</span><span class="bar" style="width:8px"></span><span>libellé et champ</span></div>
+      <div class="spacing-item"><span style="width:46px">12 px</span><span class="bar" style="width:12px"></span><span>icône et texte</span></div>
+      <div class="spacing-item"><span style="width:46px">16 px</span><span class="bar" style="width:16px"></span><span>intérieur d’un panneau</span></div>
+      <div class="spacing-item"><span style="width:46px">24 px</span><span class="bar" style="width:24px"></span><span>grandes sections</span></div>
+      <div class="spacing-item"><span style="width:46px">32 px</span><span class="bar" style="width:32px"></span><span>zones principales</span></div>
+    </div>
+    <div class="status-tools"><button type="button" class="state-chip layout-toggle" data-layout="phone" aria-pressed="false">Téléphone</button><button type="button" class="state-chip layout-toggle" data-layout="wide" aria-pressed="true">Écran large</button></div>
+    <div class="preview layout-stage"><div class="layout-screen" id="layout-screen"><div class="layout-content"><div class="layout-block"><strong>Groupe A</strong><p>Du contenu lisible.</p></div><div class="layout-block"><strong>Groupe B</strong><p>Un second groupe.</p></div></div></div></div>
+    <p class="small">La largeur affichée est une représentation dans cette page, pas une simulation de toutes les tailles d’écran. La limite exacte à laquelle les colonnes basculent reste à définir selon leur contenu.</p>
+  </section>
+      <section id="comparaisons" class="comparison-lab">
+        <h4>Comparaisons initiales</h4>
+        <p>Ces écrans fictifs permettent de revoir les comparaisons initiales. Les choix validés sont les espacements compacts, le dégradé rouge et le paysage à l’accueil et sur les écrans d’entrée. Les autres variantes ne sont pas des règles validées.</p>
+        <div class="tabs" aria-label="Critère à comparer">
+          <button class="tab" type="button" data-tab="spacing" aria-pressed="true">Espacements</button>
+          <button class="tab" type="button" data-tab="action" aria-pressed="false">Action principale</button>
+          <button class="tab" type="button" data-tab="background" aria-pressed="false">Fond illustré</button>
+        </div>
+        <p class="explanation" id="explanation"></p>
+        <div class="comparison" id="comparison" aria-label="Comparaison des deux exemples"></div>
+        <p class="small">Les écrans représentés sont fictifs ; les variantes non retenues sont montrées uniquement pour comparaison.</p>
+      </section>
+
+<h3 id="72-adaptation-aux-ecrans-existant">7.2 Adaptation aux écrans — existant</h3>
+<ul>
+<li><strong>Zéro scroll obligatoire</strong> : <code>.home-screen</code>, <code>.setup-screen</code> et <code>.app-shell</code> utilisent <code>height: 100dvh; overflow: hidden; overscroll-behavior: none;</code>.</li>
+<li><strong>Portrait compact (<code>max-height: 600 px</code>, ex. <code>320×568</code>)</strong> : réduction de la taille du médaillon (<code>3rem</code>), resserrement des espacements verticaux et hauteur minimale des cartes ramenée à <code>50 px</code>.</li>
+<li><strong>Paysage mobile (<code>orientation: landscape</code> et <code>max-height: 520 px</code>, ex. <code>844×390</code>)</strong> : bascule automatique en <strong>2 colonnes</strong> (identité à gauche, grille d'actions <code>2×2</code> à droite, descriptions masquées).</li>
+<li><strong>Zones sûres (<code>env(safe-area-inset-*)</code>)</strong> : appliquées sur les 4 bords via <code>--safe-top</code>, <code>--safe-right</code>, <code>--safe-bottom</code>, <code>--safe-left</code>.</li>
+<li><strong>Cibles tactiles</strong> : sur les contrôles de l'accueil, minimum <code>44 × 44 px</code>. Pour les nouveaux
+  écrans, cette taille minimale est validée pour toutes les commandes interactives.</li>
+</ul>
+<h3 id="73-animations-et-mouvement">7.3 Animations et mouvement</h3>
+<p>La capture ne montre aucun mouvement. Les valeurs suivantes sont vérifiées dans les fichiers
+de l'application cités en §8 ; elles ne définissent pas toutes les animations des fenêtres.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Interaction</th>
+<th>Durée &amp; Courbe</th>
+<th>Règle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chevron des choix de thème et de langue</td>
+<td><code>200 ms</code></td>
+<td>Rotation de <code>180°</code> autour de son centre à l'ouverture ; retour à la fermeture</td>
+</tr>
+<tr>
+<td>Couleurs de l'accueil</td>
+<td><code>150 ms</code></td>
+<td>Durée déclarée pour les transitions de couleur ; celles-ci sont neutralisées pendant une image lors du changement de thème</td>
+</tr>
+<tr>
+<td>Glissement standard d'une pièce</td>
+<td><code>280 ms cubic-bezier(0.35, 0, 0.15, 1)</code></td>
+<td><code>.xiangqi-piece</code></td>
+</tr>
+<tr>
+<td>Mouvement en L du Cavalier</td>
+<td><code>310 ms cubic-bezier(0.35, 0, 0.15, 1)</code></td>
+<td>Décomposition orthogonale puis diagonale</td>
+</tr>
+<tr>
+<td>Retournement du plateau</td>
+<td><code>660 ms</code> (<code>--flip-duration</code>)</td>
+<td><code>.xiangqi-piece-flipping</code></td>
+</tr>
+<tr>
+<td>Préférence système réduite</td>
+<td><code>1 ms</code> pour les pièces ; <code>0,01 ms</code> dans le plateau</td>
+<td>Règles existantes dans <code>src/index.css</code>, chacune limitée à son sélecteur</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Choix validés pour les nouveaux écrans :</strong> transitions de couleur et d'ombre en <code>150 ms</code> ;
+rotation du chevron en <code>200 ms</code> ; apparition ou disparition d'une fenêtre en <code>150 ms</code> par
+variation d'opacité, sans déplacement obligatoire. Si l'utilisateur demande une réduction des
+mouvements, supprimer ces animations : les états finaux restent identiques et immédiatement
+compréhensibles. Ces règles ne décrivent pas une réduction déjà appliquée à tout l'accueil.</p>
+<p><strong>À vérifier sur la maquette corrigée :</strong> le chevron tourne sur lui-même, autour de son centre,
+comme sur l'accueil.</p>
+<section id="mouvement" class="example">
+    <h4>Aperçu : animations</h4>
+
+    <div class="preview preview-inner motion-zone" id="motion-zone">
+      <div class="buttons"><button type="button" class="sample-button" id="motion-toggle" aria-expanded="false">Ouvrir l’exemple <svg class="motion-chevron" id="motion-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><button type="button" class="sample-button" id="reduce-toggle" aria-pressed="false">Mouvements réduits : non</button></div>
+      <div class="motion-box" id="motion-box"><p>Contenu apparu par variation d’opacité.</p></div>
+    </div>
+    <p class="small">Le bloc sert à montrer la rotation et l’opacité, pas à reproduire une fenêtre entière. Le survol des boutons illustre aussi leur état visuel ; sa durée peut être difficile à percevoir.</p>
+  </section>
+<h3 id="74-exemple-une-page-de-reglages-fictive-proposition">7.4 Exemple : une page de réglages fictive — proposition</h3>
+<p>Sur téléphone, composer une page à une colonne avec <code>16 px</code> de marges latérales : un titre
+« Préférences », puis, à <code>16 px</code>, un panneau de surface contenant un titre de section et un
+champ « Nom affiché ». Espacer le titre et le champ de <code>16 px</code>, puis placer sous le panneau,
+à <code>16 px</code>, un bouton principal « Enregistrer » de <code>44 px</code> minimum. Le champ et le bouton
+occupent la largeur disponible. Sur écran large, centrer le contenu et limiter le panneau à
+<code>448 px</code> pour garder une longueur de ligne confortable.</p>
+<p>Utiliser les styles de §4.3, les composants et états de §6.2, et les associations de couleurs
+de §3.5. L'exemple montre comment assembler les règles : il ne décrit ni une fonctionnalité
+existante ni une fonctionnalité décidée pour le produit.</p>
+<hr />
+<h2 id="8-gouvernance-correspondance-avec-le-code">8. Gouvernance &amp; Correspondance avec le code</h2>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Domaine de la charte</th>
+<th>Fichier(s) source(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Polices, <code>&lt;title&gt;</code>, <code>theme-color</code>, script anti-flash</td>
+<td><code>index.html</code></td>
+</tr>
+<tr>
+<td>Tokens <code>@theme</code>, safe areas, règles zéro-scroll, animations</td>
+<td><code>src/index.css</code></td>
+</tr>
+<tr>
+<td>Logo et favicons</td>
+<td><code>public/logo_circle.svg</code>, <code>public/logo_circle.png</code>, <code>public/favicon.*</code>, <code>public/apple-touch-icon.png</code></td>
+</tr>
+<tr>
+<td>Écran d'accueil de référence</td>
+<td><code>src/modules/board-ui/HomeScreen.tsx</code></td>
+</tr>
+<tr>
+<td>Contexte Clair / Sombre</td>
+<td><code>src/modules/theme/theme-context.tsx</code></td>
+</tr>
+<tr>
+<td>Thèmes plateau &amp; pièces</td>
+<td><code>src/modules/board-ui/themes.ts</code></td>
+</tr>
+<tr>
+<td>Validation visuelle mobile</td>
+<td><code>e2e/mobile-visual.spec.ts</code>, <code>e2e/mobile-layout.spec.ts</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="regle-de-mise-a-jour">Règle de mise à jour</h3>
+<ol>
+<li>Toute évolution de couleur de marque, typographie ou hiérarchie d'écran doit mettre à jour <strong>ce document</strong> et les tokens correspondants dans <code>src/index.css</code> / <code>HomeScreen.tsx</code>.</li>
+<li>Tout ajout de thème de plateau dans <code>src/modules/board-ui/themes.ts</code> doit garantir la lisibilité des sinogrammes à petite taille (mobile <code>320 px</code>) et passer les contrôles <code>lint</code>, <code>format:check</code>, <code>test</code> et <code>test:e2e:mobile</code>.</li>
+<li>Tout code hexadécimal ajouté ou modifié dans la charte garde un échantillon correspondant.</li>
+</ol>
+      </section>
+    </main>
+    <script>
+      
+      const accepted = { spacing: 'compact', action: 'gradient', background: 'entry' };
+      const configurations = {
+        spacing: {
+          description: "Compare l’espace à l’intérieur des cartes, entre les cartes et entre les groupes. Les autres paramètres sont identiques.",
+          options: [
+            { value: 'compact', title: 'Compacts', detail: '12 px dans la carte · 10 px entre cartes · 16 px entre groupes', phoneClass: 'compact' },
+            { value: 'airy', title: 'Aérés', detail: '16 px dans la carte · 16 px entre cartes · 24 px entre groupes', phoneClass: 'airy' },
+          ],
+        },
+        action: {
+          description: "Compare le fond du bouton principal. Sa taille, son texte et le reste de l’écran ne changent pas.",
+          options: [
+            { value: 'gradient', title: 'Dégradé rouge', detail: 'Le dégradé reprend celui du bouton principal de l’accueil.', phoneClass: 'airy' },
+            { value: 'solid', title: 'Rouge uni', detail: 'Un rouge uniforme pour une action principale plus sobre.', phoneClass: 'airy plain-button' },
+          ],
+        },
+        background: {
+          description: "Cet écran fictif représente une page de navigation après l’accueil. Compare un fond uni avec la reprise du paysage.",
+          options: [
+            { value: 'home', title: 'Accueil uniquement', detail: 'Les autres écrans de navigation utilisent un fond uni.', phoneClass: 'airy' },
+            { value: 'entry', title: 'Accueil et écrans d’entrée', detail: 'Le paysage peut aussi apparaître sur une page de navigation.', phoneClass: 'airy illustrated' },
+          ],
+        },
+      };
+      const icons = {
+        bot: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 3h6M2 12h2M20 12h2M9 13h.01M15 13h.01M9 17h6"></path></svg>',
+        study: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"></path></svg>',
+        local: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2"></circle><path d="M3 19v-2a6 6 0 0 1 12 0v2M16 14a4 4 0 0 1 5 4v1"></path></svg>',
+      };
+      const cards = [
+        ['bot', 'Jouer contre un robot', 'Choisir un adversaire'],
+        ['study', 'Étudier une position', 'Explorer librement'],
+        ['local', 'Jouer à deux', 'Sur le même écran'],
+      ];
+      let activeTab = 'spacing';
+      function escapeText(text) {
+        return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+      }
+      function render() {
+        const config = configurations[activeTab];
+        document.querySelectorAll('[data-tab]').forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.tab === activeTab)));
+        document.getElementById('explanation').textContent = config.description;
+        document.getElementById('comparison').innerHTML = config.options.map((option) => `
+          <article class="option">
+            <h5>${escapeText(option.title)}</h5>
+            <p class="decision-label">${accepted[activeTab] === option.value ? '✓ Choix retenu' : 'Variante non retenue'}</p>
+            <p class="detail">${escapeText(option.detail)}</p>
+            <div class="phone ${option.phoneClass}">
+              <div class="phone-header"><span class="back">← Accueil</span></div>
+              <div class="phone-content">
+                <div class="brand"><img src="../../public/logo_circle.svg" alt="" /> XIANGQI FORGE</div>
+                <h3 class="page-title" style="margin-top: var(--group-gap)">Choisir une activité</h3>
+                <p class="lead">Comment souhaites-tu commencer ?</p>
+                <div class="cards">${cards.map(([icon, title, description]) => `
+                  <div class="card">
+                    <span class="card-icon">${icons[icon]}</span>
+                    <span class="card-text"><span class="card-title">${title}</span><br><span class="card-description">${description}</span></span>
+                    <span class="arrow" aria-hidden="true">›</span>
+                  </div>`).join('')}
+                </div>
+                <button class="primary" type="button">Continuer</button>
+              </div>
+            </div>
+          </article>`).join('');
+      }
+      document.querySelectorAll('[data-tab]').forEach((tab) => tab.addEventListener('click', () => { activeTab = tab.dataset.tab; render(); }));
+      render();
+    
+      
+  const dropdown = document.getElementById('demo-choice');
+  const dropdownTrigger = dropdown.querySelector('summary');
+  dropdown.querySelectorAll('.dropdown-option').forEach(option => option.addEventListener('click', () => {
+    dropdown.querySelectorAll('.dropdown-option').forEach(item => {
+      const selected = item === option;
+      item.setAttribute('aria-pressed', String(selected));
+      item.lastElementChild.textContent = selected ? '✓' : '';
+    });
+    document.getElementById('demo-choice-value').textContent = option.firstElementChild.textContent;
+    dropdown.open = false;
+    dropdownTrigger.focus();
+  }));
+  dropdown.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && dropdown.open) {
+      dropdown.open = false;
+      dropdownTrigger.focus();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
+  });
+  document.querySelectorAll('.palette-toggle').forEach(button => button.addEventListener('click', () => {
+    const dark = button.dataset.theme === 'dark';
+    document.getElementById('palette-preview').className = `preview theme-${dark ? 'dark' : 'light'}`;
+    document.getElementById('palette-values-light').hidden = dark;
+    document.getElementById('palette-values-dark').hidden = !dark;
+    document.querySelectorAll('.palette-toggle').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  }));
+  document.querySelectorAll('[data-state]').forEach(button => {
+    if (button.tagName !== 'BUTTON') return;
+    button.addEventListener('click', () => {
+      document.getElementById('state-demo').dataset.state = button.dataset.state;
+      document.querySelector('#state-demo .sample-button').disabled = button.dataset.state === 'disabled';
+      document.getElementById('state-field').setAttribute('aria-invalid', String(button.dataset.state === 'error'));
+      document.querySelectorAll('button[data-state]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    });
+  });
+  const dialogToggle = document.getElementById('dialog-toggle');
+  const demoDialog = document.getElementById('dialog-preview');
+  dialogToggle.addEventListener('click', () => {
+    demoDialog.showModal();
+    dialogToggle.setAttribute('aria-expanded', 'true');
+  });
+  document.getElementById('close-demo').addEventListener('click', () => demoDialog.close());
+  document.getElementById('confirm-demo').addEventListener('click', () => demoDialog.close());
+  demoDialog.addEventListener('close', () => {
+    dialogToggle.setAttribute('aria-expanded', 'false');
+    dialogToggle.focus();
+  });
+  document.querySelectorAll('.layout-toggle').forEach(button => button.addEventListener('click', () => {
+    document.getElementById('layout-screen').classList.toggle('phone-width', button.dataset.layout === 'phone');
+    document.querySelectorAll('.layout-toggle').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  }));
+  document.getElementById('motion-toggle').addEventListener('click', event => {
+    const button = event.currentTarget;
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    document.getElementById('motion-chevron').classList.toggle('open', open);
+    document.getElementById('motion-box').classList.toggle('open', open);
+  });
+  document.getElementById('reduce-toggle').addEventListener('click', event => {
+    const button = event.currentTarget;
+    const reduced = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(reduced));
+    button.textContent = `Mouvements réduits : ${reduced ? 'oui' : 'non'}`;
+    document.getElementById('motion-zone').classList.toggle('reduced', reduced);
+  });
+
+    </script>
+  </body>
+</html>
