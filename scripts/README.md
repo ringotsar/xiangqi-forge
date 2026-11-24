@@ -1,15 +1,25 @@
 # Build, CI & Tooling Scripts - Xiangqi Forge
 
-This folder groups offline maintenance, CI verification, and UI mockup generation scripts into dedicated subdirectories so that the **Fairy-Stockfish** WebAssembly compilation toolchain is never mixed with CI checks or Playwright tooling.
+This folder groups development service, offline maintenance, CI verification, and UI mockup generation scripts into dedicated subdirectories so that the **Fairy-Stockfish** WebAssembly compilation toolchain is never mixed with CI checks or Playwright tooling.
 
 ```text
 scripts/
+├── dev/               # Linux user service for automatic development-server startup
 ├── fairy-stockfish/   # Offline WSL/Linux Fairy-Stockfish WASM + NNUE build & GPLv3 source archive
 ├── ci/                # CI checks, Vitest coverage summary & post-deployment live verifier
 └── mockups/           # Playwright UI mockup capture across Desktop, Mobile Chrome & Mobile Safari
 ```
 
 > **Note:** None of the scripts in `scripts/fairy-stockfish/` or `scripts/mockups/` run during regular application development (`bun run dev`) or production builds (`bun run build`); precompiled WASM binaries are already served from [`public/engine/`](../public/engine).
+
+---
+
+## Development server service
+
+`bun run dev:service:install` installs a per-checkout systemd user service;
+`bun run dev:service:remove` stops and removes it. The VS Code folder-open task invokes
+`bun scripts/dev/server.mjs start`. See the [development server instructions](../README.md#development-server)
+for prerequisites, diagnostics, and recovery after repeated failures.
 
 ---
 
