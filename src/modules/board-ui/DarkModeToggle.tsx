@@ -38,7 +38,12 @@ export const DarkModeToggle: React.FC<{
   }, [isOpen]);
 
   const open = () => {
-    setFocusedIndex(Math.max(0, THEME_OPTIONS.findIndex((option) => option.mode === theme)));
+    setFocusedIndex(
+      Math.max(
+        0,
+        THEME_OPTIONS.findIndex((option) => option.mode === theme),
+      ),
+    );
     setIsOpen(true);
   };
 
