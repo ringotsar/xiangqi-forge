@@ -803,12 +803,13 @@ Why the desktop strip has no play/pause during a live human match, and the full 
 * Prefer behavioural assertions over snapshots, and assert the *rules* (e.g. "red may not leave
   its own general in check") over implementation details.
 
-* Documentation consistency: `src/tests/docs-integrity.test.ts` reads Markdown and TypeScript as
+* Documentation consistency: `src/tests/docs-integrity.test.ts` reads Markdown, HTML and TypeScript as
   text (it never imports the modules it checks) and fails when the README badge versions contradict
   `package.json`, when the README announces or enumerates a theme count, when a document cites a
   `localStorage` key the preference registry does not declare or a wrong key total, when a relative
   doc link does not resolve, or when a file under `docs/` is missing from the index in
-  `docs/README.md`, or when a folder under `docs/` is missing from the charter's tree. Links are
+  `docs/README.md`, or when a folder under `docs/` is missing from the charter's tree. HTML links,
+  image sources and local CSS URLs are checked as well as Markdown links. Links are
   checked in `docs/` **and** in the root `README.md` and this file, so a move cannot silently break
   them. A failing assertion names the file and line: fix the prose, or remove the copy and link to
   the owner — the charter (`docs/README.md` §2) prefers the link.
