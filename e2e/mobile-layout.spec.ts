@@ -317,6 +317,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     async ({ page }) => {
       const xiangqi = new XiangqiPage(page);
       await xiangqi.gotoHome();
+      await page.evaluate(() => document.fonts.ready);
 
       for (const vp of HOME_VIEWPORTS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -430,6 +431,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       const xiangqi = new XiangqiPage(page);
       await page.setViewportSize(viewports[0]);
       await xiangqi.gotoHome();
+      await page.evaluate(() => document.fonts.ready);
 
       for (const mode of modes) {
         await xiangqi.openModeFromHome(mode);
