@@ -29,47 +29,27 @@ import {
 } from '@xiangqi-forge/core/engine';
 import { parseFen, type PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import { loadEngineSettings, resetEngineSettings, saveEngineSettings } from './settings-storage';
-import { uciDebugLog, type UciDebugEvent } from './uci-debug-log';
 import {
   LocalWorkerProvider,
   type LocalEngineType,
-  type LocalInitPhase,
   type LocalSearchEnd,
 } from './providers/local-worker-provider';
+import { UciSearchTracker, type UciResponseSource } from './uci-search-tracker';
+import {
+  EngineSwitchController,
+  type EngineSwitchState,
+  type SwitchListener,
+} from './engine-switch';
+import { resolveLocalEngineTarget } from './local-engine-target';
 
 export type { LocalEngineType, LocalInitPhase } from './providers/local-worker-provider';
 
 type EvaluationListener = (evalResult: EngineEvaluation) => void;
 type StatusListener = (status: EngineStatus, error?: string) => void;
 
-/**
- * Progress of an engine switch, as published to the settings dialog.
- *
- * @remarks
- * `phase` is the observable step of the new worker (`null` while the previous one
- * is being asked to stop); `settled` is false while the switch may still be
- * cancelled, and `failed` tells that the previous engine kept the hand.
- */
-export interface EngineSwitchState {
-  /** Identifies one switch; a stale id belongs to a cancelled or replaced switch. */
-  readonly id: number;
-  readonly phase: LocalInitPhase | null;
-  readonly settled: boolean;
-  readonly failed: boolean;
-}
-
-type SwitchListener = (state: EngineSwitchState | null) => void;
+export type { EngineSwitchState };
 type SettingsListener = (settings: EngineSettings) => void;
 type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
-
-type UciResponseSource = LocalEngineType | 'fallback' | 'chessdb' | 'custom-api' | 'unknown';
-
-interface UciSearchContext {
-  id: number;
-  fen: string;
-  source: UciResponseSource;
-  stopped: boolean;
-}
 
 /**
  * Quiet period, in milliseconds, between a call to {@link EngineService.evaluate}
@@ -103,35 +83,7 @@ export const EVALUATION_DEBOUNCE_MS = 120;
  */
 export const COMPLETED_ANALYSIS_CAPACITY = 2000;
 
-/**
- * Resolves whether the current engine configuration targets a local WASM engine
- * ('fairy-stockfish-hce' or 'fairy-stockfish-nnue') or a cloud engine (returns null for ChessDB and Custom REST API).
- *
- * @param engineMode Configured engine mode.
- * @param model Legacy model identifier used when no engine mode is supplied.
- * @returns The local worker variant, or `null` for a remote engine mode.
- */
-export function resolveLocalEngineTarget(
-  engineMode?: string,
-  model?: string,
-): LocalEngineType | null {
-  if (engineMode === 'chessdb' || engineMode === 'custom-api') {
-    return null;
-  }
-  if (engineMode === 'fairy-stockfish-nnue') {
-    return 'fairy-stockfish-nnue';
-  }
-  if (engineMode === 'fairy-stockfish-hce') {
-    return 'fairy-stockfish-hce';
-  }
-  if (model === 'stockfish-classic-hce') {
-    return 'fairy-stockfish-hce';
-  }
-  if (model === 'stockfish-nnue-full') {
-    return 'fairy-stockfish-nnue';
-  }
-  return 'fairy-stockfish-hce';
-}
+export { resolveLocalEngineTarget } from './local-engine-target';
 
 /**
  * Coordinates local UCI workers, remote analysis providers, and fallback evaluation.
@@ -149,11 +101,11 @@ export class EngineService {
     },
     onApplyOptions: () => this.applyUciOptions(),
     onUciLine: (engine, line) => this.handleUciOutput(line, engine),
-    onHandshakeLine: (engine, line) => this.logUciHandshakeLine(line, engine),
+    onHandshakeLine: (engine, line) => this.uciTracker.logHandshakeLine(line, engine),
     onFailure: (engine, search) => this.handleWorkerFailure(engine, search),
-    onCommand: (engine, command) => this.logUciCommand(command, engine),
+    onCommand: (engine, command) => this.uciTracker.logCommand(command, engine),
     onSearchCommand: (command) => this.sendCommand(command),
-    onInitPhase: (engine, phase) => this.handleInitPhase(engine, phase),
+    onInitPhase: (engine, phase) => this.switchController.handleInitPhase(engine, phase),
     onSearchFinished: (superseded) => {
       // A replacement (including a cloud request) now owns this flag.
       if (!superseded) this.isCalculating = false;
@@ -161,12 +113,13 @@ export class EngineService {
     getStatus: () => this.status,
   });
   private status: EngineStatus = 'uninitialized';
-  /** Switch being carried out; `null` when none is waiting. */
-  private switch: EngineSwitchState | null = null;
-  /** Build that served before the switch in progress. */
-  private switchFrom: LocalEngineType | null = null;
-  private switchListeners: Set<SwitchListener> = new Set();
-  private nextSwitchId = 0;
+  private readonly switchController = new EngineSwitchController({
+    localWorkers: this.localWorkers,
+    stop: () => this.stop(),
+    setFallback: (value) => this.setFallback(value),
+    setStatusReady: () => this.setStatus('ready'),
+    applyUciOptions: () => this.applyUciOptions(),
+  });
   private currentFen: string | null = null;
   private currentTurn: PieceColor = 'red';
   private currentEvaluation: EngineEvaluation | null = null;
@@ -182,10 +135,8 @@ export class EngineService {
   // Final evaluation of every analysis that ran to its own limit under the
   // current settings, by FEN, oldest first. See `evaluate`.
   private completedAnalyses: Map<string, EngineEvaluation> = new Map();
-  // Development-only response contexts, not the worker queue (owned by localWorkers).
-  private nextUciSearchId = 0;
-  private activeUciSearch: UciSearchContext | null = null;
-  private pendingLocalSearches: Map<LocalEngineType, UciSearchContext[]> = new Map();
+  // Development-only UCI response attribution; not the worker queue.
+  private readonly uciTracker = new UciSearchTracker();
   private useFallback = false;
   private fallbackListeners: Set<(isFallback: boolean) => void> = new Set();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -303,98 +254,17 @@ export class EngineService {
    * @returns A function that unsubscribes.
    */
   public onSwitchChange(listener: SwitchListener): () => void {
-    this.switchListeners.add(listener);
-    listener(this.switch);
-    return () => this.switchListeners.delete(listener);
+    return this.switchController.onChange(listener);
   }
 
   /** The switch in progress, or `null`. */
   public getSwitchState(): EngineSwitchState | null {
-    return this.switch;
+    return this.switchController.getState();
   }
 
-  private publishSwitch(state: EngineSwitchState | null): void {
-    this.switch = state;
-    for (const listener of this.switchListeners) listener(state);
-  }
-
-  private handleInitPhase(engine: LocalEngineType, phase: LocalInitPhase | null): void {
-    if (!this.switch || this.localWorkers.activeEngine !== engine) return;
-    this.publishSwitch({ ...this.switch, phase });
-  }
-
-  /**
-   * Makes `target` the build that answers, without ever leaving the application
-   * without an engine.
-   *
-   * @param target Build to load and use.
-   * @returns Whether the switch succeeded; on failure the previous engine still
-   * answers and a fallback notice has been published.
-   * @remarks
-   * The order is fixed by what the user keeps seeing: stop the running search,
-   * wait for its `bestmove`, load the new worker, and only then destroy the old
-   * one. Destroying first would leave nothing to analyse with if the new binary
-   * failed to load, and would drop the answer of the search being stopped.
-   *
-   * While the switch is unsettled, {@link EngineService.getSwitchState} reports it
-   * so that the settings dialog can offer to abandon it; abandoning keeps the
-   * previous engine, which is still alive for exactly this reason.
-   */
-  private async switchTo(target: LocalEngineType, id: number): Promise<boolean> {
-    const previous = this.localWorkers.activeEngine;
-    this.switchFrom = previous;
-    this.localWorkers.select(target);
-
-    const ready = await this.localWorkers.waitUntilReady();
-    // Cancelled or replaced meanwhile: the caller that settled the switch owns the
-    // outcome, and a cancelled switch must never fall back.
-    if (this.switch?.id !== id || this.switch.settled) return false;
-
-    if (!ready) {
-      if (this.localWorkers.activeEngine === target) this.localWorkers.deactivate();
-      if (previous) this.localWorkers.select(previous);
-      this.publishSwitch({ id, phase: null, settled: true, failed: true });
-      this.setFallback(true);
-      this.setStatus('ready');
-      return false;
-    }
-
-    this.applyUciOptions();
-    this.localWorkers.evictOtherThan(target);
-    this.publishSwitch(null);
-    this.setStatus('ready');
-    return true;
-  }
-
-  /**
-   * Abandons the switch in progress: the previous engine keeps serving.
-   *
-   * @returns Whether a switch was abandoned.
-   * @remarks
-   * Nothing is destroyed here. The new worker, if it was already loading, is
-   * retired once it finishes loading (or at once if it already had), so cancelling
-   * never leaves a half-loaded engine behind.
-   */
+  /** Abandons the switch in progress: the previous engine keeps serving. */
   public cancelSwitch(): boolean {
-    const current = this.switch;
-    if (!current || current.settled) return false;
-
-    const target = this.localWorkers.activeEngine;
-    this.publishSwitch({ ...current, settled: true });
-    if (!target) return true;
-
-    // The previous build is the one the app had before this switch started.
-    const previous = this.switchPreviousEngine;
-    if (previous && this.localWorkers.has(previous)) {
-      this.localWorkers.select(previous);
-      this.localWorkers.evictWhenIdle(target);
-    }
-    return true;
-  }
-
-  /** The engine that served before the switch in progress, if any. */
-  private get switchPreviousEngine(): LocalEngineType | null {
-    return this.switchFrom;
+    return this.switchController.cancel();
   }
 
   private setStatus(status: EngineStatus, error?: string) {
@@ -533,24 +403,8 @@ export class EngineService {
     return this.getSettings();
   }
 
-  /**
-   * Starts a switch, stopping the running search first.
-   *
-   * @param target Build to load and use.
-   * @returns The switch id, which {@link EngineService.cancelSwitch} and the
-   * progress listeners use.
-   * @remarks
-   * The returned promise resolves once the switch settled; nothing awaits it here
-   * because settings are saved synchronously and the previous engine keeps
-   * answering until the new one is ready.
-   */
   private startSwitch(target: LocalEngineType): number {
-    const id = ++this.nextSwitchId;
-    this.publishSwitch({ id, phase: null, settled: false, failed: false });
-    // Stopping asks the worker that received `go` to answer before it retires.
-    this.stop();
-    void this.switchTo(target, id);
-    return id;
+    return this.switchController.start(target);
   }
 
   /**
@@ -604,8 +458,7 @@ export class EngineService {
         : null;
 
     // Late output was detached by the provider: it must not complete a new search.
-    this.pendingLocalSearches.delete(engineType);
-    if (this.activeUciSearch?.source === engineType) this.activeUciSearch = null;
+    this.uciTracker.clearSource(engineType);
     // The old search can fail after an engine switch. Its failure must release
     // the queue, not disable the healthy worker now selected by the user.
     if (isActiveWorker) {
@@ -649,6 +502,14 @@ export class EngineService {
     this.localWorkers.select(targetEngine);
   }
 
+  private getActiveUciSource(): UciResponseSource {
+    if (this.useFallback) return 'fallback';
+    const active = this.localWorkers.activeEngine;
+    if (active) return active;
+    if (this.localWorkers.has('fairy-stockfish-hce')) return 'fairy-stockfish-hce';
+    if (this.localWorkers.has('fairy-stockfish-nnue')) return 'fairy-stockfish-nnue';
+    return 'unknown';
+  }
   public sendCommand(cmd: string) {
     if (this.worker && !this.useFallback) {
       const activeEngine = this.localWorkers.activeEngine;
@@ -658,16 +519,18 @@ export class EngineService {
       ) {
         return;
       }
-      this.logUciCommand(cmd, this.getActiveUciSource());
+      this.uciTracker.logCommand(cmd, this.getActiveUciSource());
       this.worker.postMessage({ command: cmd });
     }
   }
 
   public handleUciOutput(line: string, source: UciResponseSource = this.getActiveUciSource()) {
-    const activeSearchId = this.activeUciSearch?.id ?? null;
-    const responseSearch = line.startsWith('bestmove ') ? this.getResponseSearch(source) : null;
+    const activeSearchId = this.uciTracker.activeSearchId;
+    const responseSearch = line.startsWith('bestmove ')
+      ? this.uciTracker.getResponseSearch(source)
+      : null;
     if (line.startsWith('bestmove ')) {
-      this.logUciResponse(line, source, responseSearch, activeSearchId);
+      this.uciTracker.logResponse(line, source, responseSearch, activeSearchId);
     }
 
     if (!this.currentFen) return;
@@ -768,8 +631,8 @@ export class EngineService {
     if (this.analysisInFlight) {
       this.analysisInFlight.interrupted = true;
     }
-    if (this.localWorkers.stopSearch() && this.activeUciSearch) {
-      this.activeUciSearch.stopped = true;
+    if (this.localWorkers.stopSearch()) {
+      this.uciTracker.markActiveStopped();
     }
   }
 
@@ -813,140 +676,11 @@ export class EngineService {
     await this.localWorkers.waitForSearchEnd();
     if (this.evaluationRequestId !== releaseRequestId) return false;
     this.localWorkers.terminate();
-    this.activeUciSearch = null;
-    this.pendingLocalSearches.clear();
+    this.uciTracker.clear();
     this.isCalculating = false;
     this.analysisInFlight = null;
     this.setStatus('uninitialized');
     return true;
-  }
-
-  private isUciDebugEnabled(): boolean {
-    return uciDebugLog.isEnabled();
-  }
-
-  private getActiveUciSource(): UciResponseSource {
-    if (this.useFallback) return 'fallback';
-    return (
-      this.localWorkers.activeEngine ??
-      (this.localWorkers.has('fairy-stockfish-hce')
-        ? 'fairy-stockfish-hce'
-        : this.localWorkers.has('fairy-stockfish-nnue')
-          ? 'fairy-stockfish-nnue'
-          : 'unknown')
-    );
-  }
-
-  private getUciEngineName(source: UciResponseSource): string {
-    switch (source) {
-      case 'fairy-stockfish-hce':
-        return 'Fairy-Stockfish HCE';
-      case 'fairy-stockfish-nnue':
-        return 'Fairy-Stockfish NNUE';
-      case 'fallback':
-        return 'Xiangqi Forge fallback';
-      case 'chessdb':
-        return 'ChessDB';
-      case 'custom-api':
-        return 'Custom engine API';
-      case 'unknown':
-        return 'Unknown engine';
-    }
-  }
-
-  private logUciCommand(command: string, source: UciResponseSource): void {
-    if (!this.isUciDebugEnabled()) return;
-
-    this.recordUciDebugEvent({
-      direction: 'sent',
-      engine: this.getUciEngineName(source),
-      searchId: this.activeUciSearch?.id ?? null,
-      command,
-    });
-  }
-
-  private logUciHandshakeLine(line: string, source: LocalEngineType): void {
-    if (!this.isUciDebugEnabled()) return;
-    if (
-      line !== 'uciok' &&
-      line !== 'readyok' &&
-      !line.startsWith('id name ') &&
-      !line.startsWith('option name UCI_Variant ')
-    ) {
-      return;
-    }
-
-    this.recordUciDebugEvent({
-      direction: 'received',
-      engine: this.getUciEngineName(source),
-      handshake: line,
-    });
-  }
-
-  private logUciResponse(
-    line: string,
-    source: UciResponseSource,
-    responseSearch: UciSearchContext | null,
-    activeSearchId: number | null,
-  ): void {
-    if (!this.isUciDebugEnabled()) return;
-
-    this.recordUciDebugEvent({
-      direction: 'received',
-      engine: this.getUciEngineName(source),
-      searchId: responseSearch?.id ?? null,
-      activeSearchId,
-      stoppedSearch: responseSearch?.stopped ?? false,
-      possiblyStale:
-        responseSearch !== null && activeSearchId !== null && responseSearch.id !== activeSearchId,
-      fen: responseSearch?.fen ?? this.activeUciSearch?.fen ?? null,
-      response: line,
-    });
-  }
-
-  private recordUciDebugEvent(event: Omit<UciDebugEvent, 'timestamp'>): void {
-    uciDebugLog.record(event);
-  }
-
-  private beginUciSearch(fen: string, source: UciResponseSource): void {
-    if (!this.isUciDebugEnabled()) return;
-
-    const search: UciSearchContext = {
-      id: ++this.nextUciSearchId,
-      fen,
-      source,
-      stopped: false,
-    };
-    this.activeUciSearch = search;
-
-    if (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') {
-      const pending = this.pendingLocalSearches.get(source) ?? [];
-      pending.push(search);
-      this.pendingLocalSearches.set(source, pending);
-    }
-  }
-
-  private getResponseSearch(source: UciResponseSource): UciSearchContext | null {
-    if (!this.isUciDebugEnabled()) return null;
-
-    if (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') {
-      const pending = this.pendingLocalSearches.get(source);
-      const search = pending?.shift() ?? null;
-      if (pending?.length === 0) {
-        this.pendingLocalSearches.delete(source);
-      }
-      if (search?.id === this.activeUciSearch?.id) {
-        this.activeUciSearch = null;
-      }
-      return search;
-    }
-
-    if (this.activeUciSearch?.source === source) {
-      const search = this.activeUciSearch;
-      this.activeUciSearch = null;
-      return search;
-    }
-    return null;
   }
 
   /**
@@ -1034,7 +768,7 @@ export class EngineService {
     if (this.useFallback) {
       this.analysisInFlight = null;
       this.isCalculating = true;
-      this.beginUciSearch(fen, 'fallback');
+      this.uciTracker.beginSearch(fen, 'fallback');
       runFallbackSearch(
         fen,
         (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
@@ -1061,7 +795,7 @@ export class EngineService {
     if (!ready || this.useFallback || !this.worker) {
       this.analysisInFlight = null;
       this.isCalculating = true;
-      this.beginUciSearch(fen, 'fallback');
+      this.uciTracker.beginSearch(fen, 'fallback');
       runFallbackSearch(
         fen,
         (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
@@ -1080,7 +814,7 @@ export class EngineService {
     } else {
       goCommand = 'go infinite';
     }
-    this.beginUciSearch(fen, this.getActiveUciSource());
+    this.uciTracker.beginSearch(fen, this.getActiveUciSource());
     this.isCalculating = true;
     this.localWorkers.startSearch(fen, goCommand);
   }
@@ -1092,7 +826,7 @@ export class EngineService {
     timeLimitMs: number,
     requestId: number,
   ): Promise<void> {
-    this.beginUciSearch(fen, provider.name);
+    this.uciTracker.beginSearch(fen, provider.name);
     this.activeRemoteProvider = provider;
     // Checking only FEN is insufficient: stop, a same-FEN retry, or a provider
     // switch can all leave an old fetch/body promise that ignores AbortSignal.
@@ -1114,9 +848,9 @@ export class EngineService {
         onBestMove: (bestMove, ponderMove) => {
           if (!isCurrentRequest()) return;
           const line = `bestmove ${bestMove}${ponderMove ? ` ponder ${ponderMove}` : ''}`;
-          const activeSearchId = this.activeUciSearch?.id ?? null;
-          const responseSearch = this.getResponseSearch(provider.name);
-          this.logUciResponse(line, provider.name, responseSearch, activeSearchId);
+          const activeSearchId = this.uciTracker.activeSearchId;
+          const responseSearch = this.uciTracker.getResponseSearch(provider.name);
+          this.uciTracker.logResponse(line, provider.name, responseSearch, activeSearchId);
           this.isCalculating = false;
           this.notifyBestMove(bestMove, ponderMove);
         },
@@ -1148,7 +882,7 @@ export class EngineService {
         void this.startLocalEvaluation(fen, depth > 0 ? depth : 18, 0, this.evaluationRequestId);
       } else {
         this.isCalculating = true;
-        this.beginUciSearch(fen, 'fallback');
+        this.uciTracker.beginSearch(fen, 'fallback');
         runFallbackSearch(
           fen,
           (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
@@ -1165,8 +899,7 @@ export class EngineService {
     this.stop();
     this.evaluationRequestId++;
     this.localWorkers.terminate();
-    this.activeUciSearch = null;
-    this.pendingLocalSearches.clear();
+    this.uciTracker.clear();
     this.setStatus('uninitialized');
     this.evalListeners.clear();
     this.statusListeners.clear();

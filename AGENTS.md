@@ -921,6 +921,12 @@ regexes into this doc — the code and its tests are the contract.
 * `any` and non-null `!` exist in a handful of legacy spots (UCI/worker bridges, tests). Don't add
   new ones: narrow unknown input with Zod or a type guard instead of asserting.
 
+* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, excluding
+  `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines`
+  (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their
+  current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and
+  remove it from the ratchet.
+
 ### 8.1 Documentation Conventions (TSDoc)
 
 * **Language & Standard:** All TSDoc blocks and inline comments must be written in **English** using valid **TSDoc** tags (`@packageDocumentation`, `@remarks`, `@param`, `@returns`, `@throws`, `@example`, `@defaultValue`, `@deprecated`, `@see`, `@public`, `@internal`, `@beta`). Avoid legacy non-TSDoc JSDoc tags (`@type`, `@typedef`, `@augments`, singular `@return`, `@fileoverview`) and never repeat TypeScript types in `@param` or `@returns`.
@@ -970,5 +976,9 @@ regexes into this doc — the code and its tests are the contract.
   no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.
 
 * \[ \] COOP/COEP headers, worker wiring, and build config intact unless the task is about them.
+
+* \[ \] TypeScript splits or responsibility changes are reflected in
+  `docs/reference/module-responsibilities.md`, and in the relevant `docs/reference/*` document when
+  the subsystem already has one.
 
 * \[ \] This file updated if any of the above changed.
