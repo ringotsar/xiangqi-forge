@@ -229,6 +229,23 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+On Linux with a running user systemd instance, VS Code can start the server automatically
+without keeping a terminal open. Install the user service once:
+
+```bash
+bun run dev:service:install
+```
+
+Allow automatic folder tasks when VS Code asks, then open the repository in VS Code. The
+service remains running after the terminal or VS Code closes and restarts after failures,
+subject to systemd's default start limit. If repeated failures stop it, inspect
+`systemctl --user status 'xiangqi-forge-dev-*'` and
+`journalctl --user -u 'xiangqi-forge-dev-*' -n 50 --no-pager`, fix the cause, then run
+`systemctl --user reset-failed 'xiangqi-forge-dev-*'` and
+`bun scripts/dev/server.mjs start`. Vite prints its actual address in the journal if port
+5173 is already in use. Remove the service with `bun run dev:service:remove`. The automatic
+VS Code task requires Bun and Linux; other platforms can continue to start Vite manually.
+
 ### Production Build
 
 Compile TypeScript and build the optimized production assets:
