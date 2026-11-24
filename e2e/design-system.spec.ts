@@ -63,7 +63,9 @@ test('shows an accurate swatch for every displayed hexadecimal colour', async ({
       const value = element.textContent?.trim() ?? '';
       const expected = document.createElement('span');
       expected.style.backgroundColor = value;
-      return !swatch || swatch.style.backgroundColor !== expected.style.backgroundColor ? [value] : [];
+      return !swatch || swatch.style.backgroundColor !== expected.style.backgroundColor
+        ? [value]
+        : [];
     });
     return { count: document.querySelectorAll('.hex-value').length, missing, wrong };
   });
@@ -142,8 +144,9 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))
-    .toEqual([]);
+  expect(
+    violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
+  ).toEqual([]);
 });
 
 test.describe('reference without JavaScript', () => {
