@@ -12,7 +12,7 @@ docs/
 ├── reference/           # Diátaxis — Référence : qu'est-ce que c'est ?
 │   ├── ci-cd-architecture.md          # pipeline GitHub Actions
 │   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière
-│   ├── design-system.md               # charte graphique, palette, typographie
+│   ├── design-system.html             # charte graphique interactive, palette, typographie
 │   ├── engine-boundary.md             # les deux instances de moteur et leurs règles
 │   ├── game-course.md                 # hooks du contrôleur, ordre, abandon
 │   ├── game-modes.md                  # les cinq modes et qui joue quoi
@@ -42,9 +42,10 @@ docs/
 ├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant
 │   └── premiere-analyse.md             # analyser sa première partie, de bout en bout
 ├── decisions/           # Hors grille — pourquoi ce choix, et ce qui le rouvrirait
-│   ├── README.md                      # registre des 26 décisions, gabarit, code des identifiants
+│   ├── README.md                      # registre des 27 décisions, gabarit, code des identifiants
 │   ├── ADR-022-live-analysis-for-review.md
-│   └── ADR-024-editorial-catalogue-localisation.md
+│   ├── ADR-024-editorial-catalogue-localisation.md
+│   └── ADR-026-visual-design-reference.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plan actif
 │   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
@@ -70,7 +71,7 @@ docs/
     └── old/                           # captures antérieures, conservées pour comparaison
 ```
 
-**Cette arborescence est exhaustive, et un test le vérifie.** Chaque fichier `.md` de `docs/` y figure,
+**Cette arborescence est exhaustive, et un test le vérifie.** Chaque fichier `.md` ou `.html` de `docs/` y figure,
 chaque dossier aussi : `docs-integrity.test.ts` échoue sur un dossier non décrit, et sur un fichier
 absent de l'arbre. Un document ajouté se déclare ici **et** dans l'index du §5, dans le même
 changement.
@@ -142,7 +143,7 @@ autres documents y renvoient par un lien au lieu de le répéter.
 | Environnements, domaines, secrets de déploiement | [`reference/cloudflare-deployment.md`](./reference/cloudflare-deployment.md) |
 | Licences et provenance des composants embarqués | [`reference/provenance.md`](./reference/provenance.md) |
 | Portée et exclusions SonarCloud | [`reference/sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) |
-| Tokens de couleur, typographie, hiérarchie d'écran | [`reference/design-system.md`](./reference/design-system.md) |
+| Tokens de couleur, typographie, hiérarchie d'écran | [`reference/design-system.html`](./reference/design-system.html) |
 | Terme chinois → équivalents anglais et français | [`reference/glossary.md`](./reference/glossary.md) |
 | Pourquoi un choix a été fait | [`decisions/`](./decisions/README.md) |
 | Identifiants de tâches (`W-`, `C-`, `P-`, `N-`, `R-`) et jalons (`G0`…) | Roadmap actuelle, et elle seule |
@@ -165,8 +166,8 @@ Un document décrit **ce que fait** un réglage et **où il vit**, pas sa valeur
 Cette règle n'est pas une intention : [`src/tests/docs-integrity.test.ts`](../src/tests/docs-integrity.test.ts)
 la vérifie. Il échoue quand un badge du `README.md` contredit `package.json`, quand le README annonce
 un total de thèmes ou les énumère, quand un document cite une clé `localStorage` absente du registre
-ou un total de clés faux, quand un lien relatif ne résout vers aucun fichier, et quand un fichier
-Markdown de `docs/` n'apparaît pas dans l'index du §5. Trois de ces règles ont été écrites après
+ou un total de clés faux, quand un lien relatif ne résout vers aucun fichier, et quand un document
+Markdown ou HTML de `docs/` n'apparaît pas dans l'index du §5. Trois de ces règles ont été écrites après
 qu'un écart réel a été trouvé : c'est le test qui a trouvé les quatre, pas la relecture.
 
 ### Le plan reste ici, les symptômes vont dans les issues
@@ -239,16 +240,17 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 26 lignes `ADR-000` à `ADR-025`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 27 lignes `ADR-000` à `ADR-026`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
 | [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
 | [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
+| [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : référence graphique interactive locale et direction visuelle validée |
 
 ### Référence (`reference/`)
 
 | Document | Contenu |
 |---|---|
 | [`glossary.md`](./reference/glossary.md) | Terminologie trilingue chinois / anglais / français : règles et issues, pièces, géométrie du plateau, ouvertures et études, motifs tactiques et mats classiques, vocabulaire logiciel. Règle d'usage : un terme chinois est glosé à sa première occurrence |
-| [`design-system.md`](./reference/design-system.md) | Charte graphique et design system : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance |
+| [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
 | [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
 | [`provenance.md`](./reference/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |

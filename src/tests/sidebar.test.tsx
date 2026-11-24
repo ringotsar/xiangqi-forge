@@ -33,9 +33,10 @@ describe('Sidebar Component (Chess.com / Xiangqi.com style lateral navigation)',
     );
   };
 
-  it.each([false, true])('names the language selector when isCollapsed=%s', (isCollapsed) => {
+  it.each([false, true])('omits language and theme controls when isCollapsed=%s', (isCollapsed) => {
     const html = renderSidebar({ isCollapsed });
-    expect(html).toContain('aria-label="Choisir la langue : Français"');
+    expect(html).not.toContain('data-testid="language-selector-trigger"');
+    expect(html).not.toContain('data-testid="dark-mode-toggle"');
   });
 
   describe('Expanded Mode Rendering', () => {

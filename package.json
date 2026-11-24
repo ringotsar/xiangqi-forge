@@ -14,6 +14,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:service:install": "bun scripts/dev/server.mjs install",
+    "dev:service:remove": "bun scripts/dev/server.mjs remove",
     "build": "tsc && tsc -p packages/core/tsconfig.json --noEmit && vite build",
     "build:vite": "vite build",
     "preview": "vite preview",

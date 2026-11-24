@@ -78,5 +78,5 @@ Sur `mobile-chrome` et `mobile-safari`, les écrans portrait sont déclinés en 
 1. **Revoir et annoter dans Figma.** Importer les PNG de `desktop/`, `mobile-chrome/` et `mobile-safari/` comme frames de référence de l'existant :
    - conserver ce qui est validé (structure, hiérarchie, tokens) ;
    - identifier ce qui est refondu (mise en page, espacement, réglages `PREF-08`, responsive `W-18`).
-2. **Stabiliser le design system avant modification du code.** Toute évolution retenue alimente d'abord `docs/reference/design-system.md` avant réconciliation dans le code applicatif.
+2. **Stabiliser le design system avant modification du code.** Toute évolution retenue alimente d'abord `docs/reference/design-system.html` avant réconciliation dans le code applicatif.
 3. **Distinguer maquettes de revue et preuves de rendu CI.** Ces captures documentent l'interface existante pour le travail de design ; les références de non-régression visuelle restent gérées séparément par `e2e/mobile-visual.spec.ts` et `.github/workflows/visual-validation.yml`.
