@@ -1,80 +1,230 @@
 # Pourquoi les correctifs du moteur Rust sont nécessaires
 
-**Réponse :** oui, les 8 correctifs demandés dans la [feuille de route, §2.5.2](../roadmap/current/multi-platform-roadmap.md) sont très cohérents. Ils servent un même objectif : transformer un moteur conçu au départ pour jouer seul dans son coin en un moteur fiable, compatible avec l'interface et les règles de Xiangqi Forge, aussi bien pour jouer contre un bot que pour analyser une partie.
-
-Une seule nuance : les points 1 à 6 et 8 corrigent de vrais défauts de compatibilité, de règles ou de solidité, tandis que le point 7 mêle un défaut de mémoire à des optimisations de vitesse (utiles sur téléphone et dans le navigateur, mais à tester avec soin pour ne pas affaiblir le jeu tactique).
-
-Voici ce que fait chaque modification, en langage simple.
+Les huit correctifs prévus dans la [feuille de route, §2.5.2](../roadmap/current/multi-platform-roadmap.md) visent à intégrer à Xiangqi Forge un moteur conçu à l'origine pour jouer des parties. Ils concernent aussi bien la communication avec l'application que la qualité des analyses, les règles internes et la robustesse. Ils sont **prévus lors de l'intégration du moteur**, et non présentés ici comme déjà réalisés.
 
 ---
 
-### 1. Coordonnées numérotées de 1 à 10 (`a1..i10`) — *Critique*
+## 1. Coordonnées numérotées de 1 à 10 (`a1..i10`) — Explication détaillée
 
-- **Le principe :** pour dialoguer avec un moteur, l'application utilise le protocole **UCI** (un langage texte standard qui permet d'envoyer une position et de recevoir un coup). Un plateau de xiangqi compte 9 colonnes (`a` à `i`) et 10 rangées.
-- **Le problème :** le moteur d'origine numérote les rangées de `0` à `9`. Or notre application — dans le module `xiangqi-core` (règles et plateau), fichier [coordinates.ts](../../packages/core/src/xiangqi-core/coordinates.ts), fonction [posToUciSquare](../../packages/core/src/xiangqi-core/coordinates.ts#L28) qui convertit une case en texte UCI — et Fairy-Stockfish les numérotent de `1` à `10`.
-- **Exemple concret :** si le moteur veut jouer sur la 4e rangée, il écrit `3` (en comptant depuis `0`). L'application comprendrait la 3e rangée (en comptant depuis `1`) : le coup serait décalé d'une case et rejeté.
-- **Pourquoi c'est cohérent :** sans cette traduction, le moteur et l'application ne peuvent tout simplement pas jouer ensemble.
+### A. Le contexte : comment désigner une case ?
 
-### 2. Coup légal unique — *Critique*
+Le plateau de xiangqi comporte neuf colonnes, désignées par les lettres `a` à `i`, et dix rangées. Pour communiquer un coup, l'application et le moteur doivent utiliser les mêmes noms de cases. Le protocole UCI leur permet d'échanger ces indications sous forme de texte : un coup indique une case de départ et une case d'arrivée, par exemple `h3e3`.
 
-- **Le principe :** quand un joueur n'a qu'un seul coup autorisé (par exemple pour sortir d'un échec), un moteur de jeu pur joue ce coup tout de suite pour économiser du temps à la pendule.
-- **Le problème :** le moteur d'origine coupe sa réflexion très tôt (6 demi-coups, soit 3 coups complets) même en mode analyse. En partie chronométrée, il écrase ensuite la note qu'il venait de calculer par une estimation bâclée à 1 demi-coup et n'envoie pas les informations d'affichage.
-- **Ce que ça change pour toi :** en analyse, tu veux savoir si la position après ce coup forcé est gagnante ou perdante ; en partie, la barre d'évaluation afficherait une note fausse ou resterait figée.
-- **Pourquoi c'est cohérent :** indispensable pour garder une analyse honnête et un affichage cohérent sur les positions forcées.
+Dans Xiangqi Forge, la fonction [posToUciSquare](../../packages/core/src/xiangqi-core/coordinates.ts) numérote les rangées de `1` à `10`, comme Fairy-Stockfish. Ainsi, la première rangée porte le numéro `1` et la dernière le numéro `10`.
 
-### 3. Affichage de la distance au mat — *Critique*
+### B. Le comportement du moteur d'origine (le problème)
 
-- **Le principe :** un **demi-coup** est le mouvement d'un seul camp (Rouge joue = 1 demi-coup ; Noir répond = 2 demi-coups). Un **coup complet** correspond à un aller-retour.
-- **Le problème :** en interne, le moteur compte la distance jusqu'à l'échec et mat en **demi-coups**. Or notre module `engine` (dialogue avec les moteurs), dans le fichier [parser.ts](../../packages/core/src/engine/parser.ts) (qui lit les réponses texte UCI), fonction [formatEngineScore](../../packages/core/src/engine/parser.ts#L22), attend des **coups complets** comme le veut le protocole UCI.
-- **Exemple concret :** si Rouge mate en 3 demi-coups (Rouge joue, Noir répond, Rouge mate), il s'agit d'un « mat en 2 coups » (`M2`). Sans conversion, l'interface afficherait `M3`. La formule demandée (`(3 + 1) / 2 = 2` en division entière) corrige cet écart.
-- **Pourquoi c'est cohérent :** cela aligne exactement le moteur Rust sur ce que notre interface sait déjà afficher.
+Le moteur d'origine utilise une autre convention dans ses coordonnées ICCS : il numérote les rangées de `0` à `9`. Une même case n'a donc pas le même nom dans les deux systèmes.
 
-### 4. Plusieurs pistes (`MultiPV`) et budget de positions (`go nodes`) — *Moyen*
+Par exemple, la quatrième rangée est notée `3` par le moteur d'origine, mais `4` par l'application. Si le texte est transmis sans conversion, l'application interprète le coup avec un décalage d'une rangée. Le coup peut alors être rejeté ou désigner d'autres cases que celles voulues.
 
-- **Le principe :** **`MultiPV`** consiste à demander au moteur non pas son seul meilleur coup, mais ses 2, 3 ou 5 meilleures pistes classées. **`go nodes`** consiste à limiter sa réflexion à un nombre exact de positions examinées (des « nœuds ») plutôt qu'à une durée en secondes.
-- **Le problème :** Xiangqi Forge a besoin de plusieurs pistes à la fois pour l'écran d'analyse et pour les niveaux de bots (le module `engine`, fichier [opponent-level.ts](../../packages/core/src/engine/opponent-level.ts), choisit parmi les meilleures pistes pour rendre un bot facile plus humain). La fonction `rank_moves` du moteur d'origine est trop limitée : elle ne regarde qu'à 2 demi-coups et ignore le signal d'arrêt (`StopFlag`, qui permet d'annuler une réflexion en cours si tu changes de coup).
-- **La correction :** chercher la meilleure piste, puis relancer la recherche en excluant ce premier coup pour obtenir la deuxième piste, et ainsi de suite, tout en respectant le budget de positions et le signal d'arrêt.
-- **Pourquoi c'est cohérent :** c'est la brique qui permet au moteur Rust de s'intégrer aux bots et à l'analyse multi-lignes existants sans rien réinventer côté interface.
+### C. Les deux conséquences concrètes (selon le mode)
 
-### 5. Retrait du hasard interne et du temps adaptatif — *Moyen*
+1. **En mode Analyse :** la position envoyée au moteur et les coups des variantes retournées doivent être compris de la même façon des deux côtés. Sinon, une flèche peut viser une mauvaise case et une variante peut être inexploitable.
+2. **En mode Humain contre Bot ou Bot contre Bot :** un coup envoyé au moteur ou reçu de lui peut être interprété sur la mauvaise rangée et refusé, ce qui empêche la partie de se poursuivre correctement.
 
-- **Le principe :** le moteur d'origine ajoute un petit bruit aléatoire à ses notes (`randomness_cp`) pour varier ses parties, ajuste seul son temps de réflexion (`adaptive`), et s'arrête dès qu'il trouve un mat sans vérifier s'il en existe un plus court.
-- **Le problème :**
-  - Si le moteur injecte son propre hasard, les notes d'analyse fluctuent et la difficulté des bots devient imprévisible (alors que notre application gère déjà la variété dans [opponent-level.ts](../../packages/core/src/engine/opponent-level.ts)).
-  - S'il raccourcit sa réflexion tout seul quand l'utilisateur a demandé une profondeur fixe (`go depth`), il désobéit aux réglages.
-  - S'il s'arrête au premier mat trouvé, il peut proposer un mat en 5 coups alors qu'un mat en 2 existe.
-- **Pourquoi c'est cohérent :** un moteur intégré à une application doit être discipliné et exécuter exactement ce qu'on lui demande.
+### D. La correction et pourquoi elle est critique
 
-### 6. Erreurs dans les règles internes d'attaque et de poursuite — *Moyen*
+La façade UCI prévue dans `uci.rs` doit convertir les coups dans les deux sens en utilisant `a1..i10` : elle traduit les cases internes lorsqu'elle écrit un coup et effectue la traduction inverse lorsqu'elle le lit. Elle doit aussi gérer le numéro à deux chiffres `10`, par exemple dans `b10c8`.
 
-- **Le principe :** pour calculer ses coups, le moteur vérifie en permanence quelles pièces attaquent quelles cases.
-- **Les trois erreurs repérées :**
-  - Le moteur oubliait de vérifier qu'un Conseiller reste dans son palais (le carré de 3×3 cases) lors de certains tests d'attaque (`is_attacked`).
-  - Il vérifiait le rayon du Roi à distance trop largement, alors que la règle du face-à-face ne concerne que les deux Rois sur la même colonne.
-  - Pour détecter une pièce adverse non défendue (`profitable_targets`), il ne vérifiait pas si la capture était réellement légale (une pièce clouée devant son propre Roi ne peut pas bouger pour capturer).
-- **Pourquoi c'est cohérent :** même si l'arbitrage officiel de la partie reste dans notre cœur TypeScript, un moteur qui calcule avec des règles légèrement fausses évalue mal les positions et peut suggérer des coups invalides.
-
-### 7. Vitesse et mémoire de recherche — *Performance*
-
-- **Le principe :** un moteur utilise deux outils majeurs pour aller vite :
-  - la **table de transpositions (TT)**, sorte de carnet de notes en mémoire où il enregistre les positions déjà étudiées pour ne pas les recalculer si plusieurs ordres de coups mènent au même plateau ;
-  - la **recherche de calme (`qsearch`)**, qui prolonge le calcul tant qu'il y a des captures en cours, pour éviter de croire qu'on a gagné un Char alors qu'il va être repris au coup suivant.
-- **Les quatre changements :**
-  1. Remplacer des allocations mémoire répétées dans la détection de répétitions (`clone_cycle`) par une zone mémoire fixe, plus rapide.
-  2. Corriger une erreur dans le dimensionnement de la table de transpositions : quand on choisissait une taille classique (une puissance de 2, comme 16 Mo), le code la divisait par deux par erreur et gaspillait la moitié de la mémoire prévue.
-  3. Ranger un numéro d'âge (`age`) dans un petit espace mémoire déjà inutilisé de chaque entrée du carnet de notes, pour effacer en priorité les vieux calculs des coups précédents sans consommer plus de mémoire.
-  4. Écarter prudemment les captures manifestement perdantes pendant la recherche de calme (élagage delta et évaluation d'échange statique), pour gagner en profondeur de calcul.
-- **Pourquoi c'est cohérent (avec réserve) :** le point 2 est un vrai défaut à corriger ; les autres sont des gains de vitesse pertinents pour le navigateur et le mobile. Le point 4 méritera une attention particulière lors des tests, car un élagage trop agressif peut faire rater un sacrifice tactique.
-
-### 8. Garde-fous et robustesse — *Mineur*
-
-- **Plafonner le compteur d'historique (`history`) :** le moteur tient un score interne des coups souvent efficaces pour les essayer en premier ; le plafonner évite qu'un nombre ne déborde sur une recherche très longue.
-- **Horloge monotone (`Instant`) au lieu de l'horloge système (`SystemTime`) :** l'horloge du système peut reculer ou sauter (changement d'heure, synchronisation réseau), ce qui fausse un chronomètre de recherche ; une horloge monotone ne fait qu'avancer.
-- **Durcir la lecture des positions FEN :** un **FEN** est la ligne de texte qui décrit un plateau. Vérifier qu'il contient bien 10 rangées, 9 colonnes par rangée et deux Rois dans leur palais évite qu'une position importée mal formée fasse planter le moteur.
-- **Monter `MAX_MOVES` à 160 :** c'est la taille maximale de la liste des coups légaux d'une position. Dans une partie normale on reste en dessous de la limite actuelle, mais dans un éditeur de position très chargé, un plafond trop bas risquerait de tronquer des coups ou de planter.
-- **Compléter le test `perft` :** **`perft`** est un test qui compte le nombre exact de suites de coups légaux possibles à partir d'une position, pour prouver que les règles de déplacement sont exactes. Ajouter 3 à 4 positions de milieu de jeu et de finale couvre des situations rares (clouages, écrans de canon) absentes de la position de départ.
-- **Pourquoi c'est cohérent :** ce sont des protections classiques et peu coûteuses qui évitent des plantages difficiles à reproduire une fois le moteur en production.
+Cette conversion est indispensable : même un moteur qui calcule parfaitement ne peut pas aider l'application si les deux ne parlent pas des mêmes cases.
 
 ---
 
-**Actions :** aucune ; il s'agissait d'une question d'analyse et d'explication, aucun fichier n'a été modifié.
+## 2. Coup légal unique (positions forcées) — Explication détaillée
+
+### A. Le contexte : qu'est-ce qu'un « coup légal unique » ?
+
+Au Xiangqi (comme aux échecs), il arrive qu'un joueur n'ait qu'un seul coup possible pour continuer la partie.
+
+Exemple typique : le Roi est en échec (menacé). Le joueur doit absolument déplacer le Roi, ou bloquer l'attaque, ou capturer l'attaquant. S'il n'y a qu'une seule case ou une seule pièce qui peut le faire, c'est un « coup légal unique ».
+
+### B. Le comportement du moteur d'origine (le problème)
+
+Le moteur Rust d'origine a été conçu pour le jeu pur (contre un autre moteur). Pour gagner du temps sur l'horloge, il utilise une astuce :
+
+Il s'arrête très tôt : dès qu'il voit qu'il n'y a qu'un seul coup possible, il coupe sa réflexion après 3 coups complets (soit 6 demi-coups, c'est-à-dire Rouge joue, Noir répond, Rouge joue, Noir répond, Rouge joue, Noir répond).
+
+Il remplace la note : en partie chronométrée, il écrase ensuite la note qu'il venait de calculer par une estimation très rapide (calculée sur seulement 1 demi-coup, soit juste le coup unique) et il n'envoie plus les informations d'affichage (les données pour la barre d'évaluation, les variantes, etc.).
+
+### C. Les deux conséquences concrètes (selon le mode)
+
+#### 1. En mode Analyse (l'écran qui calcule les coups pour vous aider)
+
+Ce qui se passait avant : vous demandez au moteur de calculer 10 coups à l'avance (profondeur 10). Mais comme il n'y a qu'un seul coup possible, le moteur s'arrête à 3 coups (profondeur 3) et s'arrête là.
+
+Le résultat : il ne peut pas vous dire si la position après ce coup forcé est vraiment gagnante ou perdante au bout des 10 coups demandés. L'analyse est incomplète.
+
+La correction : le moteur doit maintenant continuer la réflexion jusqu'à la profondeur demandée (10 coups), même s'il n'y a qu'un seul coup possible à chaque étape. Il envoie ensuite la note complète (gagnant/perdant) et les variantes.
+
+#### 2. En mode Humain contre Bot (ou Bot contre Bot) — la partie en cours
+
+Ce qui se passait avant : le bot joue son coup unique. Mais au lieu d'envoyer la note calculée sur les 3 coups (profondeur 3), il la remplace par l'estimation rapide (1 demi-coup) et n'envoie plus les données d'affichage.
+
+Le résultat : la barre d'évaluation sur l'interface se bloque (elle ne bouge plus) ou affiche un chiffre faux (l'estimation rapide au lieu de la vraie note).
+
+La correction : le moteur doit envoyer les données complètes (la note sur les 3 coups, ou la profondeur demandée) et ne pas écraser l'affichage par l'estimation rapide. La barre d'évaluation reste fluide et affiche la vraie valeur.
+
+### D. Pourquoi c'est critique ?
+
+En Analyse : sans cette correction, vous ne pouvez pas faire confiance aux résultats de l'analyse sur les positions forcées (échecs, mats, etc.).
+
+En Partie : sans cette correction, l'interface utilisateur (la barre d'évaluation) devient inutilisable ou trompeuse dès qu'un bot se retrouve dans une position forcée.
+
+---
+
+## 3. Affichage de la distance au mat — Explication détaillée
+
+### A. Le contexte : compter les coups jusqu'au mat
+
+Un **demi-coup** est le mouvement d'un seul camp. Un **coup complet** comprend le mouvement de Rouge et la réponse de Noir. Lorsqu'un moteur annonce un mat, l'interface doit savoir quelle unité il utilise pour afficher correctement la distance.
+
+Par exemple, si Rouge joue, Noir répond, puis Rouge mate, le mat arrive après trois demi-coups : on l'annonce comme un mat en deux coups (`M2`).
+
+### B. Le comportement du moteur d'origine (le problème)
+
+Le moteur compte en interne la distance au mat en demi-coups. Or le protocole UCI et le [formateur de score de l'application](../../packages/core/src/engine/parser.ts) attendent une distance en coups. Si le moteur envoie directement `3` pour l'exemple précédent, l'interface affiche `M3` au lieu de `M2`.
+
+### C. Les conséquences concrètes et la correction
+
+**En Analyse :** une distance incorrecte donne une mauvaise idée du temps nécessaire pour mater et peut rendre trompeuse la comparaison de deux variantes.
+
+**En Partie :** la barre ou le score affiché peut annoncer un mat à une distance erronée, même si le coup choisi par le bot est bon.
+
+La correction consiste à convertir la distance avant de l'envoyer : pour un mat favorable, `(demi-coups + 1) / 2` ; pour un mat défavorable, `-(demi-coups / 2)`, avec une division entière, conformément aux conventions de la feuille de route. Le signe indique quel camp est en situation de mater ou de subir le mat.
+
+### D. Pourquoi c'est critique ?
+
+La distance affichée doit correspondre à la convention comprise par l'interface. Sans conversion, une information tactique importante paraît précise mais peut être fausse.
+
+---
+
+## 4. Plusieurs pistes (`MultiPV`) et budget de positions (`go nodes`) — Explication détaillée
+
+### A. Le contexte : comparer plusieurs coups et limiter le calcul
+
+Une **variante** est une suite de coups envisagée par le moteur. Avec `MultiPV`, l'application peut demander plusieurs variantes classées, chacune commençant par un coup différent, au lieu de ne recevoir que la meilleure.
+
+Un **nœud** est une position examinée pendant la recherche. La commande `go nodes` fixe un budget de nœuds : elle limite la quantité de travail demandée plutôt que de fixer uniquement une durée ou une profondeur.
+
+### B. Le comportement du moteur d'origine (le problème)
+
+La fonction `rank_moves` existante ne constitue pas une recherche MultiPV complète : elle ne regarde qu'à deux demi-coups et ne vérifie pas le signal d'arrêt entre les coups. Les pistes alternatives risquent donc d'être trop superficielles, et le calcul peut continuer après une demande d'annulation.
+
+L'intégration doit également permettre de respecter une limite de nœuds, afin que les commandes de l'application aient le sens attendu.
+
+### C. Les deux conséquences concrètes (selon le mode)
+
+1. **En mode Analyse :** l'utilisateur peut comparer les meilleures idées, et non seulement le premier choix. Des pistes très superficielles ou qui continuent après un changement de position rendent cette comparaison peu fiable ou peu réactive.
+2. **En mode Humain contre Bot ou Bot contre Bot :** [opponent-level.ts](../../packages/core/src/engine/opponent-level.ts) peut choisir parmi plusieurs pistes pour adapter le comportement du bot. Des pistes mal calculées ou un budget ignoré rendent son niveau et son temps de réponse moins maîtrisables.
+
+La correction prévue ajoute une limite `max_nodes` et recherche progressivement les pistes : après avoir trouvé la première, le moteur exclut son coup initial à la racine pour chercher la suivante, puis exclut les coups déjà retenus pour les autres. Il doit respecter le budget et le signal d'arrêt pendant ces recherches.
+
+### D. Pourquoi c'est important ?
+
+Cette correction donne à l'analyse des alternatives comparables et permet aux bots de s'appuyer sur les mécanismes existants de l'application. Elle permet aussi d'interrompre une recherche devenue inutile et de maîtriser son coût.
+
+---
+
+## 5. Retrait du hasard interne et du temps adaptatif — Explication détaillée
+
+### A. Le contexte : qui décide de la variété et du temps de réflexion ?
+
+Un moteur peut ajouter un peu de hasard à ses évaluations pour varier ses coups. Il peut aussi ajuster automatiquement le temps consacré à une position. Ces choix peuvent être utiles dans un moteur autonome, mais Xiangqi Forge possède déjà ses propres réglages et sa propre logique de variété des bots.
+
+### B. Le comportement du moteur d'origine (le problème)
+
+Le moteur d'origine peut ajouter un bruit aléatoire aux notes (`randomness_cp`), adapter lui-même sa recherche (`adaptive`) et interrompre la recherche dès qu'il trouve un mat.
+
+Ces raccourcis ont trois effets possibles : les notes changent sans raison visible, une recherche s'arrête avant la profondeur ou le budget demandé, et le premier mat trouvé n'est pas forcément le plus court.
+
+### C. Les deux conséquences concrètes (selon le mode)
+
+1. **En mode Analyse :** une même position peut recevoir des notes fluctuantes, ou l'analyse peut s'arrêter plus tôt que demandé. Un mat en cinq coups peut être annoncé alors qu'une recherche plus poussée trouverait un mat plus court.
+2. **En mode Humain contre Bot ou Bot contre Bot :** le hasard interne s'ajoute à celui que l'application utilise déjà pour choisir parmi les variantes. Le niveau du bot devient alors plus difficile à contrôler.
+
+La correction prévue force `randomness_cp` à zéro. Elle désactive le temps adaptatif en analyse et pour les demandes `go depth` ou `go nodes`. Enfin, elle évite de s'arrêter sur un premier mat non optimal avant la condition `mate_plies <= depth` prévue dans la feuille de route. La variété des bots reste pilotée par l'application à partir de `MultiPV`.
+
+### D. Pourquoi c'est important ?
+
+L'utilisateur doit pouvoir comprendre les résultats et se fier aux limites qu'il a choisies. La séparation des responsabilités permet au moteur de calculer et à l'application de décider comment utiliser ses propositions.
+
+---
+
+## 6. Erreurs dans les règles internes d'attaque et de poursuite — Explication détaillée
+
+### A. Le contexte : reconnaître les menaces
+
+Pour évaluer une position et chercher des coups, le moteur doit savoir quelles pièces attaquent quelles cases et quelles captures sont réellement possibles. Au xiangqi, certaines règles particulières compliquent cette vérification : les Conseillers restent dans leur palais et les deux Rois ne peuvent pas se faire face sur une colonne sans pièce entre eux.
+
+Une pièce **clouée** ne peut pas toujours bouger : si elle quitte sa place et expose son propre Roi, le déplacement est illégal, même si la pièce semble attaquer une cible.
+
+### B. Le comportement du moteur d'origine (le problème)
+
+Trois vérifications internes doivent être corrigées :
+
+- Dans certains tests d'attaque (`is_attacked`), la limite du palais n'est pas vérifiée pour un Conseiller.
+- Le rayon du Roi est considéré trop largement à distance, alors que la règle du face-à-face concerne les deux Rois sur une même colonne.
+- Dans `profitable_targets`, une cible adverse non défendue peut être considérée comme capturable sans vérifier que la capture est légale, notamment lorsque la pièce attaquante est clouée.
+
+### C. Les deux conséquences concrètes (selon le mode)
+
+1. **En mode Analyse :** le moteur peut voir une menace qui n'existe pas ou mal apprécier une capture. Sa note et les variantes proposées peuvent alors être trompeuses.
+2. **En mode Humain contre Bot ou Bot contre Bot :** le bot peut mal choisir son coup ou proposer un coup que l'application refuse. Le cœur TypeScript reste l'arbitre officiel de la partie, mais il ne peut pas rendre juste un calcul effectué avec de mauvaises hypothèses.
+
+La correction prévue vérifie le palais du Conseiller, limite le rayon distant du Roi au face-à-face des Rois, et teste la légalité des captures concernées en jouant puis en annulant le coup (`make_move` / `undo_move`).
+
+### D. Pourquoi c'est important ?
+
+Un moteur doit raisonner sur les mêmes règles que l'application. Sinon, même une recherche profonde peut approfondir une mauvaise compréhension de la position.
+
+---
+
+## 7. Vitesse et mémoire de recherche — Explication détaillée
+
+### A. Le contexte : calculer vite sans perdre les tactiques
+
+La **table de transpositions** (TT) est un carnet de notes en mémoire : le moteur y conserve des résultats pour éviter de recalculer une position atteinte par plusieurs ordres de coups.
+
+La **recherche de calme** (`qsearch`) prolonge quant à elle l'examen des positions tactiques, notamment lorsqu'il reste des captures à considérer. Elle évite par exemple d'évaluer trop tôt un gain de pièce qui serait immédiatement suivi d'une reprise.
+
+### B. Le comportement du moteur d'origine (le problème)
+
+La détection de répétitions (`clone_cycle`) effectue des allocations mémoire répétées. La TT est dimensionnée trop petite pour certaines tailles demandées : une taille puissance de deux peut être divisée par deux par erreur. En outre, le moteur peut mieux distinguer les entrées anciennes et éviter d'examiner certaines captures manifestement mauvaises en recherche de calme.
+
+### C. Les corrections et leurs conséquences concrètes
+
+1. **Répétitions :** remplacer les allocations répétées par un espace fixe sur la pile réduit le travail de gestion mémoire pendant la recherche.
+2. **Taille de la TT :** corriger le calcul permet d'utiliser la capacité prévue. Par exemple, demander 16 Mo ne doit pas aboutir à une table dimensionnée pour environ 8 Mo.
+3. **Âge des entrées :** conserver un numéro d'âge (`age`) dans l'espace déjà inutilisé de chaque entrée aide à remplacer en priorité les informations les plus anciennes, sans augmenter la taille de l'entrée.
+4. **Recherche de calme :** l'élagage delta et l'évaluation statique des échanges (`SEE`) permettent d'écarter prudemment certaines captures jugées peu prometteuses. Le temps ainsi gagné peut servir à examiner d'autres suites.
+
+**En Analyse comme en Partie :** ces changements visent à mieux utiliser la mémoire et à examiner davantage de positions dans un temps donné, notamment sur mobile et dans le navigateur. Ils ne garantissent pas à eux seuls une meilleure force de jeu.
+
+### D. Pourquoi faut-il rester prudent ?
+
+La taille de la TT est un défaut à corriger ; les autres points sont des optimisations à mesurer. Un élagage trop agressif peut écarter un sacrifice qui paraît perdre du matériel mais conduit en réalité à une tactique gagnante. Des tests tactiques et des mesures de performance sont donc nécessaires.
+
+---
+
+## 8. Garde-fous et robustesse — Explication détaillée
+
+### A. Le contexte : protéger le moteur dans les cas limites
+
+Un moteur intégré doit fonctionner pendant de longues recherches, accepter des positions importées et rester fiable même sur des positions inhabituelles créées dans un éditeur. Il doit aussi être testé sur davantage que la seule position de départ.
+
+### B. Le comportement du moteur d'origine (le problème)
+
+Plusieurs limites ou hypothèses peuvent poser problème : un compteur interne peut devenir trop grand, l'horloge système peut sauter, une description de position mal formée peut être acceptée, et une liste de coups trop petite peut ne pas suffire pour une position d'éditeur chargée. Des tests limités à la position initiale peuvent également manquer des erreurs propres au milieu ou à la fin de partie.
+
+### C. Les corrections et leurs conséquences concrètes
+
+1. **Compteur d'historique :** le moteur classe les coups prometteurs à l'aide d'un score `history`. Le plafonner à `±400 000` évite un débordement lors de recherches longues.
+2. **Chronomètre :** sur les plateformes natives, utiliser une horloge monotone basée sur `Instant`, plutôt que `SystemTime`, évite qu'un changement de l'horloge système fausse la durée mesurée. En WASM, la feuille de route prévoit une horloge injectée.
+3. **Lecture FEN :** un FEN décrit une position sous forme de texte. Vérifier notamment dix rangées exactes, neuf colonnes par rangée et les Rois dans leur palais permet de rejeter des données mal formées au lieu de risquer un plantage.
+4. **Liste de coups :** porter `MAX_MOVES` à 160 donne davantage de place aux coups possibles dans les positions d'éditeur très chargées et réduit le risque de troncature ou de plantage lié à une limite trop basse.
+5. **Tests `perft` :** ces tests comptent les suites de coups légaux à une profondeur donnée et comparent le résultat à un nombre de référence. Ajouter trois ou quatre positions de milieu de jeu et de finale aide à couvrir des situations comme les clouages ou les écrans de canon, peu représentées au départ.
+
+### D. Pourquoi c'est important ?
+
+**En Analyse :** une position importée ou créée dans l'éditeur doit être vérifiée et analysée sans faire planter le moteur. **En Partie :** un chronométrage fiable et des compteurs protégés limitent les comportements inattendus. Les tests `perft` renforcent la confiance dans la génération des coups, sans remplacer tous les autres tests du moteur.
