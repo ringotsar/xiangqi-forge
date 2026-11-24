@@ -3,7 +3,7 @@
  * across `humanVsBot`, `humanVsHumanLocal`, and `lab` on desktop viewports:
  * zero Web Worker instantiation during setup, custom cadence modal, setup → board →
  * setup reconfiguration (`WA-UX-005`), direct rematch from `GameOverModal`, and live
- * language/theme switching without overflow.
+ * language/theme preferences without overflow.
  *
  * @packageDocumentation
  */
@@ -86,26 +86,28 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.expectNoViewportScroll();
   });
 
-  test('keeps verbose locales (German) and theme switching zero-scroll on setup', async ({
+  test('keeps German and dark theme from home without setup controls or scroll', async ({
     page,
   }) => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
-    await xiangqi.openModeFromHome('lab');
-    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
-
-    // Switch to German on the Laboratory setup header and verify zero scroll
     await page.getByTestId('language-selector-trigger').click();
     await page.getByTestId('language-option-de').click();
-    await xiangqi.expectNoViewportScroll();
-
-    // Switch to dark theme and jump to humanVsBot -> preferences persist & zero scroll
     await page.getByTestId('dark-mode-toggle').click();
-    await page.getByTestId('dark-mode-toggle').click();
+    await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
+
+    await xiangqi.openModeFromHome('lab');
+    await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'lab');
+    await expect(page.getByTestId('language-selector-trigger')).toHaveCount(0);
+    await expect(page.getByTestId('dark-mode-toggle')).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await xiangqi.expectNoViewportScroll();
     await xiangqi.setupBackHomeBtn.click();
     await xiangqi.homePlayBotBtn.click();
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsBot');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await expect(page.locator('html')).toHaveClass(/dark/);
     await xiangqi.expectNoViewportScroll();
   });

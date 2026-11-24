@@ -441,10 +441,10 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
 
     // 1. humanVsBot setup targets + custom cadence modal
     await xiangqi.homePlayBotBtn.click();
+    await expect(page.getByTestId('language-selector-trigger')).toHaveCount(0);
+    await expect(page.getByTestId('dark-mode-toggle')).toHaveCount(0);
     await expectTouchTargets([
       xiangqi.setupBackHomeBtn,
-      page.getByTestId('language-selector-trigger'),
-      page.getByTestId('dark-mode-toggle'),
       page.getByTestId('solo-difficulty-easy'),
       page.getByTestId('solo-difficulty-expert'),
       page.getByTestId('solo-side-red'),
@@ -747,6 +747,17 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
     const settings = page.getByTestId('general-settings-dialog');
     await expect(settings).toBeVisible();
+    await settings.getByTestId('language-selector-trigger').click();
+    await settings.getByTestId('language-option-en').click();
+    const theme = settings.getByTestId('dark-mode-toggle');
+    await theme.click();
+    await expect(settings.getByTestId('theme-option-dark')).toContainText('Dark');
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeVisible();
+    await expect(settings.getByTestId('theme-option-dark')).toHaveCount(0);
+    await theme.click();
+    await settings.getByTestId('theme-option-dark').click();
+    await expect(theme).toHaveAttribute('aria-label', 'Select theme : Dark');
     const coordinates = settings.getByTestId('settings-coordinates');
     const initial = await coordinates.getAttribute('aria-checked');
     await coordinates.click();

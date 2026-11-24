@@ -50,8 +50,6 @@ import {
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import { DarkModeToggle } from './DarkModeToggle';
-import { LanguageSelector } from './LanguageSelector';
 import { ModalShell } from './ModalShell';
 import { ResponsePaceSelect } from './ResponsePaceSelect';
 
@@ -983,7 +981,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           )}
         </p>
       )}
-      {/* Compact zero-scroll top bar: ← Home, mode title, language & theme (all ≥44 px, fits 320 px) */}
+      {/* Compact zero-scroll top bar: ← Home and mode title */}
       <header className="setup-header relative z-20 shrink-0 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 max-w-5xl w-full mx-auto">
         <button
           type="button"
@@ -1008,11 +1006,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
             {current.title}
           </h1>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <LanguageSelector compact touchTarget dropDirection="down" dropdownAlign="right" />
-          <DarkModeToggle className="w-11 h-11" />
         </div>
       </header>
 
