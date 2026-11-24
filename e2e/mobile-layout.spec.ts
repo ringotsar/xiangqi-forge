@@ -336,6 +336,36 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     },
   );
 
+  test(
+    'selects a theme from home and settings using touch',
+    { tag: '@webkit' },
+    async ({ page }) => {
+      const xiangqi = new XiangqiPage(page);
+      await xiangqi.gotoHome();
+
+      for (const viewport of [
+        { width: 320, height: 568 },
+        { width: 844, height: 390 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.getByTestId('dark-mode-toggle').tap();
+        for (const mode of ['system', 'light', 'dark']) {
+          await expectInsideViewport(page, page.getByTestId(`theme-option-${mode}`));
+        }
+        await page.getByTestId('theme-option-dark').tap();
+        await expect(page.locator('html')).toHaveClass(/dark/);
+      }
+
+      await xiangqi.homeMoreBtn.tap();
+      await xiangqi.homeSettingsBtn.tap();
+      const settings = page.getByTestId('general-settings-dialog');
+      await settings.getByTestId('dark-mode-toggle').tap();
+      await expect(settings.getByTestId('theme-option-light')).toContainText('Clair');
+      await settings.getByTestId('theme-option-light').tap();
+      await expect(page.locator('html')).not.toHaveClass(/dark/);
+    },
+  );
+
   test('meets 44px touch targets on Home and inside the More sheet, and supports Return-to-Home', async ({
     page,
   }) => {

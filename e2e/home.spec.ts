@@ -149,5 +149,17 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.keyboard.press('Escape');
     await expect(list).toHaveCount(0);
     await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    const playButton = await xiangqi.homePlayBotBtn.boundingBox();
+    expect(playButton).not.toBeNull();
+    if (!playButton) throw new Error('Home action has no bounding box');
+    await page.mouse.click(
+      playButton.x + playButton.width / 2,
+      playButton.y + playButton.height / 2,
+    );
+    await expect(list).toHaveCount(0);
+    await expect(xiangqi.homeScreen).toBeVisible();
+    await expect(xiangqi.setupScreen).toHaveCount(0);
   });
 });
