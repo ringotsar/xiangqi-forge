@@ -30,6 +30,7 @@ docs/
 │   └── web-safari-test-plan.md        # procédure Safari iPhone / iPad
 ├── explanation/         # Diátaxis — Explication : pourquoi est-ce ainsi ?
 │   ├── ci-cd-e2e-analysis.md          # durées mesurées des contrôles
+│   ├── correctifs-moteur-rust.md     # explication des correctifs du moteur Rust
 │   ├── manques-doc-produit.md         # manques de doc produit, tous à arbitrer
 │   ├── memoire-moteurs-wasm.md        # relevé mémoire d'un onglet
 │   ├── mobile-web-ux-remediation-strategy.md
@@ -263,6 +264,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`ci-cd-e2e-analysis.md`](./explanation/ci-cd-e2e-analysis.md) | Durée mesurée des contrôles, bilan des E2E et améliorations prioritaires : protection de `main`, vérification du déploiement, caches et fiabilité des tests |
+| [`correctifs-moteur-rust.md`](./explanation/correctifs-moteur-rust.md) | Explication accessible des huit correctifs prévus pour intégrer le moteur Rust : coordonnées, coups forcés, scores de mat, pistes d'analyse, règles Xiangqi, vitesse et robustesse |
 | [`manques-doc-produit.md`](./explanation/manques-doc-produit.md) | Relevé daté des manques de la documentation produit (tutoriel unique, how-to utilisateur absent, référence utilisateur, dépannage, pages produit, changelog, découverte depuis le README, langue, runbook) : chaque point est posé comme question ouverte, **tous à revue humaine et arbitrage** — le document ne décide, n'ordonne ni n'ouvre de tâche |
 | [`mobile-web-ux-remediation-strategy.md`](./explanation/mobile-web-ux-remediation-strategy.md) | Cadrage UX & ordonnancement (`ADR-011`, retours Galaxy S26) : architecture sans scroll `home` → `setup` (sans échiquier) → `board` (`100dvh` style *Xiangqi One*) et découpage `W-15`–`W-18` avant `W-13`, `G0-Android` et `C-03+` |
 | [`memoire-moteurs-wasm.md`](./explanation/memoire-moteurs-wasm.md) | Relevé de mémoire d'un onglet (~600 Mio) : réserve de 128 Mio par instance WASM, pool HCE/NNUE, worker de l'adversaire, reconstruction chiffrée, points anormaux et correctifs classés |
