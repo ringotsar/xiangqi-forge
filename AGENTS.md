@@ -285,6 +285,12 @@ Three consequences to apply, not to restate:
 - confirm that no metric, threshold, retention or external setting moved without a matching
   request.
 
+**0.15 Never run destructive git commands without asking.** Never run `git reset --hard` or
+`git clean` (in any form, including `-f`, `-fd`, `-fdx`) without first asking the user and getting
+explicit confirmation. These commands can discard uncommitted work or delete untracked files
+irreversibly; if such a cleanup seems needed, explain what would be affected and wait for a clear
+"go ahead".
+
 ## 1. SCOPE
 
 **Current state (v1):** Xiangqi Forge is a **client-only SPA** for Chinese Chess (Xiangqi): board
