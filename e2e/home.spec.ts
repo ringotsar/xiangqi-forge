@@ -113,9 +113,8 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.getByTestId('language-option-en').click();
     await expect(xiangqi.homePlayBotBtn).toContainText('Play vs Bot');
 
-    // Cycle theme system -> light -> dark
     await page.getByTestId('dark-mode-toggle').click();
-    await page.getByTestId('dark-mode-toggle').click();
+    await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
 
     // License modal opens cleanly over Home and closes on Escape
@@ -125,5 +124,30 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.keyboard.press('Escape');
     await expect(xiangqi.licenseModal).toBeHidden();
     await expect(xiangqi.homeScreen).toBeVisible();
+  });
+
+  test('selects localized themes with the keyboard and keeps the choice after reload', async ({
+    page,
+  }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+    const trigger = page.getByTestId('dark-mode-toggle');
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    const list = page.getByRole('listbox', { name: 'Choisir le thème' });
+    await expect(list).toBeFocused();
+    await expect(list.getByRole('option')).toHaveText(['Système', 'Clair', 'Sombre']);
+    await expect(page.getByTestId('theme-option-system')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await trigger.click();
+    await expect(page.getByTestId('theme-option-dark')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   });
 });

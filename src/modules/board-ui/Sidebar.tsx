@@ -25,8 +25,6 @@ import {
 } from 'lucide-react';
 import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import { LanguageSelector } from './LanguageSelector';
-import { DarkModeToggle } from './DarkModeToggle';
 
 function formatCommitTimestamp(timestamp: string): string {
   const date = new Date(timestamp);
@@ -555,32 +553,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        {/* Sidebar Footer: Preferences (Language & Theme) */}
-        <div className="p-2.5 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col gap-2 shrink-0">
-          {isCollapsed ? (
-            <div className="flex flex-col items-center gap-2">
-              <div className="relative group">
-                <LanguageSelector compact dropDirection="up" />
-                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs shadow-lg whitespace-nowrap z-50 pointer-events-none">
-                  {t('header.language')}
-                </div>
-              </div>
-              <div className="relative group">
-                <DarkModeToggle />
-                <div className="hidden group-hover:flex absolute left-full ml-2.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs shadow-lg whitespace-nowrap z-50 pointer-events-none">
-                  {t('header.theme')}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex-1 min-w-0">
-                <LanguageSelector dropDirection="up" className="w-full" />
-              </div>
-              <DarkModeToggle />
-            </div>
-          )}
-          {import.meta.env.DEV && (
+        {import.meta.env.DEV && (
+          <div className="p-2.5 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 shrink-0">
             <div
               data-testid="dev-version"
               className="text-center text-[9px] leading-tight text-slate-400 dark:text-slate-500"
@@ -596,8 +570,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {formatCommitTimestamp(__APP_COMMIT_TIMESTAMP__)}
               </span>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </aside>
     </>
   );
