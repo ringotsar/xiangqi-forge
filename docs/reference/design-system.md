@@ -113,19 +113,99 @@ En mode sombre, les ornements *Shan Shui* et traits de pinceau doivent être for
 
 ## 4. Typographie
 
-### 4.1 Familles de polices (déclarées dans `index.html` et `src/index.css`)
+### 4.1 Polices et usages dans l'application
 
-| Rôle | Police | Fallbacks | Usage |
-|---|---|---|---|
-| **Interface (UI)** | `Inter` | `system-ui, -apple-system, sans-serif` | Titres d'accueil, cartes, descriptions, boutons, tableaux de coups, modales |
-| **Titrage décoratif** | `Cinzel` | `serif` | Titres solennels ou thématiques optionnels |
-| **Sinogrammes (`--font-chinese`)** | `Noto Serif SC` | `'PingFang SC', 'Microsoft YaHei', serif` | Caractères des pièces de Xiangqi et inscriptions de la rivière (`楚 河` / `漢 界`) |
+L'interface utilise `Outfit` pour le texte courant (`font-sans`) et `JetBrains Mono` pour le
+texte à chasse fixe (`font-mono`), dont les caractères ont la même largeur. Le navigateur choisit
+la première police disponible dans chaque liste ; le résultat peut donc varier selon l'appareil
+et les caractères affichés.
+
+| Police ou famille | Où elle est utilisée | Si elle n'est pas disponible |
+|---|---|---|
+| `Outfit` (`font-sans`) | Textes courants de l'accueil, de la préparation et du plateau : titres, boutons, descriptions et fenêtres de dialogue. | Polices système sans empattement, puis `sans-serif`. |
+| `JetBrains Mono` (`font-mono`) | Horloges, évaluations, historique des coups, réglages et champs de partie : emplacements détaillés ci-dessous. | Polices système à chasse fixe, puis `monospace`. |
+| `Noto Serif SC` | Inscriptions de la rivière, notation traditionnelle des coups, titres chinois de parties et caractères de certains thèmes de pièces. | Pour `font-chinese` : `PingFang SC`, `Microsoft YaHei`, puis `serif`. Pour les pièces : `serif`. |
+| `Cinzel` | Lettres de certains thèmes de pièces et rendu occidental des pièces lorsqu'aucun thème ne fournit sa police. | `Inter`, puis `sans-serif`. |
+| `Inter` | Lettres de certains thèmes de pièces ou remplacement de `Cinzel`. | Selon le thème : `-apple-system` puis `sans-serif`, ou directement `sans-serif`. |
+| `Comic Sans MS` et `Chalkboard SE` | Chiffres des coordonnées du plateau dessiné à la main. | `sans-serif`. |
+
+Les listes de remplacement définies dans l'application sont :
+
+- `font-sans` : `-apple-system`, `BlinkMacSystemFont`, `Segoe UI`, `Roboto`, `Helvetica Neue`,
+  `Noto Sans`, `Arial`, `sans-serif`, puis `Apple Color Emoji`, `Segoe UI Emoji`,
+  `Segoe UI Symbol` et `Noto Color Emoji` pour les symboles et émojis.
+- `font-mono` : `ui-monospace`, `SFMono-Regular`, `Menlo`, `Monaco`, `Consolas`,
+  `Liberation Mono`, `Courier New`, puis `monospace`.
+
+`Outfit`, `Inter`, `JetBrains Mono`, `Cinzel` et `Noto Serif SC` sont demandées à Google Fonts par
+[`index.html`](../../index.html) ; les autres familles nommées ci-dessus dépendent de l'appareil.
+Si le téléchargement échoue ou n'est pas encore terminé, le navigateur utilise les polices de
+remplacement.
+Leurs listes et leurs usages sont définis dans [`src/index.css`](../../src/index.css),
+[`themes.ts`](../../src/modules/board-ui/themes.ts),
+[`PieceArtwork.tsx`](../../src/modules/board-ui/PieceArtwork.tsx) et
+[`BoardCoordinates.tsx`](../../src/modules/board-ui/BoardCoordinates.tsx). Les inscriptions
+traditionnelles de la rivière forment `楚河漢界` (Chu River, Han Border / rivière Chu, frontière
+Han) ; dans le thème dessiné à la main, le mot « RIVIÈRE » est tracé et n'utilise pas de police.
+
+Le nom **Xiangqi Forge** sur l'accueil est lui aussi dessiné en contours vectoriels à partir de
+`Noto Sans ExtraBold 800` : la police n'est ni fournie ni chargée à l'exécution pour ce nom.
+La source et sa licence figurent dans
+[`HomeWordmark.tsx`](../../src/modules/board-ui/HomeWordmark.tsx).
+
+#### Où apparaît `Outfit` ?
+
+`Outfit` est la police du texte ordinaire : elle s'applique à tous les textes des écrans et
+fenêtres ci-dessous, sauf aux éléments explicitement attribués à une autre police dans les
+sections suivantes. Si elle ne contient pas un caractère, le navigateur le dessine avec une
+police de remplacement.
+
+| Écran ou fenêtre | Éléments concernés |
+|---|---|
+| Accueil | Accroche, titres et descriptions des actions, choix de langue et de thème, contenu et commandes du menu « Plus ». Le nom dessiné **Xiangqi Forge** fait exception. |
+| Préparation des quatre modes | Titres des modes, choix de l'adversaire et de la couleur, libellés, descriptions, choix de cadence, aides d'analyse et boutons de démarrage ou de retour. La fenêtre de cadence personnalisée utilise aussi `Outfit` pour ses titres, libellés, messages et boutons. |
+| Plateau, tous modes | Nom des joueurs, indications de tour et infobulles ; intitulés et boutons des panneaux de partie, de la barre latérale et des commandes du plateau ; coordonnées ordinaires autour de la grille ; événement, lieu et ronde au-dessus du plateau. |
+| Analyse et revue | Titres et libellés de la barre et du graphique d'évaluation, du bandeau du moteur et de la revue ; commentaires des coups, textes explicatifs, noms de joueurs et boutons de la revue. Dans les réglages du moteur, le libellé `ELO` à côté de l'estimation utilise explicitement `Outfit`. |
+| Mobile | Titres et boutons de l'en-tête, de la barre d'actions et des panneaux des coups, de l'analyse, des aides et des options. |
+| Fenêtres communes | Titres, descriptions, libellés et boutons des réglages généraux, de l'apparence du plateau et des pièces, du moteur et de l'adversaire personnalisé ; bibliothèque, importation, licence, confirmation d'abandon ou de changement de mode, fin de partie et revue. Le message d'erreur général utilise aussi la police par défaut. |
+| Pièces occidentales | Le petit caractère chinois au-dessus de la lettre hérite de la police de l'interface : un caractère absent d'`Outfit` est dessiné par une police de remplacement. La lettre principale utilise la police du thème de pièces. |
+
+#### Où apparaît `JetBrains Mono` ?
+
+| Écran ou fenêtre | Éléments concernés |
+|---|---|
+| Préparation et panneaux de partie | Résumé de la cadence, champs numériques de la cadence personnalisée, estimation de la force et niveau de l'adversaire ; dans le laboratoire, valeurs de ses réglages. |
+| Plateau, au-dessus et au-dessous du jeu | Temps restant de chaque joueur et estimation de son classement ; date et résultat de la partie lorsqu'ils sont affichés. Dans le panneau des pendules, le temps restant utilise aussi cette police. |
+| Plateau, historique des coups | Numéros des coups, repère de position initiale, notation occidentale et symboles d'annotation, y compris les boutons qui les ajoutent. La notation chinoise traditionnelle conserve `Noto Serif SC`. |
+| Plateau d'analyse et laboratoire | Nombre sous la barre d'évaluation et numéro du coup dans le graphique ; dans le bandeau du moteur, indicateur du moteur, état, profondeur, vitesse de recherche, évaluations et suites de coups proposées. Sur mobile, la barre compacte affiche aussi l'évaluation et la profondeur. Le nombre inscrit dans la barre verticale elle-même utilise `Outfit`. |
+| Revue et fin de partie | Résultat, raison et nombre de coups dans la fenêtre de fin ; dans le bandeau de revue, noms et pourcentages de précision ainsi que numéro et camp du coup courant ; dans la revue complète, pourcentages de précision, nombres de coups et symboles d'annotation. |
+| Bibliothèque et importation de partie | Année et résultat dans la liste des parties, aperçu du texte PGN et champ où coller une partie. |
+| Réglages du moteur et adversaire personnalisé | Indicateurs des moteurs, adresse du service distant, estimation de force et valeurs des réglages du moteur ; estimation de force, valeurs des curseurs et seuil d'acceptation de nulle de l'adversaire personnalisé. |
+| Autres éléments | Raccourci du son dans les réglages ; compteurs des coups et des aides sur mobile et numéro du coup dans le panneau mobile ; indication de licence et taille du téléchargement dans la fenêtre de licence ; informations de version dans la barre latérale en développement. |
+
+#### Où apparaissent les autres polices ?
+
+| Police | Emplacements précis |
+|---|---|
+| `Noto Serif SC` | Inscriptions de la rivière sur le plateau, sauf pour le plateau dessiné à la main ; notation traditionnelle dans l'historique des coups ; titre chinois dans la liste et la fiche d'une partie de la bibliothèque ; sous-titre `象棋分析器` (xiangqi analyser / analyseur de xiangqi) sous le nom de l'application dans la barre latérale développée ; caractères des thèmes de pièces qui la choisissent, sur le plateau, dans les pièces capturées et dans les aperçus. |
+| `Inter` | Lettres principales des thèmes de pièces qui la choisissent, sur le plateau, dans les pièces capturées et dans les aperçus du sélecteur d'apparence ; remplacement de `Cinzel` pour les lettres des pièces occidentales. |
+| `Cinzel` | Lettre principale des thèmes de pièces qui la choisissent, sur le plateau, dans les pièces capturées et dans les aperçus. Elle sert aussi au rendu occidental d'une pièce sans police de thème. |
+| `Comic Sans MS`, puis `Chalkboard SE` | Numéros des lignes et colonnes autour du plateau dessiné à la main. Les pièces de ce thème sont des dessins, pas des lettres : leur affichage n'utilise donc pas ces polices. |
+| `sans-serif` | Les points ou le poisson représentant la rivière dans les miniatures du sélecteur d'apparence utilisent directement la famille générique `sans-serif`. |
+| `Noto Sans ExtraBold 800` | Origine des contours du nom de marque sur l'accueil uniquement ; ce dessin ne charge pas la police. |
+
+Les familles choisies par les thèmes de pièces sont déclarées dans
+[`themes.ts`](../../src/modules/board-ui/themes.ts). Une police de remplacement ne s'affiche que
+si la police précédente manque ou ne contient pas le caractère demandé ; elle n'a pas d'autre
+emplacement réservé dans l'interface. La configuration des pièces dessinées à la main prévoit
+également `Inter` après `Comic Sans MS` et `Chalkboard SE`, mais les pièces de ce thème étant des
+dessins, cette liste n'est pas utilisée pour les afficher.
 
 ### 4.2 Échelle typographique de référence (Accueil)
 
 | Élément | Taille | Graisse | Interlignage / Approche |
 |---|---|---|---|
-| Titre marque (`Xiangqi Forge`) | `28–32 px` (`text-2xl` / `text-3xl`) | `700`–`800` (`font-bold`) | Serré (`tracking-tight`), couleur `text.primary` |
+| Nom de marque (`Xiangqi Forge`) | Hauteur `28 px`, puis `30 px` à partir de `sm` | Contours de `Noto Sans ExtraBold 800` | Dessin vectoriel, couleur `text.primary` |
 | Sous-titre d'accroche | `14–15 px` | `400`–`500` | Fluide, couleur `text.secondary` |
 | Titre de carte d'action | `16–17 px` | `600`–`700` | Net, 1 ligne sur mobile |
 | Description de carte | `13 px` | `400` | `1.35`, masquée uniquement sur très faible hauteur paysage (`<= 520 px`) |

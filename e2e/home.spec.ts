@@ -16,6 +16,26 @@ declare global {
 }
 
 test.describe('Home screen (D11 / W-15)', () => {
+  test('applies the interface and monospaced fonts across home, setup, and board', async ({
+    page,
+  }) => {
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(xiangqi.homePlayBotBtn).toHaveCSS('font-family', /^"?Outfit"?,/);
+
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
+    await expect(xiangqi.setupScreen).toHaveCSS('font-family', /^"?Outfit"?,/);
+    await expect(page.getByTestId('active-time-control')).toHaveCSS(
+      'font-family',
+      /^"?JetBrains Mono"?,/,
+    );
+    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
+    await xiangqi.humanVsHumanLocalStartBtn.click();
+    await expect(xiangqi.boardArea).toHaveCSS('font-family', /^"?Outfit"?,/);
+    await expect(xiangqi.clock('red')).toHaveCSS('font-family', /^"?JetBrains Mono"?,/);
+  });
+
   test('boots on a zero-scroll Home screen and defers WASM worker creation until leaving Home', async ({
     page,
   }) => {
