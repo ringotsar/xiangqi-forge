@@ -141,7 +141,13 @@ export const DarkModeToggle: React.FC<{
             {showLabel && <span className="truncate">{t('header.theme')}</span>}
           </span>
           {showLabel && <span className="ml-auto truncate">{t(THEME_LABELS[theme])}</span>}
-          <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <ChevronDown
+            data-testid="theme-selector-chevron"
+            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
         </button>
         {isOpen && (
           <ul
