@@ -26,7 +26,7 @@ jobs:
     # Keep the existing status check name stable for branch protection.
     name: Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     outputs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
       ui-changed: ${{ steps.classify-ui.outputs.ui-changed }}
@@ -184,7 +184,7 @@ jobs:
     needs: [checks]
     if: needs.checks.outputs.code-changed != 'false'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -399,7 +399,7 @@ jobs:
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 9
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -466,7 +466,7 @@ jobs:
       # 8-minute cap, which never named the faulty step.
       - name: Install system packages [browser cache hit]
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 5
+        timeout-minutes: 6
         run: bun run test:e2e:install-deps
 
       - name: E2E Tests (Playwright engine)
@@ -488,7 +488,7 @@ jobs:
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 9
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -552,7 +552,7 @@ jobs:
 
       - name: Install system packages [browser cache hit]
         if: steps.playwright-mobile-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 5
+        timeout-minutes: 6
         run: bunx playwright install-deps chromium
 
       - name: E2E Mobile Tests (mobile-chrome)
