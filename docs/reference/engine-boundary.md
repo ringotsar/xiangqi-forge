@@ -42,13 +42,20 @@ Couvert par `opponent-engine.test.ts`.
 
 ## 2. La façade TypeScript
 
-`src/modules/engine/engine-service.ts` porte l'analyse : réglages, identité de requête et
+`src/modules/engine/engine-service.ts` est la façade d'analyse : réglages, identité de requête et
 attribution par FEN, assemblage des évaluations UCI, anti-rebond, cache des résultats terminés,
-statut, écouteurs, repli local. À côté d'elle :
+statut, écouteurs, repli local. Elle délègue les sous-responsabilités extraites à des modules
+dédiés, sans changer le contrat public.
+
+À côté d'elle :
 
 | Fichier | Rôle |
 |---|---|
-| `opponent-engine.ts` | les coups du bot |
+| `engine-service.ts` | façade d'analyse : coordination, API publique, écouteurs, publication/cache, délégation |
+| `engine-switch.ts` | machine d'état du basculement de moteur local : état observable, annulation, conservation du moteur précédent en cas d'échec |
+| `uci-search-tracker.ts` | corrélation des recherches UCI pour le journal de debug : contexte actif, file locale par moteur, attribution des réponses `bestmove` |
+| `opponent-engine.ts` | runtime du moteur adverse : cycle de vie du worker, recherche, choix de coup, repli |
+| `opponent-engine.shared.ts` | types, constantes, helpers purs et `opponentResourcesFrom` partagés par le moteur adverse |
 | `parser.ts` | décodage UCI, plus le réexport de compatibilité pour ChessDB |
 | `uci-evaluation.ts` | assemblage MultiPV partagé |
 | `settings.ts` | schéma Zod des réglages |
