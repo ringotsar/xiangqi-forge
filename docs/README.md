@@ -19,6 +19,7 @@ docs/
 │   ├── glossary.md                    # glossaire trilingue chinois / anglais / français
 │   ├── module-responsibilities.md     # carte des modules/fichiers/classes TS et de leurs responsabilités
 │   ├── board-commands.md              # liste de commandes du plateau, raccourcis
+│   ├── board-contrast-algorithm.md    # algorithme de calcul du contraste des calques de l'échiquier
 │   ├── provenance.md                  # origine du code et des données embarquées
 │   ├── session-wiring.md              # ordre des sessions dans `App.tsx`
 │   ├── settings-taxonomy.md           # nature de chaque réglage
@@ -261,6 +262,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`game-course.md`](./reference/game-course.md) | Cours d'une partie : les hooks du contrôleur et leur ordre de montage, ce qui survit à un même tick, l'attente d'un coup trouvé tôt, les sessions sans pendule, les fonctions pures qui décident du sens d'un coup, le code de terminaison et la règle de l'abandon |
 | [`game-modes.md`](./reference/game-modes.md) | Les cinq modes, les deux modes solo et ce qui les distingue (l'adversaire), le bot personnalisé réservé au laboratoire, le gel des ressources du bot au lancement, et la fenêtre de réglages du moteur |
 | [`board-commands.md`](./reference/board-commands.md) | Surfaces du plateau et raccourcis : la liste de commandes unique et les trois dispositions qui la lisent, les deux conséquences assumées, les gardes partagés des raccourcis et les liaisons actuelles (`M`, `F`, `Espace`) |
+| [`board-contrast-algorithm.md`](./reference/board-contrast-algorithm.md) | Algorithme de calcul du contraste des calques de l'échiquier : composition alpha, luminance sRGB WCAG 2.1, prise en compte du contour de lisibilité, cas Multi-PV, seuils et limites |
 | [`session-wiring.md`](./reference/session-wiring.md) | Câblage des sessions dans `App.tsx` : l'ordre de déclaration comme dépendance et la paire mutuellement dépendante câblée par des références remplies dans un effet |
 | [`sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) | Mode d'emploi SonarCloud en analyse automatique : activation, portée à reporter, décision sur la couverture, vérifications et alternative `.sonarcloud.properties` |
 

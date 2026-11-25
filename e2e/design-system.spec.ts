@@ -55,12 +55,22 @@ test('places examples beside their rules and shows the previous comparisons', as
   await page.locator('#board-lab-arrow-casing').check();
   await expect(bestMoveRatio).toHaveText(ratioWithCasing ?? '');
 
+  // Dropdown menus overlay content below instead of pushing layout down
+  const sourceYBefore = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
+  await page.locator('#board-lab-board-theme > summary').click();
+  await expect(page.locator('#board-lab-board-theme .dropdown-menu')).toHaveCSS(
+    'position',
+    'absolute',
+  );
+  const sourceYWhileOpen = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
+  expect(sourceYWhileOpen).toBeCloseTo(sourceYBefore, 1);
+  await page.locator('#board-lab-board-theme .dropdown-option[data-value="red-lacquer"]').click();
+
   const selectBoardTheme = async (value: string) => {
     await page.locator('#board-lab-board-theme > summary').click();
     await page.locator(`#board-lab-board-theme .dropdown-option[data-value="${value}"]`).click();
   };
 
-  await selectBoardTheme('red-lacquer');
   const multiPvRatio = page.locator('[data-board-ratio="multiPv"]');
   // PV #3 on red-lacquer at 47% effective opacity is around 2.2:1 (far below the opaque 5.4:1)
   await expect(multiPvRatio).toContainText('2,2 : 1');
@@ -76,11 +86,38 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('#board-lab-bg-info')).toContainText('#E9BE78');
   await expect(page.locator('[data-board-scenario="all"]')).toHaveAttribute('aria-pressed', 'true');
 
-  // Sidebar TOC marks the currently visible section with aria-current="location"
+  // Sidebar TOC marks the currently visible subsection with aria-current="location" and auto-expands its group
   await page.locator('[id="65-echiquier-et-calques"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('#toc-sub-6')).toBeVisible();
   await expect(
     page.locator('#charter-toc a[href="#65-echiquier-et-calques"]'),
   ).toHaveAttribute('aria-current', 'location');
+  // Other sections can be expanded manually via their chevron button
+  await expect(page.locator('#toc-sub-3')).toBeHidden();
+  await page.locator('button[aria-controls="toc-sub-3"]').click();
+  await expect(page.locator('#toc-sub-3')).toBeVisible();
+
+  // Component usage sheets (§6.6) expose DSFR-style sections (10 existing + 7 future) and interactive mini-controls
+  await expect(page.locator('[id="66-fiches-usage-composants"]')).toBeVisible();
+  await expect(page.locator('.comp-sheet')).toHaveCount(17);
+  await page.locator('#demo-switch').click();
+  await expect(page.locator('#demo-switch')).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#demo-segmented button[role="radio"]', { hasText: 'Noir' }).click();
+  await expect(
+    page.locator('#demo-segmented button[role="radio"]', { hasText: 'Noir' }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#demo-tabs button[role="tab"]', { hasText: 'Analyse' }).click();
+  await expect(page.locator('#demo-tab-panel')).toContainText('Multi-PV');
+
+  // Floating theme toggle switches the charter between light and dark themes
+  const themeFab = page.locator('#theme-fab');
+  await expect(themeFab).toHaveAttribute('aria-pressed', 'false');
+  await themeFab.click();
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  await expect(themeFab).toHaveAttribute('aria-pressed', 'true');
+  await themeFab.click();
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  await expect(themeFab).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('shows an accurate swatch for every displayed hexadecimal colour', async ({ page }) => {
@@ -180,11 +217,20 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 test('exposes accessible reference and example controls', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
   await page.locator('#demo-choice summary').click();
-  const { violations } = await new AxeBuilder({ page })
+  const { violations: lightViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(
-    violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
+    lightViolations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
+  ).toEqual([]);
+
+  // Also verify WCAG 2.1 AA contrast and landmarks in dark mode via the FAB
+  await page.locator('#theme-fab').click();
+  const { violations: darkViolations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    darkViolations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
   ).toEqual([]);
 });
 
