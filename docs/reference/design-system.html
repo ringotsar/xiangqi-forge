@@ -79,8 +79,9 @@
     .selected-example { border: 1px solid #e6ddd0; background: #fffdf9; border-radius: 12px; padding: 12px; }
     .state-demo[data-state="disabled"] .sample-button { background: #ede6da; color: #475569; box-shadow: none; }
     .state-demo[data-state="error"] .field { border: 2px solid #b91c1c; }
-    .state-demo .selected-mark, .state-demo .error-label { display: none; }
-    .state-demo[data-state="selected"] .selected-mark, .state-demo[data-state="error"] .error-label { display: block; }
+    .state-demo .selected-mark, .state-demo .error-label { visibility: hidden; }
+    .state-demo[data-state="selected"] .selected-mark, .state-demo[data-state="error"] .error-label { visibility: visible; }
+    .state-demo .selected-mark { display: block; }
     .theme-dark { background: #141c2b; color: #f8fafc; }
     .theme-dark .sample-button:not(.primary), .theme-dark .field { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
     .theme-dark .sample-button.discreet { background: #1e293b; color: #cbd5e1; }
@@ -207,6 +208,7 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
   .comparison-lab .comparison { grid-template-columns: 1fr; }
   .comparison-lab .phone { min-height: 580px; }
   #dialog-preview { margin: auto 16px 0; padding: 16px; }
+  #demo-component-dialog { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .charter *, .charter *::before, .charter *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
@@ -240,13 +242,33 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .comp-sheet { border: 1px solid #e6ddd0; border-radius: 16px; background: #faf6ee; padding: 16px; }
 .comp-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #e6ddd0; }
 .comp-sheet-head h4 { margin: 0; font-size: 16px; line-height: 22px; }
-.comp-sheet-where { font-size: 12.5px; color: #475569; }
-.comp-status-future { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid #d8cfc2; background: #f4ede0; color: #475569; font-size: 11.5px; font-weight: 700; vertical-align: 1px; margin-left: 6px; }
 .demo-tabs { display: inline-flex; gap: 4px; border-bottom: 1px solid #e6ddd0; width: 100%; }
 .demo-tabs button { min-height: 40px; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #475569; font-size: 14px; font-weight: 600; }
+.demo-tabs button::before { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
 .demo-tabs button[aria-selected="true"] { border-bottom-color: #b91c1c; color: #7f1d1d; font-weight: 700; }
 .demo-tab-panel { width: 100%; font-size: 13.5px; color: #334155; }
 .demo-alert { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid #f3dfbe; border-left: 4px solid #b45309; border-radius: 10px; background: #fdf8ee; color: #78350f; font-size: 13.5px; }
+.demo-toast { width: 100%; padding: 10px 12px; border: 1px solid #a7f3d0; border-left: 4px solid #047857; border-radius: 10px; background: #ecfdf5; color: #065f46; font-size: 13.5px; }
+.demo-alert[hidden], .demo-toast[hidden] { display: none; }
+.demo-card[aria-pressed] { width: min(100%, 360px); color: #0f172a; font: inherit; text-align: left; cursor: pointer; }
+.demo-card[aria-pressed="true"] { border: 2px solid #b91c1c; padding: 11px; }
+.demo-component-field[aria-invalid="true"] { border: 2px solid #b91c1c; }
+#demo-component-badge[aria-pressed="true"] { background: #d1fae5; border-color: #047857; color: #065f46; }
+#demo-component-choice { width: 160px; flex: 0 0 160px; }
+#demo-component-choice > summary { box-sizing: border-box; width: 100%; }
+#demo-component-choice-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#demo-component-badge { position: relative; box-sizing: border-box; width: 100px; text-align: center; }
+#demo-component-badge[aria-pressed="true"]::before { content: '✓'; position: absolute; left: 12px; }
+#demo-component-page-number { width: 44px; padding: 0; }
+#demo-component-page-status { width: 24ch; max-width: 100%; font-variant-numeric: tabular-nums; }
+#demo-component-checkbox-state { flex: 0 0 155px; max-width: 100%; }
+#reduce-toggle { width: 210px; max-width: 100%; }
+.demo-component-checkbox { width: 18px; height: 18px; accent-color: #b91c1c; vertical-align: middle; }
+.demo-tooltip { display: none; max-width: 280px; padding: 6px 10px; border-radius: 8px; background: #0f172a; color: #fff; font-size: 12px; line-height: 18px; }
+.demo-tooltip-trigger:hover + .demo-tooltip, .demo-tooltip-trigger:focus + .demo-tooltip { display: inline-flex; }
+#demo-component-dialog { width: min(448px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 24px; border: 1px solid #e6ddd0; border-radius: 24px; color: #0f172a; background: #fffdf9; }
+#demo-component-dialog::backdrop { background: rgba(15, 23, 42, .6); }
+#demo-component-dialog h4 { margin: 0 0 8px; }
 .comp-sheet-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
 .comp-sheet-block { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 12px; padding: 12px; }
 .comp-sheet-block h5 { margin: 0 0 6px; font-size: 13.5px; line-height: 18px; font-weight: 700; color: #0f172a; }
@@ -258,6 +280,8 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .comp-dont { border-left: 4px solid #b91c1c; }
 .comp-dont h5 { color: #991b1b; }
 .comp-mini-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px dashed #d8cfc2; border-radius: 12px; background: #fffdf9; }
+.content-panel-demo { width: min(100%, 360px); padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; color: #0f172a; background: #fffdf9; }
+.content-panel-demo p { margin: 16px 0 0; }
 .demo-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: #0f172a; font-size: 14px; font-weight: 600; }
 .demo-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background-color 150ms ease; flex: 0 0 42px; }
 .demo-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
@@ -353,6 +377,10 @@ html.dark .dropdown-list::-webkit-scrollbar-thumb:hover { background: #64748b; }
 html.dark .dropdown-option { color: #f8fafc; }
 html.dark .dropdown-option:hover, html.dark .dropdown-option:focus-visible { background: #1e293b; }
 html.dark .demo-card, html.dark .selected-example, html.dark .layout-block, html.dark .comparison-lab .option { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .demo-card[aria-pressed] { color: #f8fafc; }
+html.dark #demo-component-badge[aria-pressed="true"] { background: #064e3b; border-color: #34d399; color: #d1fae5; }
+html.dark #demo-component-dialog { border-color: #334155; color: #f8fafc; background: #0f172a; }
+html.dark .demo-toast { border-color: #065f46; background: #064e3b; color: #d1fae5; }
 html.dark .badge { background: #1e293b; border-color: #334155; color: #fbbf24; }
 html.dark .layout-stage { background: #020617; }
 html.dark .layout-screen { background: #0f172a; }
@@ -364,14 +392,13 @@ html.dark .overlap-ok { color: #6ee7b7; }
 html.dark .overlap-ko { color: #fca5a5; }
 html.dark .comp-sheet { background: #1e293b; border-color: #334155; }
 html.dark .comp-sheet-head { border-bottom-color: #334155; }
-html.dark .comp-sheet-where { color: #cbd5e1; }
-html.dark .comp-status-future { background: #0f172a; border-color: #475569; color: #cbd5e1; }
 html.dark .demo-tabs { border-bottom-color: #334155; }
 html.dark .demo-tabs button { color: #cbd5e1; }
 html.dark .demo-tabs button[aria-selected="true"] { border-bottom-color: #f87171; color: #fca5a5; }
 html.dark .demo-tab-panel { color: #cbd5e1; }
 html.dark .demo-alert { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
 html.dark .comp-sheet-block, html.dark .comp-mini-demo { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .content-panel-demo { border-color: #334155; color: #f8fafc; background: #0f172a; }
 html.dark .comp-sheet-block h5 { color: #f8fafc; }
 html.dark .comp-do { border-left-color: #34d399; }
 html.dark .comp-do h5 { color: #6ee7b7; }
@@ -456,11 +483,10 @@ html.dark .theme-light .muted, html.dark .theme-light .small { color: #475569; }
                 </div>
                 <ul class="toc-sublist" id="toc-sub-6" hidden>
                   <li><a href="#61-accueil-existant">6.1 Accueil</a></li>
-                  <li><a href="#62-composants-pour-un-nouvel-ecran-choix-valides">6.2 Nouveaux écrans</a></li>
-                  <li><a href="#63-iconographie-existant-et-choix-valides">6.3 Iconographie</a></li>
-                  <li><a href="#64-ombres-choix-valides">6.4 Ombres</a></li>
-                  <li><a href="#65-echiquier-et-calques">6.5 Échiquier et calques</a></li>
-                  <li><a href="#66-fiches-usage-composants">6.6 Fiches composants</a></li>
+                  <li><a href="#62-iconographie-existant-et-choix-valides">6.2 Iconographie</a></li>
+                  <li><a href="#63-ombres-choix-valides">6.3 Ombres</a></li>
+                  <li><a href="#64-echiquier-et-calques">6.4 Échiquier et calques</a></li>
+                  <li><a href="#65-fiches-usage-composants">6.5 Fiches composants</a></li>
                 </ul>
               </li>
               <li class="toc-group" data-toc-group="7">
@@ -867,7 +893,7 @@ des écrans existants. Un fond à 100 % évite qu'un paysage modifie le contrast
 </table></div>
 <p>Ne pas transmettre un état par la couleur seule : ajouter un libellé et, si utile, une icône.
 Une action indisponible reste identifiable et accompagnée d'une explication lorsque la raison
-n'est pas évidente. Pour le détail des états, voir §6.2.</p>
+N'est pas évidente. Pour le détail des états, voir §6.5.</p>
 <section id="couleurs" class="example">
     <h4>Aperçu : couleurs en clair et en sombre</h4>
 
@@ -1280,6 +1306,8 @@ le choix du thème, puis celui de la langue. Chaque capsule mesure au moins <cod
 de large, contient une icône et un chevron. Le choix du thème propose système, clair et sombre ;
 la langue utilise un drapeau. Les deux listes portent des libellés localisés et leurs chevrons
 tournent à l'ouverture.</p>
+<p>L'accroche réserve la hauteur de deux lignes pour que le changement de langue ne déplace pas
+les cartes lorsque sa traduction passe sur une deuxième ligne.</p>
 <p>Les trois cartes sont empilées avec un écart de <code>10 px</code> en portrait mobile standard ; il passe
 à <code>8 px</code> en portrait compact et à <code>12 px</code> à partir de <code>640 px</code> de largeur CSS. Leurs coins ont un
 rayon de <code>16 px</code> ; elles ont une hauteur minimale de <code>56 px</code> en portrait standard et une pastille d'icône de
@@ -1293,160 +1321,7 @@ pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables 
 <a href="../../src/modules/board-ui/HomeScreen.tsx"><code>HomeScreen.tsx</code></a>,
 <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a> et
 <a href="../../src/modules/board-ui/LanguageSelector.tsx"><code>LanguageSelector.tsx</code></a>.</p>
-<h3 id="62-composants-pour-un-nouvel-ecran-choix-valides">6.2 Composants pour un nouvel écran — choix validés</h3>
-<p>Les dimensions sont en pixels CSS ; elles servent de référence directe pour maquetter et intégrer un nouvel écran. Les
-couleurs des états sont celles du tableau §3.5. Ces composants ne sont pas une promesse que
-tous leurs états existent déjà dans l'application.</p>
-<div class="table-scroll" tabindex="0"><table>
-<thead>
-<tr>
-<th>Composant</th>
-<th>Composition et dimensions</th>
-<th>Quand l'utiliser</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Bouton principal</td>
-<td>Hauteur minimale <code>44 px</code> ; marges intérieures horizontales <code>16 px</code> ; rayon <code>12 px</code> ; libellé de commande §4.3 centré ; icône éventuelle de <code>20 px</code> à <code>8 px</code> du texte.</td>
-<td>Action la plus importante d'une zone ; une seule action principale par groupe.</td>
-</tr>
-<tr>
-<td>Bouton secondaire</td>
-<td>Mêmes dimensions ; fond de surface et bordure de <code>1 px</code> : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span></code> en sombre.</td>
-<td>Action importante mais non dominante, par exemple annuler.</td>
-</tr>
-<tr>
-<td>Bouton discret</td>
-<td>Mêmes dimensions ; fond discret de §3.5, sans ombre ; bordure de <code>1 px</code> comme le bouton secondaire.</td>
-<td>Action complémentaire, par exemple ouvrir des options.</td>
-</tr>
-<tr>
-<td>Carte d'action</td>
-<td>Largeur du conteneur ; hauteur minimale <code>56 px</code> ; marge intérieure <code>12 px</code> ; rayon <code>16 px</code> ; bordure secondaire. Icône de <code>20 px</code> dans un cercle de <code>40 px</code>, à <code>12 px</code> du texte ; chevron de <code>16 px</code> à droite.</td>
-<td>Choix menant à un écran ou à une action, comme les cartes de la capture. Utiliser les couleurs principales ou secondaires selon la hiérarchie.</td>
-</tr>
-<tr>
-<td>Bouton icône</td>
-<td>Zone interactive minimale <code>44 × 44 px</code> ; icône de <code>20 px</code> centrée ; rayon <code>12 px</code>, ou capsule pour une commande d'en-tête.</td>
-<td>Commande courte dont le nom reste disponible pour les technologies d'assistance.</td>
-</tr>
-<tr>
-<td>Champ de saisie</td>
-<td>Libellé au-dessus ; <code>8 px</code> entre libellé et champ ; hauteur minimale <code>44 px</code>, marge intérieure horizontale <code>12 px</code>, rayon <code>12 px</code>, bordure de <code>1 px</code> <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span></code> en clair ou <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span></code> en sombre ; texte de saisie <code>16 px</code>.</td>
-<td>Saisie de texte ou de nombre ; l'indication de format ne remplace pas le libellé.</td>
-</tr>
-<tr>
-<td>Liste déroulante</td>
-<td>Même fond, bordure, hauteur et coins qu'un champ ; valeur à gauche et chevron de <code>16 px</code> à droite, avec une marge intérieure droite de <code>12 px</code> entre le cadre de l'icône et l'intérieur de la bordure. La liste ouverte a une bordure et des coins arrondis de <code>12 px</code> ; ses lignes mesurent au moins <code>44 px</code> de haut et leur contenu est espacé du bord de <code>12 px</code>. Le chevron tourne autour de son centre à l'ouverture et à la fermeture (§7.3).</td>
-<td>Choix unique ; afficher le libellé choisi, et une coche dans la liste pour l'option sélectionnée.</td>
-</tr>
-<tr>
-<td>Panneau de contenu</td>
-<td>Fond de surface, bordure secondaire, rayon <code>16 px</code>, marge intérieure <code>16 px</code>. Titre puis contenu espacés de <code>16 px</code>.</td>
-<td>Regrouper des éléments liés sans leur donner l'apparence d'un bouton si le panneau ne se clique pas.</td>
-</tr>
-<tr>
-<td>Fenêtre de dialogue</td>
-<td>Surface, bordure secondaire, rayon <code>24 px</code>, marge intérieure <code>16 px</code> sur téléphone et <code>24 px</code> sur écran large ; largeur au plus <code>448 px</code>, sans dépasser l'écran. Prévoir un voile sombre derrière et une fermeture accessible.</td>
-<td>Demander une décision ou présenter un contenu temporaire. Sur téléphone, panneau ancré en bas ; sur écran large, fenêtre centrée.</td>
-</tr>
-</tbody>
-</table></div>
-<p><strong>États validés pour les commandes :</strong></p>
-<div class="table-scroll" tabindex="0"><table>
-<thead>
-<tr>
-<th>État</th>
-<th>Apparence et comportement à représenter</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Repos</td>
-<td>Appliquer les couleurs et la composition du composant ci-dessus.</td>
-</tr>
-<tr>
-<td>Survol</td>
-<td>Bouton principal : fond uni <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span></code>. Secondaire : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> en sombre. Discret : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> en sombre. Le texte garde sa couleur de repos.</td>
-</tr>
-<tr>
-<td>Pressé</td>
-<td>Bouton principal : fond uni <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span></code> ; secondaire et discret : mêmes couleurs qu'au survol. Ne pas déplacer les composants voisins.</td>
-</tr>
-<tr>
-<td>Sélectionné</td>
-<td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code> <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span></code> en clair ou <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span></code> en sombre et une coche avec un libellé. Préserver les dimensions extérieures.</td>
-</tr>
-<tr>
-<td>Ouvert</td>
-<td>Chevron tourné vers le haut et liste visible ; ne pas masquer la valeur choisie.</td>
-</tr>
-<tr>
-<td>Sélection au clavier</td>
-<td>Contour extérieur de §3.6, en plus de tout état sélectionné ou ouvert.</td>
-</tr>
-<tr>
-<td>Indisponible</td>
-<td>Couleurs « action discrète ou indisponible » de §3.5 ; conserver le libellé et expliquer la raison à proximité si elle n'est pas évidente. L'action ne doit pas pouvoir être activée.</td>
-</tr>
-<tr>
-<td>Erreur de saisie</td>
-<td>Bordure et texte d'erreur de §3.5 ; message explicite sous le champ, à <code>8 px</code>. Ne pas se limiter à une bordure rouge.</td>
-</tr>
-</tbody>
-</table></div>
-<p>Pour une fenêtre, représenter aussi le voile, le titre et la fermeture ; prévoir la navigation
-au clavier et le retour à la commande qui l'a ouverte. Le comportement réellement partagé par
-les fenêtres de l'application est défini dans
-<a href="../../src/modules/board-ui/ModalShell.tsx"><code>ModalShell.tsx</code></a>.
-La bordure chaude des cartes est décorative : si le contour d'une commande est nécessaire
-pour la distinguer de son fond, employer la bordure du champ et vérifier son contraste avec les
-deux surfaces voisines.</p>
-<section id="actions" class="example">
-    <h4>Aperçu : boutons et carte</h4>
-
-    <div class="preview preview-inner">
-      <div class="buttons"><button class="sample-button primary" type="button">Action principale</button><button class="sample-button" type="button">Action secondaire</button><button class="sample-button discreet" type="button">Action discrète</button></div>
-      <div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 3h6M9 13h.01M15 13h.01"></path></svg></span><span class="card-main"><span class="card-title">Titre de carte</span><br><span class="card-detail">Description de l’action</span></span><span aria-hidden="true">›</span></div>
-      <p class="mini">Bordure secondaire : 1 px, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre. Une carte ne devient cliquable que si elle mène à une action.</p>
-    </div>
-  </section>
-<section id="champs" class="example">
-    <h4>Aperçu : champ et liste</h4>
-
-    <div class="preview preview-inner input-area">
-      <div class="form-row"><label for="demo-name">Nom affiché</label><input class="field" id="demo-name" placeholder="Saisir un nom"></div>
-      <div class="form-row"><label id="demo-choice-label">Affichage</label><details class="dropdown" id="demo-choice"><summary class="field dropdown-trigger" aria-labelledby="demo-choice-label demo-choice-value"><span id="demo-choice-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><div class="dropdown-list"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></div></details></div>
-      <p class="mini">Tu peux saisir un texte, ouvrir la liste et choisir au clavier. La liste a des coins arrondis ; le chevron tourne sur lui-même. Sa marge intérieure droite de 12 px est validée.</p>
-    </div>
-  </section>
-<section id="etats" class="example">
-    <h4>Aperçu : états des commandes</h4>
-
-    <div class="preview preview-inner">
-      <div class="status-tools" aria-label="État à montrer">
-        <button type="button" class="state-chip" data-state="rest" aria-pressed="true">Repos</button><button type="button" class="state-chip" data-state="hover" aria-pressed="false">Survol</button><button type="button" class="state-chip" data-state="pressed" aria-pressed="false">Appuyé</button><button type="button" class="state-chip" data-state="selected" aria-pressed="false">Sélectionné</button><button type="button" class="state-chip" data-state="keyboard" aria-pressed="false">Clavier</button><button type="button" class="state-chip" data-state="disabled" aria-pressed="false">Indisponible</button><button type="button" class="state-chip" data-state="error" aria-pressed="false">Erreur</button>
-      </div>
-      <div class="state-demo" id="state-demo" data-state="rest">
-        <button class="sample-button primary" type="button">Enregistrer</button>
-        <div class="selected-example">Choix proposé <span class="selected-mark">✓ Sélectionné</span></div>
-        <div><label for="state-field">Champ</label><input class="field" id="state-field" value="Exemple"><p class="error-label">Merci de vérifier ce champ.</p></div>
-      </div>
-      <p class="mini">Principal : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>, appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span>. Secondaire : survol/appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre ; discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Contour et sélection : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. Expliquer une indisponibilité si nécessaire ; ne pas transmettre une erreur par la couleur seule.</p>
-    </div>
-  </section>
-<section id="fenetres" class="example">
-    <h4>Aperçu : fenêtre</h4>
-
-    <div class="status-tools"><button type="button" class="state-chip" id="dialog-toggle" aria-expanded="false">Ouvrir l’exemple</button></div>
-    <dialog class="sample-dialog" id="dialog-preview" aria-labelledby="dialog-title">
-        <h3 id="dialog-title">Confirmer une action</h3><p>Voici le contenu d’une fenêtre fictive.</p>
-        <div class="buttons"><button type="button" class="sample-button" id="close-demo">Fermer</button><button type="button" class="sample-button primary" id="confirm-demo">Confirmer</button></div>
-    </dialog>
-    <p class="small">La fenêtre est ancrée en bas sur téléphone et centrée sur grand écran ; Échap la ferme et rend le clavier à la commande initiale.</p>
-  </section>
-<h3 id="63-iconographie-existant-et-choix-valides">6.3 Iconographie — existant et choix validés</h3>
+<h3 id="62-iconographie-existant-et-choix-valides">6.2 Iconographie — existant et choix validés</h3>
 <p>Les commandes de l'accueil utilisent les icônes de <code>lucide-react</code> : <code>20 px</code> dans les cartes,
 <code>16 px</code> pour l'icône de thème et <code>14 px</code> pour son chevron. Les drapeaux et le médaillon sont
 des dessins distincts ; les pièces du plateau ont leur propre rendu.</p>
@@ -1460,7 +1335,7 @@ ne doit pas être annoncée comme une commande.</p>
     <div class="preview preview-inner"><div class="buttons"><button type="button" class="sample-button" aria-label="Fermer" style="width:44px;padding:0"><span aria-hidden="true">✕</span></button><button type="button" class="sample-button primary">Action principale</button></div><div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"></path></svg></span><span class="card-main card-title">Carte avec ombre douce</span><span aria-hidden="true">›</span></div></div>
     <p class="small">L’ombre de fenêtre est visible au point 8. Une icône décorative ne doit pas être annoncée comme une commande.</p>
   </section>
-<h3 id="64-ombres-choix-valides">6.4 Ombres — choix validés</h3>
+<h3 id="63-ombres-choix-valides">6.3 Ombres — choix validés</h3>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -1486,7 +1361,7 @@ ne doit pas être annoncée comme une commande.</p>
 <p>Une ombre suggère une élévation ; elle ne remplace pas une bordure ou un contour de sélection
 visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.</p>
 
-<h3 id="65-echiquier-et-calques">6.5 Échiquier et calques — existant, choix validés et feuille de route</h3>
+<h3 id="64-echiquier-et-calques">6.4 Échiquier et calques — existant, choix validés et feuille de route</h3>
 <p>L'échiquier est le composant central de l'application (<a href="../../src/modules/board-ui/XiangqiBoard.tsx"><code>XiangqiBoard.tsx</code></a>,
 <a href="../../src/modules/board-ui/BoardHighlights.tsx"><code>BoardHighlights.tsx</code></a>,
 <a href="../../src/modules/board-ui/BoardCoordinates.tsx"><code>BoardCoordinates.tsx</code></a>,
@@ -1722,15 +1597,35 @@ Les aides non encore implémentées sont consignées dans la feuille de route
   </div>
 </section>
 
-<h3 id="66-fiches-usage-composants">6.6 Fiches d'usage des composants</h3>
-<p>Chaque composant réellement utilisé dans Xiangqi Forge suit le même gabarit : <strong>quand l'utiliser</strong>,
-<strong>comment l'utiliser</strong>, puis les règles <strong>à faire</strong> et <strong>à ne pas faire</strong>.</p>
+<h3 id="65-fiches-usage-composants">6.5 Fiches d'usage des composants</h3>
+<p>Chaque fiche décrit un composant du système, indépendamment de son implémentation : <strong>quand l'utiliser</strong>,
+<strong>comment l'utiliser</strong>, puis les règles <strong>à faire</strong> et <strong>à ne pas faire</strong>. Les dimensions sont en pixels CSS ; les couleurs d'état renvoient au tableau §3.5.</p>
+
+<h4>Règles communes des commandes</h4>
+<p><strong>Stabilité :</strong> à largeur d'écran identique, un changement d'état ou de valeur ne doit pas redimensionner une commande ni déplacer ses voisines par accident. Réserver la place des libellés, coches et bordures nécessaires. Les ouvertures et fermetures voulues, comme un accordéon, restent possibles.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead><tr><th>État</th><th>Apparence et comportement</th></tr></thead>
+<tbody>
+<tr><td>Repos</td><td>Appliquer les couleurs et la composition de la fiche du composant.</td></tr>
+<tr><td>Survol</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>. Secondaire : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Discret : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Le texte garde sa couleur de repos.</td></tr>
+<tr><td>Pressé</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span> ; secondaire et discret : mêmes couleurs qu'au survol. Ne pas déplacer les composants voisins.</td></tr>
+<tr><td>Sélectionné</td><td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code>, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre, et une coche avec un libellé. Préserver les dimensions extérieures.</td></tr>
+<tr><td>Ouvert</td><td>Pour une liste, tourner le chevron vers le haut et afficher les options sans masquer la valeur choisie.</td></tr>
+<tr><td>Sélection au clavier</td><td>Ajouter le contour extérieur de §3.6, y compris à une commande déjà sélectionnée ou ouverte.</td></tr>
+<tr><td>Indisponible</td><td>Appliquer les couleurs « action discrète ou indisponible » de §3.5, conserver le libellé et expliquer la raison à proximité si elle n'est pas évidente. L'action ne doit pas pouvoir être activée.</td></tr>
+<tr><td>Erreur de saisie</td><td>Appliquer la bordure et le texte d'erreur de §3.5 ; afficher un message explicite sous le champ, à <code>8 px</code>. Ne pas se limiter à une bordure rouge.</td></tr>
+</tbody>
+</table></div>
+<p>La bordure chaude des cartes est décorative. Si le contour d'une commande est nécessaire pour la distinguer de son fond, employer la bordure du champ et vérifier son contraste avec les deux surfaces voisines. Un état ne se transmet jamais par la couleur seule : ajouter un libellé et, si utile, une icône.</p>
 
 <div class="comp-sheets">
   <article class="comp-sheet" id="comp-bouton">
     <div class="comp-sheet-head">
       <h4>Bouton (principal, secondaire, discret, icône)</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>HomeScreen.tsx</code>, <code>GameControls.tsx</code>, <code>SoloGamePanel.tsx</code>, <code>MobileBoardActionBar.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <button class="sample-button primary" type="button" id="demo-component-button">Lancer une partie</button>
+      <span class="small" role="status" id="demo-component-button-state">Action prête.</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -1739,7 +1634,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, libellé verbe à l'infinitif court ; pour un bouton icône seul, fournir un <code>aria-label</code> explicite.</p>
+        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>8 px</code> du texte. Le bouton secondaire reprend ces dimensions, avec fond de surface et bordure de <code>1 px</code> (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5, sans ombre, et une bordure de <code>1 px</code>. Un bouton icône seul a une cible d'au moins <code>44 × 44 px</code>, une icône de <code>20 px</code> centrée et un rayon de <code>12 px</code> ou une forme de capsule pour une commande d'en-tête ; lui fournir un <code>aria-label</code> explicite. Le libellé est un verbe court à l'infinitif.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -1761,7 +1656,14 @@ Les aides non encore implémentées sont consignées dans la feuille de route
   <article class="comp-sheet" id="comp-carte">
     <div class="comp-sheet-head">
       <h4>Carte d'action</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>HomeScreen.tsx</code>, <code>SetupScreen.tsx</code>, <code>ThemeSelector.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <button class="demo-card" type="button" aria-pressed="false" id="demo-component-card">
+        <span aria-hidden="true">♟</span>
+        <span><strong>Analyser une partie</strong><br><span class="small">Importer ou choisir une partie.</span></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <span class="small" id="demo-component-card-state">Aucune activité sélectionnée.</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -1770,7 +1672,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Zone entièrement cliquable d'au moins <code>56 px</code> de haut, coins <code>16 px</code>, marge intérieure <code>12 px</code>, icône dans un médaillon de <code>40 px</code> à gauche et chevron de <code>16 px</code> à droite si elle ouvre un écran.</p>
+        <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> et bordure secondaire (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre). L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code>, à <code>12 px</code> du texte ; le chevron de <code>16 px</code> se place à droite si la carte ouvre un écran. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -1789,10 +1691,46 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     </div>
   </article>
 
+  <article class="comp-sheet" id="comp-panneau">
+    <div class="comp-sheet-head">
+      <h4>Panneau de contenu</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="content-panel-demo">
+        <strong>Informations de la partie</strong>
+        <p>Regrouper ici les éléments liés à cette partie.</p>
+      </div>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour regrouper des éléments liés sans suggérer que le groupe est cliquable.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Fond de surface, bordure secondaire, rayon de <code>16 px</code> et marge intérieure de <code>16 px</code>. Espacer le titre et le contenu de <code>16 px</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul><li>Garder une hiérarchie claire entre le titre du panneau et son contenu.</li></ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul><li>Donner l'apparence d'un bouton à un panneau qui ne se clique pas.</li></ul>
+      </div>
+    </div>
+  </article>
+
   <article class="comp-sheet" id="comp-champ">
     <div class="comp-sheet-head">
       <h4>Champ de saisie</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>PgnImportModal.tsx</code>, <code>EngineSettingsModal.tsx</code>, <code>HumanVsHumanLocalPanel.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <div style="width:min(100%,360px)">
+        <label for="demo-component-field">Nom de la partie</label>
+        <input class="field demo-component-field" id="demo-component-field" type="text" value="Finale de championnat" aria-describedby="demo-component-field-message" />
+        <span class="small" id="demo-component-field-message" role="status">Saisie valide.</span>
+      </div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -1801,7 +1739,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Libellé persistant au-dessus (<code>8 px</code> d'écart), hauteur minimale <code>44 px</code>, texte en <code>16 px</code> (évite le zoom automatique sur iOS), bordure nette et message d'erreur explicite sous le champ en cas de saisie invalide.</p>
+        <p>Libellé au-dessus, espacé du champ de <code>8 px</code>. Hauteur minimale de <code>44 px</code>, marge intérieure horizontale de <code>12 px</code>, rayon de <code>12 px</code> et bordure de <code>1 px</code> : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> en sombre. Le texte de saisie mesure <code>16 px</code> pour éviter le zoom automatique sur iOS. Afficher un message explicite sous le champ, à <code>8 px</code>, en cas de saisie invalide.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -1823,28 +1761,42 @@ Les aides non encore implémentées sont consignées dans la feuille de route
   <article class="comp-sheet" id="comp-liste">
     <div class="comp-sheet-head">
       <h4>Liste déroulante</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>DarkModeToggle.tsx</code>, <code>LanguageSelector.tsx</code>, <code>ResponsePaceSelect.tsx</code>, <code>design-system.html</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <span id="demo-component-choice-label" class="small"><strong>Affichage :</strong></span>
+      <details class="dropdown" id="demo-component-choice">
+        <summary class="field dropdown-trigger" aria-labelledby="demo-component-choice-label demo-component-choice-value">
+          <span id="demo-component-choice-value">Standard</span>
+          <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </summary>
+        <div class="dropdown-menu"><div class="dropdown-list">
+          <button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button>
+          <button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button>
+          <button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button>
+          <button class="dropdown-option" type="button" aria-pressed="false"><span>Confortable</span><span aria-hidden="true"></span></button>
+        </div></div>
+      </details>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour un choix unique parmi une liste fermée de 4 options ou plus (langue, rythme de réponse du bot, thème de plateau), lorsqu'afficher toutes les options à plat encombrerait l'écran.</p>
+        <p>Pour un choix unique parmi une liste fermée de 4 options ou plus (langue, rythme de réponse du bot, thème de plateau), lorsqu'afficher toutes les options à plat encombrerait l'écran. Les capsules de langue et de thème de l'accueil font exception : leur déclencheur compact montre un symbole et un chevron, et leur liste ouverte présente un symbole et un libellé pour chaque choix.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Déclencheur identique à un champ (<code>44 px</code>, coins <code>12 px</code>) avec chevron rotatif à <code>12 px</code> du bord droit. Le menu ouvert se <strong>superpose</strong> au contenu en dessous sans décaler la page, marque l'option active d'une coche et se ferme sur <code>Échap</code> ou clic extérieur.</p>
+        <p>Déclencheur de même fond, bordure, hauteur et coins qu'un champ, d'au moins <code>44 px</code> de haut et avec un rayon de <code>12 px</code>. Afficher la valeur à gauche et un chevron de <code>16 px</code> à droite, avec <code>12 px</code> entre le cadre de l'icône et l'intérieur de la bordure. Fixer la largeur du déclencheur selon l'option la plus longue : la valeur ne doit pas le redimensionner. Pour une capsule compacte, conserver aussi une largeur stable et un nom accessible indiquant le choix ; son déclencheur montre un symbole et un chevron, sa liste un symbole et un libellé par choix. La liste s'adapte au plus long libellé, aux symboles, à la coche et à leurs espacements, sans largeur vide excessive ; réserver la place de la coche et garder un poids de texte constant. La limiter à la largeur disponible de l'écran. À l'ouverture, la liste se superpose au contenu sans le décaler, montre une coche sur l'option active et se ferme avec <code>Échap</code> ou un clic extérieur ; le chevron tourne autour de son centre à l'ouverture et à la fermeture (§7.3). Le menu a une bordure et un rayon de <code>12 px</code> ; ses lignes font au moins <code>44 px</code> de haut et leur contenu est espacé du bord de <code>12 px</code>.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
         <ul>
-          <li>Conserver des lignes d'au moins <code>44 px</code> et une barre de défilement discrète si la liste dépasse 6 entrées.</li>
+          <li>Viser des lignes d'au moins <code>44 px</code> et une barre de défilement discrète si la liste dépasse 6 entrées. Les listes compactes actuelles de l'accueil ont des lignes d'environ <code>31–32 px</code> : elles restent en dessous de cette cible tactile.</li>
           <li>Rendre le focus clavier au déclencheur lors de la fermeture.</li>
         </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
         <h5>À ne pas faire</h5>
         <ul>
-          <li>Utiliser une liste déroulante pour seulement 2 ou 3 choix courts (préférer un sélecteur segmenté ou un interrupteur).</li>
+          <li>Utiliser une liste déroulante pour seulement 2 ou 3 choix courts hors capsule compacte (préférer un sélecteur segmenté ou un interrupteur).</li>
           <li>Laisser le menu ouvert repousser les champs situés dessous dans la mise en page.</li>
         </ul>
       </div>
@@ -1854,7 +1806,14 @@ Les aides non encore implémentées sont consignées dans la feuille de route
   <article class="comp-sheet" id="comp-segmente">
     <div class="comp-sheet-head">
       <h4>Sélecteur segmenté / groupe de choix exclusif (radio)</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>SetupScreen.tsx</code>, <code>TimeControlPanel.tsx</code>, <code>SoloGamePanel.tsx</code>, <code>EngineSettingsModal.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <span id="demo-seg-label" class="small"><strong>Camp choisi :</strong></span>
+      <div class="demo-segmented" role="radiogroup" aria-labelledby="demo-seg-label" id="demo-segmented">
+        <button type="button" role="radio" aria-checked="true">Rouge</button>
+        <button type="button" role="radio" aria-checked="false">Aléatoire</button>
+        <button type="button" role="radio" aria-checked="false">Noir</button>
+      </div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -1880,20 +1839,18 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         </ul>
       </div>
     </div>
-    <div class="comp-mini-demo">
-      <span id="demo-seg-label" class="small"><strong>Camp choisi :</strong></span>
-      <div class="demo-segmented" role="radiogroup" aria-labelledby="demo-seg-label" id="demo-segmented">
-        <button type="button" role="radio" aria-checked="true">Rouge</button>
-        <button type="button" role="radio" aria-checked="false">Aléatoire</button>
-        <button type="button" role="radio" aria-checked="false">Noir</button>
-      </div>
-    </div>
   </article>
 
   <article class="comp-sheet" id="comp-interrupteur">
     <div class="comp-sheet-head">
       <h4>Interrupteur (<code>role="switch"</code>)</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>LabAnalysisPanel.tsx</code>, <code>GeneralSettingsDialog.tsx</code>, <code>ThemeSelector.tsx</code>, <code>MobileBoardSheet.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="demo-switch" role="switch" aria-checked="true" id="demo-switch">
+        <span class="demo-switch-track" aria-hidden="true"><span class="demo-switch-thumb"></span></span>
+        <span>Afficher les coordonnées</span>
+      </button>
+      <span class="small" id="demo-switch-state">État : activé</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -1919,19 +1876,16 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         </ul>
       </div>
     </div>
-    <div class="comp-mini-demo">
-      <button type="button" class="demo-switch" role="switch" aria-checked="true" id="demo-switch">
-        <span class="demo-switch-track" aria-hidden="true"><span class="demo-switch-thumb"></span></span>
-        <span>Afficher les coordonnées</span>
-      </button>
-      <span class="small" id="demo-switch-state">État : activé</span>
-    </div>
   </article>
 
   <article class="comp-sheet" id="comp-curseur">
     <div class="comp-sheet-head">
       <h4>Curseur de réglage (<code>input[type="range"]</code>)</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>EngineSettingsModal.tsx</code>, <code>CustomDifficultyModal.tsx</code>, <code>GeneralSettingsDialog.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <label for="demo-slider" style="margin:0;font-size:14px;font-weight:700">Profondeur</label>
+      <input id="demo-slider" type="range" min="4" max="24" step="2" value="14" style="accent-color:#b91c1c;width:150px" />
+      <code id="demo-slider-val">14 demi-coups</code>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -1957,17 +1911,17 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         </ul>
       </div>
     </div>
-    <div class="comp-mini-demo">
-      <label for="demo-slider" style="margin:0;font-size:14px;font-weight:700">Profondeur</label>
-      <input id="demo-slider" type="range" min="4" max="24" step="2" value="14" style="accent-color:#b91c1c;width:150px" />
-      <code id="demo-slider-val">14 demi-coups</code>
-    </div>
   </article>
 
   <article class="comp-sheet" id="comp-accordeon">
     <div class="comp-sheet-head">
       <h4>Accordéon / bloc dépliable (<code>&lt;details&gt;</code>)</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>EngineSettingsModal.tsx</code>, <code>SimulationSetupFields.tsx</code>, <code>design-system.html</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <details id="demo-component-accordion">
+        <summary>Paramètres avancés</summary>
+        <p>Profondeur : 16 demi-coups · Mémoire : 512 Mo</p>
+      </details>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -1998,7 +1952,15 @@ Les aides non encore implémentées sont consignées dans la feuille de route
   <article class="comp-sheet" id="comp-progression">
     <div class="comp-sheet-head">
       <h4>Barre de progression et état de chargement</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>EngineSettingsModal.tsx</code>, <code>GameReviewModal.tsx</code>, <code>EngineBanner.tsx</code>, <code>CompactEvalStrip.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-progress-wrap">
+        <div class="small" style="display:flex;justify-content:space-between"><span>Revue de partie en cours</span><code id="demo-progress-text">65 %</code></div>
+        <div class="demo-progress-bar" role="progressbar" aria-label="Avancement de la revue de partie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" id="demo-progress">
+          <div class="demo-progress-fill" id="demo-progress-fill" style="width:65%"></div>
+        </div>
+      </div>
+      <button type="button" class="sample-button discreet" id="demo-progress-step">Avancer (+15 %)</button>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2024,21 +1986,19 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         </ul>
       </div>
     </div>
-    <div class="comp-mini-demo">
-      <div class="demo-progress-wrap">
-        <div class="small" style="display:flex;justify-content:space-between"><span>Revue de partie en cours</span><code id="demo-progress-text">65 %</code></div>
-        <div class="demo-progress-bar" role="progressbar" aria-label="Avancement de la revue de partie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" id="demo-progress">
-          <div class="demo-progress-fill" id="demo-progress-fill" style="width:65%"></div>
-        </div>
-      </div>
-      <button type="button" class="sample-button discreet" id="demo-progress-step">Avancer (+15 %)</button>
-    </div>
   </article>
 
   <article class="comp-sheet" id="comp-dialogue">
     <div class="comp-sheet-head">
       <h4>Fenêtre de dialogue et feuille mobile (<code>ModalShell</code>)</h4>
-      <span class="comp-sheet-where">Utilisé dans : <code>ModalShell.tsx</code>, <code>EngineSettingsModal.tsx</code>, <code>PgnImportModal.tsx</code>, <code>GameReviewModal.tsx</code>, <code>MobileBoardSheet.tsx</code></span>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="sample-button" id="demo-component-dialog-open">Ouvrir les réglages</button>
+      <dialog id="demo-component-dialog" aria-labelledby="demo-component-dialog-title">
+        <h4 id="demo-component-dialog-title">Réglages du moteur</h4>
+        <p>Choisissez le moteur à utiliser pour l'analyse.</p>
+        <button type="button" class="sample-button discreet" id="demo-component-dialog-close">Fermer</button>
+      </dialog>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2047,7 +2007,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Sur bureau : fenêtre centrée (largeur maximale <code>448 px</code> pour un dialogue simple, plus large pour les catalogues/revues), coins <code>24 px</code> et voile sombre. Sur mobile : feuille ancrée en bas d'écran. Fermeture par bouton explicite, <code>Échap</code> et blocage des raccourcis clavier globaux du plateau tant qu'elle est ouverte.</p>
+        <p>Surface avec bordure secondaire, rayon de <code>24 px</code> et marge intérieure de <code>24 px</code> sur grand écran, <code>16 px</code> sur téléphone. Un dialogue simple mesure au plus <code>448 px</code> de large sans dépasser l'écran ; un catalogue ou une revue peut être plus large. Sur grand écran, centrer la fenêtre ; sur téléphone, l'ancrer en bas. Ajouter un voile sombre derrière, un titre et un bouton de fermeture accessible. Fermer avec ce bouton ou <code>Échap</code>, bloquer les raccourcis clavier globaux du plateau et rendre le focus à la commande qui a ouvert la fenêtre. Le comportement partagé des fenêtres est centralisé dans <a href="../../src/modules/board-ui/ModalShell.tsx"><code>ModalShell.tsx</code></a>.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -2065,18 +2025,17 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
     </div>
   </article>
-</div>
-
-<h4>Composants prévus pour les évolutions futures — feuille de route</h4>
-<p>Les sept fiches suivantes cadrent des composants qui ne sont pas encore généralisés dans l'application,
-mais dont le besoin apparaît dans les chantiers prévus (catalogue filtrable, problèmes tactiques,
-livre d'ouvertures, retours système et futurs comptes).</p>
-
-<div class="comp-sheets">
   <article class="comp-sheet" id="comp-checkbox">
     <div class="comp-sheet-head">
-      <h4>Case à cocher <span class="comp-status-future">Feuille de route</span></h4>
-      <span class="comp-sheet-where">Usages prévus : filtres combinables (catalogue, problèmes tactiques), formulaires avec validation</span>
+      <h4>Case à cocher</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="small"><strong>Filtres de problèmes</strong></legend>
+        <label><input type="checkbox" class="demo-component-checkbox" value="mat" /> Mat</label>
+        <label><input type="checkbox" class="demo-component-checkbox" value="finale" /> Finale</label>
+      </fieldset>
+      <span class="small" role="status" id="demo-component-checkbox-state">Aucun filtre sélectionné.</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2106,8 +2065,15 @@ livre d'ouvertures, retours système et futurs comptes).</p>
 
   <article class="comp-sheet" id="comp-onglets">
     <div class="comp-sheet-head">
-      <h4>Onglets (<code>role="tablist"</code>) <span class="comp-status-future">Feuille de route</span></h4>
-      <span class="comp-sheet-where">Usages prévus : panneaux latéraux multi-vues (Coups / Analyse / Ouvertures), catégories de thèmes ou de problèmes</span>
+      <h4>Onglets (<code>role="tablist"</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-tabs" role="tablist" aria-label="Vues du panneau d'analyse" id="demo-tabs">
+        <button type="button" role="tab" aria-selected="true" data-label="Coups" data-tab-panel="Coups : liste chronologique des demi-coups joués.">Coups</button>
+        <button type="button" role="tab" aria-selected="false" data-label="Analyse" data-tab-panel="Analyse : meilleures variantes Multi-PV et menaces détectées.">Analyse</button>
+        <button type="button" role="tab" aria-selected="false" data-label="Ouvertures" data-tab-panel="Ouvertures : fréquences statistiques des suites de référence.">Ouvertures</button>
+      </div>
+      <div class="demo-tab-panel" role="tabpanel" id="demo-tab-panel">Coups : liste chronologique des demi-coups joués.</div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2133,20 +2099,18 @@ livre d'ouvertures, retours système et futurs comptes).</p>
         </ul>
       </div>
     </div>
-    <div class="comp-mini-demo">
-      <div class="demo-tabs" role="tablist" aria-label="Vues du panneau d'analyse" id="demo-tabs">
-        <button type="button" role="tab" aria-selected="true" data-tab-panel="Coups : liste chronologique des demi-coups joués.">Coups</button>
-        <button type="button" role="tab" aria-selected="false" data-tab-panel="Analyse : meilleures variantes Multi-PV et menaces détectées.">Analyse</button>
-        <button type="button" role="tab" aria-selected="false" data-tab-panel="Ouvertures : fréquences statistiques des suites de référence.">Ouvertures</button>
-      </div>
-      <div class="demo-tab-panel" role="tabpanel" id="demo-tab-panel">Coups : liste chronologique des demi-coups joués.</div>
-    </div>
   </article>
 
   <article class="comp-sheet" id="comp-alerte">
     <div class="comp-sheet-head">
-      <h4>Bandeau d'alerte et notification temporaire (toast) <span class="comp-status-future">Feuille de route</span></h4>
-      <span class="comp-sheet-where">Usages prévus : confirmation de copie FEN/PGN, bascule moteur local de repli, erreur réseau ou import</span>
+      <h4>Bandeau d'alerte et notification temporaire (toast)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-alert" role="status" id="demo-component-alert">
+        <strong>Avertissement :</strong> le fournisseur distant est indisponible ; l'analyse poursuit avec le moteur local hors-ligne.
+      </div>
+      <button type="button" class="sample-button discreet" id="demo-component-alert-dismiss">Masquer l'avertissement</button>
+      <button type="button" class="sample-button" id="demo-component-alert-show">Afficher une confirmation</button>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2172,17 +2136,16 @@ livre d'ouvertures, retours système et futurs comptes).</p>
         </ul>
       </div>
     </div>
-    <div class="comp-mini-demo">
-      <div class="demo-alert" role="status">
-        <strong>Avertissement :</strong> le fournisseur distant est indisponible ; l'analyse poursuit avec le moteur local hors-ligne.
-      </div>
-    </div>
   </article>
 
   <article class="comp-sheet" id="comp-badge">
     <div class="comp-sheet-head">
-      <h4>Badge de statut et puce de filtre <span class="comp-status-future">Feuille de route</span></h4>
-      <span class="comp-sheet-where">Usages prévus : filtres de problèmes tactiques (mat, clouage, finale), étiquettes de difficulté ou de statut hors-ligne</span>
+      <h4>Badge de statut et puce de filtre</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <span>Hors-ligne</span>
+      <button type="button" class="sample-button" aria-pressed="false" id="demo-component-badge">Finales</button>
+      <span class="small" id="demo-component-badge-state">Filtre inactif.</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2191,7 +2154,7 @@ livre d'ouvertures, retours système et futurs comptes).</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Capsule compacte à contraste vérifié (≥ <code>4,5 : 1</code> sur le texte). Une puce cliquable est un <code>&lt;button&gt;</code> portant <code>aria-pressed</code>, une coche lorsqu'elle est active et une hauteur tactile d'au moins <code>40–44 px</code>.</p>
+        <p>Capsule compacte à contraste vérifié (≥ <code>4,5 : 1</code> sur le texte). Une puce cliquable est un <code>&lt;button&gt;</code> portant <code>aria-pressed</code>, une coche lorsqu'elle est active et une hauteur tactile d'au moins <code>40–44 px</code>. Réserver l'espace de la coche et garder une largeur fixe : l'activation ne redimensionne pas la puce.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -2212,8 +2175,11 @@ livre d'ouvertures, retours système et futurs comptes).</p>
 
   <article class="comp-sheet" id="comp-infobulle">
     <div class="comp-sheet-head">
-      <h4>Infobulle (<code>tooltip</code>) <span class="comp-status-future">Feuille de route</span></h4>
-      <span class="comp-sheet-where">Usages prévus : rappel de raccourcis clavier (<code>M</code>, <code>F</code>, <code>Espace</code>), détail d'un indicateur de contraste ou d'évaluation</span>
+      <h4>Infobulle (<code>tooltip</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="sample-button demo-tooltip-trigger" aria-describedby="demo-component-tooltip">Raccourcis</button>
+      <span class="demo-tooltip" role="tooltip" id="demo-component-tooltip">M : son · F : retourner l'échiquier · Espace : lecture</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2243,8 +2209,15 @@ livre d'ouvertures, retours système et futurs comptes).</p>
 
   <article class="comp-sheet" id="comp-vide">
     <div class="comp-sheet-head">
-      <h4>État vide <span class="comp-status-future">Feuille de route</span></h4>
-      <span class="comp-sheet-where">Usages prévus : recherche sans résultat dans le catalogue PGN, liste de problèmes ou d'historique vide</span>
+      <h4>État vide</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div id="demo-component-empty-state">
+        <strong>Aucune partie trouvée.</strong>
+        <p>Essaie d'effacer les filtres de recherche.</p>
+        <button type="button" class="sample-button discreet" id="demo-component-empty-reset">Effacer les filtres</button>
+      </div>
+      <span class="small" role="status" id="demo-component-empty-result" hidden>Les filtres sont effacés ; 12 parties sont disponibles.</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2274,8 +2247,15 @@ livre d'ouvertures, retours système et futurs comptes).</p>
 
   <article class="comp-sheet" id="comp-pagination">
     <div class="comp-sheet-head">
-      <h4>Pagination et chargement progressif <span class="comp-status-future">Feuille de route</span></h4>
-      <span class="comp-sheet-where">Usages prévus : grande base de parties historiques, collection de problèmes tactiques, historique de compte</span>
+      <h4>Pagination et chargement progressif</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <nav aria-label="Pagination">
+        <button type="button" class="sample-button discreet" id="demo-component-page-prev" disabled>Précédent</button>
+        <button type="button" class="sample-button" aria-current="page" id="demo-component-page-number">1</button>
+        <button type="button" class="sample-button discreet" id="demo-component-page-next">Suivant</button>
+      </nav>
+      <span class="small" id="demo-component-page-status">Éléments 1–20 sur 145</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
@@ -2284,7 +2264,7 @@ livre d'ouvertures, retours système et futurs comptes).</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Navigation dans un <code>&lt;nav aria-label="Pagination"&gt;</code> avec boutons Précédent / Suivant de <code>44 px</code>, page courante marquée par <code>aria-current="page"</code>, ou bouton explicite « Afficher plus » annonçant le nombre total d'éléments.</p>
+        <p>Navigation dans un <code>&lt;nav aria-label="Pagination"&gt;</code> avec boutons Précédent / Suivant de <code>44 px</code>, page courante marquée par <code>aria-current="page"</code>, ou bouton explicite « Afficher plus » annonçant le nombre total d'éléments. Réserver la place des numéros et du texte de position pour que changer de page ne redimensionne pas les commandes et ne déplace pas leurs voisines.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -2303,6 +2283,51 @@ livre d'ouvertures, retours système et futurs comptes).</p>
     </div>
   </article>
 </div>
+<h4>Aperçus interactifs des composants</h4>
+<section id="actions" class="example">
+    <h4>Aperçu : boutons et carte</h4>
+
+    <div class="preview preview-inner">
+      <div class="buttons"><button class="sample-button primary" type="button">Action principale</button><button class="sample-button" type="button">Action secondaire</button><button class="sample-button discreet" type="button">Action discrète</button></div>
+      <div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 3h6M9 13h.01M15 13h.01"></path></svg></span><span class="card-main"><span class="card-title">Titre de carte</span><br><span class="card-detail">Description de l’action</span></span><span aria-hidden="true">›</span></div>
+      <p class="mini">Bordure secondaire : 1 px, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre. Une carte ne devient cliquable que si elle mène à une action.</p>
+    </div>
+  </section>
+<section id="champs" class="example">
+    <h4>Aperçu : champ et liste</h4>
+
+    <div class="preview preview-inner input-area">
+      <div class="form-row"><label for="demo-name">Nom affiché</label><input class="field" id="demo-name" placeholder="Saisir un nom"></div>
+      <div class="form-row"><label id="demo-choice-label">Affichage</label><details class="dropdown" id="demo-choice"><summary class="field dropdown-trigger" aria-labelledby="demo-choice-label demo-choice-value"><span id="demo-choice-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><div class="dropdown-list"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></div></details></div>
+      <p class="mini">Tu peux saisir un texte, ouvrir la liste et choisir au clavier. La liste a des coins arrondis ; le chevron tourne sur lui-même. Sa marge intérieure droite de 12 px est validée.</p>
+    </div>
+  </section>
+<section id="etats" class="example">
+    <h4>Aperçu : états des commandes</h4>
+
+    <div class="preview preview-inner">
+      <div class="status-tools" aria-label="État à montrer">
+        <button type="button" class="state-chip" data-state="rest" aria-pressed="true">Repos</button><button type="button" class="state-chip" data-state="hover" aria-pressed="false">Survol</button><button type="button" class="state-chip" data-state="pressed" aria-pressed="false">Appuyé</button><button type="button" class="state-chip" data-state="selected" aria-pressed="false">Sélectionné</button><button type="button" class="state-chip" data-state="keyboard" aria-pressed="false">Clavier</button><button type="button" class="state-chip" data-state="disabled" aria-pressed="false">Indisponible</button><button type="button" class="state-chip" data-state="error" aria-pressed="false">Erreur</button>
+      </div>
+      <div class="state-demo" id="state-demo" data-state="rest">
+        <button class="sample-button primary" type="button">Enregistrer</button>
+        <div class="selected-example">Choix proposé <span class="selected-mark">✓ Sélectionné</span></div>
+        <div><label for="state-field">Champ</label><input class="field" id="state-field" value="Exemple"><p class="error-label">Merci de vérifier ce champ.</p></div>
+      </div>
+      <p class="mini">Principal : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>, appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span>. Secondaire : survol/appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre ; discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Contour et sélection : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. Expliquer une indisponibilité si nécessaire ; ne pas transmettre une erreur par la couleur seule.</p>
+    </div>
+  </section>
+<section id="fenetres" class="example">
+    <h4>Aperçu : fenêtre</h4>
+
+    <div class="status-tools"><button type="button" class="state-chip" id="dialog-toggle" aria-expanded="false">Ouvrir l’exemple</button></div>
+    <dialog class="sample-dialog" id="dialog-preview" aria-labelledby="dialog-title">
+        <h3 id="dialog-title">Confirmer une action</h3><p>Voici le contenu d’une fenêtre fictive.</p>
+        <div class="buttons"><button type="button" class="sample-button" id="close-demo">Fermer</button><button type="button" class="sample-button primary" id="confirm-demo">Confirmer</button></div>
+    </dialog>
+    <p class="small">La fenêtre est ancrée en bas sur téléphone et centrée sur grand écran ; Échap la ferme et rend le clavier à la commande initiale.</p>
+  </section>
+
 <hr />
 <h2 id="7-ergonomie-responsive-motion-design">7. Ergonomie, Responsive &amp; Motion Design</h2>
 <h3 id="71-espacements-et-composition-choix-valides">7.1 Espacements et composition — choix validés</h3>
@@ -2461,7 +2486,7 @@ champ « Nom affiché ». Espacer le titre et le champ de <code>16 px</code>, pu
 à <code>16 px</code>, un bouton principal « Enregistrer » de <code>44 px</code> minimum. Le champ et le bouton
 occupent la largeur disponible. Sur écran large, centrer le contenu et limiter le panneau à
 <code>448 px</code> pour garder une longueur de ligne confortable.</p>
-<p>Utiliser les styles de §4.3, les composants et états de §6.2, et les associations de couleurs
+<p>Utiliser les styles de §4.3, les composants et états de §6.5, et les associations de couleurs
 de §3.5. L'exemple montre comment assembler les règles : il ne décrit ni une fonctionnalité
 existante ni une fonctionnalité décidée pour le produit.</p>
 <hr />
@@ -2612,6 +2637,27 @@ existante ni une fonctionnalité décidée pour le produit.</p>
   });
   document.addEventListener('click', event => {
     if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
+  });
+  const componentDropdown = document.getElementById('demo-component-choice');
+  const componentDropdownTrigger = componentDropdown.querySelector('summary');
+  componentDropdown.querySelectorAll('.dropdown-option').forEach(option => option.addEventListener('click', () => {
+    componentDropdown.querySelectorAll('.dropdown-option').forEach(item => {
+      const selected = item === option;
+      item.setAttribute('aria-pressed', String(selected));
+      item.lastElementChild.textContent = selected ? '✓' : '';
+    });
+    document.getElementById('demo-component-choice-value').textContent = option.firstElementChild.textContent;
+    componentDropdown.open = false;
+    componentDropdownTrigger.focus();
+  }));
+  componentDropdown.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && componentDropdown.open) {
+      componentDropdown.open = false;
+      componentDropdownTrigger.focus();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (componentDropdown.open && !componentDropdown.contains(event.target)) componentDropdown.open = false;
   });
   document.querySelectorAll('.palette-toggle').forEach(button => button.addEventListener('click', () => {
     const dark = button.dataset.theme === 'dark';
@@ -3507,6 +3553,73 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         demoTabPanel.textContent = tab.dataset.tabPanel ?? '';
       });
     }
+    const componentButton = document.getElementById('demo-component-button');
+    componentButton.addEventListener('click', () => {
+      document.getElementById('demo-component-button-state').textContent = 'Exemple : lancement simulé.';
+    });
+    const componentCard = document.getElementById('demo-component-card');
+    componentCard.addEventListener('click', () => {
+      const selected = componentCard.getAttribute('aria-pressed') !== 'true';
+      componentCard.setAttribute('aria-pressed', String(selected));
+      document.getElementById('demo-component-card-state').textContent =
+        selected ? 'Activité sélectionnée.' : 'Aucune activité sélectionnée.';
+    });
+    const componentField = document.getElementById('demo-component-field');
+    const componentFieldMessage = document.getElementById('demo-component-field-message');
+    componentField.addEventListener('input', () => {
+      const invalid = componentField.value.trim() === '';
+      componentField.setAttribute('aria-invalid', String(invalid));
+      componentFieldMessage.textContent = invalid ? 'Le nom de la partie est requis.' : 'Saisie valide.';
+    });
+    document.querySelectorAll('.demo-component-checkbox').forEach(checkbox => checkbox.addEventListener('change', () => {
+      const selected = [...document.querySelectorAll('.demo-component-checkbox:checked')]
+        .map(item => item.value);
+      document.getElementById('demo-component-checkbox-state').textContent =
+        selected.length ? `Filtres : ${selected.join(', ')}.` : 'Aucun filtre sélectionné.';
+    }));
+    const componentDialog = document.getElementById('demo-component-dialog');
+    document.getElementById('demo-component-dialog-open').addEventListener('click', () => componentDialog.showModal());
+    document.getElementById('demo-component-dialog-close').addEventListener('click', () => componentDialog.close());
+    const componentAlert = document.getElementById('demo-component-alert');
+    document.getElementById('demo-component-alert-dismiss').addEventListener('click', () => {
+      componentAlert.hidden = true;
+    });
+    document.getElementById('demo-component-alert-show').addEventListener('click', () => {
+      componentAlert.className = 'demo-toast';
+      componentAlert.textContent = 'Confirmation : FEN copié.';
+      componentAlert.hidden = false;
+    });
+    const componentBadge = document.getElementById('demo-component-badge');
+    componentBadge.addEventListener('click', () => {
+      const active = componentBadge.getAttribute('aria-pressed') !== 'true';
+      componentBadge.setAttribute('aria-pressed', String(active));
+      document.getElementById('demo-component-badge-state').textContent =
+        active ? 'Filtre actif.' : 'Filtre inactif.';
+    });
+    const componentEmptyReset = document.getElementById('demo-component-empty-reset');
+    componentEmptyReset.addEventListener('click', () => {
+      document.getElementById('demo-component-empty-state').hidden = true;
+      document.getElementById('demo-component-empty-result').hidden = false;
+    });
+    let componentPage = 1;
+    const componentPageNumber = document.getElementById('demo-component-page-number');
+    const componentPagePrevious = document.getElementById('demo-component-page-prev');
+    const componentPageNext = document.getElementById('demo-component-page-next');
+    const updateComponentPage = () => {
+      componentPageNumber.textContent = String(componentPage);
+      componentPagePrevious.disabled = componentPage === 1;
+      componentPageNext.disabled = componentPage === 8;
+      document.getElementById('demo-component-page-status').textContent =
+        `Éléments ${(componentPage - 1) * 20 + 1}–${Math.min(componentPage * 20, 145)} sur 145`;
+    };
+    componentPagePrevious.addEventListener('click', () => {
+      componentPage = Math.max(1, componentPage - 1);
+      updateComponentPage();
+    });
+    componentPageNext.addEventListener('click', () => {
+      componentPage = Math.min(8, componentPage + 1);
+      updateComponentPage();
+    });
   })();
 
     </script>

@@ -667,10 +667,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     key={`multipv_${val}`}
                     type="button"
                     onClick={() => setDraft({ ...draft, multiPv: val })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       draft.multiPv === val
-                        ? 'bg-red-600 text-white shadow-sm shadow-red-900/30 font-semibold'
-                        : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                        ? 'bg-red-600 text-white border-transparent shadow-sm shadow-red-900/30'
+                        : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {val} {val === 1 ? m.multiPv.recommended : m.multiPv.linesUnit}
@@ -741,12 +741,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     type="button"
                     disabled={isDepthDisabled}
                     onClick={() => setDraft({ ...draft, depth: opt.value })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       isDepthDisabled
-                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40'
                         : draft.depth === opt.value
-                          ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                          ? 'bg-emerald-600 text-white border-transparent shadow-sm shadow-emerald-900/30'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {opt.label}
@@ -823,12 +823,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     type="button"
                     disabled={isSearchTimeDisabled}
                     onClick={() => setDraft({ ...draft, searchTimeSeconds: opt.value })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       isSearchTimeDisabled
-                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40'
                         : draft.searchTimeSeconds === opt.value
-                          ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                          ? 'bg-amber-600 text-white border-transparent shadow-sm shadow-amber-900/30'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {opt.label}
@@ -913,12 +913,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     type="button"
                     disabled={isThreadsDisabled}
                     onClick={() => setDraft({ ...draft, threads: num })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       isThreadsDisabled
-                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40'
                         : Math.min(draft.threads, maxThreads) === num
-                          ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                          ? 'bg-sky-600 text-white border-transparent shadow-sm shadow-sky-900/30'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {num} {num === 1 ? m.threads.unitOne : m.threads.unitMultiple}

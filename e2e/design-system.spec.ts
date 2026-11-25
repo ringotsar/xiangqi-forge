@@ -20,8 +20,8 @@ test('places examples beside their rules and shows the previous comparisons', as
     );
     return ['actions', 'champs', 'etats', 'fenetres'].every(
       (id) =>
-        ids.indexOf('62-composants-pour-un-nouvel-ecran-choix-valides') < ids.indexOf(id) &&
-        ids.indexOf(id) < ids.indexOf('63-iconographie-existant-et-choix-valides'),
+        ids.indexOf('65-fiches-usage-composants') < ids.indexOf(id) &&
+        ids.indexOf(id) < ids.indexOf('71-espacements-et-composition-choix-valides'),
     );
   });
   expect(order).toBe(true);
@@ -47,7 +47,7 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('.charter-nav')).toHaveCount(0);
   await expect(page.locator('select')).toHaveCount(0);
 
-  // Living board & layers demonstrator (§6.5)
+  // Living board & layers demonstrator (§6.4)
   const bestMoveRatio = page.locator('[data-board-ratio="bestMove"]');
   const ratioWithCasing = await bestMoveRatio.textContent();
   await page.locator('#board-lab-arrow-casing').uncheck();
@@ -87,19 +87,83 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('[data-board-scenario="all"]')).toHaveAttribute('aria-pressed', 'true');
 
   // Sidebar TOC marks the currently visible subsection with aria-current="location" and auto-expands its group
-  await page.locator('[id="65-echiquier-et-calques"]').scrollIntoViewIfNeeded();
+  await page
+    .locator('[id="64-echiquier-et-calques"]')
+    .evaluate((element) => element.scrollIntoView({ block: 'start' }));
   await expect(page.locator('#toc-sub-6')).toBeVisible();
-  await expect(
-    page.locator('#charter-toc a[href="#65-echiquier-et-calques"]'),
-  ).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('#charter-toc a[href="#64-echiquier-et-calques"]')).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
   // Other sections can be expanded manually via their chevron button
   await expect(page.locator('#toc-sub-3')).toBeHidden();
   await page.locator('button[aria-controls="toc-sub-3"]').click();
   await expect(page.locator('#toc-sub-3')).toBeVisible();
 
-  // Component usage sheets (§6.6) expose DSFR-style sections (10 existing + 7 future) and interactive mini-controls
-  await expect(page.locator('[id="66-fiches-usage-composants"]')).toBeVisible();
-  await expect(page.locator('.comp-sheet')).toHaveCount(17);
+  // Component usage sheets (§6.5) have one example before each description.
+  await expect(page.locator('[id="65-fiches-usage-composants"]')).toBeVisible();
+  const componentSheets = page.locator('#reference .comp-sheet');
+  await expect(componentSheets).toHaveCount(18);
+  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(18);
+  const examplesPrecedeDescriptions = await componentSheets.evaluateAll((sheets) =>
+    sheets.every((sheet) => {
+      const example = sheet.querySelector('.comp-mini-demo');
+      const description = sheet.querySelector('.comp-sheet-cols');
+      return (
+        example !== null &&
+        description !== null &&
+        Boolean(example.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING)
+      );
+    }),
+  );
+  expect(examplesPrecedeDescriptions).toBe(true);
+
+  await page.locator('#demo-component-button').click();
+  await expect(page.locator('#demo-component-button-state')).toHaveText(
+    'Exemple : lancement simulé.',
+  );
+  await page.locator('#demo-component-card').click();
+  await expect(page.locator('#demo-component-card')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#demo-component-field').fill('');
+  await expect(page.locator('#demo-component-field')).toHaveAttribute('aria-invalid', 'true');
+  await page.locator('#demo-component-field').fill('Finale');
+  await expect(page.locator('#demo-component-field')).toHaveAttribute('aria-invalid', 'false');
+  const componentChoiceTrigger = page.locator('#demo-component-choice summary');
+  const choiceBefore = await componentChoiceTrigger.boundingBox();
+  if (!choiceBefore) throw new Error('Component dropdown example is not visible');
+  await componentChoiceTrigger.click();
+  await page.locator('#demo-component-choice .dropdown-option', { hasText: 'Confortable' }).click();
+  await expect(page.locator('#demo-component-choice-value')).toHaveText('Confortable');
+  const choiceAfter = await componentChoiceTrigger.boundingBox();
+  expect(choiceAfter?.width).toBeCloseTo(choiceBefore.width, 1);
+  expect(choiceAfter?.height).toBeCloseTo(choiceBefore.height, 1);
+  await page.locator('#demo-component-accordion summary').click();
+  await expect(page.locator('#demo-component-accordion')).toHaveAttribute('open', '');
+  await page.locator('#demo-component-dialog-open').click();
+  await expect(page.locator('#demo-component-dialog')).toBeVisible();
+  await page.locator('#demo-component-dialog-close').click();
+  await expect(page.locator('#demo-component-dialog')).not.toBeVisible();
+  await page.locator('.demo-component-checkbox').first().check();
+  await expect(page.locator('#demo-component-checkbox-state')).toHaveText('Filtres : mat.');
+  const componentBadge = page.locator('#demo-component-badge');
+  const badgeBefore = await componentBadge.boundingBox();
+  if (!badgeBefore) throw new Error('Component badge example is not visible');
+  await componentBadge.click();
+  await expect(componentBadge).toHaveAttribute('aria-pressed', 'true');
+  const badgeAfter = await componentBadge.boundingBox();
+  expect(badgeAfter?.width).toBeCloseTo(badgeBefore.width, 1);
+  expect(badgeAfter?.height).toBeCloseTo(badgeBefore.height, 1);
+  await page.getByRole('button', { name: 'Raccourcis' }).hover();
+  await expect(page.locator('#demo-component-tooltip')).toBeVisible();
+  await page.locator('#demo-component-empty-reset').click();
+  await expect(page.locator('#demo-component-empty-result')).toBeVisible();
+  await page.locator('#demo-component-page-next').click();
+  await expect(page.locator('#demo-component-page-number')).toHaveText('2');
+  await page.locator('#demo-component-alert-dismiss').click();
+  await expect(page.locator('#demo-component-alert')).toBeHidden();
+  await page.locator('#demo-component-alert-show').click();
+  await expect(page.locator('#demo-component-alert')).toHaveText('Confirmation : FEN copié.');
+
   await page.locator('#demo-switch').click();
   await expect(page.locator('#demo-switch')).toHaveAttribute('aria-checked', 'false');
   await page.locator('#demo-segmented button[role="radio"]', { hasText: 'Noir' }).click();
@@ -119,6 +183,107 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
   await expect(themeFab).toHaveAttribute('aria-pressed', 'false');
 });
+
+for (const width of [1280, 390]) {
+  test(`keeps pagination controls stable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    const example = page.locator('#comp-pagination .comp-mini-demo');
+    await example.scrollIntoViewIfNeeded();
+    const selectors = [
+      '#demo-component-page-prev',
+      '#demo-component-page-number',
+      '#demo-component-page-next',
+      '#demo-component-page-status',
+    ];
+    const geometry = () =>
+      example.evaluate((container, targets) => {
+        const origin = container.getBoundingClientRect();
+        return targets.map((selector) => {
+          const element = container.querySelector(selector);
+          if (!element) throw new Error(`Missing pagination element: ${selector}`);
+          const rect = element.getBoundingClientRect();
+          return {
+            x: rect.x - origin.x,
+            y: rect.y - origin.y,
+            width: rect.width,
+            height: rect.height,
+          };
+        });
+      }, selectors);
+    const initial = await geometry();
+    await expect(page.locator('#demo-component-page-prev')).toBeDisabled();
+    for (let number = 2; number <= 8; number += 1) {
+      await page.locator('#demo-component-page-next').click();
+      await expect(page.locator('#demo-component-page-number')).toHaveText(String(number));
+      expect(await geometry()).toEqual(initial);
+    }
+    await expect(page.locator('#demo-component-page-next')).toBeDisabled();
+    await expect(page.locator('#demo-component-page-status')).toHaveText(
+      'Éléments 141–145 sur 145',
+    );
+    for (let number = 7; number >= 1; number -= 1) {
+      await page.locator('#demo-component-page-prev').click();
+      await expect(page.locator('#demo-component-page-number')).toHaveText(String(number));
+      expect(await geometry()).toEqual(initial);
+    }
+    await expect(page.locator('#demo-component-page-status')).toHaveText('Éléments 1–20 sur 145');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+
+  test(`keeps interactive examples stable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    const geometry = (selector: string) =>
+      page.locator(selector).evaluate((container) => {
+        const origin = container.getBoundingClientRect();
+        return [container, ...container.children].map((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            x: rect.x - origin.x,
+            y: rect.y - origin.y,
+            width: rect.width,
+            height: rect.height,
+          };
+        });
+      });
+
+    const tabs = '#demo-tabs';
+    const tabGeometry = await geometry(tabs);
+    for (const name of ['Analyse', 'Ouvertures', 'Coups']) {
+      await page.locator(tabs).getByRole('tab', { name }).click();
+      expect(await geometry(tabs)).toEqual(tabGeometry);
+    }
+
+    const filters = '#comp-checkbox .comp-mini-demo';
+    const filterGeometry = await geometry(filters);
+    const firstFilter = page.locator('.demo-component-checkbox').first();
+    await firstFilter.check();
+    await expect(page.locator('#demo-component-checkbox-state')).toHaveText('Filtres : mat.');
+    expect(await geometry(filters)).toEqual(filterGeometry);
+    await firstFilter.uncheck();
+    expect(await geometry(filters)).toEqual(filterGeometry);
+
+    const motionButtons = '#motion-zone .buttons';
+    const motionGeometry = await geometry(motionButtons);
+    await page.locator('#reduce-toggle').click();
+    await expect(page.locator('#reduce-toggle')).toHaveAttribute('aria-pressed', 'true');
+    expect(await geometry(motionButtons)).toEqual(motionGeometry);
+    await page.locator('#reduce-toggle').click();
+    expect(await geometry(motionButtons)).toEqual(motionGeometry);
+
+    const stateExample = '#state-demo';
+    const stateGeometry = await geometry(stateExample);
+    for (const state of ['selected', 'error', 'rest']) {
+      await page.locator(`button[data-state="${state}"]`).click();
+      expect(await geometry(stateExample)).toEqual(stateGeometry);
+    }
+  });
+}
 
 test('shows an accurate swatch for every displayed hexadecimal colour', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });

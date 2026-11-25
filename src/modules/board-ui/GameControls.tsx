@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { PieceStyleMode } from './types';
 import { useBoardPieceTheme } from './board-theme-context';
+import { ALL_PRESETS } from './themes';
 import { useI18n } from '../i18n';
 import { GameMode } from '../game-mode';
 import { useXiangqiAudio } from '../audio';
@@ -349,8 +350,13 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
                 isFlipped ? '-rotate-180' : 'rotate-0'
               }`}
             />
-            <span className="truncate">
-              {isFlipped ? t('gameControls.flipViewBlack') : t('gameControls.flipViewRed')}
+            <span className="grid">
+              <span className="col-start-1 row-start-1">
+                {isFlipped ? t('gameControls.flipViewBlack') : t('gameControls.flipViewRed')}
+              </span>
+              <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+                {isFlipped ? t('gameControls.flipViewRed') : t('gameControls.flipViewBlack')}
+              </span>
             </span>
           </button>
         )}
@@ -392,8 +398,13 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           ) : (
             <VolumeX className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           )}
-          <span className="truncate">
-            {soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
+          <span className="grid">
+            <span className="col-start-1 row-start-1">
+              {soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
+            </span>
+            <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+              {soundEnabled ? t('gameControls.soundOff') : t('gameControls.soundOn')}
+            </span>
           </span>
         </button>
 
@@ -405,17 +416,34 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({
           className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors group shrink-0"
         >
           <Palette className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400 group-hover:scale-110 transition-transform" />
-          <span className="truncate max-w-[150px]">
-            {t('gameControls.themeLabel')} :{' '}
-            {themeState?.category === 'personalized'
-              ? t('themeModal.personalized')
-              : themeState?.presetId
-                ? t(`themeModal.presets.${themeState.presetId}.name`)
-                : styleMode === 'traditional'
-                  ? t('gameControls.themeChinese')
-                  : styleMode === 'western'
-                    ? t('gameControls.themeWxf')
-                    : t('gameControls.themeIcons')}
+          <span className="grid max-w-[150px]">
+            <span className="col-start-1 row-start-1 min-w-0 truncate">
+              {t('gameControls.themeLabel')} :{' '}
+              {themeState?.category === 'personalized'
+                ? t('themeModal.personalized')
+                : themeState?.presetId
+                  ? t(`themeModal.presets.${themeState.presetId}.name`)
+                  : styleMode === 'traditional'
+                    ? t('gameControls.themeChinese')
+                    : styleMode === 'western'
+                      ? t('gameControls.themeWxf')
+                      : t('gameControls.themeIcons')}
+            </span>
+            {[
+              ...ALL_PRESETS.map((preset) => t(`themeModal.presets.${preset.id}.name`)),
+              t('themeModal.personalized'),
+              t('gameControls.themeChinese'),
+              t('gameControls.themeWxf'),
+              t('gameControls.themeIcons'),
+            ].map((label, index) => (
+              <span
+                key={index}
+                aria-hidden="true"
+                className="invisible col-start-1 row-start-1 min-w-0 truncate"
+              >
+                {t('gameControls.themeLabel')} : {label}
+              </span>
+            ))}
           </span>
         </button>
       </div>

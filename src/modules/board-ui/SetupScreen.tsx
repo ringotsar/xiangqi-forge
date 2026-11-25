@@ -505,7 +505,7 @@ const BotPersonaPicker: React.FC<BotPersonaPickerProps> = ({
         })}
       </div>
 
-      <p className="setup-optional-hint text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2 px-0.5">
+      <p className="setup-optional-hint min-h-[2.75em] text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2 px-0.5">
         {activeDesc}
       </p>
 
