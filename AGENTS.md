@@ -523,6 +523,12 @@ projection. The app shell wires the hook after the game session and mode control
 
 ## 5. CROSS-CUTTING RULES
 
+### 5.0 UI/UX design reference
+
+[`docs/reference/design-system.html`](./docs/reference/design-system.html) is the reference for
+the application's design. Consult it and follow its applicable rules whenever a task concerns the
+user interface or user experience, including design proposals and implementation.
+
 ### 5.1 Core purity
 
 `xiangqi-core` (board, coordinates, rules, game, termination, FEN) must stay **framework-agnostic**:
