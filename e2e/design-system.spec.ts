@@ -268,6 +268,15 @@ for (const width of [1280, 390]) {
     await firstFilter.uncheck();
     expect(await geometry(filters)).toEqual(filterGeometry);
 
+    const cardFilter = page.locator('#comp-checkbox .demo-checkbox-card').first();
+    const cardGeometry = await geometry('#comp-checkbox .demo-checkbox-cards-options');
+    await cardFilter.getByText('Attaques de mat').click();
+    await expect(cardFilter.locator('input')).toBeChecked();
+    expect(await geometry('#comp-checkbox .demo-checkbox-cards-options')).toEqual(cardGeometry);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+
     const motionButtons = '#motion-zone .buttons';
     const motionGeometry = await geometry(motionButtons);
     await page.locator('#reduce-toggle').click();
@@ -284,6 +293,46 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+test('presents both checkbox variants with independent, keyboard-accessible selection', async ({
+  page,
+}) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const sheet = page.locator('#comp-checkbox');
+  const short = sheet.getByRole('checkbox', { name: 'Mat', exact: true });
+  const card = sheet.getByRole('checkbox', { name: /Attaques de mat/ });
+  const otherCard = sheet.getByRole('checkbox', { name: /Finales/ });
+  const cardLabel = sheet.locator('.demo-checkbox-card').first();
+
+  await expect(short).toHaveCSS('width', '24px');
+  await expect(card).toHaveCSS('width', '24px');
+  await expect(short).toHaveCSS('border-top-color', 'rgb(100, 116, 139)');
+  await expect(card).toHaveCSS('border-top-color', 'rgb(100, 116, 139)');
+  await expect(cardLabel).toHaveCSS('background-color', 'rgb(244, 237, 224)');
+  const before = await cardLabel.boundingBox();
+  await cardLabel.getByText('Retrouve les positions', { exact: false }).click();
+  await expect(card).toBeChecked();
+  await expect(otherCard).toBeChecked();
+  await expect(cardLabel).toHaveCSS('background-color', 'rgb(255, 243, 239)');
+  const after = await cardLabel.boundingBox();
+  expect(after?.width).toBe(before?.width);
+  expect(after?.height).toBe(before?.height);
+
+  await card.focus();
+  await page.keyboard.press('Space');
+  await expect(card).not.toBeChecked();
+  await expect(otherCard).toBeChecked();
+  await short.focus();
+  await page.keyboard.press('Space');
+  await expect(short).toBeChecked();
+
+  await page.locator('#theme-fab').click();
+  await expect(card).toHaveCSS('border-top-color', 'rgb(148, 163, 184)');
+  await expect(cardLabel).toHaveCSS('background-color', 'rgb(30, 41, 59)');
+  await card.check();
+  await expect(cardLabel).toHaveCSS('border-top-color', 'rgb(248, 113, 113)');
+  await expect(cardLabel).toHaveCSS('background-color', 'rgb(15, 23, 42)');
+});
 
 test('shows an accurate swatch for every displayed hexadecimal colour', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
@@ -409,5 +458,8 @@ test.describe('reference without JavaScript', () => {
     ).toBeVisible();
     await expect(page.locator('#reference')).toContainText('Où apparaît JetBrains Mono');
     await expect(page.locator('#reference')).toContainText('rotation du chevron en 200 ms');
+    const card = page.locator('#comp-checkbox .demo-checkbox-card').first();
+    await card.getByText('Attaques de mat').click();
+    await expect(card.locator('input')).toBeChecked();
   });
 });
