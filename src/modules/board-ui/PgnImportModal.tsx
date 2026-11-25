@@ -295,17 +295,20 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                 </div>
 
                 {/* Category Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-medium no-scrollbar">
+                <div
+                  data-testid="database-category-filters"
+                  className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-semibold no-scrollbar"
+                >
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedCategory('memorable');
                       setSearchQuery('');
                     }}
-                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap border transition-colors ${
                       selectedCategory === 'memorable'
-                        ? 'bg-amber-500 text-white font-semibold shadow-sm'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                        ? 'bg-amber-500 text-white border-transparent shadow-sm'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     {t('ui.database.memorable')}
@@ -316,10 +319,10 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                       setSelectedCategory('all');
                       setSearchQuery('');
                     }}
-                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap border transition-colors ${
                       selectedCategory === 'all'
-                        ? 'bg-red-600 text-white font-semibold shadow-sm'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                        ? 'bg-red-600 text-white border-transparent shadow-sm'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     {t('ui.database.all')} ({gameDatabase.getAll().length})
@@ -330,10 +333,10 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                       setSelectedCategory('ancient-study');
                       setSearchQuery('');
                     }}
-                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap border transition-colors ${
                       selectedCategory === 'ancient-study'
-                        ? 'bg-red-600 text-white font-semibold shadow-sm'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                        ? 'bg-red-600 text-white border-transparent shadow-sm'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     {t('ui.database.studies')}
@@ -344,10 +347,10 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                       setSelectedCategory('national-championship');
                       setSearchQuery('');
                     }}
-                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap border transition-colors ${
                       selectedCategory === 'national-championship'
-                        ? 'bg-red-600 text-white font-semibold shadow-sm'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                        ? 'bg-red-600 text-white border-transparent shadow-sm'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     {t('ui.database.championships')}
@@ -358,10 +361,10 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
                       setSelectedCategory('modern-masters');
                       setSearchQuery('');
                     }}
-                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap border transition-colors ${
                       selectedCategory === 'modern-masters'
-                        ? 'bg-red-600 text-white font-semibold shadow-sm'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                        ? 'bg-red-600 text-white border-transparent shadow-sm'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     {t('ui.database.modernMasters')}

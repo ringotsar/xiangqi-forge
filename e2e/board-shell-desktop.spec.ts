@@ -85,4 +85,65 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     expect(scrolledInternally).toBe(true);
     await xiangqi.expectNoViewportScroll();
   });
+
+  test('keeps board actions stable when changing view and sound in every language', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+      await xiangqi.gotoHome();
+      await page.getByTestId('language-selector-trigger').click();
+      await page.getByTestId(`language-option-${language}`).click();
+      await xiangqi.homeAnalysisBtn.click();
+      await page.evaluate(() => document.fonts.ready);
+      const flip = page.getByTestId('btn-flip-board');
+      const sound = page.getByTestId('btn-toggle-sound');
+      const controls = flip.locator('..');
+      const geometry = () =>
+        controls.evaluate((container) => {
+          const origin = container.getBoundingClientRect();
+          return Array.from(container.querySelectorAll('button'), (button) => {
+            const rect = button.getBoundingClientRect();
+            return {
+              x: rect.x - origin.x,
+              y: rect.y - origin.y,
+              width: rect.width,
+              height: rect.height,
+              fits: button.scrollWidth <= button.clientWidth,
+            };
+          });
+        });
+      const initial = await geometry();
+      expect(initial.every((button) => button.fits)).toBe(true);
+      const view = await flip.getAttribute('data-view');
+      const soundEnabled = await sound.getAttribute('data-sound-enabled');
+      for (const button of [flip, sound, flip, sound]) {
+        await button.focus();
+        await page.keyboard.press('Enter');
+        expect(await geometry(), language).toEqual(initial);
+      }
+      await expect(flip).toHaveAttribute('data-view', view ?? '');
+      await expect(sound).toHaveAttribute('data-sound-enabled', soundEnabled ?? '');
+      await xiangqi.expectNoViewportScroll();
+    }
+  });
+
+  test('keeps the theme button stable when selecting a shorter or longer theme', async ({
+    page,
+  }) => {
+    await page.evaluate(() => document.fonts.ready);
+    const toolbar = page.getByTestId('btn-toggle-sound').locator('..');
+    const themeButton = toolbar.getByRole('button', { name: /Thème :/ });
+    const bounds = await themeButton.boundingBox();
+    expect(bounds).not.toBeNull();
+    for (const name of ['Jade Impérial', 'Classique Dynastique']) {
+      await themeButton.click();
+      const dialog = page.getByRole('dialog', { name: 'Thème du plateau et des pièces' });
+      await dialog.getByRole('button', { name: new RegExp(name) }).focus();
+      await page.keyboard.press('Enter');
+      await dialog.getByRole('button', { name: 'Appliquer & Fermer' }).click();
+      await expect(themeButton).toContainText(name);
+      expect(await themeButton.boundingBox()).toEqual(bounds);
+    }
+  });
 });

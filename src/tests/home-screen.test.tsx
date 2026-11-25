@@ -467,6 +467,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
+
     expect(byTestId('home-screen')).not.toBeNull();
 
     // License modal opens over Home
@@ -478,5 +479,35 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(byTestId('home-screen')).not.toBeNull();
+  });
+
+  it('reserves the selection mark in both compact preference menus', () => {
+    act(() => root.render(<App />));
+
+    clickTestId('language-selector-trigger');
+    const languageOptions = document.querySelectorAll('[data-testid^="language-option-"]');
+    expect(languageOptions).toHaveLength(8);
+    expect(languageOptions[0]?.querySelector(':scope > svg')?.classList.contains('invisible')).toBe(
+      false,
+    );
+    expect(languageOptions[1]?.querySelector(':scope > svg')?.classList.contains('invisible')).toBe(
+      true,
+    );
+    clickTestId('language-option-en');
+
+    clickTestId('dark-mode-toggle');
+    expect(byTestId('theme-option-system')?.querySelector(':scope > svg')).not.toBeNull();
+    expect(
+      byTestId('theme-option-light')
+        ?.querySelector(':scope > svg')
+        ?.classList.contains('invisible'),
+    ).toBe(true);
+    clickTestId('theme-option-light');
+    clickTestId('dark-mode-toggle');
+    expect(
+      byTestId('theme-option-light')
+        ?.querySelector(':scope > svg')
+        ?.classList.contains('invisible'),
+    ).toBe(false);
   });
 });
