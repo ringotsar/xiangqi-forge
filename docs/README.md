@@ -58,7 +58,8 @@ docs/
 │   │   ├── board-theme-ideas.md
 │   │   ├── editorial-catalogue-localisation.md
 │   │   ├── pattern-detection-design.md
-│   │   └── server-features-and-accounts.md
+│   │   ├── server-features-and-accounts.md
+│   │   └── visual-analysis-aids.md
 │   └── archive/         # Plans remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
@@ -298,6 +299,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`editorial-catalogue-localisation.md`](./roadmap/deferred/editorial-catalogue-localisation.md) | Chantier ajouré : localisation des 13 parties historiques et des 6 libellés de catégorie, bloqué par la provenance des annotations (`ADR-024`) |
 | [`pattern-detection-design.md`](./roadmap/deferred/pattern-detection-design.md) | Note de conception pour la recherche de motifs tactiques, d'ouverture et de finale (garde-fous anti-dette déjà intégrés à la roadmap actuelle) |
 | [`server-features-and-accounts.md`](./roadmap/deferred/server-features-and-accounts.md) | Cadrage des fonctionnalités serveur futures : comptes (éventuellement obligatoires), fonctions payantes, bases de données utilisateur et de problèmes, garde-fous de conception |
+| [`visual-analysis-aids.md`](./roadmap/deferred/visual-analysis-aids.md) | Aides visuelles d'analyse sur l'échiquier : flèches de meilleur coup, variantes secondaires (Multi-PV), menace, réponse attendue, suite d'ouverture et pièces menacées |
 
 ### Archivée (`roadmap/archive/`)
 
