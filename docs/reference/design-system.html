@@ -198,52 +198,109 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 @media (prefers-reduced-motion: reduce) {
   .charter *, .charter *::before, .charter *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+.board-lab-grid { display: grid; grid-template-columns: minmax(0, 410px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.board-lab-stage { position: sticky; top: 16px; }
+.board-lab-svg { width: 100%; height: auto; max-width: 410px; display: block; margin: 0 auto; border-radius: 12px; touch-action: none; user-select: none; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12); }
+.board-lab-svg .piece { cursor: grab; }
+.board-lab-controls { display: grid; gap: 12px; min-width: 0; }
+.board-lab-card { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 14px; padding: 14px; min-width: 0; }
+.board-lab-card h5 { margin: 0 0 10px; font-size: 14px; line-height: 20px; font-weight: 700; color: #0f172a; }
+.board-lab-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.board-lab-dropdown { position: relative; }
+.board-lab-dropdown .dropdown-trigger { font-weight: 400; }
+.board-lab-dropdown .dropdown-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-lab-dropdown .dropdown-menu { position: relative; z-index: 5; max-height: 264px; overflow-y: auto; }
+.board-lab-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer; margin: 8px 0 0; }
+.board-lab-check input { width: 18px; height: 18px; accent-color: #b91c1c; flex: 0 0 auto; }
+.board-lab-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 17px; }
+.board-lab-table th, .board-lab-table td { min-width: 0; padding: 5px 6px; border: 1px solid #e6ddd0; vertical-align: middle; }
+.board-lab-table th { background: #f4ede0; font-weight: 700; }
+.board-lab-table input[type="color"] { width: 30px; height: 24px; padding: 0; border: 1px solid #64748b; border-radius: 4px; background: transparent; cursor: pointer; }
+.board-lab-table input[type="range"] { width: 58px; accent-color: #b91c1c; }
+.board-lab-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: #b91c1c; }
+.contrast-pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.contrast-pill.ok { background: #d1fae5; color: #065f46; }
+.contrast-pill.warn { background: #fef3c7; color: #78350f; }
+.contrast-pill.ko { background: #fee2e2; color: #991b1b; }
+.overlap-ok { color: #065f46; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+.overlap-ko { color: #991b1b; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+@media (max-width: 1140px) {
+  .board-lab-grid { grid-template-columns: 1fr; }
+  .board-lab-stage { position: static; }
+  .board-lab-row { grid-template-columns: 1fr; }
+}
+.charter-layout { max-width: 1360px; margin: auto; padding: 24px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
+.charter-layout .charter { max-width: none; margin: 0; padding: 0; min-width: 0; }
+.charter-sidebar { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.charter-sidebar .section-index { padding: 12px 14px 16px; }
+.charter-sidebar .section-index summary { min-height: 36px; font-size: 15px; color: #0f172a; }
+.charter-sidebar .section-index p { margin: 12px 0 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+.charter-sidebar .section-index ul { display: flex; flex-direction: column; gap: 3px; }
+.charter-sidebar .section-index a { display: flex; width: 100%; min-height: 34px; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 8px; font-size: 13.5px; line-height: 18px; color: #0f172a; }
+.charter-sidebar .section-index a:hover { background: #faf6ee; border-color: #e6ddd0; border-left-color: #c81d24; color: #7f1d1d; }
+.charter-sidebar .section-index a[aria-current="location"] { background: #f4ede0; border-color: #e6ddd0; border-left: 3px solid #991b1b; color: #7f1d1d; font-weight: 700; }
+.charter-sidebar .section-index a[aria-current="location"]::before { content: ''; flex: 0 0 6px; width: 6px; height: 6px; background: #991b1b; transform: rotate(45deg); }
+@media (max-width: 1199px) {
+  .charter-layout { grid-template-columns: 216px minmax(0, 1fr); gap: 16px; padding: 16px; }
+}
+@media (max-width: 899px) {
+  .charter-layout { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+  .charter-sidebar { position: static; max-height: none; overflow: visible; }
+  .charter-sidebar .section-index summary { min-height: 44px; }
+  .charter-sidebar .section-index ul { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .charter-sidebar .section-index a { width: auto; min-height: 44px; padding: 8px 12px; border-color: #e6ddd0; }
+}
 
     </style>
   </head>
   <body>
-    <main class="charter">
+    <div class="charter-layout">
+      <aside class="charter-sidebar" aria-label="Table des matières">
+        <nav class="section-index" aria-label="Sections et exemples de la charte">
+          <details id="charter-toc" open>
+            <summary>Table des matières</summary>
+            <p>Référence</p>
+            <ul>
+              <li><a href="#1-direction-artistique-positionnement">1. Direction artistique</a></li>
+              <li><a href="#2-identite-de-marque-logotype">2. Identité et logo</a></li>
+              <li><a href="#3-palette-de-couleurs-tokens">3. Couleurs</a></li>
+              <li><a href="#4-typographie">4. Typographie</a></li>
+              <li><a href="#5-elements-decoratifs-motifs-graphiques">5. Décor</a></li>
+              <li><a href="#6-composants-hierarchie-dinterface">6. Composants</a></li>
+              <li><a href="#65-echiquier-et-calques">6.5 Échiquier et calques</a></li>
+              <li><a href="#7-ergonomie-responsive-motion-design">7. Composition et animations</a></li>
+              <li><a href="#8-gouvernance-correspondance-avec-le-code">8. Gouvernance</a></li>
+            </ul>
+            <p>Exemples dans les sections</p>
+            <ul>
+              <li><a href="#marque">Logo</a></li><li><a href="#decor">Décor</a></li>
+              <li><a href="#couleurs">Couleurs</a></li><li><a href="#typographie">Typographie</a></li>
+              <li><a href="#actions">Boutons et cartes</a></li><li><a href="#champs">Champs et listes</a></li>
+              <li><a href="#etats">États</a></li><li><a href="#fenetres">Fenêtres</a></li>
+              <li><a href="#icones">Icônes et ombres</a></li><li><a href="#echiquier">Échiquier et calques</a></li>
+              <li><a href="#composition">Composition</a></li>
+              <li><a href="#comparaisons">Comparaisons initiales</a></li>
+              <li><a href="#mouvement">Animations</a></li>
+            </ul>
+          </details>
+        </nav>
+      </aside>
+      <main class="charter">
       <header class="charter-header">
         <div class="brand-heading"><img src="../../public/logo_circle.svg" alt="" /><span>Xiangqi Forge</span></div>
         <h1>Charte graphique</h1>
-        <p>Une référence pour concevoir des écrans et explorer les composants, sans modifier l’application.</p>
+        <p>Référence interactive de l'identité visuelle, des couleurs clair/sombre, de la typographie, des décors, des composants d'interface, de l'échiquier et de ses calques d'analyse, ainsi que des règles de composition et d'animation.</p>
         <p class="small">Les polices Outfit et JetBrains Mono sont chargées depuis Google Fonts ; sans connexion, des polices de remplacement s’affichent.</p>
       </header>
-      <nav class="charter-nav" aria-label="Sommaire de la charte">
-        <a href="#reference">Référence</a>
-        <a href="#comparaisons">Comparaisons</a>
-        <a href="#6-composants-hierarchie-dinterface">Composants et exemples</a>
-      </nav>
-      <nav class="section-index" aria-label="Sections et exemples de la charte">
-        <details>
-          <summary>Ouvrir le sommaire détaillé</summary>
-          <p>Référence</p>
-          <ul>
-            <li><a href="#1-direction-artistique-positionnement">Direction artistique</a></li>
-            <li><a href="#2-identite-de-marque-logotype">Identité et logo</a></li>
-            <li><a href="#3-palette-de-couleurs-tokens">Couleurs</a></li>
-            <li><a href="#4-typographie">Typographie</a></li>
-            <li><a href="#5-elements-decoratifs-motifs-graphiques">Décor</a></li>
-            <li><a href="#6-composants-hierarchie-dinterface">Composants</a></li>
-            <li><a href="#7-ergonomie-responsive-motion-design">Composition et animations</a></li>
-            <li><a href="#8-gouvernance-correspondance-avec-le-code">Gouvernance</a></li>
-          </ul>
-          <p>Exemples dans les sections</p>
-          <ul>
-            <li><a href="#marque">Logo</a></li><li><a href="#decor">Décor</a></li>
-            <li><a href="#couleurs">Couleurs</a></li><li><a href="#typographie">Typographie</a></li>
-            <li><a href="#actions">Boutons et cartes</a></li><li><a href="#champs">Champs et listes</a></li>
-            <li><a href="#etats">États</a></li><li><a href="#fenetres">Fenêtres</a></li>
-            <li><a href="#icones">Icônes et ombres</a></li><li><a href="#composition">Composition</a></li>
-            <li><a href="#mouvement">Animations</a></li>
-          </ul>
-        </details>
-      </nav>
       <section id="reference" class="reference">
         <blockquote>
-<p><strong>Pour qui ?</strong> Cette charte permet de concevoir dans Figma un nouvel écran cohérent avec
-l'accueil : parchemin chaud, paysage à l'encre, bleu nuit et rouge cinabre. Elle documente
-l'existant et distingue les règles validées des points encore à définir.</p>
+<p><strong>À quoi sert cette charte ?</strong> Elle aide à concevoir, décliner ou vérifier un écran et ses
+composants en restant cohérent avec l'identité de Xiangqi Forge : parchemin chaud, paysage à l'encre,
+bleu nuit et rouge cinabre. Elle rassemble l'existant vérifié dans le code, les choix validés pour les
+nouveaux écrans, les évolutions prévues en feuille de route (notamment sur l'échiquier et ses aides
+d'analyse) et des aperçus interactifs. <strong>La charte graphique interactive doit elle-même respecter
+ses propres règles</strong> : ses commandes, ses listes déroulantes, ses contrastes et sa navigation
+appliquent directement les principes qu'elle décrit.</p>
 </blockquote>
 <p><strong>Comment lire les tableaux :</strong> « Existant » désigne une valeur vérifiée dans l'application ;
 « Choix validé » désigne une direction retenue pour les nouvelles maquettes, sans prétendre
@@ -439,7 +496,8 @@ des aplats reproductibles à partir d'une seule valeur. Le dégradé <code>surfa
 de repli derrière cette image. La préparation et le plateau utilisent aussi des gris froids :
 la palette chaude ci-dessus ne décrit donc pas tous les écrans existants.</p>
 <h3 id="33-mode-sombre-dark-mode">3.3 Mode Sombre (Dark Mode)</h3>
-<p>Activé par la classe <code>.dark</code> sur <code>&lt;html&gt;</code> et reflété dans <code>&lt;meta name="theme-color"&gt;</code> (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code>) :</p>
+<p>Activé par la classe <code>.dark</code> sur <code>&lt;html&gt;</code> et reflété dans <code>&lt;meta name="theme-color"&gt;</code> (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code>) :
+la même valeur est le fond de l'application (<code>dark:bg-slate-950</code> sur <code>.app-shell</code>, <code>src/App.tsx</code>). L'accueil sombre a sa propre surface, décrite après le tableau.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -1020,7 +1078,7 @@ pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables 
 <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a> et
 <a href="../../src/modules/board-ui/LanguageSelector.tsx"><code>LanguageSelector.tsx</code></a>.</p>
 <h3 id="62-composants-pour-un-nouvel-ecran-choix-valides">6.2 Composants pour un nouvel écran — choix validés</h3>
-<p>Les dimensions sont en pixels CSS ; elles servent aussi de valeurs de départ pour Figma. Les
+<p>Les dimensions sont en pixels CSS ; elles servent de référence directe pour maquetter et intégrer un nouvel écran. Les
 couleurs des états sont celles du tableau §3.5. Ces composants ne sont pas une promesse que
 tous leurs états existent déjà dans l'application.</p>
 <div class="table-scroll" tabindex="0"><table>
@@ -1211,6 +1269,242 @@ ne doit pas être annoncée comme une commande.</p>
 </table></div>
 <p>Une ombre suggère une élévation ; elle ne remplace pas une bordure ou un contour de sélection
 visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.</p>
+
+<h3 id="65-echiquier-et-calques">6.5 Échiquier et calques — existant, choix validés et feuille de route</h3>
+<p>L'échiquier est le composant central de l'application (<a href="../../src/modules/board-ui/XiangqiBoard.tsx"><code>XiangqiBoard.tsx</code></a>,
+<a href="../../src/modules/board-ui/BoardHighlights.tsx"><code>BoardHighlights.tsx</code></a>,
+<a href="../../src/modules/board-ui/BoardCoordinates.tsx"><code>BoardCoordinates.tsx</code></a>,
+<a href="../../src/modules/board-ui/pv-arrow.ts"><code>pv-arrow.ts</code></a>). Sa géométrie réelle repose sur une marge de
+<code>68 px</code>, un pas de grille de <code>56 px</code>, un rayon de pièce de <code>24 px</code> et des coordonnées placées à
+<code>y = 35 px</code> (haut) et <code>y = 611 px</code> (bas).</p>
+
+<h4>Ordre d'empilement des calques — choix validé</h4>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Niveau (bas → haut)</th>
+<th>Calque</th>
+<th>Rôle</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Fond, grille, rivière et palais</td>
+<td>Plateau thématisé sans état de partie</td>
+<td><code>BoardGrid.tsx</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Surlignages de jeu et flèches d'analyse</td>
+<td>Dernier coup, aura d'échec, sélection, coups légaux, flèches tactiques et d'ouverture</td>
+<td><code>BoardHighlights.tsx</code>, <code>pv-arrow.ts</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Zones tactiles d'intersection</td>
+<td>Cibles transparentes de clic et de toucher</td>
+<td><code>XiangqiBoard.tsx</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Pièces posées</td>
+<td>Disques et caractères / pictogrammes thématisés</td>
+<td><code>PieceView.tsx</code>, <code>PieceArtwork.tsx</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Pastilles d'analyse et coordonnées</td>
+<td>Repères de colonnes et badges ponctuels (<code>1</code>, <code>2</code>, fréquences, réticule de pièce en prise)</td>
+<td><code>BoardCoordinates.tsx</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Glisser-déposer actif</td>
+<td>Aperçu magnétique et pièce flottante en cours de déplacement</td>
+<td><code>XiangqiBoard.tsx</code>, <code>useBoardDrag.ts</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Règle des coordonnées — choix validé :</strong> <em>Une pièce posée ne recouvre jamais une coordonnée ; seule la pièce en cours de glisser peut le faire.</em></p>
+
+<h4>Couleurs fixes des calques de jeu — existant et option B validée</h4>
+<p>Les dix thèmes de plateau de <a href="../../src/modules/board-ui/themes.ts"><code>themes.ts</code></a> déclarent deux champs
+<code>lastMoveHighlight</code> et <code>checkAura</code> qui ne sont aujourd'hui lus par aucun composant de rendu.
+<strong>Décision retenue (option B) :</strong> conserver le code tel quel sans changer le rendu actuel et documenter ici
+les couleurs fixes réellement appliquées par <code>BoardHighlights.tsx</code> quel que soit le thème actif.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Calque de jeu</th>
+<th>Statut</th>
+<th>Couleur réelle</th>
+<th>Forme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dernier coup — départ</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#3B82F6"></span>#3B82F6</span></code> (fond 28 %)</td>
+<td>Cercle pointillé (<code>4 2</code>), rayon <code>R + 2</code></td>
+</tr>
+<tr>
+<td>Dernier coup — arrivée</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span></code> (fond 35 %)</td>
+<td>Cercle plein, rayon <code>R + 3</code></td>
+</tr>
+<tr>
+<td>Trajet du dernier coup</td>
+<td>Feuille de route</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D97706"></span>#D97706</span></code> (55 %)</td>
+<td>Trait fin tireté (<code>4 4</code>) + petit chevron ouvert sous les pièces</td>
+</tr>
+<tr>
+<td>Aura d'échec (général)</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span></code> (fond 35 %)</td>
+<td>Double anneau plein autour du général</td>
+</tr>
+<tr>
+<td>Pièce sélectionnée</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#10B981"></span>#10B981</span></code></td>
+<td>Anneau plein, rayon <code>R + 5</code></td>
+</tr>
+<tr>
+<td>Coup légal — case vide</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0284C7"></span>#0284C7</span></code> (fond 25 %)</td>
+<td>Pastille pointillée (<code>3 3</code>), rayon <code>12 px</code></td>
+</tr>
+<tr>
+<td>Coup légal — capture</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span></code> (fond 20 %)</td>
+<td>Cercle plein, rayon <code>R + 4</code></td>
+</tr>
+</tbody>
+</table></div>
+
+<h4>Trajectoires et aides visuelles d'analyse — existant et feuille de route</h4>
+<p>Toute flèche d'analyse respecte la géométrie réelle des pièces définie dans <code>pv-arrow.ts</code> :
+un <strong>cheval</strong> (<code>馬</code>) avance d'une intersection en orthogonal puis d'une intersection en diagonal ;
+un <strong>canon</strong> (<code>炮</code>) en prise décrit une courbe passant à côté de la pièce écran sautée.
+Les aides non encore implémentées sont consignées dans la feuille de route
+(<a href="../roadmap/deferred/visual-analysis-aids.md"><code>visual-analysis-aids.md</code></a>) :</p>
+<ul>
+<li><strong>Meilleur coup (variante principale — existant)</strong> : trait plein épais (<code>6 px</code>), cyan
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#06B6D4"></span>#06B6D4</span></code>.</li>
+<li><strong>Variantes secondaires Multi-PV (feuille de route)</strong> : ambre
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span></code>, sans numéro, hiérarchisées par épaisseur et opacité décroissantes afin de ne pas se confondre avec la séquence <code>1 → 2</code>.</li>
+<li><strong>Flèche de menace adverse (feuille de route)</strong> : carmin
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E11D48"></span>#E11D48</span></code>, tirets espacés (<code>10 7</code>) encadrés sur leurs quatre côtés, opacité légère et pointe en chevron ouvert pour traduire son caractère hypothétique.</li>
+<li><strong>Réponse attendue (feuille de route)</strong> : double flèche numérotée <code>1</code> (coup envisagé) puis <code>2</code> en violet
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#8B5CF6"></span>#8B5CF6</span></code> pour la réplique optimale adverse.</li>
+<li><strong>Suite d'ouverture (feuille de route)</strong> : émeraude
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#059669"></span>#059669</span></code>, épaisseur et opacité proportionnelles à la fréquence statistique, accompagnées du pourcentage.</li>
+<li><strong>Pièces menacées / en prise (feuille de route)</strong> : anneau pointillé orange
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F97316"></span>#F97316</span></code> et pastille à <strong>réticule de cible</strong> en coin supérieur droit (distincte du glyphe <code>!</code> réservé aux bons coups en revue de partie).</li>
+</ul>
+
+<section id="echiquier" class="example">
+  <h4>Aperçu vivant : échiquier, thèmes, contraste et aides d'analyse</h4>
+  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées.</p>
+  <div class="board-lab-grid">
+    <div class="board-lab-stage">
+      <svg id="board-lab-svg" class="board-lab-svg" width="584" height="640" viewBox="0 0 584 640" role="img" aria-label="Échiquier interactif de la charte graphique">
+        <defs id="board-lab-defs">
+          <linearGradient id="board-lab-bg-grad" x1="0%" y1="0%" x2="100%" y2="100%"></linearGradient>
+          <radialGradient id="board-lab-disc-red" cx="35%" cy="30%" r="70%"></radialGradient>
+          <radialGradient id="board-lab-disc-black" cx="35%" cy="30%" r="70%"></radialGradient>
+        </defs>
+      </svg>
+      <p class="small" id="board-lab-bg-info"></p>
+      <p id="board-lab-overlap" class="overlap-ok">Aucune pièce posée ne recouvre une coordonnée.</p>
+      <div class="buttons">
+        <button type="button" class="sample-button" id="board-lab-reset-all">Tout remettre à zéro</button>
+        <button type="button" class="sample-button discreet" id="board-lab-reset-pieces">Replacer les pièces</button>
+      </div>
+    </div>
+    <div class="board-lab-controls">
+      <div class="board-lab-card">
+        <h5>Thèmes et lisibilité</h5>
+        <div class="board-lab-row">
+          <div>
+            <label id="board-lab-board-theme-label">Thème de plateau</label>
+            <details class="dropdown board-lab-dropdown" id="board-lab-board-theme">
+              <summary class="field dropdown-trigger" aria-labelledby="board-lab-board-theme-label board-lab-board-theme-value">
+                <span id="board-lab-board-theme-value">Bois Classique</span>
+                <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+              </summary>
+              <div class="dropdown-menu" id="board-lab-board-theme-menu"></div>
+            </details>
+          </div>
+          <div>
+            <label id="board-lab-piece-theme-label">Thème de pièces</label>
+            <details class="dropdown board-lab-dropdown" id="board-lab-piece-theme">
+              <summary class="field dropdown-trigger" aria-labelledby="board-lab-piece-theme-label board-lab-piece-theme-value">
+                <span id="board-lab-piece-theme-value">Bois Traditionnel</span>
+                <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+              </summary>
+              <div class="dropdown-menu" id="board-lab-piece-theme-menu"></div>
+            </details>
+          </div>
+        </div>
+        <div>
+          <label id="board-lab-hl-source-label">Source des calques de jeu</label>
+          <details class="dropdown board-lab-dropdown" id="board-lab-hl-source">
+            <summary class="field dropdown-trigger" aria-labelledby="board-lab-hl-source-label board-lab-hl-source-value">
+              <span id="board-lab-hl-source-value">Code actuel (BoardHighlights.tsx — couleurs fixes)</span>
+              <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            </summary>
+            <div class="dropdown-menu" id="board-lab-hl-source-menu"></div>
+          </details>
+        </div>
+        <label class="board-lab-check">
+          <input type="checkbox" id="board-lab-arrow-casing" checked />
+          <span>Contour de lisibilité sous les flèches (adapté au fond clair ou sombre)</span>
+        </label>
+      </div>
+
+      <div class="board-lab-card">
+        <h5>Scénarios d'aides d'analyse</h5>
+        <div class="status-tools" id="board-lab-scenarios">
+          <button type="button" class="state-chip" data-board-scenario="current" aria-pressed="false">Jeu + meilleur coup</button>
+          <button type="button" class="state-chip" data-board-scenario="multipv" aria-pressed="false">Multi-PV</button>
+          <button type="button" class="state-chip" data-board-scenario="threat" aria-pressed="false">Menace + en prise</button>
+          <button type="button" class="state-chip" data-board-scenario="reply" aria-pressed="false">Réponse 1 → 2</button>
+          <button type="button" class="state-chip" data-board-scenario="opening" aria-pressed="false">Ouverture</button>
+          <button type="button" class="state-chip" data-board-scenario="all" aria-pressed="true">Tout afficher</button>
+        </div>
+      </div>
+
+      <div class="board-lab-card">
+        <h5>Aides visuelles d'analyse (existant + feuille de route)</h5>
+        <div class="table-scroll" tabindex="0">
+          <table class="board-lab-table">
+            <thead><tr><th>Actif</th><th>Aide</th><th>Couleur</th><th>Opacité</th><th>Contraste</th></tr></thead>
+            <tbody id="board-lab-analysis-layers"></tbody>
+          </table>
+        </div>
+        <p class="small">Seuil WCAG indicatif : <strong>3,0 : 1</strong> pour un élément graphique sur le fond du plateau.</p>
+      </div>
+
+      <div class="board-lab-card">
+        <h5>Calques de jeu (<code>BoardHighlights.tsx</code>)</h5>
+        <div class="table-scroll" tabindex="0">
+          <table class="board-lab-table">
+            <thead><tr><th>Actif</th><th>Calque</th><th>Couleur</th><th>Opacité</th><th>Contraste</th></tr></thead>
+            <tbody id="board-lab-game-layers"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 <hr />
 <h2 id="7-ergonomie-responsive-motion-design">7. Ergonomie, Responsive &amp; Motion Design</h2>
 <h3 id="71-espacements-et-composition-choix-valides">7.1 Espacements et composition — choix validés</h3>
@@ -1407,6 +1701,10 @@ existante ni une fonctionnalité décidée pour le produit.</p>
 <td><code>src/modules/board-ui/themes.ts</code></td>
 </tr>
 <tr>
+<td>Échiquier, calques, coordonnées et flèches</td>
+<td><code>src/modules/board-ui/XiangqiBoard.tsx</code>, <code>BoardHighlights.tsx</code>, <code>BoardCoordinates.tsx</code>, <code>pv-arrow.ts</code></td>
+</tr>
+<tr>
 <td>Validation visuelle mobile</td>
 <td><code>e2e/mobile-visual.spec.ts</code>, <code>e2e/mobile-layout.spec.ts</code></td>
 </tr>
@@ -1417,9 +1715,11 @@ existante ni une fonctionnalité décidée pour le produit.</p>
 <li>Toute évolution de couleur de marque, typographie ou hiérarchie d'écran doit mettre à jour <strong>ce document</strong> et les tokens correspondants dans <code>src/index.css</code> / <code>HomeScreen.tsx</code>.</li>
 <li>Tout ajout de thème de plateau dans <code>src/modules/board-ui/themes.ts</code> doit garantir la lisibilité des sinogrammes à petite taille (mobile <code>320 px</code>) et passer les contrôles <code>lint</code>, <code>format:check</code>, <code>test</code> et <code>test:e2e:mobile</code>.</li>
 <li>Tout code hexadécimal ajouté ou modifié dans la charte garde un échantillon correspondant.</li>
+<li><strong>Auto-conformité :</strong> la charte graphique interactive doit elle-même respecter toutes ses propres règles (palette, typographie, listes déroulantes, états, cibles tactiles, contrastes et accessibilité), vérifiées par <code>e2e/design-system.spec.ts</code>.</li>
 </ol>
       </section>
-    </main>
+      </main>
+    </div>
     <script>
       
       const accepted = { spacing: 'compact', action: 'gradient', background: 'entry' };
@@ -1558,6 +1858,736 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     button.textContent = `Mouvements réduits : ${reduced ? 'oui' : 'non'}`;
     document.getElementById('motion-zone').classList.toggle('reduced', reduced);
   });
+
+  (() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const M = 68, CELL = 56, R = 24, COLS = 9, ROWS = 10;
+    const FILES = 'abcdefghi';
+    const LABEL_TOP = 35, LABEL_BOTTOM = 611;
+    const svg = document.getElementById('board-lab-svg');
+    if (!svg) return;
+    const xOf = (c) => M + c * CELL;
+    const yOf = (r) => M + r * CELL;
+    const el = (tag, attrs, parent) => {
+      const n = document.createElementNS(NS, tag);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      parent.appendChild(n);
+      return n;
+    };
+
+    const BOARD_THEMES = [
+      { id: 'classic-wood', name: 'Bois Classique', boardBg: '#E9BE78', bgGradient: ['#f2d39b', '#e8c287', '#deba7d', '#caa466'], boardBorder: '#6d3914', gridLine: '#542c0f', palaceLine: '#542c0f', riverText: '#542c0f', riverLabel: ['楚 河', '漢 界'], coordColor: '#6d3914', lastMove: ['#3b82f6', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'bamboo', name: 'Bambou Naturel', boardBg: '#DED29F', bgGradient: ['#f3ecd3', '#e8deb3', '#ded29f', '#c9ba7e'], boardBorder: '#524921', gridLine: '#423a1a', palaceLine: '#423a1a', riverText: '#423a1a', riverLabel: ['楚 河', '漢 界'], coordColor: '#524921', lastMove: ['#10b981', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'ink-parchment', name: 'Parchemin & Encre', boardBg: '#EBE0C4', bgGradient: ['#faf7f0', '#f3edd9', '#ebe0c4', '#dcd0af'], boardBorder: '#292524', gridLine: '#1c1917', palaceLine: '#1c1917', riverText: '#1c1917', riverLabel: ['楚 河', '漢 界'], coordColor: '#44403c', lastMove: ['#6366f1', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'imperial-jade', name: 'Jade Céladon', boardBg: '#A9D1B7', bgGradient: ['#d8ece0', '#c2dfcd', '#a9d1b7', '#7fae8d'], boardBorder: '#1e3f2b', gridLine: '#163322', palaceLine: '#163322', riverText: '#163322', riverLabel: ['楚 河', '漢 界'], coordColor: '#1e3f2b', lastMove: ['#06b6d4', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'red-lacquer', name: 'Laque Impériale & Or', boardBg: '#70102B', bgGradient: ['#991b1b', '#831414', '#660d0d', '#480606'], boardBorder: '#d97706', gridLine: '#f59e0b', palaceLine: '#f59e0b', riverText: '#fbbf24', riverLabel: ['楚 河', '漢 界'], coordColor: '#fcd34d', lastMove: ['#fbbf24', 0.55], checkAura: ['#ef4444', 0.90] },
+      { id: 'walnut', name: 'Noyer Tournoi', boardBg: '#D0B689', bgGradient: ['#e8d7bb', '#dfcaa4', '#d0b689', '#ba9965'], boardBorder: '#422006', gridLine: '#381c05', palaceLine: '#381c05', riverText: '#381c05', riverLabel: ['RIVER', 'RIVIÈRE'], coordColor: '#582a08', lastMove: ['#3b82f6', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'marble-white', name: 'Marbre & Albâtre', boardBg: '#F1F5F9', bgGradient: ['#ffffff', '#f8fafc', '#f1f5f9', '#e2e8f0'], boardBorder: '#334155', gridLine: '#475569', palaceLine: '#475569', riverText: '#334155', riverLabel: ['XIANGQI', 'CHESS'], coordColor: '#334155', lastMove: ['#0ea5e9', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'slate-dark', name: 'Ardoise Studio', boardBg: '#0F172A', bgGradient: ['#1e293b', '#0f172a', '#0f172a', '#020617'], boardBorder: '#475569', gridLine: '#64748b', palaceLine: '#64748b', riverText: '#94a3b8', riverLabel: ['RIVER', 'RIVIÈRE'], coordColor: '#94a3b8', lastMove: ['#38bdf8', 0.45], checkAura: ['#ef4444', 0.85] },
+      { id: 'vintage-leather', name: 'Cuir Fauve Vintage', boardBg: '#C58F5E', bgGradient: ['#dfb284', '#d4a373', '#c58f5e', '#a8703d'], boardBorder: '#3a1e0b', gridLine: '#341b0a', palaceLine: '#341b0a', riverText: '#341b0a', riverLabel: ['RIVER', 'RIVIÈRE'], coordColor: '#4d280e', lastMove: ['#f59e0b', 0.50], checkAura: ['#ef4444', 0.75] },
+      { id: 'child-drawing-board', name: "Dessin d'Enfant", boardBg: '#FAF7EE', bgGradient: ['#fffef9', '#fbf8f0', '#f6f1e3', '#ebe4ce'], boardBorder: '#e11d48', gridLine: '#2563eb', palaceLine: '#f59e0b', riverText: '#0284c7', riverLabel: ['RIVIÈRE', 'RIVIÈRE'], coordColor: '#e11d48', lastMove: ['#fbbf24', 0.55], checkAura: ['#ef4444', 0.85] },
+    ];
+
+    const PIECE_THEMES = [
+      { id: 'traditional-wood', name: 'Bois Traditionnel', styleMode: 'traditional', redDisc: ['#fffdfa', '#e2caa2'], redRim: '#a83232', redText: '#dc2626', blackDisc: ['#fffdfa', '#e2caa2'], blackRim: '#334155', blackText: '#0f172a' },
+      { id: 'ink-calligraphy', name: 'Encre de Chine', styleMode: 'traditional', redDisc: ['#ffffff', '#ddd1b5'], redRim: '#991b1b', redText: '#b91c1c', blackDisc: ['#ffffff', '#ddd1b5'], blackRim: '#1c1917', blackText: '#09090b' },
+      { id: 'carved-jade', name: 'Jade & Rubis', styleMode: 'traditional', redDisc: ['#f43f5e', '#881337'], redRim: '#fbbf24', redText: '#ffffff', blackDisc: ['#10b981', '#064e3b'], blackRim: '#fbbf24', blackText: '#f0fdf4' },
+      { id: 'imperial-gold', name: 'Or & Laque Impériale', styleMode: 'traditional', redDisc: ['#dc2626', '#7f1d1d'], redRim: '#f59e0b', redText: '#fef08a', blackDisc: ['#1e293b', '#020617'], blackRim: '#f59e0b', blackText: '#fef08a' },
+      { id: 'western-wood', name: 'WXF International (Bois)', styleMode: 'western', redDisc: ['#fffdfa', '#e2caa2'], redRim: '#a83232', redText: '#dc2626', blackDisc: ['#fffdfa', '#e2caa2'], blackRim: '#334155', blackText: '#0f172a' },
+      { id: 'chess-icons', name: 'Icônes Échecs', styleMode: 'icons', redDisc: ['#fffdfa', '#e2caa2'], redRim: '#a83232', redText: '#dc2626', blackDisc: ['#fffdfa', '#e2caa2'], blackRim: '#334155', blackText: '#0f172a' },
+      { id: 'modern-flat', name: 'Moderne Minimaliste', styleMode: 'western', redDisc: ['#ffffff', '#fecaca'], redRim: '#dc2626', redText: '#b91c1c', blackDisc: ['#334155', '#020617'], blackRim: '#64748b', blackText: '#f8fafc' },
+      { id: 'royal-marble', name: 'Marbre & Quartz', styleMode: 'western', redDisc: ['#ffffff', '#fda4af'], redRim: '#be123c', redText: '#9f1239', blackDisc: ['#475569', '#0f172a'], blackRim: '#94a3b8', blackText: '#f8fafc' },
+      { id: 'child-drawing-pieces', name: "Dessin d'Enfant", styleMode: 'icons', redDisc: ['#ffffff', '#f7ebd0'], redRim: '#e11d48', redText: '#dc2626', blackDisc: ['#ffffff', '#dbeafe'], blackRim: '#2563eb', blackText: '#1d4ed8' },
+    ];
+
+    const GAME_LAYERS = [
+      { key: 'lastFrom', label: 'Dernier coup, départ', fillable: true },
+      { key: 'lastTo', label: 'Dernier coup, arrivée', fillable: true },
+      { key: 'lastTrail', label: 'Trajet du dernier coup', fillable: true },
+      { key: 'aura', label: "Aura d'échec (général)", fillable: true },
+      { key: 'selection', label: 'Sélection', fillable: false },
+      { key: 'legalEmpty', label: 'Coup légal, case vide', fillable: true },
+      { key: 'legalCapture', label: 'Coup légal, capture', fillable: true },
+    ];
+
+    const ANALYSIS_LAYERS = [
+      { key: 'bestMove', label: 'Meilleur coup (PV #1)', fillable: true, isArrow: true },
+      { key: 'multiPv', label: 'Variantes secondaires (Multi-PV)', fillable: true, isArrow: true },
+      { key: 'threatArrow', label: 'Flèche de menace (trait adverse)', fillable: true, isArrow: true },
+      { key: 'expectedReply', label: 'Réponse attendue (1 → 2)', fillable: true, isArrow: true },
+      { key: 'openingBook', label: "Suite d'ouverture (fréquence)", fillable: true, isArrow: true },
+      { key: 'threatenedPieces', label: 'Pièces menacées (en prise)', fillable: true, isArrow: false },
+    ];
+
+    const DEFAULT_STATE = {
+      lastFrom: { on: true, color: '#3b82f6', alpha: 0.28 },
+      lastTo: { on: true, color: '#f59e0b', alpha: 0.35 },
+      lastTrail: { on: true, color: '#d97706', alpha: 0.55 },
+      aura: { on: true, color: '#ef4444', alpha: 0.35 },
+      selection: { on: true, color: '#10b981', alpha: 1 },
+      legalEmpty: { on: true, color: '#0284c7', alpha: 0.25 },
+      legalCapture: { on: true, color: '#ef4444', alpha: 0.20 },
+      bestMove: { on: true, color: '#06b6d4', alpha: 0.90 },
+      multiPv: { on: true, color: '#f59e0b', alpha: 0.72 },
+      threatArrow: { on: true, color: '#e11d48', alpha: 0.68 },
+      expectedReply: { on: true, color: '#8b5cf6', alpha: 0.90 },
+      openingBook: { on: true, color: '#059669', alpha: 0.75 },
+      threatenedPieces: { on: true, color: '#f97316', alpha: 0.95 },
+    };
+
+    const SCENARIOS = {
+      current: ['bestMove'],
+      multipv: ['bestMove', 'multiPv'],
+      threat: ['threatArrow', 'threatenedPieces'],
+      reply: ['bestMove', 'expectedReply'],
+      opening: ['openingBook'],
+      all: ['bestMove', 'multiPv', 'threatArrow', 'expectedReply', 'openingBook', 'threatenedPieces'],
+    };
+
+    const PIECES_START = [
+      { id: 'r-king', zh: '帥', wxf: 'K', icon: '♚', red: true, c: 4, r: 9 },
+      { id: 'b-king', zh: '將', wxf: 'K', icon: '♚', red: false, c: 4, r: 0 },
+      { id: 'r-horse', zh: '馬', wxf: 'H', icon: '♞', red: true, c: 7, r: 9 },
+      { id: 'r-cannon', zh: '炮', wxf: 'C', icon: '◎', red: true, c: 1, r: 7 },
+      { id: 'b-screen', zh: '卒', wxf: 'P', icon: '♟', red: false, c: 1, r: 5 },
+      { id: 'b-rook', zh: '車', wxf: 'R', icon: '♜', red: false, c: 4, r: 3 },
+      { id: 'b-pawn', zh: '卒', wxf: 'P', icon: '♟', red: false, c: 1, r: 2 },
+      { id: 'r-pawn', zh: '兵', wxf: 'P', icon: '♟', red: true, c: 4, r: 7 },
+    ];
+
+    let state = structuredClone(DEFAULT_STATE);
+    let pieces = structuredClone(PIECES_START);
+    let currentBoardTheme = BOARD_THEMES[0];
+    let currentPieceTheme = PIECE_THEMES[0];
+    let hlSource = 'code';
+    let useCasing = true;
+    let drag = null;
+
+    const rgba = (hex, a) => {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    };
+    const lum = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    };
+    const contrast = (a, b) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const hexToRgb = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    };
+    const casingSpec = () =>
+      lum(currentBoardTheme.boardBg) < 0.22
+        ? { r: 255, g: 255, b: 255, a: 0.85, css: 'rgba(255,255,255,0.85)' }
+        : { r: 15, g: 23, b: 42, a: 0.55, css: 'rgba(15,23,42,0.55)' };
+    const casingColor = () => casingSpec().css;
+    const blendOverHex = ({ r, g, b, a }, bgHex) => {
+      const { r: br, g: bg, b: bb } = hexToRgb(bgHex);
+      const toHex = (v) => Math.round(v).toString(16).padStart(2, '0');
+      return `#${toHex(r * a + br * (1 - a))}${toHex(g * a + bg * (1 - a))}${toHex(b * a + bb * (1 - a))}`;
+    };
+    const ARROW_KEYS = new Set(ANALYSIS_LAYERS.filter((l) => l.isArrow).map((l) => l.key));
+
+    const bgGrad = document.getElementById('board-lab-bg-grad');
+    const discRedGrad = document.getElementById('board-lab-disc-red');
+    const discBlackGrad = document.getElementById('board-lab-disc-black');
+    const gBase = el('g', {}, svg);
+    const gHL = el('g', {}, svg);
+    const gArrows = el('g', {}, svg);
+    const gPieces = el('g', {}, svg);
+    const gBadges = el('g', {}, svg);
+    const gCoords = el('g', {}, svg);
+    const gDrag = el('g', {}, svg);
+
+    function drawBase() {
+      const T = currentBoardTheme;
+      bgGrad.innerHTML = '';
+      T.bgGradient.forEach((c, i) => el('stop', { offset: `${Math.round((i / (T.bgGradient.length - 1)) * 100)}%`, 'stop-color': c }, bgGrad));
+      el('rect', { x: 0, y: 0, width: 584, height: 640, rx: 10, fill: 'url(#board-lab-bg-grad)' }, gBase);
+      el('rect', { x: M - 6, y: M - 6, width: (COLS - 1) * CELL + 12, height: (ROWS - 1) * CELL + 12, fill: 'none', stroke: T.boardBorder, 'stroke-width': 2.5 }, gBase);
+      el('rect', { x: M, y: M, width: (COLS - 1) * CELL, height: (ROWS - 1) * CELL, fill: 'none', stroke: T.gridLine, 'stroke-width': 1.5 }, gBase);
+      for (let r = 1; r < ROWS - 1; r++) {
+        el('line', { x1: M, y1: yOf(r), x2: xOf(COLS - 1), y2: yOf(r), stroke: T.gridLine, 'stroke-width': 1 }, gBase);
+      }
+      for (let c = 1; c < COLS - 1; c++) {
+        el('line', { x1: xOf(c), y1: M, x2: xOf(c), y2: yOf(4), stroke: T.gridLine, 'stroke-width': 1 }, gBase);
+        el('line', { x1: xOf(c), y1: yOf(5), x2: xOf(c), y2: yOf(ROWS - 1), stroke: T.gridLine, 'stroke-width': 1 }, gBase);
+      }
+      for (const [c1, r1, c2, r2] of [[3, 0, 5, 2], [5, 0, 3, 2], [3, 7, 5, 9], [5, 7, 3, 9]]) {
+        el('line', { x1: xOf(c1), y1: yOf(r1), x2: xOf(c2), y2: yOf(r2), stroke: T.palaceLine, 'stroke-width': 1 }, gBase);
+      }
+      const riverY = (yOf(4) + yOf(5)) / 2 + 7;
+      const rl = el('text', { x: xOf(2), y: riverY, 'text-anchor': 'middle', 'font-size': 20, 'font-family': 'serif', fill: T.riverText, opacity: 0.8 }, gBase);
+      rl.textContent = T.riverLabel[0];
+      const rr = el('text', { x: xOf(6), y: riverY, 'text-anchor': 'middle', 'font-size': 20, 'font-family': 'serif', fill: T.riverText, opacity: 0.8 }, gBase);
+      rr.textContent = T.riverLabel[1];
+    }
+
+    function drawArrow({ c1, r1, c2, r2, kind = 'straight', color, alpha, width, dash, hollowHead = false, curve = 0, badge = null, label = null, endPad = 6, labelSide = 1, offset = 0 }) {
+      const fx = xOf(c1), fy = yOf(r1), tx0 = xOf(c2), ty0 = yOf(r2);
+      const headLen = Math.max(11, width * 2.5);
+      const headW = Math.max(6.5, width * 1.5);
+      let pathD = '', ex = tx0, ey = ty0, bx = tx0, by = ty0, ang = 0;
+      let midX = (fx + tx0) / 2, midY = (fy + ty0) / 2, normX = 0, normY = -1;
+
+      if (kind === 'horse') {
+        const dCol = c2 - c1, dRow = r2 - r1;
+        const pCol = Math.abs(dCol) === 2 ? c1 + Math.sign(dCol) : c1;
+        const pRow = Math.abs(dCol) === 2 ? r1 : r1 + Math.sign(dRow);
+        const px = xOf(pCol) + offset, py = yOf(pRow);
+        const sx = fx + offset, sy = fy, tx = tx0 + offset, ty = ty0;
+        const odx = px - sx, ody = py - sy, od = Math.hypot(odx, ody) || 1;
+        const s2x = sx + (odx / od) * 14, s2y = sy + (ody / od) * 14;
+        const ddx = tx - px, ddy = ty - py, dd = Math.hypot(ddx, ddy) || 1;
+        ex = tx - (ddx / dd) * endPad; ey = ty - (ddy / dd) * endPad;
+        ang = Math.atan2(ddy, ddx);
+        bx = ex - headLen * Math.cos(ang); by = ey - headLen * Math.sin(ang);
+        pathD = `M ${s2x} ${s2y} L ${px} ${py} L ${bx} ${by}`;
+        midX = px + (bx - px) * 0.45; midY = py + (by - py) * 0.45;
+        normX = -ddy / dd; normY = ddx / dd;
+      } else if (kind === 'cannon-capture') {
+        const altitude = 28;
+        const isHorizontal = r1 === r2;
+        const cx = isHorizontal ? (fx + tx0) / 2 : fx - 2 * altitude;
+        const cy = isHorizontal ? fy - 2 * altitude : (fy + ty0) / 2;
+        const stx = cx - fx, sty = cy - fy, std = Math.hypot(stx, sty) || 1;
+        const sx = fx + (stx / std) * 16, sy = fy + (sty / std) * 16;
+        const etx = tx0 - cx, ety = ty0 - cy, etd = Math.hypot(etx, ety) || 1;
+        ex = tx0 - (etx / etd) * endPad; ey = ty0 - (ety / etd) * endPad;
+        ang = Math.atan2(ety, etx);
+        bx = ex - headLen * Math.cos(ang); by = ey - headLen * Math.sin(ang);
+        pathD = `M ${sx} ${sy} Q ${cx} ${cy} ${bx} ${by}`;
+        midX = 0.25 * sx + 0.5 * cx + 0.25 * bx; midY = 0.25 * sy + 0.5 * cy + 0.25 * by;
+        normX = isHorizontal ? 0 : -1; normY = isHorizontal ? -1 : 0;
+      } else {
+        const dx = tx0 - fx, dy = ty0 - fy, dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist, uy = dy / dist;
+        const sx = fx + ux * 16, sy = fy + uy * 16;
+        ex = tx0 - ux * endPad; ey = ty0 - uy * endPad;
+        const mx = (sx + ex) / 2 - uy * curve, my = (sy + ey) / 2 + ux * curve;
+        const tdx = curve === 0 ? ex - sx : ex - mx;
+        const tdy = curve === 0 ? ey - sy : ey - my;
+        ang = Math.atan2(tdy, tdx);
+        bx = ex - headLen * Math.cos(ang); by = ey - headLen * Math.sin(ang);
+        pathD = curve === 0 ? `M ${sx} ${sy} L ${bx} ${by}` : `M ${sx} ${sy} Q ${mx} ${my} ${bx} ${by}`;
+        midX = curve === 0 ? sx + (bx - sx) * 0.5 : 0.25 * sx + 0.5 * mx + 0.25 * bx;
+        midY = curve === 0 ? sy + (by - sy) * 0.5 : 0.25 * sy + 0.5 * my + 0.25 * by;
+        normX = -uy; normY = ux;
+      }
+
+      const grp = el('g', { opacity: alpha }, gArrows);
+      const lineCap = dash ? 'butt' : 'round';
+      const hLeft = `${bx - headW * Math.sin(ang)},${by + headW * Math.cos(ang)}`;
+      const hRight = `${bx + headW * Math.sin(ang)},${by - headW * Math.cos(ang)}`;
+      const headPts = `${ex},${ey} ${hLeft} ${hRight}`;
+      const chevronPts = `${hLeft} ${ex},${ey} ${hRight}`;
+
+      if (useCasing) {
+        const pad = 1.2;
+        const cAttrs = { d: pathD, fill: 'none', stroke: casingColor(), 'stroke-width': width + pad * 2, 'stroke-linecap': lineCap, 'stroke-linejoin': 'round' };
+        if (dash) {
+          const [dLen, gLen] = dash.split(/\s+/).map(Number);
+          cAttrs['stroke-dasharray'] = `${dLen + pad * 2} ${Math.max(1, gLen - pad * 2)}`;
+          cAttrs['stroke-dashoffset'] = `${pad}`;
+        }
+        el('path', cAttrs, grp);
+        if (hollowHead) {
+          el('polyline', { points: chevronPts, fill: 'none', stroke: casingColor(), 'stroke-width': width + pad * 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, grp);
+        } else {
+          el('polygon', { points: headPts, fill: casingColor(), stroke: casingColor(), 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, grp);
+        }
+      }
+
+      const pAttrs = { d: pathD, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': lineCap, 'stroke-linejoin': 'round' };
+      if (dash) pAttrs['stroke-dasharray'] = dash;
+      el('path', pAttrs, grp);
+      if (hollowHead) {
+        el('polyline', { points: chevronPts, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, grp);
+      } else {
+        el('polygon', { points: headPts, fill: color }, grp);
+      }
+
+      if (badge) {
+        el('circle', { cx: midX, cy: midY, r: 9.5, fill: color, stroke: '#ffffff', 'stroke-width': 1.8 }, gBadges);
+        const t = el('text', { x: midX, y: midY + 3.5, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#ffffff' }, gBadges);
+        t.textContent = badge;
+      }
+
+      if (label) {
+        const px = midX + normX * 20 * labelSide;
+        const py = midY + normY * 20 * labelSide;
+        el('rect', { x: px - 18, y: py - 9, width: 36, height: 16, rx: 4, fill: 'rgba(15,23,42,0.84)', stroke: color, 'stroke-width': 1 }, gBadges);
+        const t = el('text', { x: px, y: py + 3, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: '#ffffff' }, gBadges);
+        t.textContent = label;
+      }
+    }
+
+    function drawLastMoveTrail(c1, r1, c2, r2) {
+      if (!state.lastTrail.on) return;
+      const x1 = xOf(c1), y1 = yOf(r1), x2 = xOf(c2), y2 = yOf(r2);
+      const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+      const ux = dx / d, uy = dy / d;
+      const sx = x1 + ux * (R + 4), sy = y1 + uy * (R + 4);
+      const ex = x2 - ux * (R + 5), ey = y2 - uy * (R + 5);
+      const col = state.lastTrail.color, alpha = state.lastTrail.alpha;
+      el('line', { x1: sx, y1: sy, x2: ex, y2: ey, stroke: col, 'stroke-width': 2.5, 'stroke-dasharray': '4 4', 'stroke-linecap': 'round', opacity: alpha }, gHL);
+      const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+      const ang = Math.atan2(dy, dx), s = 6;
+      const p1x = mx - s * Math.cos(ang - 0.65), p1y = my - s * Math.sin(ang - 0.65);
+      const p2x = mx - s * Math.cos(ang + 0.65), p2y = my - s * Math.sin(ang + 0.65);
+      el('polyline', { points: `${p1x},${p1y} ${mx},${my} ${p2x},${p2y}`, fill: 'none', stroke: col, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: Math.min(1, alpha + 0.2) }, gHL);
+    }
+
+    function drawHighlights() {
+      const S = state;
+      const disc = (c, r, rad, k, w, dash) => {
+        if (!S[k].on) return;
+        const a = { cx: xOf(c), cy: yOf(r), r: rad, fill: rgba(S[k].color, S[k].alpha), stroke: S[k].color, 'stroke-width': w };
+        if (dash) a['stroke-dasharray'] = dash;
+        el('circle', a, gHL);
+      };
+      const ring = (c, r, rad, k, w) => {
+        if (!S[k].on) return;
+        el('circle', { cx: xOf(c), cy: yOf(r), r: rad, fill: 'none', stroke: S[k].color, 'stroke-width': w }, gHL);
+      };
+      disc(1, 9, R + 2, 'lastFrom', 2, '4 2');
+      disc(1, 7, R + 3, 'lastTo', 2.5);
+      drawLastMoveTrail(1, 9, 1, 7);
+      disc(4, 0, R + 6, 'aura', 1);
+      ring(4, 0, R + 3, 'aura', 3);
+      ring(7, 9, R + 5, 'selection', 3);
+      disc(6, 7, 12, 'legalEmpty', 2, '3 3');
+      disc(8, 7, 12, 'legalEmpty', 2, '3 3');
+      disc(1, 2, R + 4, 'legalCapture', 2.5);
+
+      if (S.openingBook.on) {
+        const col = S.openingBook.color, a = S.openingBook.alpha;
+        drawArrow({ c1: 1, r1: 7, c2: 4, r2: 7, kind: 'straight', color: col, alpha: a, width: 7.5, endPad: R + 3, label: '58 %' });
+        drawArrow({ c1: 7, r1: 9, c2: 6, r2: 7, kind: 'horse', color: col, alpha: Math.max(0.25, a * 0.72), width: 4.4, offset: -8, label: '29 %', labelSide: -1 });
+        drawArrow({ c1: 4, r1: 7, c2: 4, r2: 6, kind: 'straight', color: col, alpha: Math.max(0.2, a * 0.55), width: 3, label: '13 %', labelSide: -1 });
+      }
+      if (S.multiPv.on) {
+        const col = S.multiPv.color, a = S.multiPv.alpha;
+        drawArrow({ c1: 7, r1: 9, c2: 8, r2: 7, kind: 'horse', color: col, alpha: a, width: 4.4 });
+        drawArrow({ c1: 1, r1: 7, c2: 1, r2: 2, kind: 'cannon-capture', color: col, alpha: Math.max(0.28, a * 0.65), width: 2.6, endPad: R + 3 });
+      }
+      if (S.threatArrow.on) {
+        drawArrow({ c1: 4, r1: 3, c2: 4, r2: 7, kind: 'straight', color: S.threatArrow.color, alpha: S.threatArrow.alpha, width: 3.6, dash: '10 7', hollowHead: true, endPad: R + 3 });
+      }
+      if (S.bestMove.on) {
+        drawArrow({ c1: 7, r1: 9, c2: 6, r2: 7, kind: 'horse', color: S.bestMove.color, alpha: S.bestMove.alpha, width: 6, badge: S.expectedReply.on ? '1' : null });
+      }
+      if (S.expectedReply.on) {
+        drawArrow({ c1: 4, r1: 3, c2: 6, r2: 3, kind: 'straight', color: S.expectedReply.color, alpha: S.expectedReply.alpha, width: 4.8, curve: -14, badge: '2' });
+      }
+      if (S.threatenedPieces.on) {
+        const target = pieces.find((p) => p.id === 'r-pawn');
+        if (target) {
+          const cx = xOf(target.c), cy = yOf(target.r);
+          el('circle', { cx, cy, r: R + 5, fill: rgba(S.threatenedPieces.color, 0.14), stroke: S.threatenedPieces.color, 'stroke-width': 3, 'stroke-dasharray': '5 3' }, gHL);
+          const bx = cx + R * 0.72, by = cy - R * 0.72;
+          el('circle', { cx: bx, cy: by, r: 9.5, fill: S.threatenedPieces.color, stroke: '#ffffff', 'stroke-width': 1.8 }, gBadges);
+          el('circle', { cx: bx, cy: by, r: 4.2, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5 }, gBadges);
+          el('line', { x1: bx, y1: by - 6.8, x2: bx, y2: by - 2.4, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+          el('line', { x1: bx, y1: by + 2.4, x2: bx, y2: by + 6.8, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+          el('line', { x1: bx - 6.8, y1: by, x2: bx - 2.4, y2: by, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+          el('line', { x1: bx + 2.4, y1: by, x2: bx + 6.8, y2: by, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+        }
+      }
+    }
+
+    function drawPieces() {
+      const PT = currentPieceTheme;
+      const fillGrad = (rg, cols) => {
+        rg.innerHTML = '';
+        el('stop', { offset: '0%', 'stop-color': cols[0] }, rg);
+        el('stop', { offset: '100%', 'stop-color': cols[1] }, rg);
+      };
+      fillGrad(discRedGrad, PT.redDisc);
+      fillGrad(discBlackGrad, PT.blackDisc);
+      for (const p of pieces) {
+        const g = el('g', { class: 'piece', 'data-id': p.id, transform: `translate(${xOf(p.c)},${yOf(p.r)})` }, gPieces);
+        const fill = p.red ? 'url(#board-lab-disc-red)' : 'url(#board-lab-disc-black)';
+        const rim = p.red ? PT.redRim : PT.blackRim;
+        const ink = p.red ? PT.redText : PT.blackText;
+        el('circle', { r: R, fill, stroke: rim, 'stroke-width': 2 }, g);
+        el('circle', { r: R - 4.5, fill: 'none', stroke: rim, 'stroke-width': 1, opacity: 0.75 }, g);
+        const glyph = PT.styleMode === 'western' ? p.wxf : PT.styleMode === 'icons' ? p.icon : p.zh;
+        const fSize = PT.styleMode === 'western' ? 20 : 25;
+        const yOff = PT.styleMode === 'western' ? 7 : 9;
+        const t = el('text', { x: 0, y: yOff, 'text-anchor': 'middle', 'font-size': fSize, 'font-weight': 700, 'font-family': PT.styleMode === 'traditional' ? 'serif' : 'Outfit, sans-serif', fill: ink }, g);
+        t.textContent = glyph;
+      }
+    }
+
+    function drawCoords() {
+      for (let c = 0; c < COLS; c++) {
+        for (const y of [LABEL_TOP, LABEL_BOTTOM]) {
+          const t = el('text', { x: xOf(c), y, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: currentBoardTheme.coordColor }, gCoords);
+          t.textContent = FILES[c];
+        }
+      }
+    }
+
+    function checkOverlap() {
+      const hits = [];
+      for (const p of pieces) {
+        const px = xOf(p.c), py = yOf(p.r);
+        for (let c = 0; c < COLS; c++) {
+          for (const base of [LABEL_TOP, LABEL_BOTTOM]) {
+            const x0 = xOf(c) - 7, x1 = xOf(c) + 7, y0 = base - 10, y1 = base + 3;
+            const dx = Math.max(x0 - px, 0, px - x1), dy = Math.max(y0 - py, 0, py - y1);
+            if (dx * dx + dy * dy < R * R) hits.push(`${p.zh} sur ${FILES[c]}`);
+          }
+        }
+      }
+      const out = document.getElementById('board-lab-overlap');
+      out.className = hits.length ? 'overlap-ko' : 'overlap-ok';
+      out.textContent = hits.length ? 'Recouvrement : ' + hits.join(', ') : 'Aucune pièce posée ne recouvre une coordonnée.';
+    }
+
+    function computeLayerContrast(key, hex, alpha) {
+      const bg = currentBoardTheme.boardBg;
+      const rendered = blendOverHex({ ...hexToRgb(hex), a: alpha }, bg);
+      const direct = contrast(rendered, bg);
+      if (useCasing && ARROW_KEYS.has(key)) {
+        const cs = casingSpec();
+        const blendedCasing = blendOverHex({ ...cs, a: cs.a * alpha }, bg);
+        const onCasing = contrast(rendered, blendedCasing);
+        const casingOnBoard = contrast(blendedCasing, bg);
+        return { effective: Math.max(direct, Math.min(onCasing, casingOnBoard)), direct, onCasing, casingOnBoard };
+      }
+      return { effective: direct, direct };
+    }
+
+    const fmtRatio = (v) => `${v.toFixed(1).replace('.', ',')} : 1`;
+
+    function ratioHtml(key, hex, alpha) {
+      if (key === 'multiPv') {
+        const a2 = alpha;
+        const a3 = Math.max(0.28, alpha * 0.65);
+        const r2 = computeLayerContrast(key, hex, a2);
+        const r3 = computeLayerContrast(key, hex, a3);
+        const cls = r3.effective >= 3 ? 'ok' : r3.effective >= 2 ? 'warn' : 'ko';
+        const tip = `Variante #3 (${Math.round(a3 * 100)} %) : ${fmtRatio(r3.effective)} · Variante #2 (${Math.round(a2 * 100)} %) : ${fmtRatio(r2.effective)}`;
+        return `<span class="contrast-pill ${cls}" title="${tip}">${fmtRatio(r3.effective)}</span>`;
+      }
+      const res = computeLayerContrast(key, hex, alpha);
+      const tip =
+        res.onCasing !== undefined
+          ? `Opacité ${Math.round(alpha * 100)} % · avec contour : flèche / contour ${fmtRatio(res.onCasing)}, contour / fond ${fmtRatio(res.casingOnBoard)} (sans contour : ${fmtRatio(res.direct)})`
+          : `Opacité ${Math.round(alpha * 100)} % · contraste sur le fond : ${fmtRatio(res.direct)}`;
+      const cls = res.effective >= 3 ? 'ok' : res.effective >= 2 ? 'warn' : 'ko';
+      return `<span class="contrast-pill ${cls}" title="${tip}">${fmtRatio(res.effective)}</span>`;
+    }
+
+    function updateRatios() {
+      document.querySelectorAll('[data-board-ratio]').forEach((td) => {
+        const k = td.dataset.boardRatio;
+        td.innerHTML = ratioHtml(k, state[k].color, state[k].alpha);
+      });
+      const bg = currentBoardTheme.boardBg;
+      document.getElementById('board-lab-bg-info').innerHTML =
+        `Fond mesuré : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:${bg}"></span>${bg}</span></code> (${escapeText(currentBoardTheme.name)}) · opacité${useCasing ? ' et contour de lisibilité' : ''} pris en compte.`;
+    }
+
+    function renderBoardLab() {
+      for (const g of [gBase, gHL, gArrows, gPieces, gBadges, gCoords, gDrag]) g.innerHTML = '';
+      drawBase();
+      drawHighlights();
+      drawPieces();
+      drawCoords();
+      checkOverlap();
+      updateRatios();
+    }
+
+    function buildTable(tbodyId, list) {
+      const tb = document.getElementById(tbodyId);
+      tb.innerHTML = '';
+      for (const L of list) {
+        const s = state[L.key];
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td><input type="checkbox" ${s.on ? 'checked' : ''} aria-label="Afficher : ${escapeText(L.label)}" /></td>` +
+          `<td>${escapeText(L.label)}</td>` +
+          `<td><input type="color" value="${s.color}" aria-label="Couleur : ${escapeText(L.label)}" /></td>` +
+          `<td><input type="range" min="0.1" max="1" step="0.05" value="${s.alpha}" ${L.fillable ? '' : 'disabled'} aria-label="Opacité : ${escapeText(L.label)}" /></td>` +
+          `<td data-board-ratio="${L.key}">${ratioHtml(L.key, s.color, s.alpha)}</td>`;
+        tb.appendChild(tr);
+        const [chk, col, rng] = tr.querySelectorAll('input');
+        chk.addEventListener('change', () => { s.on = chk.checked; renderBoardLab(); });
+        col.addEventListener('input', () => { s.color = col.value; renderBoardLab(); });
+        rng.addEventListener('input', () => { s.alpha = parseFloat(rng.value); renderBoardLab(); });
+      }
+    }
+
+    function rebuildTables() {
+      buildTable('board-lab-analysis-layers', ANALYSIS_LAYERS);
+      buildTable('board-lab-game-layers', GAME_LAYERS);
+    }
+
+    function syncHighlightSource() {
+      if (hlSource === 'theme') {
+        state.lastFrom.color = currentBoardTheme.lastMove[0];
+        state.lastFrom.alpha = currentBoardTheme.lastMove[1];
+        state.lastTo.color = currentBoardTheme.lastMove[0];
+        state.lastTo.alpha = currentBoardTheme.lastMove[1];
+        state.aura.color = currentBoardTheme.checkAura[0];
+        state.aura.alpha = currentBoardTheme.checkAura[1];
+      } else {
+        state.lastFrom.color = DEFAULT_STATE.lastFrom.color;
+        state.lastFrom.alpha = DEFAULT_STATE.lastFrom.alpha;
+        state.lastTo.color = DEFAULT_STATE.lastTo.color;
+        state.lastTo.alpha = DEFAULT_STATE.lastTo.alpha;
+        state.aura.color = DEFAULT_STATE.aura.color;
+        state.aura.alpha = DEFAULT_STATE.aura.alpha;
+      }
+      rebuildTables();
+      renderBoardLab();
+    }
+
+    function setupDropdown(detailsId, options, initialValue, onChange) {
+      const details = document.getElementById(detailsId);
+      const trigger = details.querySelector('summary');
+      const valueSpan = document.getElementById(`${detailsId}-value`);
+      const menu = document.getElementById(`${detailsId}-menu`);
+      let currentValue = initialValue;
+
+      const renderOptions = () => {
+        menu.innerHTML = '';
+        for (const opt of options) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dropdown-option';
+          btn.dataset.value = opt.value;
+          const selected = opt.value === currentValue;
+          btn.setAttribute('aria-pressed', String(selected));
+          btn.innerHTML = `<span>${escapeText(opt.label)}</span><span aria-hidden="true">${selected ? '✓' : ''}</span>`;
+          btn.addEventListener('click', () => {
+            setValue(opt.value, true);
+            details.open = false;
+            trigger.focus();
+          });
+          menu.appendChild(btn);
+        }
+      };
+
+      const setValue = (val, notify = false) => {
+        const match = options.find((o) => o.value === val) ?? options[0];
+        currentValue = match.value;
+        valueSpan.textContent = match.label;
+        details.dataset.value = currentValue;
+        renderOptions();
+        if (notify) onChange(currentValue);
+      };
+
+      details.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && details.open) {
+          details.open = false;
+          trigger.focus();
+        }
+      });
+      document.addEventListener('click', (event) => {
+        if (details.open && !details.contains(event.target)) details.open = false;
+      });
+
+      setValue(initialValue, false);
+      return { setValue };
+    }
+
+    const boardDropdown = setupDropdown(
+      'board-lab-board-theme',
+      BOARD_THEMES.map((t) => ({ value: t.id, label: t.name })),
+      currentBoardTheme.id,
+      (val) => {
+        currentBoardTheme = BOARD_THEMES.find((x) => x.id === val) ?? BOARD_THEMES[0];
+        syncHighlightSource();
+      },
+    );
+
+    const pieceDropdown = setupDropdown(
+      'board-lab-piece-theme',
+      PIECE_THEMES.map((t) => ({ value: t.id, label: t.name })),
+      currentPieceTheme.id,
+      (val) => {
+        currentPieceTheme = PIECE_THEMES.find((x) => x.id === val) ?? PIECE_THEMES[0];
+        renderBoardLab();
+      },
+    );
+
+    const sourceDropdown = setupDropdown(
+      'board-lab-hl-source',
+      [
+        { value: 'code', label: 'Code actuel (BoardHighlights.tsx — couleurs fixes)' },
+        { value: 'theme', label: 'Champs themes.ts du plateau actif (lastMoveHighlight / checkAura)' },
+      ],
+      'code',
+      (val) => {
+        hlSource = val;
+        syncHighlightSource();
+      },
+    );
+
+    const casingChk = document.getElementById('board-lab-arrow-casing');
+    casingChk.addEventListener('change', () => {
+      useCasing = casingChk.checked;
+      renderBoardLab();
+    });
+
+    function applyScenario(key) {
+      const activeKeys = new Set(SCENARIOS[key] ?? SCENARIOS.all);
+      for (const L of ANALYSIS_LAYERS) state[L.key].on = activeKeys.has(L.key);
+      document.querySelectorAll('[data-board-scenario]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.boardScenario === key));
+      });
+      rebuildTables();
+      renderBoardLab();
+    }
+
+    document.getElementById('board-lab-scenarios').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-board-scenario]');
+      if (!btn) return;
+      applyScenario(btn.dataset.boardScenario);
+    });
+
+    const toSvg = (e) => {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    };
+    svg.addEventListener('pointerdown', (e) => {
+      const g = e.target.closest('g.piece');
+      if (!g) return;
+      const p = pieces.find((x) => x.id === g.dataset.id);
+      const pt = toSvg(e);
+      drag = { p, g, dx: pt.x - xOf(p.c), dy: pt.y - yOf(p.r) };
+      gDrag.appendChild(g);
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const pt = toSvg(e);
+      drag.g.setAttribute('transform', `translate(${pt.x - drag.dx},${pt.y - drag.dy})`);
+    });
+    const endDrag = (e) => {
+      if (!drag) return;
+      const pt = toSvg(e);
+      const cx = pt.x - drag.dx, cy = pt.y - drag.dy;
+      const c = Math.round((cx - M) / CELL), r = Math.round((cy - M) / CELL);
+      const inside = c >= 0 && c < COLS && r >= 0 && r < ROWS;
+      const occupied = pieces.some((q) => q !== drag.p && q.c === c && q.r === r);
+      if (inside && !occupied) { drag.p.c = c; drag.p.r = r; }
+      drag = null;
+      renderBoardLab();
+    };
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', endDrag);
+
+    document.getElementById('board-lab-reset-pieces').addEventListener('click', () => {
+      pieces = structuredClone(PIECES_START);
+      renderBoardLab();
+    });
+
+    document.getElementById('board-lab-reset-all').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_STATE);
+      pieces = structuredClone(PIECES_START);
+      currentBoardTheme = BOARD_THEMES[0];
+      currentPieceTheme = PIECE_THEMES[0];
+      hlSource = 'code';
+      useCasing = true;
+      boardDropdown.setValue(currentBoardTheme.id, false);
+      pieceDropdown.setValue(currentPieceTheme.id, false);
+      sourceDropdown.setValue('code', false);
+      casingChk.checked = true;
+      applyScenario('all');
+    });
+
+    applyScenario('all');
+  })();
+
+  (() => {
+    const toc = document.getElementById('charter-toc');
+    if (!toc) return;
+    const desktopMedia = window.matchMedia('(min-width: 900px)');
+    const syncToc = () => {
+      toc.open = desktopMedia.matches;
+    };
+    syncToc();
+    desktopMedia.addEventListener('change', syncToc);
+
+    // Highlight current visible section (reference list + active example if visible)
+    const lists = [...toc.querySelectorAll('ul')];
+    const refLinks = lists[0] ? [...lists[0].querySelectorAll('a[href^="#"]')] : [];
+    const exampleLinks = lists[1] ? [...lists[1].querySelectorAll('a[href^="#"]')] : [];
+
+    const toEntries = (links) =>
+      links
+        .map((link) => {
+          const id = link.getAttribute('href').slice(1);
+          const target = document.getElementById(id);
+          return target ? { link, target } : null;
+        })
+        .filter(Boolean);
+
+    const refEntries = toEntries(refLinks);
+    const exampleEntries = toEntries(exampleLinks);
+    let lastActiveRef = null;
+
+    const updateCurrentSection = () => {
+      const readingLine = window.scrollY + 140;
+
+      // 1. Active reference heading: last heading at or above the reading line
+      let activeRef = refEntries[0] ?? null;
+      for (const entry of refEntries) {
+        const top = entry.target.getBoundingClientRect().top + window.scrollY;
+        if (top <= readingLine) activeRef = entry;
+      }
+      for (const entry of refEntries) {
+        if (entry === activeRef) entry.link.setAttribute('aria-current', 'location');
+        else entry.link.removeAttribute('aria-current');
+      }
+      if (activeRef && activeRef !== lastActiveRef && desktopMedia.matches) {
+        lastActiveRef = activeRef;
+        activeRef.link.scrollIntoView({ block: 'nearest' });
+      }
+
+      // 2. Active example: only when an example section actually spans the reading line
+      let activeExample = null;
+      for (const entry of exampleEntries) {
+        const rect = entry.target.getBoundingClientRect();
+        if (rect.top <= 220 && rect.bottom >= 100) {
+          activeExample = entry;
+          break;
+        }
+      }
+      for (const entry of exampleEntries) {
+        if (entry === activeExample) entry.link.setAttribute('aria-current', 'location');
+        else entry.link.removeAttribute('aria-current');
+      }
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        ticking = false;
+        updateCurrentSection();
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('hashchange', updateCurrentSection);
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateCurrentSection();
+  })();
 
     </script>
   </body>

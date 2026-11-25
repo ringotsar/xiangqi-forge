@@ -13,7 +13,7 @@ const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).h
 test('places examples beside their rules and shows the previous comparisons', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
-  await expect(page.locator('#reference .example')).toHaveCount(11);
+  await expect(page.locator('#reference .example')).toHaveCount(12);
   const order = await page.evaluate(() => {
     const ids = [...document.querySelectorAll('#reference h3[id], #reference .example')].map(
       (element) => element.id,
@@ -42,6 +42,45 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('#palette-preview')).toHaveClass(/theme-dark/);
   await page.locator('button[data-state="error"]').click();
   await expect(page.locator('#state-field')).toHaveAttribute('aria-invalid', 'true');
+
+  // Charter self-compliance: no duplicate top nav, no native <select> dropdowns
+  await expect(page.locator('.charter-nav')).toHaveCount(0);
+  await expect(page.locator('select')).toHaveCount(0);
+
+  // Living board & layers demonstrator (§6.5)
+  const bestMoveRatio = page.locator('[data-board-ratio="bestMove"]');
+  const ratioWithCasing = await bestMoveRatio.textContent();
+  await page.locator('#board-lab-arrow-casing').uncheck();
+  await expect(bestMoveRatio).not.toHaveText(ratioWithCasing ?? '');
+  await page.locator('#board-lab-arrow-casing').check();
+  await expect(bestMoveRatio).toHaveText(ratioWithCasing ?? '');
+
+  const selectBoardTheme = async (value: string) => {
+    await page.locator('#board-lab-board-theme > summary').click();
+    await page.locator(`#board-lab-board-theme .dropdown-option[data-value="${value}"]`).click();
+  };
+
+  await selectBoardTheme('red-lacquer');
+  const multiPvRatio = page.locator('[data-board-ratio="multiPv"]');
+  // PV #3 on red-lacquer at 47% effective opacity is around 2.2:1 (far below the opaque 5.4:1)
+  await expect(multiPvRatio).toContainText('2,2 : 1');
+  await selectBoardTheme('slate-dark');
+  await expect(page.locator('#board-lab-bg-info')).toContainText('#0F172A');
+  await page.locator('[data-board-scenario="threat"]').click();
+  await expect(page.locator('[data-board-scenario="threat"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.locator('#board-lab-reset-all').click();
+  await expect(page.locator('#board-lab-board-theme-value')).toHaveText('Bois Classique');
+  await expect(page.locator('#board-lab-bg-info')).toContainText('#E9BE78');
+  await expect(page.locator('[data-board-scenario="all"]')).toHaveAttribute('aria-pressed', 'true');
+
+  // Sidebar TOC marks the currently visible section with aria-current="location"
+  await page.locator('[id="65-echiquier-et-calques"]').scrollIntoViewIfNeeded();
+  await expect(
+    page.locator('#charter-toc a[href="#65-echiquier-et-calques"]'),
+  ).toHaveAttribute('aria-current', 'location');
 });
 
 test('shows an accurate swatch for every displayed hexadecimal colour', async ({ page }) => {
