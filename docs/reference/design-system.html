@@ -45,11 +45,24 @@
     .field { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #64748b; border-radius: 12px; color: #0f172a; background: #fffdf9; font-size: 16px; }
     .input-area { max-width: 360px; }
     .form-row { margin-bottom: 16px; }
+    .dropdown { position: relative; }
+    .dropdown[open] { z-index: 35; }
     .dropdown-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
     .dropdown-trigger::-webkit-details-marker { display: none; }
     .dropdown-chevron, .motion-chevron { width: 16px; height: 16px; flex: 0 0 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: center; transition: transform 200ms ease; }
     .dropdown[open] .dropdown-chevron, .motion-chevron.open { transform: rotate(180deg); }
-    .dropdown-menu { margin-top: 4px; overflow: hidden; border: 1px solid #64748b; border-radius: 12px; background: #fffdf9; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
+    .dropdown-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; overflow: hidden; border: 1px solid #64748b; border-radius: 12px; background: #fffdf9; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
+    .dropdown-list { max-height: 264px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+    .dropdown-list::-webkit-scrollbar { width: 6px; }
+    .dropdown-list::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+    .dropdown-list::-webkit-scrollbar-thumb { background: #cfc3b2; border-radius: 999px; }
+    .dropdown-list::-webkit-scrollbar-thumb:hover { background: #b5a692; }
+    .dropdown-list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    @supports not selector(::-webkit-scrollbar) {
+      .dropdown-list { scrollbar-width: thin; scrollbar-color: #cfc3b2 transparent; }
+      html.dark .dropdown-list { scrollbar-color: #475569 transparent; }
+    }
+    #champs .preview { overflow: visible; }
     .dropdown-option { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 0; color: #0f172a; background: transparent; text-align: left; }
     .dropdown-option:hover, .dropdown-option:focus-visible { background: #f4ede0; }
     .dropdown-option:focus-visible { outline-offset: -3px; }
@@ -209,7 +222,6 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .board-lab-dropdown { position: relative; }
 .board-lab-dropdown .dropdown-trigger { font-weight: 400; }
 .board-lab-dropdown .dropdown-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-lab-dropdown .dropdown-menu { position: relative; z-index: 5; max-height: 264px; overflow-y: auto; }
 .board-lab-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer; margin: 8px 0 0; }
 .board-lab-check input { width: 18px; height: 18px; accent-color: #b91c1c; flex: 0 0 auto; }
 .board-lab-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 17px; }
@@ -224,32 +236,161 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .contrast-pill.ko { background: #fee2e2; color: #991b1b; }
 .overlap-ok { color: #065f46; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
 .overlap-ko { color: #991b1b; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+.comp-sheets { display: grid; gap: 16px; margin: 16px 0; }
+.comp-sheet { border: 1px solid #e6ddd0; border-radius: 16px; background: #faf6ee; padding: 16px; }
+.comp-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #e6ddd0; }
+.comp-sheet-head h4 { margin: 0; font-size: 16px; line-height: 22px; }
+.comp-sheet-where { font-size: 12.5px; color: #475569; }
+.comp-status-future { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid #d8cfc2; background: #f4ede0; color: #475569; font-size: 11.5px; font-weight: 700; vertical-align: 1px; margin-left: 6px; }
+.demo-tabs { display: inline-flex; gap: 4px; border-bottom: 1px solid #e6ddd0; width: 100%; }
+.demo-tabs button { min-height: 40px; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #475569; font-size: 14px; font-weight: 600; }
+.demo-tabs button[aria-selected="true"] { border-bottom-color: #b91c1c; color: #7f1d1d; font-weight: 700; }
+.demo-tab-panel { width: 100%; font-size: 13.5px; color: #334155; }
+.demo-alert { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid #f3dfbe; border-left: 4px solid #b45309; border-radius: 10px; background: #fdf8ee; color: #78350f; font-size: 13.5px; }
+.comp-sheet-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.comp-sheet-block { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 12px; padding: 12px; }
+.comp-sheet-block h5 { margin: 0 0 6px; font-size: 13.5px; line-height: 18px; font-weight: 700; color: #0f172a; }
+.comp-sheet-block p, .comp-sheet-block ul { margin: 0; font-size: 14px; line-height: 20px; }
+.comp-sheet-block ul { padding-left: 18px; }
+.comp-sheet-block li { margin: 4px 0; }
+.comp-do { border-left: 4px solid #047857; }
+.comp-do h5 { color: #065f46; }
+.comp-dont { border-left: 4px solid #b91c1c; }
+.comp-dont h5 { color: #991b1b; }
+.comp-mini-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px dashed #d8cfc2; border-radius: 12px; background: #fffdf9; }
+.demo-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: #0f172a; font-size: 14px; font-weight: 600; }
+.demo-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background-color 150ms ease; flex: 0 0 42px; }
+.demo-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
+.demo-switch[aria-checked="true"] .demo-switch-track { background: #b91c1c; }
+.demo-switch[aria-checked="true"] .demo-switch-thumb { transform: translateX(18px); }
+.demo-segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #e6ddd0; border-radius: 12px; background: #f4ede0; }
+.demo-segmented button { min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #334155; font-size: 13.5px; font-weight: 600; }
+.demo-segmented button[aria-checked="true"] { background: #fffdf9; border-color: #d8cfc2; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+.demo-progress-wrap { flex: 1 1 200px; min-width: 160px; }
+.demo-progress-bar { width: 100%; height: 10px; border-radius: 999px; background: #e6ddd0; overflow: hidden; margin-top: 4px; }
+.demo-progress-fill { height: 100%; border-radius: 999px; background: #b91c1c; transition: width 200ms ease; }
+@media (max-width: 720px) {
+  .comp-sheet-cols { grid-template-columns: 1fr; }
+}
 @media (max-width: 1140px) {
   .board-lab-grid { grid-template-columns: 1fr; }
   .board-lab-stage { position: static; }
   .board-lab-row { grid-template-columns: 1fr; }
 }
-.charter-layout { max-width: 1360px; margin: auto; padding: 24px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
+.charter-layout { max-width: 1460px; margin: auto; padding: 24px; display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 24px; align-items: start; }
 .charter-layout .charter { max-width: none; margin: 0; padding: 0; min-width: 0; }
 .charter-sidebar { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 .charter-sidebar .section-index { padding: 12px 14px 16px; }
 .charter-sidebar .section-index summary { min-height: 36px; font-size: 15px; color: #0f172a; }
+.charter-sidebar .section-index #toc-ref-list { margin-top: 8px; }
 .charter-sidebar .section-index p { margin: 12px 0 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
 .charter-sidebar .section-index ul { display: flex; flex-direction: column; gap: 3px; }
 .charter-sidebar .section-index a { display: flex; width: 100%; min-height: 34px; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 8px; font-size: 13.5px; line-height: 18px; color: #0f172a; }
 .charter-sidebar .section-index a:hover { background: #faf6ee; border-color: #e6ddd0; border-left-color: #c81d24; color: #7f1d1d; }
 .charter-sidebar .section-index a[aria-current="location"] { background: #f4ede0; border-color: #e6ddd0; border-left: 3px solid #991b1b; color: #7f1d1d; font-weight: 700; }
 .charter-sidebar .section-index a[aria-current="location"]::before { content: ''; flex: 0 0 6px; width: 6px; height: 6px; background: #991b1b; transform: rotate(45deg); }
+.toc-group-header { display: flex; align-items: center; gap: 2px; }
+.toc-group-header a { flex: 1; min-width: 0; }
+.toc-group-header a[data-active-branch="true"]:not([aria-current="location"]) { font-weight: 700; color: #7f1d1d; }
+.toc-toggle { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #475569; }
+.toc-toggle:hover { background: #faf6ee; border-color: #e6ddd0; color: #7f1d1d; }
+.toc-chevron { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: center; transition: transform 200ms ease; }
+.toc-toggle[aria-expanded="true"] .toc-chevron { transform: rotate(180deg); }
+.charter-sidebar .section-index .toc-sublist { margin: 2px 0 6px 14px; padding-left: 8px; border-left: 1px solid #e6ddd0; gap: 2px; }
+.charter-sidebar .section-index .toc-sublist[hidden] { display: none; }
+.charter-sidebar .section-index .toc-sublist a { min-height: 28px; padding: 4px 8px; font-size: 12.5px; line-height: 16px; color: #334155; }
+.toc-examples { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6ddd0; }
+.toc-examples > summary { min-height: 34px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+.toc-examples > summary::-webkit-details-marker { display: none; }
+.toc-examples[open] > summary .toc-chevron { transform: rotate(180deg); }
+.toc-examples > ul { margin-top: 6px; }
 @media (max-width: 1199px) {
-  .charter-layout { grid-template-columns: 216px minmax(0, 1fr); gap: 16px; padding: 16px; }
+  .charter-layout { grid-template-columns: 288px minmax(0, 1fr); gap: 16px; padding: 16px; }
 }
 @media (max-width: 899px) {
   .charter-layout { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
   .charter-sidebar { position: static; max-height: none; overflow: visible; }
   .charter-sidebar .section-index summary { min-height: 44px; }
-  .charter-sidebar .section-index ul { flex-direction: row; flex-wrap: wrap; gap: 8px; }
-  .charter-sidebar .section-index a { width: auto; min-height: 44px; padding: 8px 12px; border-color: #e6ddd0; }
+  .charter-sidebar .section-index a { min-height: 44px; padding: 8px 12px; }
+  .charter-sidebar .section-index .toc-sublist a { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+  .toc-toggle { flex: 0 0 44px; width: 44px; height: 44px; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .charter-sidebar *, .theme-fab { transition-duration: 0s !important; }
+}
+.theme-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 48px; height: 48px; border-radius: 999px; border: 1px solid #d8cfc2; background: #fffdf9; color: #0f172a; display: grid; place-items: center; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25); transition: background-color 150ms ease, box-shadow 150ms ease; }
+.theme-fab:hover { background: #f4ede0; }
+.theme-fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html.dark body { background: #020617; color: #f8fafc; }
+html.dark a { color: #fca5a5; }
+html.dark .charter-header, html.dark .reference, html.dark .section-index, html.dark .board-lab-card, html.dark #dialog-preview { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .example, html.dark .comparison-lab, html.dark .reference blockquote { background: #1e293b; border-color: #334155; color: #f8fafc; }
+html.dark .preview:not(.theme-light) { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .small, html.dark .details, html.dark .mini, html.dark .card-detail, html.dark .intro, html.dark .help, html.dark .comparison-lab .explanation, html.dark .comparison-lab .detail { color: #cbd5e1; }
+html.dark .reference th, html.dark .board-lab-table th { background: #1e293b; color: #f8fafc; border-color: #334155; }
+html.dark .reference td, html.dark .board-lab-table td, html.dark .reference hr { border-color: #334155; }
+html.dark .board-lab-card h5, html.dark .charter-sidebar .section-index summary { color: #f8fafc; }
+html.dark .charter-sidebar .section-index p { color: #cbd5e1; }
+html.dark .charter-sidebar .section-index a { color: #f8fafc; }
+html.dark .charter-sidebar .section-index a:hover { background: #1e293b; border-color: #334155; border-left-color: #f87171; color: #fca5a5; }
+html.dark .charter-sidebar .section-index a[aria-current="location"] { background: #1e293b; border-color: #334155; border-left-color: #f87171; color: #fca5a5; }
+html.dark .charter-sidebar .section-index a[aria-current="location"]::before { background: #f87171; }
+html.dark .toc-group-header a[data-active-branch="true"]:not([aria-current="location"]) { color: #fca5a5; }
+html.dark .toc-toggle { color: #cbd5e1; }
+html.dark .toc-toggle:hover { background: #1e293b; border-color: #334155; color: #fca5a5; }
+html.dark .charter-sidebar .section-index .toc-sublist { border-left-color: #334155; }
+html.dark .charter-sidebar .section-index .toc-sublist a { color: #cbd5e1; }
+html.dark .toc-examples { border-top-color: #334155; }
+html.dark .toc-examples > summary { color: #cbd5e1; }
+html.dark .sample-button:not(.primary), html.dark .state-chip, html.dark .comparison-lab .tab { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .sample-button:not(.primary):hover, html.dark .state-chip:hover { background: #1e293b; }
+html.dark .sample-button.discreet { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+html.dark .buttons button:disabled { background: #1e293b; color: #94a3b8; }
+html.dark .example .state-chip[aria-pressed="true"], html.dark .comparison-lab .tab[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .field, html.dark .dropdown-menu { background: #0f172a; border-color: #94a3b8; color: #f8fafc; }
+html.dark .dropdown-list::-webkit-scrollbar-thumb { background: #475569; }
+html.dark .dropdown-list::-webkit-scrollbar-thumb:hover { background: #64748b; }
+html.dark .dropdown-option { color: #f8fafc; }
+html.dark .dropdown-option:hover, html.dark .dropdown-option:focus-visible { background: #1e293b; }
+html.dark .demo-card, html.dark .selected-example, html.dark .layout-block, html.dark .comparison-lab .option { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .badge { background: #1e293b; border-color: #334155; color: #fbbf24; }
+html.dark .layout-stage { background: #020617; }
+html.dark .layout-screen { background: #0f172a; }
+html.dark .art span { background: #0f172a; color: #f8fafc; }
+html.dark .comparison-lab .phone { color: #0f172a; }
+html.dark .comparison-lab .phone .card-title, html.dark .comparison-lab .phone .page-title, html.dark .comparison-lab .phone .brand, html.dark .comparison-lab .phone .back { color: #0f172a; }
+html.dark .comparison-lab .phone .lead, html.dark .comparison-lab .phone .card-description, html.dark .comparison-lab .phone .arrow { color: #475569; }
+html.dark .overlap-ok { color: #6ee7b7; }
+html.dark .overlap-ko { color: #fca5a5; }
+html.dark .comp-sheet { background: #1e293b; border-color: #334155; }
+html.dark .comp-sheet-head { border-bottom-color: #334155; }
+html.dark .comp-sheet-where { color: #cbd5e1; }
+html.dark .comp-status-future { background: #0f172a; border-color: #475569; color: #cbd5e1; }
+html.dark .demo-tabs { border-bottom-color: #334155; }
+html.dark .demo-tabs button { color: #cbd5e1; }
+html.dark .demo-tabs button[aria-selected="true"] { border-bottom-color: #f87171; color: #fca5a5; }
+html.dark .demo-tab-panel { color: #cbd5e1; }
+html.dark .demo-alert { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
+html.dark .comp-sheet-block, html.dark .comp-mini-demo { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .comp-sheet-block h5 { color: #f8fafc; }
+html.dark .comp-do { border-left-color: #34d399; }
+html.dark .comp-do h5 { color: #6ee7b7; }
+html.dark .comp-dont { border-left-color: #f87171; }
+html.dark .comp-dont h5 { color: #fca5a5; }
+html.dark .demo-switch { color: #f8fafc; }
+html.dark .demo-switch-track { background: #475569; }
+html.dark .demo-switch[aria-checked="true"] .demo-switch-track { background: #dc2626; }
+html.dark .demo-segmented { background: #1e293b; border-color: #334155; }
+html.dark .demo-segmented button { color: #cbd5e1; }
+html.dark .demo-segmented button[aria-checked="true"] { background: #0f172a; border-color: #475569; color: #f8fafc; }
+html.dark .demo-progress-bar { background: #334155; }
+html.dark .demo-progress-fill { background: #ef4444; }
+html.dark .preview .error-label { color: #fca5a5; }
+html.dark .theme-fab { background: #1e293b; border-color: #475569; color: #f8fafc; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); }
+html.dark .theme-fab:hover { background: #334155; }
+html.dark .theme-light .sample-button:not(.primary), html.dark .theme-light .field { background: #fffdf9; border-color: #64748b; color: #0f172a; }
+html.dark .theme-light .sample-button.discreet { background: #ede6da; color: #475569; border-color: #e6ddd0; }
+html.dark .theme-light .muted, html.dark .theme-light .small { color: #475569; }
 
     </style>
   </head>
@@ -259,29 +400,104 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
         <nav class="section-index" aria-label="Sections et exemples de la charte">
           <details id="charter-toc" open>
             <summary>Table des matières</summary>
-            <p>Référence</p>
-            <ul>
+            <ul id="toc-ref-list">
               <li><a href="#1-direction-artistique-positionnement">1. Direction artistique</a></li>
-              <li><a href="#2-identite-de-marque-logotype">2. Identité et logo</a></li>
-              <li><a href="#3-palette-de-couleurs-tokens">3. Couleurs</a></li>
-              <li><a href="#4-typographie">4. Typographie</a></li>
-              <li><a href="#5-elements-decoratifs-motifs-graphiques">5. Décor</a></li>
-              <li><a href="#6-composants-hierarchie-dinterface">6. Composants</a></li>
-              <li><a href="#65-echiquier-et-calques">6.5 Échiquier et calques</a></li>
-              <li><a href="#7-ergonomie-responsive-motion-design">7. Composition et animations</a></li>
-              <li><a href="#8-gouvernance-correspondance-avec-le-code">8. Gouvernance</a></li>
+              <li class="toc-group" data-toc-group="2">
+                <div class="toc-group-header">
+                  <a href="#2-identite-de-marque-logotype">2. Identité et logo</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-2" aria-label="Afficher les sous-sections de 2. Identité et logo"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-2" hidden>
+                  <li><a href="#21-nom-et-signature">2.1 Nom et signature</a></li>
+                  <li><a href="#22-symbole-officiel-medaillon-du-cavalier">2.2 Médaillon du Cavalier</a></li>
+                  <li><a href="#23-fichiers-et-declinaisons-public">2.3 Fichiers et déclinaisons</a></li>
+                  <li><a href="#24-regles-dutilisation-du-logo">2.4 Règles d'utilisation</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="3">
+                <div class="toc-group-header">
+                  <a href="#3-palette-de-couleurs-tokens">3. Couleurs</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-3" aria-label="Afficher les sous-sections de 3. Couleurs"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-3" hidden>
+                  <li><a href="#31-couleurs-de-marque-daccentuation-existant-sur-laccueil">3.1 Marque et accentuation</a></li>
+                  <li><a href="#32-surfaces-neutres-mode-clair-reference-maquette">3.2 Surfaces mode clair</a></li>
+                  <li><a href="#33-mode-sombre-dark-mode">3.3 Mode sombre</a></li>
+                  <li><a href="#34-palette-du-plateau-par-defaut-srcindexcss-theme">3.4 Palette du plateau</a></li>
+                  <li><a href="#35-palette-par-usage-pour-une-nouvelle-maquette-choix-valides">3.5 Palette par usage</a></li>
+                  <li><a href="#36-accessibilite-contraste">3.6 Accessibilité et contraste</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="4">
+                <div class="toc-group-header">
+                  <a href="#4-typographie">4. Typographie</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-4" aria-label="Afficher les sous-sections de 4. Typographie"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-4" hidden>
+                  <li><a href="#41-polices-et-usages-dans-lapplication">4.1 Polices et usages</a></li>
+                  <li><a href="#42-tailles-de-laccueil-existant">4.2 Tailles de l'accueil</a></li>
+                  <li><a href="#43-styles-pour-un-nouvel-ecran-choix-valides">4.3 Styles pour nouvel écran</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="5">
+                <div class="toc-group-header">
+                  <a href="#5-elements-decoratifs-motifs-graphiques">5. Décor</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-5" aria-label="Afficher les sous-sections de 5. Décor"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-5" hidden>
+                  <li><a href="#51-accueil-existant">5.1 Accueil</a></li>
+                  <li><a href="#52-reutilisation">5.2 Réutilisation</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="6">
+                <div class="toc-group-header">
+                  <a href="#6-composants-hierarchie-dinterface">6. Composants</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-6" aria-label="Afficher les sous-sections de 6. Composants"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-6" hidden>
+                  <li><a href="#61-accueil-existant">6.1 Accueil</a></li>
+                  <li><a href="#62-composants-pour-un-nouvel-ecran-choix-valides">6.2 Nouveaux écrans</a></li>
+                  <li><a href="#63-iconographie-existant-et-choix-valides">6.3 Iconographie</a></li>
+                  <li><a href="#64-ombres-choix-valides">6.4 Ombres</a></li>
+                  <li><a href="#65-echiquier-et-calques">6.5 Échiquier et calques</a></li>
+                  <li><a href="#66-fiches-usage-composants">6.6 Fiches composants</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="7">
+                <div class="toc-group-header">
+                  <a href="#7-ergonomie-responsive-motion-design">7. Composition et animations</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-7" aria-label="Afficher les sous-sections de 7. Composition et animations"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-7" hidden>
+                  <li><a href="#71-espacements-et-composition-choix-valides">7.1 Espacements et composition</a></li>
+                  <li><a href="#72-adaptation-aux-ecrans-existant">7.2 Adaptation aux écrans</a></li>
+                  <li><a href="#73-animations-et-mouvement">7.3 Animations et mouvement</a></li>
+                  <li><a href="#74-exemple-une-page-de-reglages-fictive-proposition">7.4 Exemple de page</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="8">
+                <div class="toc-group-header">
+                  <a href="#8-gouvernance-correspondance-avec-le-code">8. Gouvernance</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-8" aria-label="Afficher les sous-sections de 8. Gouvernance"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-8" hidden>
+                  <li><a href="#regle-de-mise-a-jour">Règle de mise à jour</a></li>
+                </ul>
+              </li>
             </ul>
-            <p>Exemples dans les sections</p>
-            <ul>
-              <li><a href="#marque">Logo</a></li><li><a href="#decor">Décor</a></li>
-              <li><a href="#couleurs">Couleurs</a></li><li><a href="#typographie">Typographie</a></li>
-              <li><a href="#actions">Boutons et cartes</a></li><li><a href="#champs">Champs et listes</a></li>
-              <li><a href="#etats">États</a></li><li><a href="#fenetres">Fenêtres</a></li>
-              <li><a href="#icones">Icônes et ombres</a></li><li><a href="#echiquier">Échiquier et calques</a></li>
-              <li><a href="#composition">Composition</a></li>
-              <li><a href="#comparaisons">Comparaisons initiales</a></li>
-              <li><a href="#mouvement">Animations</a></li>
-            </ul>
+            <details class="toc-examples" id="toc-examples">
+              <summary><span>Exemples interactifs (13)</span><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+              <ul id="toc-examples-list">
+                <li><a href="#marque">Logo</a></li><li><a href="#decor">Décor</a></li>
+                <li><a href="#couleurs">Couleurs</a></li><li><a href="#typographie">Typographie</a></li>
+                <li><a href="#actions">Boutons et cartes</a></li><li><a href="#champs">Champs et listes</a></li>
+                <li><a href="#etats">États</a></li><li><a href="#fenetres">Fenêtres</a></li>
+                <li><a href="#icones">Icônes et ombres</a></li><li><a href="#echiquier">Échiquier et calques</a></li>
+                <li><a href="#composition">Composition</a></li>
+                <li><a href="#comparaisons">Comparaisons initiales</a></li>
+                <li><a href="#mouvement">Animations</a></li>
+              </ul>
+            </details>
           </details>
         </nav>
       </aside>
@@ -1201,7 +1417,7 @@ deux surfaces voisines.</p>
 
     <div class="preview preview-inner input-area">
       <div class="form-row"><label for="demo-name">Nom affiché</label><input class="field" id="demo-name" placeholder="Saisir un nom"></div>
-      <div class="form-row"><label id="demo-choice-label">Affichage</label><details class="dropdown" id="demo-choice"><summary class="field dropdown-trigger" aria-labelledby="demo-choice-label demo-choice-value"><span id="demo-choice-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></details></div>
+      <div class="form-row"><label id="demo-choice-label">Affichage</label><details class="dropdown" id="demo-choice"><summary class="field dropdown-trigger" aria-labelledby="demo-choice-label demo-choice-value"><span id="demo-choice-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><div class="dropdown-list"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></div></details></div>
       <p class="mini">Tu peux saisir un texte, ouvrir la liste et choisir au clavier. La liste a des coins arrondis ; le chevron tourne sur lui-même. Sa marge intérieure droite de 12 px est validée.</p>
     </div>
   </section>
@@ -1440,7 +1656,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
                 <span id="board-lab-board-theme-value">Bois Classique</span>
                 <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
               </summary>
-              <div class="dropdown-menu" id="board-lab-board-theme-menu"></div>
+              <div class="dropdown-menu"><div class="dropdown-list" id="board-lab-board-theme-menu"></div></div>
             </details>
           </div>
           <div>
@@ -1450,7 +1666,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
                 <span id="board-lab-piece-theme-value">Bois Traditionnel</span>
                 <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
               </summary>
-              <div class="dropdown-menu" id="board-lab-piece-theme-menu"></div>
+              <div class="dropdown-menu"><div class="dropdown-list" id="board-lab-piece-theme-menu"></div></div>
             </details>
           </div>
         </div>
@@ -1461,7 +1677,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
               <span id="board-lab-hl-source-value">Code actuel (BoardHighlights.tsx — couleurs fixes)</span>
               <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
             </summary>
-            <div class="dropdown-menu" id="board-lab-hl-source-menu"></div>
+            <div class="dropdown-menu"><div class="dropdown-list" id="board-lab-hl-source-menu"></div></div>
           </details>
         </div>
         <label class="board-lab-check">
@@ -1505,6 +1721,588 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     </div>
   </div>
 </section>
+
+<h3 id="66-fiches-usage-composants">6.6 Fiches d'usage des composants</h3>
+<p>Chaque composant réellement utilisé dans Xiangqi Forge suit le même gabarit : <strong>quand l'utiliser</strong>,
+<strong>comment l'utiliser</strong>, puis les règles <strong>à faire</strong> et <strong>à ne pas faire</strong>.</p>
+
+<div class="comp-sheets">
+  <article class="comp-sheet" id="comp-bouton">
+    <div class="comp-sheet-head">
+      <h4>Bouton (principal, secondaire, discret, icône)</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>HomeScreen.tsx</code>, <code>GameControls.tsx</code>, <code>SoloGamePanel.tsx</code>, <code>MobileBoardActionBar.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour déclencher une action immédiate (lancer une partie, annuler un coup, proposer nulle, appliquer des réglages, ouvrir une fenêtre).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, libellé verbe à l'infinitif court ; pour un bouton icône seul, fournir un <code>aria-label</code> explicite.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Hiérarchiser clairement : 1 bouton principal, puis secondaire ou discret pour les actions complémentaires.</li>
+          <li>Conserver la cible tactile de <code>44 × 44 px</code> même dans les barres mobiles denses.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Placer deux boutons principaux côte à côte dans la même boîte de dialogue.</li>
+          <li>Utiliser un bouton là où un simple lien de navigation interne ou externe convient.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-carte">
+    <div class="comp-sheet-head">
+      <h4>Carte d'action</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>HomeScreen.tsx</code>, <code>SetupScreen.tsx</code>, <code>ThemeSelector.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour présenter un choix d'activité ou un préréglage visuel qui demande un titre, une courte explication et une icône avant de naviguer ou de sélectionner.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Zone entièrement cliquable d'au moins <code>56 px</code> de haut, coins <code>16 px</code>, marge intérieure <code>12 px</code>, icône dans un médaillon de <code>40 px</code> à gauche et chevron de <code>16 px</code> à droite si elle ouvre un écran.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Limiter le contenu à un titre court et une ligne de description.</li>
+          <li>Distinguer l'état sélectionné par une bordure renforcée et une coche ou étiquette, jamais par la couleur seule.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Imbriquer d'autres boutons cliquables à l'intérieur d'une carte déjà cliquable.</li>
+          <li>Donner l'apparence d'une carte cliquable (ombre + chevron) à un simple panneau informatif statique.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-champ">
+    <div class="comp-sheet-head">
+      <h4>Champ de saisie</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>PgnImportModal.tsx</code>, <code>EngineSettingsModal.tsx</code>, <code>HumanVsHumanLocalPanel.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour saisir un texte libre, rechercher une partie dans le catalogue, coller un PGN/FEN ou renseigner l'adresse d'un serveur d'analyse distant.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Libellé persistant au-dessus (<code>8 px</code> d'écart), hauteur minimale <code>44 px</code>, texte en <code>16 px</code> (évite le zoom automatique sur iOS), bordure nette et message d'erreur explicite sous le champ en cas de saisie invalide.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Associer systématiquement un <code>&lt;label&gt;</code> visible et lier le message d'erreur avec <code>aria-invalid</code>.</li>
+          <li>Valider la saisie avant soumission (ex. format FEN/PGN ou URL autorisée).</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Remplacer le libellé par un texte indicatif (<em>placeholder</em>) qui disparaît dès la frappe.</li>
+          <li>Signaler une erreur uniquement par une bordure rouge sans explication textuelle.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-liste">
+    <div class="comp-sheet-head">
+      <h4>Liste déroulante</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>DarkModeToggle.tsx</code>, <code>LanguageSelector.tsx</code>, <code>ResponsePaceSelect.tsx</code>, <code>design-system.html</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour un choix unique parmi une liste fermée de 4 options ou plus (langue, rythme de réponse du bot, thème de plateau), lorsqu'afficher toutes les options à plat encombrerait l'écran.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Déclencheur identique à un champ (<code>44 px</code>, coins <code>12 px</code>) avec chevron rotatif à <code>12 px</code> du bord droit. Le menu ouvert se <strong>superpose</strong> au contenu en dessous sans décaler la page, marque l'option active d'une coche et se ferme sur <code>Échap</code> ou clic extérieur.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Conserver des lignes d'au moins <code>44 px</code> et une barre de défilement discrète si la liste dépasse 6 entrées.</li>
+          <li>Rendre le focus clavier au déclencheur lors de la fermeture.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser une liste déroulante pour seulement 2 ou 3 choix courts (préférer un sélecteur segmenté ou un interrupteur).</li>
+          <li>Laisser le menu ouvert repousser les champs situés dessous dans la mise en page.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-segmente">
+    <div class="comp-sheet-head">
+      <h4>Sélecteur segmenté / groupe de choix exclusif (radio)</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>SetupScreen.tsx</code>, <code>TimeControlPanel.tsx</code>, <code>SoloGamePanel.tsx</code>, <code>EngineSettingsModal.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour un choix exclusif entre 2 et 5 options courtes qui doivent rester visibles simultanément afin d'être comparées d'un coup d'œil (camp Rouge/Noir, difficulté, cadence, moteur).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prévoir un passage à la ligne propre sur petit écran.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option).</li>
+          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Dépasser 5 options sur une même rangée (basculer vers une liste déroulante ou des cartes).</li>
+          <li>Laisser un groupe exclusif sans option sélectionnée par défaut.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="comp-mini-demo">
+      <span id="demo-seg-label" class="small"><strong>Camp choisi :</strong></span>
+      <div class="demo-segmented" role="radiogroup" aria-labelledby="demo-seg-label" id="demo-segmented">
+        <button type="button" role="radio" aria-checked="true">Rouge</button>
+        <button type="button" role="radio" aria-checked="false">Aléatoire</button>
+        <button type="button" role="radio" aria-checked="false">Noir</button>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-interrupteur">
+    <div class="comp-sheet-head">
+      <h4>Interrupteur (<code>role="switch"</code>)</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>LabAnalysisPanel.tsx</code>, <code>GeneralSettingsDialog.tsx</code>, <code>ThemeSelector.tsx</code>, <code>MobileBoardSheet.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour activer ou désactiver immédiatement une option binaire (afficher les coordonnées, activer le son, afficher une aide d'analyse en mode laboratoire), sans bouton « Enregistrer » séparé.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Bouton portant <code>role="switch"</code> et <code>aria-checked</code>, libellé clair décrivant l'état actif, piste contrastée et pastille qui coulisse d'un côté à l'autre (sans animation si les mouvements réduits sont actifs).</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Appliquer l'effet immédiatement dès le basculement.</li>
+          <li>Formuler le libellé à l'affirmative (ex. « Afficher les coordonnées »).</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser un interrupteur dans un formulaire qui attend une validation finale (préférer une case à cocher).</li>
+          <li>Utiliser une double négation (« Désactiver le masquage… »).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="demo-switch" role="switch" aria-checked="true" id="demo-switch">
+        <span class="demo-switch-track" aria-hidden="true"><span class="demo-switch-thumb"></span></span>
+        <span>Afficher les coordonnées</span>
+      </button>
+      <span class="small" id="demo-switch-state">État : activé</span>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-curseur">
+    <div class="comp-sheet-head">
+      <h4>Curseur de réglage (<code>input[type="range"]</code>)</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>EngineSettingsModal.tsx</code>, <code>CustomDifficultyModal.tsx</code>, <code>GeneralSettingsDialog.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour ajuster une valeur numérique continue ou par paliers bornés (profondeur de recherche, temps par coup, mémoire, volume sonore, niveau de jeu du bot personnalisé).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Toujours afficher la valeur courante avec son unité (<code>JetBrains Mono</code>) à proximité du libellé, indiquer les bornes ou paliers utiles et permettre l'ajustement au clavier (flèches).</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Afficher la valeur en direct pendant le glissement (ex. « 16 demi-coups », « 4 s »).</li>
+          <li>Proposer des raccourcis de valeurs courantes sous le curseur si l'échelle est large.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Masquer la valeur numérique ou omettre son unité.</li>
+          <li>Utiliser un curseur quand une saisie exacte au chiffre près est indispensable.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="comp-mini-demo">
+      <label for="demo-slider" style="margin:0;font-size:14px;font-weight:700">Profondeur</label>
+      <input id="demo-slider" type="range" min="4" max="24" step="2" value="14" style="accent-color:#b91c1c;width:150px" />
+      <code id="demo-slider-val">14 demi-coups</code>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-accordeon">
+    <div class="comp-sheet-head">
+      <h4>Accordéon / bloc dépliable (<code>&lt;details&gt;</code>)</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>EngineSettingsModal.tsx</code>, <code>SimulationSetupFields.tsx</code>, <code>design-system.html</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour garder une vue principale simple en repliant des paramètres avancés (profondeur, threads, table de hachage) ou des groupes de navigation secondaires.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Utiliser un élément natif <code>&lt;details&gt;</code> / <code>&lt;summary&gt;</code> (ou un bouton dédié avec <code>aria-expanded</code> + <code>aria-controls</code>), muni d'un chevron qui pivote sur son centre en <code>200 ms</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Garder les réglages avancés repliés par défaut à l'ouverture d'une fenêtre (règle <code>EngineSettingsModal</code>).</li>
+          <li>Nommer précisément ce qui est masqué (« Paramètres avancés », « Exemples interactifs »).</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Imbriquer un lien cliquable ou un bouton à l'intérieur d'un <code>&lt;summary&gt;</code>.</li>
+          <li>Cacher une action indispensable ou un message d'erreur bloquant dans un bloc replié.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-progression">
+    <div class="comp-sheet-head">
+      <h4>Barre de progression et état de chargement</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>EngineSettingsModal.tsx</code>, <code>GameReviewModal.tsx</code>, <code>EngineBanner.tsx</code>, <code>CompactEvalStrip.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour indiquer l'avancement d'une opération longue mesurable (revue post-partie, jauge de force Elo, changement de moteur) ou signaler qu'un calcul est en cours (démarrage WASM, réflexion du bot).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Barre horizontale arrondie avec <code>role="progressbar"</code>, <code>aria-valuenow</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code> et texte d'étape lisible ; indicateur animé sobre (icône rotative ou impulsion) uniquement lorsque la durée exacte est inconnue.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Afficher une progression réelle et cohérente, accompagnée d'un libellé d'étape clair.</li>
+          <li>Offrir un moyen d'annuler lorsqu'un chargement de moteur ou une revue peut être interrompu.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Simuler une barre de progression fictive qui bloque à 99 %.</li>
+          <li>Laisser l'utilisateur sans retour visuel pendant le chargement d'un moteur WASM.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-progress-wrap">
+        <div class="small" style="display:flex;justify-content:space-between"><span>Revue de partie en cours</span><code id="demo-progress-text">65 %</code></div>
+        <div class="demo-progress-bar" role="progressbar" aria-label="Avancement de la revue de partie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" id="demo-progress">
+          <div class="demo-progress-fill" id="demo-progress-fill" style="width:65%"></div>
+        </div>
+      </div>
+      <button type="button" class="sample-button discreet" id="demo-progress-step">Avancer (+15 %)</button>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-dialogue">
+    <div class="comp-sheet-head">
+      <h4>Fenêtre de dialogue et feuille mobile (<code>ModalShell</code>)</h4>
+      <span class="comp-sheet-where">Utilisé dans : <code>ModalShell.tsx</code>, <code>EngineSettingsModal.tsx</code>, <code>PgnImportModal.tsx</code>, <code>GameReviewModal.tsx</code>, <code>MobileBoardSheet.tsx</code></span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour une tâche dédiée (importer un PGN, configurer le moteur, consulter la licence) ou une confirmation critique (abandonner, interrompre une partie en cours) sans quitter le contexte de la partie.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Sur bureau : fenêtre centrée (largeur maximale <code>448 px</code> pour un dialogue simple, plus large pour les catalogues/revues), coins <code>24 px</code> et voile sombre. Sur mobile : feuille ancrée en bas d'écran. Fermeture par bouton explicite, <code>Échap</code> et blocage des raccourcis clavier globaux du plateau tant qu'elle est ouverte.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Piéger le focus dans la fenêtre et le restituer au bouton déclencheur à la fermeture.</li>
+          <li>Garder l'en-tête et le bouton de fermeture toujours visibles même si le contenu défile.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Empiler deux fenêtres de dialogue l'une par-dessus l'autre.</li>
+          <li>Laisser les raccourcis clavier du plateau (<code>M</code>, <code>F</code>, <code>Espace</code>) se déclencher derrière une fenêtre ouverte.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+</div>
+
+<h4>Composants prévus pour les évolutions futures — feuille de route</h4>
+<p>Les sept fiches suivantes cadrent des composants qui ne sont pas encore généralisés dans l'application,
+mais dont le besoin apparaît dans les chantiers prévus (catalogue filtrable, problèmes tactiques,
+livre d'ouvertures, retours système et futurs comptes).</p>
+
+<div class="comp-sheets">
+  <article class="comp-sheet" id="comp-checkbox">
+    <div class="comp-sheet-head">
+      <h4>Case à cocher <span class="comp-status-future">Feuille de route</span></h4>
+      <span class="comp-sheet-where">Usages prévus : filtres combinables (catalogue, problèmes tactiques), formulaires avec validation</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour sélectionner zéro, une ou plusieurs options indépendantes dans une liste ou un formulaire validé par un bouton (« Appliquer », « Enregistrer »).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Case carrée (<code>18–20 px</code> dans une zone cliquable d'au moins <code>44 px</code> de haut) précédant un libellé affirmatif. Regrouper plusieurs cases liées dans un <code>&lt;fieldset&gt;</code> avec <code>&lt;legend&gt;</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Rendre tout le libellé cliquable grâce à <code>&lt;label&gt;</code>.</li>
+          <li>Réserver la case à cocher aux choix multiples ou soumis à validation, et l'interrupteur aux bascules immédiates.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser des cases à cocher pour un choix exclusif (utiliser un groupe radio ou un sélecteur segmenté).</li>
+          <li>Déclencher une navigation ou une suppression irréversible au simple cochage.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-onglets">
+    <div class="comp-sheet-head">
+      <h4>Onglets (<code>role="tablist"</code>) <span class="comp-status-future">Feuille de route</span></h4>
+      <span class="comp-sheet-where">Usages prévus : panneaux latéraux multi-vues (Coups / Analyse / Ouvertures), catégories de thèmes ou de problèmes</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour alterner entre 2 à 4 vues complémentaires d'un même écran sans changer de page (ex. historique des coups, lignes du moteur et livre d'ouvertures dans le même panneau).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Barre horizontale unique avec <code>role="tablist"</code>, boutons <code>role="tab"</code> (<code>aria-selected</code>) et panneau <code>role="tabpanel"</code>. L'onglet actif combine soulignement rouge cinabre épais (<code>2 px</code>) et graisse renforcée.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Limiter chaque libellé d'onglet à 1 ou 2 mots pour éviter les retours à la ligne.</li>
+          <li>Permettre la navigation au clavier entre onglets.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Empiler deux rangées d'onglets l'une sur l'autre ou imbriquer des onglets dans des onglets.</li>
+          <li>Utiliser des onglets pour un parcours séquentiel par étapes.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-tabs" role="tablist" aria-label="Vues du panneau d'analyse" id="demo-tabs">
+        <button type="button" role="tab" aria-selected="true" data-tab-panel="Coups : liste chronologique des demi-coups joués.">Coups</button>
+        <button type="button" role="tab" aria-selected="false" data-tab-panel="Analyse : meilleures variantes Multi-PV et menaces détectées.">Analyse</button>
+        <button type="button" role="tab" aria-selected="false" data-tab-panel="Ouvertures : fréquences statistiques des suites de référence.">Ouvertures</button>
+      </div>
+      <div class="demo-tab-panel" role="tabpanel" id="demo-tab-panel">Coups : liste chronologique des demi-coups joués.</div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-alerte">
+    <div class="comp-sheet-head">
+      <h4>Bandeau d'alerte et notification temporaire (toast) <span class="comp-status-future">Feuille de route</span></h4>
+      <span class="comp-sheet-where">Usages prévus : confirmation de copie FEN/PGN, bascule moteur local de repli, erreur réseau ou import</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p><strong>Bandeau persistant</strong> : avertissement ou erreur lié à l'écran courant (ex. moteur distant indisponible, repli sur le moteur local). <strong>Notification temporaire</strong> : confirmation brève d'une action réussie (ex. « FEN copié »).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Combiner bordure latérale colorée, icône sémantique et message court (1 à 2 phrases). Utiliser <code>role="status"</code> (poli) pour une information et <code>role="alert"</code> uniquement pour une erreur urgente.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Laisser un message d'erreur affiché jusqu'à correction ou fermeture volontaire par l'utilisateur.</li>
+          <li>Placer une notification temporaire hors de l'échiquier pour ne jamais masquer une pièce.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Faire disparaître automatiquement un message d'erreur ou une action importante (« Annuler »).</li>
+          <li>Empiler plusieurs notifications simultanées qui couvrent la barre d'actions mobile.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-alert" role="status">
+        <strong>Avertissement :</strong> le fournisseur distant est indisponible ; l'analyse poursuit avec le moteur local hors-ligne.
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-badge">
+    <div class="comp-sheet-head">
+      <h4>Badge de statut et puce de filtre <span class="comp-status-future">Feuille de route</span></h4>
+      <span class="comp-sheet-where">Usages prévus : filtres de problèmes tactiques (mat, clouage, finale), étiquettes de difficulté ou de statut hors-ligne</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p><strong>Badge</strong> (non cliquable) : qualifier brièvement un élément (statut, catégorie, qualité de coup). <strong>Puce de filtre</strong> (cliquable) : activer ou retirer rapidement un critère de filtrage.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Capsule compacte à contraste vérifié (≥ <code>4,5 : 1</code> sur le texte). Une puce cliquable est un <code>&lt;button&gt;</code> portant <code>aria-pressed</code>, une coche lorsqu'elle est active et une hauteur tactile d'au moins <code>40–44 px</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Distinguer visuellement un badge informatif (compact, statique) d'une puce interactive (bordure, coche, survol).</li>
+          <li>Limiter le texte à 1 ou 2 mots.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Multiplier plus de 2 ou 3 badges sur une même carte.</li>
+          <li>Utiliser la couleur seule pour distinguer une puce active d'une puce inactive.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-infobulle">
+    <div class="comp-sheet-head">
+      <h4>Infobulle (<code>tooltip</code>) <span class="comp-status-future">Feuille de route</span></h4>
+      <span class="comp-sheet-where">Usages prévus : rappel de raccourcis clavier (<code>M</code>, <code>F</code>, <code>Espace</code>), détail d'un indicateur de contraste ou d'évaluation</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour apporter une précision secondaire très courte (raccourci clavier, détail chiffré) au survol ou au focus clavier d'une commande déjà compréhensible sans elle.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Lier l'infobulle à son déclencheur via <code>aria-describedby</code>, la rendre accessible au focus clavier autant qu'à la souris et la fermer par <code>Échap</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Garder le texte en une phrase brève sans lien ni bouton interne.</li>
+          <li>Veiller à ce que l'interface reste entièrement utilisable sur écran tactile sans infobulle.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Placer une consigne indispensable ou un message d'erreur uniquement dans une infobulle.</li>
+          <li>Mettre du contenu interactif (liens, boutons) dans une infobulle.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-vide">
+    <div class="comp-sheet-head">
+      <h4>État vide <span class="comp-status-future">Feuille de route</span></h4>
+      <span class="comp-sheet-where">Usages prévus : recherche sans résultat dans le catalogue PGN, liste de problèmes ou d'historique vide</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Lorsqu'une liste, un historique ou un résultat de recherche ne contient aucun élément à afficher.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Bloc centré sobre combinant une icône discrète, une phrase expliquant pourquoi la zone est vide et, si pertinent, un bouton d'action clair (« Effacer les filtres », « Importer une partie »).</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Proposer une porte de sortie immédiate (réinitialiser la recherche ou créer le premier élément).</li>
+          <li>Rédiger un message factuel sans ton culpabilisant.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Laisser une zone totalement blanche sans explication.</li>
+          <li>Présenter un état vide normal comme une erreur rouge.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-pagination">
+    <div class="comp-sheet-head">
+      <h4>Pagination et chargement progressif <span class="comp-status-future">Feuille de route</span></h4>
+      <span class="comp-sheet-where">Usages prévus : grande base de parties historiques, collection de problèmes tactiques, historique de compte</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Dès qu'une liste dépasse une vingtaine d'entrées et doit rester rapide à parcourir et à filtrer sur mobile comme sur bureau.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Navigation dans un <code>&lt;nav aria-label="Pagination"&gt;</code> avec boutons Précédent / Suivant de <code>44 px</code>, page courante marquée par <code>aria-current="page"</code>, ou bouton explicite « Afficher plus » annonçant le nombre total d'éléments.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Indiquer la position actuelle (ex. « 1–20 sur 145 ») et conserver les filtres actifs d'une page à l'autre.</li>
+          <li>Préférer un bouton « Afficher plus » au défilement infini automatique lorsque la page comporte un pied de page ou des contrôles en bas.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser un défilement infini incontrôlable qui empêche d'atteindre les actions situées sous la liste.</li>
+          <li>Désactiver la navigation clavier ou omettre d'indiquer la page courante.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+</div>
 <hr />
 <h2 id="7-ergonomie-responsive-motion-design">7. Ergonomie, Responsive &amp; Motion Design</h2>
 <h3 id="71-espacements-et-composition-choix-valides">7.1 Espacements et composition — choix validés</h3>
@@ -1720,6 +2518,9 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       </section>
       </main>
     </div>
+    <button type="button" id="theme-fab" class="theme-fab" aria-pressed="false" aria-label="Passer au thème sombre" title="Passer au thème sombre">
+      <svg id="theme-fab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+    </button>
     <script>
       
       const accepted = { spacing: 'compact', action: 'gradient', background: 'entry' };
@@ -2522,28 +3323,51 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     syncToc();
     desktopMedia.addEventListener('change', syncToc);
 
-    // Highlight current visible section (reference list + active example if visible)
-    const lists = [...toc.querySelectorAll('ul')];
-    const refLinks = lists[0] ? [...lists[0].querySelectorAll('a[href^="#"]')] : [];
-    const exampleLinks = lists[1] ? [...lists[1].querySelectorAll('a[href^="#"]')] : [];
+    // Highlight current visible section/subsection and auto-expand the active TOC group
+    const refList = document.getElementById('toc-ref-list');
+    const examplesList = document.getElementById('toc-examples-list');
+    const refLinks = refList ? [...refList.querySelectorAll('a[href^="#"]')] : [];
+    const exampleLinks = examplesList ? [...examplesList.querySelectorAll('a[href^="#"]')] : [];
+    const groups = [...toc.querySelectorAll('.toc-group')];
+    const manualOpen = new Set();
+
+    const setGroupExpanded = (group, expanded) => {
+      const btn = group.querySelector('.toc-toggle');
+      const sub = group.querySelector('.toc-sublist');
+      if (!btn || !sub) return;
+      btn.setAttribute('aria-expanded', String(expanded));
+      sub.hidden = !expanded;
+    };
+
+    for (const group of groups) {
+      const btn = group.querySelector('.toc-toggle');
+      if (!btn) continue;
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('aria-expanded') !== 'true';
+        setGroupExpanded(group, next);
+        if (next) manualOpen.add(group);
+        else manualOpen.delete(group);
+      });
+    }
 
     const toEntries = (links) =>
       links
         .map((link) => {
           const id = link.getAttribute('href').slice(1);
           const target = document.getElementById(id);
-          return target ? { link, target } : null;
+          return target ? { link, target, group: link.closest('.toc-group') } : null;
         })
         .filter(Boolean);
 
     const refEntries = toEntries(refLinks);
     const exampleEntries = toEntries(exampleLinks);
     let lastActiveRef = null;
+    let lastAutoGroup = null;
 
     const updateCurrentSection = () => {
       const readingLine = window.scrollY + 140;
 
-      // 1. Active reference heading: last heading at or above the reading line
+      // 1. Active reference heading (h2 or h3): last heading at or above the reading line
       let activeRef = refEntries[0] ?? null;
       for (const entry of refEntries) {
         const top = entry.target.getBoundingClientRect().top + window.scrollY;
@@ -2553,6 +3377,26 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         if (entry === activeRef) entry.link.setAttribute('aria-current', 'location');
         else entry.link.removeAttribute('aria-current');
       }
+
+      // Auto-expand active group and mark parent branch; collapse previous auto-opened group unless manually opened
+      const activeGroup = activeRef?.group ?? null;
+      for (const group of groups) {
+        const parentLink = group.querySelector('.toc-group-header > a');
+        if (parentLink) {
+          if (group === activeGroup) parentLink.setAttribute('data-active-branch', 'true');
+          else parentLink.removeAttribute('data-active-branch');
+        }
+      }
+      if (activeGroup !== lastAutoGroup) {
+        if (lastAutoGroup && !manualOpen.has(lastAutoGroup)) {
+          setGroupExpanded(lastAutoGroup, false);
+        }
+        if (activeGroup) {
+          setGroupExpanded(activeGroup, true);
+        }
+        lastAutoGroup = activeGroup;
+      }
+
       if (activeRef && activeRef !== lastActiveRef && desktopMedia.matches) {
         lastActiveRef = activeRef;
         activeRef.link.scrollIntoView({ block: 'nearest' });
@@ -2587,6 +3431,82 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     window.addEventListener('hashchange', updateCurrentSection);
     window.addEventListener('resize', onScroll, { passive: true });
     updateCurrentSection();
+  })();
+
+  (() => {
+    const fab = document.getElementById('theme-fab');
+    const icon = document.getElementById('theme-fab-icon');
+    if (!fab || !icon) return;
+    const moonPath = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>';
+    const sunPath =
+      '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+    const syncFab = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const label = isDark ? 'Passer au thème clair' : 'Passer au thème sombre';
+      fab.setAttribute('aria-pressed', String(isDark));
+      fab.setAttribute('aria-label', label);
+      fab.setAttribute('title', label);
+      icon.innerHTML = isDark ? sunPath : moonPath;
+    };
+    fab.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      syncFab();
+    });
+    syncFab();
+  })();
+
+  (() => {
+    const seg = document.getElementById('demo-segmented');
+    if (seg) {
+      seg.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[role="radio"]');
+        if (!btn) return;
+        seg.querySelectorAll('button[role="radio"]').forEach((b) => {
+          b.setAttribute('aria-checked', String(b === btn));
+        });
+      });
+    }
+    const sw = document.getElementById('demo-switch');
+    const swState = document.getElementById('demo-switch-state');
+    if (sw && swState) {
+      sw.addEventListener('click', () => {
+        const next = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', String(next));
+        swState.textContent = `État : ${next ? 'activé' : 'désactivé'}`;
+      });
+    }
+    const slider = document.getElementById('demo-slider');
+    const sliderVal = document.getElementById('demo-slider-val');
+    if (slider && sliderVal) {
+      slider.addEventListener('input', () => {
+        sliderVal.textContent = `${slider.value} demi-coups`;
+      });
+    }
+    const progBtn = document.getElementById('demo-progress-step');
+    const progBar = document.getElementById('demo-progress');
+    const progFill = document.getElementById('demo-progress-fill');
+    const progText = document.getElementById('demo-progress-text');
+    if (progBtn && progBar && progFill && progText) {
+      let val = 65;
+      progBtn.addEventListener('click', () => {
+        val = val >= 100 ? 20 : Math.min(100, val + 15);
+        progBar.setAttribute('aria-valuenow', String(val));
+        progFill.style.width = `${val}%`;
+        progText.textContent = `${val} %`;
+      });
+    }
+    const demoTabs = document.getElementById('demo-tabs');
+    const demoTabPanel = document.getElementById('demo-tab-panel');
+    if (demoTabs && demoTabPanel) {
+      demoTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('button[role="tab"]');
+        if (!tab) return;
+        demoTabs.querySelectorAll('button[role="tab"]').forEach((t) => {
+          t.setAttribute('aria-selected', String(t === tab));
+        });
+        demoTabPanel.textContent = tab.dataset.tabPanel ?? '';
+      });
+    }
   })();
 
     </script>
