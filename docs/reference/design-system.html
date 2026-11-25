@@ -263,7 +263,23 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 #demo-component-page-status { width: 24ch; max-width: 100%; font-variant-numeric: tabular-nums; }
 #demo-component-checkbox-state { flex: 0 0 155px; max-width: 100%; }
 #reduce-toggle { width: 210px; max-width: 100%; }
-.demo-component-checkbox { width: 18px; height: 18px; accent-color: #b91c1c; vertical-align: middle; }
+.demo-checkbox { appearance: none; flex: 0 0 24px; width: 24px; height: 24px; margin: 0; border: 2px solid #64748b; border-radius: 6px; background: #fffdf9; cursor: pointer; }
+.demo-checkbox:checked { border-color: #b91c1c; background: #b91c1c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px 20px no-repeat; }
+.demo-checkbox-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.demo-checkbox-fieldset legend { margin-bottom: 8px; }
+.demo-checkbox-short-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.demo-checkbox-short { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer; }
+.demo-checkbox-cards { width: min(100%, 540px); }
+.demo-checkbox-cards-options { display: grid; gap: 10px; }
+.demo-checkbox-card { box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; min-height: 64px; padding: 14px; border: 2px solid #e6ddd0; border-radius: 16px; background: #f4ede0; cursor: pointer; }
+.demo-checkbox-card:has(.demo-checkbox:checked) { border-color: #b91c1c; background: #fff3ef; }
+.demo-checkbox-card-text { display: grid; gap: 5px; line-height: 1.4; }
+.demo-checkbox-card-text strong { font-size: 15px; }
+.demo-checkbox-card-text span { color: #475569; font-size: 14px; }
+@media (forced-colors: active) {
+  .demo-checkbox { appearance: auto; }
+  .demo-checkbox-card:has(.demo-checkbox:checked) { border-color: Highlight; }
+}
 .demo-tooltip { display: none; max-width: 280px; padding: 6px 10px; border-radius: 8px; background: #0f172a; color: #fff; font-size: 12px; line-height: 18px; }
 .demo-tooltip-trigger:hover + .demo-tooltip, .demo-tooltip-trigger:focus + .demo-tooltip { display: inline-flex; }
 #demo-component-dialog { width: min(448px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 24px; border: 1px solid #e6ddd0; border-radius: 24px; color: #0f172a; background: #fffdf9; }
@@ -399,6 +415,11 @@ html.dark .demo-tab-panel { color: #cbd5e1; }
 html.dark .demo-alert { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
 html.dark .comp-sheet-block, html.dark .comp-mini-demo { background: #0f172a; border-color: #334155; color: #f8fafc; }
 html.dark .content-panel-demo { border-color: #334155; color: #f8fafc; background: #0f172a; }
+html.dark .demo-checkbox { border-color: #94a3b8; background-color: #0f172a; }
+html.dark .demo-checkbox:checked { border-color: #f87171; background-color: #f87171; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%230f172a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.dark .demo-checkbox-card { border-color: #334155; background: #1e293b; }
+html.dark .demo-checkbox-card:has(.demo-checkbox:checked) { border-color: #f87171; background: #0f172a; }
+html.dark .demo-checkbox-card-text span { color: #cbd5e1; }
 html.dark .comp-sheet-block h5 { color: #f8fafc; }
 html.dark .comp-do { border-left-color: #34d399; }
 html.dark .comp-do h5 { color: #6ee7b7; }
@@ -1609,7 +1630,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 <tr><td>Repos</td><td>Appliquer les couleurs et la composition de la fiche du composant.</td></tr>
 <tr><td>Survol</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>. Secondaire : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Discret : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Le texte garde sa couleur de repos.</td></tr>
 <tr><td>Pressé</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span> ; secondaire et discret : mêmes couleurs qu'au survol. Ne pas déplacer les composants voisins.</td></tr>
-<tr><td>Sélectionné</td><td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code>, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre, et une coche avec un libellé. Préserver les dimensions extérieures.</td></tr>
+<tr><td>Sélectionné</td><td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code>, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre, et une coche avec un libellé. La carte à cocher utilise les fonds de sa fiche. Préserver les dimensions extérieures.</td></tr>
 <tr><td>Ouvert</td><td>Pour une liste, tourner le chevron vers le haut et afficher les options sans masquer la valeur choisie.</td></tr>
 <tr><td>Sélection au clavier</td><td>Ajouter le contour extérieur de §3.6, y compris à une commande déjà sélectionnée ou ouverte.</td></tr>
 <tr><td>Indisponible</td><td>Appliquer les couleurs « action discrète ou indisponible » de §3.5, conserver le libellé et expliquer la raison à proximité si elle n'est pas évidente. L'action ne doit pas pouvoir être activée.</td></tr>
@@ -2030,21 +2051,37 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       <h4>Case à cocher</h4>
     </div>
     <div class="comp-mini-demo">
-      <fieldset style="border:0;padding:0;margin:0">
-        <legend class="small"><strong>Filtres de problèmes</strong></legend>
-        <label><input type="checkbox" class="demo-component-checkbox" value="mat" /> Mat</label>
-        <label><input type="checkbox" class="demo-component-checkbox" value="finale" /> Finale</label>
+      <fieldset class="demo-checkbox-fieldset">
+        <legend class="small"><strong>Libellés courts : filtres de problèmes</strong></legend>
+        <div class="demo-checkbox-short-options">
+          <label class="demo-checkbox-short"><input type="checkbox" class="demo-checkbox demo-component-checkbox" value="mat" /> Mat</label>
+          <label class="demo-checkbox-short"><input type="checkbox" class="demo-checkbox demo-component-checkbox" value="finale" /> Finale</label>
+        </div>
       </fieldset>
       <span class="small" role="status" id="demo-component-checkbox-state">Aucun filtre sélectionné.</span>
+      <fieldset class="demo-checkbox-fieldset demo-checkbox-cards">
+        <legend class="small"><strong>Descriptions longues : thèmes de problèmes</strong></legend>
+        <div class="demo-checkbox-cards-options">
+          <label class="demo-checkbox-card">
+            <input type="checkbox" class="demo-checkbox" aria-describedby="demo-checkbox-mat-description" />
+            <span class="demo-checkbox-card-text"><strong>Attaques de mat</strong><span id="demo-checkbox-mat-description">Retrouve les positions où il faut coordonner plusieurs pièces pour mettre le général adverse en échec et mat.</span></span>
+          </label>
+          <label class="demo-checkbox-card">
+            <input type="checkbox" class="demo-checkbox" aria-describedby="demo-checkbox-finale-description" checked />
+            <span class="demo-checkbox-card-text"><strong>Finales</strong><span id="demo-checkbox-finale-description">Travaille les positions avec peu de pièces, où chaque déplacement peut changer l'issue de la partie.</span></span>
+          </label>
+        </div>
+      </fieldset>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour sélectionner zéro, une ou plusieurs options indépendantes dans une liste ou un formulaire validé par un bouton (« Appliquer », « Enregistrer »).</p>
+        <p>Pour sélectionner zéro, une ou plusieurs options indépendantes dans une liste ou un formulaire validé par un bouton (« Appliquer », « Enregistrer »). Utiliser la case simple pour un libellé court et la carte à cocher lorsqu'une description longue est nécessaire.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Case carrée (<code>18–20 px</code> dans une zone cliquable d'au moins <code>44 px</code> de haut) précédant un libellé affirmatif. Regrouper plusieurs cases liées dans un <code>&lt;fieldset&gt;</code> avec <code>&lt;legend&gt;</code>.</p>
+        <p>Dans les deux variantes, la case carrée mesure <code>24 × 24 px</code>, avec des coins de <code>6 px</code> et une bordure de <code>2 px</code> gris ardoise : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> en sombre. Cochée, elle affiche une coche sur fond rouge <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. La case simple précède le libellé, dans une zone cliquable d'au moins <code>44 px</code> de haut.</p>
+        <p>La carte comprend la même case, un titre et une description ; toute sa surface est cliquable. Elle a une bordure de <code>2 px</code>, des coins de <code>16 px</code>, une marge intérieure de <code>14 px</code> et un espace de <code>12 px</code> entre la case et le texte. En clair, son fond est <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> au repos et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF3EF"></span>#FFF3EF</span> lorsqu'elle est cochée ; en sombre, il est <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> au repos et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span> lorsqu'elle est cochée. La bordure devient rouge à la sélection, sans changer les dimensions. Regrouper les cases liées dans un <code>&lt;fieldset&gt;</code> avec une <code>&lt;legend&gt;</code> et associer la description à sa case.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
