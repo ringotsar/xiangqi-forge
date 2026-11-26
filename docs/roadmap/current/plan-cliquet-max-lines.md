@@ -363,6 +363,42 @@ Les dix fichiers de production sont sous les 500 lignes de code (mesurés à la 
 [`module-responsibilities.md`](../../reference/module-responsibilities.md) est supprimée. La
 refonte graphique (ADR-026) peut reprendre sur des fichiers rangés.
 
+## Passe d'avis à 300 — état du 2026-11-26
+
+`npm run lint:size` (avertissement non bloquant au-delà de 300 lignes de code) signalait
+**28 fichiers** à la clôture du chantier. Instantané à régénérer avec la commande ci-dessus :
+
+| Fichier | Lignes de code |
+|---|---|
+| `packages/core/src/game-review/accuracy.ts` | 354 |
+| `packages/core/src/i18n/translation-ui.ts` | 350 |
+| `packages/core/src/pgn-parser/parser.ts` | 351 |
+| `src/App.tsx` | 336 |
+| `src/modules/app-shell/BoardWorkspace.tsx` | 462 |
+| `src/modules/board-ui/CapturedPiecesCompartment.tsx` | 318 |
+| `src/modules/board-ui/EngineAdvancedSettings.tsx` | 402 |
+| `src/modules/board-ui/GameControls.tsx` | 498 |
+| `src/modules/board-ui/HomeScreen.tsx` | 373 |
+| `src/modules/board-ui/MobileBoardActionBar.tsx` | 463 |
+| `src/modules/board-ui/MobileBoardSheet.tsx` | 464 |
+| `src/modules/board-ui/MoveHistoryTable.tsx` | 340 |
+| `src/modules/board-ui/PgnDatabaseBrowser.tsx` | 340 |
+| `src/modules/board-ui/SetupScreen.tsx` | 316 |
+| `src/modules/board-ui/Sidebar.tsx` | 458 |
+| `src/modules/board-ui/ThemeSelector.tsx` | 447 |
+| `src/modules/board-ui/XiangqiBoard.tsx` | 478 |
+| `src/modules/board-ui/themes.ts` | 419 |
+| `src/modules/engine/engine-service.ts` | 464 |
+| `src/modules/engine/opponent-engine.ts` | 385 |
+| `src/modules/engine/providers/local-worker-provider.ts` | 337 |
+| `src/modules/game-mode/HumanVsHumanLocalPanel.tsx` | 319 |
+| `src/modules/game-mode/useGameModeController.ts` | 495 |
+| `src/modules/game-mode/useMatchActions.ts` | 301 |
+| `src/modules/game-mode/useMatchSetup.ts` | 455 |
+| `src/modules/game-review/GameReviewModal.tsx` | 347 |
+| `src/modules/solo-game/CustomDifficultyModal.tsx` | 379 |
+| `src/modules/solo-game/SoloGameLobby.tsx` | 427 |
+
 ---
 
 ## État final attendu
