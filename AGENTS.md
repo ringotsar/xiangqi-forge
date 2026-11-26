@@ -405,6 +405,12 @@ environment without Bun is not a reason to skip a step of the gate:
 Say in the reply which column was used: a gate run through npm is still a gate, and the reader must
 be able to tell how it was checked.
 
+**`package-lock.json` is never committed.** Installing with npm writes a `package-lock.json` at the
+checkout root; the repository locks its dependencies with `bun.lock` alone, and a second lock file
+would drift from it. `.gitignore` keeps the file out of Git so `git add -A` cannot sweep it into a
+commit: never remove that entry to commit the file, and revert any commit that contains it before
+pushing.
+
 Why each one is in the gate, and none of them is optional:
 
 | Command | What it catches that the other three miss |

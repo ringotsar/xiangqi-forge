@@ -79,7 +79,7 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 | `pgn-parser/` | Tokenisation/parsing PGN vers arbre de coups/notations. |
 | `pgn-export/` | Sérialisation PGN pure (`exportXiangqiPgn`). |
 | `solo-game/` | Difficultés/personas bot côté domaine. |
-| `i18n/` | Dictionnaires, formatters, lookup, sous-catalogues paresseux, types. |
+| `i18n/` | Dictionnaires, formatters, lookup, sous-catalogues paresseux, types. `types.ts` assemble les groupes de `TranslationDictionary` définis dans `translation-ui.ts`, `translation-game-screen.ts` et `translation-modals.ts`. |
 | `utils/` | Utilitaires purs partagés entre `core` et scripts CI (`trimTrailingSlashes`, etc.). |
 
 ## 3. `src/modules` — application web
@@ -124,12 +124,12 @@ découpages faits pendant la refonte.
 
 | Groupe | Fichiers principaux | Responsabilité |
 |---|---|---|
-| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). |
+| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). `BoardGrid.tsx` s'appuie sur `board-grid-markings.tsx` (repères en croix, diagonales de palais) et `child-drawing-grid.tsx` (bordures et châteaux du thème enfantin). |
 | Interaction plateau | `useBoardDrag.ts`, `useBoardViewport.ts`, `board-drawing.tsx`, `board-commands.ts` | Glisser/déposer, viewport, dessin, commandes clavier/souris exposées. |
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
 | Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
-| Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). Les autres restent à découper avec prudence pendant la refonte IHM. |
-| Thème/layout | `themes.ts` (catalogues + résolveurs + stockage), `theme-types.ts`, `theme-presets.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. `themes.ts` ré-exporte types et presets : les imports existants restent valides. |
+| Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). `PgnImportModal.tsx` orchestre `PgnDatabaseBrowser.tsx` (recherche, filtres, détail) et `PgnImportTab.tsx` (coller, glisser-déposer, fichier, échantillons), et centralise la soumission. Les autres restent à découper avec prudence pendant la refonte IHM. |
+| Thème/layout | `themes.ts` (catalogues + résolveurs + stockage), `theme-types.ts`, `theme-presets.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. `themes.ts` ré-exporte types et presets : les imports existants restent valides. `Sidebar.tsx` (navigation et panneaux) s'appuie sur `sidebar-modes.ts` (table des modes) et `format-commit-timestamp.ts` (date de version du pied de développement). `ThemeSelector.tsx` (fenêtre d'apparence, onglets) s'appuie sur `ThemePersonalizedPanel.tsx` (sélecteurs indépendants plateau et pièces) et `theme-selector-labels.ts` (libellés). |
 | Utilitaires UI | `constants.ts`, `types.ts`, `pv-arrow.ts`, `captured-pieces.ts` | Contrats et helpers de présentation du plateau. |
 
 `ThemeSelectorFooter.tsx` affiche le thème courant et les actions de la fenêtre d'apparence ;
@@ -150,7 +150,7 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
 | `i18n/` | `LanguageContext.tsx` | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
-| `solo-game/` | panneau/modale | UI spécifique au jeu solo. |
+| `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
 
 ## 4. Points d'assemblage
 
@@ -165,16 +165,10 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plafonnés dans
 `eslint.config.mjs`. Cette liste doit rester synchronisée avec la configuration ESLint.
 
-- `packages/core/src/i18n/types.ts`
 - `src/App.tsx`
-- `src/modules/board-ui/BoardGrid.tsx`
-- `src/modules/board-ui/PgnImportModal.tsx`
-- `src/modules/board-ui/Sidebar.tsx`
-- `src/modules/board-ui/ThemeSelector.tsx`
 - `src/modules/board-ui/XiangqiBoard.tsx`
 - `src/modules/engine/engine-service.ts`
 - `src/modules/game-mode/useGameModeController.ts`
-- `src/modules/solo-game/SoloGamePanel.tsx`
 
 ## 6. Références détaillées
 
