@@ -1529,10 +1529,13 @@ un <strong>canon</strong> (<code>炮</code>) en prise décrit une courbe passant
 Les aides non encore implémentées sont consignées dans la feuille de route
 (<a href="../roadmap/deferred/visual-analysis-aids.md"><code>visual-analysis-aids.md</code></a>) :</p>
 <ul>
-<li><strong>Meilleur coup (variante principale — existant)</strong> : trait plein épais (<code>6 px</code>), cyan
-  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#06B6D4"></span>#06B6D4</span></code>.</li>
-<li><strong>Variantes secondaires Multi-PV (feuille de route)</strong> : ambre
-  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span></code>, sans numéro, hiérarchisées par épaisseur et opacité décroissantes afin de ne pas se confondre avec la séquence <code>1 → 2</code>.</li>
+<li><strong>Meilleur coup (variante principale)</strong> : flèche existante, trait plein de <code>6 px</code>,
+  cyan <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#06B6D4"></span>#06B6D4</span></code>
+  à <code>90 %</code> d'opacité ; pastille <code>1</code> validée pour le système de design, même sans la réponse attendue.</li>
+<li><strong>Variantes secondaires Multi-PV (feuille de route)</strong> : au plus deux flèches supplémentaires,
+  de la même couleur que le meilleur coup, sans numéro. La deuxième utilise un trait de <code>5 px</code> à
+  <code>75 %</code> d'opacité, la troisième un trait de <code>4 px</code> à <code>60 %</code>. Leurs pointes
+  rejoignent leurs traits sans séparation. Les autres variantes restent dans la liste des lignes.</li>
 <li><strong>Flèche de menace adverse (feuille de route)</strong> : carmin
   <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E11D48"></span>#E11D48</span></code>, tirets espacés (<code>10 7</code>) encadrés sur leurs quatre côtés, opacité légère et pointe en chevron ouvert pour traduire son caractère hypothétique.</li>
 <li><strong>Réponse attendue (feuille de route)</strong> : double flèche numérotée <code>1</code> (coup envisagé) puis <code>2</code> en violet
@@ -1545,7 +1548,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
 <section id="echiquier" class="example">
   <h4>Aperçu vivant : échiquier, thèmes, contraste et aides d'analyse</h4>
-  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées. Pendant le glissement, le vert indique un coup permis, le rouge une capture permise ou un coup interdit (croix). Les règles de l'application déterminent les coups ; les deux couleurs restent déplaçables sans alternance des tours. Les mesures de contraste portent sur la couleur réglable de chaque calque, pas sur l'ensemble de ses contours.</p>
+  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées. Le meilleur coup et ses variantes partagent la même couleur ; l'opacité réglée pour les variantes s'applique à la deuxième, la troisième conserve 80 % de cette valeur. Pendant le glissement, le vert indique un coup permis, le rouge une capture permise ou un coup interdit (croix). Les règles de l'application déterminent les coups ; les deux couleurs restent déplaçables sans alternance des tours. Les mesures de contraste portent sur la couleur réglable de chaque calque, pas sur l'ensemble de ses contours.</p>
   <div class="board-lab-grid">
     <div class="board-lab-stage">
       <svg id="board-lab-svg" class="board-lab-svg" width="584" height="640" viewBox="0 0 584 640" role="img" aria-label="Échiquier interactif de la charte graphique">
@@ -2837,7 +2840,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       legalEmpty: { on: true, color: '#0284c7', alpha: 0.25 },
       legalCapture: { on: true, color: '#ef4444', alpha: 0.20 },
       bestMove: { on: true, color: '#06b6d4', alpha: 0.90 },
-      multiPv: { on: true, color: '#f59e0b', alpha: 0.72 },
+      multiPv: { on: true, color: '#06b6d4', alpha: 0.75 },
       threatArrow: { on: true, color: '#e11d48', alpha: 0.68 },
       expectedReply: { on: true, color: '#8b5cf6', alpha: 0.90 },
       openingBook: { on: true, color: '#059669', alpha: 0.75 },
@@ -2852,6 +2855,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       opening: ['openingBook'],
       all: ['bestMove', 'multiPv', 'threatArrow', 'expectedReply', 'openingBook', 'threatenedPieces'],
     };
+    const thirdVariantAlpha = (alpha) => Math.round(alpha * 80) / 100;
 
     const PIECES_START = [
       { id: 'r-king', zh: '帥', wxf: 'K', icon: '♚', red: true, c: 4, r: 9 },
@@ -2939,7 +2943,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       rr.textContent = T.riverLabel[1];
     }
 
-    function drawArrow({ c1, r1, c2, r2, kind = 'straight', color, alpha, width, dash, hollowHead = false, curve = 0, badge = null, label = null, endPad = 6, labelSide = 1, offset = 0 }) {
+    function drawArrow({ c1, r1, c2, r2, kind = 'straight', color, alpha, width, dash, hollowHead = false, curve = 0, badge = null, label = null, endPad = 6, labelSide = 1, offset = 0, analysisRank = null }) {
       const fx = xOf(c1), fy = yOf(r1), tx0 = xOf(c2), ty0 = yOf(r2);
       const headLen = Math.max(11, width * 2.5);
       const headW = Math.max(6.5, width * 1.5);
@@ -2991,7 +2995,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         normX = -uy; normY = ux;
       }
 
-      const grp = el('g', { opacity: alpha }, gArrows);
+      const grp = el('g', { opacity: alpha, ...(analysisRank ? { 'data-analysis-arrow': analysisRank } : {}) }, gArrows);
       const lineCap = dash ? 'butt' : 'round';
       const hLeft = `${bx - headW * Math.sin(ang)},${by + headW * Math.cos(ang)}`;
       const hRight = `${bx + headW * Math.sin(ang)},${by - headW * Math.cos(ang)}`;
@@ -3010,7 +3014,12 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         if (hollowHead) {
           el('polyline', { points: chevronPts, fill: 'none', stroke: casingColor(), 'stroke-width': width + pad * 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, grp);
         } else {
-          el('polygon', { points: headPts, fill: casingColor(), stroke: casingColor(), 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, grp);
+          if (analysisRank) {
+            el('polygon', { points: headPts, fill: casingColor() }, grp);
+            el('polyline', { points: chevronPts, fill: 'none', stroke: casingColor(), 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, grp);
+          } else {
+            el('polygon', { points: headPts, fill: casingColor(), stroke: casingColor(), 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, grp);
+          }
         }
       }
 
@@ -3024,8 +3033,9 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       }
 
       if (badge) {
-        el('circle', { cx: midX, cy: midY, r: 9.5, fill: color, stroke: '#ffffff', 'stroke-width': 1.8 }, gBadges);
-        const t = el('text', { x: midX, y: midY + 3.5, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#ffffff' }, gBadges);
+        const badgeGroup = el('g', analysisRank ? { 'data-analysis-badge': analysisRank } : {}, gBadges);
+        el('circle', { cx: midX, cy: midY, r: 9.5, fill: color, stroke: '#ffffff', 'stroke-width': 1.8 }, badgeGroup);
+        const t = el('text', { x: midX, y: midY + 3.5, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#ffffff' }, badgeGroup);
         t.textContent = badge;
       }
 
@@ -3096,14 +3106,14 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       }
       if (S.multiPv.on) {
         const col = S.multiPv.color, a = S.multiPv.alpha;
-        drawArrow({ c1: 7, r1: 9, c2: 8, r2: 7, kind: 'horse', color: col, alpha: a, width: 4.4 });
-        drawArrow({ c1: 1, r1: 7, c2: 1, r2: 2, kind: 'cannon-capture', color: col, alpha: Math.max(0.28, a * 0.65), width: 2.6, endPad: R + 3 });
+        drawArrow({ c1: 7, r1: 9, c2: 8, r2: 7, kind: 'horse', color: col, alpha: a, width: 5, analysisRank: 2 });
+        drawArrow({ c1: 1, r1: 7, c2: 1, r2: 2, kind: 'cannon-capture', color: col, alpha: thirdVariantAlpha(a), width: 4, endPad: R + 3, analysisRank: 3 });
       }
       if (S.threatArrow.on) {
         drawArrow({ c1: 4, r1: 3, c2: 4, r2: 7, kind: 'straight', color: S.threatArrow.color, alpha: S.threatArrow.alpha, width: 3.6, dash: '10 7', hollowHead: true, endPad: R + 3 });
       }
       if (S.bestMove.on) {
-        drawArrow({ c1: 7, r1: 9, c2: 6, r2: 7, kind: 'horse', color: S.bestMove.color, alpha: S.bestMove.alpha, width: 6, badge: S.expectedReply.on ? '1' : null });
+        drawArrow({ c1: 7, r1: 9, c2: 6, r2: 7, kind: 'horse', color: S.bestMove.color, alpha: S.bestMove.alpha, width: 6, badge: '1', analysisRank: 1 });
       }
       if (S.expectedReply.on) {
         drawArrow({ c1: 4, r1: 3, c2: 6, r2: 3, kind: 'straight', color: S.expectedReply.color, alpha: S.expectedReply.alpha, width: 4.8, curve: -14, badge: '2' });
@@ -3200,7 +3210,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     function ratioHtml(key, hex, alpha) {
       if (key === 'multiPv') {
         const a2 = alpha;
-        const a3 = Math.max(0.28, alpha * 0.65);
+        const a3 = thirdVariantAlpha(alpha);
         const r2 = computeLayerContrast(key, hex, a2);
         const r3 = computeLayerContrast(key, hex, a3);
         const cls = r3.effective >= 3 ? 'ok' : r3.effective >= 2 ? 'warn' : 'ko';
@@ -3251,7 +3261,15 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         tb.appendChild(tr);
         const [chk, col, rng] = tr.querySelectorAll('input');
         chk.addEventListener('change', () => { s.on = chk.checked; renderBoardLab(); });
-        col.addEventListener('input', () => { s.color = col.value; renderBoardLab(); });
+        col.addEventListener('input', () => {
+          s.color = col.value;
+          if (L.key === 'bestMove' || L.key === 'multiPv') {
+            const other = L.key === 'bestMove' ? 'multiPv' : 'bestMove';
+            state[other].color = col.value;
+            document.querySelector(`[aria-label="Couleur : ${ANALYSIS_LAYERS.find((layer) => layer.key === other).label}"]`).value = col.value;
+          }
+          renderBoardLab();
+        });
         rng.addEventListener('input', () => { s.alpha = parseFloat(rng.value); renderBoardLab(); });
       }
     }

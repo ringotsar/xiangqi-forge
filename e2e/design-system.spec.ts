@@ -10,6 +10,54 @@ import { expect, test } from '@playwright/test';
 
 const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).href;
 
+test('shows three ranked analysis arrows with a shared colour and connected heads', async ({
+  page,
+}) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-board-scenario="multipv"]').click();
+
+  const board = page.locator('#board-lab-svg');
+  for (const [rank, opacity, width] of [
+    [1, '0.9', '6'],
+    [2, '0.75', '5'],
+    [3, '0.6', '4'],
+  ] as const) {
+    const arrow = board.locator(`[data-analysis-arrow="${rank}"]`);
+    await expect(arrow).toHaveAttribute('opacity', opacity);
+    await expect(arrow.locator('path').last()).toHaveAttribute('stroke', '#06b6d4');
+    await expect(arrow.locator('path').last()).toHaveAttribute('stroke-width', width);
+    await expect(arrow.locator('polygon').first()).not.toHaveAttribute('stroke');
+    await expect(arrow.locator('polyline')).toHaveCount(1);
+  }
+  const badge = board.locator('[data-analysis-badge="1"]');
+  await expect(badge.locator('circle')).toHaveAttribute('r', '9.5');
+  await expect(badge.locator('text')).toHaveText('1');
+  await expect(board.locator('[data-analysis-badge]')).toHaveCount(1);
+
+  const bestColour = page.getByLabel('Couleur : Meilleur coup (PV #1)');
+  const alternativesColour = page.getByLabel('Couleur : Variantes secondaires (Multi-PV)');
+  await alternativesColour.fill('#123456');
+  await expect(bestColour).toHaveValue('#123456');
+  for (const rank of [1, 2, 3]) {
+    await expect(board.locator(`[data-analysis-arrow="${rank}"] path`).last()).toHaveAttribute(
+      'stroke',
+      '#123456',
+    );
+  }
+  await bestColour.fill('#abcdef');
+  await expect(alternativesColour).toHaveValue('#abcdef');
+  await page.getByLabel('Opacité : Variantes secondaires (Multi-PV)').fill('0.5');
+  await expect(board.locator('[data-analysis-arrow="2"]')).toHaveAttribute('opacity', '0.5');
+  await expect(board.locator('[data-analysis-arrow="3"]')).toHaveAttribute('opacity', '0.4');
+  await expect(page.locator('[data-board-ratio="multiPv"] span')).toHaveAttribute(
+    'title',
+    /Variante #3 \(40 %\).*Variante #2 \(50 %\)/,
+  );
+  await page.locator('#board-lab-reset-all').click();
+  await expect(bestColour).toHaveValue('#06b6d4');
+  await expect(alternativesColour).toHaveValue('#06b6d4');
+});
+
 test('previews legal, illegal, and capture targets while dragging', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
   const board = page.locator('#board-lab-svg');
@@ -188,7 +236,7 @@ test('places examples beside their rules and shows the previous comparisons', as
   };
 
   const multiPvRatio = page.locator('[data-board-ratio="multiPv"]');
-  // PV #3 on red-lacquer at 47% effective opacity is around 2.2:1 (far below the opaque 5.4:1)
+  // PV #3 on red-lacquer at 60% opacity has an effective contrast around 2.2:1.
   await expect(multiPvRatio).toContainText('2,2 : 1');
   await selectBoardTheme('slate-dark');
   await expect(page.locator('#board-lab-bg-info')).toContainText('#0F172A');
