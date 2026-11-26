@@ -110,13 +110,18 @@ Référence détaillée : [`docs/reference/engine-boundary.md`](./engine-boundar
 
 | Fichier / hook | Responsabilité principale |
 |---|---|
-| `useGameModeController.ts` | Contrôleur principal des modes : état de session, actions, sous-contrôleurs, exposition UI. |
+| `useGameModeController.ts` | Contrôleur principal des modes : état de session, pendule, sous-contrôleurs, exposition UI (types publics dans `game-mode-controller-types.ts`, ré-exportés). |
 | `useMatchSetup.ts` | Configuration de partie/setup, choix des paramètres de match. |
 | `useMatchActions.ts` | Actions utilisateur de partie (nouvelle partie, abandon, nulle, reprise, etc.). |
 | `useModeSwitch.ts` | Transition entre modes/écrans avec règles de confirmation/interruption. |
 | `useBotMoveScheduler.ts` | Planification des coups bot, porte anti-concurrence, rythme. |
 | `useGameOverController.ts` | Gestion de fin de partie et modales associées. |
 | `usePlayerDisplay.ts` | Adaptation des infos joueur domaine → affichage UI. |
+| `useMoveHandlers.ts` | Entrées du plateau : exécution de coup, clic, dépôt. |
+| `useSoloMatchSnapshot.ts` | Capture de reprise d'une partie solo en cours. |
+| `useResignationControls.ts` | Offre d'abandon, confirmation et annulation. |
+| `useSimulationControls.ts` | Pause/reprise d'une simulation bot contre bot et continuation après coup engagé. |
+| `useSimulationPauseState.ts` | Drapeau de pause de la simulation, partagé avec l'ordonnanceur bot. |
 | `solo-opponent.ts` | Adaptateur entre snapshot solo et requête moteur adverse. |
 | Composants (`GameModeSelector`, `LabAnalysisPanel`, etc.) | Panneaux/modales spécifiques aux modes. |
 
@@ -145,6 +150,7 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
+| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |
@@ -161,19 +167,11 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 
 | Fichier | Responsabilité | Risque |
 |---|---|---|
-| `src/App.tsx` | Coordinateur d'écran, câblage des hooks/sessions, composition layout. | Élevé : dépendances d'ordre de hooks (§5.10 AGENTS). Découper par extraction de hooks/composants sans changer le câblage. |
+| `src/App.tsx` | Coordinateur d'écran, câblage des hooks/sessions, composition layout. | Moyen : découpé en composants `app-shell/` (lot 10) ; garder l'ordre de déclaration des sessions (§5.10 AGENTS). |
 | `src/modules/engine/engine-service.ts` | Façade moteur. | Moyen : beaucoup d'état et de contrats ; garder l'API publique stable. |
-| `src/modules/game-mode/useGameModeController.ts` | Contrôleur de mode. | Moyen/élevé : orchestration centrale ; extraire des sous-domaines testés. |
+| `src/modules/game-mode/useGameModeController.ts` | Contrôleur de mode. | Moyen : orchestration centrale découpée en sous-crochets (lot 9) ; garder l'exposition publique stable. |
 
-## 5. God objects connus (cliquet `max-lines`)
-
-Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plafonnés dans
-`eslint.config.mjs`. Cette liste doit rester synchronisée avec la configuration ESLint.
-
-- `src/App.tsx`
-- `src/modules/game-mode/useGameModeController.ts`
-
-## 6. Références détaillées
+## 5. Références détaillées
 
 - [`AGENTS.md`](../../AGENTS.md) — contrat d'agent, règles transverses, checklist.
 - [`engine-boundary.md`](./engine-boundary.md) — frontière moteur analyse/adversaire.

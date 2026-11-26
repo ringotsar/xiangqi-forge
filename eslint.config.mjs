@@ -57,12 +57,4 @@ export default defineConfig(
       ],
     },
   },
-  // Ratchet: legacy files above the 500-code-line target are frozen at their
-  // current raw line count. Do not raise a ceiling; split the file and remove it
-  // from this list once it falls under the target.
-  { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 1123 }] } },
-  {
-    files: ['src/modules/game-mode/useGameModeController.ts'],
-    rules: { 'max-lines': ['error', { max: 974 }] },
-  },
 );
