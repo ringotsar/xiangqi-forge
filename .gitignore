@@ -18,6 +18,8 @@ pids
 node_modules/
 .pnp
 .pnp.js
+# Lock file of a fallback npm install; the repository locks with bun.lock only
+package-lock.json
 
 # Production build artifacts
 dist/

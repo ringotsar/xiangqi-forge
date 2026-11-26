@@ -60,27 +60,7 @@ export default defineConfig(
   // Ratchet: legacy files above the 500-code-line target are frozen at their
   // current raw line count. Do not raise a ceiling; split the file and remove it
   // from this list once it falls under the target.
-  {
-    files: ['packages/core/src/i18n/types.ts'],
-    rules: { 'max-lines': ['error', { max: 774 }] },
-  },
   { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 1123 }] } },
-  {
-    files: ['src/modules/board-ui/BoardGrid.tsx'],
-    rules: { 'max-lines': ['error', { max: 623 }] },
-  },
-  {
-    files: ['src/modules/board-ui/PgnImportModal.tsx'],
-    rules: { 'max-lines': ['error', { max: 722 }] },
-  },
-  {
-    files: ['src/modules/board-ui/Sidebar.tsx'],
-    rules: { 'max-lines': ['error', { max: 604 }] },
-  },
-  {
-    files: ['src/modules/board-ui/ThemeSelector.tsx'],
-    rules: { 'max-lines': ['error', { max: 716 }] },
-  },
   {
     files: ['src/modules/board-ui/XiangqiBoard.tsx'],
     rules: { 'max-lines': ['error', { max: 782 }] },
@@ -92,9 +72,5 @@ export default defineConfig(
   {
     files: ['src/modules/game-mode/useGameModeController.ts'],
     rules: { 'max-lines': ['error', { max: 974 }] },
-  },
-  {
-    files: ['src/modules/solo-game/SoloGamePanel.tsx'],
-    rules: { 'max-lines': ['error', { max: 700 }] },
   },
 );
