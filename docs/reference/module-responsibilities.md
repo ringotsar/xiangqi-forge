@@ -150,7 +150,7 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
 | `i18n/` | `LanguageContext.tsx` | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
-| `solo-game/` | panneau/modale | UI spécifique au jeu solo. |
+| `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
 
 ## 4. Points d'assemblage
 
@@ -170,7 +170,6 @@ Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plaf
 - `src/modules/board-ui/XiangqiBoard.tsx`
 - `src/modules/engine/engine-service.ts`
 - `src/modules/game-mode/useGameModeController.ts`
-- `src/modules/solo-game/SoloGamePanel.tsx`
 
 ## 6. Références détaillées
 
