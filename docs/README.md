@@ -50,7 +50,6 @@ docs/
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plan actif
 │   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
-│   │   ├── plan-cliquet-max-lines.md  # dix lots pour supprimer le cliquet max-lines
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -62,9 +61,10 @@ docs/
 │   │   ├── pattern-detection-design.md
 │   │   ├── server-features-and-accounts.md
 │   │   └── visual-analysis-aids.md
-│   └── archive/         # Plans remplacés, conservés pour l'historique
+│   └── archive/         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
+│       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
 │       └── responsive-mobile-chrome-safari-plan.md
 └── mockups/             # Hors documentation — captures d'écran générées, non indexées
     ├── README.md                      # comment les régénérer
@@ -288,7 +288,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Plan unique de référence : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-cliquet-max-lines.md`](./roadmap/current/plan-cliquet-max-lines.md) | Plan de suppression du cliquet `max-lines` : dix fichiers au-dessus de la cible 500 lignes de code à découper, un plafond retiré par lot ; lots 1 à 3 peu risqués engagés le 2026-11-26, lots 4 à 10 planifiés ; refonte graphique en pause pendant le chantier |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
@@ -310,6 +309,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-cliquet-max-lines.md`](./roadmap/archive/plan-cliquet-max-lines.md) | Chantier « suppression du cliquet `max-lines` », clos le 2026-11-26 : dix fichiers de production sous 500 lignes de code, cliquet supprimé ; conserve les dix lots, les mesures et l'inventaire de la passe d'avis à 300 |
 | [`archive/responsive-mobile-chrome-safari-plan.md`](./roadmap/archive/responsive-mobile-chrome-safari-plan.md) | Ancien plan mobile responsive Chrome/Safari, **non réécrit** : il porte les identifiants antérieurs et sert de source à l'annexe A de la roadmap actuelle |
 | [`archive/mobile-native-architecture-and-testing.md`](./roadmap/archive/mobile-native-architecture-and-testing.md) | Ancienne note d'architecture et de test des applications natives, remplacée par la roadmap actuelle |
 
