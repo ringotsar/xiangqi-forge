@@ -379,6 +379,14 @@ A change is **done** only when:
    (`vite.config.ts`), so logging is useless in prod and misleading in dev — surface problems
    through component state/error UI instead.
 
+6. **A roadmap chantier whose last item lands is closed in the same change.** Delivering the final
+   lot means: move the plan from `docs/roadmap/current/` to `docs/roadmap/archive/`, give it its row
+   in `docs/roadmap/archive/README.md`, update the tree and the three roadmap tables of
+   `docs/README.md`, and make the plan's own header state the closure with the delivery commits.
+   Closing is the last step of the last item, not a follow-up task someone has to remember later: a
+   finished plan left in `current/` keeps claiming work that no longer exists. `docs-integrity.test.ts`
+   guards the tree; nothing guards the status, which is exactly why this is written here.
+
 ### 3.1 The pre-PR gate runs once, before the pull request
 
 **Never open a pull request without the user's explicit approval.** Everything up to it — branch,
@@ -1032,6 +1040,10 @@ regexes into this doc — the code and its tests are the contract.
 
 * \[ \] The pre-PR gate of §3.1 ran once, green, before the pull request; new tests cover
   the change.
+
+* \[ \] If this change delivered the **last item of a roadmap chantier**, the plan is archived in the
+  same change — `docs/roadmap/archive/` + its correspondence row + the charter's tree and tables (§3,
+  item 6).
 
 * \[ \] UI strings translated in all 8 languages; tests updated where they assert copy.
 
