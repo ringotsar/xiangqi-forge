@@ -5,7 +5,7 @@
 > l'historique et les détails d'implémentation ; ne plus le mettre à jour.
 
 
-> Document de travail. Base d'analyse : commit `2077a4a` de `main`
+> Document de travail. Base d'analyse : commit `f94a7bb` de `main`
 > (branche `arena/b46d7f11-xiangqi-forge`), état au 2026-11-17.
 > Les références de fichiers et de lignes reflètent cette base ; vérifier avant d'appliquer.
 >

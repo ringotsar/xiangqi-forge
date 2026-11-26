@@ -1,6 +1,6 @@
 # Analyse : ce qui manque à la documentation produit
 
-*Note d'analyse — relevé du 23 novembre 2026 sur le dépôt au commit `4c6043f`. Constat daté, pas
+*Note d'analyse — relevé du 23 novembre 2026 sur le dépôt au commit `1bc4620`. Constat daté, pas
 un plan : **chacun des points listés ici mérite une revue humaine et un arbitrage**. Aucun n'est
 retenu, ordonné ni écarté par ce document — voir §4.*
 

@@ -1,7 +1,7 @@
 # Plans d'amélioration de l'architecture — Xiangqi Forge
 
 > Document de travail. Base d'analyse : branche `arena/e7838a72-xiangqi-forge`
-> (branchée sur `72eb051` de `main`), état au 2026-11-15.
+> (branchée sur `6778371` de `main`), état au 2026-11-15.
 > Les références de fichiers/lignes reflètent cette base ; vérifier avant d'appliquer.
 >
 > Convention de statut : `⬜ Planifié` · `🔄 En cours` · `✅ Livré` (avec le commit/PR).
@@ -11,7 +11,7 @@
 | # | Chantier | Effort | Risque | Prérequis | Statut |
 |---|---|---|---|---|---|
 | 5 | Build, configuration et docs obsolètes | 0,5–1 j | très faible | — | ✅ Livré (voir §5) |
-| 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`caa07df` sur `main`, vérifié) |
+| 1 | Dépendance inversée `xiangqi-core` → `board-ui` | 0,5–1 j | faible | — | ✅ Livré (`ee8ac6a` sur `main`, vérifié) |
 | 3 | Câblage `App.tsx` sans référence avant déclaration | 0,5–1 j | faible-moyen | avec 2a | ✅ Livré (câblage + test `app-wiring`) |
 | 4 | I18n : littéraux français et défauts `t()` | ~3,5 j | moyen (PGN) | — | ✅ Livré (A #17, B #18, C #20, D #21, E #22) |
 | 2 | « God objects » (2a→2b→2c→2d) | ~6–8 j | élevé sur 2d | 3 avant 2a | 🔄 En cours (2a–2c fusionnés via #25–#27, #29, #30 ; 2d étape 1 via #31 ; caractérisation #32 et pool/handshake #33 fusionnés ; file/routage en extraction) |
@@ -44,7 +44,7 @@ pré-existant affaibli, `AGENTS.md` tenu vrai à chaque changement de règle.
 
 # Point 1 — Supprimer la dépendance inversée `xiangqi-core` → `board-ui`
 
-**Statut : ✅ Livré dans `caa07df` sur `main` (« feat: refactor game-database structure and
+**Statut : ✅ Livré dans `ee8ac6a` sur `main` (« feat: refactor game-database structure and
 adapt sample games for import UI », Ringo Tsar, 2026-11-15). Vérifié le même jour.**
 
 ## Note de vérification
@@ -53,16 +53,16 @@ adapt sample games for import UI », Ringo Tsar, 2026-11-15). Vérifié le même
   exports centralisés dans le barrel (`export * from './sample-games'`), re-export redondant
   `export { gameDatabase }` supprimé.
 - Tous les importeurs migrés (`useXiangqiGameSession`, `PgnImportModal`, 6 suites de tests) ;
-  `git grep "board-ui/sample-games" caa07df` → aucun résultat.
+  `git grep "board-ui/sample-games" ee8ac6a` → aucun résultat.
 - Nouveau `src/tests/module-boundaries.test.ts` (103 lignes) : scanne `xiangqi-core`,
   `engine`, `pgn-parser` ; interdit les imports UI/modules haut niveau + `audio` hors
   `useXiangqiGameSession`. Documenter dans `AGENTS.md` §6 — fait dans le commit.
-- Exécuté sur worktree détaché à `caa07df` (sans toucher à la branche de session) :
+- Exécuté sur worktree détaché à `ee8ac6a` (sans toucher à la branche de session) :
   `tsc --noEmit` clean ; `vitest run` **43 fichiers / 729 tests verts** ; test de mutation
   (import `board-ui` injecté dans `xiangqi-core/coordinates.ts`) → `module-boundaries`
   échoue comme attendu, revert → vert.
 - ⚠️ Notre branche `arena/e7838a72-xiangqi-forge` ne contient PAS ce commit (basée sur
-  `72eb051`) ; `origin/main` est à `caa07df`.
+  `6778371`) ; `origin/main` est à `ee8ac6a`.
   **Décision 2026-11-15** : la branche de session est conservée telle quelle — elle ne
   couvrira que le point 5 ; le point 1 reste porté par `main`.
 
@@ -152,14 +152,14 @@ en cours dans une PR séparée.
   à l'état de jeu. Rendu SVG et attributs `data-testid` inchangés ; les deux soleils
   partagent leur géométrie pour éviter la duplication signalée par SonarCloud.
   Tests ciblés : `board-drawing.test.tsx`. `XiangqiBoard.tsx` : **1 976 → 1 693 lignes**.
-- **Étape 2 (commit `6c0daa7` sur cette branche)** : `useBoardDrag.ts` reçoit la
+- **Étape 2 (commit `624a824` sur cette branche)** : `useBoardDrag.ts` reçoit la
   géométrie/orientation du plateau et gère `pointerdown/move/up/cancel`, souris/tactile,
   capture du pointeur, suppression des clics natifs différés, aimantation et
   `previewModel`. Le plateau conserve les SVG de prévisualisation, les props et
   re-exports publics ; la validation des règles reste en dehors du hook. Tests
   d'interaction DOM (12 cas) et parcours Playwright de glisser-déposer ajoutés sans
   modifier les sélecteurs existants. `XiangqiBoard.tsx` : **1 693 → 1 458 lignes**.
-- **Étape 3 (PR #27, après fusion de `main` dans `d2226ac`)** : les animations
+- **Étape 3 (PR #27, après fusion de `main` dans `08c80f3`)** : les animations
   en L des chevaux introduites sur `main` sont conservées, puis les coordonnées
   (`BoardCoordinates.tsx`), les surbrillances/cibles/flèche PV (`BoardHighlights.tsx`)
   et la grille/décoration de plateau (`BoardGrid.tsx`) sont extraites. Les fragments
@@ -186,11 +186,11 @@ en cours dans une PR séparée.
   typecheck, **842 tests / 56 fichiers**, build et CI (Playwright compris) verts.
   Décision utilisateur : livrer cette étape en **PR incrémentale** et traiter la cible
   ≤700 dans une étape distincte, sans déplacer `executeMove` pour le seul métrique.
-- **Étape de suivi (PR #30, ouverte)** : `useMatchSetup.ts` (`4b433f4`) reprend la
+- **Étape de suivi (PR #30, ouverte)** : `useMatchSetup.ts` (`1cd6f78`) reprend la
   préparation des lobbies et parties, les records déjà localisés et la transition
   effective vers l'analyse. Il annule l'ancienne requête bot, remet le résultat à
   zéro et synchronise mode, statut, camp et ply avant le rendu ; le bot démarre après
-  l'horloge s'il joue Rouge au premier tour. `useMatchActions.ts` (`d00144c`) reprend les
+  l'horloge s'il joue Rouge au premier tour. `useMatchActions.ts` (`751d08f`) reprend les
   commandes undo/restart/resign/draw : undo rétablit l'horloge avant le PGN, restart
   réutilise le même setup et les issues passent par `useGameOverController` et
   `game-flow.ts` purs. Les deux extractions répondent à des responsabilités du jeu,
@@ -621,7 +621,7 @@ audité `pgn-database.spec.ts` + `pgn-export` : aucun ne lit ce header.
 
 **Vague D — hygiène & documentation**
 
-**Statut : ✅ Livrée** sur `arena/8dc2bd69-xiangqi-forge`, mergée via la **PR #21** (2026-11-15, rebase, parent unique `b390ac0`) :
+**Statut : ✅ Livrée** sur `arena/8dc2bd69-xiangqi-forge`, mergée via la **PR #21** (2026-11-15, rebase, parent unique `372771c`) :
 
 1. `i18n.test.ts` : (i) nouveau test « whole-dictionary audit » — aucune locale ne contient
    une chaîne vide ou blanche, **aucun leaf du dictionnaire entier** (pas seulement `ui.*`) ;
@@ -651,7 +651,7 @@ audité `pgn-database.spec.ts` + `pgn-export` : aucun ne lit ce header.
 Vérifié : `tsc --noEmit` clean ; tests i18n **34/34** ; suite complète **751/751** (47 fichiers) ;
 e2e **non rejouée** (aucun sélecteur touché).
 
-**Vague E — PGN exporté en contexte EN sans français** — ✅ Livrée sur `arena/2034c477-xiangqi-forge`, mergée via la **PR #22** (2026-11-15, rebase, parent unique `546c9ac`).
+**Vague E — PGN exporté en contexte EN sans français** — ✅ Livrée sur `arena/2034c477-xiangqi-forge`, mergée via la **PR #22** (2026-11-15, rebase, parent unique `4b1e3e9`).
 
 ### Vague E — journal (2026-11-15)
 

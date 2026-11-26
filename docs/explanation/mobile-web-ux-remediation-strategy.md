@@ -1,7 +1,7 @@
 # Cadrage UX & ordonnancement — Refonte sans scroll et parcours d'accueil (`ADR-011`)
 
 **Date :** 2026-11-18  
-**Base :** commit `9fa785c` de `main` (après fusion de `C-01` + `C-02` et du durcissement E2E `W-12`)  
+**Base :** commit `5c225a3` de `main` (après fusion de `C-01` + `C-02` et du durcissement E2E `W-12`)  
 **Référence unique des tâches et jalons :** [`docs/roadmap/current/multi-platform-roadmap.md`](../roadmap/current/multi-platform-roadmap.md) (`ADR-001`, `ADR-011`, `ADR-020`, `W-13`, `W-15`–`W-18`, `G0`, `C-03`, `C-09`/`C-10`)
 
 > Ce document consigne l'arbitrage d'ordonnancement, les retours terrain relevés sur Chrome Android

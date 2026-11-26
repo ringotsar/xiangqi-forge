@@ -1,6 +1,6 @@
 # Ce que vaut la revue quand le moteur d'analyse est éteint
 
-**Date** : 2026-11-23 · **Portée** : lecture du code livré au commit `914de72` ; aucun essai exécuté
+**Date** : 2026-11-23 · **Portée** : lecture du code livré au commit `78f09c9` ; aucun essai exécuté
 · **État** : constat
 
 Cette note répond à une question précise : *si l'analyse en direct est coupée dans les modes où

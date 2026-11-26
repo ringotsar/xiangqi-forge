@@ -21,7 +21,7 @@ docs/screenshots/
 ```
 
 Les captures d'avant refonte qui étaient versionnées jusqu'au lot F (dont un dossier `old/` de six
-images pré-Playwright) restent lisibles dans l'historique Git, au commit `b015590` et avant ; elles
+images pré-Playwright) restent lisibles dans l'historique Git, au commit `10e5691` et avant ; elles
 n'ont pas été reportées ailleurs, faute d'un endroit où les déposer.
 
 ## Régénération

@@ -1,7 +1,7 @@
 # Revue post-partie par le moteur — approches concurrentes et dimensionnement client WASM
 
 **Analyse du 23 novembre 2026**, sur la branche de travail `arena/edab3e0e-xiangqi-forge`
-(détachée de `main` au commit `c2bc66a81`). Aucun changement de code livré par ce document ;
+(détachée de `main` au commit `e670b2f97`). Aucun changement de code livré par ce document ;
 les durées de la section 5 sont des **ordres de grandeur dérivés de benchmarks publics d'engines WASM
 (Stockfish / Pikafish / Fairy-Stockfish)** et non une mesure sur l'appareil de l'utilisateur.
 Le contexte Xiangqi Forge (section 4) s'appuie sur

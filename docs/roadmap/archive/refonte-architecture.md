@@ -1,11 +1,11 @@
 # Refonte de l'architecture — Xiangqi Forge
 
-> **Chantier clos le 2026-11-26 — document archivé.** Les six lots sont livrés (A `23cc7b8`,
-> C `8b75074`, D `0ade0c7`, B `a6945ea`, E `13de608`, F `7d7e79b` et `c458709`), et ce fichier n'est
+> **Chantier clos le 2026-11-26 — document archivé.** Les six lots sont livrés (A `b8a0a58`,
+> C `f5fbb89`, D `161fcd1`, B `66c2a86`, E `b9602ad`, F `529aca4` et `f744209`), et ce fichier n'est
 > plus la référence d'exécution : il reste pour les mesures, les constats et les leçons. La suite du
 > travail vit dans [`multi-platform-roadmap.md`](../current/multi-platform-roadmap.md).
 >
-> Base d'analyse : branche `arena/03b4bbcb-xiangqi-forge` (branchée sur `b015590` de `main`), état au
+> Base d'analyse : branche `arena/03b4bbcb-xiangqi-forge` (branchée sur `10e5691` de `main`), état au
 > 2026-11-26. Les chiffres du §2 sont **mesurés** sur cette base, avec la méthode du §2.1 ; ce ne
 > sont pas des estimations. Les efforts sont en revanche des ordres de grandeur, signalés comme
 > tels.
@@ -70,7 +70,7 @@ fichier** en recompressant chaque JavaScript produit avec `gzip -9` :
 
 | Nom | Ce qui change |
 |---|---|
-| **A** | rien : la base `b015590` telle quelle |
+| **A** | rien : la base `10e5691` telle quelle |
 | **B** | `App.tsx` passe les sept écrans composés en `React.lazy`, et importe les hooks depuis leurs fichiers au lieu du barrel `app-shell` (sinon le barrel réintroduit tous les écrans) |
 | **C** | **B** plus les sept dictionnaires non affichés, remplacés par le dictionnaire français : les octets mesurés sont alors exactement ceux des chaînes retirées |
 
@@ -237,7 +237,7 @@ Comparaison avec la base et avec les maquettes du §2.2 :
 
 | Configuration | Accueil | Plateau |
 |---|---:|---:|
-| **A** — base `b015590`, un seul fichier | 324,7 kB | 324,7 kB |
+| **A** — base `10e5691`, un seul fichier | 324,7 kB | 324,7 kB |
 | **B** — maquette du §2.2 (sept écrans différés) | 269,8 kB | 331,8 kB |
 | **B** — maquette reconstruite pour l'occasion | 269,3 kB | — |
 | **Lot A livré** | **268,91 kB** | **311,90 kB** |
@@ -369,7 +369,7 @@ l'entrée, `gzip -9` par fichier).
 |---|---:|---:|---:|
 | Avant le lot B (lot C livré) | 268,89 kB | 311,92 kB | 276,02 kB |
 | **Lot B livré** | **200,67 kB** | **243,54 kB** | **207,81 kB** |
-| Base `b015590`, pour mémoire | 324,7 kB | 324,7 kB | 324,7 kB |
+| Base `10e5691`, pour mémoire | 324,7 kB | 324,7 kB | 324,7 kB |
 
 Les sept dictionnaires non anglais sont désormais des morceaux séparés, téléchargés à la demande :
 allemand 12,24 kB, espagnol 12,10, français 12,31, russe 14,15, vietnamien 12,43, chinois simplifié
@@ -689,10 +689,10 @@ installée l'expose » — sans prévoir que le mécanisme ne conviendrait pas.
 
 Méthode du §2.1, unités du §2.1 (**kB = 1 000 octets**, `gzip -9`, JavaScript seul) ; la coquille d'un
 écran est la fermeture de ses imports statiques dans `dist/.vite/manifest.json`. Les trois mesures
-ont été prises **dans la même session**, en reconstruisant aussi le commit précédent (`ddff05f`) pour
+ont été prises **dans la même session**, en reconstruisant aussi le commit précédent (`680387f`) pour
 que la comparaison ne dépende pas de l'outillage du jour :
 
-| Coquille | `ddff05f` (avant) | Après le lot E | Écart |
+| Coquille | `680387f` (avant) | Après le lot E | Écart |
 |---|---:|---:|---:|
 | Accueil | 200,67 kB | **200,76 kB** | +0,09 kB (+0,04 %) |
 | Accueil + plateau | 239,40 kB | **239,49 kB** | +0,09 kB |
@@ -704,7 +704,7 @@ surtout qu'aucun morceau n'a changé de camp** : les trois coquilles bougent du 
 aucune dépendance n'a été déplacée d'un écran à l'autre.
 
 Une note de méthode, parce qu'elle a coûté une vérification : le journal du lot B indiquait un
-plateau à 243,54 kB. Reconstruire `ddff05f` aujourd'hui, avec la règle de fermeture décrite ci-dessus,
+plateau à 243,54 kB. Reconstruire `680387f` aujourd'hui, avec la règle de fermeture décrite ci-dessus,
 donne 239,40 kB — et l'accueil, lui, redonne exactement 200,67 kB. L'écart de 4 kB vient donc de la
 mesure d'alors, pas du code : c'est pourquoi un lot ne se compare qu'à une reconstruction faite dans
 la même session.
@@ -796,7 +796,7 @@ cause.
    pourquoi elles ne sont pas versionnées, et rappelle en fin d'exécution que la sortie est ignorée.
    Le `README.md` du dossier est réécrit dans les mêmes termes, avec l'inventaire des écrans conservé.
 5. **Où retrouver l'ancien jeu** : les captures d'avant refonte restent lisibles dans l'historique,
-   au commit `b015590` et avant. Aucun artefact de version n'a été créé — c'était une publication, et
+   au commit `10e5691` et avant. Aucun artefact de version n'a été créé — c'était une publication, et
    la décision ne se prend pas en passant.
 
 ### Ce que la mesure a changé au plan
@@ -892,14 +892,14 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 
 | Date | Configuration | Accueil (compressé) | Plateau | Commit |
 |---|---:|---:|---:|---|
-| 2026-11-26 | A — base, 1 fichier de 1 181,75 kB minifiés | 324,7 kB | 324,7 kB | `b015590` |
+| 2026-11-26 | A — base, 1 fichier de 1 181,75 kB minifiés | 324,7 kB | 324,7 kB | `10e5691` |
 | 2026-11-26 | B — maquette, écrans en `React.lazy` | 269,8 kB | 331,8 kB | maquette, annulée |
 | 2026-11-26 | C — maquette, écrans + dictionnaires à la demande | 201,0 kB | 263,1 kB | maquette, annulée |
 | 2026-11-26 | B — maquette reconstruite pour comparer au lot A livré | 269,3 kB | — | maquette, /tmp |
-| 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | `23cc7b8` |
-| 2026-11-26 | **Lot C livré** — module feuille `ui-primitives`, six cycles ramenés à deux | 268,89 kB | 311,92 kB | `8b75074` |
-| 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | `a6945ea` |
-| 2026-11-26 | **Lots C (restes) + E livrés** — écrans dans `app-shell`, préférences feuilles, aucune référence écrite au rendu | 200,76 kB | 239,49 kB | `13de608` |
+| 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | `b8a0a58` |
+| 2026-11-26 | **Lot C livré** — module feuille `ui-primitives`, six cycles ramenés à deux | 268,89 kB | 311,92 kB | `f5fbb89` |
+| 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | `66c2a86` |
+| 2026-11-26 | **Lots C (restes) + E livrés** — écrans dans `app-shell`, préférences feuilles, aucune référence écrite au rendu | 200,76 kB | 239,49 kB | `b9602ad` |
 
 Le lot F ne change aucun octet de *JavaScript* (il retire des images de la documentation, pas du
 code) mais il change le paquet livré : 35,6 Mo → **21,3 Mo** après la sortie des 7 PNG sources de
@@ -909,7 +909,7 @@ il change ce qu'un clone transporte et ce que dit un dossier. Relevé : 230 fich
 tant que l'historique n'est pas réécrit.
 
 Les deux chiffres du plateau (243,54 puis 239,49) ne se comparent pas entre eux : la règle de
-fermeture du §7, appliquée à `ddff05f`, redonne 239,40 kB — c'est la mesure du lot B qui était
+fermeture du §7, appliquée à `680387f`, redonne 239,40 kB — c'est la mesure du lot B qui était
 étroite, pas le paquet qui a maigri. Seules les lignes mesurées dans une même session se comparent.
 
 Le lot D ne change aucun octet du paquet : il change ce que le premier écran affiche. Les mesures

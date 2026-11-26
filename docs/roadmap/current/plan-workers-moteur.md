@@ -1,6 +1,6 @@
 # Plan d'implémentation — cycle de vie des workers, bascule de moteur, règles pures
 
-**État vérifié sur** : `584ef2c` · **Lots 1 à 4** : livrés · **Lot 5** : partiellement livré
+**État vérifié sur** : `9d254e7` · **Lots 1 à 4** : livrés · **Lot 5** : partiellement livré
 (répétition triple et échec perpétuel, sans détection de la poursuite perpétuelle) · **Lot 6** : livré.
 
 **À reprendre** : profils WXF/CXA proposés pour le lot 5 ; définitions de travail ajoutées, mais

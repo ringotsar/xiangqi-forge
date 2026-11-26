@@ -4,7 +4,7 @@
 > multi-plateforme ([`docs/roadmap/current/multi-platform-roadmap.md`](../current/multi-platform-roadmap.md)), sans blocage
 > sur les portes `G0` → `G4`.
 >
-> **Base d'analyse :** commit `de8209e` de `main`, état au 2026-11-18.
+> **Base d'analyse :** commit `e829b79` de `main`, état au 2026-11-18.
 >
 > **Rôle de ce document :**
 > 1. fixer l'architecture cible, les contrats TypeScript, les algorithmes spécifiques au Xiangqi et

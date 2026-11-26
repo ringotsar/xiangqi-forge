@@ -5,7 +5,7 @@
 > l'historique et les détails d'implémentation ; ne plus le mettre à jour.
 
 
-> Document de réflexion architecturale. Base : commit `2572968` de `main` (branche `arena/1845d369-xiangqi-forge`), état au 2026-11-16.
+> Document de réflexion architecturale. Base : commit `97d7086` de `main` (branche `arena/1845d369-xiangqi-forge`), état au 2026-11-16.
 > Ce document complète `docs/architecture-improvement-plans.md` sur la perspective multiplateforme.
 
 ## Glossaire d'architecture mobile et multiplateforme

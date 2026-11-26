@@ -1,6 +1,6 @@
 # Fonctionnalités serveur, comptes et monétisation — cadrage
 
-> Document de travail, **non engagé**. Base d'analyse : commit `133cfaf` de `main`, état au
+> Document de travail, **non engagé**. Base d'analyse : commit `f5c8ceb` de `main`, état au
 > 2026-11-18.
 >
 > **Objet** : corriger une ambiguïté d'`AGENTS.md` §1 — « pas de backend, pas de compte, pas de

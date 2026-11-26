@@ -1,6 +1,6 @@
 # CI/CD et tests E2E — bilan et priorités
 
-**Audit du 18 novembre 2026**, sur `main` au commit `216e1984`. Sources : [workflow CI/CD](../../.github/workflows/ci.yml), [configuration Playwright](../../playwright.config.ts), [commandes du projet](../../package.json) et [run de cette révision](https://github.com/ringotsar/xiangqi-forge/actions/runs/44322258999). L’[architecture](../reference/ci-cd-architecture.md) décrit le fonctionnement en place ; les changements proposés ci-dessous ne sont pas implémentés par cet audit.
+**Audit du 18 novembre 2026**, sur `main` au commit `6f285571`. Sources : [workflow CI/CD](../../.github/workflows/ci.yml), [configuration Playwright](../../playwright.config.ts), [commandes du projet](../../package.json) et [run de cette révision](https://github.com/ringotsar/xiangqi-forge/actions/runs/44322258999). L’[architecture](../reference/ci-cd-architecture.md) décrit le fonctionnement en place ; les changements proposés ci-dessous ne sont pas implémentés par cet audit.
 
 **Priorité : rendre les tests obligatoires avant fusion, puis vérifier quelle révision est effectivement en ligne.** Après un push sur `main`, les contrôles décident si le hook Cloudflare peut être appelé. Leur succès ne prouve pas que le site sert le commit testé. Pour réduire le délai avant cet appel, c’est la suite moteur qu’il faut examiner en premier, pas SonarCloud.
 

@@ -1,6 +1,6 @@
 # Check-list avant mise en ligne publique — Xiangqi Forge
 
-> Document de travail. Base d'analyse : commit `f94c971` de `main`, état au 2026-11-18.
+> Document de travail. Base d'analyse : commit `579fb22` de `main`, état au 2026-11-18.
 > Site déjà accessible en production : **[https://xiangqiforge.com/](https://xiangqiforge.com/)**.
 >
 > **Objet** : recenser tout ce qui reste à faire pour passer d'un site « en ligne » à un site

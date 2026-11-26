@@ -261,7 +261,7 @@ un retour direct dans Cloudflare contourne cette chaîne : documentez-le et vér
 
 **1. Le workflow de promotion a servi, dans sa version d'avant la refonte.** `promote.yml` compte
 **deux exécutions**, toutes deux réussies, le 23 novembre 2026 à 06:47:19Z et 06:48:15Z (07:47 et
-07:48 à Paris), sur le commit `be11a6f`, en `workflow_dispatch` sur `main` (relevé de l'API GitHub).
+07:48 à Paris), sur le commit `b68f5f9`, en `workflow_dispatch` sur `main` (relevé de l'API GitHub).
 C'est le premier passage réel par le chemin « build testé → promotion manuelle ».
 
 Trois précisions, pour que ce relevé ne soit pas relu de travers :
@@ -273,7 +273,7 @@ Trois précisions, pour que ce relevé ne soit pas relu de travers :
   utilisé n'est pas exposé par l'API : la répartition exacte entre les deux se lit dans le résumé de
   chacun des runs, pas dans ce document.
 - **Ils n'ont pas exercé la version actuelle.** La refonte « promotion Bêta vérifiée + retour arrière
-  approuvé » est entrée dans `main` par le commit `89a3ec1`, daté de 07:44:37Z — soit **juste après**
+  approuvé » est entrée dans `main` par le commit `e586afc`, daté de 07:44:37Z — soit **juste après**
   ces deux runs. Ils ont donc fait tourner la version précédente, celle du 21 novembre.
 - **Ce qui n'a donc jamais tourné** : `verify-beta`, `verify-production`, le reçu de provenance Bêta
   et les jobs de retour arrière. Le premier essai réel de ces quatre briques reste à faire, et il

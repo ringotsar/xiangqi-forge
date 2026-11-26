@@ -292,7 +292,7 @@ l’historique du document combiné, pas un troisième journal d’exécution.
 
 | Version du plan | Date | Référence | Événement | Résultat sur appareil |
 |---|---|---|---|---|
-| 1.0 | 2026-11-17 | `e79c2ec`, fusion PR #39 | Création du plan combiné | Non exécuté |
+| 1.0 | 2026-11-17 | `2caf3a9`, fusion PR #39 | Création du plan combiné | Non exécuté |
 | 2.0 | 2026-11-18 | Plans Web Android / Web Safari 1.0 | Séparation documentaire, IDs hérités conservés | Aucune exécution déclarée |
 | 2.1 | 2026-11-18 | Plans cibles 1.1 | Couverture compacte et préparation du workflow visuel, résultats automatisés séparés | Aucune exécution physique déclarée |
 | 2.2 | 2026-11-18 | Plans cibles 1.2 | Deux régressions automatisées de prises ; signalement Chrome Android dans le journal des défauts | Aucune campagne physique ni retest du correctif déclaré |

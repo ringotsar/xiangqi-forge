@@ -1,6 +1,6 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
-**État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
+**État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `b7a521f` ·
 **Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 8** : ✅ livrés le 2026-11-26 ·
 **Lot 9** : ✅ livré le 2026-11-26 · **Lot 10** : ✅ livré le 2026-11-26 — **chantier terminé** ·
 **Règle ajoutée** : `package-lock.json` reste hors de Git (`AGENTS.md` §3.1).

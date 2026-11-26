@@ -48,6 +48,6 @@ be taken later, once the rest of the plan has shipped.
   `src/modules/engine/useEngineAnalysis.ts` (`reliableByFenRef`, `getReliableEvaluations`),
   `packages/core/src/game-review/accuracy.ts` (`generateGameReview`, fallback
   `evaluateXiangqiStatic`).
-* Historical behaviour: the aids were hidden in commit `6c412591` (« positions are still evaluated
+* Historical behaviour: the aids were hidden in commit `be0c6b5f` (« positions are still evaluated
   in the background in those modes, because the end-of-game review and the bot's draw decisions read
   those evaluations »).

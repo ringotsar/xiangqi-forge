@@ -1,6 +1,6 @@
 # Mémoire des moteurs WASM — pourquoi un onglet atteint ~600 Mio
 
-**Analyse du 21 novembre 2026**, sur `main` au commit `6d2e5c0`. Aucun changement de code livré par ce document. Les chiffres de la section 3 sont une **reconstruction à partir du code et des binaires**, pas un profilage : aucun navigateur n'était disponible dans l'environnement de rédaction, et aucun appareil Android/iOS physique n'a été mesuré.
+**Analyse du 21 novembre 2026**, sur `main` au commit `8914f5e`. Aucun changement de code livré par ce document. Les chiffres de la section 3 sont une **reconstruction à partir du code et des binaires**, pas un profilage : aucun navigateur n'était disponible dans l'environnement de rédaction, et aucun appareil Android/iOS physique n'a été mesuré.
 
 ## Recommandation
 

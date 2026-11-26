@@ -2,7 +2,7 @@
  * Guards byte-for-byte board markup across the SVG-layer extractions.
  *
  * @remarks
- * SHA-256 baselines were recorded on d2226ac before the layers were split,
+ * SHA-256 baselines were recorded on 08c80f3 before the layers were split,
  * including the horse animation from main. They were refreshed on the mobile
  * pass, when intersection hit circles grew from r=26 to half a cell (r=28) so
  * the 90 targets tile the board without dead zones. Static rendering is

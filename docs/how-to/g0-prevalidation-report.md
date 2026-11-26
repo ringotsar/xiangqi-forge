@@ -5,7 +5,7 @@
 **État :** préparation locale réalisée ; **G0 non validé**
 
 **Référence :** branche `arena/2250dc4a-xiangqi-forge`, base
-`f94c971c522bc0e67b227eda91d6839d360e172a`, changements du worktree non committés.
+`579fb222af06aaaf97942d384f102e4c68a97e74`, changements du worktree non committés.
 Les résultats ci-dessous concernent cet état local, **pas le seul SHA de base**, ni un candidat
 HTTPS déployé. Aucun commit, push, lancement de CI distante ou déploiement n’est déclaré ici.
 

@@ -1,6 +1,6 @@
 # Feuille de route — Web responsive et applications natives Android / iOS
 
-> **Plan unique de référence.** Dernière mise à jour : 2026-11-18 (base `main` `26dba17` ;
+> **Plan unique de référence.** Dernière mise à jour : 2026-11-18 (base `main` `e8b581a` ;
 > avancement `ADR-020`, `C-00`, `C-01`, `C-02` et durcissement E2E WebKit `W-12`).
 >
 > Ce document remplace et archive :
@@ -176,7 +176,7 @@ xiangqi-forge/
 ### 1.3 Règles de séquencement
 
 - **G0 (`ADR-020` — trois sous-portes explicites) :**
-  - **`G0-Auto`** : run CI standard vert (checks, tests unitaires + couverture, `chromium-ui`, `chromium-engine`, `mobile-chrome`, `mobile-safari` — acquis sur `main` `26dba17`, run `44332793279`, et durci contre la flakiness de défilement SVG WebKit) + captures de référence Linux relues (`W-13`, `visual-validation.yml` — encore à exécuter) ;
+  - **`G0-Auto`** : run CI standard vert (checks, tests unitaires + couverture, `chromium-ui`, `chromium-engine`, `mobile-chrome`, `mobile-safari` — acquis sur `main` `e8b581a`, run `44332793279`, et durci contre la flakiness de défilement SVG WebKit) + captures de référence Linux relues (`W-13`, `visual-validation.yml` — encore à exécuter) ;
   - **`G0-Android`** : campagne manuelle Chrome sur téléphone Android réel ([plan Android](../../how-to/web-android-test-plan.md), dont retest `WA-UI-001`/`WA-UI-002`) — `NON EXÉCUTÉ` ;
   - **`G0-Safari`** : campagne manuelle Safari sur iPhone/iPad réel ([plan Safari](../../how-to/web-safari-test-plan.md)) — **`BLOQUÉ` / `NON EXÉCUTÉ`** tant qu'aucun iPhone physique n'est disponible. L'émulation WebKit de Playwright ne remplace **jamais** un iPhone, et **`G0` global reste ouvert** tant que les trois sous-portes ne sont pas validées.
   - Les tâches d'extraction pure de la phase 1 (`C-01` → `C-14`, `C-16`, `C-17`), sans changement d'UX web et sous contrôle strict de non-régression bundle/tests/CI, peuvent avancer dès que la CI standard `main` est verte, sans jamais présenter `G0-Android` ou `G0-Safari` comme acquis.
@@ -565,7 +565,7 @@ de moins de 5 % et les ~900+ tests TS restent verts.
 > **Point de reprise (2026-11-22) — profils WXF/CXA, cadrage non validé.** L'utilisateur souhaite au moins deux profils couvrant répétition et poursuite, limite sans prise et issue du pat ; les définitions de travail des variables sont consignées au lot 5 de [`plan-workers-moteur.md`](./plan-workers-moteur.md). Le cadrage commun de la poursuite a été demandé, sans que ses critères soient encore définis ; les questions complémentaires sont restées sans réponse. Les sources et éditions, valeurs par profil, sanctions, priorité des cas simultanés, sélection et profil par défaut restent à décider. Les définitions de travail sont consignées, mais aucune valeur par profil ni implémentation WXF/CXA n'est validée. Cette discussion concerne l'arbitrage dans le cœur TypeScript ; elle ne change pas le périmètre distinct de `C-06`, qui reste le transport UCI de l'historique et la provenance des évaluations.
 >
 > **Validation de `C-00`, `C-01` et `C-02` (2026-11-18)** : `C-00` validé en CI standard sur `main`
-> (`26dba17`, run `44332793279`). `C-01` et `C-02` installent les workspaces Bun et extraient
+> (`e8b581a`, run `44332793279`). `C-01` et `C-02` installent les workspaces Bun et extraient
 > `@xiangqi-forge/core` (`packages/core`, 10 sous-chemins TypeScript source, dépendance unique
 > `zod`, `tsconfig.json` sans `DOM`). Les garde-fous anti-dette §4.5 et `C-12` sont déjà actifs sur
 > `packages/core` (analyse AST `module-boundaries.test.ts` interdisant `window`/`document`/
