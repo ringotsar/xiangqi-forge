@@ -304,12 +304,32 @@ export class XiangqiPage {
       await this.homeMoreBtn.click();
       await this.page.getByTestId(`home-more-${mode}`).click();
     }
+    // Every destination is a lazily loaded screen: waiting for it here means a caller may
+    // probe `setupScreen.isVisible()` straight away without reading the fallback gap.
+    await this.waitForTopLevelScreen();
+  }
+
+  /**
+   * Waits until a top-level screen has actually mounted.
+   *
+   * The three screens and the sidebar are fetched on demand, so a click that changes screen
+   * returns before the chunk has mounted: during that gap `home-screen`, `setup-screen` and
+   * the board's sidebar are all absent, and the Suspense fallback stands in for them. An
+   * `isVisible()` probe in that gap answers "neither", which is how `selectGameMode` used to
+   * end up clicking a sidebar mode on a screen that was not there yet. Waiting for whichever
+   * screen wins makes the probes below describe a state that exists.
+   */
+  async waitForTopLevelScreen() {
+    await expect(
+      this.homeScreen.or(this.setupScreen).or(this.page.locator('.app-shell[data-screen]')),
+    ).toBeVisible();
   }
 
   /**
    * Switches game mode from any top-level screen (`board`, `setup`, or `home`).
    */
   async selectGameMode(mode: 'analysis' | 'humanVsBot' | 'humanVsHumanLocal' | 'botVsBot' | 'lab') {
+    await this.waitForTopLevelScreen();
     if (await this.setupScreen.isVisible()) {
       const currentMode = await this.setupScreen.getAttribute('data-mode');
       if (currentMode === mode) return;

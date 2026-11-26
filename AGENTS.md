@@ -894,6 +894,10 @@ Why the desktop strip has no play/pause during a live human match, and the full 
 * E2E: drive the app through `XiangqiPage` locators; never add CSS-path selectors. Keep specs
   independent so `fullyParallel` stays safe (they already avoid shared mutable state).
   `goto()` waits for DOM content plus the rendered board, not optional third-party fonts.
+  **Never probe `isVisible()` across a screen change**: the screens and the sidebar are lazy, so
+  between the click and the mounted chunk all three roots are absent and the probe answers
+  "neither" — that is how `selectGameMode` once clicked a sidebar mode on a screen that was not
+  there yet. Wait for a root to mount (`waitForTopLevelScreen`), then branch.
   Visual tests separately wait for `document.fonts.ready`. Use `tapIntersection()` for touch
   hit-testing on the painted board: it taps real coordinates rather than forcing an event
   through a covering piece/overlay. Legacy forced clicks are not proof of touch usability.
