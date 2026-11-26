@@ -19,9 +19,9 @@ plancher du §2.3 est atteint.
 |---|---|---:|---|---|---|
 | **A** | Découper le paquet par écran (`React.lazy` + `Suspense`) | −55,8 kB sur l'accueil (268,91 kB) | une séance | faible-moyen (attente visible, E2E) | ✅ Livré (voir §3) |
 | **B** | Charger les dictionnaires de langue à la demande | −68,2 kB de plus, −124,0 kB au total (200,67 kB) | une séance | moyen (écran de plantage, langue mémorisée) | ✅ Livré (voir §4) |
-| **C** | Refermer les frontières internes de `src/modules` | aucun octet ; six cycles de dossiers ramenés à deux | une séance | faible | ✅ Livré (voir §5) |
+| **C** | Refermer les frontières internes de `src/modules` | aucun octet ; six cycles ramenés à zéro | une séance | faible | ✅ Livré (voir §5) |
 | **D** | Détection de langue au premier démarrage | aucun octet ; correction produit | 0,5 jour-homme | faible | ✅ Livré (voir §6) |
-| **E** | Câbler `App.tsx` sans mutation de référence pendant le rendu | aucun octet | 1–2 jours-homme | moyen (`game-mode`) | ⬜ Planifié |
+| **E** | Câbler `App.tsx` sans mutation de référence pendant le rendu | aucun octet (+0,09 kB) | une séance | moyen (`game-mode`) | ✅ Livré (voir §7) |
 | **F** | Sortir les captures d'écran du dépôt Git | aucun octet de paquet ; 81 Mo d'historique | 0,5 jour-homme + une décision | faible | ⬜ Planifié |
 
 Ordre conseillé : **A → C → D → B → E → F**. La raison de cet ordre est au §9.
@@ -174,7 +174,8 @@ Tout le découpage tient dans `src/App.tsx`, plus un composant de repli :
   depuis `app-shell-types.ts`. C'est ce qui rend le découpage possible : tant que le barrel est
   importé, les cinq écrans reviennent dans le graphe initial.
 - **Cinq écrans passent en `React.lazy`** : `BoardWorkspace`, `SetupRoute`, `MatchResultModals` et
-  `AppSharedModals` (`src/modules/app-shell/`), `Sidebar` (`src/modules/board-ui/Sidebar.tsx`). Le
+  `AppSharedModals` (`src/modules/app-shell/`), `Sidebar` (`board-ui/Sidebar.tsx` à l'époque,
+  `app-shell` depuis le §7). Le
   morceau n'est demandé qu'au moment où l'écran est affiché.
 - **`ScreenFallback.tsx` (nouveau, `src/modules/app-shell/`)** est le repli de tout `Suspense`
   d'écran : il occupe la place de l'écran, porte `data-testid="screen-loading"` et `aria-busy`, et
@@ -502,15 +503,40 @@ centièmes est le bruit de `gzip -9` sur des morceaux dont les frontières ont g
 | Aucun fichier ne franchit le plafond de 500 lignes | ✅ le plus gros reste `board-ui/GameControls.tsx` |
 | Les tests existants restent verts sans être modifiés | ⚠️ trois fichiers de test ont dû suivre un déplacement d'import (`modal-shell.test.tsx`, `evaluation-graph.test.tsx`, `mobile-board-sheet.test.tsx`) : même contenu, même assertions, seul le chemin change |
 
+### Restes du lot C, livrés avec le lot E
+
+Les deux points laissés ouverts ici ont été faits avec le lot E, parce qu'ils touchaient les mêmes
+fichiers. Aucun n'a changé un octet du paquet (voir les mesures du §7).
+
+1. **`board-ui` est redevenu un module de dessin.** Cinq fichiers sont passés dans `app-shell` :
+   `HomeScreen.tsx` (428 lignes), `SetupScreen.tsx` (366), `Sidebar.tsx` (499),
+   `PgnDatabaseBrowser.tsx` (376) et, avec lui, `PgnImportModal.tsx` — sans quoi la fenêtre d'import
+   serait devenue une arête `board-ui` → `app-shell`, c'est-à-dire un cycle de plus. Ces fichiers
+   sont déplacés, pas réécrits : seul le préfixe de leurs imports internes change, et les sept
+   fichiers d'écran et de fenêtre que `App.tsx` compose vivent maintenant tous au même endroit.
+2. **Les deux cycles `preferences` sont refermés.** Le contrat du son
+   (`DEFAULT_SOUND_SETTINGS`, `SOUND_STORAGE_KEYS`, `soundSettingsSchema`, `SoundSettings`) et celui
+   du mode de thème (`ThemeModeSchema`, `ThemeMode`) vivent désormais dans
+   `preferences/sound-settings.ts` et `preferences/theme-mode.ts` ; `audio/types.ts` et
+   `theme/types.ts` les réexportent, donc aucun autre fichier n'a bougé. La règle qui garde le
+   résultat est plus stricte que l'ancienne : `preferences` n'importe que `zod`,
+   `@xiangqi-forge/core/*` et ses propres fichiers — l'ancienne version autorisait `../audio/types`
+   et `../theme/types`, ce qui laissait passer exactement les deux cycles.
+
+| Relevé | Avant le lot C | Après le lot C | Après les restes |
+|---|---:|---:|---:|
+| Cycles de fichiers (tous dossiers confondus) | 6 | 2 | **0** |
+| dont traversant deux dossiers | 4 | 0 | 0 |
+| Fichiers d'écran dans `board-ui` | 5 | 5 | **0** |
+
+Aucun cycle ne subsiste : le graphe de `src/modules` est maintenant un graphe orienté acyclique, et
+`module-boundaries.test.ts` le vérifie sur l'AST, imports de type exclus.
+
 ### Ce qui reste ouvert
 
-- **Ramener `board-ui` à sa définition complète** : `HomeScreen`, `SetupScreen`, `Sidebar` et
-  `PgnDatabaseBrowser` y vivent encore (1 669 lignes d'écrans composés). Les déplacer vers
-  `app-shell` ne change ni un octet ni une frontière déjà gardée, donc ce n'est plus une priorité de
-  ce chantier ; c'est un rangement, pas une réparation.
-- **Refermer les deux cycles `preferences`** en sortant l'inventaire des jetons par défaut dans un
-  module feuille — même nature que `ui-primitives`, aucun gain d'octet, à faire quand un troisième
-  module aura besoin de ces jetons.
+Rien sur ce lot. Le compte d'imports par un chemin interne (69 après le lot C) n'a pas été remesuré :
+il n'entre dans aucun critère d'acceptation, et `board-ui` comme `app-shell` n'ont toujours pas de
+barrel — c'est leur définition, pas un défaut.
 
 ---
 
@@ -582,46 +608,137 @@ enregistré ; c'est voulu, et c'est ce que vérifie le test « does not persist 
 
 ## 7. Lot E — Câbler `App.tsx` sans mutation de référence pendant le rendu
 
-**Statut : ⬜ Planifié · Effort : 1–2 jours-homme · À coordonner avec le point 2 (`2a`, `2c`)**
+**Statut : ✅ Livré le 2026-11-26 · Gain : aucun octet (+0,09 kB) · Effort réel : une séance**
 
 ### Constat
 
-`App.tsx` déclare quatre références de rappel croisés (`reviewResetRef`, `modeResetRef`,
-`evalClearRef`, `evalLookupRef`) qu'un `useEffect` remplit **après chaque rendu**. L'ordre de
-dépendance entre sessions n'existe alors que dans un commentaire
-(`gameSession → gameModeController → engineAnalysis → gameReviewSession → usePgnExport`) : le
-compilateur ne peut pas le voir, donc une régression se découvre par un test.
+Trois choses, et une quatrième trouvée en chemin.
 
-`src/modules/game-mode/useGameModeController.ts` renvoie en outre des accesseurs qui lisent des
-références (`get gameMode() { return modeRef.current ?? gameMode; }`), et **deux de ces références
-sont réécrites pendant le rendu** (`modeRef.current = gameMode` ligne 106,
-`matchStatusRef.current = matchStatus` ligne 116). React 19 le tolère ; sa documentation le
-déconseille, et un rendu abandonné laisse la référence à jour sur un état qui n'a jamais été affiché.
+1. `App.tsx` déclarait **quatre** références de rappel croisé (`reviewResetRef`, `modeResetRef`,
+   `evalClearRef`, `evalLookupRef`) remplies par un `useEffect` qui s'exécutait après **chaque**
+   rendu. L'une des quatre, `evalLookupRef`, n'était lue nulle part : un reste du découpage du
+   lot A, que le compilateur ne pouvait pas signaler puisqu'une référence écrite et jamais lue est
+   du code mort silencieux.
+2. Deux de ces quatre références n'avaient aucune raison d'exister : `modeResetRef` servait à
+   appeler trois méthodes du contrôleur de modes **depuis** `useGameReviewSession`, déclaré après
+   lui. C'est une dépendance qui va dans le bon sens — le déclaré vers le déclarant — donc un simple
+   appel direct la remplace.
+3. `git grep` sur les mutations de référence donnait **six** écritures pendant le rendu, pas deux :
+   `modeRef` et `matchStatusRef` dans le contrôleur de modes (les deux du plan), plus
+   `positionFensRef` et `heldEvaluationRef` dans `useEngineAnalysis`, `restartRef` dans
+   `useEngineIdleRelease`, `onTimeoutRef` dans `useGameClock` et `latestPlyRef` /
+   `soloResponsePaceRef` dans le contrôleur. Le plan n'en annonçait que deux parce qu'il n'avait
+   regardé que `App.tsx` et le contrôleur.
+4. Le contrat `GameModeController` (`game-mode-controller-types.ts`) est écrit à la main en regard de
+   l'implémentation, sans rien qui garantisse leur accord dans le temps.
 
-S'y ajoute une duplication : le contrat `GameModeController`
-(`game-mode-controller-types.ts`, 132 lignes) est écrit à la main en regard de l'implémentation, sans
-rien qui garantisse leur accord dans le temps.
+Côté React, le plan demandait de vérifier avant d'écrire, et la vérification a changé la réponse : la
+version installée est **19.3.1** et elle **exporte bien `useEffectEvent`** (`typeof require('react')`
+→ `function` ; présent aussi dans `cjs/react.production.js`, `cjs/react.development.js` et les
+types). Mais un *effect event* ne s'appelle que depuis les effets du composant qui l'a créé : il ne
+se transmet ni à un composant ni à un hook, alors que ce lien doit justement traverser
+`useGameModeController`. Le plan prévoyait le cas — « ou dans le mécanisme prévu… si la version
+installée l'expose » — sans prévoir que le mécanisme ne conviendrait pas.
 
-### Plan
+### Ce qui a été livré
 
-1. Remplacer les quatre références par un objet de sessions construit une seule fois, après tous les
-   hooks (`AppSessions` existe déjà), et passé explicitement aux écrans qui en ont besoin : les
-   rappels croisés deviennent des champs de cet objet, et l'ordre de dépendance devient visible à la
-   compilation.
-2. Déplacer les mutations de référence pendant le rendu dans un effet dédié (ou dans le mécanisme de
-   React 19 prévu pour lire la dernière valeur dans un rappel, si la version installée l'expose —
-   à vérifier avant d'écrire).
-3. Dériver le contrat `GameModeController` de l'implémentation (`ReturnType<typeof …>`) ou le
-   vérifier par un test de conformité, plutôt que de le maintenir à la main.
+1. **Un support unique à la place des quatre références d'`App.tsx`** : `auxiliaryResetRef`, typé
+   `{ clearEvaluations; resetReview } | null`, rempli par un `useEffect` dont la liste de dépendances
+   nomme les deux rappels (`engineAnalysis.clearEvalCache`, `gameReviewSession.resetGameReview`).
+   `evalLookupRef` (jamais lue) et `modeResetRef` (sens inverse) sont supprimées ; l'appel au
+   contrôleur de modes devient direct.
+2. **Les deux mutations de rendu du contrôleur passent dans un `useLayoutEffect`.** Un effet de mise
+   en page, et non un effet simple : il s'exécute avant la peinture, donc aucun gestionnaire ni
+   aucun minuteur ne peut observer une valeur périmée, tandis qu'un rendu abandonné ne laisse plus
+   aucune trace. Les accesseurs du contrôleur continuent de lire la référence — un gestionnaire qui
+   change de mode la remplit avant de demander le rendu, et la suite du même gestionnaire doit voir
+   le nouveau mode sans attendre le commit.
+3. **Les six autres mutations de rendu sont supprimées** : `positionFensRef`, `restartRef`,
+   `onTimeoutRef`, `latestPlyRef` et `modeRef`/`matchStatusRef` par `useLayoutEffect` ;
+   `soloResponsePaceRef` par un setter qui écrit la référence puis l'état, via un petit hook
+   `useMirroredState` que l'offre de nulle réutilise désormais (elle avait exactement la même forme).
+   **Une exception est assumée et documentée** : `heldEvaluationRef` dans `useEngineAnalysis` — un
+   « rendu précédent » ne peut pas être rempli par un effet, puisque l'effet arrive après le rendu
+   qui a besoin de la valeur.
+4. **La règle est tenue par un test, pas par la relecture.** `module-boundaries.test.ts` parcourt
+   l'AST de chaque composant et de chaque hook de `src/` (hors tests) : une affectation à
+   `quelqueChose.current` dont la fonction englobante est un composant ou un hook — et non un
+   gestionnaire, un effet ou un `useCallback` — fait échouer la suite. L'exception du point 3 est
+   nommée dans le test, pas tolérée. Le test a été éprouvé par mutation : un
+   `probeRef.current = 1` ajouté dans un composant le fait tomber, et le retirer le rend vert.
+5. **Le contrat est vérifié, pas dérivé.** `src/tests/game-mode-controller-contract.test.ts` affirme
+   par `expectTypeOf` que `ReturnType<typeof useGameModeController>` **et ses clés** sont identiques à
+   `GameModeController`. Dériver l'interface du hook aurait été plus court, mais l'interface dit ce
+   que les appelants ont le droit d'utiliser : la faire dépendre de la forme du hook rendrait toute
+   refactorisation interne « conforme » par construction. La vérification est faite à la compilation
+   (`tsc --noEmit`), donc elle tombe dans `npm run typecheck` même si les tests d'exécution restent
+   verts. Éprouvée par mutation : une clé ajoutée à l'interface seule fait échouer `tsc`.
+6. **Le plafond de 500 lignes a obligé à deux extractions**, toutes deux cohérentes :
+   `useMirroredState` (état + miroir + setter, décrit au point 3) et `useBotPresentation` (réglages,
+   personnage et nom traduit du bot, dérivés des deux mêmes entrées — les garder ensemble empêche
+   d'afficher le nom d'une difficulté avec les réglages d'une autre). Le contrôleur redescend de
+   504 à 497 lignes au décompte du plafond (lignes non vides, hors commentaires).
+
+### Mesure après livraison
+
+Méthode du §2.1, unités du §2.1 (**kB = 1 000 octets**, `gzip -9`, JavaScript seul) ; la coquille d'un
+écran est la fermeture de ses imports statiques dans `dist/.vite/manifest.json`. Les trois mesures
+ont été prises **dans la même session**, en reconstruisant aussi le commit précédent (`ddff05f`) pour
+que la comparaison ne dépende pas de l'outillage du jour :
+
+| Coquille | `ddff05f` (avant) | Après le lot E | Écart |
+|---|---:|---:|---:|
+| Accueil | 200,67 kB | **200,76 kB** | +0,09 kB (+0,04 %) |
+| Accueil + plateau | 239,40 kB | **239,49 kB** | +0,09 kB |
+| Accueil + setup | 207,81 kB | **207,90 kB** | +0,09 kB |
+
+Les neuf centièmes de kilooctet sont le code ajouté (le hook `useMirroredState`, la présentation du
+bot) : la refonte déplace des références, elle n'en supprime pas de poids. **La mesure confirme
+surtout qu'aucun morceau n'a changé de camp** : les trois coquilles bougent du même montant, donc
+aucune dépendance n'a été déplacée d'un écran à l'autre.
+
+Une note de méthode, parce qu'elle a coûté une vérification : le journal du lot B indiquait un
+plateau à 243,54 kB. Reconstruire `ddff05f` aujourd'hui, avec la règle de fermeture décrite ci-dessus,
+donne 239,40 kB — et l'accueil, lui, redonne exactement 200,67 kB. L'écart de 4 kB vient donc de la
+mesure d'alors, pas du code : c'est pourquoi un lot ne se compare qu'à une reconstruction faite dans
+la même session.
+
+### Ce que la mesure a appris
+
+- **« Aucune référence écrite pendant le rendu » n'était pas un problème de deux lignes.** Sur les
+  huit écritures trouvées, six étaient invisibles depuis `App.tsx`. Une règle d'architecture qui ne
+  se vérifie qu'à la relecture ciblée laisse passer exactement ce qu'on ne regarde pas ; passée en
+  test, elle a coûté une heure.
+- **L'effet de mise en page est le bon outil, pas l'effet simple.** Un `useEffect` aurait laissé une
+  fenêtre entre le commit et le remplissage de la référence : un minuteur de bot peut s'y glisser.
+  `useLayoutEffect` s'exécute avant la peinture, donc avant toute interaction possible.
+- **Le contrat ne se dérive pas sans perte.** `ReturnType<typeof useGameModeController>` aurait
+  toujours été d'accord avec le hook. Vérifier l'égalité des deux types donne la même garantie
+  mécanique tout en laissant l'interface dire ce qu'elle veut dire.
+- **Le plafond de 500 lignes fait son travail.** Il a poussé deux extractions que la relecture
+  aurait laissées passer, et les deux ont un nom qui explique le code (`useMirroredState`,
+  `useBotPresentation`).
 
 ### Critères d'acceptation
 
-- Aucune référence n'est écrite pendant le rendu (vérifiable par relecture ciblée et par le
-  commentaire supprimé, qui devient faux).
-- `app-wiring`, `game-mode-controller`, `game-clock-integration` et `solo-game` restent verts sans
-  affaiblissement.
-- Le câblage cyclique des sessions est impossible par construction : un appel dans le mauvais ordre
-  ne compile pas.
+| Critère | Verdict |
+|---|---|
+| Aucune référence n'est écrite pendant le rendu | ✅ vérifié par un test qui parcourt l'AST de `src/`, une exception nommée |
+| `app-wiring`, `game-mode-controller`, `game-clock-integration` et `solo-game` restent verts sans affaiblissement | ✅ 135 tests sur ces quatre fichiers, aucun n'a été modifié ; la suite complète passe de 1 458 à **1 461** réussites (le test de frontières et les deux du contrat), 2 échecs environnementaux (`bun` absent) |
+| Le câblage cyclique des sessions est impossible par construction | ⚠️ en grande partie : tout sauf le support unique est un argument, donc l'ordre est vu par le compilateur ; le support unique reste une référence remplie dans un effet, `useEffectEvent` ne pouvant pas traverser un hook |
+| Aucun fichier ne franchit 500 lignes | ✅ le plus gros reste `Sidebar.tsx` (458 lignes au décompte du plafond, 499 avec les commentaires), déplacé tel quel |
+| Aucun changement de comportement ni de texte | ✅ 1 461 tests verts, aucune assertion modifiée ; seuls les chemins d'import de quatre fichiers de test ont suivi leur écran |
+
+### Ce qui reste ouvert
+
+- **`useEffectEvent`** : il existe déjà, mais il ne se transmet pas à un hook. Sortir le reset du
+  contrôleur — par un jeton que le moteur et la revue surveilleraient eux-mêmes — supprimerait le
+  support ; cela déplacerait la remise à zéro après le commit, au risque qu'une évaluation démarre
+  avant. Tant que ce risque n'est pas mesuré, le support reste.
+- **`heldEvaluationRef`** : la seule exception du test de frontières. La faire disparaître demanderait
+  un `useState` pour le rendu précédent, donc un rendu de plus par coup joué — à mesurer si le
+  sujet revient.
+- **Rien d'autre.** Le lot F reste, et il ne touche pas au code.
 
 ---
 
@@ -667,7 +784,7 @@ Ordre conseillé : **A → C → D → B → E → F**.
 - **D avant B** parce que la détection change ce que le lot B doit charger au démarrage : faire B
   d'abord reviendrait à écrire deux fois le même amorçage. *Livré — B aussi.*
 - **E en dernier** parce que c'est le seul lot qui touche au comportement de jeu, et qu'il doit se
-  faire quand plus rien d'autre ne bouge dans le câblage.
+  faire quand plus rien d'autre ne bouge dans le câblage. *Livré — il ne reste que F.*
 - **F à tout moment**, sans dépendance.
 
 Invariants à ne pas franchir, déjà écrits dans `AGENTS.md` : pas de bibliothèque d'état, pas de
@@ -690,6 +807,11 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | `23cc7b8` |
 | 2026-11-26 | **Lot C livré** — module feuille `ui-primitives`, six cycles ramenés à deux | 268,89 kB | 311,92 kB | `8b75074` |
 | 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | `a6945ea` |
+| 2026-11-26 | **Lots C (restes) + E livrés** — écrans dans `app-shell`, préférences feuilles, aucune référence écrite au rendu | 200,76 kB | 239,49 kB | `13de608` |
+
+Les deux chiffres du plateau (243,54 puis 239,49) ne se comparent pas entre eux : la règle de
+fermeture du §7, appliquée à `ddff05f`, redonne 239,40 kB — c'est la mesure du lot B qui était
+étroite, pas le paquet qui a maigri. Seules les lignes mesurées dans une même session se comparent.
 
 Le lot D ne change aucun octet du paquet : il change ce que le premier écran affiche. Les mesures
 A, B et C ont été prises **avant** sa livraison, avec le français en `DEFAULT_LANGUAGE` ; elles
