@@ -1,10 +1,12 @@
 # Documents archivés
 
-Ce dossier contient les documents de travail remplacés par la feuille de route unique
-[`docs/roadmap/current/multi-platform-roadmap.md`](../current/multi-platform-roadmap.md).
+Ce dossier contient les documents de travail clos : plans remplacés par la feuille de route unique
+[`docs/roadmap/current/multi-platform-roadmap.md`](../current/multi-platform-roadmap.md) et
+chantiers menés à leur terme.
 
 | Document | Date | Remplacé par |
 |---|---|---|
+| [`plan-cliquet-max-lines.md`](./plan-cliquet-max-lines.md) | 2026-11-26 | — (chantier livré : dix fichiers sous 500 lignes de code, cliquet `max-lines` supprimé) |
 | [`responsive-mobile-chrome-safari-plan.md`](./responsive-mobile-chrome-safari-plan.md) | 2026-11-17 | Phase 0 et annexe d'audit de la feuille de route |
 | [`mobile-native-architecture-and-testing.md`](./mobile-native-architecture-and-testing.md) | 2026-11-16 | Sections 2, 4, 5 et 6 de la feuille de route |
 
