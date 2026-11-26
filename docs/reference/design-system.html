@@ -552,6 +552,7 @@ html.dark .theme-light .muted, html.dark .theme-light .small { color: #475569; }
       <header class="charter-header">
         <div class="brand-heading"><img src="../../public/logo_circle.svg" alt="" /><span>Xiangqi Forge</span></div>
         <h1>Charte graphique</h1>
+        <p><strong>Cette charte décrit une cible de conception et ne reflète pas nécessairement l’état actuel de l’application.</strong></p>
         <p>Référence interactive de l'identité visuelle, des couleurs clair/sombre, de la typographie, des décors, des composants d'interface, de l'échiquier et de ses calques d'analyse, ainsi que des règles de composition et d'animation.</p>
         <p class="small">Les polices Outfit et JetBrains Mono sont chargées depuis Google Fonts ; sans connexion, des polices de remplacement s’affichent.</p>
       </header>
@@ -1441,38 +1442,39 @@ visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.<
 </table></div>
 <p><strong>Règle des coordonnées — choix validé :</strong> <em>Une pièce posée ne recouvre jamais une coordonnée ; seule la pièce en cours de glisser peut le faire.</em></p>
 
-<h4>Couleurs fixes des calques de jeu — existant et option B validée</h4>
+<h4>Calques de jeu — choix du système de design</h4>
 <p>Les dix thèmes de plateau de <a href="../../src/modules/board-ui/themes.ts"><code>themes.ts</code></a> déclarent deux champs
 <code>lastMoveHighlight</code> et <code>checkAura</code> qui ne sont aujourd'hui lus par aucun composant de rendu.
-<strong>Décision retenue (option B) :</strong> conserver le code tel quel sans changer le rendu actuel et documenter ici
-les couleurs fixes réellement appliquées par <code>BoardHighlights.tsx</code> quel que soit le thème actif.</p>
+Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du plateau. Les quatre nouveaux choix
+« validé, à appliquer » ne sont pas encore ceux affichés par l'application : son rendu actuel reste dans
+<a href="../../src/modules/board-ui/BoardHighlights.tsx"><code>BoardHighlights.tsx</code></a>.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
 <tr>
 <th>Calque de jeu</th>
 <th>Statut</th>
-<th>Couleur réelle</th>
+<th>Couleur</th>
 <th>Forme</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Dernier coup — départ</td>
-<td>Existant</td>
-<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#3B82F6"></span>#3B82F6</span></code> (fond 28 %)</td>
-<td>Cercle pointillé (<code>4 2</code>), rayon <code>R + 2</code></td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#007F9A"></span>#007F9A</span></code> (contour), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#00A7BD"></span>#00A7BD</span></code> (fond à 12 %)</td>
+<td>Copie de la pièce à 35 % d'opacité, centrée sur l'intersection de départ, entourée d'un cercle pointillé (<code>4 3</code>), rayon <code>R + 1</code></td>
 </tr>
 <tr>
 <td>Dernier coup — arrivée</td>
-<td>Existant</td>
-<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span></code> (fond 35 %)</td>
-<td>Cercle plein, rayon <code>R + 3</code></td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#10B981"></span>#10B981</span></code></td>
+<td>Anneau plein, rayon <code>R + 1</code>, entouré d'un halo à 25 % d'opacité, rayon <code>R + 3</code></td>
 </tr>
 <tr>
 <td>Trajet du dernier coup</td>
-<td>Feuille de route</td>
-<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D97706"></span>#D97706</span></code> (55 %)</td>
-<td>Trait fin tireté (<code>4 4</code>) + petit chevron ouvert sous les pièces</td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF9E6"></span>#FFF9E6</span></code> (centre), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#007F9A"></span>#007F9A</span></code> (bordure et pointe)</td>
+<td>Points bordés, sans repère de pivot, et pointe triangulaire bordée de clair à l'arrivée ; le trajet suit la géométrie du coup sous les pièces</td>
 </tr>
 <tr>
 <td>Aura d'échec (général)</td>
@@ -1482,9 +1484,9 @@ les couleurs fixes réellement appliquées par <code>BoardHighlights.tsx</code> 
 </tr>
 <tr>
 <td>Pièce sélectionnée</td>
-<td>Existant</td>
-<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#10B981"></span>#10B981</span></code></td>
-<td>Anneau plein, rayon <code>R + 5</code></td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span></code> (anneau), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF9E6"></span>#FFF9E6</span></code> (bordure)</td>
+<td>Anneau plein bordé de clair, rayon <code>R + 8</code> ; il reste visible autour du halo vert si la pièce d'arrivée est sélectionnée</td>
 </tr>
 <tr>
 <td>Coup légal — case vide</td>
@@ -1524,7 +1526,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
 <section id="echiquier" class="example">
   <h4>Aperçu vivant : échiquier, thèmes, contraste et aides d'analyse</h4>
-  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées.</p>
+  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées. Les mesures de contraste portent sur la couleur réglable de chaque calque, pas sur l'ensemble de ses contours.</p>
   <div class="board-lab-grid">
     <div class="board-lab-stage">
       <svg id="board-lab-svg" class="board-lab-svg" width="584" height="640" viewBox="0 0 584 640" role="img" aria-label="Échiquier interactif de la charte graphique">
@@ -1570,7 +1572,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
           <label id="board-lab-hl-source-label">Source des calques de jeu</label>
           <details class="dropdown board-lab-dropdown" id="board-lab-hl-source">
             <summary class="field dropdown-trigger" aria-labelledby="board-lab-hl-source-label board-lab-hl-source-value">
-              <span id="board-lab-hl-source-value">Code actuel (BoardHighlights.tsx — couleurs fixes)</span>
+              <span id="board-lab-hl-source-value">Système de design (couleurs fixes)</span>
               <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
             </summary>
             <div class="dropdown-menu"><div class="dropdown-list" id="board-lab-hl-source-menu"></div></div>
@@ -2807,11 +2809,11 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     ];
 
     const DEFAULT_STATE = {
-      lastFrom: { on: true, color: '#3b82f6', alpha: 0.28 },
-      lastTo: { on: true, color: '#f59e0b', alpha: 0.35 },
-      lastTrail: { on: true, color: '#d97706', alpha: 0.55 },
+      lastFrom: { on: true, color: '#007f9a', alpha: 0.12 },
+      lastTo: { on: true, color: '#10b981', alpha: 0.25 },
+      lastTrail: { on: true, color: '#007f9a', alpha: 1 },
       aura: { on: true, color: '#ef4444', alpha: 0.35 },
-      selection: { on: true, color: '#10b981', alpha: 1 },
+      selection: { on: true, color: '#334155', alpha: 1 },
       legalEmpty: { on: true, color: '#0284c7', alpha: 0.25 },
       legalCapture: { on: true, color: '#ef4444', alpha: 0.20 },
       bestMove: { on: true, color: '#06b6d4', alpha: 0.90 },
@@ -3021,15 +3023,17 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       const x1 = xOf(c1), y1 = yOf(r1), x2 = xOf(c2), y2 = yOf(r2);
       const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
       const ux = dx / d, uy = dy / d;
-      const sx = x1 + ux * (R + 4), sy = y1 + uy * (R + 4);
-      const ex = x2 - ux * (R + 5), ey = y2 - uy * (R + 5);
+      const sx = x1 + ux * (R + 2), sy = y1 + uy * (R + 2);
+      const ex = x2 - ux * (R - 2), ey = y2 - uy * (R - 2);
       const col = state.lastTrail.color, alpha = state.lastTrail.alpha;
-      el('line', { x1: sx, y1: sy, x2: ex, y2: ey, stroke: col, 'stroke-width': 2.5, 'stroke-dasharray': '4 4', 'stroke-linecap': 'round', opacity: alpha }, gHL);
-      const mx = (sx + ex) / 2, my = (sy + ey) / 2;
-      const ang = Math.atan2(dy, dx), s = 6;
-      const p1x = mx - s * Math.cos(ang - 0.65), p1y = my - s * Math.sin(ang - 0.65);
-      const p2x = mx - s * Math.cos(ang + 0.65), p2y = my - s * Math.sin(ang + 0.65);
-      el('polyline', { points: `${p1x},${p1y} ${mx},${my} ${p2x},${p2y}`, fill: 'none', stroke: col, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: Math.min(1, alpha + 0.2) }, gHL);
+      const path = `M ${sx} ${sy} L ${ex} ${ey}`;
+      const grp = el('g', { 'data-layer': 'lastTrail', opacity: alpha }, gHL);
+      const dots = { d: path, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '0 11' };
+      el('path', { ...dots, stroke: col, 'stroke-width': 8.5 }, grp);
+      el('path', { ...dots, stroke: '#fff9e6', 'stroke-width': 5 }, grp);
+      const bx = ex - ux * 12, by = ey - uy * 12;
+      const points = `${ex},${ey} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}`;
+      el('polygon', { points, fill: col, stroke: '#fff9e6', 'stroke-width': 1.7, 'stroke-linejoin': 'round' }, grp);
     }
 
     function drawHighlights() {
@@ -3044,12 +3048,22 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         if (!S[k].on) return;
         el('circle', { cx: xOf(c), cy: yOf(r), r: rad, fill: 'none', stroke: S[k].color, 'stroke-width': w }, gHL);
       };
-      disc(1, 9, R + 2, 'lastFrom', 2, '4 2');
-      disc(1, 7, R + 3, 'lastTo', 2.5);
+      if (S.lastFrom.on) {
+        el('circle', { 'data-layer': 'lastFrom', cx: xOf(1), cy: yOf(9), r: R + 1, fill: rgba('#00a7bd', S.lastFrom.alpha), stroke: S.lastFrom.color, 'stroke-width': 1.7, 'stroke-dasharray': '4 3' }, gHL);
+      }
+      if (S.lastTo.on) {
+        const grp = el('g', { 'data-layer': 'lastTo' }, gHL);
+        el('circle', { cx: xOf(1), cy: yOf(7), r: R + 3, fill: 'none', stroke: S.lastTo.color, 'stroke-width': 10, opacity: S.lastTo.alpha }, grp);
+        el('circle', { cx: xOf(1), cy: yOf(7), r: R + 1, fill: 'none', stroke: S.lastTo.color, 'stroke-width': 4.3 }, grp);
+      }
       drawLastMoveTrail(1, 9, 1, 7);
       disc(4, 0, R + 6, 'aura', 1);
       ring(4, 0, R + 3, 'aura', 3);
-      ring(7, 9, R + 5, 'selection', 3);
+      if (S.selection.on) {
+        const grp = el('g', { 'data-layer': 'selection' }, gHL);
+        el('circle', { cx: xOf(7), cy: yOf(9), r: R + 8, fill: 'none', stroke: '#fff9e6', 'stroke-width': 8.5 }, grp);
+        el('circle', { cx: xOf(7), cy: yOf(9), r: R + 8, fill: 'none', stroke: S.selection.color, 'stroke-width': 4.3 }, grp);
+      }
       disc(6, 7, 12, 'legalEmpty', 2, '3 3');
       disc(8, 7, 12, 'legalEmpty', 2, '3 3');
       disc(1, 2, R + 4, 'legalCapture', 2.5);
@@ -3099,8 +3113,8 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       };
       fillGrad(discRedGrad, PT.redDisc);
       fillGrad(discBlackGrad, PT.blackDisc);
-      for (const p of pieces) {
-        const g = el('g', { class: 'piece', 'data-id': p.id, transform: `translate(${xOf(p.c)},${yOf(p.r)})` }, gPieces);
+      const drawPiece = (p, parent, attrs) => {
+        const g = el('g', { ...attrs, transform: `translate(${xOf(p.c)},${yOf(p.r)})` }, parent);
         const fill = p.red ? 'url(#board-lab-disc-red)' : 'url(#board-lab-disc-black)';
         const rim = p.red ? PT.redRim : PT.blackRim;
         const ink = p.red ? PT.redText : PT.blackText;
@@ -3111,6 +3125,13 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         const yOff = PT.styleMode === 'western' ? 7 : 9;
         const t = el('text', { x: 0, y: yOff, 'text-anchor': 'middle', 'font-size': fSize, 'font-weight': 700, 'font-family': PT.styleMode === 'traditional' ? 'serif' : 'Outfit, sans-serif', fill: ink }, g);
         t.textContent = glyph;
+      };
+      const lastPiece = pieces.find((p) => p.id === 'r-cannon');
+      if (state.lastFrom.on && lastPiece) {
+        drawPiece({ ...lastPiece, c: 1, r: 9 }, gHL, { 'data-layer': 'lastFromPiece', opacity: 0.35 });
+      }
+      for (const p of pieces) {
+        drawPiece(p, gPieces, { class: 'piece', 'data-id': p.id });
       }
     }
 
@@ -3312,8 +3333,8 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     const sourceDropdown = setupDropdown(
       'board-lab-hl-source',
       [
-        { value: 'code', label: 'Code actuel (BoardHighlights.tsx — couleurs fixes)' },
-        { value: 'theme', label: 'Champs themes.ts du plateau actif (lastMoveHighlight / checkAura)' },
+        { value: 'code', label: 'Système de design (couleurs fixes)' },
+        { value: 'theme', label: 'Essai : couleurs des champs themes.ts du plateau actif' },
       ],
       'code',
       (val) => {
