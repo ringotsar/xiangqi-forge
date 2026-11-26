@@ -372,7 +372,7 @@ describe('documentation : chaque fichier figure dans l’arborescence de la char
 describe('documentation : chaque dossier est décrit dans la charte', () => {
   /**
    * L'arborescence est décrite au §1 de `docs/README.md`, et cette description avait déjà dérivé :
-   * quatre dossiers de `mockups/` existaient sans y figurer. Un dossier non décrit est un dossier
+   * quatre dossiers de `screenshots/` existaient sans y figurer. Un dossier non décrit est un dossier
    * où quelqu'un finira par déposer un document que personne ne cherchera.
    *
    * La règle est volontairement stricte : tout dossier sous `docs/`, à n'importe quelle

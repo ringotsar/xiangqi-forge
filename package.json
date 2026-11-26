@@ -43,7 +43,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "check:jsx-literals": "node scripts/ci/check-jsx-literals.mjs",
-    "mockups:generate": "node scripts/mockups/generate-mockups.mjs"
+    "screenshots:generate": "node scripts/screenshots/generate-screenshots.mjs"
   },
   "dependencies": {
     "@xiangqi-forge/core": "workspace:*",
