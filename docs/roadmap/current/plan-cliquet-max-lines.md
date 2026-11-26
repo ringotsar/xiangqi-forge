@@ -2,8 +2,8 @@
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
 **Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 8** : ✅ livrés le 2026-11-26 ·
-**Lots 9 à 10** : en attente de feu vert · **Règle ajoutée** : `package-lock.json` reste hors de Git
-(`AGENTS.md` §3.1).
+**Lot 9** : ✅ livré le 2026-11-26 · **Lot 10** : ✅ livré le 2026-11-26 — **chantier terminé** ·
+**Règle ajoutée** : `package-lock.json` reste hors de Git (`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -12,7 +12,8 @@
   chantier. Elle reprendra sur des fichiers rangés.
 * Les **pull requests** sont explicites et fusionnées par étape, avec **un engagement par lot** : la
   première (lots 1 à 6) est ouverte et fusionnée le 2026-11-26 ; la deuxième (lot 7, passe d'avis
-  `lint:size`, lot 8) est ouverte et fusionnée le 2026-11-26.
+  `lint:size`, lot 8) est ouverte et fusionnée le 2026-11-26 ; la troisième (lots 9 et 10) est
+  ouverte le 2026-11-26.
 * Les exclusions de la règle `max-lines` (tests, dictionnaires de langue,
   `memorable-games-data.ts`) **restent inchangées** : ce sont des données et des tests, pas de la
   dette de découpage. Seuls les dix plafonds du cliquet sont traités.
@@ -281,53 +282,86 @@ node order ») : le registre ne bouge pas dans ce lot.
 
 **Lot préalable.** Aucun.
 
-## Lot 9 — `useGameModeController.ts` sous les 500 lignes de code — ⬜ Planifié
+## Lot 9 — `useGameModeController.ts` sous les 500 lignes de code — ✅ Livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
 **Ce qui change dans l'application.** Le contrôleur des modes
-(`src/modules/game-mode/useGameModeController.ts`) orchestre déjà des sous-crochets
-(`useBotMoveScheduler`, `useMatchSetup`) ; sortent de même les sous-domaines restants : simulation
-bot contre bot (pause/reprise), cadence et pendule, propositions de nulle.
+(`src/modules/game-mode/useGameModeController.ts`, 974 → 569 lignes brutes, 495 lignes de code)
+garde l'état de session, le bloc pendule et l'exposition publique. Sortent les interfaces
+publiques (`game-mode-controller-types.ts` : `UseGameModeControllerOptions`, `GameModeController`,
+ré-exportées par le contrôleur), les entrées du plateau (`useMoveHandlers.ts` : exécution de coup,
+clic, dépôt), la capture de reprise solo (`useSoloMatchSnapshot.ts`), la démission et sa
+confirmation (`useResignationControls.ts`), la pause/reprise de la simulation autonome
+(`useSimulationControls.ts` : bascule, continuation après coup engagé) et son drapeau de pause
+partagé avec l'ordonnanceur (`useSimulationPauseState.ts`). Son plafond (974) est retiré du
+cliquet.
 
-**Fichiers.** Création de sous-crochets dans `src/modules/game-mode/` ;
-`useGameModeController.ts` garde son exposition publique. `eslint.config.mjs`,
-`module-responsibilities.md`, [`game-modes.md`](../../reference/game-modes.md), ce plan.
+**Fichiers.** Six fichiers créés dans `src/modules/game-mode/` ; `useGameModeController.ts` les
+appelle et ré-exporte ses types. `eslint.config.mjs`, `module-responsibilities.md`, ce plan.
+(`game-modes.md` n'avait rien à modifier : il ne documente pas le contrôleur.)
 
 **Garde-fou.** L'ordre des crochets et les liaisons par refs entre sessions (`AGENTS.md` §5.10)
 sont des invariants : les sous-crochets reçoivent leurs dépendances en paramètres, sans capturer
-d'état déclaré plus bas.
+d'état déclaré plus bas. Le bloc pendule reste au corps du contrôleur, car son gestionnaire
+`handleGameOver` est déclaré après `useGameClock` (impossible à passer en paramètre sans
+avancer la déclaration) ; le drapeau de pause est dans un sous-crochet précoce précisément parce
+que l'ordonnanceur bot en a besoin avant les contrôles de simulation.
 
 **Tests à passer.** `game-mode-controller.test.tsx`, `simulation-setup.test.ts`, `game-flow.test.tsx`,
 `game-clock-integration.test.tsx`.
 **Tests à écrire.** Aucun obligatoire ; chaque sous-crochet sorti garde la couverture du domaine.
+**Vérification.** ESLint (dont la règle `max-lines` 500 sans plafond) et `npm run typecheck` OK ·
+164 tests verts (les quatre fichiers cibles) · suite complète 1428/1430 (2 échecs connus hors Bun).
 
 **Lot préalable.** Aucun.
 
-## Lot 10 — `App.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 10 — `App.tsx` sous les 500 lignes de code — ✅ Livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
-**Ce qui change dans l'application.** `XiangqiForgeAppContent` (`src/App.tsx`, le seul composant du
-fichier, ~1000 lignes de code) coordonne trois écrans (accueil, configuration, plateau) et une
-dizaine de fenêtres. Sortent les écrans et les états de fenêtres en composants et crochets, **sans
-toucher à l'ordre des crochets ni aux liaisons entre sessions**.
+**Ce qui change dans l'application.** `App.tsx` (1123 → 420 lignes brutes, 336 lignes de code) ne
+garde que la coordination : déclaration des sessions (ordre inchangé, liaisons par refs du §5.10
+intactes), données dérivées et routage vers trois composants de route. Sortent dans
+`src/modules/app-shell/` : les fenêtres partagées (`AppSharedModals.tsx`), la barre mobile
+(`MobileAppHeader.tsx`), l'espace de travail du plateau (`BoardWorkspace.tsx` : scène, colonne
+desktop, barre et tiroir mobiles), l'écran de configuration (`SetupRoute.tsx`), les fenêtres de fin
+de partie (`MatchResultModals.tsx`), les états de fenêtres (`useAppWindows.ts`), le modèle de
+commandes partagé (`useBoardCommandModel.ts`) et les brouillons/suspensions solo
+(`useSoloSuspense.ts`). Le DOM et les `data-testid` sont inchangés. Le bloc « Ratchet »
+d'`eslint.config.mjs` est supprimé : la règle 500 s'applique désormais à tous les fichiers de
+production.
 
-**Fichiers.** Création de composants d'écran et de crochets d'état dans `src/modules/` ;
-`App.tsx` reste le coordinateur et le seul export par défaut du dépôt. `eslint.config.mjs`,
-`module-responsibilities.md`, [`session-wiring.md`](../../reference/session-wiring.md), ce plan.
+**Fichiers.** Neuf fichiers créés dans `src/modules/app-shell/` ; `App.tsx` reste le coordinateur et
+le seul export par défaut du dépôt. `eslint.config.mjs`, `module-responsibilities.md`,
+[`session-wiring.md`](../../reference/session-wiring.md), ce plan.
 
 **Garde-fou.** `AGENTS.md` §5.10 : les sessions se déclarent dans l'ordre de dépendance
-(`gameSession` → `engineAnalysis` → `gameModeController` → `gameReviewSession` → `usePgnExport`),
-les deux liaisons inverses passent par refs remplies dans un effet, jamais pendant le rendu.
-`app-wiring.test.tsx` est le gardien de ce câblage.
+(`gameSession` → `gameModeController` → `engineAnalysis` → `gameReviewSession` → `usePgnExport`,
+l'ordre réel du code, que [`session-wiring.md`](../../reference/session-wiring.md) documente
+désormais), les deux liaisons inverses passent par refs remplies dans un effet, jamais pendant le
+rendu. `app-wiring.test.tsx` est le gardien de ce câblage.
 
 **Tests à passer.** `app-wiring.test.tsx`, `home-screen.test.tsx`, `game-flow.test.tsx`,
 `error-boundary.test.ts`, `lab-mode.test.tsx`.
 **Tests à écrire.** Aucun obligatoire.
+**Vérification.** ESLint (règle `max-lines` 500 sans aucun plafond) et `npm run typecheck` OK ·
+97 tests verts (les cinq fichiers cibles) · suite complète 1428/1430 (2 échecs connus hors Bun) ·
+`npm run lint:size` : 28 avertissements (non bloquant, fichiers >300 lignes de code).
 
 **Lot préalable.** Aucun — mais le lot 10 est volontairement en fin de liste : les fichiers qu'il
 compose sont alors déjà stabilisés.
+
+---
+
+## Chantier terminé
+
+Les dix fichiers de production sont sous les 500 lignes de code (mesurés à la règle `max-lines`
+`skipComments`+`skipBlankLines`). Le cliquet est éteint : plus aucun plafond dans
+`eslint.config.mjs`, la règle 500 s'applique partout, `bun run lint` bloque toujours à 500 et
+`npm run lint:size` reste l'avis à 300. La section « God objects » de
+[`module-responsibilities.md`](../../reference/module-responsibilities.md) est supprimée. La
+refonte graphique (ADR-026) peut reprendre sur des fichiers rangés.
 
 ---
 

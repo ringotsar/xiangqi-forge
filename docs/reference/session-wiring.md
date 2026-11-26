@@ -12,11 +12,19 @@ dépendante qui l'oblige à passer par des références. La consigne reste dans
 
 `App.tsx` déclare ses sessions dans l'ordre de dépendance :
 
-`gameSession` → `engineAnalysis` → `gameModeController` → `gameReviewSession` → `usePgnExport`.
+`gameSession` → `gameModeController` → `engineAnalysis` → `gameReviewSession` → `usePgnExport`.
+
+(`gameModeController` précède `engineAnalysis` : l'écran actif `appScreen`, qui n'autorise le
+moteur que sur l'écran plateau, se calcule à partir du contrôleur. La liste d'`AGENTS.md` §5.10
+donne la même règle en abrégé.)
 
 **Aucun hook ne peut capturer une `const` déclarée plus bas dans le fichier.** Une fermeture sur une
 déclaration ultérieure compile, mais tout réordonnancement la transforme en `ReferenceError` à
 l'exécution.
+
+Depuis le lot 10 du cliquet `max-lines`, les écrans et les fenêtres sont extraits dans
+`src/modules/app-shell/` et reçoivent les sessions en props ; seule `App.tsx` les déclare et les
+câble.
 
 ## 2. La seule paire mutuellement dépendante
 
