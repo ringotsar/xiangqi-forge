@@ -78,7 +78,7 @@
 > et la clé d'ancienne disposition `xiangqi_sidebar_collapsed`, désormais migrée et non plus
 > écrite), et une ancienne clé y figurait encore. La liste vit donc à un seul endroit —
 > [`src/modules/preferences/registry.ts`](../../src/modules/preferences/registry.ts) pour les
-> préférences, `src/modules/audio/types.ts` pour le son et
+> préférences, `src/modules/preferences/sound-settings.ts` pour le son et
 > `packages/core/src/engine/settings.ts` pour les réglages moteur.
 > `src/tests/docs-integrity.test.ts` échoue si ce document réintroduit une clé absente du registre
 > ou un total faux.

@@ -19,24 +19,24 @@ import {
 } from '@xiangqi-forge/core/game-mode';
 import { DEFAULT_BOT_CUSTOM_SETTINGS } from '@xiangqi-forge/core/solo-game';
 import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
-import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 import App from '../App';
-import { SetupScreen } from '../modules/board-ui/SetupScreen';
+import { SetupScreen } from '../modules/app-shell/SetupScreen';
 import { LanguageProvider, saveStoredLanguage } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
 import { engineService } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('SetupScreen pure contracts & i18n parity (D11 / W-16)', () => {
-  it('narrows GameMode to SetupMode for the exact four configurable modes', () => {
+  it('narrows GameMode to SetupMode for the exact four configurable modes', async () => {
     expect(SETUP_MODES).toEqual(['humanVsBot', 'humanVsHumanLocal', 'lab', 'botVsBot']);
     const narrowed = (Object.keys(GAME_MODES) as GameMode[]).filter(modeUsesSetupScreen);
     expect(narrowed).toEqual(['humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'lab']);
   });
 
-  it('provides complete non-empty ui.setup strings across all supported locales', () => {
+  it('provides complete non-empty ui.setup strings across all supported locales', async () => {
     const dictionaries = Object.values(TRANSLATIONS);
     expect(dictionaries).toHaveLength(8);
     for (const dict of dictionaries) {
@@ -56,14 +56,44 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
   const byTestId = (id: string): HTMLElement | null =>
     document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-  const clickTestId = (id: string): void => {
+  /**
+   * Clicks a control and lets whatever the click asks for finish arriving.
+   *
+   * @remarks
+   * The board workspace is fetched on demand, so a click that leaves the setup screen
+   * resolves a promise: without awaiting, the assertions below would read the
+   * stand-in instead of the screen.
+   */
+
+  /**
+   * Waits until a on-demand screen has replaced its stand-in.
+   *
+   * @remarks
+   * A `React.lazy` import resolves on the module runner's own tick, not in the
+   * microtask queue that `act` flushes, so the click helper has to wait for the
+   * stand-in to disappear before the assertions read the screen.
+   */
+  async function settleScreen(): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if (
+        !document.querySelector('[data-testid="screen-loading"], [data-testid="windows-loading"]')
+      )
+        return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      });
+    }
+  }
+
+  const clickTestId = async (id: string): Promise<void> => {
     const el = byTestId(id);
     if (!el) {
       throw new Error(`element not found: [data-testid="${id}"]`);
     }
-    act(() => {
+    await act(async () => {
       el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
+    await settleScreen();
   };
 
   const setInputValue = (el: HTMLInputElement | HTMLSelectElement, value: string): void => {
@@ -99,13 +129,13 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     vi.restoreAllMocks();
   });
 
-  it('defers engine initialization on all four setup screens and activates it only on board', () => {
+  it('defers engine initialization on all four setup screens and activates it only on board', async () => {
     act(() => {
       root.render(<App />);
     });
 
     // humanVsBot setup
-    clickTestId('home-action-humanVsBot');
+    await clickTestId('home-action-humanVsBot');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('language-selector-trigger')).toBeNull();
     expect(byTestId('dark-mode-toggle')).toBeNull();
@@ -114,9 +144,9 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(engineService.evaluate).not.toHaveBeenCalled();
 
     // humanVsHumanLocal setup (via More sheet)
-    clickTestId('setup-back-home');
-    clickTestId('home-btn-more');
-    clickTestId('home-more-humanVsHumanLocal');
+    await clickTestId('setup-back-home');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-humanVsHumanLocal');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('language-selector-trigger')).toBeNull();
     expect(byTestId('dark-mode-toggle')).toBeNull();
@@ -124,9 +154,9 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(engineService.init).not.toHaveBeenCalled();
 
     // botVsBot setup (via More sheet)
-    clickTestId('setup-back-home');
-    clickTestId('home-btn-more');
-    clickTestId('home-more-botVsBot');
+    await clickTestId('setup-back-home');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-botVsBot');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('botVsBot');
     expect(byTestId('language-selector-trigger')).toBeNull();
     expect(byTestId('dark-mode-toggle')).toBeNull();
@@ -134,8 +164,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(engineService.init).not.toHaveBeenCalled();
 
     // lab setup (primary home action)
-    clickTestId('setup-back-home');
-    clickTestId('home-action-lab');
+    await clickTestId('setup-back-home');
+    await clickTestId('home-action-lab');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
     expect(byTestId('language-selector-trigger')).toBeNull();
     expect(byTestId('dark-mode-toggle')).toBeNull();
@@ -144,8 +174,8 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
 
     // Starting the match mounts the board and boots engine analysis
-    clickTestId('solo-side-red');
-    clickTestId('solo-start-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
     expect(byTestId('setup-screen')).toBeNull();
     expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
@@ -153,17 +183,17 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(engineService.evaluate).toHaveBeenCalled();
   });
 
-  it('keeps language and theme controls usable in settings opened from setup', () => {
+  it('keeps language and theme controls usable in settings opened from setup', async () => {
     act(() => {
       root.render(<App />);
     });
 
-    clickTestId('home-action-lab');
-    clickTestId('lab-analysis-settings-btn');
+    await clickTestId('home-action-lab');
+    await clickTestId('lab-analysis-settings-btn');
     const settings = byTestId('general-settings-dialog');
     expect(settings).not.toBeNull();
-    clickTestId('language-selector-trigger');
-    clickTestId('language-option-en');
+    await clickTestId('language-selector-trigger');
+    await clickTestId('language-option-en');
     const themeButton = settings?.querySelector<HTMLButtonElement>(
       `button[aria-label="${TRANSLATIONS.en.header.selectTheme} : ${TRANSLATIONS.en.header.themeSystem}"]`,
     );
@@ -171,7 +201,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     act(() => {
       themeButton?.click();
     });
-    clickTestId('theme-option-light');
+    await clickTestId('theme-option-light');
     expect(themeButton?.getAttribute('aria-label')).toBe(
       `${TRANSLATIONS.en.header.selectTheme} : ${TRANSLATIONS.en.header.themeLight}`,
     );
@@ -189,7 +219,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
       root.render(<App />);
     });
 
-    clickTestId('home-action-humanVsBot');
+    await clickTestId('home-action-humanVsBot');
     expect(byTestId('solo-difficulty-easy')).not.toBeNull();
     expect(byTestId('solo-difficulty-medium')).not.toBeNull();
     expect(byTestId('solo-difficulty-hard')).not.toBeNull();
@@ -198,12 +228,12 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('lab-opponent-settings-btn')).toBeNull();
 
     // Choose Easy bot, cycle side (black -> random -> red), pick Rapid 5+3 preset
-    clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-difficulty-easy');
     expect(byTestId('solo-difficulty-easy')?.getAttribute('aria-pressed')).toBe('true');
-    clickTestId('solo-side-black');
+    await clickTestId('solo-side-black');
     expect(byTestId('solo-side-black')?.getAttribute('aria-pressed')).toBe('true');
-    clickTestId('solo-side-random');
-    clickTestId('solo-side-red');
+    await clickTestId('solo-side-random');
+    await clickTestId('solo-side-red');
     expect(byTestId('solo-side-red')?.getAttribute('aria-pressed')).toBe('true');
 
     const cadenceSelect = document.querySelector<HTMLSelectElement>('#time-control')!;
@@ -211,7 +241,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('active-time-control')?.textContent).toContain('3 min + 2 s');
 
     // Start game -> board is displayed
-    clickTestId('solo-start-btn');
+    await clickTestId('solo-start-btn');
     expect(byTestId('setup-screen')).toBeNull();
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
 
@@ -221,42 +251,42 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
 
     // Mid-game reconfigure prompts confirmation; cancel keeps board, confirm returns to setup & pauses engine
     vi.mocked(engineService.pause).mockClear();
-    clickTestId('solo-start-btn');
+    await clickTestId('solo-start-btn');
     expect(byTestId('interrupt-game-modal')).not.toBeNull();
-    clickTestId('interrupt-game-cancel-btn');
+    await clickTestId('interrupt-game-cancel-btn');
     expect(byTestId('interrupt-game-modal')).toBeNull();
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
 
-    clickTestId('solo-start-btn');
-    clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(engineService.pause).toHaveBeenCalled();
 
     // Editing a draft and backing out preserves the live board and does not create a save.
     const cadence = (byTestId('next-time-control')?.textContent ?? '').trim();
-    clickTestId('solo-side-black');
-    clickTestId('setup-back-home');
+    await clickTestId('solo-side-black');
+    await clickTestId('setup-back-home');
     expect(byTestId('board-area')).not.toBeNull();
     expect(loadSuspendedSoloMatch()).toBeNull();
-    clickTestId('solo-start-btn');
-    clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('solo-start-btn');
+    await clickTestId('interrupt-game-confirm-btn');
     expect((byTestId('next-time-control')?.textContent ?? '').trim()).toBe(cadence);
 
     // Switch to Black on setup so the bot opens ply 1 (c2e2), then resign -> replay stays on board -> reconfigure returns to setup
     vi.useFakeTimers();
     try {
       vi.mocked(opponentEngine.requestMove).mockResolvedValue({ uci: 'h2e2' });
-      clickTestId('solo-side-black');
-      clickTestId('solo-start-btn');
+      await clickTestId('solo-side-black');
+      await clickTestId('solo-start-btn');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       expect(byTestId('solo-resign-btn')?.hasAttribute('disabled')).toBe(false);
-      clickTestId('solo-resign-btn');
+      await clickTestId('solo-resign-btn');
       // Resigning asks first: nothing ends until the user confirms.
       expect(byTestId('game-over-modal')).toBeNull();
-      clickTestId('resign-confirm-btn');
+      await clickTestId('resign-confirm-btn');
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -277,13 +307,13 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
-      clickTestId('solo-resign-btn');
-      clickTestId('resign-confirm-btn');
+      await clickTestId('solo-resign-btn');
+      await clickTestId('resign-confirm-btn');
       act(() => {
         vi.advanceTimersByTime(3000);
       });
-      clickTestId('game-over-close-btn');
-      clickTestId('solo-start-btn');
+      await clickTestId('game-over-close-btn');
+      await clickTestId('solo-start-btn');
       expect(byTestId('interrupt-game-modal')).toBeNull();
       expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
       expect(byTestId('xiangqi-board-svg')).toBeNull();
@@ -292,12 +322,12 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     }
   });
 
-  it('exposes the minimum response delay on the solo and simulated preparations', () => {
+  it('exposes the minimum response delay on the solo and simulated preparations', async () => {
     act(() => {
       root.render(<App />);
     });
 
-    clickTestId('home-action-humanVsBot');
+    await clickTestId('home-action-humanVsBot');
     const soloPace = byTestId('solo-response-pace') as HTMLSelectElement;
     expect(soloPace).not.toBeNull();
     // The first choice keeps the persona's own delay and names it.
@@ -309,17 +339,17 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
 
     // The hidden engine is still deferred while the preparation is on screen.
     expect(engineService.init).not.toHaveBeenCalled();
-    clickTestId('solo-start-btn');
+    await clickTestId('solo-start-btn');
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
   });
 
-  it('shares one minimum response delay between both sides of a simulated game', () => {
+  it('shares one minimum response delay between both sides of a simulated game', async () => {
     act(() => {
       root.render(<App />);
     });
 
-    clickTestId('home-btn-more');
-    clickTestId('home-more-botVsBot');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-botVsBot');
     const shared = byTestId('simulation-pace') as HTMLSelectElement;
     expect(shared.value).toBe('600');
     setInputValue(shared, '1500');
@@ -328,13 +358,13 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect((byTestId('simulation-black-minMoveDelayMs') as HTMLInputElement).value).toBe('1500');
   });
 
-  it('validates and edits custom cadence in a modal on humanVsHumanLocal and reconfigures after end', () => {
+  it('validates and edits custom cadence in a modal on humanVsHumanLocal and reconfigures after end', async () => {
     act(() => {
       root.render(<App />);
     });
 
-    clickTestId('home-btn-more');
-    clickTestId('home-more-humanVsHumanLocal');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-humanVsHumanLocal');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
 
@@ -343,7 +373,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     const initialPresetLabel = byTestId('active-time-control')?.textContent;
     setInputValue(select, 'custom');
     expect(byTestId('custom-cadence-modal')).not.toBeNull();
-    clickTestId('custom-cadence-close');
+    await clickTestId('custom-cadence-close');
     expect(byTestId('custom-cadence-modal')).toBeNull();
     expect(byTestId('active-time-control')?.textContent).toBe(initialPresetLabel);
 
@@ -355,32 +385,32 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     setInputValue(minutesInput, '0');
     setInputValue(secondsInput, '0');
     setInputValue(incInput, '0');
-    clickTestId('custom-cadence-submit');
+    await clickTestId('custom-cadence-submit');
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Durée');
 
     setInputValue(minutesInput, '3');
     setInputValue(secondsInput, '30');
     setInputValue(incInput, '2');
-    clickTestId('custom-cadence-submit');
+    await clickTestId('custom-cadence-submit');
     expect(byTestId('custom-cadence-modal')).toBeNull();
     expect(byTestId('active-time-control')?.textContent).toContain('3 min 30 s + 2 s');
     expect(byTestId('next-time-control')?.textContent).toContain('3 min 30 s + 2 s');
 
     // Edit existing custom cadence via the dedicated edit button
-    clickTestId('btn-edit-custom-cadence');
+    await clickTestId('btn-edit-custom-cadence');
     expect(byTestId('custom-cadence-modal')).not.toBeNull();
     setInputValue(document.querySelector<HTMLInputElement>('#custom-minutes')!, '5');
     setInputValue(document.querySelector<HTMLInputElement>('#custom-seconds')!, '0');
-    clickTestId('custom-cadence-submit');
+    await clickTestId('custom-cadence-submit');
     expect(byTestId('active-time-control')?.textContent).toContain('5 min + 2 s');
 
     // Start local game -> board appears; play 1 ply, resign, reconfigure -> back to boardless setup
-    clickTestId('human-vs-human-local-start-btn');
+    await clickTestId('human-vs-human-local-start-btn');
     expect(byTestId('setup-screen')).toBeNull();
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
 
-    clickTestId('intersection-7-7');
-    clickTestId('intersection-4-7');
+    await clickTestId('intersection-7-7');
+    await clickTestId('intersection-4-7');
     const resignBtn = Array.from(
       byTestId('human-vs-human-local-panel')!.querySelectorAll<HTMLButtonElement>('button'),
     ).find((btn) => btn.textContent?.includes('Abandonner'))!;
@@ -389,18 +419,18 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     });
     // The local panel asks too: confirm before the game ends.
     expect(byTestId('resign-confirm-modal')).not.toBeNull();
-    clickTestId('resign-confirm-btn');
-    clickTestId('human-vs-human-local-reconfigure-btn');
+    await clickTestId('resign-confirm-btn');
+    await clickTestId('human-vs-human-local-reconfigure-btn');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
   });
 
-  it('configures custom opponent, analysis engine, and initial aids on the Laboratory setup screen', () => {
+  it('configures custom opponent, analysis engine, and initial aids on the Laboratory setup screen', async () => {
     act(() => {
       root.render(<App />);
     });
 
-    clickTestId('home-action-lab');
+    await clickTestId('home-action-lab');
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
     expect(byTestId('xiangqi-board-svg')).toBeNull();
     expect(byTestId('lab-opponent')).not.toBeNull();
@@ -408,7 +438,7 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('lab-opponent-skillLevel')?.textContent).toBe('12 / 20');
 
     // Open and close custom opponent modal from setup
-    clickTestId('lab-opponent-settings-btn');
+    await clickTestId('lab-opponent-settings-btn');
     expect(byTestId('custom-difficulty-modal')).not.toBeNull();
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -416,32 +446,32 @@ describe('SetupScreen & shell transitions (D11 / W-16)', () => {
     expect(byTestId('custom-difficulty-modal')).toBeNull();
 
     // Open analysis engine modal and select ChessDB Cloud
-    clickTestId('lab-analysis-settings-btn');
+    await clickTestId('lab-analysis-settings-btn');
     expect(byTestId('general-settings-dialog')).not.toBeNull();
-    clickTestId('settings-analysis-engine');
+    await clickTestId('settings-analysis-engine');
     expect(byTestId('engine-choice')).not.toBeNull();
-    clickTestId('engine-mode-chessdb');
-    clickTestId('engine-settings-apply');
+    await clickTestId('engine-mode-chessdb');
+    await clickTestId('engine-settings-apply');
     expect(byTestId('lab-analysis-engine')?.textContent).toContain('ChessDB');
 
     // Flip initial aids on setup: switches update, board/aids stay unmounted until Start
     expect(byTestId('lab-aid-evaluationBar')?.getAttribute('aria-checked')).toBe('false');
-    clickTestId('lab-aid-evaluationBar');
+    await clickTestId('lab-aid-evaluationBar');
     expect(byTestId('lab-aid-evaluationBar')?.getAttribute('aria-checked')).toBe('true');
     expect(byTestId('lab-aid-engineBanner')).toBeNull();
     expect(byTestId('evaluation-bar')).toBeNull();
     expect(byTestId('engine-status-bar')).toBeNull();
 
     // Start Laboratory match -> selected aids mount alongside the board immediately
-    clickTestId('solo-side-red');
-    clickTestId('solo-start-btn');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
     expect(byTestId('xiangqi-board-svg')).not.toBeNull();
     expect(byTestId('evaluation-bar')).not.toBeNull();
     expect(byTestId('engine-status-bar')).toBeNull();
     expect(byTestId('evaluation-graph')).toBeNull();
   });
 
-  it('renders engine fallback alerts and finite node budget in the saved language', () => {
+  it('renders engine fallback alerts and finite node budget in the saved language', async () => {
     saveStoredLanguage('en');
     act(() => {
       root.render(

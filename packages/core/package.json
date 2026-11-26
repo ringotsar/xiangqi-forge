@@ -15,7 +15,8 @@
     "./solo-game": "./src/solo-game/index.ts",
     "./game-mode": "./src/game-mode/index.ts",
     "./game-review": "./src/game-review/index.ts",
-    "./game-database": "./src/game-database/index.ts"
+    "./game-database": "./src/game-database/index.ts",
+    "./i18n/dictionaries": "./src/i18n/dictionaries.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"

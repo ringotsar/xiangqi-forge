@@ -28,10 +28,10 @@ import {
 } from 'lucide-react';
 import type { GameMode, HomeMoreMode, HomePrimaryMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import { DarkModeToggle } from './DarkModeToggle';
-import { HomeWordmark } from './HomeWordmark';
-import { LanguageSelector } from './LanguageSelector';
-import { ModalShell } from './ModalShell';
+import { DarkModeToggle } from '../board-ui/DarkModeToggle';
+import { HomeWordmark } from '../board-ui/HomeWordmark';
+import { LanguageSelector } from '../board-ui/LanguageSelector';
+import { ModalShell } from '../ui-primitives';
 
 /** Actions invoked from the landing screen. */
 export interface HomeScreenProps {
@@ -74,8 +74,9 @@ interface MoreItemDescriptor {
  * Light and dark images share the same composition, so the pagoda keeps its
  * position when the theme changes. `cover` with a centred position keeps that
  * composition on every viewport. Only the background of the matching variant is
- * requested by the browser. The images live in `public/images/home-backdrop/`
- * with their PNG sources and provenance record.
+ * requested by the browser. The served files live in `public/images/home-backdrop/`; their PNG
+ * sources and provenance record sit outside `public/`, in `assets-src/home-backdrop/`, so that they
+ * are never published.
  */
 const HOME_BACKDROP_CLASS = [
   'bg-cover bg-center bg-no-repeat',

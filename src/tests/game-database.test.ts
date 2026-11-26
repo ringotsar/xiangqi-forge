@@ -6,9 +6,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import { LanguageProvider } from '../modules/i18n';
 import { gameDatabase, SAMPLE_GAMES } from '../modules/game-database';
 import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
-import { PgnImportModal } from '../modules/board-ui/PgnImportModal';
+import { PgnImportModal } from '../modules/app-shell/PgnImportModal';
+
+/** Renders under the interface-language provider: these assertions read the French UI. */
+const renderWithLanguage = (element: React.ReactElement): string =>
+  renderToString(React.createElement(LanguageProvider, null, element));
 
 describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
   it('should contain all 10 memorable games plus reference samples', () => {
@@ -143,7 +148,7 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
 
   describe('PgnImportModal (Library & Import Popin)', () => {
     it('should render dialog backdrop with role, aria-modal and outside-click container when open', () => {
-      const html = renderToString(
+      const html = renderWithLanguage(
         React.createElement(PgnImportModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -159,7 +164,7 @@ describe('Xiangqi Forge Game Database & 10 Memorable Games', () => {
     });
 
     it('should return null when isOpen is false', () => {
-      const html = renderToString(
+      const html = renderWithLanguage(
         React.createElement(PgnImportModal, {
           isOpen: false,
           onClose: vi.fn(),

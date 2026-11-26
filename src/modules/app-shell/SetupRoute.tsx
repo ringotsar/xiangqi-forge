@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-import { SetupScreen } from '../board-ui/SetupScreen';
+import { SetupScreen } from './SetupScreen';
 import { CustomDifficultyModal, type PlayerSideChoice } from '../solo-game';
 import type { AnalysisAid, AnalysisAidSwitches, SetupMode } from '../game-mode';
 import type { AppSessions, AppWindows, SharedModalsSlot } from './app-shell-types';

@@ -8,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import { PgnImportModal } from '../board-ui/PgnImportModal';
+import { PgnImportModal } from './PgnImportModal';
 import { GeneralSettingsDialog } from '../board-ui/GeneralSettingsDialog';
 import { EngineSettingsModal } from '../board-ui/EngineSettingsModal';
 import { LicenseModal } from '../board-ui/LicenseModal';

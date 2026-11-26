@@ -1,19 +1,26 @@
 #!/usr/bin/env node
 /**
- * Generates pixel-accurate UI mockups from the live Xiangqi Forge application
- * using Playwright and distributes them across:
- * - `docs/mockups/desktop/` (Chromium Desktop 1440×810 @ 2x DPR, light & dark)
- * - `docs/mockups/mobile-chrome/` (Chromium Pixel 7: 390×844, 320×568, 844×390, light & dark)
- * - `docs/mockups/mobile-safari/` (WebKit iPhone 14: 390×844, 320×568, 844×390, light & dark)
+ * Captures screenshots of the running Xiangqi Forge application with Playwright and writes them to:
+ * - `docs/screenshots/desktop/` (Chromium Desktop 1440×810 @ 2x DPR, light & dark)
+ * - `docs/screenshots/mobile-chrome/` (Chromium Pixel 7: 390×844, 320×568, 844×390, light & dark)
+ * - `docs/screenshots/mobile-safari/` (WebKit iPhone 14: 390×844, 320×568, 844×390, light & dark)
  *
  * @remarks
- * Run with `bun run mockups:generate` or `node scripts/mockups/generate-mockups.mjs`.
+ * These are screenshots of the real interface, not design mockups: nothing here is drawn by hand,
+ * the production build is served by `vite preview` and driven like a user would.
+ *
+ * The PNGs are **not versioned** (`docs/screenshots/.gitignore`): they are an output, regenerable at
+ * any time, and 74 MB of them in Git would weigh on every clone for a result nobody diff-reads. Only
+ * `docs/screenshots/README.md` (what the captures are, how to regenerate them) and its `.gitignore`
+ * are tracked. Keep the wording straight in the docs too: *captures*, never *mockups*.
+ *
+ * Run with `bun run screenshots:generate` or `node scripts/screenshots/generate-screenshots.mjs`.
  * Optional flags:
  * - `--profile <desktop|mobile-chrome|mobile-safari>`: run only one target folder
  * - `--port <number>`: override preview server port (default: 4179)
  *
- * Existing files outside the three generated folders (such as `docs/mockups/old/`
- * and `docs/mockups/README.md`) are never modified or deleted by this script.
+ * Files outside the three generated folders (such as `docs/screenshots/README.md`) are never
+ * modified or deleted by this script.
  *
  * @packageDocumentation
  */
@@ -27,7 +34,7 @@ const ROOT_DIR = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(path.join(ROOT_DIR, 'package.json'));
 const { chromium, webkit, devices } = require('@playwright/test');
 
-const ROOT_MOCKUPS = path.join(ROOT_DIR, 'docs', 'mockups');
+const ROOT_SCREENSHOTS = path.join(ROOT_DIR, 'docs', 'screenshots');
 const DIST_INDEX = path.join(ROOT_DIR, 'dist', 'index.html');
 const VITE_BIN = path.join(ROOT_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
 
@@ -533,7 +540,7 @@ async function main() {
   ensureProductionBuild();
 
   for (const profile of selectedProfiles) {
-    const dir = path.join(ROOT_MOCKUPS, profile.id);
+    const dir = path.join(ROOT_SCREENSHOTS, profile.id);
     fs.mkdirSync(dir, { recursive: true });
     for (const existing of fs.readdirSync(dir)) {
       if (existing.endsWith('.png')) {
@@ -560,7 +567,7 @@ async function main() {
     console.log(`Preview server ready at ${baseUrl}`);
 
     for (const profile of selectedProfiles) {
-      const outDir = path.join(ROOT_MOCKUPS, profile.id);
+      const outDir = path.join(ROOT_SCREENSHOTS, profile.id);
       const browser = await profile.browserType.launch();
       try {
         for (const variant of profile.variants) {
@@ -643,6 +650,9 @@ async function main() {
     countsByFolder[folder] = (countsByFolder[folder] ?? 0) + 1;
   }
   console.log('Summary:', JSON.stringify({ total: recorded.length, countsByFolder }));
+  console.log(
+    'Generated output, not versioned: docs/screenshots/.gitignore keeps the PNGs out of Git.',
+  );
   process.exit(0);
 }
 

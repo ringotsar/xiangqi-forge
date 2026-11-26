@@ -55,7 +55,7 @@ const NAG_MAP: Record<MoveClassification, string | null> = {
  */
 export function useGameReviewSession(options: UseGameReviewSessionOptions): GameReviewSession {
   const { parsedPgn, getEvaluations, setParsedPgn, setCurrentPly, onReviewStarted } = options;
-  const { language } = useI18n();
+  const { language, translations } = useI18n();
 
   const [gameReviewData, setGameReviewData] = useState<GameReviewData | null>(null);
   const [isGameReviewModalOpen, setIsGameReviewModalOpen] = useState<boolean>(false);
@@ -84,6 +84,7 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
           getEvaluations(),
           parsedPgn.initialFen,
           language,
+          translations,
         );
 
         // 2. Map classifications to standard Xiangqi/Chess NAG symbols for move table
@@ -129,6 +130,7 @@ export function useGameReviewSession(options: UseGameReviewSessionOptions): Game
     parsedPgn,
     getEvaluations,
     language,
+    translations,
     setParsedPgn,
     setCurrentPly,
     onReviewStarted,

@@ -44,6 +44,19 @@ export const SupportedLanguageSchema = z.enum([
 /** Language code inferred from {@link SupportedLanguageSchema}. */
 export type SupportedLanguage = z.infer<typeof SupportedLanguageSchema>;
 
+/**
+ * Language used when nothing else applies: no stored choice, no browser hint that
+ * matches one of the eight dictionaries.
+ *
+ * @remarks
+ * This is the third and last step of the startup resolution, not the language of
+ * the product: French keeps the same weight as the other six once the visitor has
+ * chosen it or asked for it. It lives here rather than beside the dictionaries so
+ * that resolving a language never pulls the eight dictionaries into the module
+ * graph — the startup path must stay loadable without them.
+ */
+export const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
+
 /** Native and English display labels and accessible flag text for a language. */
 export interface LanguageInfo {
   code: SupportedLanguage;

@@ -16,23 +16,23 @@ import {
   shouldRunEngineOnScreen,
   type GameMode,
 } from '@xiangqi-forge/core/game-mode';
-import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 import App from '../App';
 import { audioService } from '../modules/audio';
 import { engineService } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 describe('app-screen pure navigation rules (D11 / W-15)', () => {
-  it('partitions the five game modes between primary home actions and the More sheet', () => {
+  it('partitions the five game modes between primary home actions and the More sheet', async () => {
     expect(HOME_PRIMARY_MODES).toEqual(['humanVsBot', 'lab', 'analysis']);
     expect(HOME_MORE_MODES).toEqual(['humanVsHumanLocal', 'botVsBot']);
     expect([...HOME_PRIMARY_MODES, ...HOME_MORE_MODES]).toHaveLength(5);
   });
 
-  it('identifies the four modes that open a pre-game setup screen', () => {
+  it('identifies the four modes that open a pre-game setup screen', async () => {
     expect(modeUsesSetupScreen('humanVsBot')).toBe(true);
     expect(modeUsesSetupScreen('humanVsHumanLocal')).toBe(true);
     expect(modeUsesSetupScreen('lab')).toBe(true);
@@ -40,7 +40,7 @@ describe('app-screen pure navigation rules (D11 / W-15)', () => {
     expect(modeUsesSetupScreen('botVsBot')).toBe(true);
   });
 
-  it('projects isAtHome, mode, and matchStatus onto home | setup | board', () => {
+  it('projects isAtHome, mode, and matchStatus onto home | setup | board', async () => {
     const allModes: readonly GameMode[] = [
       'analysis',
       'humanVsBot',
@@ -69,13 +69,13 @@ describe('app-screen pure navigation rules (D11 / W-15)', () => {
     expect(resolveAppScreen(false, 'botVsBot', MatchStatus.PLAYING)).toBe('board');
   });
 
-  it('enables background engine evaluation only on the board screen', () => {
+  it('enables background engine evaluation only on the board screen', async () => {
     expect(shouldRunEngineOnScreen('home')).toBe(false);
     expect(shouldRunEngineOnScreen('setup')).toBe(false);
     expect(shouldRunEngineOnScreen('board')).toBe(true);
   });
 
-  it('provides non-empty home translations across all supported locales', () => {
+  it('provides non-empty home translations across all supported locales', async () => {
     const entries = Object.entries(TRANSLATIONS);
     expect(entries).toHaveLength(8);
     for (const [code, dictionary] of entries) {
@@ -112,14 +112,43 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     return document.querySelector(`[data-testid="${id}"]`);
   }
 
-  function clickTestId(id: string): void {
+  /**
+   * Waits until a on-demand screen has replaced its stand-in.
+   *
+   * @remarks
+   * A `React.lazy` import resolves on the module runner's own tick, not in the
+   * microtask queue that `act` flushes, so the click helper has to wait for the
+   * stand-in to disappear before the assertions read the screen.
+   */
+  async function settleScreen(): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if (
+        !document.querySelector('[data-testid="screen-loading"], [data-testid="windows-loading"]')
+      )
+        return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      });
+    }
+  }
+
+  /**
+   * Clicks a control and lets whatever the click asks for finish arriving.
+   *
+   * @remarks
+   * Screens and shared dialogs are fetched on demand, so a click that opens one
+   * resolves a promise: without awaiting, the assertions below would read the
+   * stand-in rather than the thing itself.
+   */
+  async function clickTestId(id: string): Promise<void> {
     const el = byTestId(id);
     if (!el) {
       throw new Error(`element not found: [data-testid="${id}"]`);
     }
-    act(() => {
+    await act(async () => {
       el.click();
     });
+    await settleScreen();
   }
 
   function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
@@ -136,7 +165,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     });
   }
 
-  it('boots on HomeScreen without mounting the board or starting the engine worker', () => {
+  it('boots on HomeScreen without mounting the board or starting the engine worker', async () => {
     const initSpy = vi.spyOn(engineService, 'init').mockResolvedValue();
     const evalSpy = vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const pauseSpy = vi.spyOn(engineService, 'pause');
@@ -165,7 +194,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(pauseSpy).not.toHaveBeenCalled();
 
     // Entering Analysis mounts the board, initializes the engine once, and starts evaluation
-    clickTestId('home-action-analysis');
+    await clickTestId('home-action-analysis');
     expect(byTestId('home-screen')).toBeNull();
     expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
     expect(byTestId('board-area')).not.toBeNull();
@@ -173,14 +202,31 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(evalSpy).toHaveBeenCalledTimes(1);
 
     // Returning to Home unmounts the board and pauses the engine without re-initializing
-    clickTestId('sidebar-go-home');
+    await clickTestId('sidebar-go-home');
     expect(byTestId('home-screen')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
     expect(initSpy).toHaveBeenCalledTimes(1);
     expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('enters humanVsBot and lab setup screens without rendering the board and returns home directly', () => {
+  it('keeps the shared dialogs unmounted until one of them is opened', async () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    // Nothing is asked for on the landing screen, so nothing of the dialogs is
+    // mounted — and nothing of their chunk is downloaded.
+    expect(byTestId('general-settings-dialog')).toBeNull();
+    expect(byTestId('settings-analysis-engine')).toBeNull();
+
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-settings');
+
+    expect(byTestId('general-settings-dialog')).not.toBeNull();
+    expect(byTestId('settings-analysis-engine')).not.toBeNull();
+  });
+
+  it('enters humanVsBot and lab setup screens without rendering the board and returns home directly', async () => {
     const initSpy = vi.spyOn(engineService, 'init').mockResolvedValue();
     const evaluateSpy = vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
 
@@ -188,7 +234,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       root.render(<App />);
     });
 
-    clickTestId('home-action-humanVsBot');
+    await clickTestId('home-action-humanVsBot');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('solo-panel')).not.toBeNull();
@@ -197,11 +243,11 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(initSpy).not.toHaveBeenCalled();
     expect(evaluateSpy).not.toHaveBeenCalled();
 
-    clickTestId('setup-back-home');
+    await clickTestId('setup-back-home');
     expect(byTestId('home-screen')).not.toBeNull();
     expect(byTestId('interrupt-game-modal')).toBeNull();
 
-    clickTestId('home-action-lab');
+    await clickTestId('home-action-lab');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('lab');
     expect(byTestId('lab-analysis')).not.toBeNull();
@@ -209,18 +255,18 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(initSpy).not.toHaveBeenCalled();
     expect(evaluateSpy).not.toHaveBeenCalled();
 
-    clickTestId('setup-back-home');
+    await clickTestId('setup-back-home');
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
-  it('opens the More sheet and routes to Local 2-Player and Bot vs Bot', () => {
+  it('opens the More sheet and routes to Local 2-Player and Bot vs Bot', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
 
     act(() => {
       root.render(<App />);
     });
 
-    clickTestId('home-btn-more');
+    await clickTestId('home-btn-more');
     expect(byTestId('home-more-modal')).not.toBeNull();
     expect(byTestId('home-more-humanVsHumanLocal')).not.toBeNull();
     expect(byTestId('home-more-botVsBot')).not.toBeNull();
@@ -234,29 +280,29 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-more-modal')).toBeNull();
     expect(byTestId('home-screen')).not.toBeNull();
 
-    clickTestId('home-btn-more');
-    clickTestId('home-more-close');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-close');
     expect(byTestId('home-more-modal')).toBeNull();
     expect(byTestId('home-screen')).not.toBeNull();
 
     // Local 2-Player opens the boardless setup screen
-    clickTestId('home-btn-more');
-    clickTestId('home-more-humanVsHumanLocal');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-humanVsHumanLocal');
     expect(document.querySelector('[data-screen="setup"]')).not.toBeNull();
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsHumanLocal');
     expect(byTestId('human-vs-human-local-panel')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
 
-    clickTestId('setup-back-home');
+    await clickTestId('setup-back-home');
     expect(byTestId('home-screen')).not.toBeNull();
 
     // Bot vs Bot stays boardless until its dedicated preparation is launched
-    clickTestId('home-btn-more');
-    clickTestId('home-more-botVsBot');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-botVsBot');
     expect(byTestId('simulation-setup-fields')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
-    clickTestId('simulation-start');
+    await clickTestId('simulation-start');
     expect(opponentEngine.requestMove).toHaveBeenCalledWith(
       expect.objectContaining({ engine: 'fairy-stockfish-hce', nodes: 20_000 }),
     );
@@ -264,7 +310,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('board-area')).not.toBeNull();
   });
 
-  it('stays on Home when closing the famous-games modal and enters Analysis when loading a game or PGN', () => {
+  it('stays on Home when closing the famous-games modal and enters Analysis when loading a game or PGN', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
 
     act(() => {
@@ -272,16 +318,16 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     });
 
     // Open database modal from More and close without picking -> remains on Home
-    clickTestId('home-btn-more');
-    clickTestId('home-more-database');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-database');
     expect(byTestId('pgn-modal')).not.toBeNull();
-    clickTestId('pgn-modal-close');
+    await clickTestId('pgn-modal-close');
     expect(byTestId('pgn-modal')).toBeNull();
     expect(byTestId('home-screen')).not.toBeNull();
 
     // Pick a famous game -> leaves Home and enters Analysis board
-    clickTestId('home-btn-more');
-    clickTestId('home-more-database');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-database');
     const firstLoadBtn = document.querySelector(
       '[data-testid="btn-load-database-game"]',
     ) as HTMLElement | null;
@@ -293,22 +339,22 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(document.querySelector('[data-screen="board"]')).not.toBeNull();
 
     // Return home, then paste & import a PGN directly into Analysis
-    clickTestId('sidebar-go-home');
+    await clickTestId('sidebar-go-home');
     expect(byTestId('home-screen')).not.toBeNull();
 
-    clickTestId('home-btn-more');
-    clickTestId('home-more-import');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-import');
     const textarea = byTestId('pgn-textarea') as HTMLTextAreaElement | null;
     const sample = SAMPLE_GAMES[1];
     expect(textarea).not.toBeNull();
     expect(sample).toBeDefined();
     setTextareaValue(textarea!, sample!.pgn);
-    clickTestId('btn-submit-pgn');
+    await clickTestId('btn-submit-pgn');
     expect(byTestId('home-screen')).toBeNull();
     expect(byTestId('board-area')?.getAttribute('data-ply')).toBe('0');
   });
 
-  it('guards Return-to-Home with InterruptGameModal during an active live game', () => {
+  it('guards Return-to-Home with InterruptGameModal during an active live game', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
 
     // Also exercises collapsed sidebar home button variant
@@ -318,55 +364,55 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       root.render(<App />);
     });
 
-    clickTestId('home-btn-more');
-    clickTestId('home-more-humanVsHumanLocal');
-    clickTestId('human-vs-human-local-start-btn');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-humanVsHumanLocal');
+    await clickTestId('human-vs-human-local-start-btn');
 
     // Request going home mid-match -> confirmation modal surfaces Home as target
-    clickTestId('sidebar-go-home');
+    await clickTestId('sidebar-go-home');
     const badge = byTestId('interrupt-game-target-badge');
     expect(badge).not.toBeNull();
     expect(badge?.textContent).toContain(TRANSLATIONS.fr.ui.home.navLabel);
 
     // Cancel preserves the live match
-    clickTestId('interrupt-game-cancel-btn');
+    await clickTestId('interrupt-game-cancel-btn');
     expect(byTestId('home-screen')).toBeNull();
     expect(byTestId('board-area')).not.toBeNull();
 
     // Confirm interrupts the live match and returns to Home
-    clickTestId('sidebar-go-home');
-    clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
-  it('resumes a solo match from the home menu after remounting the app', () => {
+  it('resumes a solo match from the home menu after remounting the app', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     act(() => root.render(<App />));
-    clickTestId('home-action-humanVsBot');
-    clickTestId('solo-difficulty-easy');
-    clickTestId('solo-side-red');
-    clickTestId('solo-start-btn');
+    await clickTestId('home-action-humanVsBot');
+    await clickTestId('solo-difficulty-easy');
+    await clickTestId('solo-side-red');
+    await clickTestId('solo-start-btn');
     const fen = byTestId('board-area')?.getAttribute('data-fen');
     expect(fen).toBeTruthy();
-    clickTestId('sidebar-go-home');
-    clickTestId('interrupt-game-cancel-btn');
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-cancel-btn');
     expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
-    clickTestId('sidebar-go-home');
-    clickTestId('interrupt-game-confirm-btn');
+    await clickTestId('sidebar-go-home');
+    await clickTestId('interrupt-game-confirm-btn');
     expect(byTestId('home-screen')).not.toBeNull();
 
     act(() => root.render(<App key="reloaded" />));
-    clickTestId('home-btn-more');
-    clickTestId('home-resume-solo');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-resume-solo');
     expect(byTestId('board-area')?.getAttribute('data-fen')).toBe(fen);
     expect(byTestId('setup-screen')).toBeNull();
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
     act(() => root.render(<App key="reloaded-again" />));
-    clickTestId('home-btn-more');
+    await clickTestId('home-btn-more');
     expect(byTestId('home-resume-solo')).toBeNull();
   });
 
-  it('keeps the detailed analysis banner opt-in and out of mobile and Laboratory', () => {
+  it('keeps the detailed analysis banner opt-in and out of mobile and Laboratory', async () => {
     vi.spyOn(engineService, 'evaluate').mockImplementation(() => {});
     const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1280);
     const resize = (nextWidth: number) => {
@@ -380,41 +426,41 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     };
 
     act(() => root.render(<App />));
-    clickTestId('home-action-analysis');
+    await clickTestId('home-action-analysis');
     expect(byTestId('engine-status-bar')).toBeNull();
-    clickTestId('btn-open-engine-settings');
+    await clickTestId('btn-open-engine-settings');
     expect(byTestId('settings-analysis-banner')?.getAttribute('aria-checked')).toBe('false');
-    clickTestId('settings-analysis-banner');
+    await clickTestId('settings-analysis-banner');
     closeSettings();
     expect(byTestId('engine-status-bar')).not.toBeNull();
     expect(localStorage.getItem('xiangqi-forge_analysis_banner_v1')).toBe('true');
 
     resize(390);
     expect(byTestId('compact-eval-score')).not.toBeNull();
-    clickTestId('btn-mobile-sheet-options');
-    clickTestId('mobile-open-general-settings');
+    await clickTestId('btn-mobile-sheet-options');
+    await clickTestId('mobile-open-general-settings');
     expect(byTestId('settings-analysis-banner')).toBeNull();
     closeSettings();
 
     resize(1280);
     expect(byTestId('engine-status-bar')).not.toBeNull();
-    clickTestId('sidebar-go-home');
-    clickTestId('home-action-lab');
+    await clickTestId('sidebar-go-home');
+    await clickTestId('home-action-lab');
     expect(byTestId('lab-aid-engineBanner')).toBeNull();
-    clickTestId('lab-analysis-settings-btn');
+    await clickTestId('lab-analysis-settings-btn');
     expect(byTestId('settings-analysis-banner')).toBeNull();
     closeSettings();
-    clickTestId('solo-start-btn');
+    await clickTestId('solo-start-btn');
     expect(byTestId('engine-status-bar')).toBeNull();
   });
 
-  it('keeps theme and language in the header and opens other utilities from More', () => {
+  it('keeps theme and language in the header and opens other utilities from More', async () => {
     act(() => {
       root.render(<App />);
     });
 
     expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(false);
-    clickTestId('dark-mode-toggle');
+    await clickTestId('dark-mode-toggle');
     expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(true);
     expect(byTestId('theme-option-system')?.textContent).toContain(
       TRANSLATIONS.fr.header.themeSystem,
@@ -423,11 +469,11 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
       TRANSLATIONS.fr.header.themeLight,
     );
     expect(byTestId('theme-option-dark')?.textContent).toContain(TRANSLATIONS.fr.header.themeDark);
-    clickTestId('theme-option-light');
+    await clickTestId('theme-option-light');
     expect(byTestId('theme-selector-chevron')?.classList.contains('rotate-180')).toBe(false);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    clickTestId('dark-mode-toggle');
-    clickTestId('theme-option-dark');
+    await clickTestId('dark-mode-toggle');
+    await clickTestId('theme-option-dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
     const headerControls = byTestId('home-screen')?.querySelectorAll('header button');
@@ -436,32 +482,32 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     ).toEqual(['dark-mode-toggle', 'language-selector-trigger']);
 
     // Language selector switches Home text in real time
-    clickTestId('language-selector-trigger');
-    clickTestId('language-option-en');
+    await clickTestId('language-selector-trigger');
+    await clickTestId('language-option-en');
     expect(byTestId('home-action-humanVsBot')?.textContent).toContain(
       TRANSLATIONS.en.ui.home.playBot,
     );
-    clickTestId('dark-mode-toggle');
+    await clickTestId('dark-mode-toggle');
     expect(byTestId('theme-option-dark')?.getAttribute('aria-selected')).toBe('true');
     expect(byTestId('theme-option-system')?.textContent).toContain(
       TRANSLATIONS.en.header.themeSystem,
     );
-    clickTestId('theme-option-system');
+    await clickTestId('theme-option-system');
 
     // General settings is the only entry point to the engine form from Home.
-    clickTestId('home-btn-more');
-    clickTestId('home-more-settings');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-settings');
     expect(byTestId('general-settings-dialog')).not.toBeNull();
     expect(byTestId('engine-choice')).toBeNull();
     const coordinates = byTestId('settings-coordinates')?.getAttribute('aria-checked');
-    clickTestId('settings-coordinates');
+    await clickTestId('settings-coordinates');
     expect(byTestId('settings-coordinates')?.getAttribute('aria-checked')).not.toBe(coordinates);
-    clickTestId('settings-coordinates');
+    await clickTestId('settings-coordinates');
     const sound = byTestId('settings-sound')?.getAttribute('aria-checked');
-    clickTestId('settings-sound');
+    await clickTestId('settings-sound');
     expect(byTestId('settings-sound')?.getAttribute('aria-checked')).not.toBe(sound);
-    clickTestId('settings-sound');
-    clickTestId('settings-analysis-engine');
+    await clickTestId('settings-sound');
+    await clickTestId('settings-analysis-engine');
     expect(byTestId('general-settings-dialog')).toBeNull();
     expect(byTestId('engine-choice')).not.toBeNull();
     act(() => {
@@ -472,8 +518,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
 
     // License modal opens over Home
     expect(byTestId('home-more-license')).toBeNull();
-    clickTestId('home-btn-more');
-    clickTestId('home-more-license');
+    await clickTestId('home-btn-more');
+    await clickTestId('home-more-license');
     expect(byTestId('license-modal')).not.toBeNull();
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -481,10 +527,10 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('home-screen')).not.toBeNull();
   });
 
-  it('reserves the selection mark in both compact preference menus', () => {
+  it('reserves the selection mark in both compact preference menus', async () => {
     act(() => root.render(<App />));
 
-    clickTestId('language-selector-trigger');
+    await clickTestId('language-selector-trigger');
     const languageOptions = document.querySelectorAll('[data-testid^="language-option-"]');
     expect(languageOptions).toHaveLength(8);
     expect(languageOptions[0]?.querySelector(':scope > svg')?.classList.contains('invisible')).toBe(
@@ -493,17 +539,17 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(languageOptions[1]?.querySelector(':scope > svg')?.classList.contains('invisible')).toBe(
       true,
     );
-    clickTestId('language-option-en');
+    await clickTestId('language-option-en');
 
-    clickTestId('dark-mode-toggle');
+    await clickTestId('dark-mode-toggle');
     expect(byTestId('theme-option-system')?.querySelector(':scope > svg')).not.toBeNull();
     expect(
       byTestId('theme-option-light')
         ?.querySelector(':scope > svg')
         ?.classList.contains('invisible'),
     ).toBe(true);
-    clickTestId('theme-option-light');
-    clickTestId('dark-mode-toggle');
+    await clickTestId('theme-option-light');
+    await clickTestId('dark-mode-toggle');
     expect(
       byTestId('theme-option-light')
         ?.querySelector(':scope > svg')

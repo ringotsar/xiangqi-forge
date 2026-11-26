@@ -14,7 +14,7 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { ModalShell } from '../board-ui/ModalShell';
+import { ModalShell } from '../ui-primitives';
 
 /** Properties of the resignation confirmation dialog. */
 export interface ResignConfirmModalProps {

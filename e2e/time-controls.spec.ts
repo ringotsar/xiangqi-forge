@@ -4,13 +4,37 @@
  * @packageDocumentation
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { XiangqiPage } from './pages/XiangqiPage';
+
+/**
+ * Enters the local match setup and only then freezes the fake clock.
+ *
+ * The screens are fetched on demand, and React resolves a `lazy()` chunk through the
+ * scheduler: with the clock paused before the navigation, that retry never runs and the app
+ * stays on the loading stand-in (measured: no `data-screen` after five seconds, against a
+ * setup screen up in 1.5 s with a running clock). Freezing here keeps the clock exact for
+ * the match — the only thing these tests measure — and nothing later needs a new chunk: the
+ * board and the shared windows are already resolved by then.
+ *
+ * The clock is running while the screens mount, so the freeze happens one second after
+ * whatever the page's own clock reads: a fixed instant would already be in the past by the
+ * time the setup screen is up, and `pauseAt` refuses to go backwards.
+ *
+ * @param page The page under test.
+ * @param xiangqi The page object driving it.
+ */
+async function openLocalSetupWithFrozenClock(page: Page, xiangqi: XiangqiPage): Promise<void> {
+  await xiangqi.selectGameMode('humanVsHumanLocal');
+  await expect(page.getByTestId('setup-screen')).toBeVisible();
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 1_000);
+}
 
 test.describe('Cadences et défaite au temps', () => {
   test.beforeEach(async ({ page }) => {
+    // Installed, not paused: a frozen clock stops the lazily loaded screens from mounting.
     await page.clock.install({ time: new Date('2026-11-09T12:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-11-09T12:00:01Z'));
     await page.goto('/');
     await page.getByTestId('home-action-analysis').click();
     await expect(page.getByTestId('xiangqi-board-svg')).toBeVisible();
@@ -24,7 +48,7 @@ test.describe('Cadences et défaite au temps', () => {
 
   test('propose les cinq cadences et crédite l’incrément après un coup', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await openLocalSetupWithFrozenClock(page, xiangqi);
     const cadence = page.getByLabel('Cadence de la prochaine partie');
     await expect(cadence.locator('option')).toHaveCount(6);
     await expect(cadence.locator('option')).toHaveText([
@@ -53,7 +77,7 @@ test.describe('Cadences et défaite au temps', () => {
     page,
   }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await openLocalSetupWithFrozenClock(page, xiangqi);
     await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
     await expect(page.getByTestId('active-time-control')).toContainText('Blitz');
     await page.getByLabel('Cadence de la prochaine partie').selectOption('tournament');
@@ -66,7 +90,7 @@ test.describe('Cadences et défaite au temps', () => {
 
   test('valide le personnalisé et déclare la victoire adverse à zéro', async ({ page }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await openLocalSetupWithFrozenClock(page, xiangqi);
     await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
     await page.getByLabel('Minutes', { exact: true }).fill('0');
     await page.getByLabel('Secondes', { exact: true }).fill('0');
@@ -94,7 +118,7 @@ test.describe('Cadences et défaite au temps', () => {
     page,
   }) => {
     const xiangqi = new XiangqiPage(page);
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await openLocalSetupWithFrozenClock(page, xiangqi);
     await page.getByLabel('Cadence de la prochaine partie').selectOption('bullet');
     await page.getByTestId('human-vs-human-local-start-btn').click();
     await page.clock.runFor(2000);

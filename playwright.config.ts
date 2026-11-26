@@ -45,6 +45,11 @@ export default defineConfig({
   },
   use: {
     baseURL: 'http://127.0.0.1:5173',
+    // The interface language is now detected from the browser hints when nothing is
+    // stored, so the suite declares one instead of inheriting Chromium's: the specs
+    // read French labels, and `bun run screenshots:generate` captures with the same
+    // locale. This also exercises the detection end to end on every run.
+    locale: 'fr-FR',
     trace: 'on-first-retry',
     // Successful screenshots are discarded in CI (only playwright-report/ is
     // uploaded as an artifact), so capture them only on failure to save the

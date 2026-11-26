@@ -116,6 +116,8 @@ export default defineConfig(({ command }) => {
     },
     test: {
       exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
+      // The suite runs as a French browser; see the file for why.
+      setupFiles: ['./src/tests/setup.ts'],
       coverage: {
         provider: 'v8',
         reporter: ['text', 'lcov', 'json-summary'],

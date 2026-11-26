@@ -233,14 +233,14 @@ describe('Preference contract — delegated families', () => {
   afterEach(clearPreferences);
 
   it('reads and writes the language through the contract', () => {
-    expect(loadStoredLanguage()).toBe('fr');
+    expect(loadStoredLanguage()).toBeNull();
 
     saveStoredLanguage('en');
     expect(loadStoredLanguage()).toBe('en');
     expect(getPreferenceStorage().getItem('xiangqi-forge_language')).toBe('en');
 
     writeRaw('xiangqi-forge_language', 'xx');
-    expect(loadStoredLanguage()).toBe('fr');
+    expect(loadStoredLanguage()).toBeNull();
   });
 
   it('reads and writes the theme mode through the contract', () => {

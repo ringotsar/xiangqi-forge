@@ -10,7 +10,7 @@
 import React from 'react';
 import { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import { useI18n } from '../i18n';
-import { BLACK_PLAYER_COLOR } from './constants';
+import { BLACK_PLAYER_COLOR } from '../ui-primitives';
 
 interface EvaluationBarProps {
   evaluation: EngineEvaluation | null;

@@ -22,6 +22,11 @@ import {
 } from '../modules/board-ui/board-theme-context';
 import { GameControls } from '../modules/board-ui/GameControls';
 import { ThemeSelector } from '../modules/board-ui/ThemeSelector';
+import { LanguageProvider } from '../modules/i18n';
+
+/** Renders under the interface-language provider: these assertions read the French UI. */
+const renderWithLanguage = (element: React.ReactElement): string =>
+  ReactDOMServer.renderToString(React.createElement(LanguageProvider, null, element));
 
 describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
   beforeEach(() => {
@@ -52,7 +57,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
   describe('Board Side Margins & Geometry', () => {
     it('should apply generous side margins (marginX = 68) giving 584px width for breathing room', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCoordinates: true,
@@ -80,7 +85,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
       const customMarginX = 80;
       const expectedWidth = customMarginX * 2 + 8 * 56; // 160 + 448 = 608
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           marginX: customMarginX,
@@ -96,7 +101,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
   describe('Row & Column Coordinates Visibility Option', () => {
     it('should render both row (1-10) and column (1-9) coordinate numbers when showCoordinates is true', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCoordinates: true,
@@ -124,7 +129,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
 
     it('should hide all coordinate numbers when showCoordinates is false', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCoordinates: false,
@@ -139,7 +144,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
 
     it('should maintain consistent row coordinates when board is flipped', () => {
       const game = new XiangqiGame();
-      const redHtml = ReactDOMServer.renderToString(
+      const redHtml = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           isFlipped: false,
@@ -147,7 +152,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         }),
       );
 
-      const blackHtml = ReactDOMServer.renderToString(
+      const blackHtml = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           isFlipped: true,
@@ -201,7 +206,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         setCategory: () => {},
       };
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(
           BoardPieceThemeContext.Provider,
           { value: mockContextValue },
@@ -250,7 +255,7 @@ describe('Xiangqi Board Side Margins & Coordinate Display Options', () => {
         setCategory: () => {},
       };
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(
           BoardPieceThemeContext.Provider,
           { value: mockContextValue },

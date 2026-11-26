@@ -27,7 +27,7 @@ import { PieceStyleMode } from './types';
 import { useBoardPieceTheme } from './board-theme-context';
 import { ALL_PRESETS } from './themes';
 import { useI18n } from '../i18n';
-import { GameMode } from '../game-mode';
+import type { GameMode } from '../game-mode';
 import { useXiangqiAudio } from '../audio';
 import {
   boardCommandsFor,

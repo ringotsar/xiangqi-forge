@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { GameReviewData, MoveClassification } from '@xiangqi-forge/core/game-review';
 import { useI18n } from '../i18n';
-import { BLACK_PLAYER_COLOR } from '../board-ui/constants';
+import { BLACK_PLAYER_COLOR } from '../ui-primitives';
 
 interface GameReviewBannerProps {
   review: GameReviewData;

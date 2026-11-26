@@ -18,6 +18,11 @@ import type { EngineEvaluation } from '@xiangqi-forge/core/engine';
 import type { BotPresetDifficulty, BotCustomSettings } from '../modules/solo-game';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import { opponentEngine } from '../modules/engine/opponent-engine';
+import { LanguageProvider } from '../modules/i18n';
+
+/** Renders under the interface-language provider: these assertions read the French UI. */
+const renderWithLanguage = (element: React.ReactElement): string =>
+  ReactDOMServer.renderToString(React.createElement(LanguageProvider, null, element));
 
 /**
  * Makes the bot's own engine answer with a judgement of the position, in pawns
@@ -98,7 +103,7 @@ describe('useGameModeController Hook', () => {
       return React.createElement('div', null, controller.gameMode);
     };
 
-    ReactDOMServer.renderToString(React.createElement(TestHarness));
+    renderWithLanguage(React.createElement(TestHarness));
 
     if (!capturedController) {
       throw new Error('Failed to capture GameModeController');

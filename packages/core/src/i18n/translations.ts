@@ -1,16 +1,16 @@
 /**
- * Collects supported language metadata and translation dictionaries.
+ * Collects supported language metadata and the dot-path lookup used on every dictionary.
  *
  * @remarks
- * This aggregation is the single lookup table for language content; React
- * selection and persistence are handled by the i18n context.
+ * This file deliberately holds **no dictionary**: it is what the landing screen needs
+ * to name a language and to resolve a key, and it must stay importable without
+ * weighing eight translations. The dictionaries themselves live in `./dictionaries`,
+ * which the application reaches through a loader so that only the one in use is
+ * downloaded (see `lot B` in the architecture roadmap).
  *
  * @packageDocumentation
  */
-import type { SupportedLanguage, LanguageInfo, TranslationDictionary } from './types';
-import { fr, en, de, es, ru, zhCN, zhTW, vi } from './locales';
-
-export { fr, en, de, es, ru, zhCN, zhTW, vi };
+import type { SupportedLanguage, LanguageInfo } from './types';
 
 /** Display metadata for all supported language choices. */
 export const SUPPORTED_LANGUAGES_INFO: Record<SupportedLanguage, LanguageInfo> = {
@@ -63,21 +63,6 @@ export const SUPPORTED_LANGUAGES_INFO: Record<SupportedLanguage, LanguageInfo> =
     flagAlt: 'Cờ Việt Nam',
   },
 };
-
-/** Complete UI translations indexed by supported language code. */
-export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
-  fr,
-  en,
-  de,
-  es,
-  ru,
-  'zh-CN': zhCN,
-  'zh-TW': zhTW,
-  vi,
-};
-
-/** Default application language when no valid user preference is stored. */
-export const DEFAULT_LANGUAGE: SupportedLanguage = 'fr';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

@@ -360,7 +360,7 @@ Scripts are the source of truth (`package.json`).
 | Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 and shellcheck on `PATH` (CI fails when shellcheck is missing) |
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
 | E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
-| UI mockups | `bun run mockups:generate` (`scripts/mockups/generate-mockups.mjs` — captures live Playwright screenshots into `docs/mockups/{desktop,mobile-chrome,mobile-safari}`) |
+| Screenshots | `bun run screenshots:generate` (`scripts/screenshots/generate-screenshots.mjs` — Playwright screenshots of the running application into `docs/screenshots/{desktop,mobile-chrome,mobile-safari}`, not versioned) |
 | CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/reference/ci-cd-architecture.md`. |
 
 A change is **done** only when:
@@ -378,6 +378,14 @@ A change is **done** only when:
 5. No stray `console.log` debugging remains. Production builds drop `console`/`debugger`
    (`vite.config.ts`), so logging is useless in prod and misleading in dev — surface problems
    through component state/error UI instead.
+
+6. **A roadmap chantier whose last item lands is closed in the same change.** Delivering the final
+   lot means: move the plan from `docs/roadmap/current/` to `docs/roadmap/archive/`, give it its row
+   in `docs/roadmap/archive/README.md`, update the tree and the three roadmap tables of
+   `docs/README.md`, and make the plan's own header state the closure with the delivery commits.
+   Closing is the last step of the last item, not a follow-up task someone has to remember later: a
+   finished plan left in `current/` keeps claiming work that no longer exists. `docs-integrity.test.ts`
+   guards the tree; nothing guards the status, which is exactly why this is written here.
 
 ### 3.1 The pre-PR gate runs once, before the pull request
 
@@ -455,7 +463,7 @@ packages/
         ├── pgn-parser/           # PGN tokenizer → move tree → notation
         ├── pgn-export/           # Pure PGN serializer (exportXiangqiPgn)
         ├── time-control/         # Pure clock state, presets & Zod schemas
-        ├── i18n/                 # 8-language dictionaries, formatters, lookupTranslation & createLazySubcatalog
+        ├── i18n/                 # default dictionary + on-demand loaders, formatters, lookupTranslation
         ├── engine/               # Pure UCI parser/evaluation, safe URLs, settings schemas, fallback, Elo, opponent-level, cloud providers
         ├── solo-game/            # Bot difficulties & personas
         ├── game-mode/            # Five modes, declarative ANALYSIS_AID_DEFINITIONS, pure player/clock display
@@ -472,7 +480,8 @@ src/
     ├── xiangqi-core/             # Web hook (useXiangqiGameSession) + re-exports from @xiangqi-forge/core/xiangqi-core
     ├── engine/                   # Web Worker provider, EngineService, OpponentEngine, localStorage settings, useEngineAnalysis
     ├── pgn-export/               # Browser Blob download & usePgnExport hook + core serializer re-export
-    ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes
+    ├── app-shell/                # Composition root: screens (HomeScreen, SetupScreen, Sidebar, SetupRoute), board workspace, shared modals & PGN windows
+    ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes (never imports a game module)
     ├── game-mode/                # Mode controllers/hooks, modals & Lab UI + core re-exports
     ├── solo-game/                # Solo game panel & game-over modal + core re-exports
     ├── time-control/             # useGameClock hook + core clock re-exports
@@ -481,20 +490,26 @@ src/
     ├── audio/                    # Procedural Web Audio SFX (no audio assets)
     ├── preferences/              # The single preference inventory (registry, contract, storage) — see §5.5
     ├── keyboard/                 # Shared guards for global keyboard shortcuts (text entry, open dialog)
-    ├── i18n/                     # LanguageContext, CountryFlag SVG + core i18n re-exports
-    └── theme/                    # Light/dark & board/piece theme context
+    ├── i18n/                     # LanguageContext, dictionary loader (prefetch-then-swap), flag SVGs
+    ├── theme/                    # Light/dark & board/piece theme context
+    └── ui-primitives/            # Dialog shell (ModalShell) + player colour tokens: the leaf module
+
+assets-src/                       # Source images and their provenance record — never served, never built
+└── home-backdrop/                # 7 PNG sources of the home backgrounds + PROVENANCE.md (SHA-256 per asset)
 
 ```
 
 | Path | Rule | 
 | ----- | ----- | 
 | `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
+| `assets-src/*` | **Sources, not shipped.** Images kept for their provenance record (the `PROVENANCE.md` next to them is the evidence, SHA-256 included); nothing here reaches `dist/`. The served versions live in `public/images/`. Moving a source here, or adding one, means updating its fiche in the same change — `docs/reference/provenance.md` §2. |
+| `public/*` (outside `engine/`) | **Served verbatim.** Vite copies this folder into `dist/` as is: a 3 MB PNG left here is 3 MB in every deploy, asked for or not. Keep only what the application requests; sources go to `assets-src/`. |
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
-| `scripts/*` | Four isolated subdirectories, listed in `scripts/README.md`: `scripts/dev/` for the optional Linux development-server user service; `scripts/fairy-stockfish/` for the offline WSL/Linux Fairy-Stockfish WASM + GPLv3 source toolchain (never in `dev`/`build`/CI); `scripts/ci/` for repository checks and CI helpers (`check-jsx-literals.mjs` via `bun run check:jsx-literals`, `generate-coverage-summary.mjs` via `bun run coverage:summary`, `generate-design-system-rules.mjs` for the local design reference's browser copy of move rules, and `verify-deployment.ts`, the post-deploy verifier run under Bun with **no install** via `packages/core/src/utils/`); and `scripts/mockups/` (`generate-mockups.mjs` via `bun run mockups:generate`, capturing Playwright UI mockups into `docs/mockups/{desktop,mobile-chrome,mobile-safari}`). |
+| `scripts/*` | Four isolated subdirectories, listed in `scripts/README.md`: `scripts/dev/` for the optional Linux development-server user service; `scripts/fairy-stockfish/` for the offline WSL/Linux Fairy-Stockfish WASM + GPLv3 source toolchain (never in `dev`/`build`/CI); `scripts/ci/` for repository checks and CI helpers (`check-jsx-literals.mjs` via `bun run check:jsx-literals`, `generate-coverage-summary.mjs` via `bun run coverage:summary`, `generate-design-system-rules.mjs` for the local design reference's browser copy of move rules, and `verify-deployment.ts`, the post-deploy verifier run under Bun with **no install** via `packages/core/src/utils/`); and `scripts/screenshots/` (`generate-screenshots.mjs` via `bun run screenshots:generate`, capturing Playwright screenshots of the running application into `docs/screenshots/{desktop,mobile-chrome,mobile-safari}`, which are not versioned). |
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
 | `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
 | `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
-| `docs/` | Organised on **Diátaxis** (adapted): `docs/reference/` (what the system is), `docs/how-to/` (how to do X), `docs/explanation/` (why it is so), `docs/tutorials/` (learning by doing; one lesson, `premiere-analyse.md`). Two folders sit outside the grid on purpose: `docs/decisions/` (immutable, so not revisable like explanation) and `docs/roadmap/` (planning, which documents nothing — a plan never owns a fact). `docs/mockups/` is a generated artefact, not documentation. `docs/README.md` is the charter and the index; every folder under `docs/` must appear in its tree, and `src/tests/docs-integrity.test.ts` fails when one does not. |
+| `docs/` | Organised on **Diátaxis** (adapted): `docs/reference/` (what the system is), `docs/how-to/` (how to do X), `docs/explanation/` (why it is so), `docs/tutorials/` (learning by doing; one lesson, `premiere-analyse.md`). Two folders sit outside the grid on purpose: `docs/decisions/` (immutable, so not revisable like explanation) and `docs/roadmap/` (planning, which documents nothing — a plan never owns a fact). `docs/screenshots/` holds generated screenshots of the real UI, not documentation and not design mockups; the PNGs are gitignored and only its `README.md` is tracked. `docs/README.md` is the charter and the index; every folder under `docs/` must appear in its tree, and `src/tests/docs-integrity.test.ts` fails when one does not. |
 | `.github/ISSUE_TEMPLATE/` | Two issue templates — a bug and a friction or idea — plus `config.yml`, which disables blank issues. An issue records a **symptom**: a reproduction, an observation, options considered. It never records a plan: identifiers (`W-`, `C-`, `P-`, `N-`, `R-`), acceptance criteria and measured statuses belong to `docs/roadmap/`, and `src/tests/issue-templates.test.ts` fails when a template title looks like one. When an issue is understood and accepted, it becomes a roadmap line and closes with a link to the commit. |
 | `docs/decisions/` | The **single decision register** (`README.md`): every `ADR-<nnn>` with its status, date and reasoning state, the template of a decision file, the repository's identifier prefixes (`C-`, `W-`, `N-`, `P-`, `R-`, `M-`, `G`, `F`, `WA-UX-`, the checklist prefixes) and the migration map from the former `D<n>` identifiers. A decision never lives in a roadmap: the roadmap is rewritten, a decision is not. |
 | `docs/reference/engine-boundary.md`, `game-course.md`, `game-modes.md`, `board-commands.md`, `session-wiring.md` | How five subsystems actually work today (engine instances, course of a game, modes, board surfaces, `App.tsx` sessions). Each one **used to be the §5.x section here**: the section keeps the instructions, these files keep the description. When a §5.x summary and its reference file disagree, the file is wrong only if the code changed — check the code first. |
@@ -503,7 +518,21 @@ src/
 | `docs/how-to/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). Their `D1`–`D7` are **test devices**, never decisions. |
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
-not from deep file paths, when crossing module boundaries.
+not from deep file paths, when crossing module boundaries. Two modules have none, and for a
+reason: `board-ui` is a drawing library whose files are its interface, and `app-shell` is the
+composition root that assembles the others.
+
+Five rules keep that graph sound, and `src/tests/module-boundaries.test.ts` fails when one
+breaks. `ui-primitives` imports no application module: it holds the dialog shell and the
+player colour tokens, so that a dialog can be drawn without knowing the board. `board-ui`
+imports no game module at runtime — it draws, it does not decide. `game-mode`,
+`game-review`, `solo-game` and `pgn-export` import nothing from `board-ui`, not even a type.
+`preferences` imports only `zod`, `@xiangqi-forge/core/*` and its own files: it is the
+inventory every other module reads, so it must stay a leaf (the sound and theme-mode
+contracts it describes live there, in `sound-settings.ts` and `theme-mode.ts`, and the audio
+and theme modules re-export them). No runtime import cycle exists at all — neither between
+two module folders nor inside one; type-only imports are ignored here, since they vanish at
+compilation and cannot deadlock initialisation.
 
 Within `board-ui`, `board-drawing.tsx` owns the stateless hand-drawn path helper, river
 lettering/fish, and margin doodles. `BoardGrid.tsx` composes the background, board lines,
@@ -581,11 +610,29 @@ the engine, and update it in the same change.
 
 ### 5.3 i18n — mandatory
 
-* `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`; default is **`fr`**.
+* `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`. The language of a visit is
+  the visitor's saved choice, otherwise the first supported language the browser declares,
+  otherwise `DEFAULT_LANGUAGE` = **`en`** (`packages/core/src/i18n/language-detection.ts`).
+  Detection never runs over a stored choice, and a detected language is **not** saved, so a
+  changed browser language is followed on the next visit. `loadStoredLanguage()` returns `null`
+  rather than a default, so "never chose" stays distinguishable from "chose the fallback".
 
 * `TRANSLATIONS` is typed `Record<SupportedLanguage, TranslationDictionary>`, so `tsc` fails if a
   dictionary is missing a key — but it **cannot** detect a wrong/machine-garbled translation.
   Add a real translation to all 8 entries, not an English fallback.
+
+* **Only one dictionary ships with the application.** The entry chunk carries
+  `DEFAULT_DICTIONARY` (English) and the seven others are chunks downloaded on demand
+  (`packages/core/src/i18n/dictionary-loaders.ts`, `src/modules/i18n/dictionary-loader.ts`).
+  Therefore: the aggregate `TRANSLATIONS` is reachable only through
+  `@xiangqi-forge/core/i18n/dictionaries` and is **banned from `src/`** outside tests — a test in
+  `module-boundaries.test.ts` fails otherwise. Never resolve a language to a dictionary inside
+  `packages/core`: a function that reads `TRANSLATIONS[language]` drags all eight back in. Take the
+  dictionary as a parameter, the way `formatReviewExplanation` and `generateGameReview` do.
+  A language switch keeps the current language on screen until the new dictionary has arrived,
+  ignores a stale answer, and persists the choice only once it can be honoured. The crash screen
+  (`board-ui/ErrorBoundary.tsx`) reads the cache synchronously: stored language if loaded, English
+  otherwise — never a promise.
 
 * Every user-visible string goes through the translation hook; no literals in JSX, `aria-label`,
   `title`, or `placeholder`. Keys live in `i18n/types.ts` (interface) + `i18n/translations.ts`.
@@ -757,12 +804,21 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
 
 ### 5.10 Session wiring — `App.tsx`
 
-**Declare sessions in dependency order** (`gameSession` → `engineAnalysis` → `gameModeController` →
-`gameReviewSession` → `usePgnExport`); no hook may capture a `const` declared later in the file, and
-**wire a back-edge through a ref populated in an effect** (`reviewResetRef` / `modeResetRef` for the
-one mutually dependent pair), never during render, and invoke it only on user action. Covered by
-`app-wiring.test.tsx`. The one mutually dependent pair and the pattern to copy:
-[`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md).
+**Declare sessions in dependency order** (`gameSession` → `gameModeController` → `engineAnalysis` →
+`gameReviewSession` → `usePgnExport`); no hook may capture a `const` declared later in the file. One
+link points backwards — the controller's "reset the auxiliary state" action has to reach the engine
+and the review — and it goes through **one holder, `auxiliaryResetRef`, filled in a `useEffect`
+whose dependency list names both callbacks**, invoked only on user action. Every other cross-session
+call is a plain argument, so the compiler sees the order. Covered by `app-wiring.test.tsx`. The
+pattern to copy: [`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md).
+
+**Never write a ref during render.** A render that React throws away must leave no trace: fill the
+mirror in a `useLayoutEffect` (so callbacks and timers always see the committed value, before the
+paint), or — when a handler must set the value *and* read it before the next render — in the setter
+that also updates the state (`useMirroredState`, `setTimeControl`).
+The single documented exception is the "previous value" mirror in `useEngineAnalysis`, which by
+definition cannot wait for an effect. `module-boundaries.test.ts` scans every component and hook body
+and lists that exception by name.
 
 
 ### 5.11 Provenance of code and embedded data
@@ -838,6 +894,10 @@ Why the desktop strip has no play/pause during a live human match, and the full 
 * E2E: drive the app through `XiangqiPage` locators; never add CSS-path selectors. Keep specs
   independent so `fullyParallel` stays safe (they already avoid shared mutable state).
   `goto()` waits for DOM content plus the rendered board, not optional third-party fonts.
+  **Never probe `isVisible()` across a screen change**: the screens and the sidebar are lazy, so
+  between the click and the mounted chunk all three roots are absent and the probe answers
+  "neither" — that is how `selectGameMode` once clicked a sidebar mode on a screen that was not
+  there yet. Wait for a root to mount (`waitForTopLevelScreen`), then branch.
   Visual tests separately wait for `document.fonts.ready`. Use `tapIntersection()` for touch
   hit-testing on the painted board: it taps real coordinates rather than forcing an event
   through a covering piece/overlay. Legacy forced clicks are not proof of touch usability.
@@ -927,8 +987,8 @@ regexes into this doc — the code and its tests are the contract.
   `@/*` alias was removed) — don't introduce one.
 
 * Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
-  don't copy the habit). Identifiers, keys, and API/type names are English. French is only the
-  **default UI language**, not the source language of code; all UI copy goes through i18n (§5.3).
+  don't copy the habit). Identifiers, keys, and API/type names are English. French is an
+  **interface** language, not the source language of code; all UI copy goes through i18n (§5.3).
   Code is English (`docs/**` is not): per §0.11 bis, the documentation under `docs/**` is French,
   root `README.md` is English, and this guide is English. French also remains the language of the
   written exchange with the user — replies, commit messages, pull-request bodies — which obeys
@@ -985,13 +1045,17 @@ regexes into this doc — the code and its tests are the contract.
 * \[ \] The pre-PR gate of §3.1 ran once, green, before the pull request; new tests cover
   the change.
 
+* \[ \] If this change delivered the **last item of a roadmap chantier**, the plan is archived in the
+  same change — `docs/roadmap/archive/` + its correspondence row + the charter's tree and tables (§3,
+  item 6).
+
 * \[ \] UI strings translated in all 8 languages; tests updated where they assert copy.
 
 * \[ \] testids/roles unchanged, or `e2e/pages/XiangqiPage.ts` updated.
 
 * \[ \] Engine work still falls back gracefully; settings still Zod-validated.
 
-* \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/fairy-stockfish/`; no new runtime dependency without a reason. (`scripts/ci/*` and `scripts/mockups/*` are CI and developer tooling, not engine compilation scripts.)
+* \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/fairy-stockfish/`; no new runtime dependency without a reason. (`scripts/ci/*` and `scripts/screenshots/*` are CI and developer tooling, not engine compilation scripts.)
 
 * \[ \] Every new or updated embedded dataset or binary carries a provenance record (§5.11);
   no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.

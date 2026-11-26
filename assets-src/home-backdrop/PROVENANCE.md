@@ -1,10 +1,18 @@
 # Provenance — fonds de l'écran d'accueil
 
 Fiches au format de [`docs/reference/provenance.md`](../../../docs/reference/provenance.md) §3.
-Les PNG sont les sources conservées dans le dépôt ; les WebP sont les versions servies par l'application.
+
+Les PNG sont les **sources**, conservées ici et nulle part ailleurs : ce dossier n'est pas publié.
+Les **WebP servis** par l'application restent dans
+[`public/images/home-backdrop/`](../../../public/images/home-backdrop/), qui ne contient plus qu'eux
+(0,2 Mo au lieu de 14,4 Mo dans le paquet livré).
+
+Chaque PNG est décrit par une fiche ci-dessous, empreinte SHA-256 comprise : c'est cette empreinte,
+et non le chemin, qui fait preuve — un fichier déplacé reste vérifiable, un fichier réécrit ne l'est
+plus.
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_clair_1920x1080.png
+asset: assets-src/home-backdrop/xiangqi_forge_fond_clair_1920x1080.png
 origin: création interne par génération d'image (outil ChatGPT, OpenAI) ; prompt non conservé
 version: image générée, non versionnée ; modèle non renseigné
 license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet ; conditions du compte OpenAI non archivées)
@@ -16,7 +24,7 @@ distribution: application web (bureau et mobile web), sans attribution requise �
 ```
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.png
+asset: assets-src/home-backdrop/xiangqi_forge_fond_sombre_1920x1080.png
 origin: création interne par génération d'image (outil ChatGPT, OpenAI) ; prompt non conservé
 version: image générée, non versionnée ; modèle non renseigné
 license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet ; conditions du compte OpenAI non archivées)
@@ -28,7 +36,7 @@ distribution: application web (bureau et mobile web), sans attribution requise �
 ```
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1024x1536.png
+asset: assets-src/home-backdrop/xiangqi_forge_fond_clair_mobile_1024x1536.png
 origin: génération d'image par l'outil d'image Copilot (session de développement, à la demande du responsable du projet) ; prompt résumé : tour de pagode et montagnes à l'encre au tiers droit, bande rouge en haut à gauche, bande bleu nuit en bas, image de référence = fond clair mobile précédent
 version: image générée au format 1024×1536 (seul format portrait disponible) ; modèle non renseigné
 license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet)
@@ -40,7 +48,7 @@ distribution: aucune directe (source conservée ; servie via la version 1080×19
 ```
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.png
+asset: assets-src/home-backdrop/xiangqi_forge_fond_clair_mobile_1080x1920.png
 origin: dérivé de xiangqi_forge_fond_clair_mobile_1024x1536.png (fiche ci-dessus), par recadrage 864×1536 à partir de x=139 puis agrandissement Lanczos avec ffmpeg
 version: recadrage 9:16 et agrandissement ; ne crée aucun détail nouveau, la netteté est celle de la source
 license: LicenseRef-Xiangqi-Forge-Proprietary (même droits que la source)
@@ -52,7 +60,7 @@ distribution: application web (mobile web)
 ```
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_sombre_mobile_768x1360.png
+asset: assets-src/home-backdrop/xiangqi_forge_fond_sombre_mobile_768x1360.png
 origin: création interne par génération d'image (outil ChatGPT, OpenAI) ; prompt non conservé
 version: image générée, non versionnée ; modèle non renseigné
 license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet ; conditions du compte OpenAI non archivées)
@@ -64,7 +72,7 @@ distribution: aucune (fichier source conservé ; non servi par l'application)
 ```
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1024x1536.png
+asset: assets-src/home-backdrop/xiangqi_forge_fond_sombre_mobile_1024x1536.png
 origin: génération d'image par l'outil d'image Copilot (session de développement, à la demande du responsable du projet) ; prompt résumé : même composition que le fond clair mobile, en mode sombre, tour et montagnes au même emplacement ; images de référence = fond clair mobile 1024×1536 et fond sombre mobile précédent
 version: image générée au format 1024×1536 ; modèle non renseigné
 license: LicenseRef-Xiangqi-Forge-Proprietary (droits d'usage accordés par le responsable du projet)
@@ -76,7 +84,7 @@ distribution: aucune directe (source conservée ; servie via la version 1080×19
 ```
 
 ```yaml
-asset: public/images/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.png
+asset: assets-src/home-backdrop/xiangqi_forge_fond_sombre_mobile_1080x1920.png
 origin: dérivé de xiangqi_forge_fond_sombre_mobile_1024x1536.png (fiche ci-dessus), par recadrage 864×1536 à partir de x=139 puis agrandissement Lanczos avec ffmpeg
 version: recadrage 9:16 et agrandissement ; ne crée aucun détail nouveau, la netteté est celle de la source
 license: LicenseRef-Xiangqi-Forge-Proprietary (même droits que la source)

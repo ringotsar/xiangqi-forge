@@ -11,7 +11,7 @@
  *
  * @packageDocumentation
  */
-import { SimulationSetupFields } from './SimulationSetupFields';
+import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
 import { createSimulationSetup, type SimulationSetup } from '@xiangqi-forge/core/game-mode';
 import React, { useState } from 'react';
 import { ArrowLeft, Bot, FlaskConical, Play, Users } from 'lucide-react';
@@ -30,11 +30,11 @@ import {
 } from '@xiangqi-forge/core/solo-game';
 import { type TimeControl } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import { ResponsePaceSelect } from './ResponsePaceSelect';
-import { SidePicker } from './SetupSidePicker';
-import { CadencePicker, CustomCadenceModal } from './SetupCadencePicker';
-import { BotPersonaPicker } from './SetupBotPersonaPicker';
-import { LabAnalysisCard, LabOpponentCard } from './SetupLabCards';
+import { ResponsePaceSelect } from '../board-ui/ResponsePaceSelect';
+import { SidePicker } from '../board-ui/SetupSidePicker';
+import { CadencePicker, CustomCadenceModal } from '../board-ui/SetupCadencePicker';
+import { BotPersonaPicker } from '../board-ui/SetupBotPersonaPicker';
+import { LabAnalysisCard, LabOpponentCard } from '../board-ui/SetupLabCards';
 
 /** Props governing the unified boardless setup screen across all three configurable modes. */
 export interface SetupScreenProps {
