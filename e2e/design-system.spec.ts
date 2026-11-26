@@ -10,6 +10,45 @@ import { expect, test } from '@playwright/test';
 
 const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).href;
 
+test('shows the chosen last-move and selection layers in the board example', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+
+  const board = page.locator('#board-lab-svg');
+  const departure = board.locator('[data-layer="lastFrom"]');
+  const ghost = board.locator('[data-layer="lastFromPiece"]');
+  const arrival = board.locator('[data-layer="lastTo"]');
+  const trail = board.locator('[data-layer="lastTrail"]');
+  const selection = board.locator('[data-layer="selection"]');
+
+  await expect(departure).toHaveAttribute('stroke', '#007f9a');
+  await expect(ghost).toHaveAttribute('opacity', '0.35');
+  await expect(arrival.locator('circle').last()).toHaveAttribute('stroke', '#10b981');
+  await expect(trail.locator('path').first()).toHaveAttribute('stroke', '#007f9a');
+  await expect(trail.locator('path').last()).toHaveAttribute('stroke', '#fff9e6');
+  await expect(selection.locator('circle').first()).toHaveAttribute('stroke', '#fff9e6');
+  await expect(selection.locator('circle').last()).toHaveAttribute('stroke', '#334155');
+
+  for (const [label, layer] of [
+    ['Dernier coup, départ', 'lastFrom'],
+    ['Dernier coup, arrivée', 'lastTo'],
+    ['Trajet du dernier coup', 'lastTrail'],
+    ['Sélection', 'selection'],
+  ] as const) {
+    const control = page.getByRole('checkbox', { name: `Afficher : ${label}` });
+    await control.uncheck();
+    await expect(board.locator(`[data-layer="${layer}"]`)).toHaveCount(0);
+    if (layer === 'lastFrom') await expect(ghost).toHaveCount(0);
+    await control.check();
+    await expect(board.locator(`[data-layer="${layer}"]`)).toHaveCount(1);
+    if (layer === 'lastFrom') await expect(ghost).toHaveCount(1);
+  }
+
+  await page.getByLabel('Couleur : Sélection').fill('#123456');
+  await expect(selection.locator('circle').last()).toHaveAttribute('stroke', '#123456');
+  await page.locator('#board-lab-reset-all').click();
+  await expect(selection.locator('circle').last()).toHaveAttribute('stroke', '#334155');
+});
+
 test('places examples beside their rules and shows the previous comparisons', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
