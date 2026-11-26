@@ -570,7 +570,7 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | B — maquette, écrans en `React.lazy` | 269,8 kB | 331,8 kB | maquette, annulée |
 | 2026-11-26 | C — maquette, écrans + dictionnaires à la demande | 201,0 kB | 263,1 kB | maquette, annulée |
 | 2026-11-26 | B — maquette reconstruite pour comparer au lot A livré | 269,3 kB | — | maquette, /tmp |
-| 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | lot A |
+| 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | `23cc7b8` |
 
 Le lot D ne change aucun octet du paquet : il change ce que le premier écran affiche. Les mesures
 A, B et C ont été prises **avant** sa livraison, avec le français en `DEFAULT_LANGUAGE` ; elles
