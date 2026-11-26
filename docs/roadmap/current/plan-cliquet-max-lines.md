@@ -1,7 +1,7 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
-**Lots 1 à 3** (peu risqués) : en cours le 2026-11-26 (lot 1 livré) · **Lots 4 à 10** : planifiés.
+**Lots 1 à 3** (peu risqués) : en cours le 2026-11-26 (lots 1 et 2 livrés) · **Lots 4 à 10** : planifiés.
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -103,17 +103,20 @@ la table extraite prend ce type, sans dépendre de React.
 
 **Lot préalable.** Aucun.
 
-## Lot 2 — `BoardGrid.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 2 — `BoardGrid.tsx` sous les 500 lignes de code — ✅ livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
 **Ce qui change dans l'application.** Les calques inertes du plateau
 (`src/modules/board-ui/BoardGrid.tsx` : fond, grille, rivière, palais, repères) gardent le rendu ;
-sortent les repères en croix (leur tracé et la table `starPoints`) et le calcul des diagonales des
-deux palais.
+sortent les repères en croix (leur tracé et la table `starPoints`), le calcul des diagonales des
+deux palais, et les décorations dessinées à la main du thème enfantin (bordures externes et
+châteaux). `BoardGrid.tsx` passe de 623 à 292 lignes brutes ; son plafond (623) est retiré du
+cliquet.
 
 **Fichiers.** Création de `src/modules/board-ui/board-grid-markings.tsx` (composant `CrossMarker`,
-table `STAR_POINTS`, fonction `palaceDiagonalLines`) ; `BoardGrid.tsx` les consomme.
+table `STAR_POINTS`, fonction `palaceDiagonalLines`) et de `src/modules/board-ui/child-drawing-grid.tsx`
+(composants `ChildGridOuterBorders`, `ChildDrawingChateaux`) ; `BoardGrid.tsx` les consomme.
 `eslint.config.mjs`, `module-responsibilities.md`, ce plan.
 
 **Garde-fou.** L'ordre des éléments SVG est un invariant de rendu (les tests de parité s'y

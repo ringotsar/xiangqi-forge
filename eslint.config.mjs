@@ -66,10 +66,6 @@ export default defineConfig(
   },
   { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 1123 }] } },
   {
-    files: ['src/modules/board-ui/BoardGrid.tsx'],
-    rules: { 'max-lines': ['error', { max: 623 }] },
-  },
-  {
     files: ['src/modules/board-ui/PgnImportModal.tsx'],
     rules: { 'max-lines': ['error', { max: 722 }] },
   },

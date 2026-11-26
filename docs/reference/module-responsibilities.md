@@ -124,7 +124,7 @@ découpages faits pendant la refonte.
 
 | Groupe | Fichiers principaux | Responsabilité |
 |---|---|---|
-| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). |
+| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). `BoardGrid.tsx` s'appuie sur `board-grid-markings.tsx` (repères en croix, diagonales de palais) et `child-drawing-grid.tsx` (bordures et châteaux du thème enfantin). |
 | Interaction plateau | `useBoardDrag.ts`, `useBoardViewport.ts`, `board-drawing.tsx`, `board-commands.ts` | Glisser/déposer, viewport, dessin, commandes clavier/souris exposées. |
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
 | Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
@@ -167,7 +167,6 @@ Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plaf
 
 - `packages/core/src/i18n/types.ts`
 - `src/App.tsx`
-- `src/modules/board-ui/BoardGrid.tsx`
 - `src/modules/board-ui/PgnImportModal.tsx`
 - `src/modules/board-ui/ThemeSelector.tsx`
 - `src/modules/board-ui/XiangqiBoard.tsx`
