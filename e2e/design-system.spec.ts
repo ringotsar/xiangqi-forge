@@ -10,6 +10,83 @@ import { expect, test } from '@playwright/test';
 
 const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).href;
 
+test('previews legal, illegal, and capture targets while dragging', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const board = page.locator('#board-lab-svg');
+  await board.scrollIntoViewIfNeeded();
+  const point = async (col: number, row: number) =>
+    board.evaluate(
+      (svg, { col, row }) => {
+        const boardSvg = svg as SVGSVGElement;
+        const point = boardSvg.createSVGPoint();
+        point.x = 68 + col * 56;
+        point.y = 68 + row * 56;
+        const matrix = boardSvg.getScreenCTM();
+        if (!matrix) throw new Error('Board transformation is unavailable');
+        const screen = point.matrixTransform(matrix);
+        return { x: screen.x, y: screen.y };
+      },
+      { col, row },
+    );
+  const moveTo = async (col: number, row: number) => {
+    const position = await point(col, row);
+    await page.mouse.move(position.x, position.y);
+  };
+
+  await moveTo(7, 9);
+  await page.mouse.down();
+  await moveTo(7, 8);
+  await expect(board.locator('[data-drag-target="illegal"] line')).toHaveCount(2);
+  await expect(board.locator('[data-drag-ghost]')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(board.locator('[data-id="r-horse"]')).toHaveAttribute(
+    'transform',
+    'translate(460,572)',
+  );
+
+  await moveTo(7, 9);
+  await page.mouse.down();
+  await moveTo(6, 7);
+  await expect(board.locator('[data-drag-target="legal"] path')).toBeVisible();
+  await expect(board.locator('[data-drag-ghost]')).toHaveAttribute('opacity', '0.5');
+  await page.mouse.up();
+  await expect(board.locator('[data-drag-target]')).toHaveCount(0);
+  await expect(board.locator('[data-id="r-horse"]')).toHaveAttribute(
+    'transform',
+    'translate(404,460)',
+  );
+
+  await moveTo(1, 7);
+  await page.mouse.down();
+  await moveTo(1, 2);
+  await expect(board.locator('[data-drag-target="capture"] circle')).toHaveCount(2);
+  await expect(board.locator('[data-drag-ghost]')).toHaveAttribute('opacity', '0.65');
+  await page.mouse.up();
+  await expect(board.locator('[data-id="b-pawn"]')).toHaveCount(0);
+  await expect(board.locator('[data-id="r-cannon"]')).toHaveAttribute(
+    'transform',
+    'translate(124,180)',
+  );
+
+  await page.locator('#board-lab-reset-pieces').click();
+  for (const row of [6, 5, 4]) {
+    await moveTo(4, row + 1);
+    await page.mouse.down();
+    await moveTo(4, row);
+    await expect(board.locator('[data-drag-target="legal"]')).toBeVisible();
+    await page.mouse.up();
+  }
+  await moveTo(4, 4);
+  await page.mouse.down();
+  await moveTo(3, 4);
+  await expect(board.locator('[data-drag-target="illegal"]')).toBeVisible();
+  await page.mouse.up();
+  await expect(board.locator('[data-id="r-pawn"]')).toHaveAttribute(
+    'transform',
+    'translate(292,292)',
+  );
+});
+
 test('shows the chosen last-move and selection layers in the board example', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 

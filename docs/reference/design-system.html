@@ -217,6 +217,9 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .board-lab-stage { position: sticky; top: 16px; }
 .board-lab-svg { width: 100%; height: auto; max-width: 410px; display: block; margin: 0 auto; border-radius: 12px; touch-action: none; user-select: none; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12); }
 .board-lab-svg .piece { cursor: grab; }
+.board-lab-pulse { animation: board-lab-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@keyframes board-lab-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .board-lab-pulse { animation: none; } }
 .board-lab-controls { display: grid; gap: 12px; min-width: 0; }
 .board-lab-card { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 14px; padding: 14px; min-width: 0; }
 .board-lab-card h5 { margin: 0 0 10px; font-size: 14px; line-height: 20px; font-weight: 700; color: #0f172a; }
@@ -1503,6 +1506,22 @@ Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du pla
 </tbody>
 </table></div>
 
+<h4>Repères pendant le glissement — existant dans l'application</h4>
+<p>Ces repères apparaissent avant de lâcher la pièce. Ils sont dessinés par
+<a href="../../src/modules/board-ui/XiangqiBoard.tsx"><code>XiangqiBoard.tsx</code></a> ; leur destination est
+déterminée par les règles de l'application.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead><tr><th>Situation</th><th>Repère</th></tr></thead>
+<tbody>
+<tr><td>Départ</td><td>Cercle bleu pointillé et pièce d'origine atténuée.</td></tr>
+<tr><td>Intersection vide permise</td><td>Cercle et quatre coins verts, avec une copie translucide de la pièce.</td></tr>
+<tr><td>Capture permise</td><td>Double cercle rouge et copie translucide de la pièce.</td></tr>
+<tr><td>Intersection interdite</td><td>Cercle rouge pointillé et croix rouge, sans copie de la pièce.</td></tr>
+</tbody>
+</table></div>
+<p>La copie des règles utilisée par cet aperçu local se régénère avec
+<code>bun scripts/ci/generate-design-system-rules.mjs</code> lorsque les règles changent.</p>
+
 <h4>Trajectoires et aides visuelles d'analyse — existant et feuille de route</h4>
 <p>Toute flèche d'analyse respecte la géométrie réelle des pièces définie dans <code>pv-arrow.ts</code> :
 un <strong>cheval</strong> (<code>馬</code>) avance d'une intersection en orthogonal puis d'une intersection en diagonal ;
@@ -1526,7 +1545,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
 <section id="echiquier" class="example">
   <h4>Aperçu vivant : échiquier, thèmes, contraste et aides d'analyse</h4>
-  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées. Les mesures de contraste portent sur la couleur réglable de chaque calque, pas sur l'ensemble de ses contours.</p>
+  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées. Pendant le glissement, le vert indique un coup permis, le rouge une capture permise ou un coup interdit (croix). Les règles de l'application déterminent les coups ; les deux couleurs restent déplaçables sans alternance des tours. Les mesures de contraste portent sur la couleur réglable de chaque calque, pas sur l'ensemble de ses contours.</p>
   <div class="board-lab-grid">
     <div class="board-lab-stage">
       <svg id="board-lab-svg" class="board-lab-svg" width="584" height="640" viewBox="0 0 584 640" role="img" aria-label="Échiquier interactif de la charte graphique">
@@ -2588,6 +2607,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     <button type="button" id="theme-fab" class="theme-fab" aria-pressed="false" aria-label="Passer au thème sombre" title="Passer au thème sombre">
       <svg id="theme-fab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
     </button>
+    <script src="./design-system-rules.js"></script>
     <script>
       
       const accepted = { spacing: 'compact', action: 'gradient', background: 'entry' };
@@ -3370,28 +3390,92 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       pt.x = e.clientX; pt.y = e.clientY;
       return pt.matrixTransform(svg.getScreenCTM().inverse());
     };
+    const dragTarget = (x, y) => {
+      const c = Math.round((x - M) / CELL), r = Math.round((y - M) / CELL);
+      return c >= 0 && c < COLS && r >= 0 && r < ROWS && Math.hypot(x - xOf(c), y - yOf(r)) <= CELL * 0.88 ? { c, r } : null;
+    };
+    const boardForRules = () => {
+      const board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      for (const p of pieces) board[ROWS - 1 - p.r][p.c] = { id: p.id, type: p.wxf.toLowerCase(), color: p.red ? 'red' : 'black' };
+      return board;
+    };
+    const canDrop = (p, target) => window.designSystemIsMoveLegal(
+      boardForRules(),
+      { col: p.c, row: ROWS - 1 - p.r },
+      { col: target.c, row: ROWS - 1 - target.r },
+      p.red ? 'red' : 'black',
+    );
+    function drawDragPreview(x, y) {
+      drag.preview.innerHTML = '';
+      el('circle', { cx: xOf(drag.p.c), cy: yOf(drag.p.r), r: R + 3, fill: 'rgba(56,189,248,0.14)', stroke: '#38bdf8', 'stroke-width': 2, 'stroke-dasharray': '4 2' }, drag.preview);
+      const target = dragTarget(x, y);
+      if (!target) return;
+      const origin = target.c === drag.p.c && target.r === drag.p.r;
+      const legal = origin || canDrop(drag.p, target);
+      const capture = legal && !origin && pieces.some((p) => p.c === target.c && p.r === target.r);
+      const tx = xOf(target.c), ty = yOf(target.r);
+      const color = !legal ? '#ef4444' : capture ? '#f43f5e' : '#10b981';
+      const opacity = Math.max(0.3, Math.min(0.85, 1 - Math.hypot(x - tx, y - ty) / (CELL * 1.2)));
+      el('line', { x1: tx, y1: ty, x2: x, y2: y, stroke: color, 'stroke-width': 2.4, 'stroke-dasharray': '4 3', opacity, 'stroke-linecap': 'round' }, drag.preview);
+      const marker = el('g', { 'data-drag-target': origin ? 'origin' : legal ? capture ? 'capture' : 'legal' : 'illegal', transform: `translate(${tx},${ty})` }, drag.preview);
+      if (origin) {
+        el('circle', { r: R + 3, fill: 'none', stroke: '#38bdf8', 'stroke-width': 2.5, 'stroke-dasharray': '4 2' }, marker);
+      } else if (capture) {
+        el('circle', { r: R + 6, fill: 'rgba(239,68,68,0.24)', stroke: '#ef4444', 'stroke-width': 3, 'stroke-dasharray': '5 3', class: 'board-lab-pulse' }, marker);
+        el('circle', { r: R + 2, fill: 'none', stroke: '#f43f5e', 'stroke-width': 1.8 }, marker);
+      } else if (legal) {
+        el('circle', { r: R + 5, fill: 'rgba(16,185,129,0.22)', stroke: '#10b981', 'stroke-width': 2.8, class: 'board-lab-pulse' }, marker);
+        el('path', { d: 'M -30 -16 L -30 -30 L -16 -30 M 16 -30 L 30 -30 L 30 -16 M 30 16 L 30 30 L 16 30 M -16 30 L -30 30 L -30 16', stroke: '#10b981', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, marker);
+      } else {
+        el('circle', { r: R + 3, fill: 'rgba(239,68,68,0.18)', stroke: '#ef4444', 'stroke-width': 2.2, 'stroke-dasharray': '4 3' }, marker);
+        el('line', { x1: -8, y1: -8, x2: 8, y2: 8, stroke: '#ef4444', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, marker);
+        el('line', { x1: 8, y1: -8, x2: -8, y2: 8, stroke: '#ef4444', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, marker);
+      }
+      if (legal && !origin) {
+        const ghost = drag.g.cloneNode(true);
+        ghost.removeAttribute('data-id');
+        ghost.removeAttribute('class');
+        ghost.setAttribute('data-drag-ghost', '');
+        ghost.setAttribute('transform', `translate(${tx},${ty})`);
+        ghost.setAttribute('opacity', capture ? '0.65' : '0.5');
+        drag.preview.appendChild(ghost);
+      }
+    }
     svg.addEventListener('pointerdown', (e) => {
       const g = e.target.closest('g.piece');
-      if (!g) return;
+      if (!g || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (typeof window.designSystemIsMoveLegal !== 'function') {
+        document.getElementById('board-lab-overlap').textContent = 'Déplacement indisponible : le fichier des règles du design system est introuvable.';
+        return;
+      }
       const p = pieces.find((x) => x.id === g.dataset.id);
       const pt = toSvg(e);
-      drag = { p, g, dx: pt.x - xOf(p.c), dy: pt.y - yOf(p.r) };
+      const origin = g.cloneNode(true);
+      origin.removeAttribute('class');
+      origin.removeAttribute('data-id');
+      origin.setAttribute('opacity', '0.32');
+      gPieces.appendChild(origin);
+      const preview = el('g', { 'pointer-events': 'none' }, gDrag);
+      drag = { p, g, preview, pointerId: e.pointerId, dx: pt.x - xOf(p.c), dy: pt.y - yOf(p.r) };
       gDrag.appendChild(g);
       svg.setPointerCapture(e.pointerId);
     });
     svg.addEventListener('pointermove', (e) => {
-      if (!drag) return;
+      if (!drag || e.pointerId !== drag.pointerId) return;
       const pt = toSvg(e);
-      drag.g.setAttribute('transform', `translate(${pt.x - drag.dx},${pt.y - drag.dy})`);
+      const x = pt.x - drag.dx, y = pt.y - drag.dy;
+      drag.g.setAttribute('transform', `translate(${x},${y})`);
+      drawDragPreview(x, y);
     });
     const endDrag = (e) => {
-      if (!drag) return;
+      if (!drag || e.pointerId !== drag.pointerId) return;
       const pt = toSvg(e);
       const cx = pt.x - drag.dx, cy = pt.y - drag.dy;
-      const c = Math.round((cx - M) / CELL), r = Math.round((cy - M) / CELL);
-      const inside = c >= 0 && c < COLS && r >= 0 && r < ROWS;
-      const occupied = pieces.some((q) => q !== drag.p && q.c === c && q.r === r);
-      if (inside && !occupied) { drag.p.c = c; drag.p.r = r; }
+      const target = dragTarget(cx, cy);
+      if (e.type !== 'pointercancel' && target && canDrop(drag.p, target)) {
+        pieces = pieces.filter((p) => p === drag.p || p.c !== target.c || p.r !== target.r);
+        drag.p.c = target.c; drag.p.r = target.r;
+      }
       drag = null;
       renderBoardLab();
     };
