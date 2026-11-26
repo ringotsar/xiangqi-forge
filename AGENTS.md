@@ -381,6 +381,11 @@ A change is **done** only when:
 
 ### 3.1 The pre-PR gate runs once, before the pull request
 
+**Never open a pull request without the user's explicit approval.** Everything up to it — branch,
+gate, a drafted body — is part of the work; the `gh pr create` step itself waits for a clear
+go-ahead in the conversation. An agent never opens one on its own initiative, however small the
+change.
+
 Not after every turn. A turn that touches a file and ends is not a release point; the moment the
 branch becomes reviewable is the pull request. Run the whole gate **once, immediately before opening
 or updating a pull request**:
