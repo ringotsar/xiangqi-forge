@@ -486,11 +486,16 @@ src/
     ├── theme/                    # Light/dark & board/piece theme context
     └── ui-primitives/            # Dialog shell (ModalShell) + player colour tokens: the leaf module
 
+assets-src/                       # Source images and their provenance record — never served, never built
+└── home-backdrop/                # 7 PNG sources of the home backgrounds + PROVENANCE.md (SHA-256 per asset)
+
 ```
 
 | Path | Rule | 
 | ----- | ----- | 
 | `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
+| `assets-src/*` | **Sources, not shipped.** Images kept for their provenance record (the `PROVENANCE.md` next to them is the evidence, SHA-256 included); nothing here reaches `dist/`. The served versions live in `public/images/`. Moving a source here, or adding one, means updating its fiche in the same change — `docs/reference/provenance.md` §2. |
+| `public/*` (outside `engine/`) | **Served verbatim.** Vite copies this folder into `dist/` as is: a 3 MB PNG left here is 3 MB in every deploy, asked for or not. Keep only what the application requests; sources go to `assets-src/`. |
 | `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
 | `scripts/*` | Four isolated subdirectories, listed in `scripts/README.md`: `scripts/dev/` for the optional Linux development-server user service; `scripts/fairy-stockfish/` for the offline WSL/Linux Fairy-Stockfish WASM + GPLv3 source toolchain (never in `dev`/`build`/CI); `scripts/ci/` for repository checks and CI helpers (`check-jsx-literals.mjs` via `bun run check:jsx-literals`, `generate-coverage-summary.mjs` via `bun run coverage:summary`, `generate-design-system-rules.mjs` for the local design reference's browser copy of move rules, and `verify-deployment.ts`, the post-deploy verifier run under Bun with **no install** via `packages/core/src/utils/`); and `scripts/screenshots/` (`generate-screenshots.mjs` via `bun run screenshots:generate`, capturing Playwright screenshots of the running application into `docs/screenshots/{desktop,mobile-chrome,mobile-safari}`, which are not versioned). |
 | `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
