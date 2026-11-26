@@ -7,8 +7,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MobileBoardSheet } from '../modules/board-ui/MobileBoardSheet';
-import type { MobileBoardSheetProps } from '../modules/board-ui/MobileBoardSheet';
+import { MobileBoardSheet } from '../modules/app-shell/MobileBoardSheet';
+import type { MobileBoardSheetProps } from '../modules/app-shell/MobileBoardSheet';
 import { BoardPieceThemeProvider } from '../modules/board-ui/board-theme-context';
 import { ThemeProvider } from '../modules/theme';
 import { LanguageProvider } from '../modules/i18n';

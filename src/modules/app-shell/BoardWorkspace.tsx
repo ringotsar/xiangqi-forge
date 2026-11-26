@@ -22,7 +22,7 @@ import { EngineBanner } from '../board-ui/EngineBanner';
 import { CompactEvalStrip } from '../board-ui/CompactEvalStrip';
 import { MobileBoardActionBar } from '../board-ui/MobileBoardActionBar';
 import { MobileMoveStrip } from '../board-ui/MobileMoveStrip';
-import { MobileBoardSheet } from '../board-ui/MobileBoardSheet';
+import { MobileBoardSheet } from './MobileBoardSheet';
 import { boardCommandsFor } from '../board-ui/board-commands';
 import {
   useBoardPieceTheme,

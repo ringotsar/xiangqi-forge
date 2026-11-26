@@ -53,6 +53,64 @@ const FORBIDDEN_CORE_GLOBALS = new Set([
 ]);
 
 /** Walks the TypeScript AST so string literals, comments, and property names never cause false positives. */
+/** One relative import statement of a module file, with the flag that decides its fallout. */
+interface RelativeImport {
+  /** What the file writes in `from '…'`, relative to its own folder. */
+  readonly specifier: string;
+  /** True for `import type` / `export type`: erased at compile time, so no runtime edge. */
+  readonly typeOnly: boolean;
+}
+
+/**
+ * Lists the relative imports of one file, read from the TypeScript AST.
+ *
+ * @remarks
+ * A regular expression would also catch `from` inside comments and strings, and
+ * would miss whether a statement survives compilation. Both matter here: a runtime
+ * cycle can deadlock module initialisation, a type-only cycle cannot.
+ */
+function collectRelativeImports(filePath: string): RelativeImport[] {
+  const source = fs.readFileSync(filePath, 'utf-8');
+  const sf = ts.createSourceFile(
+    filePath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    filePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const imports: RelativeImport[] = [];
+  for (const statement of sf.statements) {
+    const isImport = ts.isImportDeclaration(statement);
+    const isExport = ts.isExportDeclaration(statement);
+    if (!isImport && !isExport) continue;
+    const specifier = statement.moduleSpecifier;
+    if (!specifier || !ts.isStringLiteral(specifier) || !specifier.text.startsWith('.')) continue;
+    const typeOnly = isImport ? statement.importClause?.isTypeOnly === true : statement.isTypeOnly;
+    imports.push({ specifier: specifier.text, typeOnly });
+  }
+  return imports;
+}
+
+/** Resolves a relative specifier to the file it designates, or `null` when nothing matches. */
+function resolveModuleFile(fromFile: string, specifier: string): string | null {
+  const base = path.normalize(path.join(path.dirname(fromFile), specifier));
+  if (fs.existsSync(base) && fs.statSync(base).isFile()) return base;
+  for (const candidate of [
+    `${base}.ts`,
+    `${base}.tsx`,
+    path.join(base, 'index.ts'),
+    path.join(base, 'index.tsx'),
+  ]) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+/** True when the import lands in the given module folder, however deep. */
+function landsIn(specifier: string, folder: string): boolean {
+  return new RegExp(`(?:^|/)${folder}(?:/|$)`).test(specifier);
+}
+
 function findForbiddenGlobalOrBundlerUsages(filePath: string, source: string): string[] {
   const sf = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const hits = new Set<string>();
@@ -261,6 +319,126 @@ describe('Module architecture boundaries', () => {
     // The landing screen is drawn immediately: deferring it would add a round trip
     // without removing a byte, so it must stay a plain static import.
     expect(app).toMatch(/import \{ HomeScreen \} from '\.\/modules\/board-ui\/HomeScreen';/);
+  });
+
+  /** Files of `src/modules`, tests excluded: the graph is about what ships. */
+  function moduleSourceFiles(): string[] {
+    return getSourceFiles(path.resolve(cwd, 'src/modules')).filter(
+      (file) => !/\.test\.tsx?$/.test(file),
+    );
+  }
+
+  it('keeps every runtime import cycle inside a single module folder', () => {
+    const files = moduleSourceFiles();
+    const known = new Set(files);
+    const adjacency = new Map<string, string[]>();
+    for (const file of files) {
+      const targets = new Set<string>();
+      for (const { specifier, typeOnly } of collectRelativeImports(file)) {
+        // A type-only import disappears at compilation and cannot deadlock
+        // initialisation, so it is not an edge of this graph.
+        if (typeOnly) continue;
+        const target = resolveModuleFile(file, specifier);
+        if (target && known.has(target)) targets.add(target);
+      }
+      adjacency.set(file, [...targets]);
+    }
+
+    // Tarjan: every strongly connected component of size above one is a cycle.
+    let counter = 0;
+    const indices = new Map<string, number>();
+    const lowLinks = new Map<string, number>();
+    const onStack = new Set<string>();
+    const stack: string[] = [];
+    const cycles: string[][] = [];
+
+    const visit = (node: string): void => {
+      indices.set(node, counter);
+      lowLinks.set(node, counter);
+      counter += 1;
+      stack.push(node);
+      onStack.add(node);
+
+      for (const next of adjacency.get(node) ?? []) {
+        if (!indices.has(next)) {
+          visit(next);
+          lowLinks.set(node, Math.min(lowLinks.get(node) ?? 0, lowLinks.get(next) ?? 0));
+        } else if (onStack.has(next)) {
+          lowLinks.set(node, Math.min(lowLinks.get(node) ?? 0, indices.get(next) ?? 0));
+        }
+      }
+
+      if (lowLinks.get(node) === indices.get(node)) {
+        const component: string[] = [];
+        let popped: string | undefined;
+        do {
+          popped = stack.pop();
+          if (popped === undefined) break;
+          onStack.delete(popped);
+          component.push(popped);
+        } while (popped !== node);
+        if (component.length > 1) cycles.push(component);
+      }
+    };
+
+    for (const file of files) {
+      if (!indices.has(file)) visit(file);
+    }
+
+    const spanning = cycles
+      .filter((component) => new Set(component.map((file) => path.dirname(file))).size > 1)
+      .map((component) => component.map((file) => path.relative(cwd, file)).join(' <-> '));
+
+    expect(spanning).toEqual([]);
+  });
+
+  it('keeps board-ui a drawing module, free of game flow', () => {
+    const violations: string[] = [];
+    for (const file of getSourceFiles(path.resolve(cwd, 'src/modules/board-ui'))) {
+      for (const { specifier, typeOnly } of collectRelativeImports(file)) {
+        if (typeOnly) continue;
+        for (const folder of [
+          'game-mode',
+          'game-review',
+          'solo-game',
+          'pgn-export',
+          'time-control',
+        ]) {
+          if (landsIn(specifier, folder)) {
+            violations.push(`${path.relative(cwd, file)} -> ${specifier}`);
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps the game modules free of board-ui', () => {
+    const violations: string[] = [];
+    for (const folder of ['game-mode', 'game-review', 'solo-game', 'pgn-export']) {
+      for (const file of getSourceFiles(path.resolve(cwd, 'src/modules', folder))) {
+        for (const { specifier } of collectRelativeImports(file)) {
+          if (landsIn(specifier, 'board-ui')) {
+            violations.push(`${path.relative(cwd, file)} -> ${specifier}`);
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps ui-primitives a leaf every module may depend on', () => {
+    const folder = path.resolve(cwd, 'src/modules/ui-primitives');
+    const violations: string[] = [];
+    for (const file of getSourceFiles(folder)) {
+      for (const { specifier } of collectRelativeImports(file)) {
+        const target = resolveModuleFile(file, specifier);
+        if (!target || !target.startsWith(`${folder}${path.sep}`)) {
+          violations.push(`${path.relative(cwd, file)} -> ${specifier}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
   });
 
   it('prevents material constants from being re-declared in board-ui', () => {

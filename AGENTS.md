@@ -472,7 +472,7 @@ src/
     ├── xiangqi-core/             # Web hook (useXiangqiGameSession) + re-exports from @xiangqi-forge/core/xiangqi-core
     ├── engine/                   # Web Worker provider, EngineService, OpponentEngine, localStorage settings, useEngineAnalysis
     ├── pgn-export/               # Browser Blob download & usePgnExport hook + core serializer re-export
-    ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes
+    ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes (never imports a game module)
     ├── game-mode/                # Mode controllers/hooks, modals & Lab UI + core re-exports
     ├── solo-game/                # Solo game panel & game-over modal + core re-exports
     ├── time-control/             # useGameClock hook + core clock re-exports
@@ -482,7 +482,8 @@ src/
     ├── preferences/              # The single preference inventory (registry, contract, storage) — see §5.5
     ├── keyboard/                 # Shared guards for global keyboard shortcuts (text entry, open dialog)
     ├── i18n/                     # LanguageContext, CountryFlag SVG + core i18n re-exports
-    └── theme/                    # Light/dark & board/piece theme context
+    ├── theme/                    # Light/dark & board/piece theme context
+    └── ui-primitives/            # Dialog shell (ModalShell) + player colour tokens: the leaf module
 
 ```
 
@@ -503,7 +504,18 @@ src/
 | `docs/how-to/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). Their `D1`–`D7` are **test devices**, never decisions. |
 
 Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
-not from deep file paths, when crossing module boundaries.
+not from deep file paths, when crossing module boundaries. Two modules have none, and for a
+reason: `board-ui` is a drawing library whose files are its interface, and `app-shell` is the
+composition root that assembles the others.
+
+Four rules keep that graph sound, and `src/tests/module-boundaries.test.ts` fails when one
+breaks. `ui-primitives` imports no application module: it holds the dialog shell and the
+player colour tokens, so that a dialog can be drawn without knowing the board. `board-ui`
+imports no game module at runtime — it draws, it does not decide. `game-mode`,
+`game-review`, `solo-game` and `pgn-export` import nothing from `board-ui`, not even a type.
+No runtime import cycle spans two module folders; a cycle *inside* one folder is allowed,
+since a barrel re-exporting its own hook is not a defect. Type-only imports are ignored
+everywhere here: they vanish at compilation and cannot deadlock initialisation.
 
 Within `board-ui`, `board-drawing.tsx` owns the stateless hand-drawn path helper, river
 lettering/fish, and margin doodles. `BoardGrid.tsx` composes the background, board lines,

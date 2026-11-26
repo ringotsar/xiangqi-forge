@@ -19,7 +19,7 @@ import type {
 } from '@xiangqi-forge/core/game-mode';
 import type { GameReviewData } from '@xiangqi-forge/core/game-review';
 import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
-import type { PieceStyleMode } from './types';
+import type { PieceStyleMode } from '../board-ui/types';
 import {
   Activity,
   BookOpen,
@@ -41,11 +41,11 @@ import { LabAnalysisPanel } from '../game-mode/LabAnalysisPanel';
 import { GameReviewBanner } from '../game-review/GameReviewBanner';
 import { useI18n } from '../i18n';
 import { useXiangqiAudio } from '../audio';
-import { EvaluationGraph } from './EvaluationGraph';
-import { GameContextBar } from './GameContextBar';
-import type { MobileSheetTab } from './MobileBoardActionBar';
-import { ModalShell } from './ModalShell';
-import { MoveHistoryTable } from './MoveHistoryTable';
+import { EvaluationGraph } from '../board-ui/EvaluationGraph';
+import { GameContextBar } from '../board-ui/GameContextBar';
+import type { MobileSheetTab } from '../board-ui/MobileBoardActionBar';
+import { ModalShell } from '../ui-primitives';
+import { MoveHistoryTable } from '../board-ui/MoveHistoryTable';
 
 export interface MobileBoardSheetProps {
   isOpen: boolean;

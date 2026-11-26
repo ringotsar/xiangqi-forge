@@ -8,11 +8,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EvaluationGraph } from '../modules/board-ui/EvaluationGraph';
-import {
-  BLACK_PLAYER_COLOR,
-  RED_PLAYER_COLOR,
-  EVALUATION_GRAPH_GRADIENT,
-} from '../modules/board-ui/constants';
+import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from '../modules/ui-primitives';
+import { EVALUATION_GRAPH_GRADIENT } from '../modules/board-ui/constants';
 import { LanguageProvider } from '../modules/i18n';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

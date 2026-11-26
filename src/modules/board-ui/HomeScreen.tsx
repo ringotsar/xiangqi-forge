@@ -31,7 +31,7 @@ import { useI18n } from '../i18n';
 import { DarkModeToggle } from './DarkModeToggle';
 import { HomeWordmark } from './HomeWordmark';
 import { LanguageSelector } from './LanguageSelector';
-import { ModalShell } from './ModalShell';
+import { ModalShell } from '../ui-primitives';
 
 /** Actions invoked from the landing screen. */
 export interface HomeScreenProps {

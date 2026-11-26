@@ -18,7 +18,7 @@ poids d'origine supprimable sans toucher à React, au moteur, ni au plateau.**
 |---|---|---:|---|---|---|
 | **A** | Découper le paquet par écran (`React.lazy` + `Suspense`) | −55,8 kB sur l'accueil (268,91 kB) | une séance | faible-moyen (attente visible, E2E) | ✅ Livré (voir §3) |
 | **B** | Charger les dictionnaires de langue à la demande | −69,4 kB de plus, de l'ordre de −124 kB au total | 1–2 jours-homme | moyen (écran de plantage, langue mémorisée) | ⬜ Planifié |
-| **C** | Refermer les frontières internes de `src/modules` | aucun octet ; supprime deux cycles | 1–2 jours-homme | faible | ⬜ Planifié |
+| **C** | Refermer les frontières internes de `src/modules` | aucun octet ; six cycles de dossiers ramenés à deux | une séance | faible | ✅ Livré (voir §5) |
 | **D** | Détection de langue au premier démarrage | aucun octet ; correction produit | 0,5 jour-homme | faible | ✅ Livré (voir §6) |
 | **E** | Câbler `App.tsx` sans mutation de référence pendant le rendu | aucun octet | 1–2 jours-homme | moyen (`game-mode`) | ⬜ Planifié |
 | **F** | Sortir les captures d'écran du dépôt Git | aucun octet de paquet ; 81 Mo d'historique | 0,5 jour-homme + une décision | faible | ⬜ Planifié |
@@ -346,54 +346,104 @@ difficulté réelle du lot.
 
 ## 5. Lot C — Refermer les frontières internes de `src/modules`
 
-**Statut : ⬜ Planifié · Gain : aucun octet, mais deux cycles supprimés · Effort : 1–2 jours-homme**
+**Statut : ✅ Livré · Gain : aucun octet · Effort : une séance**
 
 ### Constat
 
 La règle « le paquet de domaine ne touche pas au DOM » est tenue par le compilateur
 (`packages/core/tsconfig.json` fixe `lib: ["ES2022"]`, `types: []`) et par
-`src/tests/module-boundaries.test.ts`. **La frontière interne de `src/modules`, elle, n'est tenue par
-rien.**
+`src/tests/module-boundaries.test.ts`. **La frontière interne de `src/modules`, elle, n'était tenue
+par rien.** Le relevé fait avant ce lot a trouvé, dans le graphe des dossiers de `src/modules` :
 
-- **Deux cycles au niveau des dossiers, tous deux par des broutilles :**
-  - `src/modules/game-review/GameReviewBanner.tsx:23` et `GameReviewModal.tsx:26` importent
-    `BLACK_PLAYER_COLOR` depuis `../board-ui/constants` ; en retour
-    `src/modules/board-ui/MobileBoardSheet.tsx:41` importe `GameReviewBanner` depuis `../game-review` ;
-  - `src/modules/game-mode/InterruptGameModal.tsx:24` et `ResignConfirmModal.tsx:17` importent
-    `ModalShell` depuis `../board-ui/ModalShell` ; en retour
-    `src/modules/board-ui/MobileBoardSheet.tsx:40` importe `LabAnalysisPanel` depuis
-    `../game-mode/LabAnalysisPanel`.
-- **Un troisième cas est un faux cycle** : `src/modules/pgn-export/usePgnExport.ts:15` importe
-  `GameResult` depuis `../solo-game` en `import type`, et
-  `src/modules/solo-game/GameOverModal.tsx:13` importe `downloadPgnFile` depuis `../pgn-export`. Le
-  premier disparaît à la compilation ; il reste déroutant à la lecture.
-- **`board-ui` est devenu le tiroir de tout** : 72 fichiers TypeScript mêlant le rendu SVG du
-  plateau, les jetons de thème, les écrans (`HomeScreen`, `SetupScreen`, `Sidebar`,
-  `PgnDatabaseBrowser`) et une dizaine de fenêtres modales.
-- **Les internes d'un module traversent la frontière** :
-  `src/modules/board-ui/EngineSettingsModal.tsx:20` et `EngineSwitchWaitingWindow.tsx:13` importent
-  `EngineSwitchState` depuis `../engine/engine-service`, chemin interne, au lieu du barrel public.
+- **six cycles**, et non deux comme le plan l'annonçait : `board-ui` ↔ `game-review`, `board-ui` ↔
+  `game-mode`, `board-ui` → `game-mode` → `solo-game` → `board-ui`,
+  `game-mode` → `solo-game` → `pgn-export` → `game-mode`, `audio` ↔ `preferences`, `preferences` ↔
+  `theme` ;
+- **soixante et onze imports qui traversent la frontière par un chemin interne** au lieu du barrel
+  du module visé ;
+- **quatre cycles de fichiers** à l'intérieur d'un même dossier, dont un vrai : celui de
+  `game-mode` (`game-mode-controller-types.ts` ↔ `useGameModeController.ts` ↔ `index.ts`).
 
-### Plan
+Les deux cycles que le plan avait vus étaient bien les plus gênants, et pour une raison précise :
+`game-review`, `game-mode` et `solo-game` importaient `board-ui` pour deux broutilles — le jeton de
+couleur `BLACK_PLAYER_COLOR` (`board-ui/constants.ts`) et la coquille de dialogue `ModalShell`
+(`board-ui/ModalShell.tsx`) — et `board-ui` les importait en retour pour composer l'écran du plateau.
+Les autres cycles viennent de fichiers de jetons feuilles (`audio/types.ts`, `theme/types.ts`) atteints
+par `preferences/registry.ts`.
 
-1. **Extraire les primitives partagées** dans un module qui n'importe aucun module de jeu :
-   `ModalShell`, `BLACK_PLAYER_COLOR` et les constantes de couleur qui l'accompagnent. C'est ce qui
-   casse les deux cycles, parce que ce sont précisément les seules arêtes de retour.
-2. **Redéfinir `board-ui`** : plateau (SVG, pièces, thème, géométrie), rien d'autre. Les écrans
-   composés rejoignent `app-shell` ; `MobileBoardSheet` n'est plus un carrefour de modules.
-3. **Étendre `src/tests/module-boundaries.test.ts`** plutôt qu'ajouter un outil : il sait déjà
-   analyser les imports avec l'AST TypeScript. Trois assertions nouvelles — aucun import de
-   `board-ui` depuis `game-review`, `game-mode`, `solo-game` ni `pgn-export` hors du module de
-   primitives ; aucun import d'un chemin interne d'un autre module (le barrel est l'interface) ;
-   aucun cycle au niveau des dossiers.
+### Ce qui a été livré
+
+1. **Un module feuille, `src/modules/ui-primitives/`** : `ModalShell.tsx` (déplacé, 240 lignes,
+   inchangé) et `player-colors.ts` (les deux jetons `RED_PLAYER_COLOR` et `BLACK_PLAYER_COLOR`,
+   extraits de `board-ui/constants.ts`). Son barrel `index.ts` les expose. Ce module n'importe que
+   React : c'est ce qui casse les deux cycles, parce que ce sont exactement les deux seules arêtes de
+   retour.
+2. **`board-ui` ne composait plus l'écran du plateau** : `MobileBoardSheet.tsx` (la feuille mobile du
+   plateau) rejoint `src/modules/app-shell/`, où vivent déjà les écrans composés, et y importe
+   `board-ui` par ses fichiers de dessin (`EvaluationGraph`, `GameContextBar`, `MoveHistoryTable`,
+   `MobileBoardActionBar`). C'est l'étape 2 du plan, faite au plus juste : un fichier déplacé.
+3. **`GameControls.tsx` importe le type `GameMode` en `import type`** : le dessin ne dépend plus de
+   la logique de jeu qu'à la compilation, ce qui ne crée aucune arête d'exécution.
+4. **Deux faux cycles supprimés par le type du paquet de domaine** : `pgn-export/usePgnExport.ts`
+   prend `GameResult` dans `@xiangqi-forge/core/solo-game` (au lieu de `../solo-game`) et `GameMode`
+   dans `@xiangqi-forge/core/game-mode` (au lieu de `../game-mode`). Il ne reste entre `pgn-export`
+   et les deux autres qu'une chaîne, plus de boucle.
+5. **Quatre règles gardées par le test, pas par le commentaire.** `src/tests/module-boundaries.test.ts`
+   lit désormais les imports par l'AST TypeScript (`collectRelativeImports`) et vérifie :
+   `ui-primitives` n'importe aucun module de l'application ; `board-ui` n'importe aucun module de jeu
+   à l'exécution ; `game-mode`, `game-review`, `solo-game` et `pgn-export` n'importent rien de
+   `board-ui`, pas même un type ; **aucun cycle d'exécution ne traverse deux dossiers** (les imports
+   `import type` sont ignorés, ils disparaissent à la compilation et ne peuvent pas bloquer
+   l'initialisation). Le test a été éprouvé par mutation : remettre
+   `GameReviewBanner.tsx → board-ui/EvaluationBar` et `theme/types.ts → preferences/registry` fait
+   tomber les deux assertions concernées, et les annuler les rend vertes.
+6. **Une règle du plan s'est révélée infaisable et a été remplacée.** « Aucun import d'un chemin
+   interne d'un autre module » ne peut pas être activé aujourd'hui : 69 imports légitimes
+   traversent ainsi, parce que `board-ui` et `app-shell` **n'ont pas de barrel** — le premier est une
+   bibliothèque de dessin dont les fichiers sont l'interface, le second est la racine de composition.
+   La règle écrite est donc celle qui tient : pas de cycle entre dossiers, et pas de dépendance de
+   `board-ui` vers un module de jeu.
+
+### Ce que la mesure a changé au plan
+
+| Relevé | Avant | Après |
+|---|---:|---:|
+| Cycles entre dossiers de `src/modules` | 6 | **2** |
+| dont causés par `board-ui` | 4 | **0** |
+| Cycles de fichiers traversant deux dossiers | 0 | 0 |
+| Cycles de fichiers à l'intérieur d'un dossier | 4 | 2 |
+| Imports par un chemin interne | 71 | 69 |
+
+Les deux cycles restants sont `audio` ↔ `preferences` et `preferences` ↔ `theme` : ils viennent de
+`preferences/registry.ts`, qui lit les jetons par défaut dans `audio/types.ts` et `theme/types.ts`.
+Aucun n'est un cycle de fichiers (le registre dépend des jetons, les jetons de rien), donc aucun ne
+peut bloquer l'initialisation ; les refermer demanderait de déplacer l'inventaire des préférences
+dans un module feuille, ce qui dépasse ce lot et ne rapporte aucun octet. Les deux cycles de fichiers
+restants sont des barrels qui réexportent leur propre hook, dans un même dossier : un défaut de
+lecture, pas de chargement.
+
+Aucun octet ne bouge : reconstruction de production après le lot, l'accueil mesure **268,89 kB**
+compressés et le plateau 311,92 kB, contre 268,91 kB et 311,90 kB au §3 — l'écart d'un ou deux
+centièmes est le bruit de `gzip -9` sur des morceaux dont les frontières ont glissé d'une ligne.
 
 ### Critères d'acceptation
 
-- Le test échoue si l'une des deux arêtes fautives réapparaît — vérifié par une mutation volontaire,
-  comme le prévoit le point 1 du backlog pour son propre garde-fou.
-- Aucun changement de comportement : `git diff` ne touche ni les rendus ni les textes.
-- Aucun fichier n'augmente au point de franchir le plafond de 500 lignes de code
-  (`eslint.config.mjs`), et les tests existants restent verts sans être modifiés.
+| Critère | Verdict |
+|---|---|
+| Le test échoue si une des deux arêtes fautives réapparaît | ✅ vérifié par mutation, deux fois, puis annulé |
+| Aucun changement de comportement ni de texte | ✅ le diff ne touche que des chemins d'import, un fichier déplacé et des tests |
+| Aucun fichier ne franchit le plafond de 500 lignes | ✅ le plus gros reste `board-ui/GameControls.tsx` |
+| Les tests existants restent verts sans être modifiés | ⚠️ trois fichiers de test ont dû suivre un déplacement d'import (`modal-shell.test.tsx`, `evaluation-graph.test.tsx`, `mobile-board-sheet.test.tsx`) : même contenu, même assertions, seul le chemin change |
+
+### Ce qui reste ouvert
+
+- **Ramener `board-ui` à sa définition complète** : `HomeScreen`, `SetupScreen`, `Sidebar` et
+  `PgnDatabaseBrowser` y vivent encore (1 669 lignes d'écrans composés). Les déplacer vers
+  `app-shell` ne change ni un octet ni une frontière déjà gardée, donc ce n'est plus une priorité de
+  ce chantier ; c'est un rangement, pas une réparation.
+- **Refermer les deux cycles `preferences`** en sortant l'inventaire des jetons par défaut dans un
+  module feuille — même nature que `ui-primitives`, aucun gain d'octet, à faire quand un troisième
+  module aura besoin de ces jetons.
 
 ---
 
@@ -546,7 +596,7 @@ Ordre conseillé : **A → C → D → B → E → F**.
   l'attente de toutes les autres mesures. *Livré : la suite s'ouvre par C.*
 - **C ensuite** parce qu'il ne coûte aucun octet et supprime des dettes qui gênent la suite : un
   `MobileBoardSheet` qui importe trois modules est précisément ce qui empêche de découper
-  proprement.
+  proprement. *Livré : la suite s'ouvre par B, après les restes du D.*
 - **D avant B** parce que la détection change ce que le lot B doit charger au démarrage : faire B
   d'abord reviendrait à écrire deux fois le même amorçage.
 - **E en dernier** parce que c'est le seul lot qui touche au comportement de jeu, et qu'il doit se
