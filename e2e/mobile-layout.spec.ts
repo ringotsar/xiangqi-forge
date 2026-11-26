@@ -772,6 +772,49 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
     await expect(page.getByTestId('mobile-board-sheet')).toHaveCount(0);
   });
 
+  test('keeps sheet tabs stable across selections', { tag: '@webkit' }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+      await xiangqi.gotoHome();
+      await page.getByTestId('language-selector-trigger').click();
+      await page.getByTestId(`language-option-${language}`).click();
+      await xiangqi.homeAnalysisBtn.click();
+      await page.getByTestId('btn-mobile-sheet-moves').click();
+      await page.evaluate(() => document.fonts.ready);
+      const tabs = page.getByRole('tablist').getByRole('tab');
+      const geometry = () =>
+        tabs.evaluateAll((elements) =>
+          elements.map((element) => {
+            const parent = element.parentElement;
+            if (!parent) throw new Error('Missing tab list');
+            const origin = parent.getBoundingClientRect();
+            const rect = element.getBoundingClientRect();
+            return {
+              x: rect.x - origin.x,
+              y: rect.y - origin.y,
+              width: rect.width,
+              height: rect.height,
+            };
+          }),
+        );
+      const initial = await geometry();
+      expect(initial).toHaveLength(3);
+      for (const tab of ['analysis', 'options', 'analysis', 'moves']) {
+        const selected = page.getByTestId(`mobile-sheet-tab-${tab}`);
+        await selected.focus();
+        await page.keyboard.press('Enter');
+        await expect(selected).toHaveAttribute('aria-selected', 'true');
+        expect(await geometry(), language).toEqual(initial);
+      }
+      for (const rect of initial) {
+        expect(rect.width).toBeGreaterThanOrEqual(44);
+        expect(rect.height).toBeGreaterThanOrEqual(44);
+      }
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+
   test('mobile options open global settings without stacking drawers', async ({ page }) => {
     await page.getByTestId('btn-mobile-sheet-options').click();
     await expect(page.getByTestId('btn-toggle-sound')).toBeVisible();

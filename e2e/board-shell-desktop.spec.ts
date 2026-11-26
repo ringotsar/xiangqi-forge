@@ -85,4 +85,165 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     expect(scrolledInternally).toBe(true);
     await xiangqi.expectNoViewportScroll();
   });
+
+  test('keeps board actions stable when changing view and sound in every language', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+      await xiangqi.gotoHome();
+      await page.getByTestId('language-selector-trigger').click();
+      await page.getByTestId(`language-option-${language}`).click();
+      await xiangqi.homeAnalysisBtn.click();
+      await page.evaluate(() => document.fonts.ready);
+      const flip = page.getByTestId('btn-flip-board');
+      const sound = page.getByTestId('btn-toggle-sound');
+      const controls = flip.locator('..');
+      const geometry = () =>
+        controls.evaluate((container) => {
+          const origin = container.getBoundingClientRect();
+          return Array.from(container.querySelectorAll('button'), (button) => {
+            const rect = button.getBoundingClientRect();
+            return {
+              x: rect.x - origin.x,
+              y: rect.y - origin.y,
+              width: rect.width,
+              height: rect.height,
+              fits: button.scrollWidth <= button.clientWidth,
+            };
+          });
+        });
+      const initial = await geometry();
+      expect(initial.every((button) => button.fits)).toBe(true);
+      const view = await flip.getAttribute('data-view');
+      const soundEnabled = await sound.getAttribute('data-sound-enabled');
+      for (const button of [flip, sound, flip, sound]) {
+        await button.focus();
+        await page.keyboard.press('Enter');
+        expect(await geometry(), language).toEqual(initial);
+      }
+      await expect(flip).toHaveAttribute('data-view', view ?? '');
+      await expect(sound).toHaveAttribute('data-sound-enabled', soundEnabled ?? '');
+      await xiangqi.expectNoViewportScroll();
+    }
+  });
+
+  test('keeps the theme button stable when selecting a shorter or longer theme', async ({
+    page,
+  }) => {
+    await page.evaluate(() => document.fonts.ready);
+    const toolbar = page.getByTestId('btn-toggle-sound').locator('..');
+    const themeButton = toolbar.getByRole('button', { name: /Thème :/ });
+    const bounds = await themeButton.boundingBox();
+    expect(bounds).not.toBeNull();
+    for (const name of ['Jade Impérial', 'Classique Dynastique']) {
+      await themeButton.click();
+      const dialog = page.getByRole('dialog', { name: 'Thème du plateau et des pièces' });
+      await dialog.getByRole('button', { name: new RegExp(name) }).focus();
+      await page.keyboard.press('Enter');
+      await dialog.getByRole('button', { name: 'Appliquer & Fermer' }).click();
+      await expect(themeButton).toContainText(name);
+      expect(await themeButton.boundingBox()).toEqual(bounds);
+    }
+  });
+
+  for (const width of [1280, 390, 320]) {
+    test(`keeps appearance actions stable when selecting a preset at ${width}px`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+        await xiangqi.gotoHome();
+        await page.getByTestId('language-selector-trigger').click();
+        await page.getByTestId(`language-option-${language}`).click();
+        await xiangqi.homeMoreBtn.click();
+        await xiangqi.homeSettingsBtn.click();
+        await page.getByTestId('settings-appearance').click();
+        await page.evaluate(() => document.fonts.ready);
+        await xiangqi.themeCategory('chinese').focus();
+        await page.keyboard.press('Enter');
+
+        const footer = xiangqi.themeFooter;
+        const presets = xiangqi.themePresets();
+        const status = xiangqi.themeFooterStatus;
+        const geometry = () =>
+          footer.evaluate((element) => {
+            const origin = element.getBoundingClientRect();
+            return {
+              height: origin.height,
+              textFits: Array.from(
+                element.querySelectorAll(
+                  '[data-testid="theme-footer-status"], [data-testid="theme-footer-details"]',
+                ),
+                (text) =>
+                  text.scrollWidth <= text.clientWidth && text.scrollHeight <= text.clientHeight,
+              ).every(Boolean),
+              controls: Array.from(element.querySelectorAll('button'), (button) => {
+                const rect = button.getBoundingClientRect();
+                return {
+                  x: rect.x - origin.x,
+                  y: rect.y - origin.y,
+                  pageX: rect.x,
+                  pageY: rect.y,
+                  width: rect.width,
+                  height: rect.height,
+                  fits:
+                    rect.left >= 0 &&
+                    rect.right <= window.innerWidth &&
+                    rect.top >= 0 &&
+                    rect.bottom <= window.innerHeight,
+                };
+              }),
+            };
+          });
+        const initial = await geometry();
+        expect(initial.controls).toHaveLength(2);
+        expect(initial.controls.every((control) => control.fits)).toBe(true);
+        expect(initial.textFits).toBe(true);
+        await expect(presets).toHaveCount(5);
+        for (const index of [1, 2, 3, 4, 0]) {
+          const preset = presets.nth(index);
+          const name = await preset.getByRole('heading', { level: 3 }).innerText();
+          await preset.focus();
+          await page.keyboard.press('Enter');
+          await expect(status).toHaveText(name);
+          expect(await geometry(), `${language}: ${name}`).toEqual(initial);
+        }
+
+        await xiangqi.themeCategory('western').focus();
+        await page.keyboard.press('Enter');
+        const western = xiangqi.themePresets();
+        await expect(western).toHaveCount(5);
+        const westernGeometry = await geometry();
+        for (const index of [0, 4, 0]) {
+          const preset = western.nth(index);
+          const name = await preset.getByRole('heading', { level: 3 }).innerText();
+          await preset.focus();
+          await page.keyboard.press('Enter');
+          await expect(status).toHaveText(name);
+          expect(await geometry(), `${language}: ${name}`).toEqual(westernGeometry);
+        }
+
+        await xiangqi.themeCategory('personalized').focus();
+        await page.keyboard.press('Enter');
+        const customGeometry = await geometry();
+        for (const kind of ['board', 'piece'] as const) {
+          const choices = xiangqi.themePicker(kind).getByRole('button');
+          const currentName = xiangqi.themePickerCurrent(kind);
+          for (const index of [0, (await choices.count()) - 1, 0]) {
+            const choice = choices.nth(index);
+            const name = await choice.getByTestId(`theme-${kind}-name`).innerText();
+            await choice.focus();
+            await page.keyboard.press('Enter');
+            await expect(currentName).toHaveText(name);
+            expect(await geometry(), `${language}: ${name}`).toEqual(customGeometry);
+          }
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      }
+    });
+  }
 });

@@ -132,6 +132,10 @@ découpages faits pendant la refonte.
 | Thème/layout | `themes.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. |
 | Utilitaires UI | `constants.ts`, `types.ts`, `pv-arrow.ts`, `captured-pieces.ts` | Contrats et helpers de présentation du plateau. |
 
+`ThemeSelectorFooter.tsx` affiche le thème courant et les actions de la fenêtre d'apparence ;
+`ThemeSelector.tsx` conserve les choix de thèmes. `EngineChoiceCheck.tsx` réserve la place de la
+coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
+
 ### 3.4 Autres modules `src`
 
 | Module | Fichiers/classes principaux | Responsabilité |

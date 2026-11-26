@@ -15,6 +15,119 @@ test.describe('PGN Database & Import E2E', () => {
     await xiangqi.goto();
   });
 
+  for (const width of [1280, 390]) {
+    test(`keeps database filters stable in every language at ${width}px`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width, height: 844 });
+      const xiangqi = new XiangqiPage(page);
+
+      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+        await xiangqi.gotoHome();
+        await page.getByTestId('language-selector-trigger').click();
+        await page.getByTestId(`language-option-${language}`).click();
+        await xiangqi.homeMoreBtn.click();
+        await xiangqi.homeMoreDatabaseBtn.click();
+        await page.evaluate(() => document.fonts.ready);
+
+        const filters = page.getByTestId('database-category-filters');
+        const buttons = filters.getByRole('button');
+        const geometry = () =>
+          filters.evaluate((container) => {
+            const origin = container.getBoundingClientRect();
+            return Array.from(container.querySelectorAll('button'), (button) => {
+              const rect = button.getBoundingClientRect();
+              return {
+                x: rect.x - origin.x + container.scrollLeft,
+                y: rect.y - origin.y,
+                width: rect.width,
+                height: rect.height,
+                textFits: button.scrollWidth <= button.clientWidth,
+              };
+            });
+          });
+        const initial = await geometry();
+        expect(initial).toHaveLength(5);
+        expect(initial.every((button) => button.textFits)).toBe(true);
+        await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
+        for (const index of [1, 2, 3, 4, 3, 2, 1, 0]) {
+          await buttons.nth(index).focus();
+          await page.keyboard.press('Enter');
+          if (index === 1) {
+            await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(13);
+          }
+          if (index === 0) {
+            await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
+          }
+          expect(await geometry(), `${language}, filter ${index}`).toEqual(initial);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        await xiangqi.pgnModalClose.click();
+      }
+    });
+
+    test(`keeps move rows stable when selecting either side at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const xiangqi = new XiangqiPage(page);
+      await xiangqi.gotoHome();
+      await xiangqi.homeMoreBtn.click();
+      await xiangqi.homeMoreImportBtn.click();
+      await xiangqi.pgnTextarea.fill('[Event "Test"]\n\n1. C2.5 H8+7 2. H2+3?! R9+1?? *');
+      await xiangqi.btnSubmitPgn.click();
+      await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
+      await page.evaluate(() => document.fonts.ready);
+      if (width < 640) await page.getByTestId('btn-mobile-sheet-moves').click();
+
+      const table = page.getByTestId('move-history-table');
+      const geometry = () =>
+        table.evaluate((container) => {
+          const origin = container.getBoundingClientRect();
+          const start = container.querySelector('[data-testid="move-history-start-pos"]');
+          const label = start?.firstElementChild;
+          if (!start || !label) throw new Error('Missing start position label');
+          const startLabelX = label.getBoundingClientRect().x - start.getBoundingClientRect().x;
+          const rows = [
+            'move-history-start-pos',
+            'move-pair-1',
+            'move-red-1',
+            'move-black-1',
+            'move-pair-2',
+            'move-red-2',
+            'move-black-2',
+          ].map((id) => {
+            const element = container.querySelector(`[data-testid="${id}"]`);
+            if (!element) throw new Error(`Missing move element: ${id}`);
+            const rect = element.getBoundingClientRect();
+            return {
+              x: rect.x - origin.x,
+              y: rect.y - origin.y + container.scrollTop,
+              width: rect.width,
+              height: rect.height,
+            };
+          });
+          return { rows, startLabelX };
+        });
+      const initial = await geometry();
+      for (const [id, ply] of [
+        ['move-red-1', '1'],
+        ['move-black-1', '2'],
+        ['move-red-2', '3'],
+        ['move-black-2', '4'],
+        ['move-red-1', '1'],
+        ['move-history-start-pos', '0'],
+      ]) {
+        await page.getByTestId(id).focus();
+        await page.keyboard.press('Enter');
+        await expect(xiangqi.boardArea).toHaveAttribute('data-ply', ply);
+        await expect.poll(geometry).toEqual(initial);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    });
+  }
+
   test('should open database modal and load a memorable historical game', async ({ page }) => {
     // Open the historical games database modal
     await xiangqi.btnOpenDatabase.click();

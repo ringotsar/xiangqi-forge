@@ -14,6 +14,7 @@
  * @packageDocumentation
  */
 import { ModalShell } from './ModalShell';
+import { engineChoiceCheck } from './EngineChoiceCheck';
 import React, { useState, useEffect } from 'react';
 import {
   X,
@@ -401,9 +402,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-stockfish-hce' && (
-                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'fairy-stockfish-hce', 'emerald')}
                     {m.modes.fairyHceTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100/70 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-slate-700">
@@ -435,9 +434,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-stockfish-nnue' && (
-                      <Check className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'fairy-stockfish-nnue', 'purple')}
                     {m.modes.fairyNnueTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-100/70 dark:bg-slate-800 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-slate-700">
@@ -468,9 +465,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'chessdb' && (
-                      <Check className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'chessdb', 'sky')}
                     {m.modes.chessDbTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-100/70 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700">
@@ -501,9 +496,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'custom-api' && (
-                      <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'custom-api', 'indigo')}
                     {m.modes.customApiTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-100/70 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-slate-700">
@@ -667,10 +660,10 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     key={`multipv_${val}`}
                     type="button"
                     onClick={() => setDraft({ ...draft, multiPv: val })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       draft.multiPv === val
-                        ? 'bg-red-600 text-white shadow-sm shadow-red-900/30 font-semibold'
-                        : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                        ? 'bg-red-600 text-white border-transparent shadow-sm shadow-red-900/30'
+                        : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {val} {val === 1 ? m.multiPv.recommended : m.multiPv.linesUnit}
@@ -741,12 +734,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     type="button"
                     disabled={isDepthDisabled}
                     onClick={() => setDraft({ ...draft, depth: opt.value })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       isDepthDisabled
-                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40'
                         : draft.depth === opt.value
-                          ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                          ? 'bg-emerald-600 text-white border-transparent shadow-sm shadow-emerald-900/30'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {opt.label}
@@ -823,12 +816,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     type="button"
                     disabled={isSearchTimeDisabled}
                     onClick={() => setDraft({ ...draft, searchTimeSeconds: opt.value })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       isSearchTimeDisabled
-                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40'
                         : draft.searchTimeSeconds === opt.value
-                          ? 'bg-amber-600 text-white shadow-sm shadow-amber-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                          ? 'bg-amber-600 text-white border-transparent shadow-sm shadow-amber-900/30'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {opt.label}
@@ -913,12 +906,12 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
                     type="button"
                     disabled={isThreadsDisabled}
                     onClick={() => setDraft({ ...draft, threads: num })}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors ${
                       isThreadsDisabled
-                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200/40 dark:border-slate-800/40'
+                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40'
                         : Math.min(draft.threads, maxThreads) === num
-                          ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/30 font-semibold'
-                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                          ? 'bg-sky-600 text-white border-transparent shadow-sm shadow-sky-900/30'
+                          : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-transparent'
                     }`}
                   >
                     {num} {num === 1 ? m.threads.unitOne : m.threads.unitMultiple}

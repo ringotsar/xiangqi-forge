@@ -45,11 +45,24 @@
     .field { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #64748b; border-radius: 12px; color: #0f172a; background: #fffdf9; font-size: 16px; }
     .input-area { max-width: 360px; }
     .form-row { margin-bottom: 16px; }
+    .dropdown { position: relative; }
+    .dropdown[open] { z-index: 35; }
     .dropdown-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
     .dropdown-trigger::-webkit-details-marker { display: none; }
     .dropdown-chevron, .motion-chevron { width: 16px; height: 16px; flex: 0 0 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: center; transition: transform 200ms ease; }
     .dropdown[open] .dropdown-chevron, .motion-chevron.open { transform: rotate(180deg); }
-    .dropdown-menu { margin-top: 4px; overflow: hidden; border: 1px solid #64748b; border-radius: 12px; background: #fffdf9; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
+    .dropdown-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; overflow: hidden; border: 1px solid #64748b; border-radius: 12px; background: #fffdf9; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
+    .dropdown-list { max-height: 264px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+    .dropdown-list::-webkit-scrollbar { width: 6px; }
+    .dropdown-list::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+    .dropdown-list::-webkit-scrollbar-thumb { background: #cfc3b2; border-radius: 999px; }
+    .dropdown-list::-webkit-scrollbar-thumb:hover { background: #b5a692; }
+    .dropdown-list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    @supports not selector(::-webkit-scrollbar) {
+      .dropdown-list { scrollbar-width: thin; scrollbar-color: #cfc3b2 transparent; }
+      html.dark .dropdown-list { scrollbar-color: #475569 transparent; }
+    }
+    #champs .preview { overflow: visible; }
     .dropdown-option { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 0; color: #0f172a; background: transparent; text-align: left; }
     .dropdown-option:hover, .dropdown-option:focus-visible { background: #f4ede0; }
     .dropdown-option:focus-visible { outline-offset: -3px; }
@@ -66,8 +79,9 @@
     .selected-example { border: 1px solid #e6ddd0; background: #fffdf9; border-radius: 12px; padding: 12px; }
     .state-demo[data-state="disabled"] .sample-button { background: #ede6da; color: #475569; box-shadow: none; }
     .state-demo[data-state="error"] .field { border: 2px solid #b91c1c; }
-    .state-demo .selected-mark, .state-demo .error-label { display: none; }
-    .state-demo[data-state="selected"] .selected-mark, .state-demo[data-state="error"] .error-label { display: block; }
+    .state-demo .selected-mark, .state-demo .error-label { visibility: hidden; }
+    .state-demo[data-state="selected"] .selected-mark, .state-demo[data-state="error"] .error-label { visibility: visible; }
+    .state-demo .selected-mark { display: block; }
     .theme-dark { background: #141c2b; color: #f8fafc; }
     .theme-dark .sample-button:not(.primary), .theme-dark .field { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
     .theme-dark .sample-button.discreet { background: #1e293b; color: #cbd5e1; }
@@ -194,56 +208,366 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
   .comparison-lab .comparison { grid-template-columns: 1fr; }
   .comparison-lab .phone { min-height: 580px; }
   #dialog-preview { margin: auto 16px 0; padding: 16px; }
+  #demo-component-dialog { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .charter *, .charter *::before, .charter *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+.board-lab-grid { display: grid; grid-template-columns: minmax(0, 410px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.board-lab-stage { position: sticky; top: 16px; }
+.board-lab-svg { width: 100%; height: auto; max-width: 410px; display: block; margin: 0 auto; border-radius: 12px; touch-action: none; user-select: none; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12); }
+.board-lab-svg .piece { cursor: grab; }
+.board-lab-pulse { animation: board-lab-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@keyframes board-lab-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .board-lab-pulse { animation: none; } }
+.board-lab-controls { display: grid; gap: 12px; min-width: 0; }
+.board-lab-card { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 14px; padding: 14px; min-width: 0; }
+.board-lab-card h5 { margin: 0 0 10px; font-size: 14px; line-height: 20px; font-weight: 700; color: #0f172a; }
+.board-lab-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.board-lab-dropdown { position: relative; }
+.board-lab-dropdown .dropdown-trigger { font-weight: 400; }
+.board-lab-dropdown .dropdown-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-lab-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer; margin: 8px 0 0; }
+.board-lab-check input { width: 18px; height: 18px; accent-color: #b91c1c; flex: 0 0 auto; }
+.board-lab-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 17px; }
+.board-lab-table th, .board-lab-table td { min-width: 0; padding: 5px 6px; border: 1px solid #e6ddd0; vertical-align: middle; }
+.board-lab-table th { background: #f4ede0; font-weight: 700; }
+.board-lab-table input[type="color"] { width: 30px; height: 24px; padding: 0; border: 1px solid #64748b; border-radius: 4px; background: transparent; cursor: pointer; }
+.board-lab-table input[type="range"] { width: 58px; accent-color: #b91c1c; }
+.board-lab-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: #b91c1c; }
+.contrast-pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.contrast-pill.ok { background: #d1fae5; color: #065f46; }
+.contrast-pill.warn { background: #fef3c7; color: #78350f; }
+.contrast-pill.ko { background: #fee2e2; color: #991b1b; }
+.overlap-ok { color: #065f46; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+.overlap-ko { color: #991b1b; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+.comp-sheets { display: grid; gap: 16px; margin: 16px 0; }
+.comp-sheet { border: 1px solid #e6ddd0; border-radius: 16px; background: #faf6ee; padding: 16px; }
+.comp-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #e6ddd0; }
+.comp-sheet-head h4 { margin: 0; font-size: 16px; line-height: 22px; }
+.demo-tabs { display: inline-flex; gap: 4px; border-bottom: 1px solid #e6ddd0; width: 100%; }
+.demo-tabs button { min-height: 40px; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #475569; font-size: 14px; font-weight: 600; }
+.demo-tabs button::before { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+.demo-tabs button[aria-selected="true"] { border-bottom-color: #b91c1c; color: #7f1d1d; font-weight: 700; }
+.demo-tab-panel { width: 100%; font-size: 13.5px; color: #334155; }
+.demo-alert { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid #f3dfbe; border-left: 4px solid #b45309; border-radius: 10px; background: #fdf8ee; color: #78350f; font-size: 13.5px; }
+.demo-toast { width: 100%; padding: 10px 12px; border: 1px solid #a7f3d0; border-left: 4px solid #047857; border-radius: 10px; background: #ecfdf5; color: #065f46; font-size: 13.5px; }
+.demo-alert[hidden], .demo-toast[hidden] { display: none; }
+.demo-card[aria-pressed] { width: min(100%, 360px); color: #0f172a; font: inherit; text-align: left; cursor: pointer; }
+.demo-card[aria-pressed="true"] { border: 2px solid #b91c1c; padding: 11px; }
+.demo-component-field[aria-invalid="true"] { border: 2px solid #b91c1c; }
+#demo-component-badge[aria-pressed="true"] { background: #d1fae5; border-color: #047857; color: #065f46; }
+#demo-component-choice { width: 160px; flex: 0 0 160px; }
+#demo-component-choice > summary { box-sizing: border-box; width: 100%; }
+#demo-component-choice-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#demo-component-badge { position: relative; box-sizing: border-box; width: 100px; text-align: center; }
+#demo-component-badge[aria-pressed="true"]::before { content: '✓'; position: absolute; left: 12px; }
+#demo-component-page-number { width: 44px; padding: 0; }
+#demo-component-page-status { width: 24ch; max-width: 100%; font-variant-numeric: tabular-nums; }
+#demo-component-checkbox-state { flex: 0 0 155px; max-width: 100%; }
+#reduce-toggle { width: 210px; max-width: 100%; }
+.demo-checkbox { appearance: none; flex: 0 0 24px; width: 24px; height: 24px; margin: 0; border: 2px solid #64748b; border-radius: 6px; background: #fffdf9; cursor: pointer; }
+.demo-checkbox:checked { border-color: #b91c1c; background: #b91c1c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px 20px no-repeat; }
+.demo-checkbox-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.demo-checkbox-fieldset legend { margin-bottom: 8px; }
+.demo-checkbox-short-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.demo-checkbox-short { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer; }
+.demo-checkbox-cards { width: min(100%, 540px); }
+.demo-checkbox-cards-options { display: grid; gap: 10px; }
+.demo-checkbox-card { box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; min-height: 64px; padding: 14px; border: 2px solid #e6ddd0; border-radius: 16px; background: #f4ede0; cursor: pointer; }
+.demo-checkbox-card:has(.demo-checkbox:checked) { border-color: #b91c1c; background: #fff3ef; }
+.demo-checkbox-card-text { display: grid; gap: 5px; line-height: 1.4; }
+.demo-checkbox-card-text strong { font-size: 15px; }
+.demo-checkbox-card-text span { color: #475569; font-size: 14px; }
+@media (forced-colors: active) {
+  .demo-checkbox { appearance: auto; }
+  .demo-checkbox-card:has(.demo-checkbox:checked) { border-color: Highlight; }
+}
+.demo-tooltip { display: none; max-width: 280px; padding: 6px 10px; border-radius: 8px; background: #0f172a; color: #fff; font-size: 12px; line-height: 18px; }
+.demo-tooltip-trigger:hover + .demo-tooltip, .demo-tooltip-trigger:focus + .demo-tooltip { display: inline-flex; }
+#demo-component-dialog { width: min(448px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 24px; border: 1px solid #e6ddd0; border-radius: 24px; color: #0f172a; background: #fffdf9; }
+#demo-component-dialog::backdrop { background: rgba(15, 23, 42, .6); }
+#demo-component-dialog h4 { margin: 0 0 8px; }
+.comp-sheet-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.comp-sheet-block { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 12px; padding: 12px; }
+.comp-sheet-block h5 { margin: 0 0 6px; font-size: 13.5px; line-height: 18px; font-weight: 700; color: #0f172a; }
+.comp-sheet-block p, .comp-sheet-block ul { margin: 0; font-size: 14px; line-height: 20px; }
+.comp-sheet-block ul { padding-left: 18px; }
+.comp-sheet-block li { margin: 4px 0; }
+.comp-do { border-left: 4px solid #047857; }
+.comp-do h5 { color: #065f46; }
+.comp-dont { border-left: 4px solid #b91c1c; }
+.comp-dont h5 { color: #991b1b; }
+.comp-mini-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px dashed #d8cfc2; border-radius: 12px; background: #fffdf9; }
+.content-panel-demo { width: min(100%, 360px); padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; color: #0f172a; background: #fffdf9; }
+.content-panel-demo p { margin: 16px 0 0; }
+.demo-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: #0f172a; font-size: 14px; font-weight: 600; }
+.demo-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background-color 150ms ease; flex: 0 0 42px; }
+.demo-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
+.demo-switch[aria-checked="true"] .demo-switch-track { background: #b91c1c; }
+.demo-switch[aria-checked="true"] .demo-switch-thumb { transform: translateX(18px); }
+.demo-segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #e6ddd0; border-radius: 12px; background: #f4ede0; }
+.demo-segmented button { min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #334155; font-size: 13.5px; font-weight: 600; }
+.demo-segmented button[aria-checked="true"] { background: #fffdf9; border-color: #d8cfc2; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+.demo-progress-wrap { flex: 1 1 200px; min-width: 160px; }
+.demo-progress-bar { width: 100%; height: 10px; border-radius: 999px; background: #e6ddd0; overflow: hidden; margin-top: 4px; }
+.demo-progress-fill { height: 100%; border-radius: 999px; background: #b91c1c; transition: width 200ms ease; }
+@media (max-width: 720px) {
+  .comp-sheet-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 1140px) {
+  .board-lab-grid { grid-template-columns: 1fr; }
+  .board-lab-stage { position: static; }
+  .board-lab-row { grid-template-columns: 1fr; }
+}
+.charter-layout { max-width: 1460px; margin: auto; padding: 24px; display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 24px; align-items: start; }
+.charter-layout .charter { max-width: none; margin: 0; padding: 0; min-width: 0; }
+.charter-sidebar { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.charter-sidebar .section-index { padding: 12px 14px 16px; }
+.charter-sidebar .section-index summary { min-height: 36px; font-size: 15px; color: #0f172a; }
+.charter-sidebar .section-index #toc-ref-list { margin-top: 8px; }
+.charter-sidebar .section-index p { margin: 12px 0 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+.charter-sidebar .section-index ul { display: flex; flex-direction: column; gap: 3px; }
+.charter-sidebar .section-index a { display: flex; width: 100%; min-height: 34px; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 8px; font-size: 13.5px; line-height: 18px; color: #0f172a; }
+.charter-sidebar .section-index a:hover { background: #faf6ee; border-color: #e6ddd0; border-left-color: #c81d24; color: #7f1d1d; }
+.charter-sidebar .section-index a[aria-current="location"] { background: #f4ede0; border-color: #e6ddd0; border-left: 3px solid #991b1b; color: #7f1d1d; font-weight: 700; }
+.charter-sidebar .section-index a[aria-current="location"]::before { content: ''; flex: 0 0 6px; width: 6px; height: 6px; background: #991b1b; transform: rotate(45deg); }
+.toc-group-header { display: flex; align-items: center; gap: 2px; }
+.toc-group-header a { flex: 1; min-width: 0; }
+.toc-group-header a[data-active-branch="true"]:not([aria-current="location"]) { font-weight: 700; color: #7f1d1d; }
+.toc-toggle { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #475569; }
+.toc-toggle:hover { background: #faf6ee; border-color: #e6ddd0; color: #7f1d1d; }
+.toc-chevron { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: center; transition: transform 200ms ease; }
+.toc-toggle[aria-expanded="true"] .toc-chevron { transform: rotate(180deg); }
+.charter-sidebar .section-index .toc-sublist { margin: 2px 0 6px 14px; padding-left: 8px; border-left: 1px solid #e6ddd0; gap: 2px; }
+.charter-sidebar .section-index .toc-sublist[hidden] { display: none; }
+.charter-sidebar .section-index .toc-sublist a { min-height: 28px; padding: 4px 8px; font-size: 12.5px; line-height: 16px; color: #334155; }
+.toc-examples { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6ddd0; }
+.toc-examples > summary { min-height: 34px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+.toc-examples > summary::-webkit-details-marker { display: none; }
+.toc-examples[open] > summary .toc-chevron { transform: rotate(180deg); }
+.toc-examples > ul { margin-top: 6px; }
+@media (max-width: 1199px) {
+  .charter-layout { grid-template-columns: 288px minmax(0, 1fr); gap: 16px; padding: 16px; }
+}
+@media (max-width: 899px) {
+  .charter-layout { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+  .charter-sidebar { position: static; max-height: none; overflow: visible; }
+  .charter-sidebar .section-index summary { min-height: 44px; }
+  .charter-sidebar .section-index a { min-height: 44px; padding: 8px 12px; }
+  .charter-sidebar .section-index .toc-sublist a { min-height: 40px; padding: 6px 10px; font-size: 13px; }
+  .toc-toggle { flex: 0 0 44px; width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .charter-sidebar *, .theme-fab { transition-duration: 0s !important; }
+}
+.theme-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 48px; height: 48px; border-radius: 999px; border: 1px solid #d8cfc2; background: #fffdf9; color: #0f172a; display: grid; place-items: center; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25); transition: background-color 150ms ease, box-shadow 150ms ease; }
+.theme-fab:hover { background: #f4ede0; }
+.theme-fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html.dark body { background: #020617; color: #f8fafc; }
+html.dark a { color: #fca5a5; }
+html.dark .charter-header, html.dark .reference, html.dark .section-index, html.dark .board-lab-card, html.dark #dialog-preview { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .example, html.dark .comparison-lab, html.dark .reference blockquote { background: #1e293b; border-color: #334155; color: #f8fafc; }
+html.dark .preview:not(.theme-light) { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .small, html.dark .details, html.dark .mini, html.dark .card-detail, html.dark .intro, html.dark .help, html.dark .comparison-lab .explanation, html.dark .comparison-lab .detail { color: #cbd5e1; }
+html.dark .reference th, html.dark .board-lab-table th { background: #1e293b; color: #f8fafc; border-color: #334155; }
+html.dark .reference td, html.dark .board-lab-table td, html.dark .reference hr { border-color: #334155; }
+html.dark .board-lab-card h5, html.dark .charter-sidebar .section-index summary { color: #f8fafc; }
+html.dark .charter-sidebar .section-index p { color: #cbd5e1; }
+html.dark .charter-sidebar .section-index a { color: #f8fafc; }
+html.dark .charter-sidebar .section-index a:hover { background: #1e293b; border-color: #334155; border-left-color: #f87171; color: #fca5a5; }
+html.dark .charter-sidebar .section-index a[aria-current="location"] { background: #1e293b; border-color: #334155; border-left-color: #f87171; color: #fca5a5; }
+html.dark .charter-sidebar .section-index a[aria-current="location"]::before { background: #f87171; }
+html.dark .toc-group-header a[data-active-branch="true"]:not([aria-current="location"]) { color: #fca5a5; }
+html.dark .toc-toggle { color: #cbd5e1; }
+html.dark .toc-toggle:hover { background: #1e293b; border-color: #334155; color: #fca5a5; }
+html.dark .charter-sidebar .section-index .toc-sublist { border-left-color: #334155; }
+html.dark .charter-sidebar .section-index .toc-sublist a { color: #cbd5e1; }
+html.dark .toc-examples { border-top-color: #334155; }
+html.dark .toc-examples > summary { color: #cbd5e1; }
+html.dark .sample-button:not(.primary), html.dark .state-chip, html.dark .comparison-lab .tab { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .sample-button:not(.primary):hover, html.dark .state-chip:hover { background: #1e293b; }
+html.dark .sample-button.discreet { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+html.dark .buttons button:disabled { background: #1e293b; color: #94a3b8; }
+html.dark .example .state-chip[aria-pressed="true"], html.dark .comparison-lab .tab[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .field, html.dark .dropdown-menu { background: #0f172a; border-color: #94a3b8; color: #f8fafc; }
+html.dark .dropdown-list::-webkit-scrollbar-thumb { background: #475569; }
+html.dark .dropdown-list::-webkit-scrollbar-thumb:hover { background: #64748b; }
+html.dark .dropdown-option { color: #f8fafc; }
+html.dark .dropdown-option:hover, html.dark .dropdown-option:focus-visible { background: #1e293b; }
+html.dark .demo-card, html.dark .selected-example, html.dark .layout-block, html.dark .comparison-lab .option { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .demo-card[aria-pressed] { color: #f8fafc; }
+html.dark #demo-component-badge[aria-pressed="true"] { background: #064e3b; border-color: #34d399; color: #d1fae5; }
+html.dark #demo-component-dialog { border-color: #334155; color: #f8fafc; background: #0f172a; }
+html.dark .demo-toast { border-color: #065f46; background: #064e3b; color: #d1fae5; }
+html.dark .badge { background: #1e293b; border-color: #334155; color: #fbbf24; }
+html.dark .layout-stage { background: #020617; }
+html.dark .layout-screen { background: #0f172a; }
+html.dark .art span { background: #0f172a; color: #f8fafc; }
+html.dark .comparison-lab .phone { color: #0f172a; }
+html.dark .comparison-lab .phone .card-title, html.dark .comparison-lab .phone .page-title, html.dark .comparison-lab .phone .brand, html.dark .comparison-lab .phone .back { color: #0f172a; }
+html.dark .comparison-lab .phone .lead, html.dark .comparison-lab .phone .card-description, html.dark .comparison-lab .phone .arrow { color: #475569; }
+html.dark .overlap-ok { color: #6ee7b7; }
+html.dark .overlap-ko { color: #fca5a5; }
+html.dark .comp-sheet { background: #1e293b; border-color: #334155; }
+html.dark .comp-sheet-head { border-bottom-color: #334155; }
+html.dark .demo-tabs { border-bottom-color: #334155; }
+html.dark .demo-tabs button { color: #cbd5e1; }
+html.dark .demo-tabs button[aria-selected="true"] { border-bottom-color: #f87171; color: #fca5a5; }
+html.dark .demo-tab-panel { color: #cbd5e1; }
+html.dark .demo-alert { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
+html.dark .comp-sheet-block, html.dark .comp-mini-demo { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .content-panel-demo { border-color: #334155; color: #f8fafc; background: #0f172a; }
+html.dark .demo-checkbox { border-color: #94a3b8; background-color: #0f172a; }
+html.dark .demo-checkbox:checked { border-color: #f87171; background-color: #f87171; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%230f172a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html.dark .demo-checkbox-card { border-color: #334155; background: #1e293b; }
+html.dark .demo-checkbox-card:has(.demo-checkbox:checked) { border-color: #f87171; background: #0f172a; }
+html.dark .demo-checkbox-card-text span { color: #cbd5e1; }
+html.dark .comp-sheet-block h5 { color: #f8fafc; }
+html.dark .comp-do { border-left-color: #34d399; }
+html.dark .comp-do h5 { color: #6ee7b7; }
+html.dark .comp-dont { border-left-color: #f87171; }
+html.dark .comp-dont h5 { color: #fca5a5; }
+html.dark .demo-switch { color: #f8fafc; }
+html.dark .demo-switch-track { background: #475569; }
+html.dark .demo-switch[aria-checked="true"] .demo-switch-track { background: #dc2626; }
+html.dark .demo-segmented { background: #1e293b; border-color: #334155; }
+html.dark .demo-segmented button { color: #cbd5e1; }
+html.dark .demo-segmented button[aria-checked="true"] { background: #0f172a; border-color: #475569; color: #f8fafc; }
+html.dark .demo-progress-bar { background: #334155; }
+html.dark .demo-progress-fill { background: #ef4444; }
+html.dark .preview .error-label { color: #fca5a5; }
+html.dark .theme-fab { background: #1e293b; border-color: #475569; color: #f8fafc; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); }
+html.dark .theme-fab:hover { background: #334155; }
+html.dark .theme-light .sample-button:not(.primary), html.dark .theme-light .field { background: #fffdf9; border-color: #64748b; color: #0f172a; }
+html.dark .theme-light .sample-button.discreet { background: #ede6da; color: #475569; border-color: #e6ddd0; }
+html.dark .theme-light .muted, html.dark .theme-light .small { color: #475569; }
 
     </style>
   </head>
   <body>
-    <main class="charter">
+    <div class="charter-layout">
+      <aside class="charter-sidebar" aria-label="Table des matières">
+        <nav class="section-index" aria-label="Sections et exemples de la charte">
+          <details id="charter-toc" open>
+            <summary>Table des matières</summary>
+            <ul id="toc-ref-list">
+              <li><a href="#1-direction-artistique-positionnement">1. Direction artistique</a></li>
+              <li class="toc-group" data-toc-group="2">
+                <div class="toc-group-header">
+                  <a href="#2-identite-de-marque-logotype">2. Identité et logo</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-2" aria-label="Afficher les sous-sections de 2. Identité et logo"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-2" hidden>
+                  <li><a href="#21-nom-et-signature">2.1 Nom et signature</a></li>
+                  <li><a href="#22-symbole-officiel-medaillon-du-cavalier">2.2 Médaillon du Cavalier</a></li>
+                  <li><a href="#23-fichiers-et-declinaisons-public">2.3 Fichiers et déclinaisons</a></li>
+                  <li><a href="#24-regles-dutilisation-du-logo">2.4 Règles d'utilisation</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="3">
+                <div class="toc-group-header">
+                  <a href="#3-palette-de-couleurs-tokens">3. Couleurs</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-3" aria-label="Afficher les sous-sections de 3. Couleurs"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-3" hidden>
+                  <li><a href="#31-couleurs-de-marque-daccentuation-existant-sur-laccueil">3.1 Marque et accentuation</a></li>
+                  <li><a href="#32-surfaces-neutres-mode-clair-reference-maquette">3.2 Surfaces mode clair</a></li>
+                  <li><a href="#33-mode-sombre-dark-mode">3.3 Mode sombre</a></li>
+                  <li><a href="#34-palette-du-plateau-par-defaut-srcindexcss-theme">3.4 Palette du plateau</a></li>
+                  <li><a href="#35-palette-par-usage-pour-une-nouvelle-maquette-choix-valides">3.5 Palette par usage</a></li>
+                  <li><a href="#36-accessibilite-contraste">3.6 Accessibilité et contraste</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="4">
+                <div class="toc-group-header">
+                  <a href="#4-typographie">4. Typographie</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-4" aria-label="Afficher les sous-sections de 4. Typographie"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-4" hidden>
+                  <li><a href="#41-polices-et-usages-dans-lapplication">4.1 Polices et usages</a></li>
+                  <li><a href="#42-tailles-de-laccueil-existant">4.2 Tailles de l'accueil</a></li>
+                  <li><a href="#43-styles-pour-un-nouvel-ecran-choix-valides">4.3 Styles pour nouvel écran</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="5">
+                <div class="toc-group-header">
+                  <a href="#5-elements-decoratifs-motifs-graphiques">5. Décor</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-5" aria-label="Afficher les sous-sections de 5. Décor"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-5" hidden>
+                  <li><a href="#51-accueil-existant">5.1 Accueil</a></li>
+                  <li><a href="#52-reutilisation">5.2 Réutilisation</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="6">
+                <div class="toc-group-header">
+                  <a href="#6-composants-hierarchie-dinterface">6. Composants</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-6" aria-label="Afficher les sous-sections de 6. Composants"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-6" hidden>
+                  <li><a href="#61-accueil-existant">6.1 Accueil</a></li>
+                  <li><a href="#62-iconographie-existant-et-choix-valides">6.2 Iconographie</a></li>
+                  <li><a href="#63-ombres-choix-valides">6.3 Ombres</a></li>
+                  <li><a href="#64-echiquier-et-calques">6.4 Échiquier et calques</a></li>
+                  <li><a href="#65-fiches-usage-composants">6.5 Fiches composants</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="7">
+                <div class="toc-group-header">
+                  <a href="#7-ergonomie-responsive-motion-design">7. Composition et animations</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-7" aria-label="Afficher les sous-sections de 7. Composition et animations"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-7" hidden>
+                  <li><a href="#71-espacements-et-composition-choix-valides">7.1 Espacements et composition</a></li>
+                  <li><a href="#72-adaptation-aux-ecrans-existant">7.2 Adaptation aux écrans</a></li>
+                  <li><a href="#73-animations-et-mouvement">7.3 Animations et mouvement</a></li>
+                  <li><a href="#74-exemple-une-page-de-reglages-fictive-proposition">7.4 Exemple de page</a></li>
+                </ul>
+              </li>
+              <li class="toc-group" data-toc-group="8">
+                <div class="toc-group-header">
+                  <a href="#8-gouvernance-correspondance-avec-le-code">8. Gouvernance</a>
+                  <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-sub-8" aria-label="Afficher les sous-sections de 8. Gouvernance"><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                </div>
+                <ul class="toc-sublist" id="toc-sub-8" hidden>
+                  <li><a href="#regle-de-mise-a-jour">Règle de mise à jour</a></li>
+                </ul>
+              </li>
+            </ul>
+            <details class="toc-examples" id="toc-examples">
+              <summary><span>Exemples interactifs (13)</span><svg class="toc-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+              <ul id="toc-examples-list">
+                <li><a href="#marque">Logo</a></li><li><a href="#decor">Décor</a></li>
+                <li><a href="#couleurs">Couleurs</a></li><li><a href="#typographie">Typographie</a></li>
+                <li><a href="#actions">Boutons et cartes</a></li><li><a href="#champs">Champs et listes</a></li>
+                <li><a href="#etats">États</a></li><li><a href="#fenetres">Fenêtres</a></li>
+                <li><a href="#icones">Icônes et ombres</a></li><li><a href="#echiquier">Échiquier et calques</a></li>
+                <li><a href="#composition">Composition</a></li>
+                <li><a href="#comparaisons">Comparaisons initiales</a></li>
+                <li><a href="#mouvement">Animations</a></li>
+              </ul>
+            </details>
+          </details>
+        </nav>
+      </aside>
+      <main class="charter">
       <header class="charter-header">
         <div class="brand-heading"><img src="../../public/logo_circle.svg" alt="" /><span>Xiangqi Forge</span></div>
         <h1>Charte graphique</h1>
-        <p>Une référence pour concevoir des écrans et explorer les composants, sans modifier l’application.</p>
+        <p><strong>Cette charte décrit une cible de conception et ne reflète pas nécessairement l’état actuel de l’application.</strong></p>
+        <p>Référence interactive de l'identité visuelle, des couleurs clair/sombre, de la typographie, des décors, des composants d'interface, de l'échiquier et de ses calques d'analyse, ainsi que des règles de composition et d'animation.</p>
         <p class="small">Les polices Outfit et JetBrains Mono sont chargées depuis Google Fonts ; sans connexion, des polices de remplacement s’affichent.</p>
       </header>
-      <nav class="charter-nav" aria-label="Sommaire de la charte">
-        <a href="#reference">Référence</a>
-        <a href="#comparaisons">Comparaisons</a>
-        <a href="#6-composants-hierarchie-dinterface">Composants et exemples</a>
-      </nav>
-      <nav class="section-index" aria-label="Sections et exemples de la charte">
-        <details>
-          <summary>Ouvrir le sommaire détaillé</summary>
-          <p>Référence</p>
-          <ul>
-            <li><a href="#1-direction-artistique-positionnement">Direction artistique</a></li>
-            <li><a href="#2-identite-de-marque-logotype">Identité et logo</a></li>
-            <li><a href="#3-palette-de-couleurs-tokens">Couleurs</a></li>
-            <li><a href="#4-typographie">Typographie</a></li>
-            <li><a href="#5-elements-decoratifs-motifs-graphiques">Décor</a></li>
-            <li><a href="#6-composants-hierarchie-dinterface">Composants</a></li>
-            <li><a href="#7-ergonomie-responsive-motion-design">Composition et animations</a></li>
-            <li><a href="#8-gouvernance-correspondance-avec-le-code">Gouvernance</a></li>
-          </ul>
-          <p>Exemples dans les sections</p>
-          <ul>
-            <li><a href="#marque">Logo</a></li><li><a href="#decor">Décor</a></li>
-            <li><a href="#couleurs">Couleurs</a></li><li><a href="#typographie">Typographie</a></li>
-            <li><a href="#actions">Boutons et cartes</a></li><li><a href="#champs">Champs et listes</a></li>
-            <li><a href="#etats">États</a></li><li><a href="#fenetres">Fenêtres</a></li>
-            <li><a href="#icones">Icônes et ombres</a></li><li><a href="#composition">Composition</a></li>
-            <li><a href="#mouvement">Animations</a></li>
-          </ul>
-        </details>
-      </nav>
       <section id="reference" class="reference">
         <blockquote>
-<p><strong>Pour qui ?</strong> Cette charte permet de concevoir dans Figma un nouvel écran cohérent avec
-l'accueil : parchemin chaud, paysage à l'encre, bleu nuit et rouge cinabre. Elle documente
-l'existant et distingue les règles validées des points encore à définir.</p>
+<p><strong>À quoi sert cette charte ?</strong> Elle aide à concevoir, décliner ou vérifier un écran et ses
+composants en restant cohérent avec l'identité de Xiangqi Forge : parchemin chaud, paysage à l'encre,
+bleu nuit et rouge cinabre. Elle rassemble l'existant vérifié dans le code, les choix validés pour les
+nouveaux écrans, les évolutions prévues en feuille de route (notamment sur l'échiquier et ses aides
+d'analyse) et des aperçus interactifs. <strong>La charte graphique interactive doit elle-même respecter
+ses propres règles</strong> : ses commandes, ses listes déroulantes, ses contrastes et sa navigation
+appliquent directement les principes qu'elle décrit.</p>
 </blockquote>
 <p><strong>Comment lire les tableaux :</strong> « Existant » désigne une valeur vérifiée dans l'application ;
 « Choix validé » désigne une direction retenue pour les nouvelles maquettes, sans prétendre
@@ -439,7 +763,8 @@ des aplats reproductibles à partir d'une seule valeur. Le dégradé <code>surfa
 de repli derrière cette image. La préparation et le plateau utilisent aussi des gris froids :
 la palette chaude ci-dessus ne décrit donc pas tous les écrans existants.</p>
 <h3 id="33-mode-sombre-dark-mode">3.3 Mode Sombre (Dark Mode)</h3>
-<p>Activé par la classe <code>.dark</code> sur <code>&lt;html&gt;</code> et reflété dans <code>&lt;meta name="theme-color"&gt;</code> (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code>) :</p>
+<p>Activé par la classe <code>.dark</code> sur <code>&lt;html&gt;</code> et reflété dans <code>&lt;meta name="theme-color"&gt;</code> (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code>) :
+la même valeur est le fond de l'application (<code>dark:bg-slate-950</code> sur <code>.app-shell</code>, <code>src/App.tsx</code>). L'accueil sombre a sa propre surface, décrite après le tableau.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -593,7 +918,7 @@ des écrans existants. Un fond à 100 % évite qu'un paysage modifie le contrast
 </table></div>
 <p>Ne pas transmettre un état par la couleur seule : ajouter un libellé et, si utile, une icône.
 Une action indisponible reste identifiable et accompagnée d'une explication lorsque la raison
-n'est pas évidente. Pour le détail des états, voir §6.2.</p>
+N'est pas évidente. Pour le détail des états, voir §6.5.</p>
 <section id="couleurs" class="example">
     <h4>Aperçu : couleurs en clair et en sombre</h4>
 
@@ -1006,6 +1331,8 @@ le choix du thème, puis celui de la langue. Chaque capsule mesure au moins <cod
 de large, contient une icône et un chevron. Le choix du thème propose système, clair et sombre ;
 la langue utilise un drapeau. Les deux listes portent des libellés localisés et leurs chevrons
 tournent à l'ouverture.</p>
+<p>L'accroche réserve la hauteur de deux lignes pour que le changement de langue ne déplace pas
+les cartes lorsque sa traduction passe sur une deuxième ligne.</p>
 <p>Les trois cartes sont empilées avec un écart de <code>10 px</code> en portrait mobile standard ; il passe
 à <code>8 px</code> en portrait compact et à <code>12 px</code> à partir de <code>640 px</code> de largeur CSS. Leurs coins ont un
 rayon de <code>16 px</code> ; elles ont une hauteur minimale de <code>56 px</code> en portrait standard et une pastille d'icône de
@@ -1019,116 +1346,1011 @@ pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables 
 <a href="../../src/modules/board-ui/HomeScreen.tsx"><code>HomeScreen.tsx</code></a>,
 <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a> et
 <a href="../../src/modules/board-ui/LanguageSelector.tsx"><code>LanguageSelector.tsx</code></a>.</p>
-<h3 id="62-composants-pour-un-nouvel-ecran-choix-valides">6.2 Composants pour un nouvel écran — choix validés</h3>
-<p>Les dimensions sont en pixels CSS ; elles servent aussi de valeurs de départ pour Figma. Les
-couleurs des états sont celles du tableau §3.5. Ces composants ne sont pas une promesse que
-tous leurs états existent déjà dans l'application.</p>
+<h3 id="62-iconographie-existant-et-choix-valides">6.2 Iconographie — existant et choix validés</h3>
+<p>Les commandes de l'accueil utilisent les icônes de <code>lucide-react</code> : <code>20 px</code> dans les cartes,
+<code>16 px</code> pour l'icône de thème et <code>14 px</code> pour son chevron. Les drapeaux et le médaillon sont
+des dessins distincts ; les pièces du plateau ont leur propre rendu.</p>
+<p><strong>Choix validé :</strong> pour les nouveaux composants, utiliser les mêmes icônes linéaires, à <code>20 px</code>
+dans les actions et <code>16 px</code> pour les chevrons ; ne pas leur donner une cible interactive plus
+petite que <code>44 × 44 px</code>. Une icône seule doit avoir un nom accessible ; une icône décorative
+ne doit pas être annoncée comme une commande.</p>
+<section id="icones" class="example">
+    <h4>Aperçu : icônes et ombres</h4>
+
+    <div class="preview preview-inner"><div class="buttons"><button type="button" class="sample-button" aria-label="Fermer" style="width:44px;padding:0"><span aria-hidden="true">✕</span></button><button type="button" class="sample-button primary">Action principale</button></div><div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"></path></svg></span><span class="card-main card-title">Carte avec ombre douce</span><span aria-hidden="true">›</span></div></div>
+    <p class="small">L’ombre de fenêtre est visible au point 8. Une icône décorative ne doit pas être annoncée comme une commande.</p>
+  </section>
+<h3 id="63-ombres-choix-valides">6.3 Ombres — choix validés</h3>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
 <tr>
-<th>Composant</th>
-<th>Composition et dimensions</th>
-<th>Quand l'utiliser</th>
+<th>Élément</th>
+<th>Ombre</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Bouton principal</td>
-<td>Hauteur minimale <code>44 px</code> ; marges intérieures horizontales <code>16 px</code> ; rayon <code>12 px</code> ; libellé de commande §4.3 centré ; icône éventuelle de <code>20 px</code> à <code>8 px</code> du texte.</td>
-<td>Action la plus importante d'une zone ; une seule action principale par groupe.</td>
+<td>Carte secondaire claire</td>
+<td><code>0 4 px 14 px rgba(15, 23, 42, 0.05)</code></td>
 </tr>
 <tr>
-<td>Bouton secondaire</td>
-<td>Mêmes dimensions ; fond de surface et bordure de <code>1 px</code> : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span></code> en sombre.</td>
-<td>Action importante mais non dominante, par exemple annuler.</td>
+<td>Action principale</td>
+<td><code>0 10 px 24 px -6 px rgba(185, 28, 28, 0.38)</code></td>
 </tr>
 <tr>
-<td>Bouton discret</td>
-<td>Mêmes dimensions ; fond discret de §3.5, sans ombre ; bordure de <code>1 px</code> comme le bouton secondaire.</td>
-<td>Action complémentaire, par exemple ouvrir des options.</td>
-</tr>
-<tr>
-<td>Carte d'action</td>
-<td>Largeur du conteneur ; hauteur minimale <code>56 px</code> ; marge intérieure <code>12 px</code> ; rayon <code>16 px</code> ; bordure secondaire. Icône de <code>20 px</code> dans un cercle de <code>40 px</code>, à <code>12 px</code> du texte ; chevron de <code>16 px</code> à droite.</td>
-<td>Choix menant à un écran ou à une action, comme les cartes de la capture. Utiliser les couleurs principales ou secondaires selon la hiérarchie.</td>
-</tr>
-<tr>
-<td>Bouton icône</td>
-<td>Zone interactive minimale <code>44 × 44 px</code> ; icône de <code>20 px</code> centrée ; rayon <code>12 px</code>, ou capsule pour une commande d'en-tête.</td>
-<td>Commande courte dont le nom reste disponible pour les technologies d'assistance.</td>
-</tr>
-<tr>
-<td>Champ de saisie</td>
-<td>Libellé au-dessus ; <code>8 px</code> entre libellé et champ ; hauteur minimale <code>44 px</code>, marge intérieure horizontale <code>12 px</code>, rayon <code>12 px</code>, bordure de <code>1 px</code> <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span></code> en clair ou <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span></code> en sombre ; texte de saisie <code>16 px</code>.</td>
-<td>Saisie de texte ou de nombre ; l'indication de format ne remplace pas le libellé.</td>
-</tr>
-<tr>
-<td>Liste déroulante</td>
-<td>Même fond, bordure, hauteur et coins qu'un champ ; valeur à gauche et chevron de <code>16 px</code> à droite, avec une marge intérieure droite de <code>12 px</code> entre le cadre de l'icône et l'intérieur de la bordure. La liste ouverte a une bordure et des coins arrondis de <code>12 px</code> ; ses lignes mesurent au moins <code>44 px</code> de haut et leur contenu est espacé du bord de <code>12 px</code>. Le chevron tourne autour de son centre à l'ouverture et à la fermeture (§7.3).</td>
-<td>Choix unique ; afficher le libellé choisi, et une coche dans la liste pour l'option sélectionnée.</td>
-</tr>
-<tr>
-<td>Panneau de contenu</td>
-<td>Fond de surface, bordure secondaire, rayon <code>16 px</code>, marge intérieure <code>16 px</code>. Titre puis contenu espacés de <code>16 px</code>.</td>
-<td>Regrouper des éléments liés sans leur donner l'apparence d'un bouton si le panneau ne se clique pas.</td>
-</tr>
-<tr>
-<td>Fenêtre de dialogue</td>
-<td>Surface, bordure secondaire, rayon <code>24 px</code>, marge intérieure <code>16 px</code> sur téléphone et <code>24 px</code> sur écran large ; largeur au plus <code>448 px</code>, sans dépasser l'écran. Prévoir un voile sombre derrière et une fermeture accessible.</td>
-<td>Demander une décision ou présenter un contenu temporaire. Sur téléphone, panneau ancré en bas ; sur écran large, fenêtre centrée.</td>
+<td>Fenêtre ou liste ouverte</td>
+<td><code>0 12 px 28 px rgba(15, 23, 42, 0.25)</code> ; voile derrière la fenêtre uniquement</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>États validés pour les commandes :</strong></p>
+<p>Une ombre suggère une élévation ; elle ne remplace pas une bordure ou un contour de sélection
+visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.</p>
+
+<h3 id="64-echiquier-et-calques">6.4 Échiquier et calques — existant, choix validés et feuille de route</h3>
+<p>L'échiquier est le composant central de l'application (<a href="../../src/modules/board-ui/XiangqiBoard.tsx"><code>XiangqiBoard.tsx</code></a>,
+<a href="../../src/modules/board-ui/BoardHighlights.tsx"><code>BoardHighlights.tsx</code></a>,
+<a href="../../src/modules/board-ui/BoardCoordinates.tsx"><code>BoardCoordinates.tsx</code></a>,
+<a href="../../src/modules/board-ui/pv-arrow.ts"><code>pv-arrow.ts</code></a>). Sa géométrie réelle repose sur une marge de
+<code>68 px</code>, un pas de grille de <code>56 px</code>, un rayon de pièce de <code>24 px</code> et des coordonnées placées à
+<code>y = 35 px</code> (haut) et <code>y = 611 px</code> (bas).</p>
+
+<h4>Ordre d'empilement des calques — choix validé</h4>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
 <tr>
-<th>État</th>
-<th>Apparence et comportement à représenter</th>
+<th>Niveau (bas → haut)</th>
+<th>Calque</th>
+<th>Rôle</th>
+<th>Source</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Repos</td>
-<td>Appliquer les couleurs et la composition du composant ci-dessus.</td>
+<td>1</td>
+<td>Fond, grille, rivière et palais</td>
+<td>Plateau thématisé sans état de partie</td>
+<td><code>BoardGrid.tsx</code></td>
 </tr>
 <tr>
-<td>Survol</td>
-<td>Bouton principal : fond uni <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span></code>. Secondaire : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> en sombre. Discret : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span></code> en clair, <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> en sombre. Le texte garde sa couleur de repos.</td>
+<td>2</td>
+<td>Surlignages de jeu et flèches d'analyse</td>
+<td>Dernier coup, aura d'échec, sélection, coups légaux, flèches tactiques et d'ouverture</td>
+<td><code>BoardHighlights.tsx</code>, <code>pv-arrow.ts</code></td>
 </tr>
 <tr>
-<td>Pressé</td>
-<td>Bouton principal : fond uni <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span></code> ; secondaire et discret : mêmes couleurs qu'au survol. Ne pas déplacer les composants voisins.</td>
+<td>3</td>
+<td>Zones tactiles d'intersection</td>
+<td>Cibles transparentes de clic et de toucher</td>
+<td><code>XiangqiBoard.tsx</code></td>
 </tr>
 <tr>
-<td>Sélectionné</td>
-<td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code> <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span></code> en clair ou <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span></code> en sombre et une coche avec un libellé. Préserver les dimensions extérieures.</td>
+<td>4</td>
+<td>Pièces posées</td>
+<td>Disques et caractères / pictogrammes thématisés</td>
+<td><code>PieceView.tsx</code>, <code>PieceArtwork.tsx</code></td>
 </tr>
 <tr>
-<td>Ouvert</td>
-<td>Chevron tourné vers le haut et liste visible ; ne pas masquer la valeur choisie.</td>
+<td>5</td>
+<td>Pastilles d'analyse et coordonnées</td>
+<td>Repères de colonnes et badges ponctuels (<code>1</code>, <code>2</code>, fréquences, réticule de pièce en prise)</td>
+<td><code>BoardCoordinates.tsx</code></td>
 </tr>
 <tr>
-<td>Sélection au clavier</td>
-<td>Contour extérieur de §3.6, en plus de tout état sélectionné ou ouvert.</td>
-</tr>
-<tr>
-<td>Indisponible</td>
-<td>Couleurs « action discrète ou indisponible » de §3.5 ; conserver le libellé et expliquer la raison à proximité si elle n'est pas évidente. L'action ne doit pas pouvoir être activée.</td>
-</tr>
-<tr>
-<td>Erreur de saisie</td>
-<td>Bordure et texte d'erreur de §3.5 ; message explicite sous le champ, à <code>8 px</code>. Ne pas se limiter à une bordure rouge.</td>
+<td>6</td>
+<td>Glisser-déposer actif</td>
+<td>Aperçu magnétique et pièce flottante en cours de déplacement</td>
+<td><code>XiangqiBoard.tsx</code>, <code>useBoardDrag.ts</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>Pour une fenêtre, représenter aussi le voile, le titre et la fermeture ; prévoir la navigation
-au clavier et le retour à la commande qui l'a ouverte. Le comportement réellement partagé par
-les fenêtres de l'application est défini dans
-<a href="../../src/modules/board-ui/ModalShell.tsx"><code>ModalShell.tsx</code></a>.
-La bordure chaude des cartes est décorative : si le contour d'une commande est nécessaire
-pour la distinguer de son fond, employer la bordure du champ et vérifier son contraste avec les
-deux surfaces voisines.</p>
+<p><strong>Règle des coordonnées — choix validé :</strong> <em>Une pièce posée ne recouvre jamais une coordonnée ; seule la pièce en cours de glisser peut le faire.</em></p>
+
+<h4>Calques de jeu — choix du système de design</h4>
+<p>Les dix thèmes de plateau de <a href="../../src/modules/board-ui/themes.ts"><code>themes.ts</code></a> déclarent deux champs
+<code>lastMoveHighlight</code> et <code>checkAura</code> qui ne sont aujourd'hui lus par aucun composant de rendu.
+Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du plateau. Les cinq nouveaux choix
+« validé, à appliquer » ne sont pas encore ceux affichés par l'application : son rendu actuel reste dans
+<a href="../../src/modules/board-ui/BoardHighlights.tsx"><code>BoardHighlights.tsx</code></a>.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Calque de jeu</th>
+<th>Statut</th>
+<th>Couleur</th>
+<th>Forme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dernier coup — départ</td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#007F9A"></span>#007F9A</span></code> (contour), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#00A7BD"></span>#00A7BD</span></code> (fond à 12 %)</td>
+<td>Copie de la pièce à 35 % d'opacité, centrée sur l'intersection de départ, entourée d'un cercle pointillé (<code>4 3</code>), rayon <code>R + 1</code></td>
+</tr>
+<tr>
+<td>Dernier coup — arrivée</td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#10B981"></span>#10B981</span></code></td>
+<td>Anneau plein, rayon <code>R + 1</code>, entouré d'un halo à 25 % d'opacité, rayon <code>R + 3</code></td>
+</tr>
+<tr>
+<td>Dernier coup — arrivée (capture)</td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span></code></td>
+<td>Anneau plein, rayon <code>R + 1</code>, entouré d'un halo à 28 % d'opacité (rayon <code>R + 3</code>) et de quatre éclats arrondis orientés vers le centre (à ±28°). <strong>Règle de design :</strong> éclats masqués en cas de sélection jusqu'à la désélection ou le déplacement</td>
+</tr>
+<tr>
+<td>Trajet du dernier coup</td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF9E6"></span>#FFF9E6</span></code> (centre), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#007F9A"></span>#007F9A</span></code> (bordure et pointe)</td>
+<td>Points bordés, sans repère de pivot, et pointe triangulaire bordée de clair à l'arrivée ; le trajet suit la géométrie du coup sous les pièces</td>
+</tr>
+<tr>
+<td>Aura d'échec (général)</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span></code> (fond 35 %)</td>
+<td>Double anneau plein autour du général</td>
+</tr>
+<tr>
+<td>Pièce sélectionnée</td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span></code> (anneau), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF9E6"></span>#FFF9E6</span></code> (bordure)</td>
+<td>Anneau plein bordé de clair, rayon <code>R + 8</code> ; il reste visible autour du halo d'arrivée (vert ou orange) si la pièce d'arrivée est sélectionnée, les éclats de capture étant masqués jusqu'à la désélection ou le déplacement</td>
+</tr>
+<tr>
+<td>Coup légal — case vide</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0284C7"></span>#0284C7</span></code> (fond 25 %)</td>
+<td>Pastille pointillée (<code>3 3</code>), rayon <code>12 px</code></td>
+</tr>
+<tr>
+<td>Coup légal — capture</td>
+<td>Existant</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span></code> (fond 20 %)</td>
+<td>Cercle plein, rayon <code>R + 4</code></td>
+</tr>
+</tbody>
+</table></div>
+
+<h4>Repères pendant le glissement — existant dans l'application</h4>
+<p>Ces repères apparaissent avant de lâcher la pièce. Ils sont dessinés par
+<a href="../../src/modules/board-ui/XiangqiBoard.tsx"><code>XiangqiBoard.tsx</code></a> ; leur destination est
+déterminée par les règles de l'application.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead><tr><th>Situation</th><th>Repère</th></tr></thead>
+<tbody>
+<tr><td>Départ</td><td>Cercle bleu pointillé et pièce d'origine atténuée.</td></tr>
+<tr><td>Intersection vide permise</td><td>Cercle et quatre coins verts, avec une copie translucide de la pièce.</td></tr>
+<tr><td>Capture permise</td><td>Double cercle rouge et copie translucide de la pièce.</td></tr>
+<tr><td>Intersection interdite</td><td>Cercle rouge pointillé et croix rouge, sans copie de la pièce.</td></tr>
+</tbody>
+</table></div>
+<p>La copie des règles utilisée par cet aperçu local se régénère avec
+<code>bun scripts/ci/generate-design-system-rules.mjs</code> lorsque les règles changent.</p>
+
+<h4>Trajectoires et aides visuelles d'analyse — existant et feuille de route</h4>
+<p>Toute flèche d'analyse respecte la géométrie réelle des pièces définie dans <code>pv-arrow.ts</code> :
+un <strong>cheval</strong> (<code>馬</code>) avance d'une intersection en orthogonal puis d'une intersection en diagonal ;
+un <strong>canon</strong> (<code>炮</code>) en prise décrit une courbe passant à côté de la pièce écran sautée.
+Les aides non encore implémentées sont consignées dans la feuille de route
+(<a href="../roadmap/deferred/visual-analysis-aids.md"><code>visual-analysis-aids.md</code></a>) :</p>
+<ul>
+<li><strong>Meilleur coup (variante principale)</strong> : flèche existante, trait plein de <code>6 px</code>,
+  cyan <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#06B6D4"></span>#06B6D4</span></code>
+  à <code>90 %</code> d'opacité ; pastille <code>1</code> validée pour le système de design, même sans la réponse attendue.</li>
+<li><strong>Variantes secondaires Multi-PV (feuille de route)</strong> : au plus deux flèches supplémentaires,
+  de la même couleur que le meilleur coup, sans numéro. La deuxième utilise un trait de <code>5 px</code> à
+  <code>75 %</code> d'opacité, la troisième un trait de <code>4 px</code> à <code>60 %</code>. Leurs pointes
+  rejoignent leurs traits sans séparation. Les autres variantes restent dans la liste des lignes.</li>
+<li><strong>Flèche de menace adverse (feuille de route)</strong> : carmin
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E11D48"></span>#E11D48</span></code>, tirets espacés (<code>10 7</code>) encadrés sur leurs quatre côtés, opacité légère et pointe en chevron ouvert pour traduire son caractère hypothétique.</li>
+<li><strong>Réponse attendue (feuille de route)</strong> : double flèche numérotée <code>1</code> (coup envisagé) puis <code>2</code> en violet
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#8B5CF6"></span>#8B5CF6</span></code> pour la réplique optimale adverse.</li>
+<li><strong>Suite d'ouverture (feuille de route)</strong> : émeraude
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#059669"></span>#059669</span></code>, épaisseur et opacité proportionnelles à la fréquence statistique, accompagnées du pourcentage.</li>
+<li><strong>Pièces menacées / en prise (feuille de route)</strong> : anneau pointillé orange
+  <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F97316"></span>#F97316</span></code> et pastille à <strong>réticule de cible</strong> en coin supérieur droit (distincte du glyphe <code>!</code> réservé aux bons coups en revue de partie).</li>
+</ul>
+
+<section id="echiquier" class="example">
+  <h4>Aperçu vivant : échiquier, thèmes, contraste et aides d'analyse</h4>
+  <p class="small">Changez le thème de plateau ou de pièces, activez chaque calque ou aide d'analyse, ajustez les couleurs et opacités, ou faites glisser une pièce pour vérifier le contraste et la règle des coordonnées. Le meilleur coup et ses variantes partagent la même couleur ; l'opacité réglée pour les variantes s'applique à la deuxième, la troisième conserve 80 % de cette valeur. Pendant le glissement, le vert indique un coup permis, le rouge une capture permise ou un coup interdit (croix). Les règles de l'application déterminent les coups ; les deux couleurs restent déplaçables sans alternance des tours. Les mesures de contraste portent sur la couleur réglable de chaque calque, pas sur l'ensemble de ses contours.</p>
+  <div class="board-lab-grid">
+    <div class="board-lab-stage">
+      <svg id="board-lab-svg" class="board-lab-svg" width="584" height="640" viewBox="0 0 584 640" role="img" aria-label="Échiquier interactif de la charte graphique">
+        <defs id="board-lab-defs">
+          <linearGradient id="board-lab-bg-grad" x1="0%" y1="0%" x2="100%" y2="100%"></linearGradient>
+          <radialGradient id="board-lab-disc-red" cx="35%" cy="30%" r="70%"></radialGradient>
+          <radialGradient id="board-lab-disc-black" cx="35%" cy="30%" r="70%"></radialGradient>
+        </defs>
+      </svg>
+      <p class="small" id="board-lab-bg-info"></p>
+      <p id="board-lab-overlap" class="overlap-ok">Aucune pièce posée ne recouvre une coordonnée.</p>
+      <div class="buttons">
+        <button type="button" class="sample-button" id="board-lab-reset-all">Tout remettre à zéro</button>
+        <button type="button" class="sample-button discreet" id="board-lab-reset-pieces">Replacer les pièces</button>
+      </div>
+    </div>
+    <div class="board-lab-controls">
+      <div class="board-lab-card">
+        <h5>Thèmes et lisibilité</h5>
+        <div class="board-lab-row">
+          <div>
+            <label id="board-lab-board-theme-label">Thème de plateau</label>
+            <details class="dropdown board-lab-dropdown" id="board-lab-board-theme">
+              <summary class="field dropdown-trigger" aria-labelledby="board-lab-board-theme-label board-lab-board-theme-value">
+                <span id="board-lab-board-theme-value">Bois Classique</span>
+                <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+              </summary>
+              <div class="dropdown-menu"><div class="dropdown-list" id="board-lab-board-theme-menu"></div></div>
+            </details>
+          </div>
+          <div>
+            <label id="board-lab-piece-theme-label">Thème de pièces</label>
+            <details class="dropdown board-lab-dropdown" id="board-lab-piece-theme">
+              <summary class="field dropdown-trigger" aria-labelledby="board-lab-piece-theme-label board-lab-piece-theme-value">
+                <span id="board-lab-piece-theme-value">Bois Traditionnel</span>
+                <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+              </summary>
+              <div class="dropdown-menu"><div class="dropdown-list" id="board-lab-piece-theme-menu"></div></div>
+            </details>
+          </div>
+        </div>
+        <div>
+          <label id="board-lab-hl-source-label">Source des calques de jeu</label>
+          <details class="dropdown board-lab-dropdown" id="board-lab-hl-source">
+            <summary class="field dropdown-trigger" aria-labelledby="board-lab-hl-source-label board-lab-hl-source-value">
+              <span id="board-lab-hl-source-value">Système de design (couleurs fixes)</span>
+              <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            </summary>
+            <div class="dropdown-menu"><div class="dropdown-list" id="board-lab-hl-source-menu"></div></div>
+          </details>
+        </div>
+        <label class="board-lab-check">
+          <input type="checkbox" id="board-lab-arrow-casing" checked />
+          <span>Contour de lisibilité sous les flèches (adapté au fond clair ou sombre)</span>
+        </label>
+      </div>
+
+      <div class="board-lab-card">
+        <h5>Scénarios d'aides d'analyse</h5>
+        <div class="status-tools" id="board-lab-scenarios">
+          <button type="button" class="state-chip" data-board-scenario="current" aria-pressed="false">Jeu + meilleur coup</button>
+          <button type="button" class="state-chip" data-board-scenario="multipv" aria-pressed="false">Multi-PV</button>
+          <button type="button" class="state-chip" data-board-scenario="threat" aria-pressed="false">Menace + en prise</button>
+          <button type="button" class="state-chip" data-board-scenario="reply" aria-pressed="false">Réponse 1 → 2</button>
+          <button type="button" class="state-chip" data-board-scenario="opening" aria-pressed="false">Ouverture</button>
+          <button type="button" class="state-chip" data-board-scenario="all" aria-pressed="true">Tout afficher</button>
+        </div>
+      </div>
+
+      <div class="board-lab-card">
+        <h5>Aides visuelles d'analyse (existant + feuille de route)</h5>
+        <div class="table-scroll" tabindex="0">
+          <table class="board-lab-table">
+            <thead><tr><th>Actif</th><th>Aide</th><th>Couleur</th><th>Opacité</th><th>Contraste</th></tr></thead>
+            <tbody id="board-lab-analysis-layers"></tbody>
+          </table>
+        </div>
+        <p class="small">Seuil WCAG indicatif : <strong>3,0 : 1</strong> pour un élément graphique sur le fond du plateau.</p>
+      </div>
+
+      <div class="board-lab-card">
+        <h5>Calques de jeu (<code>BoardHighlights.tsx</code>)</h5>
+        <div class="table-scroll" tabindex="0">
+          <table class="board-lab-table">
+            <thead><tr><th>Actif</th><th>Calque</th><th>Couleur</th><th>Opacité</th><th>Contraste</th></tr></thead>
+            <tbody id="board-lab-game-layers"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<h3 id="65-fiches-usage-composants">6.5 Fiches d'usage des composants</h3>
+<p>Chaque fiche décrit un composant du système, indépendamment de son implémentation : <strong>quand l'utiliser</strong>,
+<strong>comment l'utiliser</strong>, puis les règles <strong>à faire</strong> et <strong>à ne pas faire</strong>. Les dimensions sont en pixels CSS ; les couleurs d'état renvoient au tableau §3.5.</p>
+
+<h4>Règles communes des commandes</h4>
+<p><strong>Stabilité :</strong> à largeur d'écran identique, un changement d'état ou de valeur ne doit pas redimensionner une commande ni déplacer ses voisines par accident. Réserver la place des libellés, coches et bordures nécessaires. Les ouvertures et fermetures voulues, comme un accordéon, restent possibles.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead><tr><th>État</th><th>Apparence et comportement</th></tr></thead>
+<tbody>
+<tr><td>Repos</td><td>Appliquer les couleurs et la composition de la fiche du composant.</td></tr>
+<tr><td>Survol</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>. Secondaire : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Discret : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Le texte garde sa couleur de repos.</td></tr>
+<tr><td>Pressé</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span> ; secondaire et discret : mêmes couleurs qu'au survol. Ne pas déplacer les composants voisins.</td></tr>
+<tr><td>Sélectionné</td><td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code>, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre, et une coche avec un libellé. La carte à cocher utilise les fonds de sa fiche. Préserver les dimensions extérieures.</td></tr>
+<tr><td>Ouvert</td><td>Pour une liste, tourner le chevron vers le haut et afficher les options sans masquer la valeur choisie.</td></tr>
+<tr><td>Sélection au clavier</td><td>Ajouter le contour extérieur de §3.6, y compris à une commande déjà sélectionnée ou ouverte.</td></tr>
+<tr><td>Indisponible</td><td>Appliquer les couleurs « action discrète ou indisponible » de §3.5, conserver le libellé et expliquer la raison à proximité si elle n'est pas évidente. L'action ne doit pas pouvoir être activée.</td></tr>
+<tr><td>Erreur de saisie</td><td>Appliquer la bordure et le texte d'erreur de §3.5 ; afficher un message explicite sous le champ, à <code>8 px</code>. Ne pas se limiter à une bordure rouge.</td></tr>
+</tbody>
+</table></div>
+<p>La bordure chaude des cartes est décorative. Si le contour d'une commande est nécessaire pour la distinguer de son fond, employer la bordure du champ et vérifier son contraste avec les deux surfaces voisines. Un état ne se transmet jamais par la couleur seule : ajouter un libellé et, si utile, une icône.</p>
+
+<div class="comp-sheets">
+  <article class="comp-sheet" id="comp-bouton">
+    <div class="comp-sheet-head">
+      <h4>Bouton (principal, secondaire, discret, icône)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <button class="sample-button primary" type="button" id="demo-component-button">Lancer une partie</button>
+      <span class="small" role="status" id="demo-component-button-state">Action prête.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour déclencher une action immédiate (lancer une partie, annuler un coup, proposer nulle, appliquer des réglages, ouvrir une fenêtre).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>8 px</code> du texte. Le bouton secondaire reprend ces dimensions, avec fond de surface et bordure de <code>1 px</code> (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5, sans ombre, et une bordure de <code>1 px</code>. Un bouton icône seul a une cible d'au moins <code>44 × 44 px</code>, une icône de <code>20 px</code> centrée et un rayon de <code>12 px</code> ou une forme de capsule pour une commande d'en-tête ; lui fournir un <code>aria-label</code> explicite. Le libellé est un verbe court à l'infinitif.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Hiérarchiser clairement : 1 bouton principal, puis secondaire ou discret pour les actions complémentaires.</li>
+          <li>Conserver la cible tactile de <code>44 × 44 px</code> même dans les barres mobiles denses.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Placer deux boutons principaux côte à côte dans la même boîte de dialogue.</li>
+          <li>Utiliser un bouton là où un simple lien de navigation interne ou externe convient.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-carte">
+    <div class="comp-sheet-head">
+      <h4>Carte d'action</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <button class="demo-card" type="button" aria-pressed="false" id="demo-component-card">
+        <span aria-hidden="true">♟</span>
+        <span><strong>Analyser une partie</strong><br><span class="small">Importer ou choisir une partie.</span></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <span class="small" id="demo-component-card-state">Aucune activité sélectionnée.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour présenter un choix d'activité ou un préréglage visuel qui demande un titre, une courte explication et une icône avant de naviguer ou de sélectionner.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> et bordure secondaire (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre). L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code>, à <code>12 px</code> du texte ; le chevron de <code>16 px</code> se place à droite si la carte ouvre un écran. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Limiter le contenu à un titre court et une ligne de description.</li>
+          <li>Distinguer l'état sélectionné par une bordure renforcée et une coche ou étiquette, jamais par la couleur seule.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Imbriquer d'autres boutons cliquables à l'intérieur d'une carte déjà cliquable.</li>
+          <li>Donner l'apparence d'une carte cliquable (ombre + chevron) à un simple panneau informatif statique.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-panneau">
+    <div class="comp-sheet-head">
+      <h4>Panneau de contenu</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="content-panel-demo">
+        <strong>Informations de la partie</strong>
+        <p>Regrouper ici les éléments liés à cette partie.</p>
+      </div>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour regrouper des éléments liés sans suggérer que le groupe est cliquable.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Fond de surface, bordure secondaire, rayon de <code>16 px</code> et marge intérieure de <code>16 px</code>. Espacer le titre et le contenu de <code>16 px</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul><li>Garder une hiérarchie claire entre le titre du panneau et son contenu.</li></ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul><li>Donner l'apparence d'un bouton à un panneau qui ne se clique pas.</li></ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-champ">
+    <div class="comp-sheet-head">
+      <h4>Champ de saisie</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div style="width:min(100%,360px)">
+        <label for="demo-component-field">Nom de la partie</label>
+        <input class="field demo-component-field" id="demo-component-field" type="text" value="Finale de championnat" aria-describedby="demo-component-field-message" />
+        <span class="small" id="demo-component-field-message" role="status">Saisie valide.</span>
+      </div>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour saisir un texte libre, rechercher une partie dans le catalogue, coller un PGN/FEN ou renseigner l'adresse d'un serveur d'analyse distant.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Libellé au-dessus, espacé du champ de <code>8 px</code>. Hauteur minimale de <code>44 px</code>, marge intérieure horizontale de <code>12 px</code>, rayon de <code>12 px</code> et bordure de <code>1 px</code> : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> en sombre. Le texte de saisie mesure <code>16 px</code> pour éviter le zoom automatique sur iOS. Afficher un message explicite sous le champ, à <code>8 px</code>, en cas de saisie invalide.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Associer systématiquement un <code>&lt;label&gt;</code> visible et lier le message d'erreur avec <code>aria-invalid</code>.</li>
+          <li>Valider la saisie avant soumission (ex. format FEN/PGN ou URL autorisée).</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Remplacer le libellé par un texte indicatif (<em>placeholder</em>) qui disparaît dès la frappe.</li>
+          <li>Signaler une erreur uniquement par une bordure rouge sans explication textuelle.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-liste">
+    <div class="comp-sheet-head">
+      <h4>Liste déroulante</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <span id="demo-component-choice-label" class="small"><strong>Affichage :</strong></span>
+      <details class="dropdown" id="demo-component-choice">
+        <summary class="field dropdown-trigger" aria-labelledby="demo-component-choice-label demo-component-choice-value">
+          <span id="demo-component-choice-value">Standard</span>
+          <svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </summary>
+        <div class="dropdown-menu"><div class="dropdown-list">
+          <button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button>
+          <button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button>
+          <button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button>
+          <button class="dropdown-option" type="button" aria-pressed="false"><span>Confortable</span><span aria-hidden="true"></span></button>
+        </div></div>
+      </details>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour un choix unique parmi une liste fermée de 4 options ou plus (langue, rythme de réponse du bot, thème de plateau), lorsqu'afficher toutes les options à plat encombrerait l'écran. Les capsules de langue et de thème de l'accueil font exception : leur déclencheur compact montre un symbole et un chevron, et leur liste ouverte présente un symbole et un libellé pour chaque choix.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Déclencheur de même fond, bordure, hauteur et coins qu'un champ, d'au moins <code>44 px</code> de haut et avec un rayon de <code>12 px</code>. Afficher la valeur à gauche et un chevron de <code>16 px</code> à droite, avec <code>12 px</code> entre le cadre de l'icône et l'intérieur de la bordure. Fixer la largeur du déclencheur selon l'option la plus longue : la valeur ne doit pas le redimensionner. Pour une capsule compacte, conserver aussi une largeur stable et un nom accessible indiquant le choix ; son déclencheur montre un symbole et un chevron, sa liste un symbole et un libellé par choix. La liste s'adapte au plus long libellé, aux symboles, à la coche et à leurs espacements, sans largeur vide excessive ; réserver la place de la coche et garder un poids de texte constant. La limiter à la largeur disponible de l'écran. À l'ouverture, la liste se superpose au contenu sans le décaler, montre une coche sur l'option active et se ferme avec <code>Échap</code> ou un clic extérieur ; le chevron tourne autour de son centre à l'ouverture et à la fermeture (§7.3). Le menu a une bordure et un rayon de <code>12 px</code> ; ses lignes font au moins <code>44 px</code> de haut et leur contenu est espacé du bord de <code>12 px</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Viser des lignes d'au moins <code>44 px</code> et une barre de défilement discrète si la liste dépasse 6 entrées. Les listes compactes actuelles de l'accueil ont des lignes d'environ <code>31–32 px</code> : elles restent en dessous de cette cible tactile.</li>
+          <li>Rendre le focus clavier au déclencheur lors de la fermeture.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser une liste déroulante pour seulement 2 ou 3 choix courts hors capsule compacte (préférer un sélecteur segmenté ou un interrupteur).</li>
+          <li>Laisser le menu ouvert repousser les champs situés dessous dans la mise en page.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-segmente">
+    <div class="comp-sheet-head">
+      <h4>Sélecteur segmenté / groupe de choix exclusif (radio)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <span id="demo-seg-label" class="small"><strong>Camp choisi :</strong></span>
+      <div class="demo-segmented" role="radiogroup" aria-labelledby="demo-seg-label" id="demo-segmented">
+        <button type="button" role="radio" aria-checked="true">Rouge</button>
+        <button type="button" role="radio" aria-checked="false">Aléatoire</button>
+        <button type="button" role="radio" aria-checked="false">Noir</button>
+      </div>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour un choix exclusif entre 2 et 5 options courtes qui doivent rester visibles simultanément afin d'être comparées d'un coup d'œil (camp Rouge/Noir, difficulté, cadence, moteur).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prévoir un passage à la ligne propre sur petit écran.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option).</li>
+          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Dépasser 5 options sur une même rangée (basculer vers une liste déroulante ou des cartes).</li>
+          <li>Laisser un groupe exclusif sans option sélectionnée par défaut.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-interrupteur">
+    <div class="comp-sheet-head">
+      <h4>Interrupteur (<code>role="switch"</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="demo-switch" role="switch" aria-checked="true" id="demo-switch">
+        <span class="demo-switch-track" aria-hidden="true"><span class="demo-switch-thumb"></span></span>
+        <span>Afficher les coordonnées</span>
+      </button>
+      <span class="small" id="demo-switch-state">État : activé</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour activer ou désactiver immédiatement une option binaire (afficher les coordonnées, activer le son, afficher une aide d'analyse en mode laboratoire), sans bouton « Enregistrer » séparé.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Bouton portant <code>role="switch"</code> et <code>aria-checked</code>, libellé clair décrivant l'état actif, piste contrastée et pastille qui coulisse d'un côté à l'autre (sans animation si les mouvements réduits sont actifs).</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Appliquer l'effet immédiatement dès le basculement.</li>
+          <li>Formuler le libellé à l'affirmative (ex. « Afficher les coordonnées »).</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser un interrupteur dans un formulaire qui attend une validation finale (préférer une case à cocher).</li>
+          <li>Utiliser une double négation (« Désactiver le masquage… »).</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-curseur">
+    <div class="comp-sheet-head">
+      <h4>Curseur de réglage (<code>input[type="range"]</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <label for="demo-slider" style="margin:0;font-size:14px;font-weight:700">Profondeur</label>
+      <input id="demo-slider" type="range" min="4" max="24" step="2" value="14" style="accent-color:#b91c1c;width:150px" />
+      <code id="demo-slider-val">14 demi-coups</code>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour ajuster une valeur numérique continue ou par paliers bornés (profondeur de recherche, temps par coup, mémoire, volume sonore, niveau de jeu du bot personnalisé).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Toujours afficher la valeur courante avec son unité (<code>JetBrains Mono</code>) à proximité du libellé, indiquer les bornes ou paliers utiles et permettre l'ajustement au clavier (flèches).</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Afficher la valeur en direct pendant le glissement (ex. « 16 demi-coups », « 4 s »).</li>
+          <li>Proposer des raccourcis de valeurs courantes sous le curseur si l'échelle est large.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Masquer la valeur numérique ou omettre son unité.</li>
+          <li>Utiliser un curseur quand une saisie exacte au chiffre près est indispensable.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-accordeon">
+    <div class="comp-sheet-head">
+      <h4>Accordéon / bloc dépliable (<code>&lt;details&gt;</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <details id="demo-component-accordion">
+        <summary>Paramètres avancés</summary>
+        <p>Profondeur : 16 demi-coups · Mémoire : 512 Mo</p>
+      </details>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour garder une vue principale simple en repliant des paramètres avancés (profondeur, threads, table de hachage) ou des groupes de navigation secondaires.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Utiliser un élément natif <code>&lt;details&gt;</code> / <code>&lt;summary&gt;</code> (ou un bouton dédié avec <code>aria-expanded</code> + <code>aria-controls</code>), muni d'un chevron qui pivote sur son centre en <code>200 ms</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Garder les réglages avancés repliés par défaut à l'ouverture d'une fenêtre (règle <code>EngineSettingsModal</code>).</li>
+          <li>Nommer précisément ce qui est masqué (« Paramètres avancés », « Exemples interactifs »).</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Imbriquer un lien cliquable ou un bouton à l'intérieur d'un <code>&lt;summary&gt;</code>.</li>
+          <li>Cacher une action indispensable ou un message d'erreur bloquant dans un bloc replié.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-progression">
+    <div class="comp-sheet-head">
+      <h4>Barre de progression et état de chargement</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-progress-wrap">
+        <div class="small" style="display:flex;justify-content:space-between"><span>Revue de partie en cours</span><code id="demo-progress-text">65 %</code></div>
+        <div class="demo-progress-bar" role="progressbar" aria-label="Avancement de la revue de partie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" id="demo-progress">
+          <div class="demo-progress-fill" id="demo-progress-fill" style="width:65%"></div>
+        </div>
+      </div>
+      <button type="button" class="sample-button discreet" id="demo-progress-step">Avancer (+15 %)</button>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour indiquer l'avancement d'une opération longue mesurable (revue post-partie, jauge de force Elo, changement de moteur) ou signaler qu'un calcul est en cours (démarrage WASM, réflexion du bot).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Barre horizontale arrondie avec <code>role="progressbar"</code>, <code>aria-valuenow</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code> et texte d'étape lisible ; indicateur animé sobre (icône rotative ou impulsion) uniquement lorsque la durée exacte est inconnue.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Afficher une progression réelle et cohérente, accompagnée d'un libellé d'étape clair.</li>
+          <li>Offrir un moyen d'annuler lorsqu'un chargement de moteur ou une revue peut être interrompu.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Simuler une barre de progression fictive qui bloque à 99 %.</li>
+          <li>Laisser l'utilisateur sans retour visuel pendant le chargement d'un moteur WASM.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-dialogue">
+    <div class="comp-sheet-head">
+      <h4>Fenêtre de dialogue et feuille mobile (<code>ModalShell</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="sample-button" id="demo-component-dialog-open">Ouvrir les réglages</button>
+      <dialog id="demo-component-dialog" aria-labelledby="demo-component-dialog-title">
+        <h4 id="demo-component-dialog-title">Réglages du moteur</h4>
+        <p>Choisissez le moteur à utiliser pour l'analyse.</p>
+        <button type="button" class="sample-button discreet" id="demo-component-dialog-close">Fermer</button>
+      </dialog>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour une tâche dédiée (importer un PGN, configurer le moteur, consulter la licence) ou une confirmation critique (abandonner, interrompre une partie en cours) sans quitter le contexte de la partie.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Surface avec bordure secondaire, rayon de <code>24 px</code> et marge intérieure de <code>24 px</code> sur grand écran, <code>16 px</code> sur téléphone. Un dialogue simple mesure au plus <code>448 px</code> de large sans dépasser l'écran ; un catalogue ou une revue peut être plus large. Sur grand écran, centrer la fenêtre ; sur téléphone, l'ancrer en bas. Ajouter un voile sombre derrière, un titre et un bouton de fermeture accessible. Fermer avec ce bouton ou <code>Échap</code>, bloquer les raccourcis clavier globaux du plateau et rendre le focus à la commande qui a ouvert la fenêtre. Le comportement partagé des fenêtres est centralisé dans <a href="../../src/modules/board-ui/ModalShell.tsx"><code>ModalShell.tsx</code></a>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Piéger le focus dans la fenêtre et le restituer au bouton déclencheur à la fermeture.</li>
+          <li>Garder l'en-tête et le bouton de fermeture toujours visibles même si le contenu défile.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Empiler deux fenêtres de dialogue l'une par-dessus l'autre.</li>
+          <li>Laisser les raccourcis clavier du plateau (<code>M</code>, <code>F</code>, <code>Espace</code>) se déclencher derrière une fenêtre ouverte.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+  <article class="comp-sheet" id="comp-checkbox">
+    <div class="comp-sheet-head">
+      <h4>Case à cocher</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <fieldset class="demo-checkbox-fieldset">
+        <legend class="small"><strong>Libellés courts : filtres de problèmes</strong></legend>
+        <div class="demo-checkbox-short-options">
+          <label class="demo-checkbox-short"><input type="checkbox" class="demo-checkbox demo-component-checkbox" value="mat" /> Mat</label>
+          <label class="demo-checkbox-short"><input type="checkbox" class="demo-checkbox demo-component-checkbox" value="finale" /> Finale</label>
+        </div>
+      </fieldset>
+      <span class="small" role="status" id="demo-component-checkbox-state">Aucun filtre sélectionné.</span>
+      <fieldset class="demo-checkbox-fieldset demo-checkbox-cards">
+        <legend class="small"><strong>Descriptions longues : thèmes de problèmes</strong></legend>
+        <div class="demo-checkbox-cards-options">
+          <label class="demo-checkbox-card">
+            <input type="checkbox" class="demo-checkbox" aria-describedby="demo-checkbox-mat-description" />
+            <span class="demo-checkbox-card-text"><strong>Attaques de mat</strong><span id="demo-checkbox-mat-description">Retrouve les positions où il faut coordonner plusieurs pièces pour mettre le général adverse en échec et mat.</span></span>
+          </label>
+          <label class="demo-checkbox-card">
+            <input type="checkbox" class="demo-checkbox" aria-describedby="demo-checkbox-finale-description" checked />
+            <span class="demo-checkbox-card-text"><strong>Finales</strong><span id="demo-checkbox-finale-description">Travaille les positions avec peu de pièces, où chaque déplacement peut changer l'issue de la partie.</span></span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour sélectionner zéro, une ou plusieurs options indépendantes dans une liste ou un formulaire validé par un bouton (« Appliquer », « Enregistrer »). Utiliser la case simple pour un libellé court et la carte à cocher lorsqu'une description longue est nécessaire.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Dans les deux variantes, la case carrée mesure <code>24 × 24 px</code>, avec des coins de <code>6 px</code> et une bordure de <code>2 px</code> gris ardoise : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> en sombre. Cochée, elle affiche une coche sur fond rouge <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. La case simple précède le libellé, dans une zone cliquable d'au moins <code>44 px</code> de haut.</p>
+        <p>La carte comprend la même case, un titre et une description ; toute sa surface est cliquable. Elle a une bordure de <code>2 px</code>, des coins de <code>16 px</code>, une marge intérieure de <code>14 px</code> et un espace de <code>12 px</code> entre la case et le texte. En clair, son fond est <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> au repos et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF3EF"></span>#FFF3EF</span> lorsqu'elle est cochée ; en sombre, il est <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> au repos et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span> lorsqu'elle est cochée. La bordure devient rouge à la sélection, sans changer les dimensions. Regrouper les cases liées dans un <code>&lt;fieldset&gt;</code> avec une <code>&lt;legend&gt;</code> et associer la description à sa case.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Rendre tout le libellé cliquable grâce à <code>&lt;label&gt;</code>.</li>
+          <li>Réserver la case à cocher aux choix multiples ou soumis à validation, et l'interrupteur aux bascules immédiates.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser des cases à cocher pour un choix exclusif (utiliser un groupe radio ou un sélecteur segmenté).</li>
+          <li>Déclencher une navigation ou une suppression irréversible au simple cochage.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-onglets">
+    <div class="comp-sheet-head">
+      <h4>Onglets (<code>role="tablist"</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-tabs" role="tablist" aria-label="Vues du panneau d'analyse" id="demo-tabs">
+        <button type="button" role="tab" aria-selected="true" data-label="Coups" data-tab-panel="Coups : liste chronologique des demi-coups joués.">Coups</button>
+        <button type="button" role="tab" aria-selected="false" data-label="Analyse" data-tab-panel="Analyse : meilleures variantes Multi-PV et menaces détectées.">Analyse</button>
+        <button type="button" role="tab" aria-selected="false" data-label="Ouvertures" data-tab-panel="Ouvertures : fréquences statistiques des suites de référence.">Ouvertures</button>
+      </div>
+      <div class="demo-tab-panel" role="tabpanel" id="demo-tab-panel">Coups : liste chronologique des demi-coups joués.</div>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour alterner entre 2 à 4 vues complémentaires d'un même écran sans changer de page (ex. historique des coups, lignes du moteur et livre d'ouvertures dans le même panneau).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Barre horizontale unique avec <code>role="tablist"</code>, boutons <code>role="tab"</code> (<code>aria-selected</code>) et panneau <code>role="tabpanel"</code>. L'onglet actif combine soulignement rouge cinabre épais (<code>2 px</code>) et graisse renforcée.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Limiter chaque libellé d'onglet à 1 ou 2 mots pour éviter les retours à la ligne.</li>
+          <li>Permettre la navigation au clavier entre onglets.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Empiler deux rangées d'onglets l'une sur l'autre ou imbriquer des onglets dans des onglets.</li>
+          <li>Utiliser des onglets pour un parcours séquentiel par étapes.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-alerte">
+    <div class="comp-sheet-head">
+      <h4>Bandeau d'alerte et notification temporaire (toast)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-alert" role="status" id="demo-component-alert">
+        <strong>Avertissement :</strong> le fournisseur distant est indisponible ; l'analyse poursuit avec le moteur local hors-ligne.
+      </div>
+      <button type="button" class="sample-button discreet" id="demo-component-alert-dismiss">Masquer l'avertissement</button>
+      <button type="button" class="sample-button" id="demo-component-alert-show">Afficher une confirmation</button>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p><strong>Bandeau persistant</strong> : avertissement ou erreur lié à l'écran courant (ex. moteur distant indisponible, repli sur le moteur local). <strong>Notification temporaire</strong> : confirmation brève d'une action réussie (ex. « FEN copié »).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Combiner bordure latérale colorée, icône sémantique et message court (1 à 2 phrases). Utiliser <code>role="status"</code> (poli) pour une information et <code>role="alert"</code> uniquement pour une erreur urgente.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Laisser un message d'erreur affiché jusqu'à correction ou fermeture volontaire par l'utilisateur.</li>
+          <li>Placer une notification temporaire hors de l'échiquier pour ne jamais masquer une pièce.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Faire disparaître automatiquement un message d'erreur ou une action importante (« Annuler »).</li>
+          <li>Empiler plusieurs notifications simultanées qui couvrent la barre d'actions mobile.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-badge">
+    <div class="comp-sheet-head">
+      <h4>Badge de statut et puce de filtre</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <span>Hors-ligne</span>
+      <button type="button" class="sample-button" aria-pressed="false" id="demo-component-badge">Finales</button>
+      <span class="small" id="demo-component-badge-state">Filtre inactif.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p><strong>Badge</strong> (non cliquable) : qualifier brièvement un élément (statut, catégorie, qualité de coup). <strong>Puce de filtre</strong> (cliquable) : activer ou retirer rapidement un critère de filtrage.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Capsule compacte à contraste vérifié (≥ <code>4,5 : 1</code> sur le texte). Une puce cliquable est un <code>&lt;button&gt;</code> portant <code>aria-pressed</code>, une coche lorsqu'elle est active et une hauteur tactile d'au moins <code>40–44 px</code>. Réserver l'espace de la coche et garder une largeur fixe : l'activation ne redimensionne pas la puce.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Distinguer visuellement un badge informatif (compact, statique) d'une puce interactive (bordure, coche, survol).</li>
+          <li>Limiter le texte à 1 ou 2 mots.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Multiplier plus de 2 ou 3 badges sur une même carte.</li>
+          <li>Utiliser la couleur seule pour distinguer une puce active d'une puce inactive.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-infobulle">
+    <div class="comp-sheet-head">
+      <h4>Infobulle (<code>tooltip</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="sample-button demo-tooltip-trigger" aria-describedby="demo-component-tooltip">Raccourcis</button>
+      <span class="demo-tooltip" role="tooltip" id="demo-component-tooltip">M : son · F : retourner l'échiquier · Espace : lecture</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour apporter une précision secondaire très courte (raccourci clavier, détail chiffré) au survol ou au focus clavier d'une commande déjà compréhensible sans elle.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Lier l'infobulle à son déclencheur via <code>aria-describedby</code>, la rendre accessible au focus clavier autant qu'à la souris et la fermer par <code>Échap</code>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Garder le texte en une phrase brève sans lien ni bouton interne.</li>
+          <li>Veiller à ce que l'interface reste entièrement utilisable sur écran tactile sans infobulle.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Placer une consigne indispensable ou un message d'erreur uniquement dans une infobulle.</li>
+          <li>Mettre du contenu interactif (liens, boutons) dans une infobulle.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-vide">
+    <div class="comp-sheet-head">
+      <h4>État vide</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div id="demo-component-empty-state">
+        <strong>Aucune partie trouvée.</strong>
+        <p>Essaie d'effacer les filtres de recherche.</p>
+        <button type="button" class="sample-button discreet" id="demo-component-empty-reset">Effacer les filtres</button>
+      </div>
+      <span class="small" role="status" id="demo-component-empty-result" hidden>Les filtres sont effacés ; 12 parties sont disponibles.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Lorsqu'une liste, un historique ou un résultat de recherche ne contient aucun élément à afficher.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Bloc centré sobre combinant une icône discrète, une phrase expliquant pourquoi la zone est vide et, si pertinent, un bouton d'action clair (« Effacer les filtres », « Importer une partie »).</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Proposer une porte de sortie immédiate (réinitialiser la recherche ou créer le premier élément).</li>
+          <li>Rédiger un message factuel sans ton culpabilisant.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Laisser une zone totalement blanche sans explication.</li>
+          <li>Présenter un état vide normal comme une erreur rouge.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-pagination">
+    <div class="comp-sheet-head">
+      <h4>Pagination et chargement progressif</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <nav aria-label="Pagination">
+        <button type="button" class="sample-button discreet" id="demo-component-page-prev" disabled>Précédent</button>
+        <button type="button" class="sample-button" aria-current="page" id="demo-component-page-number">1</button>
+        <button type="button" class="sample-button discreet" id="demo-component-page-next">Suivant</button>
+      </nav>
+      <span class="small" id="demo-component-page-status">Éléments 1–20 sur 145</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Dès qu'une liste dépasse une vingtaine d'entrées et doit rester rapide à parcourir et à filtrer sur mobile comme sur bureau.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p>Navigation dans un <code>&lt;nav aria-label="Pagination"&gt;</code> avec boutons Précédent / Suivant de <code>44 px</code>, page courante marquée par <code>aria-current="page"</code>, ou bouton explicite « Afficher plus » annonçant le nombre total d'éléments. Réserver la place des numéros et du texte de position pour que changer de page ne redimensionne pas les commandes et ne déplace pas leurs voisines.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Indiquer la position actuelle (ex. « 1–20 sur 145 ») et conserver les filtres actifs d'une page à l'autre.</li>
+          <li>Préférer un bouton « Afficher plus » au défilement infini automatique lorsque la page comporte un pied de page ou des contrôles en bas.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Utiliser un défilement infini incontrôlable qui empêche d'atteindre les actions situées sous la liste.</li>
+          <li>Désactiver la navigation clavier ou omettre d'indiquer la page courante.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+</div>
+<h4>Aperçus interactifs des composants</h4>
 <section id="actions" class="example">
     <h4>Aperçu : boutons et carte</h4>
 
@@ -1143,7 +2365,7 @@ deux surfaces voisines.</p>
 
     <div class="preview preview-inner input-area">
       <div class="form-row"><label for="demo-name">Nom affiché</label><input class="field" id="demo-name" placeholder="Saisir un nom"></div>
-      <div class="form-row"><label id="demo-choice-label">Affichage</label><details class="dropdown" id="demo-choice"><summary class="field dropdown-trigger" aria-labelledby="demo-choice-label demo-choice-value"><span id="demo-choice-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></details></div>
+      <div class="form-row"><label id="demo-choice-label">Affichage</label><details class="dropdown" id="demo-choice"><summary class="field dropdown-trigger" aria-labelledby="demo-choice-label demo-choice-value"><span id="demo-choice-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><div class="dropdown-list"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></div></details></div>
       <p class="mini">Tu peux saisir un texte, ouvrir la liste et choisir au clavier. La liste a des coins arrondis ; le chevron tourne sur lui-même. Sa marge intérieure droite de 12 px est validée.</p>
     </div>
   </section>
@@ -1172,47 +2394,12 @@ deux surfaces voisines.</p>
     </dialog>
     <p class="small">La fenêtre est ancrée en bas sur téléphone et centrée sur grand écran ; Échap la ferme et rend le clavier à la commande initiale.</p>
   </section>
-<h3 id="63-iconographie-existant-et-choix-valides">6.3 Iconographie — existant et choix validés</h3>
-<p>Les commandes de l'accueil utilisent les icônes de <code>lucide-react</code> : <code>20 px</code> dans les cartes,
-<code>16 px</code> pour l'icône de thème et <code>14 px</code> pour son chevron. Les drapeaux et le médaillon sont
-des dessins distincts ; les pièces du plateau ont leur propre rendu.</p>
-<p><strong>Choix validé :</strong> pour les nouveaux composants, utiliser les mêmes icônes linéaires, à <code>20 px</code>
-dans les actions et <code>16 px</code> pour les chevrons ; ne pas leur donner une cible interactive plus
-petite que <code>44 × 44 px</code>. Une icône seule doit avoir un nom accessible ; une icône décorative
-ne doit pas être annoncée comme une commande.</p>
-<section id="icones" class="example">
-    <h4>Aperçu : icônes et ombres</h4>
 
-    <div class="preview preview-inner"><div class="buttons"><button type="button" class="sample-button" aria-label="Fermer" style="width:44px;padding:0"><span aria-hidden="true">✕</span></button><button type="button" class="sample-button primary">Action principale</button></div><div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"></path></svg></span><span class="card-main card-title">Carte avec ombre douce</span><span aria-hidden="true">›</span></div></div>
-    <p class="small">L’ombre de fenêtre est visible au point 8. Une icône décorative ne doit pas être annoncée comme une commande.</p>
-  </section>
-<h3 id="64-ombres-choix-valides">6.4 Ombres — choix validés</h3>
-<div class="table-scroll" tabindex="0"><table>
-<thead>
-<tr>
-<th>Élément</th>
-<th>Ombre</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Carte secondaire claire</td>
-<td><code>0 4 px 14 px rgba(15, 23, 42, 0.05)</code></td>
-</tr>
-<tr>
-<td>Action principale</td>
-<td><code>0 10 px 24 px -6 px rgba(185, 28, 28, 0.38)</code></td>
-</tr>
-<tr>
-<td>Fenêtre ou liste ouverte</td>
-<td><code>0 12 px 28 px rgba(15, 23, 42, 0.25)</code> ; voile derrière la fenêtre uniquement</td>
-</tr>
-</tbody>
-</table></div>
-<p>Une ombre suggère une élévation ; elle ne remplace pas une bordure ou un contour de sélection
-visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.</p>
 <hr />
 <h2 id="7-ergonomie-responsive-motion-design">7. Ergonomie, Responsive &amp; Motion Design</h2>
+<p><strong>Principe de conception :</strong> l'interface doit s'adapter aux différentes tailles
+d'écran et être conçue d'abord pour les petits écrans mobiles, puis adaptée aux écrans plus
+larges. Les contenus et commandes restent lisibles et utilisables à chaque taille.</p>
 <h3 id="71-espacements-et-composition-choix-valides">7.1 Espacements et composition — choix validés</h3>
 <p><strong>Choix validé — cartes compactes :</strong> <code>12 px</code> à l'intérieur d'une carte, <code>10 px</code> entre les
 cartes et <code>16 px</code> entre les groupes. L'échelle et les règles de composition ci-dessous sont
@@ -1369,7 +2556,7 @@ champ « Nom affiché ». Espacer le titre et le champ de <code>16 px</code>, pu
 à <code>16 px</code>, un bouton principal « Enregistrer » de <code>44 px</code> minimum. Le champ et le bouton
 occupent la largeur disponible. Sur écran large, centrer le contenu et limiter le panneau à
 <code>448 px</code> pour garder une longueur de ligne confortable.</p>
-<p>Utiliser les styles de §4.3, les composants et états de §6.2, et les associations de couleurs
+<p>Utiliser les styles de §4.3, les composants et états de §6.5, et les associations de couleurs
 de §3.5. L'exemple montre comment assembler les règles : il ne décrit ni une fonctionnalité
 existante ni une fonctionnalité décidée pour le produit.</p>
 <hr />
@@ -1407,6 +2594,10 @@ existante ni une fonctionnalité décidée pour le produit.</p>
 <td><code>src/modules/board-ui/themes.ts</code></td>
 </tr>
 <tr>
+<td>Échiquier, calques, coordonnées et flèches</td>
+<td><code>src/modules/board-ui/XiangqiBoard.tsx</code>, <code>BoardHighlights.tsx</code>, <code>BoardCoordinates.tsx</code>, <code>pv-arrow.ts</code></td>
+</tr>
+<tr>
 <td>Validation visuelle mobile</td>
 <td><code>e2e/mobile-visual.spec.ts</code>, <code>e2e/mobile-layout.spec.ts</code></td>
 </tr>
@@ -1417,9 +2608,15 @@ existante ni une fonctionnalité décidée pour le produit.</p>
 <li>Toute évolution de couleur de marque, typographie ou hiérarchie d'écran doit mettre à jour <strong>ce document</strong> et les tokens correspondants dans <code>src/index.css</code> / <code>HomeScreen.tsx</code>.</li>
 <li>Tout ajout de thème de plateau dans <code>src/modules/board-ui/themes.ts</code> doit garantir la lisibilité des sinogrammes à petite taille (mobile <code>320 px</code>) et passer les contrôles <code>lint</code>, <code>format:check</code>, <code>test</code> et <code>test:e2e:mobile</code>.</li>
 <li>Tout code hexadécimal ajouté ou modifié dans la charte garde un échantillon correspondant.</li>
+<li><strong>Auto-conformité :</strong> la charte graphique interactive doit elle-même respecter toutes ses propres règles (palette, typographie, listes déroulantes, états, cibles tactiles, contrastes et accessibilité), vérifiées par <code>e2e/design-system.spec.ts</code>.</li>
 </ol>
       </section>
-    </main>
+      </main>
+    </div>
+    <button type="button" id="theme-fab" class="theme-fab" aria-pressed="false" aria-label="Passer au thème sombre" title="Passer au thème sombre">
+      <svg id="theme-fab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+    </button>
+    <script src="./design-system-rules.js"></script>
     <script>
       
       const accepted = { spacing: 'compact', action: 'gradient', background: 'entry' };
@@ -1512,6 +2709,27 @@ existante ni une fonctionnalité décidée pour le produit.</p>
   document.addEventListener('click', event => {
     if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
   });
+  const componentDropdown = document.getElementById('demo-component-choice');
+  const componentDropdownTrigger = componentDropdown.querySelector('summary');
+  componentDropdown.querySelectorAll('.dropdown-option').forEach(option => option.addEventListener('click', () => {
+    componentDropdown.querySelectorAll('.dropdown-option').forEach(item => {
+      const selected = item === option;
+      item.setAttribute('aria-pressed', String(selected));
+      item.lastElementChild.textContent = selected ? '✓' : '';
+    });
+    document.getElementById('demo-component-choice-value').textContent = option.firstElementChild.textContent;
+    componentDropdown.open = false;
+    componentDropdownTrigger.focus();
+  }));
+  componentDropdown.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && componentDropdown.open) {
+      componentDropdown.open = false;
+      componentDropdownTrigger.focus();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (componentDropdown.open && !componentDropdown.contains(event.target)) componentDropdown.open = false;
+  });
   document.querySelectorAll('.palette-toggle').forEach(button => button.addEventListener('click', () => {
     const dark = button.dataset.theme === 'dark';
     document.getElementById('palette-preview').className = `preview theme-${dark ? 'dark' : 'light'}`;
@@ -1558,6 +2776,1034 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     button.textContent = `Mouvements réduits : ${reduced ? 'oui' : 'non'}`;
     document.getElementById('motion-zone').classList.toggle('reduced', reduced);
   });
+
+  (() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const M = 68, CELL = 56, R = 24, COLS = 9, ROWS = 10;
+    const FILES = 'abcdefghi';
+    const LABEL_TOP = 35, LABEL_BOTTOM = 611;
+    const svg = document.getElementById('board-lab-svg');
+    if (!svg) return;
+    const xOf = (c) => M + c * CELL;
+    const yOf = (r) => M + r * CELL;
+    const el = (tag, attrs, parent) => {
+      const n = document.createElementNS(NS, tag);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      parent.appendChild(n);
+      return n;
+    };
+
+    const BOARD_THEMES = [
+      { id: 'classic-wood', name: 'Bois Classique', boardBg: '#E9BE78', bgGradient: ['#f2d39b', '#e8c287', '#deba7d', '#caa466'], boardBorder: '#6d3914', gridLine: '#542c0f', palaceLine: '#542c0f', riverText: '#542c0f', riverLabel: ['楚 河', '漢 界'], coordColor: '#6d3914', lastMove: ['#3b82f6', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'bamboo', name: 'Bambou Naturel', boardBg: '#DED29F', bgGradient: ['#f3ecd3', '#e8deb3', '#ded29f', '#c9ba7e'], boardBorder: '#524921', gridLine: '#423a1a', palaceLine: '#423a1a', riverText: '#423a1a', riverLabel: ['楚 河', '漢 界'], coordColor: '#524921', lastMove: ['#10b981', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'ink-parchment', name: 'Parchemin & Encre', boardBg: '#EBE0C4', bgGradient: ['#faf7f0', '#f3edd9', '#ebe0c4', '#dcd0af'], boardBorder: '#292524', gridLine: '#1c1917', palaceLine: '#1c1917', riverText: '#1c1917', riverLabel: ['楚 河', '漢 界'], coordColor: '#44403c', lastMove: ['#6366f1', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'imperial-jade', name: 'Jade Céladon', boardBg: '#A9D1B7', bgGradient: ['#d8ece0', '#c2dfcd', '#a9d1b7', '#7fae8d'], boardBorder: '#1e3f2b', gridLine: '#163322', palaceLine: '#163322', riverText: '#163322', riverLabel: ['楚 河', '漢 界'], coordColor: '#1e3f2b', lastMove: ['#06b6d4', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'red-lacquer', name: 'Laque Impériale & Or', boardBg: '#70102B', bgGradient: ['#991b1b', '#831414', '#660d0d', '#480606'], boardBorder: '#d97706', gridLine: '#f59e0b', palaceLine: '#f59e0b', riverText: '#fbbf24', riverLabel: ['楚 河', '漢 界'], coordColor: '#fcd34d', lastMove: ['#fbbf24', 0.55], checkAura: ['#ef4444', 0.90] },
+      { id: 'walnut', name: 'Noyer Tournoi', boardBg: '#D0B689', bgGradient: ['#e8d7bb', '#dfcaa4', '#d0b689', '#ba9965'], boardBorder: '#422006', gridLine: '#381c05', palaceLine: '#381c05', riverText: '#381c05', riverLabel: ['RIVER', 'RIVIÈRE'], coordColor: '#582a08', lastMove: ['#3b82f6', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'marble-white', name: 'Marbre & Albâtre', boardBg: '#F1F5F9', bgGradient: ['#ffffff', '#f8fafc', '#f1f5f9', '#e2e8f0'], boardBorder: '#334155', gridLine: '#475569', palaceLine: '#475569', riverText: '#334155', riverLabel: ['XIANGQI', 'CHESS'], coordColor: '#334155', lastMove: ['#0ea5e9', 0.45], checkAura: ['#ef4444', 0.75] },
+      { id: 'slate-dark', name: 'Ardoise Studio', boardBg: '#0F172A', bgGradient: ['#1e293b', '#0f172a', '#0f172a', '#020617'], boardBorder: '#475569', gridLine: '#64748b', palaceLine: '#64748b', riverText: '#94a3b8', riverLabel: ['RIVER', 'RIVIÈRE'], coordColor: '#94a3b8', lastMove: ['#38bdf8', 0.45], checkAura: ['#ef4444', 0.85] },
+      { id: 'vintage-leather', name: 'Cuir Fauve Vintage', boardBg: '#C58F5E', bgGradient: ['#dfb284', '#d4a373', '#c58f5e', '#a8703d'], boardBorder: '#3a1e0b', gridLine: '#341b0a', palaceLine: '#341b0a', riverText: '#341b0a', riverLabel: ['RIVER', 'RIVIÈRE'], coordColor: '#4d280e', lastMove: ['#f59e0b', 0.50], checkAura: ['#ef4444', 0.75] },
+      { id: 'child-drawing-board', name: "Dessin d'Enfant", boardBg: '#FAF7EE', bgGradient: ['#fffef9', '#fbf8f0', '#f6f1e3', '#ebe4ce'], boardBorder: '#e11d48', gridLine: '#2563eb', palaceLine: '#f59e0b', riverText: '#0284c7', riverLabel: ['RIVIÈRE', 'RIVIÈRE'], coordColor: '#e11d48', lastMove: ['#fbbf24', 0.55], checkAura: ['#ef4444', 0.85] },
+    ];
+
+    const PIECE_THEMES = [
+      { id: 'traditional-wood', name: 'Bois Traditionnel', styleMode: 'traditional', redDisc: ['#fffdfa', '#e2caa2'], redRim: '#a83232', redText: '#dc2626', blackDisc: ['#fffdfa', '#e2caa2'], blackRim: '#334155', blackText: '#0f172a' },
+      { id: 'ink-calligraphy', name: 'Encre de Chine', styleMode: 'traditional', redDisc: ['#ffffff', '#ddd1b5'], redRim: '#991b1b', redText: '#b91c1c', blackDisc: ['#ffffff', '#ddd1b5'], blackRim: '#1c1917', blackText: '#09090b' },
+      { id: 'carved-jade', name: 'Jade & Rubis', styleMode: 'traditional', redDisc: ['#f43f5e', '#881337'], redRim: '#fbbf24', redText: '#ffffff', blackDisc: ['#10b981', '#064e3b'], blackRim: '#fbbf24', blackText: '#f0fdf4' },
+      { id: 'imperial-gold', name: 'Or & Laque Impériale', styleMode: 'traditional', redDisc: ['#dc2626', '#7f1d1d'], redRim: '#f59e0b', redText: '#fef08a', blackDisc: ['#1e293b', '#020617'], blackRim: '#f59e0b', blackText: '#fef08a' },
+      { id: 'western-wood', name: 'WXF International (Bois)', styleMode: 'western', redDisc: ['#fffdfa', '#e2caa2'], redRim: '#a83232', redText: '#dc2626', blackDisc: ['#fffdfa', '#e2caa2'], blackRim: '#334155', blackText: '#0f172a' },
+      { id: 'chess-icons', name: 'Icônes Échecs', styleMode: 'icons', redDisc: ['#fffdfa', '#e2caa2'], redRim: '#a83232', redText: '#dc2626', blackDisc: ['#fffdfa', '#e2caa2'], blackRim: '#334155', blackText: '#0f172a' },
+      { id: 'modern-flat', name: 'Moderne Minimaliste', styleMode: 'western', redDisc: ['#ffffff', '#fecaca'], redRim: '#dc2626', redText: '#b91c1c', blackDisc: ['#334155', '#020617'], blackRim: '#64748b', blackText: '#f8fafc' },
+      { id: 'royal-marble', name: 'Marbre & Quartz', styleMode: 'western', redDisc: ['#ffffff', '#fda4af'], redRim: '#be123c', redText: '#9f1239', blackDisc: ['#475569', '#0f172a'], blackRim: '#94a3b8', blackText: '#f8fafc' },
+      { id: 'child-drawing-pieces', name: "Dessin d'Enfant", styleMode: 'icons', redDisc: ['#ffffff', '#f7ebd0'], redRim: '#e11d48', redText: '#dc2626', blackDisc: ['#ffffff', '#dbeafe'], blackRim: '#2563eb', blackText: '#1d4ed8' },
+    ];
+
+    const GAME_LAYERS = [
+      { key: 'lastFrom', label: 'Dernier coup, départ', fillable: true },
+      { key: 'lastTo', label: 'Dernier coup, arrivée', fillable: true },
+      { key: 'lastCapture', label: 'Dernier coup, arrivée (capture)', fillable: true },
+      { key: 'lastTrail', label: 'Trajet du dernier coup', fillable: true },
+      { key: 'aura', label: "Aura d'échec (général)", fillable: true },
+      { key: 'selection', label: 'Sélection', fillable: false },
+      { key: 'legalEmpty', label: 'Coup légal, case vide', fillable: true },
+      { key: 'legalCapture', label: 'Coup légal, capture', fillable: true },
+    ];
+
+    const ANALYSIS_LAYERS = [
+      { key: 'bestMove', label: 'Meilleur coup (PV #1)', fillable: true, isArrow: true },
+      { key: 'multiPv', label: 'Variantes secondaires (Multi-PV)', fillable: true, isArrow: true },
+      { key: 'threatArrow', label: 'Flèche de menace (trait adverse)', fillable: true, isArrow: true },
+      { key: 'expectedReply', label: 'Réponse attendue (1 → 2)', fillable: true, isArrow: true },
+      { key: 'openingBook', label: "Suite d'ouverture (fréquence)", fillable: true, isArrow: true },
+      { key: 'threatenedPieces', label: 'Pièces menacées (en prise)', fillable: true, isArrow: false },
+    ];
+
+    const DEFAULT_STATE = {
+      lastFrom: { on: true, color: '#007f9a', alpha: 0.12 },
+      lastTo: { on: true, color: '#10b981', alpha: 0.25 },
+      lastCapture: { on: true, color: '#f59e0b', alpha: 0.28 },
+      lastTrail: { on: true, color: '#007f9a', alpha: 1 },
+      aura: { on: true, color: '#ef4444', alpha: 0.35 },
+      selection: { on: true, color: '#334155', alpha: 1 },
+      legalEmpty: { on: true, color: '#0284c7', alpha: 0.25 },
+      legalCapture: { on: true, color: '#ef4444', alpha: 0.20 },
+      bestMove: { on: true, color: '#06b6d4', alpha: 0.90 },
+      multiPv: { on: true, color: '#06b6d4', alpha: 0.75 },
+      threatArrow: { on: true, color: '#e11d48', alpha: 0.68 },
+      expectedReply: { on: true, color: '#8b5cf6', alpha: 0.90 },
+      openingBook: { on: true, color: '#059669', alpha: 0.75 },
+      threatenedPieces: { on: true, color: '#f97316', alpha: 0.95 },
+    };
+
+    const SCENARIOS = {
+      current: ['bestMove'],
+      multipv: ['bestMove', 'multiPv'],
+      threat: ['threatArrow', 'threatenedPieces'],
+      reply: ['bestMove', 'expectedReply'],
+      opening: ['openingBook'],
+      all: ['bestMove', 'multiPv', 'threatArrow', 'expectedReply', 'openingBook', 'threatenedPieces'],
+    };
+    const thirdVariantAlpha = (alpha) => Math.round(alpha * 80) / 100;
+
+    const PIECES_START = [
+      { id: 'r-king', zh: '帥', wxf: 'K', icon: '♚', red: true, c: 4, r: 9 },
+      { id: 'b-king', zh: '將', wxf: 'K', icon: '♚', red: false, c: 4, r: 0 },
+      { id: 'r-horse', zh: '馬', wxf: 'H', icon: '♞', red: true, c: 7, r: 9 },
+      { id: 'r-cannon', zh: '炮', wxf: 'C', icon: '◎', red: true, c: 1, r: 7 },
+      { id: 'b-screen', zh: '卒', wxf: 'P', icon: '♟', red: false, c: 1, r: 5 },
+      { id: 'b-rook', zh: '車', wxf: 'R', icon: '♜', red: false, c: 4, r: 3 },
+      { id: 'b-pawn', zh: '卒', wxf: 'P', icon: '♟', red: false, c: 1, r: 2 },
+      { id: 'b-cannon', zh: '砲', wxf: 'C', icon: '◎', red: false, c: 7, r: 2 },
+      { id: 'r-pawn', zh: '兵', wxf: 'P', icon: '♟', red: true, c: 4, r: 7 },
+    ];
+
+    let state = structuredClone(DEFAULT_STATE);
+    let pieces = structuredClone(PIECES_START);
+    let currentBoardTheme = BOARD_THEMES[0];
+    let currentPieceTheme = PIECE_THEMES[0];
+    let hlSource = 'code';
+    let useCasing = true;
+    let drag = null;
+
+    const rgba = (hex, a) => {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    };
+    const lum = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    };
+    const contrast = (a, b) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const hexToRgb = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    };
+    const casingSpec = () =>
+      lum(currentBoardTheme.boardBg) < 0.22
+        ? { r: 255, g: 255, b: 255, a: 0.85, css: 'rgba(255,255,255,0.85)' }
+        : { r: 15, g: 23, b: 42, a: 0.55, css: 'rgba(15,23,42,0.55)' };
+    const casingColor = () => casingSpec().css;
+    const blendOverHex = ({ r, g, b, a }, bgHex) => {
+      const { r: br, g: bg, b: bb } = hexToRgb(bgHex);
+      const toHex = (v) => Math.round(v).toString(16).padStart(2, '0');
+      return `#${toHex(r * a + br * (1 - a))}${toHex(g * a + bg * (1 - a))}${toHex(b * a + bb * (1 - a))}`;
+    };
+    const ARROW_KEYS = new Set(ANALYSIS_LAYERS.filter((l) => l.isArrow).map((l) => l.key));
+
+    const bgGrad = document.getElementById('board-lab-bg-grad');
+    const discRedGrad = document.getElementById('board-lab-disc-red');
+    const discBlackGrad = document.getElementById('board-lab-disc-black');
+    const gBase = el('g', {}, svg);
+    const gHL = el('g', {}, svg);
+    const gArrows = el('g', {}, svg);
+    const gPieces = el('g', {}, svg);
+    const gBadges = el('g', {}, svg);
+    const gCoords = el('g', {}, svg);
+    const gDrag = el('g', {}, svg);
+
+    function drawBase() {
+      const T = currentBoardTheme;
+      bgGrad.innerHTML = '';
+      T.bgGradient.forEach((c, i) => el('stop', { offset: `${Math.round((i / (T.bgGradient.length - 1)) * 100)}%`, 'stop-color': c }, bgGrad));
+      el('rect', { x: 0, y: 0, width: 584, height: 640, rx: 10, fill: 'url(#board-lab-bg-grad)' }, gBase);
+      el('rect', { x: M - 6, y: M - 6, width: (COLS - 1) * CELL + 12, height: (ROWS - 1) * CELL + 12, fill: 'none', stroke: T.boardBorder, 'stroke-width': 2.5 }, gBase);
+      el('rect', { x: M, y: M, width: (COLS - 1) * CELL, height: (ROWS - 1) * CELL, fill: 'none', stroke: T.gridLine, 'stroke-width': 1.5 }, gBase);
+      for (let r = 1; r < ROWS - 1; r++) {
+        el('line', { x1: M, y1: yOf(r), x2: xOf(COLS - 1), y2: yOf(r), stroke: T.gridLine, 'stroke-width': 1 }, gBase);
+      }
+      for (let c = 1; c < COLS - 1; c++) {
+        el('line', { x1: xOf(c), y1: M, x2: xOf(c), y2: yOf(4), stroke: T.gridLine, 'stroke-width': 1 }, gBase);
+        el('line', { x1: xOf(c), y1: yOf(5), x2: xOf(c), y2: yOf(ROWS - 1), stroke: T.gridLine, 'stroke-width': 1 }, gBase);
+      }
+      for (const [c1, r1, c2, r2] of [[3, 0, 5, 2], [5, 0, 3, 2], [3, 7, 5, 9], [5, 7, 3, 9]]) {
+        el('line', { x1: xOf(c1), y1: yOf(r1), x2: xOf(c2), y2: yOf(r2), stroke: T.palaceLine, 'stroke-width': 1 }, gBase);
+      }
+      const riverY = (yOf(4) + yOf(5)) / 2 + 7;
+      const rl = el('text', { x: xOf(2), y: riverY, 'text-anchor': 'middle', 'font-size': 20, 'font-family': 'serif', fill: T.riverText, opacity: 0.8 }, gBase);
+      rl.textContent = T.riverLabel[0];
+      const rr = el('text', { x: xOf(6), y: riverY, 'text-anchor': 'middle', 'font-size': 20, 'font-family': 'serif', fill: T.riverText, opacity: 0.8 }, gBase);
+      rr.textContent = T.riverLabel[1];
+    }
+
+    function drawArrow({ c1, r1, c2, r2, kind = 'straight', color, alpha, width, dash, hollowHead = false, curve = 0, badge = null, label = null, endPad = 6, labelSide = 1, offset = 0, analysisRank = null }) {
+      const fx = xOf(c1), fy = yOf(r1), tx0 = xOf(c2), ty0 = yOf(r2);
+      const headLen = Math.max(11, width * 2.5);
+      const headW = Math.max(6.5, width * 1.5);
+      let pathD = '', ex = tx0, ey = ty0, bx = tx0, by = ty0, ang = 0;
+      let midX = (fx + tx0) / 2, midY = (fy + ty0) / 2, normX = 0, normY = -1;
+
+      if (kind === 'horse') {
+        const dCol = c2 - c1, dRow = r2 - r1;
+        const pCol = Math.abs(dCol) === 2 ? c1 + Math.sign(dCol) : c1;
+        const pRow = Math.abs(dCol) === 2 ? r1 : r1 + Math.sign(dRow);
+        const px = xOf(pCol) + offset, py = yOf(pRow);
+        const sx = fx + offset, sy = fy, tx = tx0 + offset, ty = ty0;
+        const odx = px - sx, ody = py - sy, od = Math.hypot(odx, ody) || 1;
+        const s2x = sx + (odx / od) * 14, s2y = sy + (ody / od) * 14;
+        const ddx = tx - px, ddy = ty - py, dd = Math.hypot(ddx, ddy) || 1;
+        ex = tx - (ddx / dd) * endPad; ey = ty - (ddy / dd) * endPad;
+        ang = Math.atan2(ddy, ddx);
+        bx = ex - headLen * Math.cos(ang); by = ey - headLen * Math.sin(ang);
+        pathD = `M ${s2x} ${s2y} L ${px} ${py} L ${bx} ${by}`;
+        midX = px + (bx - px) * 0.45; midY = py + (by - py) * 0.45;
+        normX = -ddy / dd; normY = ddx / dd;
+      } else if (kind === 'cannon-capture') {
+        const altitude = 28;
+        const isHorizontal = r1 === r2;
+        const cx = isHorizontal ? (fx + tx0) / 2 : fx - 2 * altitude;
+        const cy = isHorizontal ? fy - 2 * altitude : (fy + ty0) / 2;
+        const stx = cx - fx, sty = cy - fy, std = Math.hypot(stx, sty) || 1;
+        const sx = fx + (stx / std) * 16, sy = fy + (sty / std) * 16;
+        const etx = tx0 - cx, ety = ty0 - cy, etd = Math.hypot(etx, ety) || 1;
+        ex = tx0 - (etx / etd) * endPad; ey = ty0 - (ety / etd) * endPad;
+        ang = Math.atan2(ety, etx);
+        bx = ex - headLen * Math.cos(ang); by = ey - headLen * Math.sin(ang);
+        pathD = `M ${sx} ${sy} Q ${cx} ${cy} ${bx} ${by}`;
+        midX = 0.25 * sx + 0.5 * cx + 0.25 * bx; midY = 0.25 * sy + 0.5 * cy + 0.25 * by;
+        normX = isHorizontal ? 0 : -1; normY = isHorizontal ? -1 : 0;
+      } else {
+        const dx = tx0 - fx, dy = ty0 - fy, dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist, uy = dy / dist;
+        const sx = fx + ux * 16, sy = fy + uy * 16;
+        ex = tx0 - ux * endPad; ey = ty0 - uy * endPad;
+        const mx = (sx + ex) / 2 - uy * curve, my = (sy + ey) / 2 + ux * curve;
+        const tdx = curve === 0 ? ex - sx : ex - mx;
+        const tdy = curve === 0 ? ey - sy : ey - my;
+        ang = Math.atan2(tdy, tdx);
+        bx = ex - headLen * Math.cos(ang); by = ey - headLen * Math.sin(ang);
+        pathD = curve === 0 ? `M ${sx} ${sy} L ${bx} ${by}` : `M ${sx} ${sy} Q ${mx} ${my} ${bx} ${by}`;
+        midX = curve === 0 ? sx + (bx - sx) * 0.5 : 0.25 * sx + 0.5 * mx + 0.25 * bx;
+        midY = curve === 0 ? sy + (by - sy) * 0.5 : 0.25 * sy + 0.5 * my + 0.25 * by;
+        normX = -uy; normY = ux;
+      }
+
+      const grp = el('g', { opacity: alpha, ...(analysisRank ? { 'data-analysis-arrow': analysisRank } : {}) }, gArrows);
+      const lineCap = dash ? 'butt' : 'round';
+      const hLeft = `${bx - headW * Math.sin(ang)},${by + headW * Math.cos(ang)}`;
+      const hRight = `${bx + headW * Math.sin(ang)},${by - headW * Math.cos(ang)}`;
+      const headPts = `${ex},${ey} ${hLeft} ${hRight}`;
+      const chevronPts = `${hLeft} ${ex},${ey} ${hRight}`;
+
+      if (useCasing) {
+        const pad = 1.2;
+        const cAttrs = { d: pathD, fill: 'none', stroke: casingColor(), 'stroke-width': width + pad * 2, 'stroke-linecap': lineCap, 'stroke-linejoin': 'round' };
+        if (dash) {
+          const [dLen, gLen] = dash.split(/\s+/).map(Number);
+          cAttrs['stroke-dasharray'] = `${dLen + pad * 2} ${Math.max(1, gLen - pad * 2)}`;
+          cAttrs['stroke-dashoffset'] = `${pad}`;
+        }
+        el('path', cAttrs, grp);
+        if (hollowHead) {
+          el('polyline', { points: chevronPts, fill: 'none', stroke: casingColor(), 'stroke-width': width + pad * 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, grp);
+        } else {
+          if (analysisRank) {
+            el('polygon', { points: headPts, fill: casingColor() }, grp);
+            el('polyline', { points: chevronPts, fill: 'none', stroke: casingColor(), 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, grp);
+          } else {
+            el('polygon', { points: headPts, fill: casingColor(), stroke: casingColor(), 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, grp);
+          }
+        }
+      }
+
+      const pAttrs = { d: pathD, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': lineCap, 'stroke-linejoin': 'round' };
+      if (dash) pAttrs['stroke-dasharray'] = dash;
+      el('path', pAttrs, grp);
+      if (hollowHead) {
+        el('polyline', { points: chevronPts, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, grp);
+      } else {
+        el('polygon', { points: headPts, fill: color }, grp);
+      }
+
+      if (badge) {
+        const badgeGroup = el('g', analysisRank ? { 'data-analysis-badge': analysisRank } : {}, gBadges);
+        el('circle', { cx: midX, cy: midY, r: 9.5, fill: color, stroke: '#ffffff', 'stroke-width': 1.8 }, badgeGroup);
+        const t = el('text', { x: midX, y: midY + 3.5, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#ffffff' }, badgeGroup);
+        t.textContent = badge;
+      }
+
+      if (label) {
+        const px = midX + normX * 20 * labelSide;
+        const py = midY + normY * 20 * labelSide;
+        el('rect', { x: px - 18, y: py - 9, width: 36, height: 16, rx: 4, fill: 'rgba(15,23,42,0.84)', stroke: color, 'stroke-width': 1 }, gBadges);
+        const t = el('text', { x: px, y: py + 3, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 600, fill: '#ffffff' }, gBadges);
+        t.textContent = label;
+      }
+    }
+
+    function drawLastMoveTrail(c1, r1, c2, r2) {
+      if (!state.lastTrail.on) return;
+      const x1 = xOf(c1), y1 = yOf(r1), x2 = xOf(c2), y2 = yOf(r2);
+      const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+      const ux = dx / d, uy = dy / d;
+      const sx = x1 + ux * (R + 2), sy = y1 + uy * (R + 2);
+      const ex = x2 - ux * (R - 2), ey = y2 - uy * (R - 2);
+      const col = state.lastTrail.color, alpha = state.lastTrail.alpha;
+      const path = `M ${sx} ${sy} L ${ex} ${ey}`;
+      const grp = el('g', { 'data-layer': 'lastTrail', opacity: alpha }, gHL);
+      const dots = { d: path, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '0 11' };
+      el('path', { ...dots, stroke: col, 'stroke-width': 8.5 }, grp);
+      el('path', { ...dots, stroke: '#fff9e6', 'stroke-width': 5 }, grp);
+      const bx = ex - ux * 12, by = ey - uy * 12;
+      const points = `${ex},${ey} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}`;
+      el('polygon', { points, fill: col, stroke: '#fff9e6', 'stroke-width': 1.7, 'stroke-linejoin': 'round' }, grp);
+    }
+
+    function drawHighlights() {
+      const S = state;
+      const disc = (c, r, rad, k, w, dash) => {
+        if (!S[k].on) return;
+        const a = { cx: xOf(c), cy: yOf(r), r: rad, fill: rgba(S[k].color, S[k].alpha), stroke: S[k].color, 'stroke-width': w };
+        if (dash) a['stroke-dasharray'] = dash;
+        el('circle', a, gHL);
+      };
+      const ring = (c, r, rad, k, w) => {
+        if (!S[k].on) return;
+        el('circle', { cx: xOf(c), cy: yOf(r), r: rad, fill: 'none', stroke: S[k].color, 'stroke-width': w }, gHL);
+      };
+      if (S.lastFrom.on) {
+        el('circle', { 'data-layer': 'lastFrom', cx: xOf(1), cy: yOf(9), r: R + 1, fill: rgba('#00a7bd', S.lastFrom.alpha), stroke: S.lastFrom.color, 'stroke-width': 1.7, 'stroke-dasharray': '4 3' }, gHL);
+      }
+      if (S.lastTo.on) {
+        const grp = el('g', { 'data-layer': 'lastTo' }, gHL);
+        el('circle', { cx: xOf(1), cy: yOf(7), r: R + 3, fill: 'none', stroke: S.lastTo.color, 'stroke-width': 10, opacity: S.lastTo.alpha }, grp);
+        el('circle', { cx: xOf(1), cy: yOf(7), r: R + 1, fill: 'none', stroke: S.lastTo.color, 'stroke-width': 4.3 }, grp);
+      }
+      if (S.lastCapture.on) {
+        const grp = el('g', { 'data-layer': 'lastCapture', transform: `translate(${xOf(7)},${yOf(2)})` }, gHL);
+        el('circle', { cx: 0, cy: 0, r: R + 3, fill: 'none', stroke: S.lastCapture.color, 'stroke-width': 10, opacity: S.lastCapture.alpha }, grp);
+        el('circle', { cx: 0, cy: 0, r: R + 1, fill: 'none', stroke: S.lastCapture.color, 'stroke-width': 4.3 }, grp);
+        const sparkPath = 'M 31 1.2 Q 29.6 0 31 -1.2 L 40.5 -4.4 Q 43.2 -5.1 43.5 -2.3 Q 43.8 0 43.5 2.3 Q 43.2 5.1 40.5 4.4 Z';
+        for (const angle of [-28, 28, -152, 152]) {
+          const ray = el('g', { 'data-capture-spark': '', transform: `rotate(${angle})` }, grp);
+          el('path', { d: sparkPath, fill: S.lastCapture.color, stroke: S.lastCapture.color, 'stroke-width': 4, 'stroke-linejoin': 'round', opacity: S.lastCapture.alpha }, ray);
+          el('path', { d: sparkPath, fill: S.lastCapture.color }, ray);
+        }
+      }
+      drawLastMoveTrail(1, 9, 1, 7);
+      disc(4, 0, R + 6, 'aura', 1);
+      ring(4, 0, R + 3, 'aura', 3);
+      if (S.selection.on) {
+        const grp = el('g', { 'data-layer': 'selection' }, gHL);
+        el('circle', { cx: xOf(7), cy: yOf(9), r: R + 8, fill: 'none', stroke: '#fff9e6', 'stroke-width': 8.5 }, grp);
+        el('circle', { cx: xOf(7), cy: yOf(9), r: R + 8, fill: 'none', stroke: S.selection.color, 'stroke-width': 4.3 }, grp);
+      }
+      disc(6, 7, 12, 'legalEmpty', 2, '3 3');
+      disc(8, 7, 12, 'legalEmpty', 2, '3 3');
+      disc(1, 2, R + 4, 'legalCapture', 2.5);
+
+      if (S.openingBook.on) {
+        const col = S.openingBook.color, a = S.openingBook.alpha;
+        drawArrow({ c1: 1, r1: 7, c2: 4, r2: 7, kind: 'straight', color: col, alpha: a, width: 7.5, endPad: R + 3, label: '58 %' });
+        drawArrow({ c1: 7, r1: 9, c2: 6, r2: 7, kind: 'horse', color: col, alpha: Math.max(0.25, a * 0.72), width: 4.4, offset: -8, label: '29 %', labelSide: -1 });
+        drawArrow({ c1: 4, r1: 7, c2: 4, r2: 6, kind: 'straight', color: col, alpha: Math.max(0.2, a * 0.55), width: 3, label: '13 %', labelSide: -1 });
+      }
+      if (S.multiPv.on) {
+        const col = S.multiPv.color, a = S.multiPv.alpha;
+        drawArrow({ c1: 7, r1: 9, c2: 8, r2: 7, kind: 'horse', color: col, alpha: a, width: 5, analysisRank: 2 });
+        drawArrow({ c1: 1, r1: 7, c2: 1, r2: 2, kind: 'cannon-capture', color: col, alpha: thirdVariantAlpha(a), width: 4, endPad: R + 3, analysisRank: 3 });
+      }
+      if (S.threatArrow.on) {
+        drawArrow({ c1: 4, r1: 3, c2: 4, r2: 7, kind: 'straight', color: S.threatArrow.color, alpha: S.threatArrow.alpha, width: 3.6, dash: '10 7', hollowHead: true, endPad: R + 3 });
+      }
+      if (S.bestMove.on) {
+        drawArrow({ c1: 7, r1: 9, c2: 6, r2: 7, kind: 'horse', color: S.bestMove.color, alpha: S.bestMove.alpha, width: 6, badge: '1', analysisRank: 1 });
+      }
+      if (S.expectedReply.on) {
+        drawArrow({ c1: 4, r1: 3, c2: 6, r2: 3, kind: 'straight', color: S.expectedReply.color, alpha: S.expectedReply.alpha, width: 4.8, curve: -14, badge: '2' });
+      }
+      if (S.threatenedPieces.on) {
+        const target = pieces.find((p) => p.id === 'r-pawn');
+        if (target) {
+          const cx = xOf(target.c), cy = yOf(target.r);
+          el('circle', { cx, cy, r: R + 5, fill: rgba(S.threatenedPieces.color, 0.14), stroke: S.threatenedPieces.color, 'stroke-width': 3, 'stroke-dasharray': '5 3' }, gHL);
+          const bx = cx + R * 0.72, by = cy - R * 0.72;
+          el('circle', { cx: bx, cy: by, r: 9.5, fill: S.threatenedPieces.color, stroke: '#ffffff', 'stroke-width': 1.8 }, gBadges);
+          el('circle', { cx: bx, cy: by, r: 4.2, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.5 }, gBadges);
+          el('line', { x1: bx, y1: by - 6.8, x2: bx, y2: by - 2.4, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+          el('line', { x1: bx, y1: by + 2.4, x2: bx, y2: by + 6.8, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+          el('line', { x1: bx - 6.8, y1: by, x2: bx - 2.4, y2: by, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+          el('line', { x1: bx + 2.4, y1: by, x2: bx + 6.8, y2: by, stroke: '#ffffff', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, gBadges);
+        }
+      }
+    }
+
+    function drawPieces() {
+      const PT = currentPieceTheme;
+      const fillGrad = (rg, cols) => {
+        rg.innerHTML = '';
+        el('stop', { offset: '0%', 'stop-color': cols[0] }, rg);
+        el('stop', { offset: '100%', 'stop-color': cols[1] }, rg);
+      };
+      fillGrad(discRedGrad, PT.redDisc);
+      fillGrad(discBlackGrad, PT.blackDisc);
+      const drawPiece = (p, parent, attrs) => {
+        const g = el('g', { ...attrs, transform: `translate(${xOf(p.c)},${yOf(p.r)})` }, parent);
+        const fill = p.red ? 'url(#board-lab-disc-red)' : 'url(#board-lab-disc-black)';
+        const rim = p.red ? PT.redRim : PT.blackRim;
+        const ink = p.red ? PT.redText : PT.blackText;
+        el('circle', { r: R, fill, stroke: rim, 'stroke-width': 2 }, g);
+        el('circle', { r: R - 4.5, fill: 'none', stroke: rim, 'stroke-width': 1, opacity: 0.75 }, g);
+        const glyph = PT.styleMode === 'western' ? p.wxf : PT.styleMode === 'icons' ? p.icon : p.zh;
+        const fSize = PT.styleMode === 'western' ? 20 : 25;
+        const yOff = PT.styleMode === 'western' ? 7 : 9;
+        const t = el('text', { x: 0, y: yOff, 'text-anchor': 'middle', 'font-size': fSize, 'font-weight': 700, 'font-family': PT.styleMode === 'traditional' ? 'serif' : 'Outfit, sans-serif', fill: ink }, g);
+        t.textContent = glyph;
+      };
+      const lastPiece = pieces.find((p) => p.id === 'r-cannon');
+      if (state.lastFrom.on && lastPiece) {
+        drawPiece({ ...lastPiece, c: 1, r: 9 }, gHL, { 'data-layer': 'lastFromPiece', opacity: 0.35 });
+      }
+      for (const p of pieces) {
+        drawPiece(p, gPieces, { class: 'piece', 'data-id': p.id });
+      }
+    }
+
+    function drawCoords() {
+      for (let c = 0; c < COLS; c++) {
+        for (const y of [LABEL_TOP, LABEL_BOTTOM]) {
+          const t = el('text', { x: xOf(c), y, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: currentBoardTheme.coordColor }, gCoords);
+          t.textContent = FILES[c];
+        }
+      }
+    }
+
+    function checkOverlap() {
+      const hits = [];
+      for (const p of pieces) {
+        const px = xOf(p.c), py = yOf(p.r);
+        for (let c = 0; c < COLS; c++) {
+          for (const base of [LABEL_TOP, LABEL_BOTTOM]) {
+            const x0 = xOf(c) - 7, x1 = xOf(c) + 7, y0 = base - 10, y1 = base + 3;
+            const dx = Math.max(x0 - px, 0, px - x1), dy = Math.max(y0 - py, 0, py - y1);
+            if (dx * dx + dy * dy < R * R) hits.push(`${p.zh} sur ${FILES[c]}`);
+          }
+        }
+      }
+      const out = document.getElementById('board-lab-overlap');
+      out.className = hits.length ? 'overlap-ko' : 'overlap-ok';
+      out.textContent = hits.length ? 'Recouvrement : ' + hits.join(', ') : 'Aucune pièce posée ne recouvre une coordonnée.';
+    }
+
+    function computeLayerContrast(key, hex, alpha) {
+      const bg = currentBoardTheme.boardBg;
+      const rendered = blendOverHex({ ...hexToRgb(hex), a: alpha }, bg);
+      const direct = contrast(rendered, bg);
+      if (useCasing && ARROW_KEYS.has(key)) {
+        const cs = casingSpec();
+        const blendedCasing = blendOverHex({ ...cs, a: cs.a * alpha }, bg);
+        const onCasing = contrast(rendered, blendedCasing);
+        const casingOnBoard = contrast(blendedCasing, bg);
+        return { effective: Math.max(direct, Math.min(onCasing, casingOnBoard)), direct, onCasing, casingOnBoard };
+      }
+      return { effective: direct, direct };
+    }
+
+    const fmtRatio = (v) => `${v.toFixed(1).replace('.', ',')} : 1`;
+
+    function ratioHtml(key, hex, alpha) {
+      if (key === 'multiPv') {
+        const a2 = alpha;
+        const a3 = thirdVariantAlpha(alpha);
+        const r2 = computeLayerContrast(key, hex, a2);
+        const r3 = computeLayerContrast(key, hex, a3);
+        const cls = r3.effective >= 3 ? 'ok' : r3.effective >= 2 ? 'warn' : 'ko';
+        const tip = `Variante #3 (${Math.round(a3 * 100)} %) : ${fmtRatio(r3.effective)} · Variante #2 (${Math.round(a2 * 100)} %) : ${fmtRatio(r2.effective)}`;
+        return `<span class="contrast-pill ${cls}" title="${tip}">${fmtRatio(r3.effective)}</span>`;
+      }
+      const res = computeLayerContrast(key, hex, alpha);
+      const tip =
+        res.onCasing !== undefined
+          ? `Opacité ${Math.round(alpha * 100)} % · avec contour : flèche / contour ${fmtRatio(res.onCasing)}, contour / fond ${fmtRatio(res.casingOnBoard)} (sans contour : ${fmtRatio(res.direct)})`
+          : `Opacité ${Math.round(alpha * 100)} % · contraste sur le fond : ${fmtRatio(res.direct)}`;
+      const cls = res.effective >= 3 ? 'ok' : res.effective >= 2 ? 'warn' : 'ko';
+      return `<span class="contrast-pill ${cls}" title="${tip}">${fmtRatio(res.effective)}</span>`;
+    }
+
+    function updateRatios() {
+      document.querySelectorAll('[data-board-ratio]').forEach((td) => {
+        const k = td.dataset.boardRatio;
+        td.innerHTML = ratioHtml(k, state[k].color, state[k].alpha);
+      });
+      const bg = currentBoardTheme.boardBg;
+      document.getElementById('board-lab-bg-info').innerHTML =
+        `Fond mesuré : <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:${bg}"></span>${bg}</span></code> (${escapeText(currentBoardTheme.name)}) · opacité${useCasing ? ' et contour de lisibilité' : ''} pris en compte.`;
+    }
+
+    function renderBoardLab() {
+      for (const g of [gBase, gHL, gArrows, gPieces, gBadges, gCoords, gDrag]) g.innerHTML = '';
+      drawBase();
+      drawHighlights();
+      drawPieces();
+      drawCoords();
+      checkOverlap();
+      updateRatios();
+    }
+
+    function buildTable(tbodyId, list) {
+      const tb = document.getElementById(tbodyId);
+      tb.innerHTML = '';
+      for (const L of list) {
+        const s = state[L.key];
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td><input type="checkbox" ${s.on ? 'checked' : ''} aria-label="Afficher : ${escapeText(L.label)}" /></td>` +
+          `<td>${escapeText(L.label)}</td>` +
+          `<td><input type="color" value="${s.color}" aria-label="Couleur : ${escapeText(L.label)}" /></td>` +
+          `<td><input type="range" min="0.1" max="1" step="0.05" value="${s.alpha}" ${L.fillable ? '' : 'disabled'} aria-label="Opacité : ${escapeText(L.label)}" /></td>` +
+          `<td data-board-ratio="${L.key}">${ratioHtml(L.key, s.color, s.alpha)}</td>`;
+        tb.appendChild(tr);
+        const [chk, col, rng] = tr.querySelectorAll('input');
+        chk.addEventListener('change', () => { s.on = chk.checked; renderBoardLab(); });
+        col.addEventListener('input', () => {
+          s.color = col.value;
+          if (L.key === 'bestMove' || L.key === 'multiPv') {
+            const other = L.key === 'bestMove' ? 'multiPv' : 'bestMove';
+            state[other].color = col.value;
+            document.querySelector(`[aria-label="Couleur : ${ANALYSIS_LAYERS.find((layer) => layer.key === other).label}"]`).value = col.value;
+          }
+          renderBoardLab();
+        });
+        rng.addEventListener('input', () => { s.alpha = parseFloat(rng.value); renderBoardLab(); });
+      }
+    }
+
+    function rebuildTables() {
+      buildTable('board-lab-analysis-layers', ANALYSIS_LAYERS);
+      buildTable('board-lab-game-layers', GAME_LAYERS);
+    }
+
+    function syncHighlightSource() {
+      if (hlSource === 'theme') {
+        state.lastFrom.color = currentBoardTheme.lastMove[0];
+        state.lastFrom.alpha = currentBoardTheme.lastMove[1];
+        state.lastTo.color = currentBoardTheme.lastMove[0];
+        state.lastTo.alpha = currentBoardTheme.lastMove[1];
+        state.aura.color = currentBoardTheme.checkAura[0];
+        state.aura.alpha = currentBoardTheme.checkAura[1];
+      } else {
+        state.lastFrom.color = DEFAULT_STATE.lastFrom.color;
+        state.lastFrom.alpha = DEFAULT_STATE.lastFrom.alpha;
+        state.lastTo.color = DEFAULT_STATE.lastTo.color;
+        state.lastTo.alpha = DEFAULT_STATE.lastTo.alpha;
+        state.aura.color = DEFAULT_STATE.aura.color;
+        state.aura.alpha = DEFAULT_STATE.aura.alpha;
+      }
+      rebuildTables();
+      renderBoardLab();
+    }
+
+    function setupDropdown(detailsId, options, initialValue, onChange) {
+      const details = document.getElementById(detailsId);
+      const trigger = details.querySelector('summary');
+      const valueSpan = document.getElementById(`${detailsId}-value`);
+      const menu = document.getElementById(`${detailsId}-menu`);
+      let currentValue = initialValue;
+
+      const renderOptions = () => {
+        menu.innerHTML = '';
+        for (const opt of options) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dropdown-option';
+          btn.dataset.value = opt.value;
+          const selected = opt.value === currentValue;
+          btn.setAttribute('aria-pressed', String(selected));
+          btn.innerHTML = `<span>${escapeText(opt.label)}</span><span aria-hidden="true">${selected ? '✓' : ''}</span>`;
+          btn.addEventListener('click', () => {
+            setValue(opt.value, true);
+            details.open = false;
+            trigger.focus();
+          });
+          menu.appendChild(btn);
+        }
+      };
+
+      const setValue = (val, notify = false) => {
+        const match = options.find((o) => o.value === val) ?? options[0];
+        currentValue = match.value;
+        valueSpan.textContent = match.label;
+        details.dataset.value = currentValue;
+        renderOptions();
+        if (notify) onChange(currentValue);
+      };
+
+      details.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && details.open) {
+          details.open = false;
+          trigger.focus();
+        }
+      });
+      document.addEventListener('click', (event) => {
+        if (details.open && !details.contains(event.target)) details.open = false;
+      });
+
+      setValue(initialValue, false);
+      return { setValue };
+    }
+
+    const boardDropdown = setupDropdown(
+      'board-lab-board-theme',
+      BOARD_THEMES.map((t) => ({ value: t.id, label: t.name })),
+      currentBoardTheme.id,
+      (val) => {
+        currentBoardTheme = BOARD_THEMES.find((x) => x.id === val) ?? BOARD_THEMES[0];
+        syncHighlightSource();
+      },
+    );
+
+    const pieceDropdown = setupDropdown(
+      'board-lab-piece-theme',
+      PIECE_THEMES.map((t) => ({ value: t.id, label: t.name })),
+      currentPieceTheme.id,
+      (val) => {
+        currentPieceTheme = PIECE_THEMES.find((x) => x.id === val) ?? PIECE_THEMES[0];
+        renderBoardLab();
+      },
+    );
+
+    const sourceDropdown = setupDropdown(
+      'board-lab-hl-source',
+      [
+        { value: 'code', label: 'Système de design (couleurs fixes)' },
+        { value: 'theme', label: 'Essai : couleurs des champs themes.ts du plateau actif' },
+      ],
+      'code',
+      (val) => {
+        hlSource = val;
+        syncHighlightSource();
+      },
+    );
+
+    const casingChk = document.getElementById('board-lab-arrow-casing');
+    casingChk.addEventListener('change', () => {
+      useCasing = casingChk.checked;
+      renderBoardLab();
+    });
+
+    function applyScenario(key) {
+      const activeKeys = new Set(SCENARIOS[key] ?? SCENARIOS.all);
+      for (const L of ANALYSIS_LAYERS) state[L.key].on = activeKeys.has(L.key);
+      document.querySelectorAll('[data-board-scenario]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.boardScenario === key));
+      });
+      rebuildTables();
+      renderBoardLab();
+    }
+
+    document.getElementById('board-lab-scenarios').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-board-scenario]');
+      if (!btn) return;
+      applyScenario(btn.dataset.boardScenario);
+    });
+
+    const toSvg = (e) => {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    };
+    const dragTarget = (x, y) => {
+      const c = Math.round((x - M) / CELL), r = Math.round((y - M) / CELL);
+      return c >= 0 && c < COLS && r >= 0 && r < ROWS && Math.hypot(x - xOf(c), y - yOf(r)) <= CELL * 0.88 ? { c, r } : null;
+    };
+    const boardForRules = () => {
+      const board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      for (const p of pieces) board[ROWS - 1 - p.r][p.c] = { id: p.id, type: p.wxf.toLowerCase(), color: p.red ? 'red' : 'black' };
+      return board;
+    };
+    const canDrop = (p, target) => window.designSystemIsMoveLegal(
+      boardForRules(),
+      { col: p.c, row: ROWS - 1 - p.r },
+      { col: target.c, row: ROWS - 1 - target.r },
+      p.red ? 'red' : 'black',
+    );
+    function drawDragPreview(x, y) {
+      drag.preview.innerHTML = '';
+      el('circle', { cx: xOf(drag.p.c), cy: yOf(drag.p.r), r: R + 3, fill: 'rgba(56,189,248,0.14)', stroke: '#38bdf8', 'stroke-width': 2, 'stroke-dasharray': '4 2' }, drag.preview);
+      const target = dragTarget(x, y);
+      if (!target) return;
+      const origin = target.c === drag.p.c && target.r === drag.p.r;
+      const legal = origin || canDrop(drag.p, target);
+      const capture = legal && !origin && pieces.some((p) => p.c === target.c && p.r === target.r);
+      const tx = xOf(target.c), ty = yOf(target.r);
+      const color = !legal ? '#ef4444' : capture ? '#f43f5e' : '#10b981';
+      const opacity = Math.max(0.3, Math.min(0.85, 1 - Math.hypot(x - tx, y - ty) / (CELL * 1.2)));
+      el('line', { x1: tx, y1: ty, x2: x, y2: y, stroke: color, 'stroke-width': 2.4, 'stroke-dasharray': '4 3', opacity, 'stroke-linecap': 'round' }, drag.preview);
+      const marker = el('g', { 'data-drag-target': origin ? 'origin' : legal ? capture ? 'capture' : 'legal' : 'illegal', transform: `translate(${tx},${ty})` }, drag.preview);
+      if (origin) {
+        el('circle', { r: R + 3, fill: 'none', stroke: '#38bdf8', 'stroke-width': 2.5, 'stroke-dasharray': '4 2' }, marker);
+      } else if (capture) {
+        el('circle', { r: R + 6, fill: 'rgba(239,68,68,0.24)', stroke: '#ef4444', 'stroke-width': 3, 'stroke-dasharray': '5 3', class: 'board-lab-pulse' }, marker);
+        el('circle', { r: R + 2, fill: 'none', stroke: '#f43f5e', 'stroke-width': 1.8 }, marker);
+      } else if (legal) {
+        el('circle', { r: R + 5, fill: 'rgba(16,185,129,0.22)', stroke: '#10b981', 'stroke-width': 2.8, class: 'board-lab-pulse' }, marker);
+        el('path', { d: 'M -30 -16 L -30 -30 L -16 -30 M 16 -30 L 30 -30 L 30 -16 M 30 16 L 30 30 L 16 30 M -16 30 L -30 30 L -30 16', stroke: '#10b981', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, marker);
+      } else {
+        el('circle', { r: R + 3, fill: 'rgba(239,68,68,0.18)', stroke: '#ef4444', 'stroke-width': 2.2, 'stroke-dasharray': '4 3' }, marker);
+        el('line', { x1: -8, y1: -8, x2: 8, y2: 8, stroke: '#ef4444', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, marker);
+        el('line', { x1: 8, y1: -8, x2: -8, y2: 8, stroke: '#ef4444', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, marker);
+      }
+      if (legal && !origin) {
+        const ghost = drag.g.cloneNode(true);
+        ghost.removeAttribute('data-id');
+        ghost.removeAttribute('class');
+        ghost.setAttribute('data-drag-ghost', '');
+        ghost.setAttribute('transform', `translate(${tx},${ty})`);
+        ghost.setAttribute('opacity', capture ? '0.65' : '0.5');
+        drag.preview.appendChild(ghost);
+      }
+    }
+    svg.addEventListener('pointerdown', (e) => {
+      const g = e.target.closest('g.piece');
+      if (!g || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (typeof window.designSystemIsMoveLegal !== 'function') {
+        document.getElementById('board-lab-overlap').textContent = 'Déplacement indisponible : le fichier des règles du design system est introuvable.';
+        return;
+      }
+      const p = pieces.find((x) => x.id === g.dataset.id);
+      const pt = toSvg(e);
+      const origin = g.cloneNode(true);
+      origin.removeAttribute('class');
+      origin.removeAttribute('data-id');
+      origin.setAttribute('opacity', '0.32');
+      gPieces.appendChild(origin);
+      const preview = el('g', { 'pointer-events': 'none' }, gDrag);
+      drag = { p, g, preview, pointerId: e.pointerId, dx: pt.x - xOf(p.c), dy: pt.y - yOf(p.r) };
+      gDrag.appendChild(g);
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const pt = toSvg(e);
+      const x = pt.x - drag.dx, y = pt.y - drag.dy;
+      drag.g.setAttribute('transform', `translate(${x},${y})`);
+      drawDragPreview(x, y);
+    });
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const pt = toSvg(e);
+      const cx = pt.x - drag.dx, cy = pt.y - drag.dy;
+      const target = dragTarget(cx, cy);
+      if (e.type !== 'pointercancel' && target && canDrop(drag.p, target)) {
+        pieces = pieces.filter((p) => p === drag.p || p.c !== target.c || p.r !== target.r);
+        drag.p.c = target.c; drag.p.r = target.r;
+      }
+      drag = null;
+      renderBoardLab();
+    };
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', endDrag);
+
+    document.getElementById('board-lab-reset-pieces').addEventListener('click', () => {
+      pieces = structuredClone(PIECES_START);
+      renderBoardLab();
+    });
+
+    document.getElementById('board-lab-reset-all').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_STATE);
+      pieces = structuredClone(PIECES_START);
+      currentBoardTheme = BOARD_THEMES[0];
+      currentPieceTheme = PIECE_THEMES[0];
+      hlSource = 'code';
+      useCasing = true;
+      boardDropdown.setValue(currentBoardTheme.id, false);
+      pieceDropdown.setValue(currentPieceTheme.id, false);
+      sourceDropdown.setValue('code', false);
+      casingChk.checked = true;
+      applyScenario('all');
+    });
+
+    applyScenario('all');
+  })();
+
+  (() => {
+    const toc = document.getElementById('charter-toc');
+    if (!toc) return;
+    const desktopMedia = window.matchMedia('(min-width: 900px)');
+    const syncToc = () => {
+      toc.open = desktopMedia.matches;
+    };
+    syncToc();
+    desktopMedia.addEventListener('change', syncToc);
+
+    // Highlight current visible section/subsection and auto-expand the active TOC group
+    const refList = document.getElementById('toc-ref-list');
+    const examplesList = document.getElementById('toc-examples-list');
+    const refLinks = refList ? [...refList.querySelectorAll('a[href^="#"]')] : [];
+    const exampleLinks = examplesList ? [...examplesList.querySelectorAll('a[href^="#"]')] : [];
+    const groups = [...toc.querySelectorAll('.toc-group')];
+    const manualOpen = new Set();
+
+    const setGroupExpanded = (group, expanded) => {
+      const btn = group.querySelector('.toc-toggle');
+      const sub = group.querySelector('.toc-sublist');
+      if (!btn || !sub) return;
+      btn.setAttribute('aria-expanded', String(expanded));
+      sub.hidden = !expanded;
+    };
+
+    for (const group of groups) {
+      const btn = group.querySelector('.toc-toggle');
+      if (!btn) continue;
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('aria-expanded') !== 'true';
+        setGroupExpanded(group, next);
+        if (next) manualOpen.add(group);
+        else manualOpen.delete(group);
+      });
+    }
+
+    const toEntries = (links) =>
+      links
+        .map((link) => {
+          const id = link.getAttribute('href').slice(1);
+          const target = document.getElementById(id);
+          return target ? { link, target, group: link.closest('.toc-group') } : null;
+        })
+        .filter(Boolean);
+
+    const refEntries = toEntries(refLinks);
+    const exampleEntries = toEntries(exampleLinks);
+    let lastActiveRef = null;
+    let lastAutoGroup = null;
+
+    const updateCurrentSection = () => {
+      const readingLine = window.scrollY + 140;
+
+      // 1. Active reference heading (h2 or h3): last heading at or above the reading line
+      let activeRef = refEntries[0] ?? null;
+      for (const entry of refEntries) {
+        const top = entry.target.getBoundingClientRect().top + window.scrollY;
+        if (top <= readingLine) activeRef = entry;
+      }
+      for (const entry of refEntries) {
+        if (entry === activeRef) entry.link.setAttribute('aria-current', 'location');
+        else entry.link.removeAttribute('aria-current');
+      }
+
+      // Auto-expand active group and mark parent branch; collapse previous auto-opened group unless manually opened
+      const activeGroup = activeRef?.group ?? null;
+      for (const group of groups) {
+        const parentLink = group.querySelector('.toc-group-header > a');
+        if (parentLink) {
+          if (group === activeGroup) parentLink.setAttribute('data-active-branch', 'true');
+          else parentLink.removeAttribute('data-active-branch');
+        }
+      }
+      if (activeGroup !== lastAutoGroup) {
+        if (lastAutoGroup && !manualOpen.has(lastAutoGroup)) {
+          setGroupExpanded(lastAutoGroup, false);
+        }
+        if (activeGroup) {
+          setGroupExpanded(activeGroup, true);
+        }
+        lastAutoGroup = activeGroup;
+      }
+
+      if (activeRef && activeRef !== lastActiveRef && desktopMedia.matches) {
+        lastActiveRef = activeRef;
+        activeRef.link.scrollIntoView({ block: 'nearest' });
+      }
+
+      // 2. Active example: only when an example section actually spans the reading line
+      let activeExample = null;
+      for (const entry of exampleEntries) {
+        const rect = entry.target.getBoundingClientRect();
+        if (rect.top <= 220 && rect.bottom >= 100) {
+          activeExample = entry;
+          break;
+        }
+      }
+      for (const entry of exampleEntries) {
+        if (entry === activeExample) entry.link.setAttribute('aria-current', 'location');
+        else entry.link.removeAttribute('aria-current');
+      }
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        ticking = false;
+        updateCurrentSection();
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('hashchange', updateCurrentSection);
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateCurrentSection();
+  })();
+
+  (() => {
+    const fab = document.getElementById('theme-fab');
+    const icon = document.getElementById('theme-fab-icon');
+    if (!fab || !icon) return;
+    const moonPath = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>';
+    const sunPath =
+      '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+    const syncFab = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const label = isDark ? 'Passer au thème clair' : 'Passer au thème sombre';
+      fab.setAttribute('aria-pressed', String(isDark));
+      fab.setAttribute('aria-label', label);
+      fab.setAttribute('title', label);
+      icon.innerHTML = isDark ? sunPath : moonPath;
+    };
+    fab.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      syncFab();
+    });
+    syncFab();
+  })();
+
+  (() => {
+    const seg = document.getElementById('demo-segmented');
+    if (seg) {
+      seg.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[role="radio"]');
+        if (!btn) return;
+        seg.querySelectorAll('button[role="radio"]').forEach((b) => {
+          b.setAttribute('aria-checked', String(b === btn));
+        });
+      });
+    }
+    const sw = document.getElementById('demo-switch');
+    const swState = document.getElementById('demo-switch-state');
+    if (sw && swState) {
+      sw.addEventListener('click', () => {
+        const next = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', String(next));
+        swState.textContent = `État : ${next ? 'activé' : 'désactivé'}`;
+      });
+    }
+    const slider = document.getElementById('demo-slider');
+    const sliderVal = document.getElementById('demo-slider-val');
+    if (slider && sliderVal) {
+      slider.addEventListener('input', () => {
+        sliderVal.textContent = `${slider.value} demi-coups`;
+      });
+    }
+    const progBtn = document.getElementById('demo-progress-step');
+    const progBar = document.getElementById('demo-progress');
+    const progFill = document.getElementById('demo-progress-fill');
+    const progText = document.getElementById('demo-progress-text');
+    if (progBtn && progBar && progFill && progText) {
+      let val = 65;
+      progBtn.addEventListener('click', () => {
+        val = val >= 100 ? 20 : Math.min(100, val + 15);
+        progBar.setAttribute('aria-valuenow', String(val));
+        progFill.style.width = `${val}%`;
+        progText.textContent = `${val} %`;
+      });
+    }
+    const demoTabs = document.getElementById('demo-tabs');
+    const demoTabPanel = document.getElementById('demo-tab-panel');
+    if (demoTabs && demoTabPanel) {
+      demoTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('button[role="tab"]');
+        if (!tab) return;
+        demoTabs.querySelectorAll('button[role="tab"]').forEach((t) => {
+          t.setAttribute('aria-selected', String(t === tab));
+        });
+        demoTabPanel.textContent = tab.dataset.tabPanel ?? '';
+      });
+    }
+    const componentButton = document.getElementById('demo-component-button');
+    componentButton.addEventListener('click', () => {
+      document.getElementById('demo-component-button-state').textContent = 'Exemple : lancement simulé.';
+    });
+    const componentCard = document.getElementById('demo-component-card');
+    componentCard.addEventListener('click', () => {
+      const selected = componentCard.getAttribute('aria-pressed') !== 'true';
+      componentCard.setAttribute('aria-pressed', String(selected));
+      document.getElementById('demo-component-card-state').textContent =
+        selected ? 'Activité sélectionnée.' : 'Aucune activité sélectionnée.';
+    });
+    const componentField = document.getElementById('demo-component-field');
+    const componentFieldMessage = document.getElementById('demo-component-field-message');
+    componentField.addEventListener('input', () => {
+      const invalid = componentField.value.trim() === '';
+      componentField.setAttribute('aria-invalid', String(invalid));
+      componentFieldMessage.textContent = invalid ? 'Le nom de la partie est requis.' : 'Saisie valide.';
+    });
+    document.querySelectorAll('.demo-component-checkbox').forEach(checkbox => checkbox.addEventListener('change', () => {
+      const selected = [...document.querySelectorAll('.demo-component-checkbox:checked')]
+        .map(item => item.value);
+      document.getElementById('demo-component-checkbox-state').textContent =
+        selected.length ? `Filtres : ${selected.join(', ')}.` : 'Aucun filtre sélectionné.';
+    }));
+    const componentDialog = document.getElementById('demo-component-dialog');
+    document.getElementById('demo-component-dialog-open').addEventListener('click', () => componentDialog.showModal());
+    document.getElementById('demo-component-dialog-close').addEventListener('click', () => componentDialog.close());
+    const componentAlert = document.getElementById('demo-component-alert');
+    document.getElementById('demo-component-alert-dismiss').addEventListener('click', () => {
+      componentAlert.hidden = true;
+    });
+    document.getElementById('demo-component-alert-show').addEventListener('click', () => {
+      componentAlert.className = 'demo-toast';
+      componentAlert.textContent = 'Confirmation : FEN copié.';
+      componentAlert.hidden = false;
+    });
+    const componentBadge = document.getElementById('demo-component-badge');
+    componentBadge.addEventListener('click', () => {
+      const active = componentBadge.getAttribute('aria-pressed') !== 'true';
+      componentBadge.setAttribute('aria-pressed', String(active));
+      document.getElementById('demo-component-badge-state').textContent =
+        active ? 'Filtre actif.' : 'Filtre inactif.';
+    });
+    const componentEmptyReset = document.getElementById('demo-component-empty-reset');
+    componentEmptyReset.addEventListener('click', () => {
+      document.getElementById('demo-component-empty-state').hidden = true;
+      document.getElementById('demo-component-empty-result').hidden = false;
+    });
+    let componentPage = 1;
+    const componentPageNumber = document.getElementById('demo-component-page-number');
+    const componentPagePrevious = document.getElementById('demo-component-page-prev');
+    const componentPageNext = document.getElementById('demo-component-page-next');
+    const updateComponentPage = () => {
+      componentPageNumber.textContent = String(componentPage);
+      componentPagePrevious.disabled = componentPage === 1;
+      componentPageNext.disabled = componentPage === 8;
+      document.getElementById('demo-component-page-status').textContent =
+        `Éléments ${(componentPage - 1) * 20 + 1}–${Math.min(componentPage * 20, 145)} sur 145`;
+    };
+    componentPagePrevious.addEventListener('click', () => {
+      componentPage = Math.max(1, componentPage - 1);
+      updateComponentPage();
+    });
+    componentPageNext.addEventListener('click', () => {
+      componentPage = Math.min(8, componentPage + 1);
+      updateComponentPage();
+    });
+  })();
 
     </script>
   </body>
