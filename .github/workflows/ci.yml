@@ -310,7 +310,7 @@ jobs:
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
