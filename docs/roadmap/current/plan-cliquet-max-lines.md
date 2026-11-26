@@ -1,8 +1,8 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
-**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 6** : ✅ livrés le 2026-11-26 ·
-**Lots 7 à 10** : en attente de feu vert · **Règle ajoutée** : `package-lock.json` reste hors de Git
+**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 7** : ✅ livrés le 2026-11-26 ·
+**Lots 8 à 10** : en attente de feu vert · **Règle ajoutée** : `package-lock.json` reste hors de Git
 (`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
@@ -11,8 +11,8 @@
   [`ADR-026`](../../decisions/ADR-026-visual-design-reference.md)) est **mise en pause** pour ce
   chantier. Elle reprendra sur des fichiers rangés.
 * Les **pull requests** sont explicites et fusionnées par étape, avec **un engagement par lot** : la
-  première (lots 1 à 6) est ouverte et fusionnée le 2026-11-26 ; le chantier reprend ensuite au
-  lot 7 sur la même branche.
+  première (lots 1 à 6) est ouverte et fusionnée le 2026-11-26 ; le lot 7 a suivi sur la même
+  branche, prêt pour la deuxième pull request.
 * Les exclusions de la règle `max-lines` (tests, dictionnaires de langue,
   `memorable-games-data.ts`) **restent inchangées** : ce sont des données et des tests, pas de la
   dette de découpage. Seuls les dix plafonds du cliquet sont traités.
@@ -227,16 +227,19 @@ vise ce fichier au même titre que `ThemeSelector.tsx`).
 
 **Lot préalable.** Aucun.
 
-## Lot 7 — `engine-service.ts` sous les 500 lignes de code — ⬜ Planifié
+## Lot 7 — `engine-service.ts` sous les 500 lignes de code — ✅ Livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
-**Ce qui change dans l'application.** `EngineService` (`src/modules/engine/engine-service.ts`), la
-façade d'analyse — la classe unique par laquelle l'application parle au moteur — garde **exactement**
-son API publique. Sortent en modules internes le cache des analyses terminées (`completedAnalyses`)
-et les registres d'écouteurs (évaluation, statut, réglages, meilleur coup).
+**Ce qui change dans l'application.** `EngineService` (`src/modules/engine/engine-service.ts`,
+914 → 719 lignes brutes, 464 lignes de code) garde **exactement** son API publique. Sortent en
+modules internes le cache des analyses terminées (`completed-analysis-cache.ts`), les registres
+d'écouteurs (`engine-listeners.ts`), la construction des commandes UCI (`uci-commands.ts`), le
+dispatch d'une ligne UCI (`apply-uci-line.ts`) et l'exécution d'une requête d'analyse
+(`evaluation-runners.ts` : worker local, fournisseur distant, repli). Son plafond (914) est retiré
+du cliquet.
 
-**Fichiers.** Création de modules internes dans `src/modules/engine/` ; `engine-service.ts` les
+**Fichiers.** Cinq modules internes créés dans `src/modules/engine/` ; `engine-service.ts` les
 compose. `eslint.config.mjs`, `module-responsibilities.md`,
 [`engine-boundary.md`](../../reference/engine-boundary.md), ce plan.
 
@@ -246,6 +249,9 @@ workers (`AGENTS.md` §5.2) : c'est un déplacement de mémoire, pas de responsa
 **Tests à passer.** `engine.test.ts`, `engine-idle-release.test.tsx`, `engine-switch.test.ts`,
 `local-worker-contract.test.ts`.
 **Tests à écrire.** Un test unitaire du cache des analyses terminées.
+**Vérification.** ESLint et `npm run typecheck` OK · 289 tests verts de la batterie moteur
+(`engine*`, `local-worker*`, `opponent-engine`, `analysis-display`), dont les 5 du nouveau
+`completed-analysis-cache.test.ts`.
 
 **Lot préalable.** Aucun.
 

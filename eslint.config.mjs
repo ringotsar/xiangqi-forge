@@ -66,10 +66,6 @@ export default defineConfig(
     rules: { 'max-lines': ['error', { max: 782 }] },
   },
   {
-    files: ['src/modules/engine/engine-service.ts'],
-    rules: { 'max-lines': ['error', { max: 914 }] },
-  },
-  {
     files: ['src/modules/game-mode/useGameModeController.ts'],
     rules: { 'max-lines': ['error', { max: 974 }] },
   },
