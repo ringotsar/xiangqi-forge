@@ -31,8 +31,7 @@ describe('palaceDiagonalLines', () => {
 describe('STAR_POINTS', () => {
   it('marks the four cannon points with all four corners', () => {
     const cannons = STAR_POINTS.filter(
-      (point) =>
-        (point.col === 1 || point.col === 7) && (point.row === 2 || point.row === 7),
+      (point) => (point.col === 1 || point.col === 7) && (point.row === 2 || point.row === 7),
     );
     expect(cannons).toHaveLength(4);
     for (const point of cannons) expect(point.corners).toEqual(['tl', 'tr', 'bl', 'br']);

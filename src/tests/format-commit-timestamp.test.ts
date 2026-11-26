@@ -27,8 +27,8 @@ describe('formatCommitTimestamp', () => {
     const offsetMinutes = -date.getTimezoneOffset();
     const offsetSign = offsetMinutes >= 0 ? '+' : '-';
     const absolute = Math.abs(offsetMinutes);
-    expect(formatted.endsWith(`${offsetSign}${pad(Math.floor(absolute / 60))}:${pad(absolute % 60)}`)).toBe(
-      true,
-    );
+    expect(
+      formatted.endsWith(`${offsetSign}${pad(Math.floor(absolute / 60))}:${pad(absolute % 60)}`),
+    ).toBe(true);
   });
 });
