@@ -11,13 +11,14 @@
 ## Synthèse
 
 Un seul chiffre commande ce chantier : **le premier écran coûtait 324,7 kB compressés de JavaScript ;
-le lot A l'a ramené à 268,91 kB, et les dictionnaires de langue en pèsent encore 69,4 — soit 38 % du
-poids d'origine supprimable sans toucher à React, au moteur, ni au plateau.**
+les lots A et B l'ont ramené à 200,67 kB, soit −38,2 %, sans toucher à React, au moteur, ni au
+plateau.** Le reste du poids est celui des bibliothèques (100,6 kB) et du cœur applicatif : le
+plancher du §2.3 est atteint.
 
 | Lot | Objet | Gain mesuré | Effort (ordre de grandeur) | Risque | Statut |
 |---|---|---:|---|---|---|
 | **A** | Découper le paquet par écran (`React.lazy` + `Suspense`) | −55,8 kB sur l'accueil (268,91 kB) | une séance | faible-moyen (attente visible, E2E) | ✅ Livré (voir §3) |
-| **B** | Charger les dictionnaires de langue à la demande | −69,4 kB de plus, de l'ordre de −124 kB au total | 1–2 jours-homme | moyen (écran de plantage, langue mémorisée) | ⬜ Planifié |
+| **B** | Charger les dictionnaires de langue à la demande | −68,2 kB de plus, −124,0 kB au total (200,67 kB) | une séance | moyen (écran de plantage, langue mémorisée) | ✅ Livré (voir §4) |
 | **C** | Refermer les frontières internes de `src/modules` | aucun octet ; six cycles de dossiers ramenés à deux | une séance | faible | ✅ Livré (voir §5) |
 | **D** | Détection de langue au premier démarrage | aucun octet ; correction produit | 0,5 jour-homme | faible | ✅ Livré (voir §6) |
 | **E** | Câbler `App.tsx` sans mutation de référence pendant le rendu | aucun octet | 1–2 jours-homme | moyen (`game-mode`) | ⬜ Planifié |
@@ -284,63 +285,129 @@ Comparaison avec la base et avec les maquettes du §2.2 :
 
 ## 4. Lot B — Charger les dictionnaires à la demande
 
-**Statut : ⬜ Planifié · Gain mesuré : −69,4 kB supplémentaires (total −123,7 kB) · Effort : 1–2 jours-homme**
-
-Le **plan détaillé reste le point 11** de
-[`../deferred/architecture-improvement-plans.md`](../deferred/architecture-improvement-plans.md)
-(étapes 3, 4 et 6). Ce paragraphe n'ajoute que ce qui a été découvert depuis, et qui change la
-difficulté réelle du lot.
+**Statut : ✅ Livré · Gain mesuré : −68,2 kB sur l'accueil (268,9 → 200,7) · Effort : une séance**
 
 ### Constat
 
-- `packages/core/src/i18n/locales/index.ts` réexporte statiquement les huit dictionnaires, et
-  `packages/core/src/i18n/translations.ts` les agrège : **69,4 kB compressés** de traductions non
-  lues dans le graphe initial.
-- **L'écran de plantage lit le dictionnaire de façon synchrone, hors React.**
-  `src/modules/board-ui/ErrorBoundary.tsx:74` appelle `TRANSLATIONS[loadStoredLanguage()]` pour
-  s'afficher quand l'application est déjà cassée. C'est le seul chemin qui doit fonctionner quand
-  tout le reste a échoué : lui donner une nouvelle façon d'échouer est le vrai risque du lot.
-- **La langue mémorisée est lue de façon synchrone au démarrage.**
-  `src/modules/i18n/i18n-context.tsx:97` initialise l'état avec `getInitialLanguage()`, qui rend
-  `loadPreference(LANGUAGE_PREFERENCE)` : un utilisateur germanophone de longue date afficherait un
-  premier rendu en français, puis basculerait.
-- **Le sélecteur de langue s'ouvre sans dictionnaire** :
-  `src/modules/board-ui/LanguageSelector.tsx:205` affiche `lang.label`, tiré de
-  `SUPPORTED_LANGUAGES_INFO`, une table de métadonnées. C'est ce qui rend le préchargement possible
-  au bon moment.
-- **L'outil existe déjà et n'est branché nulle part** :
-  `packages/core/src/i18n/subcatalog.ts` fournit `createLazySubcatalog` (mémoïsation,
-  déduplication, reprise après échec), dont les seuls appelants sont les tests. La conception et le
-  câblage ont divergé ; le lot les réunit.
+- `packages/core/src/i18n/translations.ts` réexportait statiquement les huit dictionnaires et les
+  agrégeait dans `TRANSLATIONS` : **69,4 kB compressés** de traductions non lues dans le graphe
+  initial, pour un visiteur qui en lit une.
+- **L'écran de plantage lit un dictionnaire de façon synchrone, hors React.**
+  `src/modules/board-ui/ErrorBoundary.tsx` s'affichait avec `TRANSLATIONS[resolveBootLanguage()]`.
+  C'est le seul chemin qui doit fonctionner quand tout le reste a échoué : lui donner une nouvelle
+  façon d'échouer était le vrai risque du lot.
+- **Le paquet de domaine s'en servait aussi, sans que rien ne le signale** :
+  `packages/core/src/game-review/accuracy.ts` composait ses explications localisées par
+  `TRANSLATIONS[language].ui.review`. Tant que cette ligne existait, rendre les dictionnaires
+  paresseux n'aurait rien économisé : `@xiangqi-forge/core/game-review` est importé par le plateau.
+- **La langue mémorisée était lue de façon synchrone au démarrage**, et
+  `src/modules/board-ui/LanguageSelector.tsx` affichait les libellés depuis
+  `SUPPORTED_LANGUAGES_INFO`, une simple table de métadonnées — donc sans dictionnaire.
+- **L'outil existait déjà et n'était branché nulle part** : `createLazySubcatalog`
+  (`packages/core/src/i18n/subcatalog.ts`) mémoïse, déduplique et oublie une promesse rejetée ;
+  ses seuls appelants étaient les tests.
 
-### Plan
+### Ce qui a été livré
 
-1. Garder **la langue de repli dans le paquet principal** — c'est `DEFAULT_LANGUAGE`, l'anglais
-   depuis le lot D, donc celle de l'écran de plantage et celle de `index.html` (`lang="en"`). La
-   langue française suit le sort des six autres : chargée à la demande pour qui la lit.
-2. **Charger au bon moment, pas au clic.** Déclencher le chargement à l'ouverture du menu des
-   langues (survol, focus, ouverture), soit une fraction de seconde avant le choix. Un aller-retour
-   de 12,4 kB compressés vers le même serveur de bord est alors invisible ; le mesurer, ne pas le
-   supposer.
-3. **Traiter la langue mémorisée avant le premier rendu** pour les non-francophones : charger le
-   morceau de la langue stockée avant de monter l'application, ou monter un repli neutre. Le choix
-   entre les deux se fait à la mesure (le premier retarde le rendu d'un aller-retour, le second
-   affiche brièvement une langue qui n'est pas celle de l'utilisateur).
-4. **Garantir le repli synchrone de l'écran de plantage** : si la langue mémorisée n'est pas
-   disponible, l'écran s'affiche en français. Un test doit le prouver, pas le commentaire.
-5. **Ignorer une réponse obsolète** quand deux langues sont choisies coup sur coup, et **ne jamais
-   laisser un écran vide** en cas d'échec de chargement.
+1. **Un seul dictionnaire part avec l'application.** `packages/core/src/i18n/dictionary-loaders.ts`
+   (nouveau) porte `DEFAULT_DICTIONARY` (l'anglais) et `DICTIONARY_LOADERS`, huit thunks
+   `() => import('./locales/…')` écrits un par un — un chemin calculé ne serait résolu ni par Vite
+   ni par Metro. Le type `Record<SupportedLanguage, …>` fait échouer la compilation si une langue
+   manque.
+2. **L'agrégat sort du barrel.** `translations.ts` ne garde que les métadonnées
+   (`SUPPORTED_LANGUAGES_INFO`) et `lookupTranslation` ; `TRANSLATIONS` vit dans
+   `packages/core/src/i18n/dictionaries.ts`, accessible par le sous-chemin
+   `@xiangqi-forge/core/i18n/dictionaries` — pour les tests, les vérifications de parité et un hôte
+   sans découpage. Toute importation de cet agrégat depuis `src/` fait échouer un test.
+3. **Le paquet de domaine ne choisit plus de langue.** `formatReviewExplanation` et
+   `generateGameReview` reçoivent le dictionnaire que l'appelant affiche (`accuracy.ts`) ; le hook
+   `src/modules/game-review/useGameReviewSession.ts` lui passe celui du contexte. C'est la seule
+   façon d'empêcher `@xiangqi-forge/core/game-review` de ramener les huit dictionnaires.
+4. **Le chargeur applicatif** : `src/modules/i18n/dictionary-loader.ts` (nouveau) enveloppe
+   `createLazySubcatalog` et répond aux deux questions du reste du code — `dictionaryFor(language)`
+   rend toujours un dictionnaire, jamais une promesse (le défaut si celui demandé n'est pas arrivé),
+   et `prefetchDictionary(language)` amorce le téléchargement sans jamais lever.
+5. **Bascule « précharger puis remplacer »** dans `src/modules/i18n/i18n-context.tsx` : l'état rendu
+   est une paire `{ language, translations }`, jamais deux états séparés qui pourraient se
+   contredire. Un choix dont le dictionnaire est déjà en mémoire s'applique dans le même rendu ; un
+   choix dont il manque le dictionnaire **laisse la langue courante à l'écran**, télécharge, et ne
+   bascule qu'à l'arrivée. Chaque demande prend un numéro : seule la plus récente peut changer
+   l'écran, donc deux choix rapides se terminent sur le dernier quel que soit l'ordre des réponses.
+   Un échec laisse la langue courante **et n'écrit rien en mémoire** — mieux vaut ne pas mémoriser
+   un choix qu'on ne sait pas honorer.
+6. **Le démarrage ne montre jamais la mauvaise langue.** `src/main.tsx` demande le dictionnaire de
+   la langue de démarrage **avant** de monter l'application quand ce n'est pas l'anglais, avec un
+   plafond de 1 200 ms : une requête qui pend ne doit pas laisser une page blanche. Passé ce délai,
+   le fournisseur monte en anglais puis bascule à l'arrivée (champ `pendingLanguage`), toujours sous
+   le contrôle du numéro de demande.
+7. **Le préchargement au bon moment** : `LanguageSelector.tsx` déclenche `prefetchDictionary` dès
+   qu'une langue est survolée ou atteinte au clavier dans le menu. Le clic trouve alors le
+   dictionnaire en mémoire et la bascule est instantanée ; l'attente a été déplacée vers le moment
+   où le visiteur regarde encore la liste.
+8. **L'écran de plantage reste synchrone** : `ErrorBoundary.tsx` lit `dictionaryFor(...)`, qui
+   répond toujours — la langue mémorisée si son dictionnaire est arrivé, l'anglais sinon. Aucune
+   promesse, aucune suspension, aucun nouveau chemin d'échec.
+9. **La suite de tests reste synchrone.** `src/tests/setup.ts` charge les huit dictionnaires une
+   fois, avant les fichiers de test : le cache est chaud, `setLanguage` bascule sans attente et les
+   assertions gardent leur forme. Le comportement de chargement lui-même est couvert par
+   `src/tests/language-loading.test.tsx` (six cas : dictionnaire par défaut, bascule après arrivée,
+   réponse obsolète ignorée, échec sans effet, bascule instantanée après préchargement, écran de
+   plantage synchrone).
+
+### Mesure après livraison
+
+Même méthode qu'au §2.1 (`NODE_ENV=production npx vite build --manifest`, fermeture du graphe de
+l'entrée, `gzip -9` par fichier).
+
+| Configuration | Accueil | Plateau | Mise en place |
+|---|---:|---:|---:|
+| Avant le lot B (lot C livré) | 268,89 kB | 311,92 kB | 276,02 kB |
+| **Lot B livré** | **200,67 kB** | **243,54 kB** | **207,81 kB** |
+| Base `b015590`, pour mémoire | 324,7 kB | 324,7 kB | 324,7 kB |
+
+Les sept dictionnaires non anglais sont désormais des morceaux séparés, téléchargés à la demande :
+allemand 12,24 kB, espagnol 12,10, français 12,31, russe 14,15, vietnamien 12,43, chinois simplifié
+12,52, chinois traditionnel 12,65 — **88,4 kB compressés** qui ne partent plus avec le premier écran.
+Le morceau partagé `x` passe de 121,59 à 53,74 kB compressés : c'est là qu'ils se trouvaient.
+
+Le gain total depuis la base est de **124,03 kB compressés, soit −38,2 %** — exactement les 38 % que
+la synthèse annonçait, et la maquette **C** du §2.2 prévoyait 201,0 kB : la livraison mesure
+200,67 kB, à 0,3 kB près.
+
+### Ce que la mesure a appris
+
+1. **La maquette disait vrai, la mécanique n'était pas là où on la cherchait.** Les 69,4 kB
+   attendus y sont, mais ils ne sortaient pas du seul barrel : le paquet de domaine lisait
+   `TRANSLATIONS` pour composer ses explications de revue. Sans cette correction, rendre les
+   dictionnaires paresseux aurait laissé les huit dans le paquet, et la mesure l'aurait dit.
+2. **Un tiers du gain est un effet de bord.** Le morceau partagé entre l'entrée et le plateau
+   contenait aussi les dictionnaires ; en les sortant, il tombe de 121,59 à 53,74 kB. Le lot A
+   avait déjà montré que la frontière compte plus que le contenu ; c'est la même leçon, mesurée
+   deux fois.
+3. **Le préchargement ne se démontre pas au paquet, il se démontre au test.** Aucun octet ne
+   change entre un dictionnaire téléchargé au survol et un dictionnaire téléchargé au clic : seule
+   la latence perçue diffère, et ce dépôt n'a pas de harnais de latence. Ce qui est prouvé, c'est
+   que la bascule après préchargement ne fait aucune attente (test dédié) ; le reste est un
+   raisonnement, pas une mesure, et le §2.4 s'applique toujours.
 
 ### Critères d'acceptation
 
-- L'accueil charge moins de 210 kB compressés (configuration **C** mesurée : 201,0 kB).
-- Aucune chaîne manquante lors d'un changement de langue, y compris en changeant deux fois de suite
-  avant la fin du chargement.
-- Échec de chargement simulé → l'interface reste dans la langue précédente, avec un message ; jamais
-  d'écran vide ni de clé brute affichée.
-- Écran de plantage : rendu en français quand le dictionnaire de la langue stockée est absent.
-- Les huit dictionnaires restent vérifiés à la compilation (parité des clés) : le découpage ne doit
-  pas relâcher le typage.
+| Critère | Verdict |
+|---|---|
+| L'accueil charge moins de 210 kB compressés | ✅ **200,67 kB** |
+| Aucune chaîne manquante lors d'un changement de langue, même deux fois de suite | ✅ la paire langue/dictionnaire change d'un seul bloc ; la réponse obsolète est ignorée (test) |
+| Échec de chargement simulé → langue précédente conservée, jamais d'écran vide | ✅ test dédié ; rien n'est écrit en mémoire |
+| Écran de plantage : langue par défaut quand le dictionnaire de la langue mémorisée est absent | ✅ test dédié, et dans la langue mémorisée dès qu'elle est en cache |
+| Les huit dictionnaires restent vérifiés à la compilation | ✅ le type de `DICTIONARY_LOADERS` et `TranslationDictionary` font échouer `tsc` |
+| Aucun fichier ne franchit le plafond de 500 lignes | ✅ le plus gros reste `board-ui/GameControls.tsx` |
+
+### Ce qui reste ouvert
+
+- **Le coût d'un changement de langue non préchargé** n'est pas mesuré sur un vrai réseau (§2.4) :
+  un aller-retour de 12 kB vers le même serveur de bord est invisible ou pas, et seul un relevé sur
+  appareil le dira.
+- **La parité des clés** reste tenue par le type, pas par un test de contenu : un dictionnaire peut
+  toujours contenir une traduction fautive, le lot ne change rien à cela.
 
 ---
 
@@ -598,7 +665,7 @@ Ordre conseillé : **A → C → D → B → E → F**.
   `MobileBoardSheet` qui importe trois modules est précisément ce qui empêche de découper
   proprement. *Livré : la suite s'ouvre par B, après les restes du D.*
 - **D avant B** parce que la détection change ce que le lot B doit charger au démarrage : faire B
-  d'abord reviendrait à écrire deux fois le même amorçage.
+  d'abord reviendrait à écrire deux fois le même amorçage. *Livré — B aussi.*
 - **E en dernier** parce que c'est le seul lot qui touche au comportement de jeu, et qu'il doit se
   faire quand plus rien d'autre ne bouge dans le câblage.
 - **F à tout moment**, sans dépendance.
@@ -622,6 +689,7 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | B — maquette reconstruite pour comparer au lot A livré | 269,3 kB | — | maquette, /tmp |
 | 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | `23cc7b8` |
 | 2026-11-26 | **Lot C livré** — module feuille `ui-primitives`, six cycles ramenés à deux | 268,89 kB | 311,92 kB | `8b75074` |
+| 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | lot B |
 
 Le lot D ne change aucun octet du paquet : il change ce que le premier écran affiche. Les mesures
 A, B et C ont été prises **avant** sa livraison, avec le français en `DEFAULT_LANGUAGE` ; elles

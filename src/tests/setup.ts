@@ -1,5 +1,5 @@
 /**
- * Declares the browser the unit suite runs in.
+ * Declares the browser the unit suite runs in, and loads the eight dictionaries once.
  *
  * @remarks
  * The interface language is resolved at startup from the visitor's saved choice and
@@ -14,8 +14,18 @@
  * needs another language stubs `navigator` itself (`language-detection.test.ts`,
  * `engine-resources.test.ts`), and this declaration never overrides those stubs.
  *
+ * Dictionaries are downloaded on demand in the application (`dictionary-loader.ts`).
+ * A suite that asserts on a translated label would otherwise have to become
+ * asynchronous just to reach the dictionary it reads. They are therefore all loaded
+ * once, before any test file runs: the cache is warm, `setLanguage` swaps
+ * synchronously, and the assertions keep their shape. The tests that are *about* the
+ * loading — `language-loading.test.tsx` — empty the cache themselves and observe a
+ * real download.
+ *
  * @packageDocumentation
  */
+import { beforeAll } from 'vitest';
+import { preloadAllDictionaries } from '../modules/i18n/dictionary-loader';
 
 /** The browser language every test starts from. */
 export const TEST_BROWSER_LANGUAGE = 'fr-FR';
@@ -30,3 +40,7 @@ if (typeof navigator !== 'undefined') {
     configurable: true,
   });
 }
+
+beforeAll(async () => {
+  await preloadAllDictionaries();
+});

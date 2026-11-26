@@ -14,7 +14,8 @@ import {
   getThemeStorage,
   resolveTheme,
 } from '../modules/theme';
-import { TRANSLATIONS } from '../modules/i18n';
+import {} from '../modules/i18n';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 describe('Theme Management & Selector (clair, sombre, système, par défaut système)', () => {
   beforeEach(() => {

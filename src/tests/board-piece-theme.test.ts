@@ -32,12 +32,8 @@ import {
   BoardPieceThemeContext,
   BoardPieceThemeContextValue,
 } from '../modules/board-ui/board-theme-context';
-import {
-  LanguageProvider,
-  saveStoredLanguage,
-  getLanguageStorage,
-  TRANSLATIONS,
-} from '../modules/i18n';
+import { LanguageProvider, saveStoredLanguage, getLanguageStorage } from '../modules/i18n';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => {
   beforeEach(() => {

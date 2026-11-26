@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import type { GameReviewData, ReviewedMove } from '@xiangqi-forge/core/game-review';
 import { GameReviewBanner, GameReviewModal } from '../modules/game-review';
-import { LanguageProvider, TRANSLATIONS } from '../modules/i18n';
+import { LanguageProvider } from '../modules/i18n';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const { review: labels } = TRANSLATIONS.fr.ui;

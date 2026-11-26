@@ -10,9 +10,9 @@ import {
   type PlayerDisplayInput,
   type PlayerDisplayLabels,
 } from '../modules/game-mode';
-import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 import type { BotDifficulty } from '../modules/solo-game';
 import type { PieceColor } from '../modules/xiangqi-core';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 const MODES: GameMode[] = ['analysis', 'humanVsBot', 'humanVsHumanLocal', 'botVsBot', 'lab'];
 const COLORS: PieceColor[] = ['red', 'black'];

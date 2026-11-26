@@ -23,9 +23,9 @@ import {
   type ReviewExplanationParams,
   type ReviewedMove,
 } from './types';
-import type { SupportedLanguage } from '../i18n/types';
+import type { SupportedLanguage, TranslationDictionary } from '../i18n/types';
 import { formatLocalizedDecimal } from '../i18n/formatters';
-import { TRANSLATIONS } from '../i18n/translations';
+import { DEFAULT_DICTIONARY } from '../i18n/dictionary-loaders';
 
 /**
  * Detects whether a move makes a genuine material sacrifice in the current position.
@@ -275,20 +275,25 @@ export function resolveReviewExplanation(
  *
  * @param code Machine explanation code from {@link resolveReviewExplanation}.
  * @param params Optional numeric parameters (`lossCp`, `gapCp`).
- * @param language Target UI language.
+ * @param language Target UI language, for the number formatting.
+ * @param dictionary Dictionary the caller is currently displaying. The package does not
+ * choose one: reading a dictionary by language code would drag all eight into any
+ * consumer, which is exactly what the on-demand language loading avoids.
  * @returns Localized explanation string.
  *
  * @example
  * ```ts
- * formatReviewExplanation(ReviewExplanationCode.GOOD, undefined, 'en');
+ * import { DEFAULT_DICTIONARY } from '../i18n/dictionary-loaders';
+ * formatReviewExplanation(ReviewExplanationCode.GOOD, undefined, 'en', DEFAULT_DICTIONARY);
  * ```
  */
 export function formatReviewExplanation(
   code: ReviewExplanationCodeType,
   params: ReviewExplanationParams | undefined,
   language: SupportedLanguage,
+  dictionary: TranslationDictionary,
 ): string {
-  const reviewText = TRANSLATIONS[language].ui.review;
+  const reviewText = dictionary.ui.review;
   const interpolate = (template: string, values: Record<string, string>): string =>
     Object.entries(values).reduce(
       (text, [key, value]) => text.replace(`{${key}}`, value),
@@ -353,6 +358,7 @@ export function generateGameReview(
   evalCache: Record<number, EngineEvaluation> = {},
   initialFen: string = INITIAL_XIANGQI_FEN,
   language: SupportedLanguage = 'fr',
+  dictionary: TranslationDictionary = DEFAULT_DICTIONARY,
 ): GameReviewData {
   const countsRed: Record<MoveClassification, number> = {
     brilliant: 0,
@@ -459,7 +465,12 @@ export function generateGameReview(
       isRed,
       gapToSecondBestCp,
     );
-    const explanation = formatReviewExplanation(structured.code, structured.params, language);
+    const explanation = formatReviewExplanation(
+      structured.code,
+      structured.params,
+      language,
+      dictionary,
+    );
 
     const reviewedMove: ReviewedMove = {
       ply,

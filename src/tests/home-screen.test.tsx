@@ -16,12 +16,12 @@ import {
   shouldRunEngineOnScreen,
   type GameMode,
 } from '@xiangqi-forge/core/game-mode';
-import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 import App from '../App';
 import { audioService } from '../modules/audio';
 import { engineService } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { SAMPLE_GAMES } from '../modules/game-database';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

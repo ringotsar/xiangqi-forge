@@ -10,9 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CustomDifficultyModal } from '../modules/solo-game/CustomDifficultyModal';
 import { BOT_NODE_LIMIT_STEPS, DEFAULT_BOT_CUSTOM_SETTINGS } from '@xiangqi-forge/core/solo-game';
 import { MAX_CANDIDATE_LINES } from '@xiangqi-forge/core/engine';
-import { LanguageProvider, TRANSLATIONS, useI18n } from '../modules/i18n';
+import { LanguageProvider, useI18n } from '../modules/i18n';
 import type { BotCustomSettings } from '@xiangqi-forge/core/solo-game';
 import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

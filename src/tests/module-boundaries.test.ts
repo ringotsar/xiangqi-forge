@@ -441,6 +441,24 @@ describe('Module architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
+  it('keeps the eight dictionaries out of the i18n barrel (lot B)', () => {
+    const barrel = fs.readFileSync(path.resolve(cwd, 'packages/core/src/i18n/index.ts'), 'utf-8');
+    // The aggregate drags all eight dictionaries into whoever imports the barrel: it is
+    // reachable through `@xiangqi-forge/core/i18n/dictionaries`, never from here.
+    expect(extractImportSpecifiers(barrel)).not.toContain('./dictionaries');
+
+    // The application reads the default dictionary and the loaders; a direct import of
+    // the aggregate anywhere under `src/` would undo the on-demand loading.
+    const appFiles = getSourceFiles(path.resolve(cwd, 'src')).filter(
+      (file) => !/\.test\.tsx?$/.test(file),
+    );
+    const offenders = appFiles
+      .filter((file) => /core\/i18n\/dictionaries/.test(fs.readFileSync(file, 'utf-8')))
+      .map((file) => path.relative(cwd, file));
+
+    expect(offenders).toEqual([]);
+  });
+
   it('prevents material constants from being re-declared in board-ui', () => {
     const capturedUi = fs.readFileSync(
       path.resolve(cwd, 'src/modules/board-ui/captured-pieces.ts'),

@@ -9,7 +9,7 @@
  */
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { resolveBootLanguage } from '../i18n/i18n-context';
-import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
+import { dictionaryFor } from '../i18n/dictionary-loader';
 import {
   ENGINE_SETTINGS_PREFERENCE,
   LANGUAGE_PREFERENCE,
@@ -71,7 +71,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public override render(): ReactNode {
     if (this.state.hasError) {
-      const { ui } = TRANSLATIONS[resolveBootLanguage()];
+      // Synchronous by construction: the crash screen asks the cache, which always
+      // answers — the stored language when its dictionary has already arrived, the
+      // default dictionary otherwise. It never waits, never suspends and never fails.
+      const { ui } = dictionaryFor(resolveBootLanguage());
       return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-center space-y-4">
