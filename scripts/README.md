@@ -64,6 +64,7 @@ cp /opt/fairy-stockfish.wasm/src/emscripten/public/stockfish.js public/engine/st
 | `verify-deployment.ts` | `bun scripts/ci/verify-deployment.ts --url https://… [--dist dist \| --index-sha256 HASH]` | Post-deploy HTTP verifier run by the `verify-alpha`, `verify-beta`, and `verify-production` jobs: checks status `200`, COOP/COEP headers, `id="root"`, SHA-256 of served `index.html` against the tested `dist/index.html` or the recorded pre-deployment hash, `/assets/…` and engine files, host redirect safety, and Cloudflare Access service-token status (`CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`). Imports `packages/core/src/utils/` directly under Bun with no install needed. |
 | `generate-coverage-summary.mjs` (+ `.d.mts`) | `bun run coverage:summary` | Reads `coverage/coverage-summary.json` from Vitest v8 and appends a Markdown coverage table to `$GITHUB_STEP_SUMMARY`. Covered by `src/tests/generate-coverage-summary.test.ts`. |
 | `check-jsx-literals.mjs` | `bun run check:jsx-literals` | Informative scan listing JSX text nodes that look like human copy outside `t()`. Always exits `0` (findings require human review). |
+| `generate-design-system-rules.mjs` | `bun scripts/ci/generate-design-system-rules.mjs` | Rebuilds the browser copy of the core move rules used by the locally opened design reference; a Vitest check detects changes to its source files. |
 
 ---
 
