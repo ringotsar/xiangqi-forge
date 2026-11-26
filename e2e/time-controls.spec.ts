@@ -17,13 +17,18 @@ import { XiangqiPage } from './pages/XiangqiPage';
  * the match — the only thing these tests measure — and nothing later needs a new chunk: the
  * board and the shared windows are already resolved by then.
  *
+ * The clock is running while the screens mount, so the freeze happens one second after
+ * whatever the page's own clock reads: a fixed instant would already be in the past by the
+ * time the setup screen is up, and `pauseAt` refuses to go backwards.
+ *
  * @param page The page under test.
  * @param xiangqi The page object driving it.
  */
 async function openLocalSetupWithFrozenClock(page: Page, xiangqi: XiangqiPage): Promise<void> {
   await xiangqi.selectGameMode('humanVsHumanLocal');
   await expect(page.getByTestId('setup-screen')).toBeVisible();
-  await page.clock.pauseAt(new Date('2026-11-09T12:00:01Z'));
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 1_000);
 }
 
 test.describe('Cadences et défaite au temps', () => {
