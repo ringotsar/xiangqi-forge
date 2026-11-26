@@ -18,7 +18,7 @@ export default defineConfig(
     '.vite/',
   ]),
   {
-    files: ['eslint.config.mjs'],
+    files: ['eslint.config.mjs', 'eslint.size-warnings.config.mjs'],
     extends: [js.configs.recommended],
   },
   {
