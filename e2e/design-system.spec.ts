@@ -142,12 +142,15 @@ test('shows the chosen last-move and selection layers in the board example', asy
   const departure = board.locator('[data-layer="lastFrom"]');
   const ghost = board.locator('[data-layer="lastFromPiece"]');
   const arrival = board.locator('[data-layer="lastTo"]');
+  const captureArrival = board.locator('[data-layer="lastCapture"]');
   const trail = board.locator('[data-layer="lastTrail"]');
   const selection = board.locator('[data-layer="selection"]');
 
   await expect(departure).toHaveAttribute('stroke', '#007f9a');
   await expect(ghost).toHaveAttribute('opacity', '0.35');
   await expect(arrival.locator('circle').last()).toHaveAttribute('stroke', '#10b981');
+  await expect(captureArrival.locator('circle').last()).toHaveAttribute('stroke', '#f59e0b');
+  await expect(captureArrival.locator('[data-capture-spark]')).toHaveCount(4);
   await expect(trail.locator('path').first()).toHaveAttribute('stroke', '#007f9a');
   await expect(trail.locator('path').last()).toHaveAttribute('stroke', '#fff9e6');
   await expect(selection.locator('circle').first()).toHaveAttribute('stroke', '#fff9e6');
@@ -156,10 +159,11 @@ test('shows the chosen last-move and selection layers in the board example', asy
   for (const [label, layer] of [
     ['Dernier coup, départ', 'lastFrom'],
     ['Dernier coup, arrivée', 'lastTo'],
+    ['Dernier coup, arrivée (capture)', 'lastCapture'],
     ['Trajet du dernier coup', 'lastTrail'],
     ['Sélection', 'selection'],
   ] as const) {
-    const control = page.getByRole('checkbox', { name: `Afficher : ${label}` });
+    const control = page.getByRole('checkbox', { name: `Afficher : ${label}`, exact: true });
     await control.uncheck();
     await expect(board.locator(`[data-layer="${layer}"]`)).toHaveCount(0);
     if (layer === 'lastFrom') await expect(ghost).toHaveCount(0);
