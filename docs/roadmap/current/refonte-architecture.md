@@ -10,13 +10,14 @@
 
 ## Synthèse
 
-Un seul chiffre commande ce chantier : **le premier écran coûte aujourd'hui 324,7 kB compressés de
-JavaScript, et 38 % de ce poids est supprimable sans toucher à React, au moteur, ni au plateau.**
+Un seul chiffre commande ce chantier : **le premier écran coûtait 324,7 kB compressés de JavaScript ;
+le lot A l'a ramené à 268,91 kB, et les dictionnaires de langue en pèsent encore 69,4 — soit 38 % du
+poids d'origine supprimable sans toucher à React, au moteur, ni au plateau.**
 
 | Lot | Objet | Gain mesuré | Effort (ordre de grandeur) | Risque | Statut |
 |---|---|---:|---|---|---|
-| **A** | Découper le paquet par écran (`React.lazy` + `Suspense`) | −54,9 kB sur l'accueil | 2–3 jours-homme | faible-moyen (attente visible, E2E) | ⬜ Planifié |
-| **B** | Charger les dictionnaires de langue à la demande | −69,4 kB de plus, soit −123,7 kB au total | 1–2 jours-homme | moyen (écran de plantage, langue mémorisée) | ⬜ Planifié |
+| **A** | Découper le paquet par écran (`React.lazy` + `Suspense`) | −55,8 kB sur l'accueil (268,91 kB) | une séance | faible-moyen (attente visible, E2E) | ✅ Livré (voir §3) |
+| **B** | Charger les dictionnaires de langue à la demande | −69,4 kB de plus, de l'ordre de −124 kB au total | 1–2 jours-homme | moyen (écran de plantage, langue mémorisée) | ⬜ Planifié |
 | **C** | Refermer les frontières internes de `src/modules` | aucun octet ; supprime deux cycles | 1–2 jours-homme | faible | ⬜ Planifié |
 | **D** | Détection de langue au premier démarrage | aucun octet ; correction produit | 0,5 jour-homme | faible | ✅ Livré (voir §6) |
 | **E** | Câbler `App.tsx` sans mutation de référence pendant le rendu | aucun octet | 1–2 jours-homme | moyen (`game-mode`) | ⬜ Planifié |
@@ -149,57 +150,135 @@ Coût marginal d'une session retirée du graphe initial, mesuré sur la configur
 
 ## 3. Lot A — Découper le paquet par écran
 
-**Statut : ⬜ Planifié · Gain mesuré : −54,9 kB sur l'accueil · Effort : 2–3 jours-homme**
+**Statut : ✅ Livré · Gain mesuré : −55,8 kB sur l'accueil (324,7 → 268,9) · Effort : une séance
+(l'estimation du plan était de 2–3 jours-homme)**
 
 ### Constat
 
-`src/App.tsx` importe statiquement tout ce qu'il affiche. Le barrel `src/modules/app-shell/index.ts`
+`src/App.tsx` importait statiquement tout ce qu'il affiche. Le barrel `src/modules/app-shell/index.ts`
 réexporte les cinq composants d'écran *et* les trois hooks, si bien qu'importer `useAppWindows`
-depuis ce barrel ramène aussi `BoardWorkspace`, `SetupRoute` et `MatchResultModals` dans le graphe
+depuis ce barrel ramenait aussi `BoardWorkspace`, `SetupRoute` et `MatchResultModals` dans le graphe
 initial.
 
-Le paquet de production est **un seul fichier de 1 181,75 kB minifiés** : le navigateur d'analyse, la
-revue de partie, la base de parties historiques et le câblage du moteur arrivent tous avant que
+Le paquet de production était **un seul fichier de 1 181,75 kB minifiés** : le navigateur d'analyse,
+la revue de partie, la base de parties historiques et le câblage du moteur arrivaient tous avant que
 l'écran d'accueil ne s'affiche.
 
-### Plan
+### Ce qui a été livré
 
-1. **Importer les hooks depuis leurs fichiers**, pas depuis le barrel
-   (`./modules/app-shell/useAppWindows`, `./modules/app-shell/useBoardCommandModel`,
-   `./modules/app-shell/useSoloSuspense`), et les types depuis
-   `./modules/app-shell/app-shell-types`. Sans cette étape, tout découpage est annulé par le barrel —
-   c'est exactement ce que la configuration **B** a dû faire pour mesurer quoi que ce soit.
-2. **Passer les écrans en `React.lazy` + `Suspense`** : `HomeScreen`, `Sidebar`, `BoardWorkspace`,
-   `SetupRoute`, `MatchResultModals`, `AppSharedModals`, `MobileAppHeader`.
-3. **Donner un repli visible et localisé** au `Suspense`. Un `fallback={null}` fait clignoter un écran
-   blanc à la première visite ; la maquette de mesure s'en contentait, la livraison non.
-4. **Mesurer ce qui reste après le lot** : le graphe initial contient encore `board-theme-context`
-   (et ses données de thème), `useBoardViewport`, `game-mode` et les deux fournisseurs de contexte.
-   Une troisième étape ne s'ouvre que si la mesure la justifie.
-5. **Poser un plafond dans la CI** : un script de relevé qui relit `dist/.vite/manifest.json`,
-   calcule la fermeture du graphe statique de l'entrée et compare à un seuil. Seuil d'abord
-   **avertisseur** (comme `lint:size`), bloquant ensuite une fois la valeur stabilisée.
+Tout le découpage tient dans `src/App.tsx`, plus un composant de repli :
+
+- **Les hooks et les types viennent de leurs fichiers**, plus du barrel : `useAppWindows`,
+  `useBoardCommandModel`, `useSoloSuspense` (dossier `src/modules/app-shell/`) et `AppSessions`
+  depuis `app-shell-types.ts`. C'est ce qui rend le découpage possible : tant que le barrel est
+  importé, les cinq écrans reviennent dans le graphe initial.
+- **Cinq écrans passent en `React.lazy`** : `BoardWorkspace`, `SetupRoute`, `MatchResultModals` et
+  `AppSharedModals` (`src/modules/app-shell/`), `Sidebar` (`src/modules/board-ui/Sidebar.tsx`). Le
+  morceau n'est demandé qu'au moment où l'écran est affiché.
+- **`ScreenFallback.tsx` (nouveau, `src/modules/app-shell/`)** est le repli de tout `Suspense`
+  d'écran : il occupe la place de l'écran, porte `data-testid="screen-loading"` et `aria-busy`, et
+  **n'affiche aucun texte** — un repli traduit devrait connaître la langue avant de savoir s'il peut
+  la lire. Un seul `Suspense` couvre la barre latérale et le plateau, pour que l'attente ait une
+  forme unique et non deux morceaux qui arrivent séparément.
+- **`HomeScreen` reste importé statiquement**, contre le plan qui la listait parmi les sept écrans à
+  différer. Mesure à l'appui (§ ci-dessous) : la différer ne retire aucun octet, puisque c'est
+  l'écran qu'on affiche toujours, et ajoute un aller-retour. `MobileAppHeader` reste aussi statique
+  1,70 kB compressé, pour ne pas décaler l'en-tête à l'arrivée du morceau.
+- **Les fenêtres partagées ne sont montées qu'à l'ouverture.** `AppSharedModals` dessine cinq
+  fenêtres (import de PGN, réglages généraux, réglages du moteur, licence, apparence) qui, fermées,
+  ne dessinent rien — mais dont le code était téléchargé à l'accueil. Dans `src/App.tsx`, la valeur
+  `sharedModals` n'est désormais construite que si l'une des cinq est ouverte
+  (`windows.isImportModalOpen`, `isGeneralSettingsOpen`, `isSettingsModalOpen`,
+  `isLicenseModalOpen`, `isAppearanceOpen`). C'est **la ligne la plus rentable du lot** : 17,21 kB
+  compressés, téléchargés à l'accueil pour des fenêtres que personne n'avait ouvertes.
+- **Les tests attendent l'arrivée du morceau.** `React.lazy` rend une navigation asynchrone :
+  `src/tests/home-screen.test.tsx`, `setup-screen.test.tsx` et `app-wiring.test.tsx` cliquaient puis
+  lisaient le document dans le même souffle. Leurs deux aides `clickTestId` et `click` sont devenues
+  asynchrones et attendent la disparition du repli (`settleScreen`), sans qu'aucune assertion ne soit
+  affaiblie. Le repli des fenêtres, invisible par nature, porte un marqueur `hidden`
+  (`data-testid="windows-loading"`) pour que la même attente fonctionne.
+- **Un garde-fou empêche le retour en arrière** : `src/tests/module-boundaries.test.ts` vérifie que
+  `src/App.tsx` n'importe plus `./modules/app-shell` (le barrel), que les cinq écrans y sont
+  déclarés par `lazy(() => …)`, et que `HomeScreen` y reste un import statique. Un test neuf dans
+  `home-screen.test.tsx` vérifie au passage que les fenêtres partagées ne sont pas montées avant
+  qu'on en ouvre une.
+
+### Mesure après livraison
+
+Même méthode qu'au §2.1 : build de production (`NODE_ENV=production npx vite build --manifest`),
+puis fermeture du graphe statique relue dans `dist/.vite/manifest.json`, chaque fichier recompressé
+avec `gzip -9`. Les noms de fichiers portent une empreinte et changent à chaque build.
+
+| Écran atteint | Fichiers JS récupérés | Minifié | **Compressé** |
+|---|---:|---:|---:|
+| Accueil | 7 | 903,85 kB | **268,91 kB** |
+| Plateau | 11 | 1 068,33 kB | **311,90 kB** |
+| Mise en place (avant-partie) | 8 | 933,12 kB | **276,02 kB** |
+
+Ce que chaque écran ajoute à l'accueil :
+
+| Morceau | Minifié | Compressé | Demandé par |
+|---|---:|---:|---|
+| `BoardWorkspace` | 120,02 kB | 29,55 kB | le plateau |
+| `PieceIcon` | 26,01 kB | 9,31 kB | le plateau |
+| `Sidebar` | 16,53 kB | 3,29 kB | le plateau |
+| `MatchResultModals` | 1,94 kB | 0,84 kB | le plateau |
+| `SetupRoute` | 29,28 kB | 7,11 kB | la mise en place |
+| `AppSharedModals` | 92,79 kB | 17,21 kB | la première fenêtre ouverte |
+
+Comparaison avec la base et avec les maquettes du §2.2 :
+
+| Configuration | Accueil | Plateau |
+|---|---:|---:|
+| **A** — base `b015590`, un seul fichier | 324,7 kB | 324,7 kB |
+| **B** — maquette du §2.2 (sept écrans différés) | 269,8 kB | 331,8 kB |
+| **B** — maquette reconstruite pour l'occasion | 269,3 kB | — |
+| **Lot A livré** | **268,91 kB** | **311,90 kB** |
+
+### Ce que la mesure a appris
+
+1. **La prédiction du §2.2 était juste à 0,9 kB.** La maquette de mesure annonçait 269,8 kB pour
+   l'accueil ; la livraison mesure 268,91 kB. Rebâtie le même jour pour comparaison, la maquette
+   donne 269,3 kB réels : l'estimation initiale ne se trompait pas, et le découpage livré la tient.
+2. **Le gain ne vient pas d'où on l'attendait.** Un découpage limité aux trois écrans du plateau et
+   de la mise en place laissait l'accueil à **300,19 kB** — soit 24,5 kB de gagnés. Le reste du gain
+   (31,3 kB) vient de deux choses que le plan ne chiffrait pas : la barre latérale, et surtout les
+   **cinq fenêtres fermées** (17,21 kB) que l'accueil téléchargeait sans que personne ne les ouvre.
+   Autrement dit : ce qui pesait le plus n'était pas un écran, mais du code monté pour ne rien
+   dessiner.
+3. **Différer l'écran qu'on affiche toujours ne rapporte rien.** `HomeScreen` en `React.lazy` a été
+   construit et mesuré : l'entrée tombe à 261,80 kB, l'écran d'accueil revient avec son morceau de
+   5,71 kB, et le total est de 267,51 kB — **0,6 kB de moins que sans le différer, pour un
+   aller-retour de plus**. L'accueil n'a pas de premier écran à attendre : il *est* le premier écran.
+4. **Le découpage ne fait plus payer le joueur.** Le §2.3 craignait que l'écran plateau grossisse de
+   7,1 kB, comme dans la maquette. Il mesure 311,90 kB, soit **12,8 kB de moins que la base** : la
+   frontière a été placée de telle sorte que le plateau récupère des morceaux déjà en cache, et les
+   fenêtres partagées ne s'ajoutent qu'à l'ouverture.
+5. **Le plancher du §2.3 se vérifie.** L'accueil tient dans deux gros morceaux qu'aucun découpage
+   par écran ne peut scinder : `x`, 121,59 kB compressés (React, React DOM, `lucide-react`, `zod`,
+   `xiangqi-core`, le moteur et **les huit dictionnaires**), et `solo-game`, 13,90 kB (règles de mode
+   de jeu, sessions de partie locale, export PGN). C'est exactement le « reste » que le lot B
+   attaque : sans toucher aux dictionnaires, l'accueil ne descendra pas sous ~200 kB.
 
 ### Critères d'acceptation
 
-- L'accueil charge moins de 280 kB compressés (mesure au §2.1), consignée dans ce document.
-- Aucun écran ne s'affiche blanc : le repli est localisé, occupe la place de l'écran et ne provoque
-  aucun décalage de mise en page perceptible.
-- Les tests de bout en bout concernés (`board-shell-desktop`, `mobile-layout`, `home`) restent verts
-  sans affaiblissement : les attentes d'apparition se font sur le contenu, jamais sur un délai.
-- **Aucune instance de moteur supplémentaire** : le découpage ne doit pas réveiller le worker sur
-  l'accueil. Le garde-fou existant (`shouldRunEngineOnScreen`) reste la seule autorité, et
-  `engine-idle-release` reste vert.
+| Critère | Verdict |
+|---|---|
+| L'accueil charge moins de 280 kB compressés | ✅ **268,91 kB** |
+| Aucun écran blanc : repli localisé, à la place de l'écran | ✅ `ScreenFallback` ; repli vide seulement pour des fenêtres qui ne dessinent rien |
+| Tests de bout en bout verts sans affaiblissement | ⚠️ **non exécutés ici** : aucun navigateur installé, pas de réseau pour l'installer. Les specs concernées attendent le contenu (`toBeVisible`), sauf quatre attentes fixes (`e2e/home.spec.ts:60`, `e2e/mobile-layout.spec.ts:88`, `:291`, `:698`) qui méritent une exécution en CI |
+| Aucune instance de moteur supplémentaire | ✅ les assertions existantes tiennent : zéro `init` sur l'accueil, un seul en entrant en analyse |
+| Suite unitaire verte | ✅ 1 447 tests sur 1 449 ; les deux échecs sont `dev-service.test.ts`, qui lance `bun`, absent de cet environnement |
 
-### Risques et parades
+### Ce qui reste ouvert sur ce lot
 
-- **Clignotement à la première visite** → repli de la bonne forme, et préchargement du morceau de
-  l'écran suivant au survol ou au focus du bouton qui y mène. Ce sont les mêmes mécanismes que le
-  lot B ; les écrire une fois pour les deux.
-- **Focus perdu dans une fenêtre modale** au moment où son morceau arrive → l'ouverture passe en
-  attente tant que la fenêtre n'est pas montée ; le test de focus existant doit rester vert.
-- **Le barrel revient par la bande** → une assertion de test sur les imports de `App.tsx`
-  (interdire `./modules/app-shell` sans chemin de fichier) verrouille l'étape 1.
+- **Le plafond de CI** : le script qui relit `dist/.vite/manifest.json`, calcule la fermeture du
+  graphe de l'entrée et compare à un seuil avertisseur (280 kB) n'est pas écrit. Sans lui, le gain
+  peut se perdre à la première revue de code qui réimporte le barrel — le test de frontière le
+  freine, la mesure le constaterait.
+- **Le préchargement au survol** : différer un écran déplace l'attente au clic. Le préchargement au
+  survol ou au focus du bouton qui mène à l'écran supprime cette attente ; il partage ses mécanismes
+  avec le lot B et se fera avec lui.
 
 ---
 
@@ -463,8 +542,8 @@ sans Git.
 
 Ordre conseillé : **A → C → D → B → E → F**.
 
-- **A d'abord** parce qu'il ne dépend de rien, se mesure seul, et que son gain (−54,9 kB) finance
-  l'attente de toutes les autres mesures.
+- **A d'abord** parce qu'il ne dépend de rien, se mesure seul, et que son gain (−55,8 kB) finance
+  l'attente de toutes les autres mesures. *Livré : la suite s'ouvre par C.*
 - **C ensuite** parce qu'il ne coûte aucun octet et supprime des dettes qui gênent la suite : un
   `MobileBoardSheet` qui importe trois modules est précisément ce qui empêche de découper
   proprement.
@@ -490,6 +569,8 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | A — base, 1 fichier de 1 181,75 kB minifiés | 324,7 kB | 324,7 kB | `b015590` |
 | 2026-11-26 | B — maquette, écrans en `React.lazy` | 269,8 kB | 331,8 kB | maquette, annulée |
 | 2026-11-26 | C — maquette, écrans + dictionnaires à la demande | 201,0 kB | 263,1 kB | maquette, annulée |
+| 2026-11-26 | B — maquette reconstruite pour comparer au lot A livré | 269,3 kB | — | maquette, /tmp |
+| 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | lot A |
 
 Le lot D ne change aucun octet du paquet : il change ce que le premier écran affiche. Les mesures
 A, B et C ont été prises **avant** sa livraison, avec le français en `DEFAULT_LANGUAGE` ; elles
