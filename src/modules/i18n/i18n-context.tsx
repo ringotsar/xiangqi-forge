@@ -29,11 +29,13 @@ import type { EngineScore } from '@xiangqi-forge/core/engine';
 import { LANGUAGE_PREFERENCE } from '../preferences/registry';
 import {
   getPreferenceStorage,
-  loadPreference,
+  loadOptionalPreference,
   savePreference,
 } from '../preferences/preference-storage';
+import { resolveBootLanguage } from './boot-language';
 
 export { DEFAULT_LANGUAGE };
+export { browserLanguages, resolveBootLanguage } from './boot-language';
 
 /** Local-storage key used to persist the selected language. */
 export const STORAGE_KEY = LANGUAGE_PREFERENCE.storageKey;
@@ -41,9 +43,16 @@ export const STORAGE_KEY = LANGUAGE_PREFERENCE.storageKey;
 /** Returns the shared preference storage (browser store or memory fallback). */
 export const getLanguageStorage = getPreferenceStorage;
 
-/** Reads and validates the stored language, falling back to French when unavailable. */
-export function loadStoredLanguage(): SupportedLanguage {
-  return loadPreference(LANGUAGE_PREFERENCE);
+/**
+ * Reads the language an earlier visit chose.
+ *
+ * @returns The stored language when storage holds one the schema accepts, `null`
+ * otherwise — an absent value and a corrupted one are both "no choice", never a
+ * default. What a visit displays in that case is decided by
+ * {@link resolveBootLanguage}, not here.
+ */
+export function loadStoredLanguage(): SupportedLanguage | null {
+  return loadOptionalPreference(LANGUAGE_PREFERENCE);
 }
 
 /** Persists a supported language when storage is available. */
@@ -89,7 +98,7 @@ export interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 function getInitialLanguage(): SupportedLanguage {
-  return loadStoredLanguage();
+  return resolveBootLanguage();
 }
 
 /** Provides the selected language, translations, and formatting helpers to descendants. */

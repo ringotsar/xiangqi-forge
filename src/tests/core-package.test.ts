@@ -199,7 +199,7 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
 
   describe('pure translation lookup & bundler-portable lazy sub-catalogs', () => {
     it('resolves string leaves only and rejects missing, empty, subtree or prototype paths', () => {
-      expect(DEFAULT_LANGUAGE).toBe('fr');
+      expect(DEFAULT_LANGUAGE).toBe('en');
       expect(lookupTranslation(TRANSLATIONS.fr, 'moveHistory.red')).toBe(
         TRANSLATIONS.fr.moveHistory.red,
       );

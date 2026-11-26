@@ -95,6 +95,30 @@ function safeWrite(storage: PreferenceStorage, key: string, value: string): void
 }
 
 /**
+ * Reads a preference, keeping "nothing valid is stored" distinct from a default.
+ *
+ * @param descriptor Preference being read.
+ * @returns The stored value, or `null` when no key holds one that its codec
+ * accepts. Never returns the descriptor's fallback.
+ *
+ * @remarks
+ * Some decisions need to know whether the visitor ever chose, not what to display
+ * in their absence: the startup language detects a first visit precisely because a
+ * stored choice and a missing one do not mean the same thing. Using
+ * {@link loadPreference} there would turn the French default into a choice.
+ */
+export function loadOptionalPreference<T>(descriptor: PreferenceDescriptor<T>): T | null {
+  const storage = getPreferenceStorage();
+  for (const key of preferenceKeys(descriptor)) {
+    const raw = safeRead(storage, key);
+    if (raw === null) continue;
+    const decoded = descriptor.codec.decode(raw);
+    if (decoded !== null) return decoded;
+  }
+  return null;
+}
+
+/**
  * Reads a preference, falling back to its default.
  *
  * @param descriptor Preference being read.
