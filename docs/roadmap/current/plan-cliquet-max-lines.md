@@ -2,8 +2,8 @@
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
 **Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 8** : ✅ livrés le 2026-11-26 ·
-**Lots 9 à 10** : en attente de feu vert · **Règle ajoutée** : `package-lock.json` reste hors de Git
-(`AGENTS.md` §3.1).
+**Lot 9** : ✅ livré le 2026-11-26 · **Lot 10** : en cours · **Règle ajoutée** : `package-lock.json`
+reste hors de Git (`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -281,26 +281,37 @@ node order ») : le registre ne bouge pas dans ce lot.
 
 **Lot préalable.** Aucun.
 
-## Lot 9 — `useGameModeController.ts` sous les 500 lignes de code — ⬜ Planifié
+## Lot 9 — `useGameModeController.ts` sous les 500 lignes de code — ✅ Livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
 **Ce qui change dans l'application.** Le contrôleur des modes
-(`src/modules/game-mode/useGameModeController.ts`) orchestre déjà des sous-crochets
-(`useBotMoveScheduler`, `useMatchSetup`) ; sortent de même les sous-domaines restants : simulation
-bot contre bot (pause/reprise), cadence et pendule, propositions de nulle.
+(`src/modules/game-mode/useGameModeController.ts`, 974 → 569 lignes brutes, 495 lignes de code)
+garde l'état de session, le bloc pendule et l'exposition publique. Sortent les interfaces
+publiques (`game-mode-controller-types.ts` : `UseGameModeControllerOptions`, `GameModeController`,
+ré-exportées par le contrôleur), les entrées du plateau (`useMoveHandlers.ts` : exécution de coup,
+clic, dépôt), la capture de reprise solo (`useSoloMatchSnapshot.ts`), la démission et sa
+confirmation (`useResignationControls.ts`), la pause/reprise de la simulation autonome
+(`useSimulationControls.ts` : bascule, continuation après coup engagé) et son drapeau de pause
+partagé avec l'ordonnanceur (`useSimulationPauseState.ts`). Son plafond (974) est retiré du
+cliquet.
 
-**Fichiers.** Création de sous-crochets dans `src/modules/game-mode/` ;
-`useGameModeController.ts` garde son exposition publique. `eslint.config.mjs`,
-`module-responsibilities.md`, [`game-modes.md`](../../reference/game-modes.md), ce plan.
+**Fichiers.** Six fichiers créés dans `src/modules/game-mode/` ; `useGameModeController.ts` les
+appelle et ré-exporte ses types. `eslint.config.mjs`, `module-responsibilities.md`, ce plan.
+(`game-modes.md` n'avait rien à modifier : il ne documente pas le contrôleur.)
 
 **Garde-fou.** L'ordre des crochets et les liaisons par refs entre sessions (`AGENTS.md` §5.10)
 sont des invariants : les sous-crochets reçoivent leurs dépendances en paramètres, sans capturer
-d'état déclaré plus bas.
+d'état déclaré plus bas. Le bloc pendule reste au corps du contrôleur, car son gestionnaire
+`handleGameOver` est déclaré après `useGameClock` (impossible à passer en paramètre sans
+avancer la déclaration) ; le drapeau de pause est dans un sous-crochet précoce précisément parce
+que l'ordonnanceur bot en a besoin avant les contrôles de simulation.
 
 **Tests à passer.** `game-mode-controller.test.tsx`, `simulation-setup.test.ts`, `game-flow.test.tsx`,
 `game-clock-integration.test.tsx`.
 **Tests à écrire.** Aucun obligatoire ; chaque sous-crochet sorti garde la couverture du domaine.
+**Vérification.** ESLint (dont la règle `max-lines` 500 sans plafond) et `npm run typecheck` OK ·
+164 tests verts (les quatre fichiers cibles) · suite complète 1428/1430 (2 échecs connus hors Bun).
 
 **Lot préalable.** Aucun.
 

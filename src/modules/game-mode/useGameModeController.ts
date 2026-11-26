@@ -11,26 +11,18 @@
  *
  * @packageDocumentation
  */
+import type {
+  UseGameModeControllerOptions,
+  GameModeController,
+} from './game-mode-controller-types';
 import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
-import {
-  useState,
-  useCallback,
-  useMemo,
-  useRef,
-  useEffect,
-  type Dispatch,
-  type SetStateAction,
-} from 'react';
-import { INITIAL_XIANGQI_FEN, XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
-import type { Position, PieceColor, Move } from '@xiangqi-forge/core/xiangqi-core';
-import type { ParsedPgn, PgnMoveNode } from '@xiangqi-forge/core/pgn-parser';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import {
   type GameMode,
   type NavigationTarget,
-  type SoloMode,
   type MatchStatus,
   isLiveGame,
-  isHumanTurnInMode,
   isSoloMode,
 } from './index';
 import {
@@ -38,7 +30,6 @@ import {
   type BotPresetDifficulty,
   type PlayerSideChoice,
   type BotCustomSettings,
-  type BotPersona,
   DEFAULT_BOT_CUSTOM_SETTINGS,
   getDifficultyConfig,
   getBotPersona,
@@ -48,21 +39,18 @@ import {
   DEFAULT_TIME_CONTROL,
   TimeControlSchema,
   type TimeControl,
-  type ClockSnapshot,
 } from '@xiangqi-forge/core/time-control';
 import { useGameClock } from '../time-control/useGameClock';
 import { useI18n } from '../i18n';
-import { outcomeAfterMove, recordMove, timeoutResult } from '@xiangqi-forge/core/game-mode';
-import {
-  isUntimedSimulation,
-  opponentDifficultyInMode,
-  type SimulationSetup,
-  type SoloMatchSnapshot,
-} from '@xiangqi-forge/core/game-mode';
-import { engineService } from '../engine/engine-service';
-import { opponentResourcesFrom } from '../engine/opponent-engine';
+import { timeoutResult } from '@xiangqi-forge/core/game-mode';
+import { opponentDifficultyInMode, type SimulationSetup } from '@xiangqi-forge/core/game-mode';
 import { useModeSwitch } from './useModeSwitch';
+import { useSimulationPauseState } from './useSimulationPauseState';
 import { useMatchSetup } from './useMatchSetup';
+import { useResignationControls } from './useResignationControls';
+import { useSoloMatchSnapshot } from './useSoloMatchSnapshot';
+import { useSimulationControls } from './useSimulationControls';
+import { useMoveHandlers } from './useMoveHandlers';
 import { useMatchActions } from './useMatchActions';
 import { useGameOverController } from './useGameOverController';
 import { useBotRequestGate, useBotMoveScheduler } from './useBotMoveScheduler';
@@ -83,112 +71,7 @@ function releaseOpponentEngine(): void {
   opponentEngine.releaseIdle();
 }
 
-/** Current game state and actions required by the mode controller. */
-export interface UseGameModeControllerOptions {
-  readonly currentGame: XiangqiGame;
-  readonly currentPly: number;
-  readonly totalPlies: number;
-  readonly currentTurn: PieceColor;
-  readonly parsedPgn: ParsedPgn;
-  readonly setParsedPgn: Dispatch<SetStateAction<ParsedPgn>>;
-  readonly setCurrentPly: Dispatch<SetStateAction<number>>;
-  readonly selectedSquare: Position | null;
-  readonly setSelectedSquare: (pos: Position | null) => void;
-  readonly setIsPlaying: Dispatch<SetStateAction<boolean>>;
-  readonly onBoardFlipChange?: ((flipped: boolean) => void) | undefined;
-  readonly onResetAuxiliaryState?: (() => void) | undefined;
-  readonly onGoHome?: (() => void) | undefined;
-  readonly initialGameMode?: GameMode | undefined;
-  readonly initialHumanColor?: PieceColor | undefined;
-  /** Bot picked when the controller is created; `medium` by default. */
-  readonly initialBotDifficulty?: BotPresetDifficulty | undefined;
-  readonly initialCustomSettings?: BotCustomSettings | undefined;
-}
-
-/** Mode-switching and game-interruption actions exposed by the controller hook. */
-export interface GameModeController {
-  readonly timeControl: TimeControl;
-  readonly setTimeControl: (control: TimeControl) => void;
-  readonly clock: ClockSnapshot;
-  readonly resumeSoloGame: (snapshot: SoloMatchSnapshot) => boolean;
-  readonly resumePly: number;
-  readonly captureSoloMatch: () => SoloMatchSnapshot | null;
-  readonly gameMode: GameMode;
-  readonly setGameMode: Dispatch<SetStateAction<GameMode>>;
-  readonly isSoloGame: boolean;
-  readonly playerSideChoice: PlayerSideChoice;
-  readonly setPlayerSideChoice: (side: PlayerSideChoice) => void;
-  readonly actualHumanColor: PieceColor;
-  readonly setActualHumanColor: (color: PieceColor) => void;
-  /** Difficulty of the opponent in the mode on screen: `custom` in the laboratory, the picked bot elsewhere. */
-  readonly botDifficulty: BotDifficulty;
-  /** Picks one of the built-in bots. The custom bot cannot be picked: it is the laboratory's. */
-  readonly setBotDifficulty: (diff: BotPresetDifficulty) => void;
-  readonly customBotSettings: BotCustomSettings;
-  readonly setCustomBotSettings: (settings: BotCustomSettings) => void;
-  /**
-   * Presentation pace of the next solo game, in milliseconds; `null` keeps the
-   * persona's own delay. It paces a found move, never the search itself.
-   */
-  readonly soloResponsePaceMs: number | null;
-  readonly setSoloResponsePaceMs: (ms: number | null) => void;
-  readonly currentDiffConfig: ReturnType<typeof getDifficultyConfig>;
-  readonly currentBotPersona: BotPersona;
-  readonly currentBotName: string;
-  readonly isCustomDifficultyModalOpen: boolean;
-  readonly setIsCustomDifficultyModalOpen: (open: boolean) => void;
-  readonly isGameOverModalOpen: boolean;
-  readonly setIsGameOverModalOpen: (open: boolean) => void;
-  readonly gameResult: GameResult | null;
-  readonly setGameResult: (result: GameResult | null) => void;
-  readonly isBotThinking: boolean;
-  readonly isBotVsBotPaused: boolean;
-  readonly toggleBotVsBotPause: () => void;
-  readonly drawOfferNotification: string | null;
-  readonly setDrawOfferNotification: (notification: string | null) => void;
-  readonly clearGameOverModalTimer: () => void;
-  readonly handleGameOver: (result: GameResult, delayMs?: number) => void;
-  readonly triggerBotMove: (gameInstance: XiangqiGame, mainLine: PgnMoveNode[]) => Promise<void>;
-  readonly matchStatus: MatchStatus;
-  readonly isSoloGameStarted: boolean;
-  readonly isHumanVsHumanLocalGameStarted: boolean;
-  readonly setupSoloLobby: (target?: SoloMode) => void;
-  readonly setupHumanVsHumanLocalLobby: () => void;
-  readonly startSoloGame: (side?: PlayerSideChoice, diff?: BotPresetDifficulty) => void;
-  readonly startHumanVsHumanLocalGame: () => void;
-  readonly startBotVsBotGame: (draft?: SimulationSetup) => void;
-  readonly selectMode: (newMode: GameMode, force?: boolean) => void;
-  readonly requestGoHome: (force?: boolean) => void;
-  readonly requestReconfigure: (force?: boolean) => void;
-  readonly pendingModeChange: NavigationTarget | null;
-  readonly confirmPendingModeChange: () => void;
-  readonly cancelPendingModeChange: () => void;
-  readonly isGameInProgress: boolean;
-  readonly executeMove: (from: Position, to: Position, moveRes: Move) => void;
-  readonly handleSquareClick: (pos: Position) => void;
-  readonly handlePieceDrop: (from: Position, to: Position) => void;
-  readonly handleUndo: () => void;
-  readonly handleRestart: () => void;
-  /**
-   * True when resigning is offered: a running match, on the player's turn, and
-   * at least one move played in a solo game (a resignation before any move is
-   * just a start-over).
-   */
-  readonly canResign: boolean;
-  /** True while the resignation confirmation is open. */
-  readonly pendingResign: boolean;
-  /** Opens the resignation confirmation, if resigning is offered. */
-  readonly requestResign: () => void;
-  /** Performs the resignation the user confirmed. */
-  readonly confirmResign: () => void;
-  /** Drops the resignation confirmation without touching the game. */
-  readonly cancelResign: () => void;
-  readonly handleResign: () => void;
-  readonly handleOfferDraw: () => void;
-  readonly canClaim60MovesDraw: boolean;
-  readonly handleClaim60MovesDraw: () => void;
-  readonly resetModeState: () => void;
-}
+export type { UseGameModeControllerOptions, GameModeController };
 
 /**
  * Orchestrates game modes, clocks, move execution and the public match actions.
@@ -232,25 +115,13 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const matchStatusRef = useRef<MatchStatus>(matchStatus);
   matchStatusRef.current = matchStatus;
   const humanColorRef = useRef<PieceColor>(options.initialHumanColor ?? 'red');
-  // Pause flag for autonomous Bot vs Bot matches so the user can freeze & inspect live play.
-  // Kept in a ref as well: a pause decided in one tick must already stop the
-  // search or presentation wait that the same tick would otherwise resume.
-  const [isBotVsBotPaused, setIsBotVsBotPaused] = useState(false);
-  const isBotVsBotPausedRef = useRef(false);
-  const setSimulationPaused = useCallback((paused: boolean) => {
-    isBotVsBotPausedRef.current = paused;
-    setIsBotVsBotPaused(paused);
-  }, []);
-
-  const pausedSimulationClock = useRef<{
-    saved: NonNullable<ReturnType<typeof matchClock.capture>>;
-    turn: PieceColor;
-    ply: number;
-  } | null>(null);
-  const resetSimulationPause = useCallback(() => {
-    pausedSimulationClock.current = null;
-    setSimulationPaused(false);
-  }, [setSimulationPaused]);
+  const {
+    isBotVsBotPaused,
+    isBotVsBotPausedRef,
+    setSimulationPaused,
+    resetSimulationPause,
+    pausedSimulationClock,
+  } = useSimulationPauseState();
   const simulationRef = useRef<SimulationSetup | null>(null);
   const soloOpponentRef = useRef<SoloOpponent | null>(null);
   /** Engine build and resources frozen for the current solo match. */
@@ -425,53 +296,18 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     t,
   });
 
-  /** Capture the live head, even when the player is browsing an earlier move. */
-  const captureSoloMatch = (): SoloMatchSnapshot | null => {
-    if (
-      modeRef.current !== 'humanVsBot' ||
-      matchStatusRef.current !== 'playing' ||
-      gameResultRef.current
-    ) {
-      return null;
-    }
-    const clock = matchClock.capture();
-    if (!clock || parsedPgn.initialFen !== INITIAL_XIANGQI_FEN) return null;
-    const head = parsedPgn.mainLine.at(-1);
-    const {
-      nodes,
-      depth,
-      movetimeMs,
-      minMoveDelayMs,
-      multiPv,
-      skillLevel,
-      drawAcceptanceThresholdCp,
-    } = getDifficultyConfig(pickedDifficulty, customBotSettings);
-    return {
-      version: 1,
-      humanColor: humanColorRef.current,
-      turn: head?.turn === 'red' ? 'black' : 'red',
-      moves: parsedPgn.mainLine.map(({ move: { from, to } }) => ({ from, to })),
-      fen: head?.move.fenAfter ?? parsedPgn.initialFen,
-      opponent: {
-        persona: pickedDifficulty,
-        nodes,
-        depth,
-        movetimeMs,
-        minMoveDelayMs,
-        multiPv,
-        skillLevel,
-        drawAcceptanceThresholdCp,
-        ...soloOpponentRef.current,
-        // Record the build this match actually plays with, so a resumed game
-        // does not silently switch engine because settings changed meanwhile.
-        engine:
-          soloOpponentRef.current?.engine ??
-          soloResourcesRef.current?.engine ??
-          opponentResourcesFrom(engineService.getSettings()).engine,
-      },
-      clock,
-    };
-  };
+  const { captureSoloMatch } = useSoloMatchSnapshot({
+    modeRef,
+    matchStatusRef,
+    gameResultRef,
+    humanColorRef,
+    soloOpponentRef,
+    soloResourcesRef,
+    parsedPgn,
+    pickedDifficulty,
+    customBotSettings,
+    captureClock: matchClock.capture,
+  });
 
   const {
     pendingModeChange,
@@ -498,208 +334,29 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     onGoHome: options.onGoHome,
   });
 
-  /**
-   * Core move execution logic shared by click-to-move and drag-and-drop
-   */
-  const executeMove = useCallback(
-    (from: Position, to: Position, moveRes: Move) => {
-      if (isLiveGame(gameMode)) {
-        if (gameMode === 'humanVsHumanLocal' && matchStatusRef.current === 'setup') {
-          setMatchStatus('playing');
-          matchStatusRef.current = 'playing';
-          startClock(timeControlRef.current);
-        }
-        if (
-          gameResultRef.current ||
-          currentPly !== parsedPgn.mainLine.length ||
-          !completeClockMove(currentTurn)
-        )
-          return;
-      }
-      const nextGame = currentGame.clone();
-      nextGame.makeMove(from, to);
-
-      const plyAfter = currentPly + 1;
-      latestPlyRef.current = plyAfter;
-      // Playing from an earlier position replaces the moves that followed it.
-      const { mainLine: newMainLine } = recordMove(parsedPgn.mainLine.slice(0, currentPly), {
-        move: moveRes,
-        uci: moveRes.uci,
-        turn: currentTurn,
-        author: 'human',
-      });
-      setParsedPgn({
-        ...parsedPgn,
-        mainLine: newMainLine,
-      });
-      setCurrentPly(plyAfter);
-      setSelectedSquare(null);
-
-      // A move that ends the game is only a game result where a game is being played.
-      const outcome = outcomeAfterMove(nextGame, {
-        mode: gameMode,
-        mover: currentTurn,
-        author: 'human',
-        humanColor: actualHumanColor,
-        totalPlies: plyAfter,
-      });
-      if (outcome) {
-        if (isLiveGame(gameMode)) handleGameOver(outcome);
-        return;
-      }
-
-      // Against the bot, its answer is asked for at once.
-      if (isSoloMode(gameMode)) {
-        void triggerBotMove(nextGame, newMainLine);
-      }
-    },
-    [
-      currentGame,
-      currentPly,
-      currentTurn,
-      parsedPgn,
-      completeClockMove,
-      startClock,
-      gameMode,
-      gameResultRef,
-      actualHumanColor,
-      handleGameOver,
-      triggerBotMove,
-      setParsedPgn,
-      setCurrentPly,
-      setSelectedSquare,
-    ],
-  );
-
-  /**
-   * Board click handling: interactive moves or square inspection
-   */
-  const handleSquareClick = useCallback(
-    (pos: Position) => {
-      // In the lobby of a solo game, before it starts, no moves are allowed
-      if (isSoloMode(gameMode) && matchStatusRef.current === 'setup') {
-        return;
-      }
-
-      // In Live modes (human-vs-bot, local human-vs-human, bot-vs-bot), control move permissions
-      if (isLiveGame(gameMode)) {
-        if (
-          isBotThinking ||
-          gameResultRef.current !== null ||
-          currentPly !== parsedPgn.mainLine.length ||
-          !checkClock()
-        ) {
-          return;
-        }
-        if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
-          return;
-        }
-      }
-
-      const piece = currentGame.getBoard()[pos.row]?.[pos.col];
-
-      if (!selectedSquare) {
-        if (piece && piece.color === currentTurn) {
-          setSelectedSquare(pos);
-        }
-        return;
-      }
-
-      // Try making a move from selectedSquare to pos
-      const moveRes = currentGame.clone().makeMove(selectedSquare, pos);
-      if (moveRes) {
-        const fromPiece = currentGame.getBoard()[selectedSquare.row]?.[selectedSquare.col];
-        if (fromPiece) {
-          executeMove(selectedSquare, pos, moveRes);
-          return;
-        }
-      }
-
-      // If clicked on another piece of own color, switch selection
-      if (piece && piece.color === currentTurn) {
-        setSelectedSquare(pos);
-      } else {
-        setSelectedSquare(null);
-      }
-    },
-    [
-      gameMode,
-      isBotThinking,
-      gameResultRef,
-      currentPly,
-      parsedPgn.mainLine.length,
-      checkClock,
-      currentTurn,
-      actualHumanColor,
-      currentGame,
-      selectedSquare,
-      executeMove,
-      setSelectedSquare,
-    ],
-  );
-
-  /**
-   * Board drag-and-drop piece drop handling with magnetic snapping support
-   */
-  const handlePieceDrop = useCallback(
-    (from: Position, to: Position) => {
-      // If dropped on same square, delegate to click on that square
-      if (from.col === to.col && from.row === to.row) {
-        handleSquareClick(from);
-        return;
-      }
-
-      // In the lobby of a solo game, before it starts, no moves are allowed
-      if (isSoloMode(gameMode) && matchStatusRef.current === 'setup') {
-        return;
-      }
-
-      if (isLiveGame(gameMode)) {
-        if (
-          isBotThinking ||
-          gameResultRef.current !== null ||
-          currentPly !== parsedPgn.mainLine.length ||
-          !checkClock()
-        ) {
-          return;
-        }
-        if (!isHumanTurnInMode(gameMode, currentTurn, actualHumanColor)) {
-          return;
-        }
-      }
-
-      const piece = currentGame.getBoard()[from.row]?.[from.col];
-      if (!piece || piece.color !== currentTurn) {
-        return;
-      }
-
-      const moveRes = currentGame.clone().makeMove(from, to);
-      if (moveRes) {
-        executeMove(from, to, moveRes);
-      } else {
-        setSelectedSquare(from);
-      }
-    },
-    [
-      gameMode,
-      isBotThinking,
-      gameResultRef,
-      currentPly,
-      parsedPgn.mainLine.length,
-      checkClock,
-      currentTurn,
-      actualHumanColor,
-      currentGame,
-      executeMove,
-      handleSquareClick,
-      setSelectedSquare,
-    ],
-  );
-
-  // Resignation is irreversible and reachable from three surfaces (desktop
-  // panel, mobile action bar, local panel): the rule lives here, once, and the
-  // confirmation keeps the clock running — a question must not buy thinking time.
-  const [pendingResign, setPendingResign] = useState<boolean>(false);
+  const { executeMove, handleSquareClick, handlePieceDrop } = useMoveHandlers({
+    currentGame,
+    currentPly,
+    currentTurn,
+    parsedPgn,
+    gameMode,
+    matchStatusRef,
+    gameResultRef,
+    timeControlRef,
+    latestPlyRef,
+    actualHumanColor,
+    isBotThinking,
+    selectedSquare,
+    setSelectedSquare,
+    setParsedPgn,
+    setCurrentPly,
+    setMatchStatus,
+    startClock,
+    completeClockMove,
+    checkClock,
+    handleGameOver,
+    triggerBotMove,
+  });
 
   // Player controls use the same clock/result refs and session starters as
   // moves and protected mode switches; executeMove remains in this controller.
@@ -770,102 +427,40 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   ]);
 
   const { capture: captureClock, resume: resumeClock, stop: freezeClock } = matchClock;
-  /**
-   * Pauses or resumes an autonomous match.
-   *
-   * @remarks
-   * Pausing settles the search in flight and the presentation wait, so no move
-   * lands while frozen; resuming restarts from the last played move with the
-   * frozen remaining times, so the cadence is neither reset nor double-counted.
-   * An untimed simulation keeps no clock, so it never fails this toggle on a
-   * flag left by an earlier timed match.
-   */
-  const toggleBotVsBotPause = useCallback(() => {
-    if (modeRef.current !== 'botVsBot' || matchStatusRef.current !== 'playing') return;
-    if (gameResultRef.current) return;
-    const untimed = isUntimedSimulation(simulationRef.current);
-    if (!untimed && !checkClock()) return;
-
-    if (isBotVsBotPausedRef.current) {
-      const paused = pausedSimulationClock.current;
-      pausedSimulationClock.current = null;
-      if (paused) resumeClock(paused.saved, paused.turn, paused.ply);
-      setCurrentPly(latestPlyRef.current);
-      setSimulationPaused(false);
-      return;
-    }
-    const ply = latestPlyRef.current;
-    const saved = captureClock();
-    pausedSimulationClock.current = saved
-      ? { saved, ply, turn: ply % 2 === 0 ? 'red' : 'black' }
-      : null;
-    if (saved) freezeClock();
-    cancelPendingBot();
-    setIsBotThinking(false);
-    setSimulationPaused(true);
-  }, [
-    gameResultRef,
-    checkClock,
-    resumeClock,
-    setCurrentPly,
-    captureClock,
-    freezeClock,
-    cancelPendingBot,
-    setIsBotThinking,
-    setSimulationPaused,
-  ]);
-
-  // Continue the autonomous match after each committed move, not after display ticks.
-  useEffect(() => {
-    if (
-      gameMode === 'botVsBot' &&
-      matchStatus === 'playing' &&
-      !isBotVsBotPaused &&
-      !isBotThinking &&
-      !gameResultRef.current
-    ) {
-      let head = currentGame;
-      if (currentPly !== parsedPgn.mainLine.length) {
-        head = new XiangqiGame(parsedPgn.initialFen);
-        for (const { move } of parsedPgn.mainLine) head.makeMove(move.from, move.to);
-      }
-      void triggerBotMove(head, parsedPgn.mainLine);
-    }
-  }, [
+  const { toggleBotVsBotPause } = useSimulationControls({
     gameMode,
     matchStatus,
-    isBotVsBotPaused,
-    isBotThinking,
-    gameResultRef,
     currentPly,
     currentGame,
-    parsedPgn.initialFen,
-    parsedPgn.mainLine,
+    parsedPgn,
+    isBotThinking,
+    isBotVsBotPaused,
+    isBotVsBotPausedRef,
+    setSimulationPaused,
+    pausedSimulationClock,
+    modeRef,
+    matchStatusRef,
+    gameResultRef,
+    simulationRef,
+    latestPlyRef,
+    checkClock,
+    captureClock,
+    resumeClock,
+    freezeClock,
+    setCurrentPly,
+    cancelPendingBot,
+    setIsBotThinking,
     triggerBotMove,
-  ]);
+  });
 
-  /** Resigning is offered on the player's turn of a started match. */
-  const canResign =
-    matchStatus === 'playing' &&
-    !isBotThinking &&
-    (gameMode === 'humanVsHumanLocal' || (isSoloMode(gameMode) && totalPlies > 0));
-
-  const requestResign = useCallback(() => {
-    if (!canResign) return;
-    setPendingResign(true);
-  }, [canResign]);
-
-  const cancelResign = useCallback(() => setPendingResign(false), []);
-
-  const confirmResign = useCallback(() => {
-    setPendingResign(false);
-    handleResign();
-  }, [handleResign]);
-
-  // A match that ends (timeout, capture, mode change) cannot still be resigned.
-  useEffect(() => {
-    if (pendingResign && !canResign) setPendingResign(false);
-  }, [pendingResign, canResign]);
+  const { canResign, pendingResign, requestResign, confirmResign, cancelResign } =
+    useResignationControls({
+      gameMode,
+      matchStatus,
+      isBotThinking,
+      totalPlies,
+      handleResign,
+    });
 
   useEffect(
     () => () => {
