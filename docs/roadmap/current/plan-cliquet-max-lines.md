@@ -2,8 +2,8 @@
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
 **Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 8** : ✅ livrés le 2026-11-26 ·
-**Lot 9** : ✅ livré le 2026-11-26 · **Lot 10** : en cours · **Règle ajoutée** : `package-lock.json`
-reste hors de Git (`AGENTS.md` §3.1).
+**Lot 9** : ✅ livré le 2026-11-26 · **Lot 10** : ✅ livré le 2026-11-26 — **chantier terminé** ·
+**Règle ajoutée** : `package-lock.json` reste hors de Git (`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -315,30 +315,52 @@ que l'ordonnanceur bot en a besoin avant les contrôles de simulation.
 
 **Lot préalable.** Aucun.
 
-## Lot 10 — `App.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 10 — `App.tsx` sous les 500 lignes de code — ✅ Livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
-**Ce qui change dans l'application.** `XiangqiForgeAppContent` (`src/App.tsx`, le seul composant du
-fichier, ~1000 lignes de code) coordonne trois écrans (accueil, configuration, plateau) et une
-dizaine de fenêtres. Sortent les écrans et les états de fenêtres en composants et crochets, **sans
-toucher à l'ordre des crochets ni aux liaisons entre sessions**.
+**Ce qui change dans l'application.** `App.tsx` (1123 → 420 lignes brutes, 336 lignes de code) ne
+garde que la coordination : déclaration des sessions (ordre inchangé, liaisons par refs du §5.10
+intactes), données dérivées et routage vers trois composants de route. Sortent dans
+`src/modules/app-shell/` : les fenêtres partagées (`AppSharedModals.tsx`), la barre mobile
+(`MobileAppHeader.tsx`), l'espace de travail du plateau (`BoardWorkspace.tsx` : scène, colonne
+desktop, barre et tiroir mobiles), l'écran de configuration (`SetupRoute.tsx`), les fenêtres de fin
+de partie (`MatchResultModals.tsx`), les états de fenêtres (`useAppWindows.ts`), le modèle de
+commandes partagé (`useBoardCommandModel.ts`) et les brouillons/suspensions solo
+(`useSoloSuspense.ts`). Le DOM et les `data-testid` sont inchangés. Le bloc « Ratchet »
+d'`eslint.config.mjs` est supprimé : la règle 500 s'applique désormais à tous les fichiers de
+production.
 
-**Fichiers.** Création de composants d'écran et de crochets d'état dans `src/modules/` ;
-`App.tsx` reste le coordinateur et le seul export par défaut du dépôt. `eslint.config.mjs`,
-`module-responsibilities.md`, [`session-wiring.md`](../../reference/session-wiring.md), ce plan.
+**Fichiers.** Neuf fichiers créés dans `src/modules/app-shell/` ; `App.tsx` reste le coordinateur et
+le seul export par défaut du dépôt. `eslint.config.mjs`, `module-responsibilities.md`,
+[`session-wiring.md`](../../reference/session-wiring.md), ce plan.
 
 **Garde-fou.** `AGENTS.md` §5.10 : les sessions se déclarent dans l'ordre de dépendance
-(`gameSession` → `engineAnalysis` → `gameModeController` → `gameReviewSession` → `usePgnExport`),
-les deux liaisons inverses passent par refs remplies dans un effet, jamais pendant le rendu.
-`app-wiring.test.tsx` est le gardien de ce câblage.
+(`gameSession` → `gameModeController` → `engineAnalysis` → `gameReviewSession` → `usePgnExport`,
+l'ordre réel du code, que [`session-wiring.md`](../../reference/session-wiring.md) documente
+désormais), les deux liaisons inverses passent par refs remplies dans un effet, jamais pendant le
+rendu. `app-wiring.test.tsx` est le gardien de ce câblage.
 
 **Tests à passer.** `app-wiring.test.tsx`, `home-screen.test.tsx`, `game-flow.test.tsx`,
 `error-boundary.test.ts`, `lab-mode.test.tsx`.
 **Tests à écrire.** Aucun obligatoire.
+**Vérification.** ESLint (règle `max-lines` 500 sans aucun plafond) et `npm run typecheck` OK ·
+97 tests verts (les cinq fichiers cibles) · suite complète 1428/1430 (2 échecs connus hors Bun) ·
+`npm run lint:size` : 28 avertissements (non bloquant, fichiers >300 lignes de code).
 
 **Lot préalable.** Aucun — mais le lot 10 est volontairement en fin de liste : les fichiers qu'il
 compose sont alors déjà stabilisés.
+
+---
+
+## Chantier terminé
+
+Les dix fichiers de production sont sous les 500 lignes de code (mesurés à la règle `max-lines`
+`skipComments`+`skipBlankLines`). Le cliquet est éteint : plus aucun plafond dans
+`eslint.config.mjs`, la règle 500 s'applique partout, `bun run lint` bloque toujours à 500 et
+`npm run lint:size` reste l'avis à 300. La section « God objects » de
+[`module-responsibilities.md`](../../reference/module-responsibilities.md) est supprimée. La
+refonte graphique (ADR-026) peut reprendre sur des fichiers rangés.
 
 ---
 
