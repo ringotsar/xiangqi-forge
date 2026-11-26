@@ -11,8 +11,8 @@
   [`ADR-026`](../../decisions/ADR-026-visual-design-reference.md)) est **mise en pause** pour ce
   chantier. Elle reprendra sur des fichiers rangés.
 * Les **pull requests** sont explicites et fusionnées par étape, avec **un engagement par lot** : la
-  première (lots 1 à 6) est ouverte et fusionnée le 2026-11-26 ; le lot 7 a suivi sur la même
-  branche, prêt pour la deuxième pull request.
+  première (lots 1 à 6) est ouverte et fusionnée le 2026-11-26 ; la deuxième (lot 7, passe d'avis
+  `lint:size`, lot 8) est ouverte et fusionnée le 2026-11-26.
 * Les exclusions de la règle `max-lines` (tests, dictionnaires de langue,
   `memorable-games-data.ts`) **restent inchangées** : ce sont des données et des tests, pas de la
   dette de découpage. Seuls les dix plafonds du cliquet sont traités.
