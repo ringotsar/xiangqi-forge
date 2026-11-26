@@ -1448,7 +1448,7 @@ visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.<
 <h4>Calques de jeu — choix du système de design</h4>
 <p>Les dix thèmes de plateau de <a href="../../src/modules/board-ui/themes.ts"><code>themes.ts</code></a> déclarent deux champs
 <code>lastMoveHighlight</code> et <code>checkAura</code> qui ne sont aujourd'hui lus par aucun composant de rendu.
-Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du plateau. Les quatre nouveaux choix
+Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du plateau. Les cinq nouveaux choix
 « validé, à appliquer » ne sont pas encore ceux affichés par l'application : son rendu actuel reste dans
 <a href="../../src/modules/board-ui/BoardHighlights.tsx"><code>BoardHighlights.tsx</code></a>.</p>
 <div class="table-scroll" tabindex="0"><table>
@@ -1474,6 +1474,12 @@ Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du pla
 <td>Anneau plein, rayon <code>R + 1</code>, entouré d'un halo à 25 % d'opacité, rayon <code>R + 3</code></td>
 </tr>
 <tr>
+<td>Dernier coup — arrivée (capture)</td>
+<td>Validé, à appliquer</td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span></code></td>
+<td>Anneau plein, rayon <code>R + 1</code>, entouré d'un halo à 28 % d'opacité (rayon <code>R + 3</code>) et de quatre éclats arrondis orientés vers le centre (à ±28°). <strong>Règle de design :</strong> éclats masqués en cas de sélection jusqu'à la désélection ou le déplacement</td>
+</tr>
+<tr>
 <td>Trajet du dernier coup</td>
 <td>Validé, à appliquer</td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF9E6"></span>#FFF9E6</span></code> (centre), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#007F9A"></span>#007F9A</span></code> (bordure et pointe)</td>
@@ -1489,7 +1495,7 @@ Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du pla
 <td>Pièce sélectionnée</td>
 <td>Validé, à appliquer</td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span></code> (anneau), <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFF9E6"></span>#FFF9E6</span></code> (bordure)</td>
-<td>Anneau plein bordé de clair, rayon <code>R + 8</code> ; il reste visible autour du halo vert si la pièce d'arrivée est sélectionnée</td>
+<td>Anneau plein bordé de clair, rayon <code>R + 8</code> ; il reste visible autour du halo d'arrivée (vert ou orange) si la pièce d'arrivée est sélectionnée, les éclats de capture étant masqués jusqu'à la désélection ou le déplacement</td>
 </tr>
 <tr>
 <td>Coup légal — case vide</td>
@@ -2815,6 +2821,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     const GAME_LAYERS = [
       { key: 'lastFrom', label: 'Dernier coup, départ', fillable: true },
       { key: 'lastTo', label: 'Dernier coup, arrivée', fillable: true },
+      { key: 'lastCapture', label: 'Dernier coup, arrivée (capture)', fillable: true },
       { key: 'lastTrail', label: 'Trajet du dernier coup', fillable: true },
       { key: 'aura', label: "Aura d'échec (général)", fillable: true },
       { key: 'selection', label: 'Sélection', fillable: false },
@@ -2834,6 +2841,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     const DEFAULT_STATE = {
       lastFrom: { on: true, color: '#007f9a', alpha: 0.12 },
       lastTo: { on: true, color: '#10b981', alpha: 0.25 },
+      lastCapture: { on: true, color: '#f59e0b', alpha: 0.28 },
       lastTrail: { on: true, color: '#007f9a', alpha: 1 },
       aura: { on: true, color: '#ef4444', alpha: 0.35 },
       selection: { on: true, color: '#334155', alpha: 1 },
@@ -2865,6 +2873,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       { id: 'b-screen', zh: '卒', wxf: 'P', icon: '♟', red: false, c: 1, r: 5 },
       { id: 'b-rook', zh: '車', wxf: 'R', icon: '♜', red: false, c: 4, r: 3 },
       { id: 'b-pawn', zh: '卒', wxf: 'P', icon: '♟', red: false, c: 1, r: 2 },
+      { id: 'b-cannon', zh: '砲', wxf: 'C', icon: '◎', red: false, c: 7, r: 2 },
       { id: 'r-pawn', zh: '兵', wxf: 'P', icon: '♟', red: true, c: 4, r: 7 },
     ];
 
@@ -3085,6 +3094,17 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         const grp = el('g', { 'data-layer': 'lastTo' }, gHL);
         el('circle', { cx: xOf(1), cy: yOf(7), r: R + 3, fill: 'none', stroke: S.lastTo.color, 'stroke-width': 10, opacity: S.lastTo.alpha }, grp);
         el('circle', { cx: xOf(1), cy: yOf(7), r: R + 1, fill: 'none', stroke: S.lastTo.color, 'stroke-width': 4.3 }, grp);
+      }
+      if (S.lastCapture.on) {
+        const grp = el('g', { 'data-layer': 'lastCapture', transform: `translate(${xOf(7)},${yOf(2)})` }, gHL);
+        el('circle', { cx: 0, cy: 0, r: R + 3, fill: 'none', stroke: S.lastCapture.color, 'stroke-width': 10, opacity: S.lastCapture.alpha }, grp);
+        el('circle', { cx: 0, cy: 0, r: R + 1, fill: 'none', stroke: S.lastCapture.color, 'stroke-width': 4.3 }, grp);
+        const sparkPath = 'M 31 1.2 Q 29.6 0 31 -1.2 L 40.5 -4.4 Q 43.2 -5.1 43.5 -2.3 Q 43.8 0 43.5 2.3 Q 43.2 5.1 40.5 4.4 Z';
+        for (const angle of [-28, 28, -152, 152]) {
+          const ray = el('g', { 'data-capture-spark': '', transform: `rotate(${angle})` }, grp);
+          el('path', { d: sparkPath, fill: S.lastCapture.color, stroke: S.lastCapture.color, 'stroke-width': 4, 'stroke-linejoin': 'round', opacity: S.lastCapture.alpha }, ray);
+          el('path', { d: sparkPath, fill: S.lastCapture.color }, ray);
+        }
       }
       drawLastMoveTrail(1, 9, 1, 7);
       disc(4, 0, R + 6, 'aura', 1);
