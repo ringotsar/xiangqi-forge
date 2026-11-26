@@ -129,7 +129,7 @@ découpages faits pendant la refonte.
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
 | Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
 | Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). Les autres restent à découper avec prudence pendant la refonte IHM. |
-| Thème/layout | `themes.ts` (catalogues + résolveurs + stockage), `theme-types.ts`, `theme-presets.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. `themes.ts` ré-exporte types et presets : les imports existants restent valides. |
+| Thème/layout | `themes.ts` (catalogues + résolveurs + stockage), `theme-types.ts`, `theme-presets.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. `themes.ts` ré-exporte types et presets : les imports existants restent valides. `Sidebar.tsx` (navigation et panneaux) s'appuie sur `sidebar-modes.ts` (table des modes) et `format-commit-timestamp.ts` (date de version du pied de développement). |
 | Utilitaires UI | `constants.ts`, `types.ts`, `pv-arrow.ts`, `captured-pieces.ts` | Contrats et helpers de présentation du plateau. |
 
 `ThemeSelectorFooter.tsx` affiche le thème courant et les actions de la fenêtre d'apparence ;
@@ -169,7 +169,6 @@ Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plaf
 - `src/App.tsx`
 - `src/modules/board-ui/BoardGrid.tsx`
 - `src/modules/board-ui/PgnImportModal.tsx`
-- `src/modules/board-ui/Sidebar.tsx`
 - `src/modules/board-ui/ThemeSelector.tsx`
 - `src/modules/board-ui/XiangqiBoard.tsx`
 - `src/modules/engine/engine-service.ts`
