@@ -1,0 +1,315 @@
+# Plan d'implémentation — suppression du cliquet `max-lines`
+
+**État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
+**Lots 1 à 3** (peu risqués) : en cours le 2026-11-26 · **Lots 4 à 10** : planifiés.
+
+**Décisions de lancement**, validées le 2026-11-26 :
+
+* La refonte graphique (charte [`docs/reference/design-system.html`](../../reference/design-system.html),
+  [`ADR-026`](../../decisions/ADR-026-visual-design-reference.md)) est **mise en pause** pour ce
+  chantier. Elle reprendra sur des fichiers rangés.
+* Une **pull request unique** à la fin du chantier, avec **un engagement par lot**.
+* Les exclusions de la règle `max-lines` (tests, dictionnaires de langue,
+  `memorable-games-data.ts`) **restent inchangées** : ce sont des données et des tests, pas de la
+  dette de découpage. Seuls les dix plafonds du cliquet sont traités.
+
+Le plan couvre dix lots, exécutables dans l'ordre **1 → 2 → … → 10**. Aucun lot ne dépend d'un
+autre : la position suit le risque croissant (du plus mécanique au plus câblé), pas une contrainte.
+La règle de lotissement est écrite dans `AGENTS.md` §0.13.
+
+## Ce que « sous les 500 lignes » veut dire
+
+La règle ESLint `max-lines` (`eslint.config.mjs`, propriétaire du fait) plafonne les fichiers de
+production à **500 lignes de code**, en ne comptant ni les lignes vides ni les lignes de
+commentaire. Les dix fichiers au-dessus de la cible sont gelés par un **cliquet** : chacun a un
+plafond égal à son nombre de lignes brutes au moment du gel. La règle du dépôt (`AGENTS.md` §8,
+[`module-responsibilities.md`](../../reference/module-responsibilities.md) §1) : **ne jamais relever
+un plafond** — découper le fichier, puis retirer l'entrée dans la même livraison.
+
+Supprimer une exception veut donc dire : faire passer le fichier sous 500 lignes de code, puis
+effacer sa ligne du cliquet. À la fin du lot 10, le bloc « Ratchet » d'`eslint.config.mjs` et la
+section « God objects connus » de la carte des modules disparaissent entièrement.
+
+## État des lieux (relevé du 2026-11-26)
+
+Lignes de code mesurées par un script retirant les lignes vides et les lignes de commentaire ;
+ordre de grandeur, le décompte exact appartient à ESLint. Les plafonds bruts courants sont ceux
+d'`eslint.config.mjs`.
+
+| Fichier | Lignes brutes | Lignes de code ≈ | À retirer ≈ | Lot |
+|---|---|---|---|---|
+| `src/modules/board-ui/Sidebar.tsx` | 578 | 535 | 40 | 1 |
+| `src/modules/board-ui/BoardGrid.tsx` | 623 | 564 | 65 | 2 |
+| `packages/core/src/i18n/types.ts` | 774 | 753 | 255 | 3 |
+| `src/modules/board-ui/ThemeSelector.tsx` | 674 | 606 | 110 | 4 |
+| `src/modules/solo-game/SoloGamePanel.tsx` | 700 | 639 | 140 | 5 |
+| `src/modules/board-ui/PgnImportModal.tsx` | 722 | 665 | 170 | 6 |
+| `src/modules/engine/engine-service.ts` | 914 | 621 | 125 | 7 |
+| `src/modules/board-ui/XiangqiBoard.tsx` | 782 | 701 | 205 | 8 |
+| `src/modules/game-mode/useGameModeController.ts` | 974 | 819 | 320 | 9 |
+| `src/App.tsx` | 1123 | 1002 | 505 | 10 |
+
+Plusieurs fichiers sont **exactement** à leur plafond (`SoloGamePanel.tsx` 700/700, `App.tsx`
+1123/1123…) : toute ligne ajoutée casse aujourd'hui la vérification. Ce chantier lève cette
+contrainte.
+
+## Ce que ce plan ne touche pas
+
+* **Ni le rendu, ni le comportement.** Chaque lot est un découpage : structure DOM, identifiants de
+  test (`data-testid`), rôles accessibles et copies d'écran inchangés. Les instantanés visuels
+  (`npm run test:e2e:visual`) doivent rester identiques — c'est la preuve que la refonte graphique
+  n'est pas affectée.
+* **Les exclusions de la règle** (`src/tests/**`, `packages/core/src/i18n/locales/**`,
+  `src/modules/game-database/memorable-games-data.ts`) : décision distincte, non reprise ici.
+* **L'API publique des façades.** `EngineService`, `useGameModeController` et le câblage des
+  sessions (`AGENTS.md` §5.10) gardent leurs exports et leur ordre ; les découpages fournissent au
+  besoin un réexport compatible.
+
+## Exigences transverses, valables dans chaque lot
+
+1. **Fichiers communs.** Chaque lot retire l'entrée du fichier dans `eslint.config.mjs` et met à
+   jour [`module-responsibilities.md`](../../reference/module-responsibilities.md) (carte et §5)
+   dans la même livraison.
+2. **Fichiers nouveaux.** Exports nommés, chemins relatifs, bloc TSDoc `@packageDocumentation`
+   (`AGENTS.md` §8.1), et fichier `index.ts` du module mis à jour quand il existe.
+3. **Vérification.** Entre deux modifications, seulement les suites concernées
+   (`npx vitest run <fichier>`). Une fois avant la pull request, le contrôle complet de la §3.1 —
+   ici sans Bun, donc la colonne npm du tableau : `npm run typecheck && npx prettier --check . &&
+   npm run lint && npm run test` — et la réponse nomme la colonne utilisée.
+4. **Réécriture des tests.** Un test qui casse signale un comportement changé : il n'est jamais
+   adapté en silence pour repasser au vert.
+
+---
+
+## Lot 1 — `Sidebar.tsx` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** Le panneau latéral (`src/modules/board-ui/Sidebar.tsx`, la
+navigation et les panneaux de configuration) perd deux morceaux autonomes : la table
+`modeDefinitions` (les cinq modes affichés, avec leurs couleurs et leurs libellés) et la fonction
+`formatCommitTimestamp` (mise en forme de la date de version dans le pied de développement).
+
+**Fichiers.** Création de `src/modules/board-ui/sidebar-modes.ts`
+(`buildModeDefinitions(t)`) et `src/modules/board-ui/format-commit-timestamp.ts` ; `Sidebar.tsx`
+les appelle sans changer son rendu. `eslint.config.mjs`, `module-responsibilities.md`, ce plan.
+
+**Garde-fou.** `t` est de type `(path: string) => string` (`src/modules/i18n/i18n-context.tsx`) :
+la table extraite prend ce type, sans dépendre de React.
+
+**Tests à passer.** `sidebar.test.tsx`, `sidebar-drawer.test.tsx` — inchangés, c'est la preuve.
+**Tests à écrire.** Un test unitaire de `formatCommitTimestamp` (format et décalage horaire).
+
+**Lot préalable.** Aucun.
+
+## Lot 2 — `BoardGrid.tsx` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** Les calques inertes du plateau
+(`src/modules/board-ui/BoardGrid.tsx` : fond, grille, rivière, palais, repères) gardent le rendu ;
+sortent les repères en croix (leur tracé et la table `starPoints`) et le calcul des diagonales des
+deux palais.
+
+**Fichiers.** Création de `src/modules/board-ui/board-grid-markings.tsx` (composant `CrossMarker`,
+table `STAR_POINTS`, fonction `palaceDiagonalLines`) ; `BoardGrid.tsx` les consomme.
+`eslint.config.mjs`, `module-responsibilities.md`, ce plan.
+
+**Garde-fou.** L'ordre des éléments SVG est un invariant de rendu (les tests de parité s'y
+accrochent) : le fragment de `BoardGrid` ne change pas d'ordre, seulement de provenance.
+
+**Tests à passer.** `board-drawing.test.tsx`, `board-layers.test.tsx`, `board-coordinates.test.ts`,
+`board-markup-parity.test.tsx`.
+**Tests à écrire.** Un test unitaire de `palaceDiagonalLines` et de la table `STAR_POINTS`.
+
+**Lot préalable.** Aucun.
+
+## Lot 3 — `packages/core/src/i18n/types.ts` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** `TranslationDictionary`, le contrat de toutes les traductions
+(une interface de ~750 lignes), est composé d'interfaces nommées par domaine, réparties dans des
+fichiers voisins. `types.ts` garde `SupportedLanguageSchema`, `SupportedLanguage`, `LanguageInfo`
+et la composition de `TranslationDictionary` : la façade et les chemins d'import restent stables.
+
+**Fichiers.** Création de `packages/core/src/i18n/translation-ui.ts` (le groupe `ui`),
+`translation-game-screen.ts` (en-tête, barres d'état, contrôles, historique, évaluation) et
+`translation-modals.ts` (les six fenêtres modales). `eslint.config.mjs`, `module-responsibilities.md`,
+ce plan.
+
+**Garde-fou.** Les huit dictionnaires de langue (`packages/core/src/i18n/locales/**`, non modifiés)
+sont affectés à `Record<SupportedLanguage, TranslationDictionary>` dans `translations.ts` : le
+contrôle de typage vérifie lui-même qu'aucune clé n'a été perdue ni inventée pendant la
+composition.
+
+**Tests à passer.** `i18n.test.ts`, `core-package.test.ts`, `module-boundaries.test.ts`,
+`docs-integrity.test.ts`.
+**Tests à écrire.** Aucun — le compilateur est le test de ce lot.
+
+**Lot préalable.** Aucun.
+
+## Lot 4 — `ThemeSelector.tsx` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** La fenêtre d'apparence (`src/modules/board-ui/ThemeSelector.tsx` :
+onglets, grilles d'aperçu, libellés de presets) est découpée en sous-composants de présentation ;
+les fonctions de libellé (`getPresetName`, `getBoardName`…) sortent dans un module voisin.
+
+**Fichiers.** Création de composants et d'un module de libellés dans `src/modules/board-ui/` ;
+`ThemeSelector.tsx` garde l'état de la fenêtre. `eslint.config.mjs`, `module-responsibilities.md`,
+ce plan.
+
+**Garde-fou.** La carte des modules demande de découper ce fichier « avec prudence pendant la
+refonte IHM » ; la refonte étant en pause, la prudence veut dire : DOM, `data-testid` et structure
+des onglets strictement figés, pour que la refonte ne s'exerce que sur du style.
+
+**Tests à passer.** `theme.test.ts`, `theme-color.test.tsx`, `desktop-layout-storage.test.ts`,
+`preferences.test.ts`.
+**Tests à écrire.** Aucun obligatoire ; un test des libellés si une logique de repli en sort.
+
+**Lot préalable.** Aucun.
+
+## Lot 5 — `SoloGamePanel.tsx` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** Le panneau solo (`src/modules/solo-game/SoloGamePanel.tsx`)
+contient deux vues séparées par ses propres commentaires : le salon avant la partie (« LOBBY
+VIEW ») et l'affichage en partie (« IN-GAME VIEW »). Le salon et le formulaire de cadence
+personnalisée sortent en sous-composants.
+
+**Fichiers.** Création de `src/modules/solo-game/SoloGameLobby.tsx` et du formulaire de cadence ;
+`SoloGamePanel.tsx` garde l'arbitrage des deux vues. `eslint.config.mjs`,
+`module-responsibilities.md`, ce plan.
+
+**Garde-fou.** Le formulaire de cadence personnalisée a ses propres états d'erreur : ils suivent le
+formulaire, pas le panneau.
+
+**Tests à passer.** `solo-game.test.ts`, `custom-difficulty-modal.test.tsx`, `simulation-setup.test.ts`.
+**Tests à écrire.** Aucun obligatoire.
+
+**Lot préalable.** Aucun.
+
+## Lot 6 — `PgnImportModal.tsx` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** La fenêtre d'import (`src/modules/board-ui/PgnImportModal.tsx`)
+sépare ses deux onglets : le navigateur de la base de parties (recherche, filtres, détail, aperçu)
+et l'import (coller, glisser-déposer, fichier, échantillons).
+
+**Fichiers.** Création de deux sous-composants d'onglet dans `src/modules/board-ui/` ;
+`PgnImportModal.tsx` garde l'état des onglets et la soumission. `eslint.config.mjs`,
+`module-responsibilities.md`, ce plan.
+
+**Garde-fou.** Même prudence que le lot 4 : DOM et identifiants de test figés (la carte des modules
+vise ce fichier au même titre que `ThemeSelector.tsx`).
+
+**Tests à passer.** `game-database.test.ts`, `pgn-parser.test.ts`, `modal-shell.test.tsx`.
+**Tests à écrire.** Aucun obligatoire.
+
+**Lot préalable.** Aucun.
+
+## Lot 7 — `engine-service.ts` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** `EngineService` (`src/modules/engine/engine-service.ts`), la
+façade d'analyse — la classe unique par laquelle l'application parle au moteur — garde **exactement**
+son API publique. Sortent en modules internes le cache des analyses terminées (`completedAnalyses`)
+et les registres d'écouteurs (évaluation, statut, réglages, meilleur coup).
+
+**Fichiers.** Création de modules internes dans `src/modules/engine/` ; `engine-service.ts` les
+compose. `eslint.config.mjs`, `module-responsibilities.md`,
+[`engine-boundary.md`](../../reference/engine-boundary.md), ce plan.
+
+**Garde-fou.** Rien ne change aux frontières des deux instances de moteur ni au cycle de vie des
+workers (`AGENTS.md` §5.2) : c'est un déplacement de mémoire, pas de responsabilité.
+
+**Tests à passer.** `engine.test.ts`, `engine-idle-release.test.tsx`, `engine-switch.test.ts`,
+`local-worker-contract.test.ts`.
+**Tests à écrire.** Un test unitaire du cache des analyses terminées.
+
+**Lot préalable.** Aucun.
+
+## Lot 8 — `XiangqiBoard.tsx` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** Le plateau (`src/modules/board-ui/XiangqiBoard.tsx` : pièces,
+calques, animations) garde le rendu ; sortent la géométrie (conversions
+`posToCoords`/`coordsToPos`, dimensions) et l'animation de retournement de perspective.
+
+**Fichiers.** Création de `use-board-geometry.ts` et `use-perspective-flip.ts` dans
+`src/modules/board-ui/` ; `XiangqiBoard.tsx` les appelle. `eslint.config.mjs`,
+`module-responsibilities.md`, ce plan.
+
+**Garde-fou.** L'ordre des nœuds DOM des pièces est garanti par un registre dédié (« stable DOM
+node order ») : le registre ne bouge pas dans ce lot.
+
+**Tests à passer.** `board-animation.test.ts`, `board-drag-interaction.test.tsx`,
+`board-markup-parity.test.tsx`, `use-board-viewport.test.ts`.
+**Tests à écrire.** Un test unitaire des conversions de `use-board-geometry`.
+
+**Lot préalable.** Aucun.
+
+## Lot 9 — `useGameModeController.ts` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** Le contrôleur des modes
+(`src/modules/game-mode/useGameModeController.ts`) orchestre déjà des sous-crochets
+(`useBotMoveScheduler`, `useMatchSetup`) ; sortent de même les sous-domaines restants : simulation
+bot contre bot (pause/reprise), cadence et pendule, propositions de nulle.
+
+**Fichiers.** Création de sous-crochets dans `src/modules/game-mode/` ;
+`useGameModeController.ts` garde son exposition publique. `eslint.config.mjs`,
+`module-responsibilities.md`, [`game-modes.md`](../../reference/game-modes.md), ce plan.
+
+**Garde-fou.** L'ordre des crochets et les liaisons par refs entre sessions (`AGENTS.md` §5.10)
+sont des invariants : les sous-crochets reçoivent leurs dépendances en paramètres, sans capturer
+d'état déclaré plus bas.
+
+**Tests à passer.** `game-mode-controller.test.tsx`, `simulation-setup.test.ts`, `game-flow.test.tsx`,
+`game-clock-integration.test.tsx`.
+**Tests à écrire.** Aucun obligatoire ; chaque sous-crochet sorti garde la couverture du domaine.
+
+**Lot préalable.** Aucun.
+
+## Lot 10 — `App.tsx` sous les 500 lignes de code — ⬜ Planifié
+
+**Ce qui change pour l'utilisateur.** Rien.
+
+**Ce qui change dans l'application.** `XiangqiForgeAppContent` (`src/App.tsx`, le seul composant du
+fichier, ~1000 lignes de code) coordonne trois écrans (accueil, configuration, plateau) et une
+dizaine de fenêtres. Sortent les écrans et les états de fenêtres en composants et crochets, **sans
+toucher à l'ordre des crochets ni aux liaisons entre sessions**.
+
+**Fichiers.** Création de composants d'écran et de crochets d'état dans `src/modules/` ;
+`App.tsx` reste le coordinateur et le seul export par défaut du dépôt. `eslint.config.mjs`,
+`module-responsibilities.md`, [`session-wiring.md`](../../reference/session-wiring.md), ce plan.
+
+**Garde-fou.** `AGENTS.md` §5.10 : les sessions se déclarent dans l'ordre de dépendance
+(`gameSession` → `engineAnalysis` → `gameModeController` → `gameReviewSession` → `usePgnExport`),
+les deux liaisons inverses passent par refs remplies dans un effet, jamais pendant le rendu.
+`app-wiring.test.tsx` est le gardien de ce câblage.
+
+**Tests à passer.** `app-wiring.test.tsx`, `home-screen.test.tsx`, `game-flow.test.tsx`,
+`error-boundary.test.ts`, `lab-mode.test.tsx`.
+**Tests à écrire.** Aucun obligatoire.
+
+**Lot préalable.** Aucun — mais le lot 10 est volontairement en fin de liste : les fichiers qu'il
+compose sont alors déjà stabilisés.
+
+---
+
+## État final attendu
+
+* `eslint.config.mjs` ne porte plus aucune exception : le bloc « Ratchet » et ses dix entrées ont
+  disparu ; la règle générale (500 lignes de code) reste.
+* La section « God objects connus » de `module-responsibilities.md` disparaît, et la phrase
+  « Les autres restent à découper avec prudence pendant la refonte IHM » est remplacée par l'état
+  final.
+* La refonte graphique reprend sur des fichiers tous sous la cible.
