@@ -51,7 +51,12 @@ dédiés, sans changer le contrat public.
 
 | Fichier | Rôle |
 |---|---|
-| `engine-service.ts` | façade d'analyse : coordination, API publique, écouteurs, publication/cache, délégation |
+| `engine-service.ts` | façade d'analyse : coordination, API publique, publication et arbitrage des requêtes |
+| `completed-analysis-cache.ts` | mémoire des analyses terminées de la façade : admission à capacité fixe, oubli au changement de réglages |
+| `engine-listeners.ts` | registres d'écouteurs de la façade : abonnement avec rejeu de la valeur courante, notification synchrone |
+| `uci-commands.ts` | construction pure des commandes `setoption` et `go` à partir des réglages |
+| `apply-uci-line.ts` | dispatch d'une ligne UCI `info`/`bestmove` vers l'état qu'elle décrit |
+| `evaluation-runners.ts` | exécution d'une requête d'analyse : worker local, fournisseur distant, repli local |
 | `engine-switch.ts` | machine d'état du basculement de moteur local : état observable, annulation, conservation du moteur précédent en cas d'échec |
 | `uci-search-tracker.ts` | corrélation des recherches UCI pour le journal de debug : contexte actif, file locale par moteur, attribution des réponses `bestmove` |
 | `opponent-engine.ts` | runtime du moteur adverse : cycle de vie du worker, recherche, choix de coup, repli |

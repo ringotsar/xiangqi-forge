@@ -1,0 +1,89 @@
+/**
+ * Board geometry: picture dimensions and the two conversions between board
+ * positions and SVG coordinates.
+ *
+ * @remarks
+ * Pure builders plus a thin hook; `XiangqiBoard.tsx` renders from the returned
+ * values. Keeping the conversions here makes them unit-testable without a DOM.
+ *
+ * @packageDocumentation
+ */
+import { useMemo } from 'react';
+import type { Position } from '@xiangqi-forge/core/xiangqi-core';
+
+/** SVG coordinates of a point on the board picture. */
+export interface BoardCoords {
+  x: number;
+  y: number;
+}
+
+/** The board picture dimensions and its two conversion functions. */
+export interface BoardGeometry {
+  marginX: number;
+  marginY: number;
+  cellSize: number;
+  width: number;
+  height: number;
+  pieceRadius: number;
+  posToCoords: (col: number, row: number) => BoardCoords;
+  coordsToPos: (svgX: number, svgY: number) => Position;
+}
+
+const CELL_SIZE = 56;
+const PIECE_RADIUS = 24;
+const DEFAULT_MARGIN = 68;
+
+/**
+ * Builds the geometry of a board picture.
+ *
+ * @param isFlipped When true, the board is seen from the black side: every
+ * conversion mirrors the column and the row.
+ * @param propMarginX Lateral margin override; generous by default (68) for
+ * piece breathing room and coordinate labels.
+ * @param propMarginY Vertical margin override.
+ */
+export function createBoardGeometry(
+  isFlipped: boolean,
+  propMarginX?: number,
+  propMarginY?: number,
+): BoardGeometry {
+  const marginX = propMarginX ?? DEFAULT_MARGIN;
+  const marginY = propMarginY ?? DEFAULT_MARGIN;
+  const cellSize = CELL_SIZE;
+  const width = marginX * 2 + 8 * cellSize; // 136 + 448 = 584
+  const height = marginY * 2 + 9 * cellSize; // 136 + 504 = 640
+  const pieceRadius = PIECE_RADIUS;
+
+  // Convert (col: 0..8, row: 0..9) to SVG (x, y)
+  const posToCoords = (col: number, row: number): BoardCoords => {
+    const c = isFlipped ? 8 - col : col;
+    const r = isFlipped ? row : 9 - row;
+    return {
+      x: marginX + c * cellSize,
+      y: marginY + r * cellSize,
+    };
+  };
+
+  // Convert SVG (x, y) back to nearest board (col: 0..8, row: 0..9)
+  const coordsToPos = (svgX: number, svgY: number): Position => {
+    const c = Math.round((svgX - marginX) / cellSize);
+    const r = Math.round((svgY - marginY) / cellSize);
+    const col = isFlipped ? 8 - c : c;
+    const row = isFlipped ? r : 9 - r;
+    return { col, row };
+  };
+
+  return { marginX, marginY, cellSize, width, height, pieceRadius, posToCoords, coordsToPos };
+}
+
+/** Board geometry memoized for the current view. */
+export function useBoardGeometry(
+  isFlipped: boolean,
+  propMarginX?: number,
+  propMarginY?: number,
+): BoardGeometry {
+  return useMemo(
+    () => createBoardGeometry(isFlipped, propMarginX, propMarginY),
+    [isFlipped, propMarginX, propMarginY],
+  );
+}
