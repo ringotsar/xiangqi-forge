@@ -96,7 +96,7 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 - Includes classical endgame enigmas such as the 1808 Qing Dynasty masterpiece **《七星聚会》 (The Gathering of Seven Stars)** from the *Baihuan Qipu*, legendary master clashes (e.g., Wang Tianyi vs. Zheng Weitong), and instructional studies with complete historical context and annotations.
 
 ### 🌐 Multi-Language (i18n)
-- Built-in multi-language support across all 8 supported languages: **Français** (French — default), **English**, **Deutsch** (German), **Español** (Spanish), **Русский** (Russian), **简体中文** (Simplified Chinese), **繁體中文** (Traditional Chinese), and **Tiếng Việt** (Vietnamese) with extensible typed translation dictionaries.
+- Built-in multi-language support across all 8 supported languages: **Français** (French), **English**, **Deutsch** (German), **Español** (Spanish), **Русский** (Russian), **简体中文** (Simplified Chinese), **繁體中文** (Traditional Chinese), and **Tiếng Việt** (Vietnamese) with extensible typed translation dictionaries. On a first visit the interface follows the language the browser declares; when that names none of the eight, it falls back to **English**. An explicit choice always wins and is remembered.
 
 ---
 
@@ -480,7 +480,7 @@ Xiangqi Forge features a built-in encyclopedia of iconic games:
 ## 🌐 Internationalization (i18n)
 
 The interface is completely internationalized across 8 languages:
-- **Français** (French — default)
+- **Français** (French)
 - **English**
 - **Deutsch** (German)
 - **Español** (Spanish)
@@ -488,6 +488,11 @@ The interface is completely internationalized across 8 languages:
 - **简体中文** (Simplified Chinese)
 - **繁體中文** (Traditional Chinese)
 - **Tiếng Việt** (Vietnamese)
+
+The language of a visit is resolved in three steps, in this order: the choice the visitor saved,
+otherwise the first language the browser declares that matches one of the eight, otherwise
+**English**. A detected language is not saved, so moving the system to another language is followed
+on the next visit unless the visitor chose one.
 
 Translations are strictly typed via the `TranslationDictionary` interface in `src/modules/i18n/types.ts`
 and stored in `src/modules/i18n/translations.ts` — a missing key in any language is a compile error.

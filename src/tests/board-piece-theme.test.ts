@@ -24,6 +24,10 @@ import {
   BoardPieceThemeState,
 } from '../modules/board-ui/themes';
 import { ThemeSelector } from '../modules/board-ui/ThemeSelector';
+
+/** Renders under the interface-language provider: these assertions read the French UI. */
+const renderWithLanguage = (element: React.ReactElement): string =>
+  ReactDOMServer.renderToString(React.createElement(LanguageProvider, null, element));
 import {
   BoardPieceThemeContext,
   BoardPieceThemeContextValue,
@@ -340,7 +344,7 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
         },
       };
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(
           BoardPieceThemeContext.Provider,
           { value: mockContextValue },
@@ -384,7 +388,7 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
         setCategory: () => {},
       };
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(
           LanguageProvider,
           null,

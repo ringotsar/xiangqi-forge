@@ -76,9 +76,6 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationDictionary> = {
   vi,
 };
 
-/** Default application language when no valid user preference is stored. */
-export const DEFAULT_LANGUAGE: SupportedLanguage = 'fr';
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }

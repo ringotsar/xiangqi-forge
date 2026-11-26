@@ -8,6 +8,11 @@ import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
+import { LanguageProvider } from '../modules/i18n';
+
+/** Renders under the interface-language provider: these assertions read the French UI. */
+const renderWithLanguage = (element: React.ReactElement): string =>
+  ReactDOMServer.renderToString(React.createElement(LanguageProvider, null, element));
 import {
   computeMaterialAnalysis,
   PIECE_MATERIAL_VALUES,
@@ -162,7 +167,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
   describe('XiangqiBoard Peripheral Visual Compartments Rendering', () => {
     it('should render both top and bottom peripheral compartments by default', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
         }),
@@ -175,7 +180,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should position Noir at top and Rouge at bottom in normal perspective (isFlipped = false)', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           isFlipped: false,
@@ -190,7 +195,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should position Rouge at top and Noir at bottom when flipped (isFlipped = true)', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           isFlipped: true,
@@ -211,7 +216,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       board[9]![1] = null;
       board[3]![0] = null;
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board,
           isFlipped: false,
@@ -231,7 +236,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       board[0]![0] = null;
       board[9]![1] = null;
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board,
           isFlipped: false,
@@ -250,7 +255,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       // Black lost a Horse (傌)
       board[9]![1] = null;
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board,
         }),
@@ -270,7 +275,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       board[6]![0] = null;
       board[6]![2] = null;
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board,
         }),
@@ -282,7 +287,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should hide captured pieces compartments when showCapturedPieces={false}', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           showCapturedPieces: false,
@@ -297,7 +302,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should display player names and Elo in place of Camp Rouge and Camp Noir', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           redPlayer: { name: 'Li Laiqun', elo: '2610' },
@@ -319,7 +324,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should invert player names position correctly when isFlipped is true', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           redPlayer: { name: 'Li Laiqun', elo: '2610' },
@@ -336,7 +341,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should not render clickable mode toggle button "prises" in captured pieces compartment', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
         }),
@@ -350,7 +355,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should display full height with min-h-[44px] and no overflow scroll container', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
         }),
@@ -376,7 +381,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
         black: 'Hu Ronghua',
       };
 
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(GameContextBar, {
           metadata,
         }),
@@ -393,7 +398,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should render clock timers in top and bottom compartments next to player names when provided', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           redPlayer: { name: 'Pierre' },
@@ -424,7 +429,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
     it('should accurately invert clocks when the board perspective is flipped', () => {
       const game = new XiangqiGame();
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           isFlipped: true,
@@ -455,7 +460,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       const game = new XiangqiGame();
 
       // 1. Untimed board (activeTurn = 'red', no clocks) -> renders "Au trait" badge
-      const untimedHtml = ReactDOMServer.renderToString(
+      const untimedHtml = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           activeTurn: 'red',
@@ -466,7 +471,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(untimedHtml).toContain('Au trait');
 
       // 2. Timed board (activeTurn = 'red', redClock provided) -> suppresses "Au trait" badge
-      const timedHtml = ReactDOMServer.renderToString(
+      const timedHtml = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           activeTurn: 'red',
@@ -490,7 +495,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
       expect(timedHtml).not.toContain('Au trait');
 
       // 3. Timed board where bot is thinking -> renders "RÉFLEXION"
-      const botThinkingHtml = ReactDOMServer.renderToString(
+      const botThinkingHtml = renderWithLanguage(
         React.createElement(XiangqiBoard, {
           board: game.getBoard(),
           activeTurn: 'black',
@@ -517,7 +522,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
     describe('Player Info Tooltip in CapturedPiecesCompartment', () => {
       it('should position tooltip downwards when position is top and not render native title', () => {
         const game = new XiangqiGame();
-        const html = ReactDOMServer.renderToString(
+        const html = renderWithLanguage(
           React.createElement(XiangqiBoard, {
             board: game.getBoard(),
             blackPlayer: {
@@ -544,7 +549,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
       it('should position tooltip upwards when position is bottom', () => {
         const game = new XiangqiGame();
-        const html = ReactDOMServer.renderToString(
+        const html = renderWithLanguage(
           React.createElement(XiangqiBoard, {
             board: game.getBoard(),
             redPlayer: {
@@ -564,7 +569,7 @@ describe('Xiangqi Captured Pieces & Material Differential Compartments', () => {
 
       it('should not render info trigger when player has no description', () => {
         const game = new XiangqiGame();
-        const html = ReactDOMServer.renderToString(
+        const html = renderWithLanguage(
           React.createElement(XiangqiBoard, {
             board: game.getBoard(),
             redPlayer: { name: 'Joueur Humain' },

@@ -581,7 +581,12 @@ the engine, and update it in the same change.
 
 ### 5.3 i18n — mandatory
 
-* `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`; default is **`fr`**.
+* `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`. The language of a visit is
+  the visitor's saved choice, otherwise the first supported language the browser declares,
+  otherwise `DEFAULT_LANGUAGE` = **`en`** (`packages/core/src/i18n/language-detection.ts`).
+  Detection never runs over a stored choice, and a detected language is **not** saved, so a
+  changed browser language is followed on the next visit. `loadStoredLanguage()` returns `null`
+  rather than a default, so "never chose" stays distinguishable from "chose the fallback".
 
 * `TRANSLATIONS` is typed `Record<SupportedLanguage, TranslationDictionary>`, so `tsc` fails if a
   dictionary is missing a key — but it **cannot** detect a wrong/machine-garbled translation.
@@ -927,8 +932,8 @@ regexes into this doc — the code and its tests are the contract.
   `@/*` alias was removed) — don't introduce one.
 
 * Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
-  don't copy the habit). Identifiers, keys, and API/type names are English. French is only the
-  **default UI language**, not the source language of code; all UI copy goes through i18n (§5.3).
+  don't copy the habit). Identifiers, keys, and API/type names are English. French is an
+  **interface** language, not the source language of code; all UI copy goes through i18n (§5.3).
   Code is English (`docs/**` is not): per §0.11 bis, the documentation under `docs/**` is French,
   root `README.md` is English, and this guide is English. French also remains the language of the
   written exchange with the user — replies, commit messages, pull-request bodies — which obeys

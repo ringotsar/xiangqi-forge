@@ -18,7 +18,7 @@ JavaScript, et 38 % de ce poids est supprimable sans toucher à React, au moteur
 | **A** | Découper le paquet par écran (`React.lazy` + `Suspense`) | −54,9 kB sur l'accueil | 2–3 jours-homme | faible-moyen (attente visible, E2E) | ⬜ Planifié |
 | **B** | Charger les dictionnaires de langue à la demande | −69,4 kB de plus, soit −123,7 kB au total | 1–2 jours-homme | moyen (écran de plantage, langue mémorisée) | ⬜ Planifié |
 | **C** | Refermer les frontières internes de `src/modules` | aucun octet ; supprime deux cycles | 1–2 jours-homme | faible | ⬜ Planifié |
-| **D** | Détection de langue au premier démarrage | aucun octet ; correction produit | 0,5 jour-homme + une décision | faible | ⬜ Planifié |
+| **D** | Détection de langue au premier démarrage | aucun octet ; correction produit | 0,5 jour-homme | faible | ✅ Livré (voir §6) |
 | **E** | Câbler `App.tsx` sans mutation de référence pendant le rendu | aucun octet | 1–2 jours-homme | moyen (`game-mode`) | ⬜ Planifié |
 | **F** | Sortir les captures d'écran du dépôt Git | aucun octet de paquet ; 81 Mo d'historique | 0,5 jour-homme + une décision | faible | ⬜ Planifié |
 
@@ -236,8 +236,9 @@ difficulté réelle du lot.
 
 ### Plan
 
-1. Garder **le français dans le paquet principal** — il est la langue de repli, celle de l'écran de
-   plantage et celle de `index.html` (`lang="fr"`). Le reste devient un chargement à la demande.
+1. Garder **la langue de repli dans le paquet principal** — c'est `DEFAULT_LANGUAGE`, l'anglais
+   depuis le lot D, donc celle de l'écran de plantage et celle de `index.html` (`lang="en"`). La
+   langue française suit le sort des six autres : chargée à la demande pour qui la lit.
 2. **Charger au bon moment, pas au clic.** Déclencher le chargement à l'ouverture du menu des
    langues (survol, focus, ouverture), soit une fraction de seconde avant le choix. Un aller-retour
    de 12,4 kB compressés vers le même serveur de bord est alors invisible ; le mesurer, ne pas le
@@ -319,9 +320,9 @@ rien.**
 
 ## 6. Lot D — Détection de langue au premier démarrage
 
-**Statut : ⬜ Planifié · Effort : 0,5 jour-homme + une décision produit**
+**Statut : ✅ Livré le 2026-11-26 · Effort réel : une demi-journée**
 
-### Constat : il n'y en a pas
+### Constat, au 2026-11-26 avant livraison : il n'y en avait pas
 
 Vérifié trois fois :
 
@@ -340,22 +341,46 @@ Les tests confirment l'état actuel plutôt qu'un autre : `src/tests/i18n.test.t
 au premier affichage.** Le script en tête de `index.html` lit `prefers-color-scheme` avant le
 franchissement de la première peinture. Le même mécanisme n'existe pas pour la langue.
 
-### Décision à prendre, puis plan
+### Décision prise, et ce qui a été livré
 
-La détection automatique est un **choix produit**, pas une correction technique : elle fait arriver
-en chinois un visiteur sinophone — ce qui est le but — mais elle surprend aussi un utilisateur
-francophone dont le navigateur est en anglais. Trois options, à trancher explicitement :
+Décision du propriétaire du dépôt, le 2026-11-26 : **la langue choisie, sinon la détection, sinon
+l'anglais.** Elle remplace le « français par défaut » et se lit en trois étapes, dans cet ordre.
 
-| Option | Ce que voit un nouvel arrivant | Ce que ça coûte |
+| Étape | Ce qui décide | Où |
 |---|---|---|
-| Ne rien changer | Toujours en français | Aucun octet ; un visiteur sinophone doit trouver le sélecteur |
-| Détecter `navigator.languages`, dans l'ordre | Sa langue si elle est prise en charge, français sinon | 12,4 kB compressés au premier démarrage pour un non-francophone, et l'interaction avec le lot B décrite au §4, étape 3 |
-| Détecter puis proposer | Sa langue, avec un moyen visible d'en changer | Même coût, plus un élément d'interface |
+| 1 | La langue enregistrée par une visite précédente | `src/modules/i18n/boot-language.ts` |
+| 2 | La première langue déclarée par le navigateur qui nomme l'une des huit | `packages/core/src/i18n/language-detection.ts` |
+| 3 | L'anglais | `DEFAULT_LANGUAGE`, `packages/core/src/i18n/types.ts` |
 
-Si l'option 2 ou 3 est retenue, la normalisation des codes régionaux est le point épineux :
-`zh-CN` et `zh-TW` sont deux dictionnaires distincts, mais les navigateurs annoncent aussi
-`zh-Hans`, `zh-Hant`, `zh-Hant-HK`. Une décision consignée dans `docs/decisions/` est requise avant
-le code, comme le demande `ADR-018` pour toute direction produit nouvelle.
+Ce qui a changé, et pourquoi :
+
+- **`DEFAULT_LANGUAGE` vaut `en`** et a quitté `translations.ts` pour `types.ts` : un visiteur dont
+  le navigateur n'annonce aucune des huit langues ne reçoit plus du français qu'il ne lit peut-être
+  pas. Le constant ne dépend plus des dictionnaires, ce dont le lot B a besoin — résoudre une
+  langue ne doit pas tirer les huit dictionnaires dans le graphe.
+- **`loadStoredLanguage()` rend `null` au lieu d'un défaut.** C'est ce qui permet de distinguer
+  « n'a jamais choisi » de « a choisi le repli » : sans cette distinction, la détection ne
+  s'exécuterait jamais. La lecture passe par `loadOptionalPreference`, ajouté à
+  `src/modules/preferences/preference-storage.ts`, seul module qui touche au stockage.
+- **La langue détectée n'est pas enregistrée.** La mémoriser transformerait un indice du navigateur
+  en choix ; un visiteur qui change la langue de son système doit être suivi, sauf s'il a choisi.
+- **L'écran de plantage suit la même résolution** (`ErrorBoundary.tsx`), pour ne pas afficher une
+  langue que l'application n'utilise pas.
+- **Les codes chinois sont normalisés** : `zh`, `zh-Hans`, `zh-SG` → `zh-CN` ; `zh-Hant`, `zh-TW`,
+  `zh-HK`, `zh-MO` → `zh-TW` ; un sous-étiquette d'écriture l'emporte sur une région contradictoire
+  (`zh-Hant-CN` est traditionnel).
+- **La suite de bout en bout déclare `locale: 'fr-FR'`** (`playwright.config.ts`), comme le fait
+  déjà `scripts/mockups/generate-mockups.mjs` : sans cela, Chromium annonçant `en-US`, tous les
+  libellés français lus par les specs et toutes les captures de référence basculeraient en anglais.
+- `README.md` et `AGENTS.md` §5.3 portent la nouvelle règle ; `index.html` annonce `lang="en"`
+  avant que le fournisseur ne le corrige au montage.
+
+Couverture ajoutée : `src/tests/language-detection.test.ts` (matching des codes, ordre de
+résolution, collecte des indices du navigateur, langue réellement affichée par le fournisseur pour
+une visite neuve, une langue enregistrée, une langue non prise en charge et une valeur corrompue).
+
+Reste ouvert, hors de ce lot : le sélecteur ne propose pas la langue détectée comme un choix
+enregistré ; c'est voulu, et c'est ce que vérifie le test « does not persist the detected language ».
 
 ---
 
@@ -465,3 +490,7 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | A — base, 1 fichier de 1 181,75 kB minifiés | 324,7 kB | 324,7 kB | `b015590` |
 | 2026-11-26 | B — maquette, écrans en `React.lazy` | 269,8 kB | 331,8 kB | maquette, annulée |
 | 2026-11-26 | C — maquette, écrans + dictionnaires à la demande | 201,0 kB | 263,1 kB | maquette, annulée |
+
+Le lot D ne change aucun octet du paquet : il change ce que le premier écran affiche. Les mesures
+A, B et C ont été prises **avant** sa livraison, avec le français en `DEFAULT_LANGUAGE` ; elles
+restent valables, la quantité de dictionnaires dans le graphe initial étant la même.

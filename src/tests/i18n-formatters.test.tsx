@@ -217,7 +217,7 @@ describe('i18n Decimal Separators & Number Formatters', () => {
   });
 
   describe('useI18n Context Hook integration', () => {
-    it('should provide localized formatters via fallback context when used outside LanguageProvider', () => {
+    it('should provide the default-language formatters when used outside LanguageProvider', () => {
       const TestComponent: React.FC = () => {
         const {
           decimalSeparator,
@@ -240,12 +240,14 @@ describe('i18n Decimal Separators & Number Formatters', () => {
       };
 
       const html = ReactDOMServer.renderToString(<TestComponent />);
-      // Default language is 'fr', so decimal separator should be comma
-      expect(html).toContain('<span id="sep">,</span>');
-      expect(html).toContain('<span id="score">+1,50</span>');
-      expect(html).toContain('<span id="pct">85,4</span>');
-      expect(html).toContain('<span id="diff">+0,5</span>');
-      expect(html).toContain('<span id="dec">2,5</span>');
+      // Outside a provider the context is the default language, English, so the
+      // decimal separator is a point. A visitor's own language comes from the
+      // provider, which resolves it at startup (see language-detection.test.ts).
+      expect(html).toContain('<span id="sep">.</span>');
+      expect(html).toContain('<span id="score">+1.50</span>');
+      expect(html).toContain('<span id="pct">85.4</span>');
+      expect(html).toContain('<span id="diff">+0.5</span>');
+      expect(html).toContain('<span id="dec">2.5</span>');
     });
 
     it('should dynamically update localized formatting when language is English in LanguageProvider', () => {

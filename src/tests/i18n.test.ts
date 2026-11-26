@@ -38,8 +38,8 @@ describe('Internationalization (i18n) & Language Selection', () => {
   });
 
   describe('Default language & supported languages', () => {
-    it('should have French (fr) as the default language', () => {
-      expect(DEFAULT_LANGUAGE).toBe('fr');
+    it('should fall back to English, not French, when nothing else applies', () => {
+      expect(DEFAULT_LANGUAGE).toBe('en');
     });
 
     it('should support French, English, German, Spanish, Russian, Traditional Chinese, Simplified Chinese, and Vietnamese', () => {
@@ -419,7 +419,16 @@ describe('Internationalization (i18n) & Language Selection', () => {
         result: '*',
         variant: 'xiangqi',
       };
-      const html = ReactDOMServer.renderToString(React.createElement(GameContextBar, { metadata }));
+      // The French wording is what this test reads, so French is chosen rather
+      // than assumed: the startup language is now detected from the browser.
+      saveStoredLanguage('fr');
+      const html = ReactDOMServer.renderToString(
+        React.createElement(
+          LanguageProvider,
+          null,
+          React.createElement(GameContextBar, { metadata }),
+        ),
+      );
       expect(html).toContain('(Ronde 3)');
     });
 
@@ -527,7 +536,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
   });
 
   describe('Missing translation keys', () => {
-    // Outside any provider, useI18n falls back to a `t` backed by the French
+    // Outside any provider, useI18n falls back to a `t` backed by the default
     // dictionary, routed through the same resolveTranslation/reportMissingKey
     // as the app — so it exercises the real missing-key path end to end.
     const readFallbackT = (): ((path: string) => string) => {
@@ -542,7 +551,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
 
     it('resolves an existing key through the fallback', () => {
       const t = readFallbackT();
-      expect(t('ui.gameOver.score')).toBe(TRANSLATIONS.fr.ui.gameOver.score);
+      expect(t('ui.gameOver.score')).toBe(TRANSLATIONS.en.ui.gameOver.score);
     });
 
     it('marks a missing key with ⚠ in development', () => {
@@ -567,8 +576,8 @@ describe('Internationalization (i18n) & Language Selection', () => {
   });
 
   describe('Language switching and persistence in localStorage', () => {
-    it('should default to French when storage is empty', () => {
-      expect(loadStoredLanguage()).toBe('fr');
+    it('reports no stored choice when storage is empty', () => {
+      expect(loadStoredLanguage()).toBeNull();
     });
 
     it('should save and retrieve chosen language in storage', () => {
@@ -605,14 +614,15 @@ describe('Internationalization (i18n) & Language Selection', () => {
       expect(loadStoredLanguage()).toBe('fr');
     });
 
-    it('should fallback to default language (fr) when storage contains invalid data', () => {
+    it('reports no stored choice when storage contains invalid data', () => {
       getLanguageStorage().setItem(STORAGE_KEY, 'invalid_lang');
-      expect(loadStoredLanguage()).toBe('fr');
+      expect(loadStoredLanguage()).toBeNull();
     });
   });
 
   describe('UI Layout Stability & Matching Selector Widths', () => {
     it('should render LanguageSelector with fixed width container and trigger button', () => {
+      saveStoredLanguage('fr');
       const html = ReactDOMServer.renderToString(
         React.createElement(LanguageProvider, null, React.createElement(LanguageSelector, null)),
       );
@@ -678,6 +688,7 @@ describe('Internationalization (i18n) & Language Selection', () => {
         setCategory: () => {},
       };
 
+      saveStoredLanguage('fr');
       const html = ReactDOMServer.renderToString(
         React.createElement(
           LanguageProvider,

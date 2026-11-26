@@ -25,6 +25,11 @@ import { engineService } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
 import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
 import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
+import { LanguageProvider } from '../modules/i18n';
+
+/** Renders under the interface-language provider: these assertions read the French UI. */
+const renderWithLanguage = (element: React.ReactElement): string =>
+  ReactDOMServer.renderToString(React.createElement(LanguageProvider, null, element));
 
 describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
   describe('Difficulties & Engine Presets', () => {
@@ -365,7 +370,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
         return React.createElement('div', null, currentPgnText);
       };
 
-      ReactDOMServer.renderToString(React.createElement(Harness));
+      renderWithLanguage(React.createElement(Harness));
 
       expect(exportedPgn).toContain('1. C8=5! {Meilleur coup} H2+3?!');
       expect(exportedPgn).toContain('2. H2+3?? {Gaffe} 1-0');
@@ -774,7 +779,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     };
 
     it('should render bot lobby with selection cards, side choices, time control and start button', () => {
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: false,
@@ -798,7 +803,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     });
 
     it('offers the four bots and nothing to adjust: the custom bot belongs to the laboratory', () => {
-      const html = ReactDOMServer.renderToString(React.createElement(SoloGamePanel, baseProps));
+      const html = renderWithLanguage(React.createElement(SoloGamePanel, baseProps));
 
       expect(html.match(/data-testid="solo-difficulty-[a-z]+"/g)).toEqual([
         'data-testid="solo-difficulty-easy"',
@@ -811,7 +816,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
     });
 
     it('should render active game view without time-control selection during live play', () => {
-      const html = ReactDOMServer.renderToString(
+      const html = renderWithLanguage(
         React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: true,
@@ -830,7 +835,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
 
     it('should display explicit fallback engine warning alert when isFallbackActive is true', () => {
       // In lobby mode
-      const lobbyHtml = ReactDOMServer.renderToString(
+      const lobbyHtml = renderWithLanguage(
         React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: false,
@@ -841,7 +846,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(lobbyHtml).toContain('Moteur de secours actif');
 
       // In game mode
-      const inGameHtml = ReactDOMServer.renderToString(
+      const inGameHtml = renderWithLanguage(
         React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: true,
@@ -853,7 +858,7 @@ describe('Play vs Fairy-Stockfish (Jouer vs Ordinateur)', () => {
       expect(inGameHtml).toContain('Moteur de secours actif');
 
       // Normal mode without fallback
-      const normalHtml = ReactDOMServer.renderToString(
+      const normalHtml = renderWithLanguage(
         React.createElement(SoloGamePanel, {
           ...baseProps,
           isGameStarted: false,

@@ -119,7 +119,13 @@ describe('a game in the laboratory', () => {
     vi.spyOn(opponentEngine, 'cancel').mockImplementation(() => {});
     vi.spyOn(audioService, 'play').mockImplementation(() => {});
     vi.spyOn(audioService, 'playMoveOutcome').mockImplementation(() => {});
-    act(() => root.render(<Harness />));
+    act(() =>
+      root.render(
+        <LanguageProvider>
+          <Harness />
+        </LanguageProvider>,
+      ),
+    );
   });
 
   afterEach(() => {
