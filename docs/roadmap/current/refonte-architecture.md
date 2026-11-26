@@ -834,11 +834,28 @@ d'un clone réécrit est d'environ 25 Mo, pas zéro.
 ### Ce qui reste ouvert
 
 - **Réécrire l'historique** pour rendre les 80 Mo aux clones futurs : destructif, à décider.
-- **Les 7 PNG sources des fonds partent en production** : Vite copie `public/` tel quel, donc le
-  déploiement pèse 36 Mo dont 14,4 Mo de PNG qu'aucune ligne de code ne demande (l'application ne
-  charge que les `.webp`). Les sortir de `public/` ferait tomber le paquet livré à ≈ 21,7 Mo sans
-  toucher à la provenance — mais leurs fiches de `PROVENANCE.md` citent leur chemin, donc c'est un
-  changement qui se décide, pas un rangement.
+- ~~Les 7 PNG sources des fonds partent en production~~ — **fait**, voir ci-dessous.
+
+### Les sources PNG sorties du paquet livré
+
+Vite copie `public/` tel quel : les 7 PNG sources des fonds partaient donc en production alors
+qu'aucune ligne de code ne les demande (l'application ne charge que les `.webp`). Ils sont passés
+dans `assets-src/home-backdrop/`, avec leur `PROVENANCE.md` — la règle de provenance exige une fiche
+**adjacente** à l'élément qu'elle couvre, et la fiche a suivi. Les quatre `.webp` servis restent
+seuls dans `public/images/home-backdrop/`.
+
+| Relevé | Avant | Après |
+|---|---:|---:|
+| Poids du paquet livré (`dist/`) | 35,6 Mo | **21,3 Mo** |
+| dont PNG sources jamais demandés | 14,3 Mo (14 979 778 octets) | **0** |
+| Fichiers servis sous `public/images/` | 11 (7 PNG + 4 WebP) | 4 (WebP) |
+
+Deux choses ont été mises à jour en même temps, sans quoi le déplacement aurait cassé une preuve :
+les sept lignes `asset:` de `PROVENANCE.md` et la règle citée par `docs/reference/provenance.md` §1.
+L'empreinte SHA-256 de chaque fiche, elle, ne change pas — c'est elle qui fait preuve, pas le chemin.
+La référence de design (`docs/reference/design-system.html`) pointe désormais vers les sources et
+vers le dossier servi, séparément, et `AGENTS.md` gagne deux règles : `assets-src/` ne part jamais
+dans `dist/`, et `public/` ne contient que ce que l'application demande.
 
 ---
 
@@ -879,7 +896,9 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | `a6945ea` |
 | 2026-11-26 | **Lots C (restes) + E livrés** — écrans dans `app-shell`, préférences feuilles, aucune référence écrite au rendu | 200,76 kB | 239,49 kB | `13de608` |
 
-Le lot F ne change aucun octet de paquet (il retire des images de la documentation, pas du bundle) :
+Le lot F ne change aucun octet de *JavaScript* (il retire des images de la documentation, pas du
+code) mais il change le paquet livré : 35,6 Mo → **21,3 Mo** après la sortie des 7 PNG sources de
+`public/`, et 80,3 Mo de captures hors du suivi. Détail de la mesure :
 il change ce qu'un clone transporte et ce que dit un dossier. Relevé : 230 fichiers PNG suivis
 (80,3 Mo) deviennent 0, et l'archive `old/` (6 fichiers, 7,7 Mo) disparaît ; `.git` reste à 105,5 Mo
 tant que l'historique n'est pas réécrit.

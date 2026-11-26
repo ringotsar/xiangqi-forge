@@ -22,7 +22,8 @@ Fairy-Stockfish. Le mode Rust seul reste le repli prévu pour Android si cette p
 
 La règle ci-dessous couvre le code, les livres ECCO, tables de finales, études, réseaux NNUE,
 catalogues de parties, binaires, jeux de données générés et images générées (fonds de l'écran
-d'accueil sous `public/images/`, fiche dans `public/images/home-backdrop/PROVENANCE.md`). Elle s'applique à `src/`, à
+d'accueil : sources PNG et fiche dans `assets-src/home-backdrop/`, versions WebP servies dans
+`public/images/home-backdrop/`). Elle s'applique à `src/`, à
 `packages/core` (`@xiangqi-forge/core`, `private: true`, `license: "UNLICENSED"`) et à tout
 futur paquet `packages/*` ou application `apps/mobile`.
 
