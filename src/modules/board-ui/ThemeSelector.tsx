@@ -22,6 +22,7 @@ import {
   getPreset,
 } from './themes';
 import { ThemePreviewMini } from './ThemePreviewMini';
+import { ThemeSelectorFooter } from './ThemeSelectorFooter';
 import { useI18n } from '../i18n';
 
 interface ThemeSelectorProps {
@@ -39,8 +40,6 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
     themeState,
     currentBoardTheme,
     currentPieceTheme,
-    showCoordinates,
-    toggleCoordinates,
     isPopoverOpen,
     closePopover,
     togglePopover,
@@ -181,6 +180,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
           <div
             ref={popoverRef}
             role="dialog"
+            data-testid="theme-appearance-dialog"
             aria-modal="true"
             aria-label={t('themeModal.dialogAria')}
             className="fixed inset-x-3 top-16 md:inset-auto md:right-8 md:top-16 md:w-[680px] lg:w-[740px] max-h-[85dvh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl dark:shadow-2xl z-50 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
@@ -220,6 +220,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Chinese Tab */}
                 <button
                   type="button"
+                  data-testid="theme-category-chinese"
                   onClick={() => setActiveTab('chinese')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'chinese'
@@ -237,6 +238,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Western Tab */}
                 <button
                   type="button"
+                  data-testid="theme-category-western"
                   onClick={() => setActiveTab('western')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'western'
@@ -254,6 +256,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Fantasy Tab */}
                 <button
                   type="button"
+                  data-testid="theme-category-fantasy"
                   onClick={() => setActiveTab('fantasy')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'fantasy'
@@ -271,6 +274,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                 {/* Personalized Tab */}
                 <button
                   type="button"
+                  data-testid="theme-category-personalized"
                   onClick={() => setActiveTab('personalized')}
                   className={`flex-1 pb-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 border-b-2 transition-all ${
                     activeTab === 'personalized'
@@ -303,6 +307,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       return (
                         <button
                           type="button"
+                          data-testid={`theme-preset-${preset.id}`}
                           key={preset.id}
                           onClick={() => setPreset(preset.id)}
                           className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
@@ -377,6 +382,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       return (
                         <button
                           type="button"
+                          data-testid={`theme-preset-${preset.id}`}
                           key={preset.id}
                           onClick={() => setPreset(preset.id)}
                           className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
@@ -451,6 +457,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       return (
                         <button
                           type="button"
+                          data-testid={`theme-preset-${preset.id}`}
                           key={preset.id}
                           onClick={() => setPreset(preset.id)}
                           className={`w-full text-left relative p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 group ${
@@ -520,13 +527,16 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* Column 1: Board Theme Picker */}
-                    <div className="space-y-2.5">
+                    <div data-testid="theme-picker-board" className="space-y-2.5">
                       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
                         <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                           <Layers className="w-3.5 h-3.5 text-amber-500" />
                           <span>{t('themeModal.boardTheme')}</span>
                         </h4>
-                        <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                        <span
+                          data-testid="theme-board-current"
+                          className="text-[11px] font-semibold text-red-600 dark:text-red-400"
+                        >
                           {getBoardName(currentBoardTheme)}
                         </span>
                       </div>
@@ -537,6 +547,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                           return (
                             <button
                               type="button"
+                              data-testid={`theme-board-${board.id}`}
                               key={board.id}
                               onClick={() => setBoardTheme(board.id)}
                               className={`w-full text-left p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
@@ -555,7 +566,12 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                   }}
                                 />
                                 <div>
-                                  <div className="text-xs font-semibold">{getBoardName(board)}</div>
+                                  <div
+                                    data-testid="theme-board-name"
+                                    className="text-xs font-semibold"
+                                  >
+                                    {getBoardName(board)}
+                                  </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {board.category === 'chinese'
                                       ? t('themeModal.styleChinese')
@@ -578,13 +594,16 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     </div>
 
                     {/* Column 2: Piece Theme Picker */}
-                    <div className="space-y-2.5">
+                    <div data-testid="theme-picker-piece" className="space-y-2.5">
                       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
                         <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                           <Compass className="w-3.5 h-3.5 text-red-500" />
                           <span>{t('themeModal.pieceTheme')}</span>
                         </h4>
-                        <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                        <span
+                          data-testid="theme-piece-current"
+                          className="text-[11px] font-semibold text-red-600 dark:text-red-400"
+                        >
                           {getPieceName(currentPieceTheme)}
                         </span>
                       </div>
@@ -595,6 +614,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                           return (
                             <button
                               type="button"
+                              data-testid={`theme-piece-${piece.id}`}
                               key={piece.id}
                               onClick={() => setPieceTheme(piece.id)}
                               className={`w-full text-left p-2.5 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
@@ -612,7 +632,12 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                                   showDualPiece={true}
                                 />
                                 <div>
-                                  <div className="text-xs font-semibold">{getPieceName(piece)}</div>
+                                  <div
+                                    data-testid="theme-piece-name"
+                                    className="text-xs font-semibold"
+                                  >
+                                    {getPieceName(piece)}
+                                  </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {piece.styleMode === 'traditional'
                                       ? t('themeModal.traditionalChars')
@@ -640,74 +665,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               )}
             </div>
 
-            {/* Footer Status & Done Button */}
-            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <ThemePreviewMini
-                  boardTheme={currentBoardTheme}
-                  pieceTheme={currentPieceTheme}
-                  size={36}
-                />
-                <div className="text-xs">
-                  <div className="font-semibold text-slate-800 dark:text-slate-200">
-                    {themeState.category === 'personalized'
-                      ? t('themeModal.personalizedActive')
-                      : currentPreset
-                        ? getPresetName(currentPreset)
-                        : ''}
-                  </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {t('themeModal.boardLabel')} :{' '}
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
-                      {getBoardName(currentBoardTheme)}
-                    </span>{' '}
-                    • {t('themeModal.piecesLabel')} :{' '}
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
-                      {getPieceName(currentPieceTheme)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Coordinates Toggle Switch in Appearance Popover */}
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs">
-                <button
-                  type="button"
-                  data-testid="theme-toggle-coordinates"
-                  role="switch"
-                  aria-checked={showCoordinates}
-                  onClick={toggleCoordinates}
-                  className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    showCoordinates ? 'bg-red-600' : 'bg-slate-300 dark:bg-slate-600'
-                  }`}
-                  title={
-                    showCoordinates
-                      ? t('gameControls.hideCoordinates')
-                      : t('gameControls.showCoordinates')
-                  }
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      showCoordinates ? 'translate-x-3' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-                <label
-                  htmlFor="theme-coordinates-toggle"
-                  className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 select-none cursor-pointer"
-                >
-                  {t('themeModal.showCoordinates')}
-                </label>
-              </div>
-
-              <button
-                type="button"
-                onClick={closePopover}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-all shadow-md shadow-red-900/30"
-              >
-                {t('themeModal.done')}
-              </button>
-            </div>
+            <ThemeSelectorFooter />
           </div>
         </>
       )}

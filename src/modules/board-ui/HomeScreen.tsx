@@ -236,7 +236,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="sr-only">Xiangqi Forge</span>
                 <HomeWordmark />
               </h1>
-              <p className="text-xs sm:text-sm text-[#3F4652] dark:text-slate-300 leading-snug max-w-xs">
+              <p className="text-xs sm:text-sm text-[#3F4652] dark:text-slate-300 leading-snug min-h-[2.75em] max-w-xs">
                 {t('ui.home.tagline')}
               </p>
             </div>

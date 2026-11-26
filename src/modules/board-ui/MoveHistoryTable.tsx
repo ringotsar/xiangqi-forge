@@ -173,10 +173,10 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
           }
           data-testid="move-history-start-pos"
           onClick={() => onSelectPly(0)}
-          className={`w-full px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded transition-colors text-left ${
+          className={`w-full px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer rounded border-l-2 transition-colors text-left ${
             currentPly === 0
-              ? 'bg-blue-100 dark:bg-blue-600/30 text-blue-800 dark:text-blue-300 font-semibold border-l-2 border-blue-600 dark:border-blue-500'
-              : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/40 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'bg-blue-100 dark:bg-blue-600/30 text-blue-800 dark:text-blue-300 font-semibold border-blue-600 dark:border-blue-500'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/40 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <span>{t('moveHistory.startPos')}</span>
@@ -229,10 +229,10 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                     type="button"
                     data-testid={`move-red-${moveNumber}`}
                     onClick={() => onSelectPly(red.ply)}
-                    className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between text-left ${
+                    className={`flex-1 px-2 py-1 rounded border cursor-pointer transition-all flex items-center justify-between text-left ${
                       isRedActive
-                        ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 font-semibold border border-red-300 dark:border-red-700/60 shadow-xs'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                        ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200 font-semibold border-red-300 dark:border-red-700/60 shadow-xs'
+                        : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                     }`}
                   >
                     <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>
@@ -258,10 +258,10 @@ export const MoveHistoryTable: React.FC<MoveHistoryTableProps> = ({
                     data-testid={`move-black-${moveNumber}`}
                     onClick={() => onSelectPly(black.ply)}
                     style={isBlackActive ? BLACK_PLAYER_COLOR.activeStyle : undefined}
-                    className={`flex-1 px-2 py-1 rounded cursor-pointer transition-all flex items-center justify-between text-left ${
+                    className={`flex-1 px-2 py-1 rounded border cursor-pointer transition-all flex items-center justify-between text-left ${
                       isBlackActive
-                        ? 'text-slate-900 dark:text-slate-100 font-semibold border shadow-xs'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                        ? 'text-slate-900 dark:text-slate-100 font-semibold shadow-xs'
+                        : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                     }`}
                   >
                     <span className={styleMode === 'traditional' ? 'font-chinese' : 'font-mono'}>

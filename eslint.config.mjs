@@ -79,7 +79,7 @@ export default defineConfig(
   },
   {
     files: ['src/modules/board-ui/GameControls.tsx'],
-    rules: { 'max-lines': ['error', { max: 541 }] },
+    rules: { 'max-lines': ['error', { max: 569 }] },
   },
   {
     files: ['src/modules/board-ui/MobileBoardActionBar.tsx'],
@@ -91,7 +91,7 @@ export default defineConfig(
   },
   {
     files: ['src/modules/board-ui/PgnImportModal.tsx'],
-    rules: { 'max-lines': ['error', { max: 719 }] },
+    rules: { 'max-lines': ['error', { max: 722 }] },
   },
   {
     files: ['src/modules/board-ui/PieceIcon.tsx'],

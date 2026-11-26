@@ -187,4 +187,91 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(xiangqi.homeScreen).toBeVisible();
     await expect(xiangqi.setupScreen).toHaveCount(0);
   });
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+    { width: 1280, height: 800 },
+  ]) {
+    test(`keeps compact preference menus fitted and the home controls stable at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const xiangqi = new XiangqiPage(page);
+      await xiangqi.gotoHome();
+      await page.evaluate(() => document.fonts.ready);
+
+      const language = page.getByTestId('language-selector-trigger');
+      const theme = page.getByTestId('dark-mode-toggle');
+      const controls = [
+        language,
+        theme,
+        page.getByAltText('Xiangqi Forge'),
+        xiangqi.homePlayBotBtn,
+        xiangqi.homeLabBtn,
+        xiangqi.homeAnalysisBtn,
+        xiangqi.homeMoreBtn,
+      ];
+      const positions = await Promise.all(controls.map((control) => control.boundingBox()));
+      const languages = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
+      let languageMenuWidth = 0;
+
+      for (const code of languages) {
+        await language.click();
+        const menu = page.getByTestId('language-option-fr').locator('..').locator('..');
+        const bounds = await menu.boundingBox();
+        expect(bounds).not.toBeNull();
+        if (!bounds) throw new Error('Language menu has no bounding box');
+        if (languageMenuWidth === 0) languageMenuWidth = bounds.width;
+        expect(bounds.width).toBeCloseTo(languageMenuWidth, 1);
+        expect(bounds.width).toBeLessThan(160);
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+        const languageLabelsFit = await menu.evaluate((element) =>
+          Array.from(element.querySelectorAll('[role="option"] span')).every(
+            (label) => label.scrollWidth <= label.clientWidth,
+          ),
+        );
+        expect(languageLabelsFit).toBe(true);
+        await page.getByTestId(`language-option-${code}`).click();
+
+        for (const [index, control] of controls.entries()) {
+          const current = await control.boundingBox();
+          const original = positions[index];
+          expect(current).not.toBeNull();
+          expect(original).not.toBeNull();
+          if (!current || !original) throw new Error('Home control has no bounding box');
+          expect(current.x).toBeCloseTo(original.x, 0);
+          expect(current.y).toBeCloseTo(original.y, 0);
+          expect(current.width).toBeCloseTo(original.width, 0);
+          expect(current.height).toBeCloseTo(original.height, 0);
+          expect(current.y).toBeGreaterThanOrEqual(0);
+          expect(current.y + current.height).toBeLessThanOrEqual(viewport.height);
+        }
+        await xiangqi.expectNoViewportScroll();
+
+        let themeMenuWidth = 0;
+        for (const mode of ['system', 'light', 'dark']) {
+          await theme.click();
+          const themeMenu = page.getByTestId('theme-option-system').locator('..');
+          const themeBounds = await themeMenu.boundingBox();
+          expect(themeBounds).not.toBeNull();
+          if (!themeBounds) throw new Error('Theme menu has no bounding box');
+          if (themeMenuWidth === 0) themeMenuWidth = themeBounds.width;
+          expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
+          if (code === 'fr') expect(themeBounds.width).toBeLessThan(160);
+          expect(themeBounds.x).toBeGreaterThanOrEqual(0);
+          expect(themeBounds.x + themeBounds.width).toBeLessThanOrEqual(viewport.width);
+          const optionsFit = await themeMenu.evaluate((element) =>
+            Array.from(element.querySelectorAll('[role="option"]')).every(
+              (option) => option.scrollWidth <= option.clientWidth,
+            ),
+          );
+          expect(optionsFit).toBe(true);
+          await page.getByTestId(`theme-option-${mode}`).click();
+        }
+      }
+    });
+  }
 });

@@ -240,10 +240,10 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
               aria-selected={isSelected}
               aria-controls={`mobile-sheet-panel-${tab.id}`}
               onClick={() => onSelectTab(tab.id)}
-              className={`min-h-11 flex-1 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors select-none ${
+              className={`min-h-11 flex-1 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors select-none ${
                 isSelected
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700 shadow-xs'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               {tab.icon}

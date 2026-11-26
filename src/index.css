@@ -14,18 +14,12 @@
 
   --color-xiangqi-board: #e8c287;
   --color-xiangqi-board-border: #8c501e;
-  --color-xiangqi-boardBorder: #8c501e;
   --color-xiangqi-board-line: #6b3a11;
-  --color-xiangqi-boardLine: #6b3a11;
   --color-xiangqi-palace: #7e4215;
   --color-xiangqi-red-piece: #c0262d;
-  --color-xiangqi-redPiece: #c0262d;
   --color-xiangqi-black-piece: #1e293b;
-  --color-xiangqi-blackPiece: #1e293b;
   --color-xiangqi-wood-dark: #2a1a0f;
-  --color-xiangqi-woodDark: #2a1a0f;
   --color-xiangqi-wood-light: #f4ede2;
-  --color-xiangqi-woodLight: #f4ede2;
 }
 
 :root {

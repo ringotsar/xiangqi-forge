@@ -136,3 +136,54 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await expect(xiangqi.setupScreen).toHaveCount(0);
   await xiangqi.expectNoViewportScroll();
 });
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+  { width: 320, height: 568 },
+]) {
+  test(`keeps solo setup controls stable across bot descriptions at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(viewport);
+    const xiangqi = new XiangqiPage(page);
+    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+      await xiangqi.gotoHome();
+      await page.getByTestId('language-selector-trigger').click();
+      await page.getByTestId(`language-option-${language}`).click();
+      await xiangqi.homePlayBotBtn.click();
+      await page.evaluate(() => document.fonts.ready);
+      const controlIds = [
+        'solo-difficulty-easy',
+        'solo-difficulty-medium',
+        'solo-difficulty-hard',
+        'solo-difficulty-expert',
+        'solo-side-red',
+        'solo-side-black',
+        'solo-response-pace',
+        'solo-start-btn',
+      ];
+      const geometry = () =>
+        page.evaluate(
+          (ids) =>
+            ids.map((id) => {
+              const element = document.querySelector(`[data-testid="${id}"]`);
+              if (!element) throw new Error(`Missing setup control: ${id}`);
+              const { x, y, width, height } = element.getBoundingClientRect();
+              return { x, y, width, height };
+            }),
+          controlIds,
+        );
+      const initial = await geometry();
+      for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
+        const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
+        await selected.focus();
+        await page.keyboard.press('Enter');
+        await expect(selected).toHaveAttribute('aria-pressed', 'true');
+        expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+      }
+      await xiangqi.expectNoViewportScroll();
+    }
+  });
+}
