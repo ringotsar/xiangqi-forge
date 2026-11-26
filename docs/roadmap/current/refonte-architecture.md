@@ -689,7 +689,7 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | B — maquette reconstruite pour comparer au lot A livré | 269,3 kB | — | maquette, /tmp |
 | 2026-11-26 | **Lot A livré** — cinq écrans à la demande, fenêtres montées à l'ouverture | **268,91 kB** | **311,90 kB** | `23cc7b8` |
 | 2026-11-26 | **Lot C livré** — module feuille `ui-primitives`, six cycles ramenés à deux | 268,89 kB | 311,92 kB | `8b75074` |
-| 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | lot B |
+| 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | `a6945ea` |
 
 Le lot D ne change aucun octet du paquet : il change ce que le premier écran affiche. Les mesures
 A, B et C ont été prises **avant** sa livraison, avec le français en `DEFAULT_LANGUAGE` ; elles
