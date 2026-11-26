@@ -1,9 +1,14 @@
 # Refonte de l'architecture — Xiangqi Forge
 
-> Document de travail. Base d'analyse : branche `arena/03b4bbcb-xiangqi-forge` (branchée sur
-> `b015590` de `main`), état au 2026-11-26.
-> Les chiffres du §2 sont **mesurés** sur cette base, avec la méthode du §2.1 ; ce ne sont pas des
-> estimations. Les efforts sont en revanche des ordres de grandeur, signalés comme tels.
+> **Chantier clos le 2026-11-26 — document archivé.** Les six lots sont livrés (A `23cc7b8`,
+> C `8b75074`, D `0ade0c7`, B `a6945ea`, E `13de608`, F `7d7e79b` et `c458709`), et ce fichier n'est
+> plus la référence d'exécution : il reste pour les mesures, les constats et les leçons. La suite du
+> travail vit dans [`multi-platform-roadmap.md`](../current/multi-platform-roadmap.md).
+>
+> Base d'analyse : branche `arena/03b4bbcb-xiangqi-forge` (branchée sur `b015590` de `main`), état au
+> 2026-11-26. Les chiffres du §2 sont **mesurés** sur cette base, avec la méthode du §2.1 ; ce ne
+> sont pas des estimations. Les efforts sont en revanche des ordres de grandeur, signalés comme
+> tels.
 >
 > Convention de statut : `⬜ Planifié` · `🔄 En cours` · `✅ Livré` · `🟨` code livré, validation
 > attendue.

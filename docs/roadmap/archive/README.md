@@ -6,6 +6,7 @@ chantiers menés à leur terme.
 
 | Document | Date | Remplacé par |
 |---|---|---|
+| [`refonte-architecture.md`](./refonte-architecture.md) | 2026-11-26 | — (chantier livré : six lots, accueil 324,7 → 200,76 kB compressés, six cycles de modules ramenés à zéro, 80 Mo de captures sorties du dépôt) |
 | [`plan-cliquet-max-lines.md`](./plan-cliquet-max-lines.md) | 2026-11-26 | — (chantier livré : dix fichiers sous 500 lignes de code, cliquet `max-lines` supprimé) |
 | [`responsive-mobile-chrome-safari-plan.md`](./responsive-mobile-chrome-safari-plan.md) | 2026-11-17 | Phase 0 et annexe d'audit de la feuille de route |
 | [`mobile-native-architecture-and-testing.md`](./mobile-native-architecture-and-testing.md) | 2026-11-16 | Sections 2, 4, 5 et 6 de la feuille de route |

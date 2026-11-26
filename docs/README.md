@@ -52,7 +52,6 @@ docs/
 │   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
-│   │   ├── refonte-architecture.md    # six lots, mesure du paquet de démarrage
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
 │   ├── deferred/        # Chantiers ajournés
 │   │   ├── architecture-improvement-plans.md
@@ -66,6 +65,7 @@ docs/
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
+│       ├── refonte-architecture.md    # chantier d'architecture, six lots livrés le 2026-11-26
 │       └── responsive-mobile-chrome-safari-plan.md
 └── screenshots/         # Hors documentation — captures de l'interface réelle, non versionnées
     ├── README.md                      # ce qu'elles sont, et comment les régénérer
@@ -295,7 +295,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
-| [`refonte-architecture.md`](./roadmap/current/refonte-architecture.md) | Chantier d'architecture en six lots : mesure du paquet de démarrage (324,7 kB compressés, 38 % supprimables), découpage par écran, dictionnaires à la demande, frontières internes de `src/modules`, détection de langue — absente aujourd'hui —, câblage d'`App.tsx` et poids du dépôt |
 
 ### Ajournée (`roadmap/deferred/`)
 
@@ -314,6 +313,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/refonte-architecture.md`](./roadmap/archive/refonte-architecture.md) | Chantier d'architecture en six lots, clos le 2026-11-26 : mesure du paquet de démarrage (324,7 → 200,76 kB compressés), découpage par écran, dictionnaires à la demande, frontières internes de `src/modules`, détection de langue, câblage d'`App.tsx` sans mutation de référence au rendu, sortie des captures du dépôt |
 | [`archive/plan-cliquet-max-lines.md`](./roadmap/archive/plan-cliquet-max-lines.md) | Chantier « suppression du cliquet `max-lines` », clos le 2026-11-26 : dix fichiers de production sous 500 lignes de code, cliquet supprimé ; conserve les dix lots, les mesures et l'inventaire de la passe d'avis à 300 |
 | [`archive/responsive-mobile-chrome-safari-plan.md`](./roadmap/archive/responsive-mobile-chrome-safari-plan.md) | Ancien plan mobile responsive Chrome/Safari, **non réécrit** : il porte les identifiants antérieurs et sert de source à l'annexe A de la roadmap actuelle |
 | [`archive/mobile-native-architecture-and-testing.md`](./roadmap/archive/mobile-native-architecture-and-testing.md) | Ancienne note d'architecture et de test des applications natives, remplacée par la roadmap actuelle |
