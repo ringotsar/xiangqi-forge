@@ -124,12 +124,12 @@ découpages faits pendant la refonte.
 
 | Groupe | Fichiers principaux | Responsabilité |
 |---|---|---|
-| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. |
+| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). |
 | Interaction plateau | `useBoardDrag.ts`, `useBoardViewport.ts`, `board-drawing.tsx`, `board-commands.ts` | Glisser/déposer, viewport, dessin, commandes clavier/souris exposées. |
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
 | Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
-| Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. God objects à découper avec prudence pendant refonte IHM. |
-| Thème/layout | `themes.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. |
+| Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). Les autres restent à découper avec prudence pendant la refonte IHM. |
+| Thème/layout | `themes.ts` (catalogues + résolveurs + stockage), `theme-types.ts`, `theme-presets.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. `themes.ts` ré-exporte types et presets : les imports existants restent valides. |
 | Utilitaires UI | `constants.ts`, `types.ts`, `pv-arrow.ts`, `captured-pieces.ts` | Contrats et helpers de présentation du plateau. |
 
 `ThemeSelectorFooter.tsx` affiche le thème courant et les actions de la fenêtre d'apparence ;
@@ -165,24 +165,15 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plafonnés dans
 `eslint.config.mjs`. Cette liste doit rester synchronisée avec la configuration ESLint.
 
-- `packages/core/src/game-review/accuracy.ts`
 - `packages/core/src/i18n/types.ts`
 - `src/App.tsx`
 - `src/modules/board-ui/BoardGrid.tsx`
-- `src/modules/board-ui/EngineSettingsModal.tsx`
-- `src/modules/board-ui/GameControls.tsx`
-- `src/modules/board-ui/MobileBoardActionBar.tsx`
-- `src/modules/board-ui/MobileBoardSheet.tsx`
 - `src/modules/board-ui/PgnImportModal.tsx`
-- `src/modules/board-ui/PieceIcon.tsx`
-- `src/modules/board-ui/SetupScreen.tsx`
 - `src/modules/board-ui/Sidebar.tsx`
 - `src/modules/board-ui/ThemeSelector.tsx`
 - `src/modules/board-ui/XiangqiBoard.tsx`
-- `src/modules/board-ui/themes.ts`
 - `src/modules/engine/engine-service.ts`
 - `src/modules/game-mode/useGameModeController.ts`
-- `src/modules/game-mode/useMatchSetup.ts`
 - `src/modules/solo-game/SoloGamePanel.tsx`
 
 ## 6. Références détaillées
