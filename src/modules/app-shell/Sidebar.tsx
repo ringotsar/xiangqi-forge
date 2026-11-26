@@ -11,8 +11,8 @@ import React, { useRef, useEffect } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Home, Scale, Sliders, Upload, X } from 'lucide-react';
 import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import { formatCommitTimestamp } from './format-commit-timestamp';
-import { buildModeDefinitions } from './sidebar-modes';
+import { formatCommitTimestamp } from '../board-ui/format-commit-timestamp';
+import { buildModeDefinitions } from '../board-ui/sidebar-modes';
 
 /** State and actions used by the application's responsive sidebar. */
 export interface SidebarProps {

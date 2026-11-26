@@ -32,8 +32,8 @@ import {
   type SupportedLanguage,
 } from '@xiangqi-forge/core/i18n';
 import { ENGINE_SETTINGS_STORAGE_KEY } from '@xiangqi-forge/core/engine';
-import { DEFAULT_SOUND_SETTINGS, SOUND_STORAGE_KEYS, soundSettingsSchema } from '../audio/types';
-import { ThemeModeSchema, type ThemeMode } from '../theme/types';
+import { DEFAULT_SOUND_SETTINGS, SOUND_STORAGE_KEYS, soundSettingsSchema } from './sound-settings';
+import { ThemeModeSchema, type ThemeMode } from './theme-mode';
 import {
   booleanCodec,
   flagCodec,

@@ -9,10 +9,12 @@
  *
  * The session graph is acyclic at declaration time:
  * `gameSession` → `gameModeController` → `engineAnalysis` → `gameReviewSession`
- * → `usePgnExport`. Cross-session callbacks that only fire on user action are
- * wired through refs populated in a `useEffect` once all hooks exist, never
- * during render, so `appScreen` gates `engineAnalysis` directly with zero
- * transient worker spawns on `home` or `setup`.
+ * → `usePgnExport`. One link points the other way: the controller's "reset the
+ * auxiliary state" action has to reach the engine and the review, which are
+ * declared after it. That single link is a holder filled in a `useEffect`, never
+ * during render — see `auxiliaryResetRef` below. Everything else is a plain
+ * argument, so the order is visible to the compiler. `appScreen` still gates
+ * `engineAnalysis` directly, with zero transient worker spawns on `home`/`setup`.
  *
  * @packageDocumentation
  */
@@ -35,8 +37,7 @@ import {
   useBoardPieceTheme,
 } from './modules/board-ui/board-theme-context';
 import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
-import { HomeScreen } from './modules/board-ui/HomeScreen';
-import type { EngineEvaluation } from './modules/engine';
+import { HomeScreen } from './modules/app-shell/HomeScreen';
 import type { PlayerSideChoice } from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
 import { useSoundShortcut, useXiangqiAudio } from './modules/audio';
@@ -72,7 +73,7 @@ const BoardWorkspace = lazy(() =>
   })),
 );
 const Sidebar = lazy(() =>
-  import('./modules/board-ui/Sidebar').then((module) => ({ default: module.Sidebar })),
+  import('./modules/app-shell/Sidebar').then((module) => ({ default: module.Sidebar })),
 );
 const AppSharedModals = lazy(() =>
   import('./modules/app-shell/AppSharedModals').then((module) => ({
@@ -118,14 +119,18 @@ const XiangqiForgeAppContent: React.FC = () => {
 
   const handleFlip = useCallback(() => setIsFlipped((f) => !f), []);
 
-  // Cross-session callbacks populated in a `useEffect` once all hooks exist;
-  // they only fire on user action (load PGN, start review, offer draw, mode
-  // reset), never during render. Created here so hook order stays stable and
-  // `appScreen` can gate `useEngineAnalysis` directly without transient renders.
-  const reviewResetRef = useRef<() => void>(() => {});
-  const modeResetRef = useRef<() => void>(() => {});
-  const evalClearRef = useRef<() => void>(() => {});
-  const evalLookupRef = useRef<(ply: number) => EngineEvaluation | null>(() => null);
+  // The mode controller runs before the engine and the review, yet its "reset the
+  // auxiliary state" action must reach both. That is the only cross-session link that
+  // points forward, and it is held here: one mutable holder, filled after the commit
+  // that created the two sessions, read only by user actions. Nothing is written
+  // during render, so an abandoned render cannot leave a stale callback behind.
+  // React 19.3.1 does export `useEffectEvent`, but an effect event may only be called from the
+  // effects of the component that created it: it must not travel into another hook, which is
+  // exactly what this link has to do. Hence the holder.
+  const auxiliaryResetRef = useRef<{
+    clearEvaluations: () => void;
+    resetReview: () => void;
+  } | null>(null);
 
   // 1. Core Xiangqi Game Session (PGN data, ply position, piece selection, navigation & playback)
   const gameSession = useXiangqiGameSession();
@@ -148,8 +153,8 @@ const XiangqiForgeAppContent: React.FC = () => {
       setIsAtHome(true);
     },
     onResetAuxiliaryState: () => {
-      evalClearRef.current();
-      reviewResetRef.current();
+      auxiliaryResetRef.current?.clearEvaluations();
+      auxiliaryResetRef.current?.resetReview();
     },
   });
 
@@ -183,25 +188,23 @@ const XiangqiForgeAppContent: React.FC = () => {
     getEvaluations: engineAnalysis.getReliableEvaluations,
     setParsedPgn: gameSession.setParsedPgn,
     setCurrentPly: gameSession.setCurrentPly,
+    // No forward reference here: the controller already exists at this point.
     onReviewStarted: () => {
-      modeResetRef.current();
-    },
-  });
-
-  // Populate the cross-session callbacks now that all hooks exist. Runs
-  // after every render; assignments are idempotent and fire no state update,
-  // so this cannot loop. Until the first commit completes, the refs hold
-  // no-op callbacks and are never invoked (user actions only).
-  useEffect(() => {
-    evalClearRef.current = engineAnalysis.clearEvalCache;
-    evalLookupRef.current = engineAnalysis.getReliableEvaluationUpTo;
-    reviewResetRef.current = gameReviewSession.resetGameReview;
-    modeResetRef.current = () => {
       gameModeController.clearGameOverModalTimer();
       gameModeController.setIsGameOverModalOpen(false);
       gameModeController.resetModeState();
-    };
+    },
   });
+
+  // Fill the forward link once both sessions exist. The dependency list is explicit, so
+  // the compiler checks that the holder always points at the current callbacks; nothing
+  // here updates state, so an extra run is free.
+  useEffect(() => {
+    auxiliaryResetRef.current = {
+      clearEvaluations: engineAnalysis.clearEvalCache,
+      resetReview: gameReviewSession.resetGameReview,
+    };
+  }, [engineAnalysis.clearEvalCache, gameReviewSession.resetGameReview]);
 
   // 5. Formatted PGN Export & Download Session
   const { currentPgnText, handleDownloadPgn } = usePgnExport({

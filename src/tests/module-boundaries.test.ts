@@ -285,14 +285,15 @@ describe('Module architecture boundaries', () => {
         violations.push({ file: rel, importSpecifier: '<tsx component>' });
       }
       for (const spec of extractImportSpecifiers(fs.readFileSync(filePath, 'utf-8'))) {
-        // Core contracts, zod, and the two value types the registry describes are allowed.
-        if (spec.startsWith('@xiangqi-forge/core/') || spec === 'zod') continue;
-        if (
-          /^react(?:-dom)?(?:$|\/)/.test(spec) ||
-          /(?:board-ui|game-mode|solo-game|game-review|pgn-export)/.test(spec)
-        ) {
-          violations.push({ file: rel, importSpecifier: spec });
+        // The preference layer may read the domain package and zod, and its own files.
+        // Anything else — including `../theme/types` and `../audio/types`, which used to
+        // be allowed — closes a folder cycle: the audio and theme modules read the
+        // registry to store their preferences. Their contracts live here instead
+        // (`theme-mode.ts`, `sound-settings.ts`) and are re-exported from there.
+        if (spec.startsWith('@xiangqi-forge/core/') || spec === 'zod' || spec.startsWith('./')) {
+          continue;
         }
+        violations.push({ file: rel, importSpecifier: spec });
       }
     }
 
@@ -318,7 +319,7 @@ describe('Module architecture boundaries', () => {
 
     // The landing screen is drawn immediately: deferring it would add a round trip
     // without removing a byte, so it must stay a plain static import.
-    expect(app).toMatch(/import \{ HomeScreen \} from '\.\/modules\/board-ui\/HomeScreen';/);
+    expect(app).toMatch(/import \{ HomeScreen \} from '\.\/modules\/app-shell\/HomeScreen';/);
   });
 
   /** Files of `src/modules`, tests excluded: the graph is about what ships. */
@@ -457,6 +458,66 @@ describe('Module architecture boundaries', () => {
       .map((file) => path.relative(cwd, file));
 
     expect(offenders).toEqual([]);
+  });
+
+  it('n’écrit aucune référence pendant le rendu (lot E)', () => {
+    // Une référence écrite pendant le rendu fuit d'un rendu abandonné : la valeur reste,
+    // alors que l'état affiché ne l'est pas. Les hooks doivent remplir leurs miroirs dans un
+    // effet (de préférence `useLayoutEffect`, pour que les rappels voient la valeur à jour)
+    // ou dans le setter qui change la valeur.
+    const WRAPPER = /^use(Effect|LayoutEffect|InsertionEffect|Callback|Memo|ImperativeHandle)$/;
+    // L'unique exception, assumée : un « rendu précédent » ne peut pas être lu par un effet,
+    // puisqu'il faudrait attendre le rendu suivant pour l'avoir.
+    const ALLOWED = new Set(['src/modules/engine/useEngineAnalysis.ts:heldEvaluationRef']);
+    const violations: string[] = [];
+
+    for (const filePath of getSourceFiles(path.resolve(cwd, 'src'))) {
+      const rel = path.relative(cwd, filePath).replace(/\\/g, '/');
+      if (rel.includes('/tests/') || /\.test\.tsx?$/.test(rel)) continue;
+      const source = ts.createSourceFile(
+        filePath,
+        fs.readFileSync(filePath, 'utf-8'),
+        ts.ScriptTarget.Latest,
+        true,
+        rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+      );
+
+      const visit = (node: ts.Node): void => {
+        if (
+          ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          ts.isPropertyAccessExpression(node.left) &&
+          node.left.name.text === 'current'
+        ) {
+          // La fonction englobante la plus proche : si c'est un composant ou un hook, on est
+          // dans le corps du rendu ; si c'est un gestionnaire ou un effet, on n'y est pas.
+          let enclosing: ts.Node | undefined = node.parent;
+          while (enclosing && !ts.isFunctionLike(enclosing)) enclosing = enclosing.parent;
+          const parent = enclosing?.parent;
+          const wrapped =
+            parent !== undefined &&
+            ts.isCallExpression(parent) &&
+            ts.isIdentifier(parent.expression) &&
+            WRAPPER.test(parent.expression.text);
+          const name = (enclosing as ts.FunctionLikeDeclaration | undefined)?.name;
+          const nameText = name && ts.isIdentifier(name) ? name.text : '<anonyme>';
+          const inRenderBody = !wrapped && (/^use[A-Z]/.test(nameText) || /^[A-Z]/.test(nameText));
+          if (inRenderBody) {
+            const id = `${rel}:${node.left.expression.getText()}`;
+            if (!ALLOWED.has(id)) violations.push(id);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+
+    expect(
+      violations,
+      'Ces références sont écrites pendant le rendu. Les remplir dans un `useLayoutEffect` ' +
+        '(ou dans le setter, si un gestionnaire doit la lire avant le rendu suivant) : ' +
+        violations.join(', '),
+    ).toEqual([]);
   });
 
   it('prevents material constants from being re-declared in board-ui', () => {

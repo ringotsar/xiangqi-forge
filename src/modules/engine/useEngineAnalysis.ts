@@ -16,7 +16,7 @@
  *
  * @packageDocumentation
  */
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react';
 import { engineService } from './engine-service';
 import type { EngineSwitchState } from './engine-service';
 import {
@@ -178,8 +178,12 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
   const reliableByFenRef = useRef<Map<string, { evaluation: EngineEvaluation; epoch: number }>>(
     new Map(),
   );
+  // Read by the engine callbacks, never during render: filled with a layout effect so it
+  // is current before any handler can run, and an abandoned render cannot change it.
   const positionFensRef = useRef(positionFens);
-  positionFensRef.current = positionFens;
+  useLayoutEffect(() => {
+    positionFensRef.current = positionFens;
+  }, [positionFens]);
   // Wait for a report worth showing on the displayed position: when the engine
   // first reported on it (null until then), the latest report withheld meanwhile,
   // and the timer that ends the wait.
@@ -378,7 +382,11 @@ export function useEngineAnalysis(options: UseEngineAnalysisOptions): EngineAnal
     [keptPositionEvaluation, isSearchingDisplayedFen],
   );
 
-  // Hold the last evaluation shown while the displayed position has none yet
+  // Hold the last evaluation shown while the displayed position has none yet.
+  // Written and read in the same render on purpose: the previous value has to survive into
+  // the render that follows the move, and an effect would only fill it after that render.
+  // This is the one "previous value" mirror of the code base, and
+  // `module-boundaries.test.ts` lists it explicitly.
   const heldEvaluationRef = useRef<EngineEvaluation | null>(null);
   if (keptPositionEvaluation) {
     heldEvaluationRef.current = keptPositionEvaluation;

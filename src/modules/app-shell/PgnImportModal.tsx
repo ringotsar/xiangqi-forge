@@ -11,7 +11,7 @@ import React, { useState, useEffect } from 'react';
 import { AlertTriangle, BookOpen, Sparkles, Upload, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { PgnDatabaseBrowser } from './PgnDatabaseBrowser';
-import { PgnImportTab } from './PgnImportTab';
+import { PgnImportTab } from '../board-ui/PgnImportTab';
 
 interface PgnImportModalProps {
   isOpen: boolean;
