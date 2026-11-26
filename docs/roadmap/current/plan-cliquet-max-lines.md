@@ -1,8 +1,8 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
-**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 7** : ✅ livrés le 2026-11-26 ·
-**Lots 8 à 10** : en attente de feu vert · **Règle ajoutée** : `package-lock.json` reste hors de Git
+**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 8** : ✅ livrés le 2026-11-26 ·
+**Lots 9 à 10** : en attente de feu vert · **Règle ajoutée** : `package-lock.json` reste hors de Git
 (`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
@@ -255,16 +255,19 @@ workers (`AGENTS.md` §5.2) : c'est un déplacement de mémoire, pas de responsa
 
 **Lot préalable.** Aucun.
 
-## Lot 8 — `XiangqiBoard.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 8 — `XiangqiBoard.tsx` sous les 500 lignes de code — ✅ Livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
-**Ce qui change dans l'application.** Le plateau (`src/modules/board-ui/XiangqiBoard.tsx` : pièces,
-calques, animations) garde le rendu ; sortent la géométrie (conversions
-`posToCoords`/`coordsToPos`, dimensions) et l'animation de retournement de perspective.
+**Ce qui change dans l'application.** Le plateau (`src/modules/board-ui/XiangqiBoard.tsx`,
+782 → 542 lignes brutes, 478 lignes de code) garde le rendu. Sortent la géométrie
+(`use-board-geometry.ts` : conversions `posToCoords`/`coordsToPos`, dimensions), l'animation de
+retournement de perspective (`use-perspective-flip.ts`) et les calques d'aperçu du glissement
+(`BoardDragPreviews.tsx` : origine, magnétique, pièce flottante). Son plafond (782) est retiré du
+cliquet.
 
-**Fichiers.** Création de `use-board-geometry.ts` et `use-perspective-flip.ts` dans
-`src/modules/board-ui/` ; `XiangqiBoard.tsx` les appelle. `eslint.config.mjs`,
+**Fichiers.** Trois fichiers créés dans `src/modules/board-ui/` ; `XiangqiBoard.tsx` les appelle,
+`useBoardDrag.ts` exporte ses types (`DragState`, nouveau `DragPreviewModel`). `eslint.config.mjs`,
 `module-responsibilities.md`, ce plan.
 
 **Garde-fou.** L'ordre des nœuds DOM des pièces est garanti par un registre dédié (« stable DOM
@@ -273,6 +276,8 @@ node order ») : le registre ne bouge pas dans ce lot.
 **Tests à passer.** `board-animation.test.ts`, `board-drag-interaction.test.tsx`,
 `board-markup-parity.test.tsx`, `use-board-viewport.test.ts`.
 **Tests à écrire.** Un test unitaire des conversions de `use-board-geometry`.
+**Vérification.** ESLint et `npm run typecheck` OK · 113 tests verts (batterie du plateau,
+`use-board-geometry` compris ses 6 nouveaux tests).
 
 **Lot préalable.** Aucun.
 
