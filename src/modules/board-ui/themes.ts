@@ -7,7 +7,8 @@
  *
  * @packageDocumentation
  */
-import { PieceStyleMode } from './types';
+import type { BoardPieceThemeState, BoardTheme, PieceTheme, ThemePreset } from './theme-types';
+import { ALL_PRESETS } from './theme-presets';
 import {
   DEFAULT_THEME_CONFIGURATION,
   SHOW_COORDINATES_PREFERENCE,
@@ -19,70 +20,14 @@ import {
   savePreference,
 } from '../preferences/preference-storage';
 
-/** Categories available when browsing board and piece themes. */
-export type ThemeCategory = 'chinese' | 'western' | 'fantasy' | 'personalized';
-
-/** Color and decoration settings for one board theme. */
-export interface BoardTheme {
-  id: string;
-  name: string;
-  category: 'chinese' | 'western' | 'fantasy';
-  description?: string;
-  boardBg: string;
-  bgGradient: [string, string, string, string];
-  boardBorder: string;
-  borderTrim?: string;
-  gridLine: string;
-  riverText: string;
-  riverLabel?: { left: string; right: string };
-  palaceLine: string;
-  coordColor: string;
-  markerColor?: string;
-  lastMoveHighlight: string;
-  checkAura: string;
-  isChildDrawing?: boolean;
-}
-
-/** Piece rendering styles and colors for one piece theme. */
-export interface PieceTheme {
-  id: string;
-  name: string;
-  category: 'chinese' | 'western' | 'fantasy';
-  description?: string;
-  styleMode: PieceStyleMode;
-  iconSet?: 'chess' | 'child-drawing';
-  fontFamily?: string;
-  // Red piece styling
-  redDiscGradient: [string, string, string, string];
-  redRimColor: string;
-  redTextColor: string;
-  redTextShadow: string;
-  // Black piece styling
-  blackDiscGradient: [string, string, string, string];
-  blackRimColor: string;
-  blackTextColor: string;
-  blackTextShadow: string;
-  highlightColor?: string;
-}
-
-/** Pairing of a board and piece theme shown as one selectable preset. */
-export interface ThemePreset {
-  id: string;
-  name: string;
-  category: 'chinese' | 'western' | 'fantasy';
-  description: string;
-  boardThemeId: string;
-  pieceThemeId: string;
-  badge?: string;
-}
-
-/** Persisted selection of the active board theme and piece theme. */
-export interface BoardPieceThemeState {
-  category: ThemeCategory;
-  presetId: string | null;
-  boardThemeId: string;
-  pieceThemeId: string;
-}
+export type {
+  BoardPieceThemeState,
+  BoardTheme,
+  PieceTheme,
+  ThemeCategory,
+  ThemePreset,
+} from './theme-types';
+export { ALL_PRESETS, CHINESE_PRESETS, FANTASY_PRESETS, WESTERN_PRESETS } from './theme-presets';
 
 /* ==========================================================================
    BOARD THEMES DEFINITIONS
@@ -451,129 +396,6 @@ export const PIECE_THEMES: Record<string, PieceTheme> = {
 
 /** Traditional wood piece theme used as the piece-theme fallback. */
 export const DEFAULT_PIECE_THEME = PIECE_THEMES['traditional-wood']!;
-
-/* ==========================================================================
-   THEME PRESETS (CHINESE & WESTERN CATEGORIES)
-   ========================================================================== */
-
-export const CHINESE_PRESETS: ThemePreset[] = [
-  {
-    id: 'chinese-classic',
-    name: 'Classique Dynastique',
-    category: 'chinese',
-    description: 'Plateau en bois noble traditionnel et pièces calligraphiées bicolores.',
-    boardThemeId: 'classic-wood',
-    pieceThemeId: 'traditional-wood',
-    badge: 'Populaire',
-  },
-  {
-    id: 'chinese-bamboo',
-    name: 'Bambou & Calligraphie',
-    category: 'chinese',
-    description: 'Plateau bambou naturel et sinogrammes gravés aux tons doux.',
-    boardThemeId: 'bamboo',
-    pieceThemeId: 'traditional-wood',
-  },
-  {
-    id: 'chinese-ink',
-    name: 'Encre & Parchemin',
-    category: 'chinese',
-    description:
-      'Papier de riz sépia antique et calligraphie traditionnelle à l’encre noire et cinnabre.',
-    boardThemeId: 'ink-parchment',
-    pieceThemeId: 'ink-calligraphy',
-    badge: 'Zen',
-  },
-  {
-    id: 'chinese-jade',
-    name: 'Jade Impérial',
-    category: 'chinese',
-    description:
-      'Échiquier de jade vert céladon et pièces précieuses rubis et néphrite serties d’or.',
-    boardThemeId: 'imperial-jade',
-    pieceThemeId: 'carved-jade',
-    badge: 'Prestige',
-  },
-  {
-    id: 'chinese-lacquer',
-    name: 'Cité Interdite (Laque & Or)',
-    category: 'chinese',
-    description: 'Somptueuse laque rouge cinnabre et or royal de la cour impériale.',
-    boardThemeId: 'red-lacquer',
-    pieceThemeId: 'imperial-gold',
-    badge: 'Impérial',
-  },
-];
-
-/** Ready-to-use combinations of Western-style themes. */
-export const WESTERN_PRESETS: ThemePreset[] = [
-  {
-    id: 'western-tournament',
-    name: 'Tournoi WXF International',
-    category: 'western',
-    description:
-      'Notation officielle WXF bilingue sur échiquier en noyer classique de compétition.',
-    boardThemeId: 'walnut',
-    pieceThemeId: 'western-wood',
-    badge: 'Officiel',
-  },
-  {
-    id: 'western-icons',
-    name: 'Échiquier Graphique Illustré',
-    category: 'western',
-    description:
-      'Icônes occidentales vectorielles universelles (Couronne, Garde, Cavalier, Tour, Canon, Pion).',
-    boardThemeId: 'classic-wood',
-    pieceThemeId: 'chess-icons',
-    badge: 'Accessible',
-  },
-  {
-    id: 'western-marble',
-    name: 'Marbre & Albâtre',
-    category: 'western',
-    description: 'Échiquier en marbre contemporain épuré avec pièces quartz et albâtre poli.',
-    boardThemeId: 'marble-white',
-    pieceThemeId: 'royal-marble',
-  },
-  {
-    id: 'western-studio',
-    name: 'Studio Ardoise Sombre',
-    category: 'western',
-    description: 'Design moderne haute précision sombre avec lettrage contrasté noir et blanc.',
-    boardThemeId: 'slate-dark',
-    pieceThemeId: 'modern-flat',
-    badge: 'OLED',
-  },
-  {
-    id: 'western-vintage',
-    name: 'Club Cuir Fauve',
-    category: 'western',
-    description: 'Ambiance feutrée en cuir fauve patiné avec lettrage WXF chaleureux.',
-    boardThemeId: 'vintage-leather',
-    pieceThemeId: 'western-wood',
-  },
-];
-
-/** Ready-to-use combinations of fantasy-style themes. */
-export const FANTASY_PRESETS: ThemePreset[] = [
-  {
-    id: 'child-drawing',
-    name: "Dessin d'Enfant",
-    category: 'fantasy',
-    description:
-      'Univers naïf et joyeux aux feutres et crayons de couleur, disques de papier découpé et rivière illustrée.',
-    boardThemeId: 'child-drawing-board',
-    pieceThemeId: 'child-drawing-pieces',
-    badge: 'Nouveau',
-  },
-];
-
-/** All built-in board and piece theme combinations. */
-export const ALL_PRESETS: ThemePreset[] = [
-  ...CHINESE_PRESETS,
-  ...WESTERN_PRESETS,
-  ...FANTASY_PRESETS,
-];
 
 /* ==========================================================================
    DEFAULT STATE & RESOLVERS
