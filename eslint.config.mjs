@@ -66,10 +66,6 @@ export default defineConfig(
     rules: { 'max-lines': ['error', { max: 722 }] },
   },
   {
-    files: ['src/modules/board-ui/ThemeSelector.tsx'],
-    rules: { 'max-lines': ['error', { max: 716 }] },
-  },
-  {
     files: ['src/modules/board-ui/XiangqiBoard.tsx'],
     rules: { 'max-lines': ['error', { max: 782 }] },
   },

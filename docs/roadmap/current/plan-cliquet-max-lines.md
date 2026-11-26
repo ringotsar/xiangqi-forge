@@ -1,7 +1,8 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
-**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 10** : planifiés.
+**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 10** : en cours (lot 4 livré) ·
+**Règle ajoutée** : `package-lock.json` reste hors de Git (`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -154,17 +155,19 @@ composition.
 
 **Lot préalable.** Aucun.
 
-## Lot 4 — `ThemeSelector.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 4 — `ThemeSelector.tsx` sous les 500 lignes de code — ✅ livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
 **Ce qui change dans l'application.** La fenêtre d'apparence (`src/modules/board-ui/ThemeSelector.tsx` :
 onglets, grilles d'aperçu, libellés de presets) est découpée en sous-composants de présentation ;
 les fonctions de libellé (`getPresetName`, `getBoardName`…) sortent dans un module voisin.
+`ThemeSelector.tsx` passe de 674 à 504 lignes brutes ; son plafond (716) est retiré du cliquet.
 
-**Fichiers.** Création de composants et d'un module de libellés dans `src/modules/board-ui/` ;
-`ThemeSelector.tsx` garde l'état de la fenêtre. `eslint.config.mjs`, `module-responsibilities.md`,
-ce plan.
+**Fichiers.** Création de `src/modules/board-ui/ThemePersonalizedPanel.tsx` (sélecteurs
+indépendants plateau et pièces) et de `src/modules/board-ui/theme-selector-labels.ts` (libellés) ;
+`ThemeSelector.tsx` garde l'état de la fenêtre et les onglets. `eslint.config.mjs`,
+`module-responsibilities.md`, ce plan.
 
 **Garde-fou.** La carte des modules demande de découper ce fichier « avec prudence pendant la
 refonte IHM » ; la refonte étant en pause, la prudence veut dire : DOM, `data-testid` et structure
