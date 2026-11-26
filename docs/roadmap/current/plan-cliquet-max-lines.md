@@ -1,8 +1,8 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
-**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 10** : en cours (lot 4 livré) ·
-**Règle ajoutée** : `package-lock.json` reste hors de Git (`AGENTS.md` §3.1).
+**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 10** : en cours (lots 4 et 5
+livrés) · **Règle ajoutée** : `package-lock.json` reste hors de Git (`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -179,18 +179,19 @@ des onglets strictement figés, pour que la refonte ne s'exerce que sur du style
 
 **Lot préalable.** Aucun.
 
-## Lot 5 — `SoloGamePanel.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 5 — `SoloGamePanel.tsx` sous les 500 lignes de code — ✅ livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
 **Ce qui change dans l'application.** Le panneau solo (`src/modules/solo-game/SoloGamePanel.tsx`)
 contient deux vues séparées par ses propres commentaires : le salon avant la partie (« LOBBY
 VIEW ») et l'affichage en partie (« IN-GAME VIEW »). Le salon et le formulaire de cadence
-personnalisée sortent en sous-composants.
+personnalisée sortent en sous-composants. `SoloGamePanel.tsx` passe de 700 à 271 lignes brutes ;
+son plafond (700) est retiré du cliquet.
 
-**Fichiers.** Création de `src/modules/solo-game/SoloGameLobby.tsx` et du formulaire de cadence ;
-`SoloGamePanel.tsx` garde l'arbitrage des deux vues. `eslint.config.mjs`,
-`module-responsibilities.md`, ce plan.
+**Fichiers.** Création de `src/modules/solo-game/SoloGameLobby.tsx` (salon et formulaire de
+cadence personnalisée) ; `SoloGamePanel.tsx` garde l'arbitrage des deux vues et la vue en partie.
+`eslint.config.mjs`, `module-responsibilities.md`, ce plan.
 
 **Garde-fou.** Le formulaire de cadence personnalisée a ses propres états d'erreur : ils suivent le
 formulaire, pas le panneau.

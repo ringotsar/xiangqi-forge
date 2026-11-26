@@ -77,8 +77,4 @@ export default defineConfig(
     files: ['src/modules/game-mode/useGameModeController.ts'],
     rules: { 'max-lines': ['error', { max: 974 }] },
   },
-  {
-    files: ['src/modules/solo-game/SoloGamePanel.tsx'],
-    rules: { 'max-lines': ['error', { max: 700 }] },
-  },
 );
