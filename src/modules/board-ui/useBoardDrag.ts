@@ -12,12 +12,22 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { Piece, PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
 import { audioService } from '../audio';
 
-interface DragState {
+export interface DragState {
   piece: Piece;
   from: Position;
   currentX: number;
   currentY: number;
   magneticTarget: Position | null;
+}
+
+/** View data for the magnetic destination preview; see `BoardDragPreviews`. */
+export interface DragPreviewModel {
+  target: Position;
+  targetCoords: { x: number; y: number };
+  isOrigin: boolean;
+  isLegal: boolean;
+  isCapture: boolean;
+  tetherOpacity: number;
 }
 
 interface Interaction {
@@ -257,7 +267,7 @@ export function useBoardDrag({
   };
 
   // These are view data only; board-ui keeps the SVG layers and their test ids.
-  const previewModel = dragState?.magneticTarget
+  const previewModel: DragPreviewModel | null = dragState?.magneticTarget
     ? (() => {
         const target = dragState.magneticTarget;
         const targetCoords = posToCoords(target.col, target.row);

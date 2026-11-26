@@ -62,10 +62,6 @@ export default defineConfig(
   // from this list once it falls under the target.
   { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 1123 }] } },
   {
-    files: ['src/modules/board-ui/XiangqiBoard.tsx'],
-    rules: { 'max-lines': ['error', { max: 782 }] },
-  },
-  {
     files: ['src/modules/game-mode/useGameModeController.ts'],
     rules: { 'max-lines': ['error', { max: 974 }] },
   },
