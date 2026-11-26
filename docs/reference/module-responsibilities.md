@@ -128,7 +128,7 @@ découpages faits pendant la refonte.
 | Interaction plateau | `useBoardDrag.ts`, `useBoardViewport.ts`, `board-drawing.tsx`, `board-commands.ts` | Glisser/déposer, viewport, dessin, commandes clavier/souris exposées. |
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
 | Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
-| Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). Les autres restent à découper avec prudence pendant la refonte IHM. |
+| Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). `PgnImportModal.tsx` orchestre `PgnDatabaseBrowser.tsx` (recherche, filtres, détail) et `PgnImportTab.tsx` (coller, glisser-déposer, fichier, échantillons), et centralise la soumission. Les autres restent à découper avec prudence pendant la refonte IHM. |
 | Thème/layout | `themes.ts` (catalogues + résolveurs + stockage), `theme-types.ts`, `theme-presets.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. `themes.ts` ré-exporte types et presets : les imports existants restent valides. `Sidebar.tsx` (navigation et panneaux) s'appuie sur `sidebar-modes.ts` (table des modes) et `format-commit-timestamp.ts` (date de version du pied de développement). `ThemeSelector.tsx` (fenêtre d'apparence, onglets) s'appuie sur `ThemePersonalizedPanel.tsx` (sélecteurs indépendants plateau et pièces) et `theme-selector-labels.ts` (libellés). |
 | Utilitaires UI | `constants.ts`, `types.ts`, `pv-arrow.ts`, `captured-pieces.ts` | Contrats et helpers de présentation du plateau. |
 
@@ -166,7 +166,6 @@ Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plaf
 `eslint.config.mjs`. Cette liste doit rester synchronisée avec la configuration ESLint.
 
 - `src/App.tsx`
-- `src/modules/board-ui/PgnImportModal.tsx`
 - `src/modules/board-ui/XiangqiBoard.tsx`
 - `src/modules/engine/engine-service.ts`
 - `src/modules/game-mode/useGameModeController.ts`

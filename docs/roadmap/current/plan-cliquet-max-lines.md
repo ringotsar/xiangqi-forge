@@ -1,8 +1,9 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
-**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 10** : en cours (lots 4 et 5
-livrés) · **Règle ajoutée** : `package-lock.json` reste hors de Git (`AGENTS.md` §3.1).
+**Lots 1 à 3** (peu risqués) : ✅ livrés le 2026-11-26 · **Lots 4 à 6** : ✅ livrés le 2026-11-26 ·
+**Lots 7 à 10** : en attente de feu vert · **Règle ajoutée** : `package-lock.json` reste hors de Git
+(`AGENTS.md` §3.1).
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -201,23 +202,26 @@ formulaire, pas le panneau.
 
 **Lot préalable.** Aucun.
 
-## Lot 6 — `PgnImportModal.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 6 — `PgnImportModal.tsx` sous les 500 lignes de code — ✅ Livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
-**Ce qui change dans l'application.** La fenêtre d'import (`src/modules/board-ui/PgnImportModal.tsx`)
-sépare ses deux onglets : le navigateur de la base de parties (recherche, filtres, détail, aperçu)
-et l'import (coller, glisser-déposer, fichier, échantillons).
+**Ce qui change dans l'application.** La fenêtre d'import (`src/modules/board-ui/PgnImportModal.tsx`,
+722 → 170 lignes brutes) sépare ses deux onglets : `PgnDatabaseBrowser.tsx` (recherche, filtres,
+détail, aperçu) et `PgnImportTab.tsx` (coller, glisser-déposer, fichier, échantillons). La modale
+garde l'état des onglets et la soumission (`submitPgn` centralise le motif « charger → erreurs ou
+fermeture » répété quatre fois). Son plafond (722) est retiré du cliquet.
 
-**Fichiers.** Création de deux sous-composants d'onglet dans `src/modules/board-ui/` ;
-`PgnImportModal.tsx` garde l'état des onglets et la soumission. `eslint.config.mjs`,
-`module-responsibilities.md`, ce plan.
+**Fichiers.** `PgnDatabaseBrowser.tsx` et `PgnImportTab.tsx` créés ; `PgnImportModal.tsx`,
+`eslint.config.mjs`, `module-responsibilities.md`, ce plan.
 
 **Garde-fou.** Même prudence que le lot 4 : DOM et identifiants de test figés (la carte des modules
 vise ce fichier au même titre que `ThemeSelector.tsx`).
 
 **Tests à passer.** `game-database.test.ts`, `pgn-parser.test.ts`, `modal-shell.test.tsx`.
 **Tests à écrire.** Aucun obligatoire.
+**Vérification.** ESLint et `npm run typecheck` OK · 81 tests verts (`game-database`, `pgn-parser`,
+`modal-shell`, `home-screen`, `i18n`).
 
 **Lot préalable.** Aucun.
 
