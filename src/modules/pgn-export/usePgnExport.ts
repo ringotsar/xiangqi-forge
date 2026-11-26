@@ -11,8 +11,8 @@ import { useMemo, useCallback } from 'react';
 import { exportXiangqiPgn } from '@xiangqi-forge/core/pgn-export';
 import { BOT_ENGINE_NAME } from '@xiangqi-forge/core/game-mode';
 import type { ParsedPgn } from '@xiangqi-forge/core/pgn-parser';
-import type { GameMode } from '../game-mode';
-import type { GameResult } from '../solo-game';
+import type { GameMode } from '@xiangqi-forge/core/game-mode';
+import type { GameResult } from '@xiangqi-forge/core/solo-game';
 import { downloadPgnFile } from './download-pgn';
 import { useI18n } from '../i18n';
 

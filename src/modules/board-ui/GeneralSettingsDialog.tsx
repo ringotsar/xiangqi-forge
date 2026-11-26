@@ -4,7 +4,7 @@ import { useXiangqiAudio } from '../audio';
 import { useI18n } from '../i18n';
 import { DarkModeToggle } from './DarkModeToggle';
 import { LanguageSelector } from './LanguageSelector';
-import { ModalShell } from './ModalShell';
+import { ModalShell } from '../ui-primitives';
 
 import { useBoardPieceTheme } from './board-theme-context';
 
