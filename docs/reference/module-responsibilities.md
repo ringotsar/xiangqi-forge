@@ -88,7 +88,12 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 
 | Fichier / classe | Responsabilité principale |
 |---|---|
-| `engine-service.ts` / `EngineService` | Façade d'analyse web : orchestration, état public, écouteurs, cache d'analyses terminées, publication. |
+| `engine-service.ts` / `EngineService` | Façade d'analyse web : orchestration, état public, publication et arbitrage des requêtes ; compose les cinq modules internes ci-dessous. |
+| `completed-analysis-cache.ts` | Mémoire des analyses terminées : admission, éviction à capacité fixe, oubli au changement de réglages. |
+| `engine-listeners.ts` | Registres d'écouteurs de la façade : abonnement avec rejeu de la valeur courante, notification synchrone. |
+| `uci-commands.ts` | Construction pure des commandes UCI `setoption`/`go` à partir des réglages. |
+| `apply-uci-line.ts` | Dispatch d'une ligne UCI `info`/`bestmove` vers l'état qu'elle décrit. |
+| `evaluation-runners.ts` | Exécution d'une requête d'analyse : worker local, fournisseur distant, repli. |
 | `engine-switch.ts` / `EngineSwitchController` | Basculement sûr entre moteurs locaux, état de progression, annulation. |
 | `uci-search-tracker.ts` / `UciSearchTracker` | Corrélation debug des recherches UCI et attribution des réponses. |
 | `opponent-engine.ts` / `OpponentEngine` | Moteur adverse dédié aux coups bot ; cycle de vie worker, recherche, repli. |
@@ -124,7 +129,7 @@ découpages faits pendant la refonte.
 
 | Groupe | Fichiers principaux | Responsabilité |
 |---|---|---|
-| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). `BoardGrid.tsx` s'appuie sur `board-grid-markings.tsx` (repères en croix, diagonales de palais) et `child-drawing-grid.tsx` (bordures et châteaux du thème enfantin). |
+| Plateau | `XiangqiBoard.tsx`, `BoardGrid.tsx`, `BoardCoordinates.tsx`, `BoardHighlights.tsx`, `PieceView.tsx`, `PieceIcon.tsx` | Rendu du plateau, pièces, coordonnées, surbrillances. `XiangqiBoard.tsx` compose `use-board-geometry.ts` (dimensions et conversions position ↔ SVG), `use-perspective-flip.ts` (animation de retournement) et `BoardDragPreviews.tsx` (calques d'aperçu du glissement : origine, magnétique, pièce flottante). `PieceIcon.tsx` garde le jeu d'icônes « échecs » et ré-exporte `ChildDrawingPieceIcon.tsx` (palette dans `child-drawing-palette.ts`, dessins dans `ChildDrawingCourtPieces.tsx` / `ChildDrawingArmyPieces.tsx`, props dans `piece-icon-props.ts`). `BoardGrid.tsx` s'appuie sur `board-grid-markings.tsx` (repères en croix, diagonales de palais) et `child-drawing-grid.tsx` (bordures et châteaux du thème enfantin). |
 | Interaction plateau | `useBoardDrag.ts`, `useBoardViewport.ts`, `board-drawing.tsx`, `board-commands.ts` | Glisser/déposer, viewport, dessin, commandes clavier/souris exposées. |
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
 | Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
@@ -166,8 +171,6 @@ Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plaf
 `eslint.config.mjs`. Cette liste doit rester synchronisée avec la configuration ESLint.
 
 - `src/App.tsx`
-- `src/modules/board-ui/XiangqiBoard.tsx`
-- `src/modules/engine/engine-service.ts`
 - `src/modules/game-mode/useGameModeController.ts`
 
 ## 6. Références détaillées

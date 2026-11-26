@@ -939,7 +939,9 @@ regexes into this doc — the code and its tests are the contract.
   `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines`
   (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their
   current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and
-  remove it from the ratchet.
+  remove it from the ratchet. A second, non-blocking pass (`bun run lint:size`,
+  `eslint.size-warnings.config.mjs`) warns at 300 code lines with the same accounting and
+  exclusions, to flag files drifting toward the cap early; its warnings never fail anything.
 
 ### 8.1 Documentation Conventions (TSDoc)
 

@@ -18,7 +18,7 @@ export default defineConfig(
     '.vite/',
   ]),
   {
-    files: ['eslint.config.mjs'],
+    files: ['eslint.config.mjs', 'eslint.size-warnings.config.mjs'],
     extends: [js.configs.recommended],
   },
   {
@@ -61,14 +61,6 @@ export default defineConfig(
   // current raw line count. Do not raise a ceiling; split the file and remove it
   // from this list once it falls under the target.
   { files: ['src/App.tsx'], rules: { 'max-lines': ['error', { max: 1123 }] } },
-  {
-    files: ['src/modules/board-ui/XiangqiBoard.tsx'],
-    rules: { 'max-lines': ['error', { max: 782 }] },
-  },
-  {
-    files: ['src/modules/engine/engine-service.ts'],
-    rules: { 'max-lines': ['error', { max: 914 }] },
-  },
   {
     files: ['src/modules/game-mode/useGameModeController.ts'],
     rules: { 'max-lines': ['error', { max: 974 }] },
