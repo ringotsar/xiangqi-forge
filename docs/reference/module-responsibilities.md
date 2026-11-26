@@ -79,7 +79,7 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 | `pgn-parser/` | Tokenisation/parsing PGN vers arbre de coups/notations. |
 | `pgn-export/` | Sérialisation PGN pure (`exportXiangqiPgn`). |
 | `solo-game/` | Difficultés/personas bot côté domaine. |
-| `i18n/` | Dictionnaires, formatters, lookup, sous-catalogues paresseux, types. |
+| `i18n/` | Dictionnaires, formatters, lookup, sous-catalogues paresseux, types. `types.ts` assemble les groupes de `TranslationDictionary` définis dans `translation-ui.ts`, `translation-game-screen.ts` et `translation-modals.ts`. |
 | `utils/` | Utilitaires purs partagés entre `core` et scripts CI (`trimTrailingSlashes`, etc.). |
 
 ## 3. `src/modules` — application web
@@ -165,7 +165,6 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plafonnés dans
 `eslint.config.mjs`. Cette liste doit rester synchronisée avec la configuration ESLint.
 
-- `packages/core/src/i18n/types.ts`
 - `src/App.tsx`
 - `src/modules/board-ui/PgnImportModal.tsx`
 - `src/modules/board-ui/ThemeSelector.tsx`
