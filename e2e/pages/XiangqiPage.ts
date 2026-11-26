@@ -75,9 +75,15 @@ export class XiangqiPage {
   readonly mobileCloseButton: Locator;
   readonly sidebarBackdrop: Locator;
   readonly engineSettingsDialog: Locator;
+  readonly themeDialog: Locator;
+  readonly themeFooter: Locator;
+  readonly themeFooterStatus: Locator;
 
   constructor(page: Page) {
     this.page = page;
+    this.themeDialog = page.getByTestId('theme-appearance-dialog');
+    this.themeFooter = this.themeDialog.getByTestId('theme-footer');
+    this.themeFooterStatus = this.themeFooter.getByTestId('theme-footer-status');
     this.homeScreen = page.getByTestId('home-screen');
     this.homePlayBotBtn = page.getByTestId('home-action-humanVsBot');
     this.homeLabBtn = page.getByTestId('home-action-lab');
@@ -146,6 +152,22 @@ export class XiangqiPage {
     this.mobileCloseButton = page.getByTestId('btn-mobile-close');
     this.sidebarBackdrop = page.getByTestId('sidebar-backdrop');
     this.engineSettingsDialog = page.getByRole('dialog');
+  }
+
+  themeCategory(category: 'chinese' | 'western' | 'fantasy' | 'personalized'): Locator {
+    return this.themeDialog.getByTestId(`theme-category-${category}`);
+  }
+
+  themePresets(): Locator {
+    return this.themeDialog.getByTestId(/^theme-preset-/);
+  }
+
+  themePicker(kind: 'board' | 'piece'): Locator {
+    return this.themeDialog.getByTestId(`theme-picker-${kind}`);
+  }
+
+  themePickerCurrent(kind: 'board' | 'piece'): Locator {
+    return this.themePicker(kind).getByTestId(`theme-${kind}-current`);
   }
 
   /** Navigates to the zero-scroll landing screen (initial screen on load). */

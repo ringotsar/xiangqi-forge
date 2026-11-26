@@ -182,6 +182,72 @@ test.describe('Laboratory E2E', () => {
     for (const setting of folded) await expect(setting).toBeHidden();
   });
 
+  for (const width of [1280, 390, 320]) {
+    test(`keeps engine choices and their badges stable at ${width}px`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: 844 });
+      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+        await xiangqi.gotoHome();
+        await page.getByTestId('language-selector-trigger').click();
+        await page.getByTestId(`language-option-${language}`).click();
+        await xiangqi.homeMoreBtn.click();
+        await xiangqi.homeSettingsBtn.click();
+        await page.getByTestId('settings-analysis-engine').click();
+        await page.evaluate(() => document.fonts.ready);
+
+        const choices = page.getByTestId(/^engine-mode-/);
+        const geometry = () =>
+          choices.evaluateAll((elements) => {
+            const first = elements[0];
+            if (!first) throw new Error('Missing engine choices');
+            const origin = first.getBoundingClientRect();
+            return elements.map((element) => {
+              const rect = element.getBoundingClientRect();
+              const heading = element.firstElementChild;
+              const title = heading?.firstElementChild;
+              const badge = heading?.lastElementChild;
+              if (!title || !badge) throw new Error('Missing engine choice title or badge');
+              const titleRect = title.getBoundingClientRect();
+              const badgeRect = badge.getBoundingClientRect();
+              return {
+                x: rect.x - origin.x,
+                y: rect.y - origin.y,
+                width: rect.width,
+                height: rect.height,
+                titleWidth: titleRect.width,
+                badgeX: badgeRect.x - rect.x,
+                badgeY: badgeRect.y - rect.y,
+                badgeWidth: badgeRect.width,
+                badgeHeight: badgeRect.height,
+                fits:
+                  rect.left >= 0 &&
+                  rect.right <= window.innerWidth &&
+                  title.scrollWidth <= title.clientWidth &&
+                  badge.scrollWidth <= badge.clientWidth,
+              };
+            });
+          });
+        const initial = await geometry();
+        expect(initial).toHaveLength(4);
+        expect(initial.every((choice) => choice.fits)).toBe(true);
+        for (const index of [1, 2, 3, 0]) {
+          const selected = choices.nth(index);
+          await selected.focus();
+          await page.keyboard.press('Enter');
+          await expect(selected.locator('svg').first()).toBeVisible();
+          for (let other = 0; other < 4; other++) {
+            if (other !== index)
+              await expect(choices.nth(other).locator('svg').first()).toBeHidden();
+          }
+          expect(await geometry(), `${language}: ${index}`).toEqual(initial);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      }
+    });
+  }
+
   for (const width of [1280, 390]) {
     test(`keeps engine setting choices stable at ${width}px`, async ({ page }) => {
       test.setTimeout(120_000);

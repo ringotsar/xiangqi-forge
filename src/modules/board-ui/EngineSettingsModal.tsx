@@ -14,6 +14,7 @@
  * @packageDocumentation
  */
 import { ModalShell } from './ModalShell';
+import { engineChoiceCheck } from './EngineChoiceCheck';
 import React, { useState, useEffect } from 'react';
 import {
   X,
@@ -401,9 +402,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-stockfish-hce' && (
-                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'fairy-stockfish-hce', 'emerald')}
                     {m.modes.fairyHceTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100/70 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-slate-700">
@@ -435,9 +434,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'fairy-stockfish-nnue' && (
-                      <Check className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'fairy-stockfish-nnue', 'purple')}
                     {m.modes.fairyNnueTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-100/70 dark:bg-slate-800 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-slate-700">
@@ -468,9 +465,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'chessdb' && (
-                      <Check className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'chessdb', 'sky')}
                     {m.modes.chessDbTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-100/70 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700">
@@ -501,9 +496,7 @@ export const EngineSettingsModal: React.FC<EngineSettingsModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
-                    {draft.engineMode === 'custom-api' && (
-                      <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    )}
+                    {engineChoiceCheck(draft.engineMode === 'custom-api', 'indigo')}
                     {m.modes.customApiTitle}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-100/70 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-slate-700">
