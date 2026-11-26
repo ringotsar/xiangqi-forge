@@ -20,7 +20,7 @@ import {
 import { DEFAULT_BOT_CUSTOM_SETTINGS } from '@xiangqi-forge/core/solo-game';
 import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
 import App from '../App';
-import { SetupScreen } from '../modules/board-ui/SetupScreen';
+import { SetupScreen } from '../modules/app-shell/SetupScreen';
 import { LanguageProvider, saveStoredLanguage } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
 import { engineService } from '../modules/engine/engine-service';

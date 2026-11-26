@@ -472,6 +472,7 @@ src/
     ├── xiangqi-core/             # Web hook (useXiangqiGameSession) + re-exports from @xiangqi-forge/core/xiangqi-core
     ├── engine/                   # Web Worker provider, EngineService, OpponentEngine, localStorage settings, useEngineAnalysis
     ├── pgn-export/               # Browser Blob download & usePgnExport hook + core serializer re-export
+    ├── app-shell/                # Composition root: screens (HomeScreen, SetupScreen, Sidebar, SetupRoute), board workspace, shared modals & PGN windows
     ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes (never imports a game module)
     ├── game-mode/                # Mode controllers/hooks, modals & Lab UI + core re-exports
     ├── solo-game/                # Solo game panel & game-over modal + core re-exports
@@ -508,14 +509,17 @@ not from deep file paths, when crossing module boundaries. Two modules have none
 reason: `board-ui` is a drawing library whose files are its interface, and `app-shell` is the
 composition root that assembles the others.
 
-Four rules keep that graph sound, and `src/tests/module-boundaries.test.ts` fails when one
+Five rules keep that graph sound, and `src/tests/module-boundaries.test.ts` fails when one
 breaks. `ui-primitives` imports no application module: it holds the dialog shell and the
 player colour tokens, so that a dialog can be drawn without knowing the board. `board-ui`
 imports no game module at runtime — it draws, it does not decide. `game-mode`,
 `game-review`, `solo-game` and `pgn-export` import nothing from `board-ui`, not even a type.
-No runtime import cycle spans two module folders; a cycle *inside* one folder is allowed,
-since a barrel re-exporting its own hook is not a defect. Type-only imports are ignored
-everywhere here: they vanish at compilation and cannot deadlock initialisation.
+`preferences` imports only `zod`, `@xiangqi-forge/core/*` and its own files: it is the
+inventory every other module reads, so it must stay a leaf (the sound and theme-mode
+contracts it describes live there, in `sound-settings.ts` and `theme-mode.ts`, and the audio
+and theme modules re-export them). No runtime import cycle exists at all — neither between
+two module folders nor inside one; type-only imports are ignored here, since they vanish at
+compilation and cannot deadlock initialisation.
 
 Within `board-ui`, `board-drawing.tsx` owns the stateless hand-drawn path helper, river
 lettering/fish, and margin doodles. `BoardGrid.tsx` composes the background, board lines,
@@ -787,12 +791,21 @@ table. Texts shown to the user are not concerned (they say « ordinateur », "co
 
 ### 5.10 Session wiring — `App.tsx`
 
-**Declare sessions in dependency order** (`gameSession` → `engineAnalysis` → `gameModeController` →
-`gameReviewSession` → `usePgnExport`); no hook may capture a `const` declared later in the file, and
-**wire a back-edge through a ref populated in an effect** (`reviewResetRef` / `modeResetRef` for the
-one mutually dependent pair), never during render, and invoke it only on user action. Covered by
-`app-wiring.test.tsx`. The one mutually dependent pair and the pattern to copy:
-[`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md).
+**Declare sessions in dependency order** (`gameSession` → `gameModeController` → `engineAnalysis` →
+`gameReviewSession` → `usePgnExport`); no hook may capture a `const` declared later in the file. One
+link points backwards — the controller's "reset the auxiliary state" action has to reach the engine
+and the review — and it goes through **one holder, `auxiliaryResetRef`, filled in a `useEffect`
+whose dependency list names both callbacks**, invoked only on user action. Every other cross-session
+call is a plain argument, so the compiler sees the order. Covered by `app-wiring.test.tsx`. The
+pattern to copy: [`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md).
+
+**Never write a ref during render.** A render that React throws away must leave no trace: fill the
+mirror in a `useLayoutEffect` (so callbacks and timers always see the committed value, before the
+paint), or — when a handler must set the value *and* read it before the next render — in the setter
+that also updates the state (`useMirroredState`, `setTimeControl`).
+The single documented exception is the "previous value" mirror in `useEngineAnalysis`, which by
+definition cannot wait for an effect. `module-boundaries.test.ts` scans every component and hook body
+and lists that exception by name.
 
 
 ### 5.11 Provenance of code and embedded data

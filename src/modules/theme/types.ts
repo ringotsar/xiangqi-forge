@@ -7,12 +7,11 @@
  *
  * @packageDocumentation
  */
-import { z } from 'zod';
+import { ThemeModeSchema, type ThemeMode } from '../preferences/theme-mode';
 
-/** Validates explicit and system-following theme preferences. */
-export const ThemeModeSchema = z.enum(['light', 'dark', 'system']);
-/** User-selected theme mode inferred from {@link ThemeModeSchema}. */
-export type ThemeMode = z.infer<typeof ThemeModeSchema>;
+// The mode contract itself lives in `preferences` (see `preferences/theme-mode.ts`):
+// this module re-exports it so the rest of the theme code keeps one import surface.
+export { ThemeModeSchema, type ThemeMode };
 
 /** Concrete appearance after resolving the user's theme preference. */
 export type ResolvedTheme = 'light' | 'dark';

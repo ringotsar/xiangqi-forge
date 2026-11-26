@@ -20,7 +20,7 @@
  *
  * @packageDocumentation
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { engineService } from './engine-service';
 import { opponentEngine } from './opponent-engine';
 
@@ -102,7 +102,9 @@ export function useEngineIdleRelease(options: EngineIdleReleaseOptions = {}): vo
   // Held in a ref so a new callback identity — `restart` is rebuilt with the game —
   // does not re-arm the timers and restart a countdown that was already running.
   const restartRef = useRef(options.restartAnalysis);
-  restartRef.current = options.restartAnalysis;
+  useLayoutEffect(() => {
+    restartRef.current = options.restartAnalysis;
+  }, [options.restartAnalysis]);
 
   useEffect(() => {
     let stopTimer: ReturnType<typeof setTimeout> | null = null;

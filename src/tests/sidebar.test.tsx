@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import ReactDOMServer from 'react-dom/server';
-import { Sidebar } from '../modules/board-ui/Sidebar';
+import { Sidebar } from '../modules/app-shell/Sidebar';
 import { LanguageProvider } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
 

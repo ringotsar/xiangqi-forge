@@ -131,9 +131,9 @@ Ce tableau dit **où aller lire**, jamais **ce qu'il faut y lire**.
 | Cadences intégrées et horloge | [`packages/core/src/time-control/clock.ts`](../../packages/core/src/time-control/clock.ts) |
 | Aides d'analyse : registre, état initial, visibilité par mode | [`packages/core/src/game-mode/analysis-aids.ts`](../../packages/core/src/game-mode/analysis-aids.ts) |
 | Difficultés des bots et profils | [`packages/core/src/solo-game/constants.ts`](../../packages/core/src/solo-game/constants.ts) |
-| Clés et garde-fous du son | [`src/modules/audio/types.ts`](../../src/modules/audio/types.ts) |
+| Clés et garde-fous du son | [`src/modules/preferences/sound-settings.ts`](../../src/modules/preferences/sound-settings.ts) |
 | Instantané de partie suspendue | [`src/modules/solo-game/solo-match-storage.ts`](../../src/modules/solo-game/solo-match-storage.ts) |
-| Écran de préparation et ses contrôles | [`src/modules/board-ui/SetupScreen.tsx`](../../src/modules/board-ui/SetupScreen.tsx) |
+| Écran de préparation et ses contrôles | [`src/modules/app-shell/SetupScreen.tsx`](../../src/modules/app-shell/SetupScreen.tsx) |
 | Pourquoi ces frontières existent (portée, non-synchronisation du moteur) | [`roadmap/current/refonte-parametres.md`](../roadmap/current/refonte-parametres.md) §`PREF-01`, et l'inventaire qu'il contient |
 | Proposition UX qui a motivé le découpage | [`analyses/reorganisation-parametres.md`](../explanation/reorganisation-parametres.md) |
 

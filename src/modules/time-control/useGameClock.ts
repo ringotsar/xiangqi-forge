@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import {
   MatchClock,
@@ -23,8 +23,11 @@ import {
  */
 export function useGameClock(onTimeout: (color: PieceColor) => void) {
   const clockRef = useRef(new MatchClock());
+  // Read by the interval tick, never during render: filled in a layout effect.
   const onTimeoutRef = useRef(onTimeout);
-  onTimeoutRef.current = onTimeout;
+  useLayoutEffect(() => {
+    onTimeoutRef.current = onTimeout;
+  }, [onTimeout]);
   const notifiedRef = useRef(false);
   const [snapshot, setSnapshot] = useState(() => clockRef.current.snapshot(Date.now()));
 

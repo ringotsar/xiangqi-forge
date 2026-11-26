@@ -28,9 +28,9 @@ import {
 } from 'lucide-react';
 import type { GameMode, HomeMoreMode, HomePrimaryMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import { DarkModeToggle } from './DarkModeToggle';
-import { HomeWordmark } from './HomeWordmark';
-import { LanguageSelector } from './LanguageSelector';
+import { DarkModeToggle } from '../board-ui/DarkModeToggle';
+import { HomeWordmark } from '../board-ui/HomeWordmark';
+import { LanguageSelector } from '../board-ui/LanguageSelector';
 import { ModalShell } from '../ui-primitives';
 
 /** Actions invoked from the landing screen. */

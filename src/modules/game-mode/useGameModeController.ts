@@ -16,7 +16,7 @@ import type {
   GameModeController,
 } from './game-mode-controller-types';
 import type { SoloEngineResources, SoloOpponent } from './solo-opponent';
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import {
   type GameMode,
@@ -31,8 +31,6 @@ import {
   type PlayerSideChoice,
   type BotCustomSettings,
   DEFAULT_BOT_CUSTOM_SETTINGS,
-  getDifficultyConfig,
-  getBotPersona,
   type GameResult,
 } from '../solo-game';
 import {
@@ -47,6 +45,8 @@ import { opponentDifficultyInMode, type SimulationSetup } from '@xiangqi-forge/c
 import { useModeSwitch } from './useModeSwitch';
 import { useSimulationPauseState } from './useSimulationPauseState';
 import { useMatchSetup } from './useMatchSetup';
+import { useMirroredState } from './useMirroredState';
+import { useBotPresentation } from './useBotPresentation';
 import { useResignationControls } from './useResignationControls';
 import { useSoloMatchSnapshot } from './useSoloMatchSnapshot';
 import { useSimulationControls } from './useSimulationControls';
@@ -99,11 +99,15 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     initialGameMode,
   } = options;
 
-  const { t, formatDecimal, language } = useI18n();
+  const { t, formatDecimal } = useI18n();
 
   const [gameMode, setGameMode] = useState<GameMode>(initialGameMode ?? 'analysis');
+  // Callbacks read the mirror, the interface reads the state. Filled in a layout effect so an
+  // abandoned render leaves no trace, and so a callback never sees a stale value.
   const modeRef = useRef(gameMode);
-  modeRef.current = gameMode;
+  useLayoutEffect(() => {
+    modeRef.current = gameMode;
+  }, [gameMode]);
   const [matchStatus, setMatchStatus] = useState<MatchStatus>(() => {
     const mode = initialGameMode ?? 'analysis';
     if (!isLiveGame(mode)) return 'idle';
@@ -113,7 +117,9 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     return 'setup';
   });
   const matchStatusRef = useRef<MatchStatus>(matchStatus);
-  matchStatusRef.current = matchStatus;
+  useLayoutEffect(() => {
+    matchStatusRef.current = matchStatus;
+  }, [matchStatus]);
   const humanColorRef = useRef<PieceColor>(options.initialHumanColor ?? 'red');
   const {
     isBotVsBotPaused,
@@ -127,8 +133,11 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   /** Engine build and resources frozen for the current solo match. */
   const soloResourcesRef = useRef<SoloEngineResources | null>(null);
   const [resumePly, setResumePly] = useState(0);
+  // Read by the bot callbacks, never during render (see `modeRef` above).
   const latestPlyRef = useRef(currentPly);
-  latestPlyRef.current = parsedPgn.mainLine.length;
+  useLayoutEffect(() => {
+    latestPlyRef.current = parsedPgn.mainLine.length;
+  }, [parsedPgn.mainLine.length]);
   const botRequests = useBotRequestGate();
   const { isBotThinking, setIsBotThinking, cancelPendingBot } = botRequests;
   const [timeControl, setTimeControlState] = useState<TimeControl>({ ...DEFAULT_TIME_CONTROL });
@@ -172,36 +181,21 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const [customBotSettings, setCustomBotSettings] = useState<BotCustomSettings>(
     () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS },
   );
-  /**
-   * Presentation pace chosen for the next solo game, in milliseconds.
-   *
-   * @remarks
-   * `null` plays the persona's own delay. This only paces the presentation of a
-   * move the bot already found; it never changes its search settings, which
-   * stay in the laboratory. Read through a ref so a game started in the same
-   * tick as the choice uses it.
-   */
-  const [soloResponsePaceMs, setSoloResponsePaceMs] = useState<number | null>(null);
-  const soloResponsePaceRef = useRef<number | null>(soloResponsePaceMs);
-  soloResponsePaceRef.current = soloResponsePaceMs;
+  // `null` plays the persona's own delay; this paces a move the bot already found.
+  const soloResponsePace = useMirroredState<number | null>(null);
+  const soloResponsePaceMs = soloResponsePace.value;
+  const soloResponsePaceRef = soloResponsePace.ref;
+  const setSoloResponsePaceMs = soloResponsePace.set;
 
   const [isCustomDifficultyModalOpen, setIsCustomDifficultyModalOpen] = useState<boolean>(false);
-  const [drawOfferNotification, setDrawOfferNotificationState] = useState<string | null>(null);
-  const drawOfferNotificationRef = useRef<string | null>(null);
-
-  const setDrawOfferNotification = useCallback((notification: string | null) => {
-    drawOfferNotificationRef.current = notification;
-    setDrawOfferNotificationState(notification);
-  }, []);
-  const currentDiffConfig = useMemo(() => {
-    return getDifficultyConfig(botDifficulty, customBotSettings, language);
-  }, [botDifficulty, customBotSettings, language]);
-
-  const currentBotPersona = useMemo(() => {
-    return getBotPersona(botDifficulty, customBotSettings);
-  }, [botDifficulty, customBotSettings]);
-
-  const currentBotName = t(`soloGame.bots.${botDifficulty}.name`);
+  const drawOffer = useMirroredState<string | null>(null);
+  const drawOfferNotification = drawOffer.value;
+  const drawOfferNotificationRef = drawOffer.ref;
+  const setDrawOfferNotification = drawOffer.set;
+  const { currentDiffConfig, currentBotPersona, currentBotName } = useBotPresentation(
+    botDifficulty,
+    customBotSettings,
+  );
 
   const {
     isGameOverModalOpen,
@@ -477,6 +471,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     captureSoloMatch,
     resumeSoloGame,
     resumePly,
+    // Read the mirror, not the state: `useMatchSetup.applyMode` writes it before asking for a
+    // render, and the rest of that handler must see the new mode without waiting for it.
     get gameMode(): GameMode {
       return modeRef.current ?? gameMode;
     },

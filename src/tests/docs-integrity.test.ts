@@ -171,21 +171,22 @@ describe('README : le catalogue de thèmes n’est pas recopié', () => {
 describe('check-list de publication : les clés localStorage sont celles du registre', () => {
   const checklist = read('docs/how-to/pre-publication-checklist.md');
   const registry = read('src/modules/preferences/registry.ts');
-  const audioTypes = read('src/modules/audio/types.ts');
+  const soundSettings = read('src/modules/preferences/sound-settings.ts');
   const engineSettings = read('packages/core/src/engine/settings.ts');
 
   /**
    * Toutes les clés de stockage que le registre déclare.
    *
    * Trois entrées du registre n'écrivent pas leur clé en clair : deux passent par
-   * `SOUND_STORAGE_KEYS` (module audio) et une par `ENGINE_SETTINGS_STORAGE_KEY` (cœur partagé).
+   * `SOUND_STORAGE_KEYS` (contrat de préférence, `preferences/sound-settings.ts`) et une par
+   * `ENGINE_SETTINGS_STORAGE_KEY` (cœur partagé).
    * On résout ces deux constantes à leur source plutôt que de les recopier ici : un test qui
    * dupliquerait la valeur ne vérifierait plus rien.
    */
   function keysInRegistry(): string[] {
     const literal = [...registry.matchAll(/storageKey: '([^']+)'/g)].map((match) => match[1] ?? '');
-    const soundEnabled = /ENABLED: '([^']+)'/.exec(audioTypes)?.[1];
-    const soundVolume = /VOLUME: '([^']+)'/.exec(audioTypes)?.[1];
+    const soundEnabled = /ENABLED: '([^']+)'/.exec(soundSettings)?.[1];
+    const soundVolume = /VOLUME: '([^']+)'/.exec(soundSettings)?.[1];
     const engineSettingsKey = /ENGINE_SETTINGS_STORAGE_KEY = '([^']+)'/.exec(engineSettings)?.[1];
     const resolved: string[] = [];
     for (const key of literal) resolved.push(key);

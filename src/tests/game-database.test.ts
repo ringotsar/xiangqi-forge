@@ -9,7 +9,7 @@ import { renderToString } from 'react-dom/server';
 import { LanguageProvider } from '../modules/i18n';
 import { gameDatabase, SAMPLE_GAMES } from '../modules/game-database';
 import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
-import { PgnImportModal } from '../modules/board-ui/PgnImportModal';
+import { PgnImportModal } from '../modules/app-shell/PgnImportModal';
 
 /** Renders under the interface-language provider: these assertions read the French UI. */
 const renderWithLanguage = (element: React.ReactElement): string =>
