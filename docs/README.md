@@ -67,12 +67,12 @@ docs/
 │       ├── mobile-native-architecture-and-testing.md
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
 │       └── responsive-mobile-chrome-safari-plan.md
-└── mockups/             # Hors documentation — captures d'écran générées, non indexées
-    ├── README.md                      # comment les régénérer
+└── screenshots/         # Hors documentation — captures de l'interface réelle, non versionnées
+    ├── README.md                      # ce qu'elles sont, et comment les régénérer
+    ├── .gitignore                     # tient les PNG hors de Git
     ├── desktop/                       # Chromium 1440×810, clair et sombre
     ├── mobile-chrome/                 # Pixel 7 : 390×844, 320×568, 844×390
-    ├── mobile-safari/                 # iPhone 14 (WebKit), mêmes formats
-    └── old/                           # captures antérieures, conservées pour comparaison
+    └── mobile-safari/                 # iPhone 14 (WebKit), mêmes formats
 ```
 
 **Cette arborescence est exhaustive, et un test le vérifie.** Chaque fichier `.md` ou `.html` de `docs/` y figure,
@@ -110,9 +110,12 @@ ensemble, c'est ce que faisait l'ancien `test-plans/`, mélange de procédures e
   vrai. Il reste sous `docs/` parce que la documentation du projet vit dans `docs/`, mais il est
   **hors grille** et ne peut jamais être le seul endroit où un fait est décrit (voir §2).
 
-`mockups/` n'est pas de la documentation mais un **artefact** : des captures régénérées par
-`bun run mockups:generate`. Il vit sous `docs/` parce qu'il est versionné avec elle et le reste du
-temps ignoré par la grille.
+`screenshots/` n'est pas de la documentation mais une **sortie** : des captures de l'interface
+réelle, prises par Playwright sur le paquet de production (`bun run screenshots:generate`). Les PNG
+ne sont **pas versionnés** — `screenshots/.gitignore` les tient hors de Git : ce sont 74 Mo de
+sorties régénérables, qu'aucune revue ne lit en diff. Seuls le `README.md` du dossier (ce qu'elles
+sont, comment les refaire) et son `.gitignore` vivent dans Git. Le mot compte : ce sont des
+**captures**, pas des maquettes — rien n'y est dessiné à la main.
 
 ### Deux conséquences, déjà violées ici
 
@@ -331,7 +334,8 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 |---|---|
 | [`premiere-analyse.md`](./tutorials/premiere-analyse.md) | Leçon unique, de bout en bout : charger une partie de la bibliothèque, la parcourir pour que le moteur l'ait vue, demander sa revue, lire la précision et les six qualités de coup, retrouver les aides du mode Analyse, et reconnaître le cas où la revue est flatteuse |
 
-### Captures (`mockups/`)
+### Captures (`screenshots/`)
 
-`desktop/`, `mobile-chrome/`, `mobile-safari/` et `old/` contiennent des captures générées par
-`bun run mockups:generate`, et non de la documentation : elles ne sont pas indexées une à une.
+`screenshots/desktop/`, `mobile-chrome/` et `mobile-safari/` contiennent les captures produites par
+`bun run screenshots:generate`. Elles ne sont pas versionnées et ne sont pas indexées une à une :
+[`screenshots/README.md`](./screenshots/README.md) dit ce qu'elles montrent et comment les refaire.

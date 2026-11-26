@@ -10,7 +10,7 @@
  *
  * The suite therefore declares itself French, once, instead of every test doing it:
  * `playwright.config.ts` declares `locale: 'fr-FR'` for the browser suite and
- * `scripts/mockups/generate-mockups.mjs` captures with the same locale. A test that
+ * `scripts/screenshots/generate-screenshots.mjs` captures with the same locale. A test that
  * needs another language stubs `navigator` itself (`language-detection.test.ts`,
  * `engine-resources.test.ts`), and this declaration never overrides those stubs.
  *

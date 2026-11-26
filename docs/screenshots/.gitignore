@@ -1,0 +1,3 @@
+# Captures d'écran : générées localement par `bun run screenshots:generate`.
+# Elles ne sont pas versionnées (voir README.md) ; seuls ce fichier et le README le sont.
+*.png

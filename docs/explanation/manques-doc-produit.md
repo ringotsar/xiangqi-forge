@@ -40,7 +40,7 @@ n'existe qu'à l'état d'ébauche.** Ce qui répond déjà à un besoin utilisat
 | État des pages légales, du changelog, du runbook | [`how-to/pre-publication-checklist.md`](../how-to/pre-publication-checklist.md) |
 | Fonctionnalités, réglages moteur, prérequis, contrat d'API, guide des pièces — **en anglais** | [`README.md`](../../README.md) racine |
 
-Le reste du dépôt (`reference/` d'ingénierie, `explanation/`, `decisions/`, `mockups/`) sert à qui
+Le reste du dépôt (`reference/` d'ingénierie, `explanation/`, `decisions/`, `screenshots/`) sert à qui
 travaille dans le dépôt. Rien de tout cela n'est à refaire ; les manques portent sur ce qui
 manque *à côté*.
 

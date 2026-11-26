@@ -22,7 +22,7 @@ plancher du §2.3 est atteint.
 | **C** | Refermer les frontières internes de `src/modules` | aucun octet ; six cycles ramenés à zéro | une séance | faible | ✅ Livré (voir §5) |
 | **D** | Détection de langue au premier démarrage | aucun octet ; correction produit | 0,5 jour-homme | faible | ✅ Livré (voir §6) |
 | **E** | Câbler `App.tsx` sans mutation de référence pendant le rendu | aucun octet (+0,09 kB) | une séance | moyen (`game-mode`) | ✅ Livré (voir §7) |
-| **F** | Sortir les captures d'écran du dépôt Git | aucun octet de paquet ; 81 Mo d'historique | 0,5 jour-homme + une décision | faible | ⬜ Planifié |
+| **F** | Sortir les captures d'écran du dépôt Git | 74 Mo hors du suivi, 7,7 Mo supprimés | une séance | faible | ✅ Livré (voir §8) |
 
 Ordre conseillé : **A → C → D → B → E → F**. La raison de cet ordre est au §9.
 
@@ -592,7 +592,8 @@ Ce qui a changé, et pourquoi :
   `zh-HK`, `zh-MO` → `zh-TW` ; un sous-étiquette d'écriture l'emporte sur une région contradictoire
   (`zh-Hant-CN` est traditionnel).
 - **La suite de bout en bout déclare `locale: 'fr-FR'`** (`playwright.config.ts`), comme le fait
-  déjà `scripts/mockups/generate-mockups.mjs` : sans cela, Chromium annonçant `en-US`, tous les
+  déjà le script de captures (aujourd'hui `scripts/screenshots/generate-screenshots.mjs`) : sans cela,
+  Chromium annonçant `en-US`, tous les
   libellés français lus par les specs et toutes les captures de référence basculeraient en anglais.
 - `README.md` et `AGENTS.md` §5.3 portent la nouvelle règle ; `index.html` annonce `lang="en"`
   avant que le fournisseur ne le corrige au montage.
@@ -744,31 +745,100 @@ la même session.
 
 ## 8. Lot F — Sortir les captures d'écran du dépôt Git
 
-**Statut : ⬜ Planifié · Effort : 0,5 jour-homme + une décision**
+**Statut : ✅ Livré le 2026-11-26 · Gain : 74 Mo hors du suivi, 7,7 Mo supprimés · Effort : une séance**
 
 ### Constat
 
-| Élément versionné | Poids |
-|---|---:|
-| `docs/mockups/` (230 captures PNG, régénérables par `bun run mockups:generate`) | 81 Mo |
-| `public/engine/` (moteur WebAssembly et archive de sources) | 19 Mo |
-| Historique Git total | 106 Mo |
+| Élément suivi | Poids | Nature |
+|---|---:|---|
+| `docs/mockups/` — 230 captures PNG | 80,3 Mo | **sortie** d'un script, régénérable |
+| dont `old/` — 6 captures pré-Playwright | 7,7 Mo | archive d'une version abandonnée |
+| `public/engine/` — moteur WebAssembly et sources GPLv3 | 18,9 Mo | **source** (offre GPLv3) |
+| `public/images/home-backdrop/` — 7 PNG sources des fonds | 14,3 Mo | **preuve** (empreintes dans `PROVENANCE.md`) |
+| Historique Git total | 105,5 Mo | |
 
-Les captures sont des **artefacts de construction**, pas des sources : elles sont produites par
-`scripts/mockups/generate-mockups.mjs` à partir du paquet de production. Git les conservera pour
-toujours, y compris dans chaque clone et chaque copie de sauvegarde.
+Le vocabulaire cachait le problème : ce dossier s'appelait `mockups/`, donc « maquettes », alors que
+rien n'y est dessiné — ce sont des captures de l'interface réelle, prises par Playwright sur le
+paquet de production. Une maquette est une intention, une capture est un relevé : l'une se garde, et
+l'autre se refait.
+
+Trois familles d'images vivent dans le dépôt, et elles n'ont pas le même statut :
+
+| Famille | Fichiers | Verdict |
+|---|---|---|
+| Images **servies** par l'application (`logo_circle.png`, favicons, 4 `.webp`) | 9 | restent dans Git, évidemment |
+| **Sources** PNG des fonds | 7 | restent dans Git : ce sont des preuves, pas des sorties |
+| **Captures** de l'interface | 230 → 0 | sortent du suivi |
 
 **L'archive `public/engine/fairy-stockfish-nnue-src.zip` ne bouge pas** : c'est l'offre de sources de
 la GPLv3, citée par le `README.md` et vérifiée par `e2e/license.spec.ts`. Tout le lot la met hors de
 cause.
 
-### Plan et décision à prendre
+### Ce qui a été livré
 
-Trois voies, à trancher par écrit : stockage externe (captures publiées ailleurs, index versionné) ;
-Git LFS (simple, mais ne réduit pas le poids d'un clone qui récupère les fichiers) ; ou génération à
-la demande, avec seulement l'index et le script versionnés. La dernière est la plus cohérente avec le
-fait que ces images sont régénérables, mais elle suppose que la revue visuelle puisse les obtenir
-sans Git.
+1. **`docs/mockups/old/` supprimé** — six captures d'une version pré-Playwright, 7,7 Mo, que plus
+   rien ne citait. Un dossier d'archive oublié coûte à chaque clone et n'apprend rien.
+2. **Le dossier devient `docs/screenshots/`** et le mot juste suit partout : `scripts/screenshots/`,
+   `generate-screenshots.mjs`, `bun run screenshots:generate`, `docs/README.md` (arbre et charte),
+   `AGENTS.md` (§3 tableau des commandes, §4 carte des modules et des scripts), `scripts/README.md`,
+   `playwright.config.ts`. Deux mentions de « mockup » restent, volontairement, dans `board-ui` :
+   elles parlent des maquettes de design d'où viennent deux choix visuels, pas des captures.
+3. **Les 224 captures sortent du suivi, pas du disque** : `git rm --cached` puis
+   `docs/screenshots/.gitignore` (`*.png`). Elles restent générables à tout moment ; seuls le
+   `README.md` du dossier et son `.gitignore` vivent dans Git.
+4. **Le script est adapté, pas seulement renommé** : il écrit dans `docs/screenshots/`, ne mentionne
+   plus `old/`, dit dans son en-tête ce que sont ces images (des captures, pas des maquettes) et
+   pourquoi elles ne sont pas versionnées, et rappelle en fin d'exécution que la sortie est ignorée.
+   Le `README.md` du dossier est réécrit dans les mêmes termes, avec l'inventaire des écrans conservé.
+5. **Où retrouver l'ancien jeu** : les captures d'avant refonte restent lisibles dans l'historique,
+   au commit `b015590` et avant. Aucun artefact de version n'a été créé — c'était une publication, et
+   la décision ne se prend pas en passant.
+
+### Ce que la mesure a changé au plan
+
+| Relevé | Avant | Après |
+|---|---:|---:|
+| Fichiers PNG suivis sous `docs/` | 230 (80,3 Mo) | **0** |
+| Dont archive `old/` supprimée | 6 (7,7 Mo) | **0** |
+| Poids d'un clone (`.git`) | 105,5 Mo | 105,5 Mo |
+| Poids d'un clone, si l'historique était réécrit | — | ≈ 25 Mo |
+
+La dernière ligne est la seule qui compte pour un nouveau clone, et elle n'est **pas** gagnée : les
+80 Mo restent dans l'historique, parce que la sortie du suivi empêche d'en ajouter sans retirer ce qui
+y est déjà. Réécrire l'historique est une opération destructive (tous les SHA changent, les clones
+existants divergent) : elle demande une décision explicite, et le lot F ne la prend pas. À noter que
+`public/engine/` (18,9 Mo) et `public/images/` (14,3 Mo) resteraient de toute façon : le plancher
+d'un clone réécrit est d'environ 25 Mo, pas zéro.
+
+### Ce que la mesure a appris
+
+- **Le nom décidait de la décision.** Tant que le dossier s'appelait « maquettes », il semblait
+  contenir une intention de design, donc mériter sa place. Renommé « captures », il redevient ce
+  qu'il est : un relevé reproductible.
+- **`git rm --cached` suffit à arrêter l'hémorragie** : le disque garde les images pour la revue en
+  cours, Git cesse de les suivre, et un `.gitignore` de dossier empêche de les rajouter par mégarde.
+- **Un dossier absent du suivi casse les liens de documentation.** `docs-integrity.test.ts` a
+  rattrapé trois chemins morts dans la charte et dans `scripts/README.md` : c'est exactement ce qu'il
+  est là pour faire.
+
+### Critères d'acceptation
+
+| Critère | Verdict |
+|---|---|
+| Plus aucune capture dans le suivi | ✅ `git ls-files docs/screenshots` ne renvoie que `README.md` et `.gitignore` |
+| `old/` supprimé complètement | ✅ 6 fichiers, 7,7 Mo, absents du disque et du suivi |
+| Le mot « maquette » ne désigne plus une capture | ✅ renommé partout, sauf deux mentions dans `board-ui` qui parlent d'autre chose |
+| Le script produit toujours les 224 captures | ⚠️ non exécuté ici : il faut Playwright, ses navigateurs et `bun`, absents de l'environnement. Vérifié : syntaxe (`node --check`), chemins de sortie, création des dossiers |
+| Les tests, types, lint et format restent verts | ✅ 1 461 tests, `tsc`, `eslint --max-warnings=0`, `prettier --check` |
+
+### Ce qui reste ouvert
+
+- **Réécrire l'historique** pour rendre les 80 Mo aux clones futurs : destructif, à décider.
+- **Les 7 PNG sources des fonds partent en production** : Vite copie `public/` tel quel, donc le
+  déploiement pèse 36 Mo dont 14,4 Mo de PNG qu'aucune ligne de code ne demande (l'application ne
+  charge que les `.webp`). Les sortir de `public/` ferait tomber le paquet livré à ≈ 21,7 Mo sans
+  toucher à la provenance — mais leurs fiches de `PROVENANCE.md` citent leur chemin, donc c'est un
+  changement qui se décide, pas un rangement.
 
 ---
 
@@ -785,7 +855,7 @@ Ordre conseillé : **A → C → D → B → E → F**.
   d'abord reviendrait à écrire deux fois le même amorçage. *Livré — B aussi.*
 - **E en dernier** parce que c'est le seul lot qui touche au comportement de jeu, et qu'il doit se
   faire quand plus rien d'autre ne bouge dans le câblage. *Livré — il ne reste que F.*
-- **F à tout moment**, sans dépendance.
+- **F à tout moment**, sans dépendance. *Livré — le chantier est clos, sauf la réécriture d'historique, laissée en décision.*
 
 Invariants à ne pas franchir, déjà écrits dans `AGENTS.md` : pas de bibliothèque d'état, pas de
 routeur, pas de rendu côté serveur, aucune dépendance nouvelle pour mesurer (le relevé relit
@@ -808,6 +878,11 @@ reproduite au §2.1 et consignée ici ; `AGENTS.md` mis à jour si une règle ch
 | 2026-11-26 | **Lot C livré** — module feuille `ui-primitives`, six cycles ramenés à deux | 268,89 kB | 311,92 kB | `8b75074` |
 | 2026-11-26 | **Lot B livré** — dictionnaires à la demande, préchargement puis bascule | **200,67 kB** | **243,54 kB** | `a6945ea` |
 | 2026-11-26 | **Lots C (restes) + E livrés** — écrans dans `app-shell`, préférences feuilles, aucune référence écrite au rendu | 200,76 kB | 239,49 kB | `13de608` |
+
+Le lot F ne change aucun octet de paquet (il retire des images de la documentation, pas du bundle) :
+il change ce qu'un clone transporte et ce que dit un dossier. Relevé : 230 fichiers PNG suivis
+(80,3 Mo) deviennent 0, et l'archive `old/` (6 fichiers, 7,7 Mo) disparaît ; `.git` reste à 105,5 Mo
+tant que l'historique n'est pas réécrit.
 
 Les deux chiffres du plateau (243,54 puis 239,49) ne se comparent pas entre eux : la règle de
 fermeture du §7, appliquée à `ddff05f`, redonne 239,40 kB — c'est la mesure du lot B qui était
