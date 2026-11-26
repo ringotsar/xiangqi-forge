@@ -150,6 +150,7 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 
 | Module | Fichiers/classes principaux | Responsabilité |
 |---|---|---|
+| `app-shell/` | `AppSharedModals.tsx`, `MobileAppHeader.tsx`, `BoardWorkspace.tsx`, `SetupRoute.tsx`, `MatchResultModals.tsx`, `useAppWindows.ts`, `useBoardCommandModel.ts`, `useSoloSuspense.ts` | Écrans et fenêtres de la coque, états de fenêtres et modèle de commandes partagé. `App.tsx` reste le seul à déclarer les sessions (AGENTS §5.10). |
 | `xiangqi-core/` (web) | `useXiangqiGameSession.ts` | Hook React/session autour du moteur de règles pur. |
 | `game-review/` | `useGameReviewSession.ts`, `GameReviewBanner.tsx`, `GameReviewModal.tsx` | Session de revue, calcul UI, affichage des résultats. |
 | `game-database/` | `game-database.ts`, `memorable-games-data.ts` | Accès catalogue côté web, données de démonstration quarantinées selon provenance. |
@@ -166,18 +167,11 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 
 | Fichier | Responsabilité | Risque |
 |---|---|---|
-| `src/App.tsx` | Coordinateur d'écran, câblage des hooks/sessions, composition layout. | Élevé : dépendances d'ordre de hooks (§5.10 AGENTS). Découper par extraction de hooks/composants sans changer le câblage. |
+| `src/App.tsx` | Coordinateur d'écran, câblage des hooks/sessions, composition layout. | Moyen : découpé en composants `app-shell/` (lot 10) ; garder l'ordre de déclaration des sessions (§5.10 AGENTS). |
 | `src/modules/engine/engine-service.ts` | Façade moteur. | Moyen : beaucoup d'état et de contrats ; garder l'API publique stable. |
 | `src/modules/game-mode/useGameModeController.ts` | Contrôleur de mode. | Moyen : orchestration centrale découpée en sous-crochets (lot 9) ; garder l'exposition publique stable. |
 
-## 5. God objects connus (cliquet `max-lines`)
-
-Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plafonnés dans
-`eslint.config.mjs`. Cette liste doit rester synchronisée avec la configuration ESLint.
-
-- `src/App.tsx`
-
-## 6. Références détaillées
+## 5. Références détaillées
 
 - [`AGENTS.md`](../../AGENTS.md) — contrat d'agent, règles transverses, checklist.
 - [`engine-boundary.md`](./engine-boundary.md) — frontière moteur analyse/adversaire.
