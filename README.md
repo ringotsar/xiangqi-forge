@@ -96,7 +96,7 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 - Includes classical endgame enigmas such as the 1808 Qing Dynasty masterpiece **《七星聚会》 (The Gathering of Seven Stars)** from the *Baihuan Qipu*, legendary master clashes (e.g., Wang Tianyi vs. Zheng Weitong), and instructional studies with complete historical context and annotations.
 
 ### 🌐 Multi-Language (i18n)
-- Built-in multi-language support across all 8 supported languages: **Français** (French), **English**, **Deutsch** (German), **Español** (Spanish), **Русский** (Russian), **简体中文** (Simplified Chinese), **繁體中文** (Traditional Chinese), and **Tiếng Việt** (Vietnamese) with extensible typed translation dictionaries. On a first visit the interface follows the language the browser declares; when that names none of the eight, it falls back to **English**. An explicit choice always wins and is remembered.
+- Built-in multi-language support across all 8 supported languages: **Français** (French), **English**, **Deutsch** (German), **Español** (Spanish), **Русский** (Russian), **简体中文** (Simplified Chinese), **繁體中文** (Traditional Chinese), and **Tiếng Việt** (Vietnamese) with extensible typed translation dictionaries. On a first visit the interface follows the language the browser declares; when that names none of the eight, it falls back to **English**. An explicit choice always wins and is remembered. Only the language in use is downloaded: the other seven dictionaries are fetched when they are chosen, prefetched while the visitor is still browsing the list, so switching language never blanks the screen.
 
 ---
 

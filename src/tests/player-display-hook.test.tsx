@@ -12,7 +12,8 @@ import {
   type PlayerViews,
   type UsePlayerDisplayOptions,
 } from '../modules/game-mode';
-import { LanguageProvider, useI18n, TRANSLATIONS } from '../modules/i18n';
+import { LanguageProvider, useI18n } from '../modules/i18n';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 

@@ -7,12 +7,20 @@
  *
  * @packageDocumentation
  */
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from 'react';
 import {
+  DEFAULT_DICTIONARY,
   DEFAULT_LANGUAGE,
   SUPPORTED_LANGUAGES_INFO,
   SupportedLanguageSchema,
-  TRANSLATIONS,
   formatEvaluationScore,
   formatLocalizedDecimal,
   formatLocalizedNumber,
@@ -33,6 +41,7 @@ import {
   savePreference,
 } from '../preferences/preference-storage';
 import { resolveBootLanguage } from './boot-language';
+import { dictionaryFor, isDictionaryLoaded, loadDictionary } from './dictionary-loader';
 
 export { DEFAULT_LANGUAGE };
 export { browserLanguages, resolveBootLanguage } from './boot-language';
@@ -101,16 +110,91 @@ function getInitialLanguage(): SupportedLanguage {
   return resolveBootLanguage();
 }
 
+/** The pair actually rendered: a language and the dictionary that goes with it. */
+interface DisplayedLanguage {
+  /** Language whose strings are on screen. */
+  readonly language: SupportedLanguage;
+  /** Dictionary those strings come from. */
+  readonly translations: TranslationDictionary;
+  /**
+   * Language the visitor asked for but that could not be shown yet, when the first
+   * render had to fall back. The provider retries it once the application is mounted.
+   */
+  readonly pendingLanguage?: SupportedLanguage;
+}
+
+/**
+ * Reads what the first render can show without waiting.
+ *
+ * @returns The boot language when its dictionary is already in memory, and the default
+ * language otherwise. In the browser the boot dictionary is requested before mounting
+ * (`src/main.tsx`), so the first case is the normal one; the second one is what a
+ * failure or a cold entry point looks like, and it still renders a complete interface.
+ */
+function getInitialDisplay(): DisplayedLanguage {
+  const bootLanguage = getInitialLanguage();
+  if (isDictionaryLoaded(bootLanguage) || bootLanguage === DEFAULT_LANGUAGE) {
+    return { language: bootLanguage, translations: dictionaryFor(bootLanguage) };
+  }
+  return {
+    language: DEFAULT_LANGUAGE,
+    translations: DEFAULT_DICTIONARY,
+    pendingLanguage: bootLanguage,
+  };
+}
+
 /** Provides the selected language, translations, and formatting helpers to descendants. */
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<SupportedLanguage>(getInitialLanguage);
+  const [initialDisplay] = useState<DisplayedLanguage>(getInitialDisplay);
+  const [display, setDisplay] = useState<DisplayedLanguage>(initialDisplay);
+  const { language, translations, pendingLanguage } = display;
+  // Each request takes a ticket; only the newest one may change the screen. Two quick
+  // picks therefore settle on the last choice, whatever order the downloads finish in.
+  const requestTicket = useRef(0);
 
   const setLanguage = useCallback((newLang: SupportedLanguage) => {
     const validated = SupportedLanguageSchema.safeParse(newLang);
     const langToSet = validated.success ? validated.data : DEFAULT_LANGUAGE;
-    setLanguageState(langToSet);
-    saveStoredLanguage(langToSet);
+    const ticket = requestTicket.current + 1;
+    requestTicket.current = ticket;
+
+    if (isDictionaryLoaded(langToSet) || langToSet === DEFAULT_LANGUAGE) {
+      setDisplay({ language: langToSet, translations: dictionaryFor(langToSet) });
+      saveStoredLanguage(langToSet);
+      return;
+    }
+
+    // The current language stays on screen while the new one arrives: no blank frame,
+    // no half-translated interface, and nothing is persisted until it can be honoured.
+    void loadDictionary(langToSet).then(
+      (dictionary) => {
+        if (requestTicket.current !== ticket) return;
+        setDisplay({ language: langToSet, translations: dictionary });
+        saveStoredLanguage(langToSet);
+      },
+      () => {
+        // Download failed: the previous language remains, and remains the stored one.
+      },
+    );
   }, []);
+
+  // The entry point waits for the boot dictionary before mounting, but it bounds that
+  // wait. When the bound wins, the first render shows the default language and this
+  // retries the real one — once, and never over a choice made in the meantime.
+  useEffect(() => {
+    if (!pendingLanguage) return;
+    const ticket = requestTicket.current + 1;
+    requestTicket.current = ticket;
+    void loadDictionary(pendingLanguage).then(
+      (dictionary) => {
+        if (requestTicket.current !== ticket) return;
+        setDisplay({ language: pendingLanguage, translations: dictionary });
+      },
+      () => {
+        // Still unavailable: the default language stays, and stays stored.
+      },
+    );
+  }, [pendingLanguage]);
 
   // Update HTML lang attribute on document element
   useEffect(() => {
@@ -126,10 +210,6 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const availableLanguages = useMemo(() => {
     return Object.values(SUPPORTED_LANGUAGES_INFO);
   }, []);
-
-  const translations = useMemo(() => {
-    return TRANSLATIONS[language] || TRANSLATIONS[DEFAULT_LANGUAGE];
-  }, [language]);
 
   const t = useCallback(
     (path: string): string => resolveTranslation(translations, path),
@@ -205,7 +285,7 @@ export const useI18n = (): I18nContextValue => {
   const ctx = useContext(I18nContext);
   if (!ctx) {
     // Fallback context when used outside LanguageProvider (e.g. isolated component unit tests)
-    const fallbackTranslations = TRANSLATIONS[DEFAULT_LANGUAGE];
+    const fallbackTranslations = DEFAULT_DICTIONARY;
     return {
       language: DEFAULT_LANGUAGE,
       setLanguage: () => {},

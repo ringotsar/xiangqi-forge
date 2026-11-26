@@ -10,6 +10,7 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { ChevronDown, Check } from 'lucide-react';
 import { useI18n, SupportedLanguage, LanguageInfo } from '../i18n';
 import { FlagIcon } from '../i18n/flags';
+import { prefetchDictionary } from '../i18n/dictionary-loader';
 
 interface LanguageSelectorProps {
   className?: string | undefined;
@@ -53,6 +54,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     const asian = availableLanguages.filter((l) => ASIAN_LANGUAGE_CODES.has(l.code));
     return [...western, ...asian];
   }, [availableLanguages]);
+
+  // A dictionary is downloaded while the visitor is still choosing, not when they
+  // commit: hovering or arrowing onto a language starts the request, so the click
+  // usually lands on a dictionary already in memory. A failure here is silent.
+  useEffect(() => {
+    if (!isOpen || focusedIndex < 0) return;
+    const focused = flatLanguages[focusedIndex];
+    if (focused) prefetchDictionary(focused.code);
+  }, [isOpen, focusedIndex, flatLanguages]);
 
   // Close dropdown when clicking outside without triggering any background action (no double action)
   useEffect(() => {

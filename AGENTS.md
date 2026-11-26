@@ -455,7 +455,7 @@ packages/
         ├── pgn-parser/           # PGN tokenizer → move tree → notation
         ├── pgn-export/           # Pure PGN serializer (exportXiangqiPgn)
         ├── time-control/         # Pure clock state, presets & Zod schemas
-        ├── i18n/                 # 8-language dictionaries, formatters, lookupTranslation & createLazySubcatalog
+        ├── i18n/                 # default dictionary + on-demand loaders, formatters, lookupTranslation
         ├── engine/               # Pure UCI parser/evaluation, safe URLs, settings schemas, fallback, Elo, opponent-level, cloud providers
         ├── solo-game/            # Bot difficulties & personas
         ├── game-mode/            # Five modes, declarative ANALYSIS_AID_DEFINITIONS, pure player/clock display
@@ -481,7 +481,7 @@ src/
     ├── audio/                    # Procedural Web Audio SFX (no audio assets)
     ├── preferences/              # The single preference inventory (registry, contract, storage) — see §5.5
     ├── keyboard/                 # Shared guards for global keyboard shortcuts (text entry, open dialog)
-    ├── i18n/                     # LanguageContext, CountryFlag SVG + core i18n re-exports
+    ├── i18n/                     # LanguageContext, dictionary loader (prefetch-then-swap), flag SVGs
     ├── theme/                    # Light/dark & board/piece theme context
     └── ui-primitives/            # Dialog shell (ModalShell) + player colour tokens: the leaf module
 
@@ -603,6 +603,19 @@ the engine, and update it in the same change.
 * `TRANSLATIONS` is typed `Record<SupportedLanguage, TranslationDictionary>`, so `tsc` fails if a
   dictionary is missing a key — but it **cannot** detect a wrong/machine-garbled translation.
   Add a real translation to all 8 entries, not an English fallback.
+
+* **Only one dictionary ships with the application.** The entry chunk carries
+  `DEFAULT_DICTIONARY` (English) and the seven others are chunks downloaded on demand
+  (`packages/core/src/i18n/dictionary-loaders.ts`, `src/modules/i18n/dictionary-loader.ts`).
+  Therefore: the aggregate `TRANSLATIONS` is reachable only through
+  `@xiangqi-forge/core/i18n/dictionaries` and is **banned from `src/`** outside tests — a test in
+  `module-boundaries.test.ts` fails otherwise. Never resolve a language to a dictionary inside
+  `packages/core`: a function that reads `TRANSLATIONS[language]` drags all eight back in. Take the
+  dictionary as a parameter, the way `formatReviewExplanation` and `generateGameReview` do.
+  A language switch keeps the current language on screen until the new dictionary has arrived,
+  ignores a stale answer, and persists the choice only once it can be honoured. The crash screen
+  (`board-ui/ErrorBoundary.tsx`) reads the cache synchronously: stored language if loaded, English
+  otherwise — never a promise.
 
 * Every user-visible string goes through the translation hook; no literals in JSX, `aria-label`,
   `title`, or `placeholder`. Keys live in `i18n/types.ts` (interface) + `i18n/translations.ts`.

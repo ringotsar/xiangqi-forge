@@ -42,12 +42,12 @@ import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
 import { exportXiangqiPgn } from '@xiangqi-forge/core/pgn-export';
 import {
   DEFAULT_LANGUAGE,
-  TRANSLATIONS,
   createLazySubcatalog,
   lookupTranslation,
   type SupportedLanguage,
 } from '@xiangqi-forge/core/i18n';
 import { GameCatalog, toSampleGames, type GameEntry } from '@xiangqi-forge/core/game-database';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () => {
   it('declares Bun workspaces and exposes TypeScript source subpaths with no intermediate build', () => {
@@ -165,7 +165,12 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
       expect(languages).toHaveLength(8);
       for (const language of languages) {
         for (const code of allCodes) {
-          const text = formatReviewExplanation(code, { lossCp: 150, gapCp: 95 }, language);
+          const text = formatReviewExplanation(
+            code,
+            { lossCp: 150, gapCp: 95 },
+            language,
+            TRANSLATIONS[language],
+          );
           expect(text.length).toBeGreaterThan(0);
           expect(text).not.toContain('{pawns}');
           expect(text).not.toContain('{cp}');
@@ -176,14 +181,30 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
 
     it('attaches explanationCode and re-localizable parameters to reviewed moves', () => {
       const parsed = parsePgn('1. C2=5 H8+7 *');
-      const review = generateGameReview(parsed.mainLine, {}, INITIAL_XIANGQI_FEN, 'fr');
+      const review = generateGameReview(
+        parsed.mainLine,
+        {},
+        INITIAL_XIANGQI_FEN,
+        'fr',
+        TRANSLATIONS.fr,
+      );
       expect(review.reviewedMoves).toHaveLength(2);
       for (const move of review.reviewedMoves) {
         expect(Object.values(ReviewExplanationCode)).toContain(move.explanationCode);
         expect(move.explanation).toBe(
-          formatReviewExplanation(move.explanationCode, move.explanationParams, 'fr'),
+          formatReviewExplanation(
+            move.explanationCode,
+            move.explanationParams,
+            'fr',
+            TRANSLATIONS.fr,
+          ),
         );
-        const english = formatReviewExplanation(move.explanationCode, move.explanationParams, 'en');
+        const english = formatReviewExplanation(
+          move.explanationCode,
+          move.explanationParams,
+          'en',
+          TRANSLATIONS.en,
+        );
         expect(english.length).toBeGreaterThan(0);
       }
 

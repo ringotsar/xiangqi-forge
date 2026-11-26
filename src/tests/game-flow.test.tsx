@@ -29,7 +29,7 @@ import {
 } from '@xiangqi-forge/core/game-mode';
 import { botMoveHoldMs, resolveBotMove } from '@xiangqi-forge/core/game-mode';
 import { BOT_DIFFICULTY_PRESETS } from '@xiangqi-forge/core/solo-game';
-import { TRANSLATIONS } from '../modules/i18n';
+import {} from '../modules/i18n';
 import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
 import {
   useGameModeController,
@@ -44,6 +44,7 @@ import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import type { Move, PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import { useXiangqiGameSession } from '../modules/xiangqi-core/useXiangqiGameSession';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 const NOW = new Date('2026-03-04T05:06:07Z');
 const TODAY = '2026.03.04';

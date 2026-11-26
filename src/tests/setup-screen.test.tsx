@@ -19,13 +19,13 @@ import {
 } from '@xiangqi-forge/core/game-mode';
 import { DEFAULT_BOT_CUSTOM_SETTINGS } from '@xiangqi-forge/core/solo-game';
 import { TIME_CONTROLS } from '@xiangqi-forge/core/time-control';
-import { TRANSLATIONS } from '@xiangqi-forge/core/i18n';
 import App from '../App';
 import { SetupScreen } from '../modules/board-ui/SetupScreen';
 import { LanguageProvider, saveStoredLanguage } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
 import { engineService } from '../modules/engine/engine-service';
 import { opponentEngine } from '../modules/engine/opponent-engine';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

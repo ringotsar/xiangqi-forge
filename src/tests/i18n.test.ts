@@ -10,7 +10,6 @@ import {
   DEFAULT_LANGUAGE,
   SupportedLanguageSchema,
   SUPPORTED_LANGUAGES_INFO,
-  TRANSLATIONS,
   SupportedLanguage,
   STORAGE_KEY,
   getLanguageStorage,
@@ -27,6 +26,7 @@ import {
   BoardPieceThemeContextValue,
 } from '../modules/board-ui/board-theme-context';
 import { DEFAULT_THEME_STATE, BOARD_THEMES, PIECE_THEMES } from '../modules/board-ui/themes';
+import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 describe('Internationalization (i18n) & Language Selection', () => {
   beforeEach(() => {
