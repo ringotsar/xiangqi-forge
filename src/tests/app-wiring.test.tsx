@@ -45,14 +45,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function click(selector: string): void {
+/**
+ * Clicks a control and lets a on-demand screen finish arriving.
+ *
+ * @remarks
+ * The board workspace is a `React.lazy` import resolved by the module runner on its
+ * own tick, so the click has to wait for the stand-in to disappear before the caller
+ * reads the board.
+ */
+async function click(selector: string): Promise<void> {
   const el = document.querySelector(selector) as HTMLElement | null;
   if (!el) {
     throw new Error(`element not found: ${selector}`);
   }
-  act(() => {
+  await act(async () => {
     el.click();
   });
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (!document.querySelector('[data-testid="screen-loading"], [data-testid="windows-loading"]'))
+      return;
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+  }
 }
 
 /** Sets the value of a React-controlled textarea the way the browser would. */
@@ -71,14 +86,14 @@ function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
 }
 
 describe('App session wiring', () => {
-  it('renders the landing screen, enters analysis, and loads a different game through the import dialog', () => {
+  it('renders the landing screen, enters analysis, and loads a different game through the import dialog', async () => {
     act(() => {
       root.render(<App />);
     });
 
     // Initial boot lands on HomeScreen (D11 / W-15); click Analysis to enter the board workspace.
     expect(document.querySelector('[data-testid="home-screen"]')).not.toBeNull();
-    click('[data-testid="home-action-analysis"]');
+    await click('[data-testid="home-action-analysis"]');
 
     const boardArea = () => document.querySelector('[data-testid="board-area"]');
     expect(boardArea()).not.toBeNull();
@@ -87,7 +102,7 @@ describe('App session wiring', () => {
     expect(firstMoveBefore).not.toBe('');
 
     // Open the PGN import dialog and paste a different game than the default.
-    click('[data-testid="btn-open-import"]');
+    await click('[data-testid="btn-open-import"]');
     expect(document.querySelector('[data-testid="pgn-modal"]')).not.toBeNull();
 
     const otherGame = SAMPLE_GAMES[1];
@@ -98,7 +113,7 @@ describe('App session wiring', () => {
     expect(textarea).not.toBeNull();
     setTextareaValue(textarea!, otherGame!.pgn);
 
-    click('[data-testid="btn-submit-pgn"]');
+    await click('[data-testid="btn-submit-pgn"]');
 
     // The board shows the freshly loaded game: position back to ply 0, and the
     // first move pair differs from the previously displayed game — without the
@@ -112,7 +127,7 @@ describe('App session wiring', () => {
     expect(document.querySelector('[data-testid="pgn-modal"]')).toBeNull();
   });
 
-  it('mutes and unmutes from the keyboard, on the screen the user is on', () => {
+  it('mutes and unmutes from the keyboard, on the screen the user is on', async () => {
     act(() => {
       root.render(<App />);
     });

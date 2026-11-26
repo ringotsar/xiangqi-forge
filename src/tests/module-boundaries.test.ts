@@ -241,6 +241,28 @@ describe('Module architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
+  it('keeps the screens reached by an action out of the initial bundle (lot A)', () => {
+    const app = fs.readFileSync(path.resolve(cwd, 'src/App.tsx'), 'utf-8');
+
+    // The barrel re-exports all five screens next to the hooks: importing it would
+    // put every screen back into the initial bundle.
+    expect(extractImportSpecifiers(app)).not.toContain('./modules/app-shell');
+
+    for (const screen of [
+      'BoardWorkspace',
+      'SetupRoute',
+      'MatchResultModals',
+      'Sidebar',
+      'AppSharedModals',
+    ]) {
+      expect(app).toMatch(new RegExp(`const ${screen} = lazy\\(\\(`));
+    }
+
+    // The landing screen is drawn immediately: deferring it would add a round trip
+    // without removing a byte, so it must stay a plain static import.
+    expect(app).toMatch(/import \{ HomeScreen \} from '\.\/modules\/board-ui\/HomeScreen';/);
+  });
+
   it('prevents material constants from being re-declared in board-ui', () => {
     const capturedUi = fs.readFileSync(
       path.resolve(cwd, 'src/modules/board-ui/captured-pieces.ts'),

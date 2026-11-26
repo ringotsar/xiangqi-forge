@@ -16,7 +16,7 @@
  *
  * @packageDocumentation
  */
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
 import { useXiangqiGameSession } from './modules/xiangqi-core/useXiangqiGameSession';
 import { useGameModeController } from './modules/game-mode/useGameModeController';
 import { loadAnalysisBanner } from './modules/preferences/analysis-display-storage';
@@ -35,7 +35,6 @@ import {
   useBoardPieceTheme,
 } from './modules/board-ui/board-theme-context';
 import { ErrorBoundary } from './modules/board-ui/ErrorBoundary';
-import { Sidebar } from './modules/board-ui/Sidebar';
 import { HomeScreen } from './modules/board-ui/HomeScreen';
 import type { EngineEvaluation } from './modules/engine';
 import type { PlayerSideChoice } from './modules/solo-game';
@@ -54,21 +53,50 @@ import {
   type AnalysisAidSwitches,
   type GameMode,
 } from './modules/game-mode';
-import {
-  AppSharedModals,
-  MobileAppHeader,
-  BoardWorkspace,
-  SetupRoute,
-  MatchResultModals,
-  useAppWindows,
-  useBoardCommandModel,
-  useSoloSuspense,
-  type AppSessions,
-} from './modules/app-shell';
+import { useAppWindows } from './modules/app-shell/useAppWindows';
+import { useBoardCommandModel } from './modules/app-shell/useBoardCommandModel';
+import { useSoloSuspense } from './modules/app-shell/useSoloSuspense';
+import type { AppSessions } from './modules/app-shell/app-shell-types';
+import { ScreenFallback } from './modules/app-shell/ScreenFallback';
+import { MobileAppHeader } from './modules/app-shell/MobileAppHeader';
+
+// Screens reached by an action are requested at that moment, so a visitor who stays
+// on the landing screen never downloads the board, the setup forms, the result
+// windows or the shared dialogs. `HomeScreen` stays in the initial bundle on purpose:
+// it *is* the first screen, so deferring it would add a round trip and save no byte.
+// `ScreenFallback` covers the wait; the shared modals draw nothing while closed and
+// are therefore mounted — and downloaded — only once one of them opens.
+const BoardWorkspace = lazy(() =>
+  import('./modules/app-shell/BoardWorkspace').then((module) => ({
+    default: module.BoardWorkspace,
+  })),
+);
+const Sidebar = lazy(() =>
+  import('./modules/board-ui/Sidebar').then((module) => ({ default: module.Sidebar })),
+);
+const AppSharedModals = lazy(() =>
+  import('./modules/app-shell/AppSharedModals').then((module) => ({
+    default: module.AppSharedModals,
+  })),
+);
+const SetupRoute = lazy(() =>
+  import('./modules/app-shell/SetupRoute').then((module) => ({ default: module.SetupRoute })),
+);
+const MatchResultModals = lazy(() =>
+  import('./modules/app-shell/MatchResultModals').then((module) => ({
+    default: module.MatchResultModals,
+  })),
+);
 
 const XiangqiForgeAppContent: React.FC = () => {
-  const { currentBoardTheme, currentPieceTheme, styleMode, showCoordinates, openPopover } =
-    useBoardPieceTheme();
+  const {
+    currentBoardTheme,
+    currentPieceTheme,
+    styleMode,
+    showCoordinates,
+    openPopover,
+    isPopoverOpen: isAppearanceOpen,
+  } = useBoardPieceTheme();
   // `M` mutes and unmutes from any screen; the sound service is the single source
   // of truth, so every toggle button reflects it.
   const { toggleSound } = useXiangqiAudio();
@@ -280,17 +308,29 @@ const XiangqiForgeAppContent: React.FC = () => {
     gameReviewSession,
   };
 
-  const sharedModals = (
-    <AppSharedModals
-      windows={windows}
-      engineAnalysis={engineAnalysis}
-      onLoadPgn={handleLoadPgn}
-      canShowDetailedBanner={canShowDetailedBanner}
-      showAnalysisBanner={showAnalysisBanner}
-      setShowAnalysisBanner={setShowAnalysisBanner}
-      onOpenAppearance={openPopover}
-    />
-  );
+  // The five shared windows draw nothing while closed, so nothing is mounted and
+  // nothing is downloaded until one of them is asked for. Every consumer renders
+  // this value, so the gate is decided once, here.
+  const anySharedWindowOpen =
+    windows.isImportModalOpen ||
+    windows.isGeneralSettingsOpen ||
+    windows.isSettingsModalOpen ||
+    windows.isLicenseModalOpen ||
+    isAppearanceOpen;
+
+  const sharedModals = anySharedWindowOpen ? (
+    <Suspense fallback={<span data-testid="windows-loading" hidden />}>
+      <AppSharedModals
+        windows={windows}
+        engineAnalysis={engineAnalysis}
+        onLoadPgn={handleLoadPgn}
+        canShowDetailedBanner={canShowDetailedBanner}
+        showAnalysisBanner={showAnalysisBanner}
+        setShowAnalysisBanner={setShowAnalysisBanner}
+        onOpenAppearance={openPopover}
+      />
+    </Suspense>
+  ) : null;
 
   if (appScreen === 'home') {
     return (
@@ -310,16 +350,18 @@ const XiangqiForgeAppContent: React.FC = () => {
 
   if (appScreen === 'setup' && modeUsesSetupScreen(gameModeController.gameMode)) {
     return (
-      <SetupRoute
-        mode={gameModeController.gameMode}
-        sessions={sessions}
-        windows={windows}
-        solo={solo}
-        onSoloSideChange={handleSoloSideChange}
-        labAids={labAids}
-        onLabAidChange={handleLabAidChange}
-        sharedModals={sharedModals}
-      />
+      <Suspense fallback={<ScreenFallback />}>
+        <SetupRoute
+          mode={gameModeController.gameMode}
+          sessions={sessions}
+          windows={windows}
+          solo={solo}
+          onSoloSideChange={handleSoloSideChange}
+          labAids={labAids}
+          onLabAidChange={handleLabAidChange}
+          sharedModals={sharedModals}
+        />
+      </Suspense>
     );
   }
 
@@ -342,62 +384,65 @@ const XiangqiForgeAppContent: React.FC = () => {
         }}
       />
 
-      {/* Main Left Sidebar */}
-      <Sidebar
-        currentMode={gameModeController.gameMode}
-        onSelectMode={gameModeController.selectMode}
-        onGoHome={() => gameModeController.requestGoHome()}
-        onOpenDatabase={windows.openDatabaseModal}
-        onOpenImport={windows.openImportModal}
-        onOpenEngineSettings={() => windows.setIsGeneralSettingsOpen(true)}
-        onOpenLicense={() => windows.setIsLicenseModalOpen(true)}
-        isCollapsed={windows.isSidebarCollapsed}
-        onToggleCollapse={windows.toggleSidebar}
-        mobileOpen={windows.mobileMenuOpen}
-        onCloseMobile={() => windows.setMobileMenuOpen(false)}
-      />
+      {/* The sidebar, the workspace and the result windows are all fetched on
+          demand; one boundary covers the board screen so the wait has a shape. */}
+      <Suspense fallback={<ScreenFallback />}>
+        <Sidebar
+          currentMode={gameModeController.gameMode}
+          onSelectMode={gameModeController.selectMode}
+          onGoHome={() => gameModeController.requestGoHome()}
+          onOpenDatabase={windows.openDatabaseModal}
+          onOpenImport={windows.openImportModal}
+          onOpenEngineSettings={() => windows.setIsGeneralSettingsOpen(true)}
+          onOpenLicense={() => windows.setIsLicenseModalOpen(true)}
+          isCollapsed={windows.isSidebarCollapsed}
+          onToggleCollapse={windows.toggleSidebar}
+          mobileOpen={windows.mobileMenuOpen}
+          onCloseMobile={() => windows.setMobileMenuOpen(false)}
+        />
 
-      <BoardWorkspace
-        sessions={sessions}
-        windows={windows}
-        player={player}
-        aids={aids}
-        labAids={labAids}
-        onLabAidChange={handleLabAidChange}
-        onSoloSideChange={handleSoloSideChange}
-        isDesktopViewport={isDesktopViewport}
-        isLandscapeMobile={isLandscapeMobile}
-        isSolo={isSolo}
-        isLab={isLab}
-        canShowDetailedBanner={canShowDetailedBanner}
-        showAnalysisBanner={showAnalysisBanner}
-        isFlipped={isFlipped}
-        onFlip={handleFlip}
-        boardStageRef={boardStageRef}
-        boardCommands={commands.boardCommands}
-        canFlipBoard={commands.canFlipBoard}
-        canUndo={commands.canUndo}
-        isPlaying={commands.isPlaying}
-        togglePlay={commands.togglePlay}
-        canOfferDraw={commands.canOfferDraw}
-        canClaim60={commands.canClaim60}
-        activeLabAidCount={commands.activeLabAidCount}
-        onDownloadPgn={handleDownloadPgn}
-        styleMode={styleMode}
-        currentBoardTheme={currentBoardTheme}
-        currentPieceTheme={currentPieceTheme}
-        showCoordinates={showCoordinates}
-      />
+        <BoardWorkspace
+          sessions={sessions}
+          windows={windows}
+          player={player}
+          aids={aids}
+          labAids={labAids}
+          onLabAidChange={handleLabAidChange}
+          onSoloSideChange={handleSoloSideChange}
+          isDesktopViewport={isDesktopViewport}
+          isLandscapeMobile={isLandscapeMobile}
+          isSolo={isSolo}
+          isLab={isLab}
+          canShowDetailedBanner={canShowDetailedBanner}
+          showAnalysisBanner={showAnalysisBanner}
+          isFlipped={isFlipped}
+          onFlip={handleFlip}
+          boardStageRef={boardStageRef}
+          boardCommands={commands.boardCommands}
+          canFlipBoard={commands.canFlipBoard}
+          canUndo={commands.canUndo}
+          isPlaying={commands.isPlaying}
+          togglePlay={commands.togglePlay}
+          canOfferDraw={commands.canOfferDraw}
+          canClaim60={commands.canClaim60}
+          activeLabAidCount={commands.activeLabAidCount}
+          onDownloadPgn={handleDownloadPgn}
+          styleMode={styleMode}
+          currentBoardTheme={currentBoardTheme}
+          currentPieceTheme={currentPieceTheme}
+          showCoordinates={showCoordinates}
+        />
 
-      <MatchResultModals
-        sessions={sessions}
-        solo={solo}
-        player={player}
-        isSolo={isSolo}
-        currentPgnText={currentPgnText}
-        onDownloadPgn={handleDownloadPgn}
-        sharedModals={sharedModals}
-      />
+        <MatchResultModals
+          sessions={sessions}
+          solo={solo}
+          player={player}
+          isSolo={isSolo}
+          currentPgnText={currentPgnText}
+          onDownloadPgn={handleDownloadPgn}
+          sharedModals={sharedModals}
+        />
+      </Suspense>
     </div>
   );
 };
