@@ -1,7 +1,7 @@
 # Plan d'implémentation — suppression du cliquet `max-lines`
 
 **État vérifié sur** : branche `arena/b085fc16-xiangqi-forge`, base `main` `91e9c14` ·
-**Lots 1 à 3** (peu risqués) : en cours le 2026-11-26 · **Lots 4 à 10** : planifiés.
+**Lots 1 à 3** (peu risqués) : en cours le 2026-11-26 (lot 1 livré) · **Lots 4 à 10** : planifiés.
 
 **Décisions de lancement**, validées le 2026-11-26 :
 
@@ -81,7 +81,7 @@ contrainte.
 
 ---
 
-## Lot 1 — `Sidebar.tsx` sous les 500 lignes de code — ⬜ Planifié
+## Lot 1 — `Sidebar.tsx` sous les 500 lignes de code — ✅ livré le 2026-11-26
 
 **Ce qui change pour l'utilisateur.** Rien.
 
@@ -89,6 +89,7 @@ contrainte.
 navigation et les panneaux de configuration) perd deux morceaux autonomes : la table
 `modeDefinitions` (les cinq modes affichés, avec leurs couleurs et leurs libellés) et la fonction
 `formatCommitTimestamp` (mise en forme de la date de version dans le pied de développement).
+`Sidebar.tsx` passe de 578 à 499 lignes brutes ; son plafond (604) est retiré du cliquet.
 
 **Fichiers.** Création de `src/modules/board-ui/sidebar-modes.ts`
 (`buildModeDefinitions(t)`) et `src/modules/board-ui/format-commit-timestamp.ts` ; `Sidebar.tsx`

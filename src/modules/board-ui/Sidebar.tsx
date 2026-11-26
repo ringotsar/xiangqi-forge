@@ -8,34 +8,11 @@
  * @packageDocumentation
  */
 import React, { useRef, useEffect } from 'react';
-import {
-  Swords,
-  Bot,
-  BookOpen,
-  Users,
-  Upload,
-  Sliders,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  X,
-  FlaskConical,
-  Home,
-  Scale,
-} from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Home, Scale, Sliders, Upload, X } from 'lucide-react';
 import { GameMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-
-function formatCommitTimestamp(timestamp: string): string {
-  const date = new Date(timestamp);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const offsetMinutes = -date.getTimezoneOffset();
-  const offsetSign = offsetMinutes >= 0 ? '+' : '-';
-  const absoluteOffsetMinutes = Math.abs(offsetMinutes);
-  const timezoneOffset = `${offsetSign}${pad(Math.floor(absoluteOffsetMinutes / 60))}:${pad(absoluteOffsetMinutes % 60)}`;
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())} ${timezoneOffset}`;
-}
+import { formatCommitTimestamp } from './format-commit-timestamp';
+import { buildModeDefinitions } from './sidebar-modes';
 
 /** State and actions used by the application's responsive sidebar. */
 export interface SidebarProps {
@@ -113,63 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     };
   }, [mobileOpen, onCloseMobile]);
 
-  const modeDefinitions = [
-    {
-      id: 'humanVsBot' as GameMode,
-      title: t('ui.sidebar.modeHumanVsBot'),
-      subtitle: t('ui.sidebar.modeHumanVsBotSubtitle'),
-      icon: Bot,
-      activeColor: 'bg-amber-500 text-slate-950 ring-2 ring-amber-300 dark:ring-amber-400',
-      activeText: 'text-amber-600 dark:text-amber-400',
-      activeBg: 'bg-amber-500/10 border-amber-500/30',
-      badge: t('ui.sidebar.modeHumanVsBotBadge'),
-      badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300',
-    },
-    {
-      id: 'analysis' as GameMode,
-      title: t('ui.sidebar.modeAnalysis'),
-      subtitle: t('ui.sidebar.modeAnalysisSubtitle'),
-      icon: Sparkles,
-      activeColor: 'bg-blue-600 text-white ring-2 ring-blue-300 dark:ring-blue-400',
-      activeText: 'text-blue-600 dark:text-blue-400',
-      activeBg: 'bg-blue-500/10 border-blue-500/30',
-      badge: t('ui.sidebar.modeAnalysisBadge'),
-      badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300',
-    },
-    {
-      id: 'humanVsHumanLocal' as GameMode,
-      title: t('ui.sidebar.modeHumanVsHumanLocal'),
-      subtitle: t('ui.sidebar.modeHumanVsHumanLocalSubtitle'),
-      icon: Users,
-      activeColor: 'bg-emerald-600 text-white ring-2 ring-emerald-300 dark:ring-emerald-400',
-      activeText: 'text-emerald-600 dark:text-emerald-400',
-      activeBg: 'bg-emerald-500/10 border-emerald-500/30',
-      badge: t('ui.sidebar.modeHumanVsHumanLocalBadge'),
-      badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300',
-    },
-    {
-      id: 'botVsBot' as GameMode,
-      title: t('ui.sidebar.modeBotVsBot'),
-      subtitle: t('ui.sidebar.modeBotVsBotSubtitle'),
-      icon: Swords,
-      activeColor: 'bg-purple-600 text-white ring-2 ring-purple-300 dark:ring-purple-400',
-      activeText: 'text-purple-600 dark:text-purple-400',
-      activeBg: 'bg-purple-500/10 border-purple-500/30',
-      badge: t('ui.sidebar.modeBotVsBotBadge'),
-      badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300',
-    },
-    {
-      id: 'lab' as GameMode,
-      title: t('ui.sidebar.modeLab'),
-      subtitle: t('ui.sidebar.modeLabSubtitle'),
-      icon: FlaskConical,
-      activeColor: 'bg-teal-600 text-white ring-2 ring-teal-300 dark:ring-teal-400',
-      activeText: 'text-teal-600 dark:text-teal-400',
-      activeBg: 'bg-teal-500/10 border-teal-500/30',
-      badge: t('ui.sidebar.modeLabBadge'),
-      badgeColor: 'bg-teal-100 text-teal-800 dark:bg-teal-950/80 dark:text-teal-300',
-    },
-  ];
+  const modeDefinitions = buildModeDefinitions(t);
 
   const handleSelectModeInternal = (mode: GameMode) => {
     onSelectMode(mode);

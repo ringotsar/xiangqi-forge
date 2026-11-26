@@ -74,10 +74,6 @@ export default defineConfig(
     rules: { 'max-lines': ['error', { max: 722 }] },
   },
   {
-    files: ['src/modules/board-ui/Sidebar.tsx'],
-    rules: { 'max-lines': ['error', { max: 604 }] },
-  },
-  {
     files: ['src/modules/board-ui/ThemeSelector.tsx'],
     rules: { 'max-lines': ['error', { max: 716 }] },
   },
