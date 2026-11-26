@@ -88,7 +88,12 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 
 | Fichier / classe | Responsabilité principale |
 |---|---|
-| `engine-service.ts` / `EngineService` | Façade d'analyse web : orchestration, état public, écouteurs, cache d'analyses terminées, publication. |
+| `engine-service.ts` / `EngineService` | Façade d'analyse web : orchestration, état public, publication et arbitrage des requêtes ; compose les cinq modules internes ci-dessous. |
+| `completed-analysis-cache.ts` | Mémoire des analyses terminées : admission, éviction à capacité fixe, oubli au changement de réglages. |
+| `engine-listeners.ts` | Registres d'écouteurs de la façade : abonnement avec rejeu de la valeur courante, notification synchrone. |
+| `uci-commands.ts` | Construction pure des commandes UCI `setoption`/`go` à partir des réglages. |
+| `apply-uci-line.ts` | Dispatch d'une ligne UCI `info`/`bestmove` vers l'état qu'elle décrit. |
+| `evaluation-runners.ts` | Exécution d'une requête d'analyse : worker local, fournisseur distant, repli. |
 | `engine-switch.ts` / `EngineSwitchController` | Basculement sûr entre moteurs locaux, état de progression, annulation. |
 | `uci-search-tracker.ts` / `UciSearchTracker` | Corrélation debug des recherches UCI et attribution des réponses. |
 | `opponent-engine.ts` / `OpponentEngine` | Moteur adverse dédié aux coups bot ; cycle de vie worker, recherche, repli. |
@@ -167,7 +172,6 @@ Les fichiers suivants sont au-dessus de la cible 500 lignes de code et sont plaf
 
 - `src/App.tsx`
 - `src/modules/board-ui/XiangqiBoard.tsx`
-- `src/modules/engine/engine-service.ts`
 - `src/modules/game-mode/useGameModeController.ts`
 
 ## 6. Références détaillées

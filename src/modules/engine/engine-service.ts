@@ -12,14 +12,8 @@
  */
 import {
   ChessDbProvider,
-  NoProviderEvaluationError,
-  ProviderCancelledError,
   RemoteApiProvider,
-  mergeUciInfo,
   normalizeEngineSettings,
-  parseBestmoveLine,
-  resolveEffectiveEngineResources,
-  runFallbackSearch,
   type AnalysisProvider,
   type EngineEvaluation,
   type EngineOptions,
@@ -41,15 +35,27 @@ import {
   type SwitchListener,
 } from './engine-switch';
 import { resolveLocalEngineTarget } from './local-engine-target';
+import { CompletedAnalysisCache } from './completed-analysis-cache';
+import {
+  createEngineListenerRegistries,
+  type BestMoveListener,
+  type EvaluationListener,
+  type FallbackListener,
+  type SettingsListener,
+  type StatusListener,
+} from './engine-listeners';
+import { buildUciOptionCommands } from './uci-commands';
+import {
+  runFallbackSearchNow,
+  runLocalEvaluation,
+  runProviderEvaluation,
+  type EvaluationRunnerHost,
+} from './evaluation-runners';
+import { applyUciLine, type UciLineHost } from './apply-uci-line';
 
 export type { LocalEngineType, LocalInitPhase } from './providers/local-worker-provider';
 
-type EvaluationListener = (evalResult: EngineEvaluation) => void;
-type StatusListener = (status: EngineStatus, error?: string) => void;
-
 export type { EngineSwitchState };
-type SettingsListener = (settings: EngineSettings) => void;
-type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
 
 /**
  * Quiet period, in milliseconds, between a call to {@link EngineService.evaluate}
@@ -72,16 +78,7 @@ type BestMoveListener = (bestMove: string, ponderMove?: string) => void;
  */
 export const EVALUATION_DEBOUNCE_MS = 120;
 
-/**
- * Number of completed analyses {@link EngineService} remembers so that
- * {@link EngineService.evaluate} does not search those positions again.
- *
- * @remarks
- * One entry per position, each holding one {@link EngineEvaluation} (a few
- * kilobytes with its principal variations). When the limit is reached the oldest
- * entry is dropped, and that position is simply searched again on its next visit.
- */
-export const COMPLETED_ANALYSIS_CAPACITY = 2000;
+export { COMPLETED_ANALYSIS_CAPACITY } from './completed-analysis-cache';
 
 export { resolveLocalEngineTarget } from './local-engine-target';
 
@@ -123,10 +120,7 @@ export class EngineService {
   private currentFen: string | null = null;
   private currentTurn: PieceColor = 'red';
   private currentEvaluation: EngineEvaluation | null = null;
-  private evalListeners: Set<EvaluationListener> = new Set();
-  private statusListeners: Set<StatusListener> = new Set();
-  private settingsListeners: Set<SettingsListener> = new Set();
-  private bestMoveListeners: Set<BestMoveListener> = new Set();
+  private readonly listeners = createEngineListenerRegistries();
   private isCalculating = false;
   private evaluationRequestId = 0;
   // Analysis that may still run until its own depth or time limit. It is marked
@@ -134,11 +128,10 @@ export class EngineService {
   private analysisInFlight: { fen: string; interrupted: boolean } | null = null;
   // Final evaluation of every analysis that ran to its own limit under the
   // current settings, by FEN, oldest first. See `evaluate`.
-  private completedAnalyses: Map<string, EngineEvaluation> = new Map();
+  private readonly completedAnalyses = new CompletedAnalysisCache();
   // Development-only UCI response attribution; not the worker queue.
   private readonly uciTracker = new UciSearchTracker();
   private useFallback = false;
-  private fallbackListeners: Set<(isFallback: boolean) => void> = new Set();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly chessDbProvider = new ChessDbProvider();
   private readonly remoteApiProvider = new RemoteApiProvider();
@@ -202,47 +195,37 @@ export class EngineService {
   }
 
   public onEvaluation(listener: EvaluationListener): () => void {
-    this.evalListeners.add(listener);
-    if (this.currentEvaluation) {
-      listener(this.currentEvaluation);
-    }
-    return () => this.evalListeners.delete(listener);
+    return this.listeners.eval.subscribe(
+      listener,
+      this.currentEvaluation ? [this.currentEvaluation] : undefined,
+    );
   }
 
   public onStatusChange(listener: StatusListener): () => void {
-    this.statusListeners.add(listener);
-    listener(this.status);
-    return () => this.statusListeners.delete(listener);
+    return this.listeners.status.subscribe(listener, [this.status]);
   }
 
   public onSettingsChange(listener: SettingsListener): () => void {
-    this.settingsListeners.add(listener);
-    listener(this.getSettings());
-    return () => this.settingsListeners.delete(listener);
+    return this.listeners.settings.subscribe(listener, [this.getSettings()]);
   }
 
   public onBestMove(listener: BestMoveListener): () => void {
-    this.bestMoveListeners.add(listener);
-    return () => this.bestMoveListeners.delete(listener);
+    return this.listeners.bestMove.subscribe(listener);
   }
 
   public isFallbackMode(): boolean {
     return this.useFallback;
   }
 
-  public onFallbackChange(listener: (isFallback: boolean) => void): () => void {
-    this.fallbackListeners.add(listener);
-    listener(this.useFallback);
-    return () => this.fallbackListeners.delete(listener);
+  public onFallbackChange(listener: FallbackListener): () => void {
+    return this.listeners.fallback.subscribe(listener, [this.useFallback]);
   }
 
   public setFallback(value: boolean) {
     if (this.useFallback !== value) {
       this.useFallback = value;
       if (value) this.localWorkers.releaseReadyWaiters();
-      for (const l of this.fallbackListeners) {
-        l(value);
-      }
+      this.listeners.fallback.notify(value);
     }
   }
 
@@ -269,23 +252,16 @@ export class EngineService {
 
   private setStatus(status: EngineStatus, error?: string) {
     this.status = status;
-    for (const l of this.statusListeners) {
-      l(status, error);
-    }
+    this.listeners.status.notify(status, error);
   }
 
   private notifyEval(evalResult: EngineEvaluation) {
     this.currentEvaluation = evalResult;
-    for (const l of this.evalListeners) {
-      l(evalResult);
-    }
+    this.listeners.eval.notify(evalResult);
   }
 
   private notifySettings() {
-    const current = this.getSettings();
-    for (const l of this.settingsListeners) {
-      l(current);
-    }
+    this.listeners.settings.notify(this.getSettings());
   }
 
   /**
@@ -296,35 +272,9 @@ export class EngineService {
     const activeEngine = this.localWorkers.activeEngine;
     if (!activeEngine || !this.localWorkers.canApplyOptions(activeEngine)) return;
 
-    // 1. MultiPV
-    this.sendCommand(`setoption name MultiPV value ${this.settings.multiPv}`);
-
-    // 4-5. Threads and Hash, bounded on phones to protect memory and battery.
-    const resources = resolveEffectiveEngineResources(
-      this.settings.threads,
-      this.settings.hashSizeMb,
-    );
-    this.sendCommand(`setoption name Threads value ${resources.threads}`);
-    this.sendCommand(`setoption name Hash value ${resources.hashSizeMb}`);
-
-    // 6. Mode / NNUE
-    const isNnue =
-      this.settings.engineMode === 'fairy-stockfish-nnue' ||
-      (this.settings.engineMode !== 'fairy-stockfish-hce' &&
-        this.settings.model !== 'stockfish-classic-hce');
-
-    if (isNnue) {
-      this.sendCommand('setoption name Use NNUE value true');
-    } else {
-      this.sendCommand('setoption name Use NNUE value false');
+    for (const command of buildUciOptionCommands(this.settings)) {
+      this.sendCommand(command);
     }
-  }
-
-  private async waitForLocalEngineReady(): Promise<boolean> {
-    if (this.useFallback) return false;
-    if (!this.localWorkers.activeEngine || !this.worker) await this.init();
-    if (this.useFallback) return false;
-    return this.localWorkers.waitUntilReady();
   }
 
   /**
@@ -376,7 +326,15 @@ export class EngineService {
     saveEngineSettings(this.settings);
     // Analyses completed so far answer to the previous settings.
     this.completedAnalyses.clear();
+    this.applySettingsTransition();
+    return this.getSettings();
+  }
 
+  /**
+   * Starts serving with the engine the current settings name: switches target,
+   * notifies listeners, and re-analyses the tracked position.
+   */
+  private applySettingsTransition(): void {
     const nextTarget = resolveLocalEngineTarget(this.settings.engineMode, this.settings.model);
 
     if (nextTarget === null) {
@@ -399,8 +357,6 @@ export class EngineService {
     if (this.currentFen) {
       this.evaluate(this.currentFen);
     }
-
-    return this.getSettings();
   }
 
   private startSwitch(target: LocalEngineType): number {
@@ -414,29 +370,7 @@ export class EngineService {
     this.settings = resetEngineSettings();
     saveEngineSettings(this.settings);
     this.completedAnalyses.clear();
-    const nextEngineMode = this.settings.engineMode;
-
-    const nextTarget = resolveLocalEngineTarget(nextEngineMode, this.settings.model);
-
-    if (nextTarget === null) {
-      this.stop();
-      this.localWorkers.deactivate();
-      this.setStatus('ready');
-    } else if (
-      this.localWorkers.activeEngine !== nextTarget ||
-      !this.localWorkers.has(nextTarget)
-    ) {
-      void this.startSwitch(nextTarget);
-    } else {
-      this.applyUciOptions();
-    }
-
-    this.notifySettings();
-
-    if (this.currentFen) {
-      this.evaluate(this.currentFen);
-    }
-
+    this.applySettingsTransition();
     return this.getSettings();
   }
 
@@ -525,66 +459,62 @@ export class EngineService {
   }
 
   public handleUciOutput(line: string, source: UciResponseSource = this.getActiveUciSource()) {
-    const activeSearchId = this.uciTracker.activeSearchId;
-    const responseSearch = line.startsWith('bestmove ')
-      ? this.uciTracker.getResponseSearch(source)
-      : null;
-    if (line.startsWith('bestmove ')) {
-      this.uciTracker.logResponse(line, source, responseSearch, activeSearchId);
-    }
+    applyUciLine(this.uciLineHost(), line, source);
+  }
 
-    if (!this.currentFen) return;
-
-    // Output of a worker search that was replaced by a newer request describes
-    // another position: see beginPositionRequest.
-    const isSuperseded =
-      (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') &&
-      this.localWorkers.isSearchSuperseded(source);
-
-    if (line.startsWith('info ')) {
-      if (isSuperseded) return;
-      const evaluation = mergeUciInfo(
-        line,
-        this.currentFen,
-        this.currentTurn,
-        this.currentEvaluation,
-        this.multiPvLines,
-      );
-      if (evaluation) this.notifyEval(evaluation);
-    } else if (line.startsWith('bestmove ')) {
-      if (source === 'fairy-stockfish-hce' || source === 'fairy-stockfish-nnue') {
-        this.localWorkers.completeSearch(source);
-      } else {
+  /** Live facade state handed to {@link applyUciLine}. */
+  private uciLineHost(): UciLineHost {
+    return {
+      uciTracker: this.uciTracker,
+      multiPvLines: this.multiPvLines,
+      getFen: () => this.currentFen,
+      getTurn: () => this.currentTurn,
+      getEvaluation: () => this.currentEvaluation,
+      isSearchSuperseded: (source) => this.localWorkers.isSearchSuperseded(source),
+      completeSearch: (source) => this.localWorkers.completeSearch(source),
+      finishSearch: () => {
         this.isCalculating = false;
-      }
-      const best = parseBestmoveLine(line);
-      if (best) {
-        this.notifyBestMove(best.bestMove, best.ponderMove);
+      },
+      notifyEval: (evaluation) => this.notifyEval(evaluation),
+      notifyBestMove: (bestMove, ponderMove) => this.notifyBestMove(bestMove, ponderMove),
+      rememberIfCompleted: (evaluation) => this.rememberIfCompleted(evaluation),
+    };
+  }
 
-        // Best-move listeners above are still notified, but a superseded search
-        // must not complete the evaluation of the position that replaced it.
-        if (this.currentEvaluation && !isSuperseded) {
-          const updated: EngineEvaluation = {
-            ...this.currentEvaluation,
-            bestMove: best.bestMove,
-            ponderMove: best.ponderMove,
-            isSearching: false,
-          };
-          this.notifyEval(updated);
-          this.rememberIfCompleted(updated);
-        }
-      }
-    }
+  /** Live facade state handed to the evaluation runners. */
+  private runnerHost(): EvaluationRunnerHost {
+    return {
+      localWorkers: this.localWorkers,
+      uciTracker: this.uciTracker,
+      getUseFallback: () => this.useFallback,
+      getWorker: () => this.worker,
+      init: () => this.init(),
+      getEvaluationRequestId: () => this.evaluationRequestId,
+      getCurrentFen: () => this.currentFen,
+      getCurrentTurn: () => this.currentTurn,
+      getCurrentEvaluation: () => this.currentEvaluation,
+      getSettings: () => this.getSettings(),
+      getActiveUciSource: () => this.getActiveUciSource(),
+      searchInProgress: () => this.isCalculating,
+      setSearchInProgress: (value) => {
+        this.isCalculating = value;
+      },
+      clearAnalysisInFlight: () => {
+        this.analysisInFlight = null;
+      },
+      getActiveRemoteProvider: () => this.activeRemoteProvider,
+      setActiveRemoteProvider: (provider) => {
+        this.activeRemoteProvider = provider;
+      },
+      notifyEval: (evaluation) => this.notifyEval(evaluation),
+      notifyBestMove: (bestMove, ponderMove) => this.notifyBestMove(bestMove, ponderMove),
+      rememberIfCompleted: (evaluation) => this.rememberIfCompleted(evaluation),
+      handleUciLine: (line, source) => this.handleUciOutput(line, source),
+    };
   }
 
   private notifyBestMove(bestMove: string, ponderMove?: string): void {
-    for (const listener of this.bestMoveListeners) {
-      try {
-        listener(bestMove, ponderMove);
-      } catch (err) {
-        console.error('Error in bestMove listener:', err);
-      }
-    }
+    this.listeners.bestMove.notifyContained('bestMove', bestMove, ponderMove);
   }
 
   /**
@@ -600,15 +530,7 @@ export class EngineService {
     const analysis = this.analysisInFlight;
     this.analysisInFlight = null;
     if (!analysis || analysis.interrupted || analysis.fen !== evaluation.fen) return;
-
-    if (
-      !this.completedAnalyses.has(evaluation.fen) &&
-      this.completedAnalyses.size >= COMPLETED_ANALYSIS_CAPACITY
-    ) {
-      const oldest = this.completedAnalyses.keys().next();
-      if (!oldest.done) this.completedAnalyses.delete(oldest.value);
-    }
-    this.completedAnalyses.set(evaluation.fen, evaluation);
+    this.completedAnalyses.remember(evaluation);
   }
 
   /**
@@ -735,7 +657,8 @@ export class EngineService {
     if (this.settings.engineMode === 'chessdb') {
       this.isCalculating = true;
       // ChessDB ignores customDepth; its local substitute uses the configured depth.
-      void this.startProviderEvaluation(
+      void runProviderEvaluation(
+        this.runnerHost(),
         this.chessDbProvider,
         fen,
         this.settings.depth,
@@ -750,7 +673,8 @@ export class EngineService {
       (this.settings.engineMode === undefined && this.settings.computeMode === 'remote')
     ) {
       this.isCalculating = true;
-      void this.startProviderEvaluation(
+      void runProviderEvaluation(
+        this.runnerHost(),
         this.remoteApiProvider,
         fen,
         targetDepth,
@@ -766,130 +690,11 @@ export class EngineService {
     // `waitForLocalEngineReady`. That method still chooses the fallback if workers
     // are genuinely unavailable or fail to become ready.
     if (this.useFallback) {
-      this.analysisInFlight = null;
-      this.isCalculating = true;
-      this.uciTracker.beginSearch(fen, 'fallback');
-      runFallbackSearch(
-        fen,
-        (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
-        (bestLine) => this.handleUciOutput(bestLine, 'fallback'),
-      );
+      runFallbackSearchNow(this.runnerHost(), fen);
       return;
     }
 
-    void this.startLocalEvaluation(fen, targetDepth, timeLimitMs, requestId);
-  }
-
-  private async startLocalEvaluation(
-    fen: string,
-    depth: number,
-    timeLimitMs: number,
-    requestId: number,
-  ): Promise<void> {
-    const ready = await this.waitForLocalEngineReady();
-    if (requestId !== this.evaluationRequestId || this.currentFen !== fen) return;
-
-    await this.localWorkers.waitForSearchCompletion();
-    if (requestId !== this.evaluationRequestId || this.currentFen !== fen) return;
-
-    if (!ready || this.useFallback || !this.worker) {
-      this.analysisInFlight = null;
-      this.isCalculating = true;
-      this.uciTracker.beginSearch(fen, 'fallback');
-      runFallbackSearch(
-        fen,
-        (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
-        (bestLine) => this.handleUciOutput(bestLine, 'fallback'),
-      );
-      return;
-    }
-
-    let goCommand: string;
-    if (depth > 0 && timeLimitMs > 0) {
-      goCommand = `go depth ${depth} movetime ${timeLimitMs}`;
-    } else if (depth > 0) {
-      goCommand = `go depth ${depth}`;
-    } else if (timeLimitMs > 0) {
-      goCommand = `go movetime ${timeLimitMs}`;
-    } else {
-      goCommand = 'go infinite';
-    }
-    this.uciTracker.beginSearch(fen, this.getActiveUciSource());
-    this.isCalculating = true;
-    this.localWorkers.startSearch(fen, goCommand);
-  }
-
-  private async startProviderEvaluation(
-    provider: AnalysisProvider,
-    fen: string,
-    depth: number,
-    timeLimitMs: number,
-    requestId: number,
-  ): Promise<void> {
-    this.uciTracker.beginSearch(fen, provider.name);
-    this.activeRemoteProvider = provider;
-    // Checking only FEN is insufficient: stop, a same-FEN retry, or a provider
-    // switch can all leave an old fetch/body promise that ignores AbortSignal.
-    const isCurrentRequest = () =>
-      this.activeRemoteProvider === provider &&
-      this.evaluationRequestId === requestId &&
-      this.currentFen === fen;
-
-    try {
-      const result = await provider.evaluate(fen, {
-        turn: this.currentTurn,
-        settings: this.getSettings(),
-        depth,
-        timeLimitMs,
-        previousEvaluation: this.currentEvaluation,
-        onProgress: (progress) => {
-          if (isCurrentRequest() && progress.fen === fen) this.notifyEval(progress);
-        },
-        onBestMove: (bestMove, ponderMove) => {
-          if (!isCurrentRequest()) return;
-          const line = `bestmove ${bestMove}${ponderMove ? ` ponder ${ponderMove}` : ''}`;
-          const activeSearchId = this.uciTracker.activeSearchId;
-          const responseSearch = this.uciTracker.getResponseSearch(provider.name);
-          this.uciTracker.logResponse(line, provider.name, responseSearch, activeSearchId);
-          this.isCalculating = false;
-          this.notifyBestMove(bestMove, ponderMove);
-        },
-      });
-
-      if (!isCurrentRequest() || result.fen !== fen || result.isSearching) return;
-      if (this.currentEvaluation) {
-        this.notifyEval(result);
-        this.rememberIfCompleted(result);
-      }
-    } catch (error) {
-      if (!isCurrentRequest()) return;
-      // Malformed/empty API data is a non-result, not a network failure. A
-      // cancelled search cannot start a substitute search or populate the cache.
-      if (error instanceof NoProviderEvaluationError || error instanceof ProviderCancelledError)
-        return;
-      this.fallbackToLocalEvaluation(fen, depth);
-    } finally {
-      if (isCurrentRequest()) this.activeRemoteProvider = null;
-    }
-  }
-
-  private fallbackToLocalEvaluation(fen: string, depth: number) {
-    // The configured provider did not answer: what follows is a substitute, to be
-    // asked again from the provider on the next visit.
-    this.analysisInFlight = null;
-    if (this.isCalculating && this.currentFen === fen) {
-      if (this.worker && !this.useFallback) {
-        void this.startLocalEvaluation(fen, depth > 0 ? depth : 18, 0, this.evaluationRequestId);
-      } else {
-        this.isCalculating = true;
-        this.uciTracker.beginSearch(fen, 'fallback');
-        runFallbackSearch(
-          fen,
-          (infoLine) => this.handleUciOutput(infoLine, 'fallback'),
-          (bestLine) => this.handleUciOutput(bestLine, 'fallback'),
-        );
-      }
-    }
+    void runLocalEvaluation(this.runnerHost(), fen, targetDepth, timeLimitMs, requestId);
   }
 
   /**
@@ -901,9 +706,9 @@ export class EngineService {
     this.localWorkers.terminate();
     this.uciTracker.clear();
     this.setStatus('uninitialized');
-    this.evalListeners.clear();
-    this.statusListeners.clear();
-    this.settingsListeners.clear();
+    this.listeners.eval.clear();
+    this.listeners.status.clear();
+    this.listeners.settings.clear();
     this.multiPvLines.clear();
     this.analysisInFlight = null;
     this.completedAnalyses.clear();
