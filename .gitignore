@@ -77,3 +77,6 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 *~
+
+# CI diagnostics — written by .github/ci/log-run.sh, read by failure-summary.ts
+.ci-logs/
