@@ -216,6 +216,34 @@ describe('@xiangqi-forge/core workspace & package contracts (C-01, C-02)', () =>
       });
       expect(serialized).toContain('1. C2=5 H8+7 *');
     });
+
+    it('escapes quotes and backslashes in tag values and keeps each tag on one line', () => {
+      const serialized = exportXiangqiPgn({
+        redPlayer: 'Alice "The Wall"] \\ end',
+        blackPlayer: 'Bob\n[Event "Injected"]',
+        result: '*',
+        moves: [],
+      });
+      const lines = serialized.split('\n');
+      expect(lines).toContain('[Red "Alice \\"The Wall\\"] \\\\ end"]');
+      expect(lines).toContain('[Black "Bob [Event \\"Injected\\"]"]');
+      expect(lines.filter((line) => line.startsWith('[Event '))).toEqual([
+        '[Event "Xiangqi Game"]',
+      ]);
+    });
+
+    it('keeps braces out of comments so a comment cannot close early or open a tag', () => {
+      const parsed = parsePgn('1. C2=5 H8+7 *');
+      const serialized = exportXiangqiPgn({
+        redPlayer: 'Red',
+        blackPlayer: 'Black',
+        result: '*',
+        moves: parsed.mainLine.map((node) => node.move),
+        annotatedNodes: [{ comment: 'close } then [Event "x"] {open' }],
+      });
+      expect(serialized).toContain('{close  then [Event "x"] open}');
+      expect(serialized.split('\n').filter((line) => line.startsWith('[Event '))).toHaveLength(1);
+    });
   });
 
   describe('pure translation lookup & bundler-portable lazy sub-catalogs', () => {
