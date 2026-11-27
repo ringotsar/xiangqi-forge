@@ -700,8 +700,9 @@ changed engine threads/hash apply to the *next* match, never to the running sear
 
 * Prod build sets `sourcemap: false`, `minify: 'esbuild'`, and drops `console`/`debugger`.
 
-* `server.allowedHosts` includes the sandbox preview domain; keep it functional when running
-  behind a proxy (bind `0.0.0.0`, don't hardcode `localhost` in app code).
+* Vite keeps the loopback hosts accepted by default. Optional proxy/LAN hostnames are
+  opt-in through `DEV_ALLOWED_HOSTS` and `PREVIEW_ALLOWED_HOSTS` (comma-separated);
+  bind with `0.0.0.0` when needed, but do not commit a sandbox-specific wildcard.
 
 
 ### 5.7 Course of a game

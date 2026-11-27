@@ -21,6 +21,20 @@ scripts/
 `bun scripts/dev/server.mjs start`. See the [development server instructions](../README.md#development-server)
 for prerequisites, diagnostics, and recovery after repeated failures.
 
+## Local proxy hosts
+
+Vite already accepts its loopback hosts. To expose a development or preview server through
+a deliberately allowed proxy or LAN hostname, set a comma-separated environment variable:
+
+```bash
+DEV_ALLOWED_HOSTS=".sandbox.example,dev.example.test" bun run dev -- --host 0.0.0.0
+PREVIEW_ALLOWED_HOSTS=".sandbox.example,preview.example.test" bun run preview -- --host 0.0.0.0
+```
+
+The variables are optional. Empty entries and surrounding whitespace are ignored. Do not add
+a sandbox wildcard to `vite.config.ts`: a local environment variable keeps the repository
+allowlist empty and narrow by default.
+
 ---
 
 ## 1. `scripts/fairy-stockfish/` — Fairy-Stockfish WASM & GPLv3 Toolchain
