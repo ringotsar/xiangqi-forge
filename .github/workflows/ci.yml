@@ -7,6 +7,13 @@ on:
   pull_request:
     branches:
       - main
+    # `types:` replaces the default list instead of extending it. Without `synchronize`, a push on a
+    # branch starts no run at all — and "no run" is not "failure", so nothing would say so.
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
 
 # No `paths-ignore` here on purpose: a workflow filtered out never starts, so its checks are never
 # reported and a required check would stay pending. `.github/ci/code-scope.ts` decides instead, and
@@ -35,6 +42,7 @@ jobs:
       run-e2e-mobile-chrome: ${{ steps.classify-ui.outputs.run-e2e-mobile-chrome }}
       run-e2e-mobile-safari: ${{ steps.classify-ui.outputs.run-e2e-mobile-safari }}
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
+      run-heavy: ${{ steps.guard.outputs.run-heavy }}
     permissions:
       contents: read
       pull-requests: read # Gitleaks lists PR commits before scanning
@@ -113,19 +121,19 @@ jobs:
 
       - name: Lint TypeScript and React Hooks (ESLint)
         if: steps.classify-code.outputs.code-changed != 'false'
-        run: bun run lint
+        run: bash .github/ci/log-run.sh lint bun run lint
 
       - name: Check formatting (Prettier)
         if: steps.classify-code.outputs.code-changed != 'false'
-        run: bun run format:check
+        run: bash .github/ci/log-run.sh format bun run format:check
 
       - name: Type-check (TypeScript)
         if: steps.classify-code.outputs.code-changed != 'false'
-        run: bun run typecheck
+        run: bash .github/ci/log-run.sh typecheck bun run typecheck
 
       - name: Verify i18n JSX Text Literals
         if: steps.classify-code.outputs.code-changed != 'false'
-        run: bun run check:jsx-literals
+        run: bash .github/ci/log-run.sh jsx-literals bun run check:jsx-literals
 
       - name: Lint GitHub Actions workflows (actionlint v1.7.12)
         if: steps.classify-code.outputs.code-changed != 'false'
@@ -173,6 +181,24 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun .github/ci/ui-scope.ts
+
+      # A real failure (lint, Prettier, tsc, i18n) prints nothing readable on the run page: the
+      # reason sits in a log archive, one step down. Formatting the logs the commands above left
+      # costs nothing — the job already pays a whole minute for less than one of work.
+      - name: Summarise the failing command
+        if: failure()
+        run: bun .github/ci/failure-summary.ts
+
+      # Decides whether the heavy half of the pipeline still has to run for this merge. It answers
+      # `true` unless it can prove the merge carries the tree the pull request already had: a
+      # missing answer must never skip a check silently.
+      - name: Guard — does this commit still need the heavy suite?
+        id: guard
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_FULL_SUITE: ${{ vars.FORCE_FULL_SUITE }}
+        run: bun .github/ci/tree-guard.ts
 
   build:
     # One compilation, shared by every browser leg and by the deployment: the
@@ -263,7 +289,13 @@ jobs:
   unit-tests:
     name: Unit & Integration Tests (Vitest)
     needs: [checks]
-    if: needs.checks.outputs.code-changed != 'false'
+    # Paid once per pull request, when it becomes ready for review, on the diff that will merge; and
+    # again on `main` only when the tree guard cannot prove the merge already tested these bytes.
+    # A draft gets `checks` and `build` only — its code is not finished.
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
+      needs.checks.outputs.code-changed != 'false' &&
+      needs.checks.outputs.run-heavy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -306,6 +338,8 @@ jobs:
     # A job skipped by its own condition is reported as `skipped`, which GitHub counts as a
     # success for a required check; a workflow filtered out by `paths-ignore` reports nothing.
     if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
+      needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
@@ -397,6 +431,8 @@ jobs:
     name: E2E Tests (engine)
     needs: [checks, build]
     if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
+      needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
@@ -486,6 +522,8 @@ jobs:
     name: E2E Mobile Tests (mobile-chrome)
     needs: [checks, build]
     if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
+      needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
@@ -572,6 +610,8 @@ jobs:
     name: E2E Mobile Tests (mobile-safari)
     needs: [checks, build]
     if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
+      needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
@@ -664,7 +704,13 @@ jobs:
       previous_index_hash: ${{ steps.deploy.outputs.previous_index_hash }}
       new_version: ${{ steps.deploy.outputs.new_version }}
       new_deployment: ${{ steps.deploy.outputs.new_deployment }}
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # The heavy jobs may be skipped by the tree guard, and a job skipped through `needs` skips every
+    # job that needs it. Without `!cancelled() && !failure()`, the deployment would stop silently —
+    # and the run would stay green, because "skipped" counts as a success.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      !cancelled() && !failure()
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     environment:
@@ -735,7 +781,13 @@ jobs:
     # compares what it receives with the build that was just tested.
     name: Verify Alpha deployment
     needs: [deploy-alpha]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # Only after a deployment that actually happened: `!failure()` alone would also let this job
+    # start next to a deployment that was never attempted.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.deploy-alpha.result == 'success' &&
+      !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment:
