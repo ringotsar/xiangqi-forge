@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAllowedHosts } from '../../vite.config';
+import { parseAllowedHosts, resolveAllowedHosts } from '../../vite.config';
 
 describe('Vite allowed-host configuration', () => {
   it('returns no hosts when the variable is absent', () => {
@@ -15,5 +15,16 @@ describe('Vite allowed-host configuration', () => {
 
   it('preserves a wildcard suffix explicitly opted into', () => {
     expect(parseAllowedHosts('.sandbox.example')).toEqual(['.sandbox.example']);
+  });
+
+  it('keeps development hosts out of preview when only DEV_ALLOWED_HOSTS is set', () => {
+    expect(
+      resolveAllowedHosts({
+        DEV_ALLOWED_HOSTS: 'dev.example.test',
+      }),
+    ).toEqual({
+      dev: ['dev.example.test'],
+      preview: [],
+    });
   });
 });

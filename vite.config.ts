@@ -19,6 +19,22 @@ export function parseAllowedHosts(value: string | undefined): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Resolves the independent development and preview host allowlists.
+ *
+ * @param environment - Environment variables used to configure Vite.
+ * @returns Explicit allowlists for both Vite server types.
+ */
+export function resolveAllowedHosts(environment: Readonly<Record<string, string | undefined>>): {
+  dev: string[];
+  preview: string[];
+} {
+  return {
+    dev: parseAllowedHosts(environment.DEV_ALLOWED_HOSTS),
+    preview: parseAllowedHosts(environment.PREVIEW_ALLOWED_HOSTS),
+  };
+}
+
 function getGitExecutablePath(): string | null {
   const executableName = process.platform === 'win32' ? 'git.exe' : 'git';
   const executablePath = (process.env.PATH ?? '')
@@ -83,8 +99,7 @@ export default defineConfig(({ command }) => {
     command === 'serve'
       ? getDevelopmentMetadata()
       : { hash: '', timestamp: '', hasUncommittedChanges: false };
-  const devAllowedHosts = parseAllowedHosts(process.env.DEV_ALLOWED_HOSTS);
-  const previewAllowedHosts = parseAllowedHosts(process.env.PREVIEW_ALLOWED_HOSTS);
+  const allowedHosts = resolveAllowedHosts(process.env);
 
   return {
     plugins: [tailwindcss(), react()],
@@ -97,14 +112,14 @@ export default defineConfig(({ command }) => {
       format: 'es',
     },
     server: {
-      ...(devAllowedHosts.length > 0 ? { allowedHosts: devAllowedHosts } : {}),
+      allowedHosts: allowedHosts.dev,
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',
       },
     },
     preview: {
-      ...(previewAllowedHosts.length > 0 ? { allowedHosts: previewAllowedHosts } : {}),
+      allowedHosts: allowedHosts.preview,
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',
