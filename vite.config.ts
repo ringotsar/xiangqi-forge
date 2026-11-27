@@ -6,6 +6,19 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'path';
 
+/**
+ * Parses an explicitly configured comma-separated host allowlist.
+ *
+ * @param value - Raw environment variable value.
+ * @returns Trimmed host names, without empty entries.
+ */
+export function parseAllowedHosts(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean);
+}
+
 function getGitExecutablePath(): string | null {
   const executableName = process.platform === 'win32' ? 'git.exe' : 'git';
   const executablePath = (process.env.PATH ?? '')
@@ -70,6 +83,8 @@ export default defineConfig(({ command }) => {
     command === 'serve'
       ? getDevelopmentMetadata()
       : { hash: '', timestamp: '', hasUncommittedChanges: false };
+  const devAllowedHosts = parseAllowedHosts(process.env.DEV_ALLOWED_HOSTS);
+  const previewAllowedHosts = parseAllowedHosts(process.env.PREVIEW_ALLOWED_HOSTS);
 
   return {
     plugins: [tailwindcss(), react()],
@@ -82,14 +97,14 @@ export default defineConfig(({ command }) => {
       format: 'es',
     },
     server: {
-      allowedHosts: ['.e2b.app'],
+      ...(devAllowedHosts.length > 0 ? { allowedHosts: devAllowedHosts } : {}),
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',
       },
     },
     preview: {
-      allowedHosts: ['.e2b.app'],
+      ...(previewAllowedHosts.length > 0 ? { allowedHosts: previewAllowedHosts } : {}),
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',

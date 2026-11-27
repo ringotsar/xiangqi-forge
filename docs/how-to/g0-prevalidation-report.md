@@ -22,7 +22,7 @@ HTTPS déployé. Aucun commit, push, lancement de CI distante ou déploiement n�
 | W-12, E2E mobiles | Sept scénarios par navigateur : largeur, menu, PGN, tap non forcé, compact 320 × 568, capacités COI/SAB et paysage. Sélecteurs/actions centralisés dans `XiangqiPage`. | Clavier virtuel, encoche, gestes système, interruption audio ou Android physique |
 | W-13, visuel | Comparaisons strictes sans création de référence implicite ; mise à jour explicite `--update-snapshots=all` ; workflow Linux `propose`/`compare` avec manifeste et artefacts à relire. Quatre tests de configuration. | Une baseline approuvée ou une comparaison Chromium/WebKit effectivement exécutée |
 | W-14, procédure | Plans cibles 1.1, protocole commun 2.1, procédure visuelle et présent relevé. | Acceptation d’un cas manuel ou passage de G0 |
-| Prévisualisation | Build de production servi sur `0.0.0.0`, hôtes `.e2b.app` acceptés aussi par `vite preview`, en-têtes COOP/COEP conservés. | En-têtes et capacités de la future URL de production sur les appareils cibles |
+| Prévisualisation | Build de production servi sur `0.0.0.0` avec les hôtes locaux autorisés par défaut de Vite ; aucun nom de bac à sable n'est embarqué. Les hôtes supplémentaires sont opt-in via `PREVIEW_ALLOWED_HOSTS`, avec en-têtes COOP/COEP conservés. | En-têtes et capacités de la future URL de production sur les appareils cibles |
 
 La correction iPad a d’abord été reproduite : deux nouveaux tests échouaient avec
 `isMobile: false` / absence de limite de threads. Ils passent après la correction. Les Mac
