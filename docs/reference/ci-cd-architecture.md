@@ -19,6 +19,12 @@ Le workflow est défini dans [`.github/workflows/ci.yml`](../../.github/workflow
 
 **Il n'y a plus de filtre `paths-ignore` sur les déclencheurs.** Un workflow filtré ne démarre pas : ses checks ne sont donc jamais publiés, et un check requis resterait `Pending` à jamais. Le tri se fait désormais **à l'intérieur** du workflow, par un classifieur dont la sortie conditionne les jobs suivants. Un job sauté par son propre `if:` est publié comme `skipped`, ce que GitHub compte comme un succès — c'est toute la différence avec un workflow qui ne tourne pas.
 
+**Une PR en brouillon ne paie pas le contrôle complet.** Les cinq jobs lourds — `unit-tests` et les quatre legs navigateur — ne s'exécutent que sur une PR prête. Un brouillon ne paie que `checks` et `build`, soit environ deux minutes au lieu de seize. Le passage en relecture (`ready_for_review`) déclenche le reste sur le diff final, **une seule fois** ; une poussée ultérieure le relance, puisque le diff a changé. Les déclencheurs de `pull_request` listent donc `opened`, `synchronize`, `reopened` et `ready_for_review` : `types:` remplace la liste par défaut, et oublier `synchronize` couperait la CI à chaque poussée sans que rien ne le signale.
+
+**Le déploiement ne peut pas rester en plan.** Un job sauté par sa propre condition entraîne le saut de tous ceux qui en dépendent. Les cinq jobs lourds étant désormais conditionnels, `deploy-alpha` et `verify-alpha` s'exécutent « toujours, sauf échec ou annulation » (`!cancelled() && !failure()`), et non plus « si tout a réussi » : sans cette réécriture, une fusion sans rejeu n'aurait rien déployé, **en silence**, et le run serait resté vert puisque « sauté » compte comme un succès.
+
+**Le rejeu sur `main` a un garde-fou d'arbre** ([`.github/ci/tree-guard.ts`](../../.github/ci/tree-guard.ts)). Le ruleset exige une PR à jour avant fusion (§6), donc le commit de fusion porte exactement l'arbre de la branche déjà validée : le garde-fou compare les deux arbres et saute les jobs lourds quand ils sont identiques. Il demande le rejeu complet dès qu'il ne peut pas le prouver — aucune PR associée, récupération impossible, historique trop court, ou fusion touchant `.github/**`, `bun.lock` ou `package.json`, c'est-à-dire la machinerie qui produit le verdict lui-même. La variable de dépôt `FORCE_FULL_SUITE=true` force le rejeu, pour le jour où le garde-fou se trompe.
+
 Le job `checks` compare le commit testé à sa base (le parent côté `main` pour une PR, `github.event.before` pour un push), donc l'ensemble du changement et pas seulement le dernier commit. Trois classifieurs y publient un booléen, chacun répondant à une question différente :
 
 * **Portée du pipeline** ([`.github/ci/code-scope.ts`](../../.github/ci/code-scope.ts), sortie `code-changed`). Remplace l'ancien `paths-ignore` : la valeur passe à `false` quand **tous** les fichiers modifiés sont de la documentation (`docs/**`, `*.md`) ou de la configuration locale d'édition (`.vscode/**`, `*.code-workspace`, `.gitignore`). Sur les PR uniquement, `unit-tests` et les deux jobs navigateur sont alors sautés. Les pushes sur `main` exécutent tous les checks. Base absente (premier push d'une branche), diff illisible ou fichier inconnu : le pipeline tourne.
@@ -89,7 +95,7 @@ graph TD
 
 ## 3. Détail des Jobs
 
-### A. Job `checks` (Fast Feedback — timeout : 10 min)
+### A. Job `checks` (Fast Feedback — timeout : 5 min)
 Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
 
 **Ordre des étapes.** Le job commence par `checkout`, `Setup Bun` puis `code-scope.ts` : le classifieur doit parler avant le reste. Toutes les étapes coûteuses sont ensuite conditionnées à `steps.classify-code.outputs.code-changed != 'false'` — OSV-Scanner, `Setup Node`, cache, installation, ESLint, Prettier, `tsc`, i18n, actionlint, et les deux classifieurs de PR. Sur une PR de documentation, il ne reste donc que `checkout`, le classifieur et **Gitleaks**, qui n'est jamais sauté : un secret se colle aussi bien dans un README que dans du code. Le job reste facturé une minute (arrondi par job, §7), mais il dure quelques secondes au lieu d'une quarantaine, et il ne peut plus échouer sur un téléchargement réseau sans rapport avec la modification.
@@ -102,6 +108,8 @@ Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier le
 * **Prettier (`bun run format:check`)** : Vérifie le formatage sans réécrire le dépôt. `bun run format` corrige en local ; les fichiers du moteur, les sorties de build et les chemins ignorés par la CI ne sont pas formatés.
 * **actionlint + shellcheck (`bun run lint:workflows`)** : Vérifie la syntaxe, les expressions et les références des workflows, puis confie chaque bloc `run:` à shellcheck — c'est lui qui attrape les variables non protégées par des guillemets et les `set -euo pipefail` manquants, les scripts de promotion sont également contrôlés directement par shellcheck et leurs garde-fous sont testés hors ligne en CI. La CI télécharge actionlint 1.7.12 et vérifie son empreinte SHA-256 avant de l'exécuter, puis **échoue si shellcheck est absent** : un linter silencieusement dégradé ne vaut pas mieux qu'aucun linter. En local, installer les deux sur le `PATH`.
 * **Classifieurs de changement** : `code-scope.ts` (tous les événements) décide si le pipeline est nécessaire, `ui-scope.ts` et `comment-only.ts` (PRs seulement) décident si les navigateurs le sont. Trois questions distinctes, voir §2. Les deux classifieurs de PR s'exécutent après l'installation : `comment-only.ts` lit les sources TypeScript et reconstruit deux bundles Vite.
+* **Résumé des échecs** ([`.github/ci/failure-summary.ts`](../../.github/ci/failure-summary.ts)) : les quatre commandes de diagnostic — ESLint, Prettier, `tsc`, i18n — déposent leur sortie dans `.ci-logs/` au passage ([`.github/ci/log-run.sh`](../../.github/ci/log-run.sh)), et une étape en `if: failure()` en affiche la fin dans `$GITHUB_STEP_SUMMARY`. Coût : quelques centaines de millisecondes dans une minute déjà payée. Sans cela, un échec réel n'est lisible que dans l'archive de journal — inaccessible depuis l'environnement filtré des agents. Une étape d'agent aurait résumé plus intelligemment, mais l'appel dépasserait la minute et facturerait une minute de plus sur **chaque** run en échec.
+* **Garde-fou d'arbre** ([`.github/ci/tree-guard.ts`](../../.github/ci/tree-guard.ts), sortie `run-heavy`) : sur un `push` vers `main`, compare l'arbre fusionné à celui de la tête de PR et décide si les jobs lourds doivent rejouer (§2). Sur tout autre événement il répond `true` ; en cas de doute aussi.
 
 ### A bis. Job `build` (Build unique partagé — ~30 s, timeout : 8 min)
 Compile **une seule fois** le bundle de production et le publie comme artefact du run. `unit-tests`, les quatre legs navigateur, `deploy-alpha` et `verify-alpha` en dépendent et le téléchargent.
@@ -453,11 +461,25 @@ niveau, et la marge de ~100 Mo se surveille — le tableau des leviers de §4 se
 si elle se referme. La conservation des `dist/` (14 jours sur `main`,
 3 jours sur PR) est, elle, déjà en place.
 
+### Un job qui ne démarre pas
+
+Quand le compte atteint sa limite de dépense, ou qu'un moyen de paiement est refusé, GitHub refuse de démarrer les jobs : le run est rouge, il dure une à quatre secondes, et **aucune étape ne s'exécute**. Le message est bien là, mais pas dans le journal — il est dans l'**annotation** du job, lisible par l'API sans rien télécharger :
+
+```bash
+gh api repos/{owner}/{repo}/check-runs/{id}/annotations --jq '.[].message'
+# The job was not started because recent account payments have failed or your
+# spending limit needs to be increased. Please check the 'Billing & plans' section…
+```
+
+Rien à corriger dans le dépôt : aucun code n'est en cause, aucun journal n'existe. Il faut attendre le renouvellement du quota ou relever la limite. La distinction compte, parce qu'un run rouge en une seconde ressemble à un échec de lint — et chercher une régression qui n'existe pas coûte plus cher que lire l'annotation. Le contrôle mensuel de [`dependency-watch.yml`](../../.github/workflows/dependency-watch.yml) suit le même principe inverse : lire une source extérieure (npm) et ne parler que lorsque la réponse change.
+
 ### Leviers appliqués ou à l'étude
 
 | Levier | Effet | Coût de maintenance |
 | :--- | :--- | :--- |
 | Retrait du job `sonar` (§3.C) | **−350 min/mois** | nul : analyse transférée côté SonarCloud |
+| Contrôle complet payé une fois par PR (§2) | ≈ **−14,5 min par fusion** sans rejeu, et jusqu'à −13 min par poussée de brouillon | un script de garde testé, quatre conditions réécrites |
+| TypeScript 7 hors du groupe Dependabot ([`dependabot.yml`](../../.github/dependabot.yml)) | 0 min, et supprime les runs rouges qu'une montée majeure provoquait sur tout le groupe | un workflow mensuel d'une minute, qui ouvre l'issue de sortie |
 | Classifieurs de portée (§2) | −0 à −250 min/mois selon la part de PRs inertes ; à mesurer sur les runs suivants | ~150 lignes testées, deux classifieurs à relire |
 | Remplacement de `paths-ignore` par `code-scope.ts` | **+~1 min par PR de documentation** — plancher incompressible : GitHub arrondit chaque job à la minute supérieure, donc sauter des étapes ne réduit pas la facture, seulement la durée. En échange, tous les statuts sont publiés | nul côté maintenance, un classifieur de plus |
 | Seuils de couverture Vitest | 0 min : ils s'exécutent dans `unit-tests` | nul |
