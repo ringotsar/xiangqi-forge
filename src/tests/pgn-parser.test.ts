@@ -120,4 +120,18 @@ describe('PGN Parser Xiangqi', () => {
     expect(moves.map((m) => m.value)).toEqual(['C2.5', 'H8+7', 'R9+1', 'P3+1', 'A4+5', 'E7+5']);
     expect(nags.map((n) => n.value)).toEqual(['!', '!?', '?!', '!!', '??']);
   });
+
+  it.each(['1. C2.5 } H2+3', '1. C2.5 ] H2+3', '1. h2e2 }', '}', ']', '1. C2.5}]H8+7'])(
+    'skips a stray closing delimiter instead of hanging: %s',
+    (pgn) => {
+      const tokens = tokenizePgn(pgn);
+      expect(tokens.every((t) => !t.value.includes('}') && !t.value.includes(']'))).toBe(true);
+      expect(() => parsePgn(pgn)).not.toThrow();
+    },
+  );
+
+  it('keeps the moves around a stray closing brace', () => {
+    const result = parsePgn('1. C2.5 } H8+7 ] 2. H2+3 *');
+    expect(result.mainLine.map((node) => node.rawMove)).toEqual(['C2.5', 'H8+7', 'H2+3']);
+  });
 });

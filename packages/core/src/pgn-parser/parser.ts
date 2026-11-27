@@ -135,7 +135,12 @@ export function tokenizePgn(pgnText: string): Token[] {
       index++;
     }
 
-    if (!word) continue;
+    // A delimiter with no branch of its own (a stray `]` or `}`) yields an empty word:
+    // skip that character so the cursor always advances and malformed input cannot hang.
+    if (!word) {
+      index++;
+      continue;
+    }
 
     // Check result
     if (word === '1-0' || word === '0-1' || word === '1/2-1/2' || word === '*') {
