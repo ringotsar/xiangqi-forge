@@ -763,8 +763,23 @@ des aplats reproductibles à partir d'une seule valeur. Le dégradé <code>surfa
 de repli derrière cette image. La préparation et le plateau utilisent aussi des gris froids :
 la palette chaude ci-dessus ne décrit donc pas tous les écrans existants.</p>
 <h3 id="33-mode-sombre-dark-mode">3.3 Mode Sombre (Dark Mode)</h3>
-<p>Activé par la classe <code>.dark</code> sur <code>&lt;html&gt;</code> et reflété dans <code>&lt;meta name="theme-color"&gt;</code> (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code>) :
-la même valeur est le fond de l'application (<code>dark:bg-slate-950</code> sur <code>.app-shell</code>, <code>src/App.tsx</code>). L'accueil sombre a sa propre surface, décrite après le tableau.</p>
+<h4>Choix et application du thème — existant</h4>
+<p>Le choix de l'apparence propose « Système », « Clair » et « Sombre ». Sans choix enregistré,
+« Système » suit l'apparence de l'appareil et réagit à ses changements ; un choix explicite reste
+en vigueur. Le choix est enregistré pour les prochaines visites. Le code de
+<a href="../../src/modules/theme/theme-context.tsx"><code>theme-context.tsx</code></a> applique
+la classe <code>.dark</code> et le schéma de couleurs du navigateur à <code>&lt;html&gt;</code> ;
+<a href="../../index.html"><code>index.html</code></a> prépare aussi l'apparence avant le chargement
+de l'application pour éviter un changement visible au démarrage.</p>
+<p>En sombre, <code>&lt;meta name="theme-color"&gt;</code> vaut
+<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span></code>,
+comme le fond général de <code>.app-shell</code> dans <code>index.html</code>. L'accueil possède
+son propre fond et ses propres surfaces. Le bouton de thème de cette charte change uniquement
+l'apparence de la charte ; il ne modifie pas la préférence de l'application.</p>
+<h4>Surfaces générales — existant</h4>
+<p>Les valeurs suivantes sont des repères utilisés dans l'application, pas une palette
+uniformément appliquée à tous les écrans. Les transparences et les variantes propres aux
+composants restent définies dans leur code.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -787,7 +802,7 @@ la même valeur est le fond de l'application (<code>dark:bg-slate-950</code> sur
 <tr>
 <td><code>dark.surface.elevated</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code> (<code>slate-800</code>)</td>
-<td>Contrôles utilitaires, bouton <code>Plus</code>, états survolés</td>
+<td>Contrôles utilitaires et certains états survolés</td>
 </tr>
 <tr>
 <td><code>dark.border</code></td>
@@ -804,17 +819,50 @@ la même valeur est le fond de l'application (<code>dark:bg-slate-950</code> sur
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span></code> (<code>slate-400</code>)</td>
 <td>Descriptions et textes auxiliaires</td>
 </tr>
-<tr>
-<td><code>dark.brand.cinnabar</code></td>
-<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span></code> → <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span></code></td>
-<td>Conservé pour le CTA principal et les repères de marque</td>
-</tr>
 </tbody>
 </table></div>
-<p>Ces valeurs décrivent des surfaces générales de l'application, pas l'intégralité de l'accueil
-sombre : celui-ci utilise notamment <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span></code> à 90 % pour ses cartes secondaires et une image
-de fond sombre distincte. L'image n'est pas produite par une réduction d'opacité de la version
-claire. Pour les règles validées pour les nouveaux écrans, voir §3.5.</p>
+<h4>Accueil sombre — existant</h4>
+<p>Ces valeurs proviennent de <a href="../../src/modules/app-shell/HomeScreen.tsx"><code>HomeScreen.tsx</code></a>.
+Un pourcentage indique l'opacité de la couleur : le paysage reste visible au travers. Les
+échantillons montrent la couleur opaque, avant son mélange avec l'arrière-plan.</p>
+<div class="table-scroll" tabindex="0"><table>
+<thead><tr><th>Élément</th><th>Apparence en sombre</th></tr></thead>
+<tbody>
+<tr><td>Fond de repli</td><td>Dégradé de <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B111E"></span>#0B111E</span> à <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#070B14"></span>#070B14</span>, derrière une image sombre distincte ; voir <a href="#51-accueil-existant">§5.1</a>.</td></tr>
+<tr><td>Texte et décor</td><td>Accroche <code>slate-300</code>, losange <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span> et filets <code>slate-600</code>.</td></tr>
+<tr><td>Action principale</td><td>Texte blanc sur le même dégradé rouge que l'accueil clair : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C81D24"></span>#C81D24</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span> ; l'ombre est renforcée en sombre.</td></tr>
+<tr><td>Cartes secondaires</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 %, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span>, fond au survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1A2436"></span>#1A2436</span> ; titre blanc et description <code>slate-300</code>. La pastille d'icône reste claire, en <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDE6C4"></span>#FDE6C4</span>, avec icône sombre.</td></tr>
+<tr><td>Bouton « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 85 %, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#283449"></span>#283449</span>, fond au survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1B2538"></span>#1B2538</span>.</td></tr>
+<tr><td>Capsules de thème et de langue</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 % et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#2A3548"></span>#2A3548</span> ; les listes ouvertes utilisent des surfaces sombres. Le détail de la commande de thème est dans <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a>.</td></tr>
+<tr><td>Fenêtre « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span> ; les éléments ont un fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 80 %.</td></tr>
+</tbody>
+</table></div>
+<h4>Utiliser le sombre dans une nouvelle maquette — choix validés</h4>
+<p>Les choix validés sont distincts de l'existant ci-dessus. Pour le texte, les actions, les
+erreurs et les confirmations, utiliser les associations opaques et l'aperçu clair/sombre de
+<a href="#35-palette-par-usage-pour-une-nouvelle-maquette-choix-valides">§3.5</a>.
+Le même dégradé rouge sert à l'action principale dans les deux apparences. Le fond illustré
+est autorisé sur les écrans d'entrée, mais pas derrière un plateau ou un formulaire
+(<a href="#52-reutilisation">§5.2</a>). Les polices, dimensions, espacements et animations
+des choix validés restent communs aux deux apparences.</p>
+<ul>
+<li><strong>États et composants :</strong> les couleurs au repos, au survol, à l'appui et à la
+  sélection sont précisées dans les <a href="#65-fiches-usage-composants">fiches de §6.5</a>.
+  Un état doit aussi être indiqué par un libellé et, si utile, une icône.</li>
+<li><strong>Lisibilité :</strong> appliquer les seuils et le contour de sélection au clavier
+  de <a href="#36-accessibilite-contraste">§3.6</a>. Les rapports calculés sur des fonds
+  opaques ne garantissent pas le contraste d'une surface transparente sur une image.</li>
+<li><strong>Plateau et pièces :</strong> leur apparence est choisie séparément du thème de
+  l'interface ; le thème sombre ne signifie pas automatiquement plateau sombre. Les couleurs,
+  calques et exemples sont décrits en <a href="#64-echiquier-et-calques">§6.4</a>.</li>
+<li><strong>Ombres :</strong> celles déjà validées sont listées en
+  <a href="#63-ombres-choix-valides">§6.3</a> ; une ombre ne remplace ni une bordure ni un
+  contour de sélection visible.</li>
+</ul>
+<p>Les couleurs d'autres écrans existants peuvent différer : par exemple, l'écran de
+préparation utilise des surfaces <code>slate</code> et non les cartes de l'accueil. Les
+sources des composants restent la référence pour leurs variantes actuelles ; aucune nouvelle
+valeur propre au sombre n'est décidée par ce récapitulatif.</p>
 <h3 id="34-palette-du-plateau-par-defaut-srcindexcss-theme">3.4 Palette du plateau par défaut (<code>src/index.css</code> <code>@theme</code>)</h3>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
@@ -1338,9 +1386,10 @@ les cartes lorsque sa traduction passe sur une deuxième ligne.</p>
 à <code>8 px</code> en portrait compact et à <code>12 px</code> à partir de <code>640 px</code> de largeur CSS. Leurs coins ont un
 rayon de <code>16 px</code> ; elles ont une hauteur minimale de <code>56 px</code> en portrait standard et une pastille d'icône de
 <code>40 × 40 px</code>. L'action « Jouer vs Robot » utilise le dégradé rouge de §3.5, une icône blanche
-et un séparateur vertical. « Laboratoire » et « Analyse » utilisent une surface claire, une
+et un séparateur vertical. En mode clair, « Laboratoire » et « Analyse » utilisent une surface claire, une
 pastille crème <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDF0DA"></span>#FDF0DA</span></code> et une icône sombre. « Plus » utilise la surface sable, une hauteur
-minimale de <code>44 px</code> et un texte centré.</p>
+minimale de <code>44 px</code> et un texte centré. Les couleurs de l'accueil sombre sont détaillées en
+<a href="#33-mode-sombre-dark-mode">§3.3</a>.</p>
 <p>Le menu « Plus » donne accès aux autres modes, aux parties mémorables, à l'importation, aux
 réglages et à la licence ; une reprise de partie peut aussi y apparaître. L'en-tête ne contient
 pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables dans
