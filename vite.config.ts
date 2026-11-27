@@ -6,6 +6,35 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'path';
 
+/**
+ * Parses an explicitly configured comma-separated host allowlist.
+ *
+ * @param value - Raw environment variable value.
+ * @returns Trimmed host names, without empty entries.
+ */
+export function parseAllowedHosts(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Resolves the independent development and preview host allowlists.
+ *
+ * @param environment - Environment variables used to configure Vite.
+ * @returns Explicit allowlists for both Vite server types.
+ */
+export function resolveAllowedHosts(environment: Readonly<Record<string, string | undefined>>): {
+  dev: string[];
+  preview: string[];
+} {
+  return {
+    dev: parseAllowedHosts(environment.DEV_ALLOWED_HOSTS),
+    preview: parseAllowedHosts(environment.PREVIEW_ALLOWED_HOSTS),
+  };
+}
+
 function getGitExecutablePath(): string | null {
   const executableName = process.platform === 'win32' ? 'git.exe' : 'git';
   const executablePath = (process.env.PATH ?? '')
@@ -70,6 +99,7 @@ export default defineConfig(({ command }) => {
     command === 'serve'
       ? getDevelopmentMetadata()
       : { hash: '', timestamp: '', hasUncommittedChanges: false };
+  const allowedHosts = resolveAllowedHosts(process.env);
 
   return {
     plugins: [tailwindcss(), react()],
@@ -82,14 +112,14 @@ export default defineConfig(({ command }) => {
       format: 'es',
     },
     server: {
-      allowedHosts: ['.e2b.app'],
+      allowedHosts: allowedHosts.dev,
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',
       },
     },
     preview: {
-      allowedHosts: ['.e2b.app'],
+      allowedHosts: allowedHosts.preview,
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin',
         'Cross-Origin-Embedder-Policy': 'require-corp',
