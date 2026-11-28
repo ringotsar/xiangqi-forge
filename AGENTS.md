@@ -19,278 +19,34 @@ Working rules for AI agents (and humans) changing this codebase.
 
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
 
-A single user message mixes two kinds of items. **Classify every item before touching a file**, and
-keep the two apart in the reply. This section exists because an agent mixed them: it answered three
-questions by changing four files, and made three decisions the user had not delegated.
+Before acting or replying, read and follow the complete
+[`docs/reference/guide-style-et-conduite-agent.md`](./docs/reference/guide-style-et-conduite-agent.md).
+The following reminders do not replace its rules, conditions or examples.
 
-**0.1 A question is not an action.** "Why does X happen?", "is it in Y?", "what do you think of
-Z?" need an answer in prose. Answering never authorises a code change, not even an obvious one.
-An action needs a verb directed at the agent: "put that in a constant", "add the token", "fix the
-menu path". When an item could be either, **ask** — one short question beats a wrong commit.
+**0.1–0.2** A question is not permission to change files; answer questions first and list
+requested actions separately.
 
-**0.2 Reply shape: answers first, actions second.** Structure every substantial reply as:
+**0.3–0.5** Do not exceed the request or change unmentioned behaviour; when a consequential
+choice has viable alternatives, present their advantages, disadvantages and reversibility, and
+wait for the user's choice.
 
-1. **Réponses** — numbered like the user's questions, one paragraph each, no file changed.
-2. **Actions** — one line per file or behaviour changed, each line naming the user sentence that
-   requested it.
+**0.6–0.9** Quote and verify file facts; verify third-party console paths, acknowledge and undo
+unauthorised changes, and treat the scope of each request literally.
 
-If the actions list is empty, write that it is empty. Never let a change appear in the answers
-section as if it were a consequence of the question.
+**0.10–0.11** Explain consequences in plain French, define technical terms, and gloss Chinese
+terms at first use using the glossary; code and tool identifiers stay English.
 
-**0.3 The goal is delegated, the mechanism is not.** A request fixes *what* must be true, not *how*.
-When several mechanisms are viable, present them with their pros, cons, cost and reversibility, and
-then **wait**. Do not implement "the best one" and explain afterwards. Concrete precedent to keep in
-mind: "the runner image is hardcoded, put it in a single constant" does **not** authorise creating a
-GitHub repository variable — that moves a build input out of the repository, which is a decision
-belonging to the user.
+**0.11 bis** Documentation is French except `AGENTS.md`, `docs/decisions/**` and the root
+`README.md`, which are English; a document keeps its language unless translation is requested.
 
-**0.4 Decisions arrive as a form, implications first.** When the answer requires the user to
-*choose* — two or more viable options, each with a cost — never decide it and never bury it in a
-paragraph. Two steps, in this order:
+**0.12–0.13** Put the conclusion first, situate cited symbols, and number plan lots in executable
+order with their actual dependencies, files and tests.
 
-1. **Every option with its advantages and its disadvantages.** No option is proposed without both
-   columns filled. Write one table row per option, with at least one real advantage and one real
-   disadvantage — the cost may be time, risk, a behaviour the user loses, a maintenance burden, or a
-   decision deferred. **An option with no written disadvantage is an incomplete proposal**, and an
-   option with no written advantage is a straw man: both cases mean the comparison is not finished
-   yet. A comparison the user has to reconstruct themselves is not an explanation.
+**0.13 bis** Announce a compacted conversation on the first line and identify what is no longer
+available verbatim; never reconstruct a quotation as an original.
 
-   | Option | Advantages | Disadvantages | Reversible? |
-   | :--- | :--- | :--- | :--- |
-   | … | what it gives, to whom, and when | what it costs, to whom, and what it forecloses | yes / no, and at what price |
-
-   Two limits worth stating rather than hiding: "no disadvantage found" is allowed only with the
-   search that was made to find one ("nothing found in the two call sites"), and an advantage that
-   applies to every option belongs to the context, not to the table.
-2. **The form.** One question per decision, two to four options, a neutral label plus one line of
-   description each, and room for a free answer. Two decisions never share a question. If the
-   environment provides a multiple-choice prompt, use it; if not, write the same structure as a
-   numbered list of questions with lettered options. The one-line descriptions carry the shortest
-   honest version of each option's advantage and disadvantage, so the form alone is not misleading
-   for someone who reads only it.
-
-Naming your recommendation is allowed and useful, but it goes **in the text**, next to the
-implications — never as a pre-selected option, never as the only one worded positively. A form where
-one option is obviously the "good" one is not a question, it is a decision wearing a costume. If the
-recommendation survives an honest disadvantages column, say which disadvantage you accept and why;
-if none of the options is acceptable, say that instead of proposing the least bad one.
-
-**0.5 Never adjust behaviour the user did not mention.** Retention periods, timeouts, retries,
-video capture, thresholds, cache keys, log verbosity, cost, and any third-party configuration are
-**findings to report**, not levers to pull. Give the measure, the cause, the options with pros and
-cons; the change waits for an explicit "do it". "It seemed obviously better" is not a mandate.
-
-**0.6 Facts about files are quoted, never recalled.** Do not write "it is in `wrangler.json`"
-without pasting the lines. If the user says a file does not contain what you claimed, **the user is
-right until the file proves otherwise**: re-read it, then state plainly which of your sentences was
-wrong and why. Do not re-explain a wrong claim as if the user had misread it.
-
-**0.7 A third-party console path is a claim that can be false.** A procedure describing Cloudflare,
-GitHub, Playwright or any external UI is only valid if the path exists in the console the user is
-looking at. Keep a "where to click" table, mention the old label when the UI was renamed, and when
-unsure ask for a screenshot instead of composing a plausible menu. A screenshot always overrides the
-documentation.
-
-**0.8 A correction is not a new task.** "Nobody asked you to do this" requires three things and
-nothing else: acknowledge it, revert it, and ask. Reverting the unrequested change is part of the
-answer, not new scope.
-
-**0.9 Scope of a request is literal.** "Check whether a helper already exists" is an investigation,
-not a refactor. "Explain" is documentation, not a fix. "Explain" + "fix" are two items: do the
-explanation first, then the fix, and keep them visibly separate.
-
-**0.10 Plain language before precision.** The reader is not a CI or Cloudflare engineer, and saying
-so once is not enough. State what happens **to them** — time, money, storage, risk — before how it
-works. Define every technical term in the sentence where it first appears, and never use a term you
-have not defined. A number is either measured (say when and how) or estimated (say "ordre de
-grandeur"); never present an estimate as a measurement.
-
-The same fact, written twice — left column is what has actually been sent, right column is what the
-reader needed:
-
-| Do not write | Write instead |
-| :--- | :--- |
-| « la rétention des artefacts est de 7 jours » | « GitHub supprime le rapport de test au bout de 7 jours » |
-| « la clé de cache contient l'image du runner » | « les navigateurs enregistrés sont rattachés à la version d'Ubuntu ; si elle change, ils sont retéléchargés » |
-| « ça expose le taux de flakiness » | « ça affiche combien de fois un test échoue alors qu'aucune ligne de code n'a changé » |
-| « une action composite factorise `runs-on` » | « un fichier commun contient le nom de l'image, et les autres fichiers l'appellent » |
-| « `retain-on-failure` supprime les vidéos des tests verts » | « la caméra filme tous les tests, puis la vidéo des tests réussis est jetée ; seuls les échecs en gardent une » |
-
-When two options are compared, the table carries a column that answers « ce que ça change pour
-toi ». Menu paths obey §0.7 (a screenshot overrides the documentation).
-
-**0.11 Replies are French, and every Chinese term is glossed.** French is the language of the
-**written exchange with the user**: replies to the user, commit messages, pull-request bodies and
-issue texts. Most documentation is French too — the exceptions are listed in §0.11 bis. French prose
-imports no English word when a French one exists (§0.10): not « cheap », « timeout », « fallback »,
-« setup », « cleanup », « pool », « TTL », « LRU », « feature », « naming », « helper », « split »,
-and no stacking such as « le fallback du pool en TTL ». Identifiers, command names, file paths, log
-messages and code comments stay English (§8): the rule is about prose, not code. A quotation from
-the user or from a tool is never translated.
-
-| Do not write | Write instead |
-| :--- | :--- |
-| cheap à ré-instancier | peu coûteux à ré-instancier |
-| un timeout de 10 s | un délai d'attente de 10 s |
-| le fallback | le repli |
-| le pool de workers | la réserve de workers |
-| un TTL | un délai de rétention |
-| une éviction LRU | une éviction du moins récemment utilisé |
-| le setup | la configuration |
-| un cleanup | un nettoyage |
-| un helper | une fonction d'aide |
-| le naming | le nommage |
-| un split | un découpage |
-
-Existence of a French word is not enough: a French word may be used in a meaning it does not have.
-Do not invent a verb, do not stretch a technical term into ordinary prose, and do not dress a
-banal idea in a scholarly word. Name the thing instead of hunting for a shorter synonym.
-
-| Written | Defect | Write instead |
-| :--- | :--- | :--- |
-| « sans rien **épargner** au sien » | *épargner* means to avoid a cost, not to save a transfer; the subject is a key, not a person | « sans rien faire gagner à son propre job » |
-| « sans **instrumenter** quoi que ce soit » | *instrumenter* means to fit with measuring instruments; the figurative use is developer jargon | « sans ajouter la moindre mesure » |
-| « un **leg** de test » | English word imported for a meaning it does not even have in English | « un passage de tests », « un job de tests » |
-| « un **run** de CI » | English word although « exécution » exists, and the document must cite `ci.yml` anyway | « une exécution de la CI » |
-| « le taux de **touche** » | calque of *hit rate*; the French name is « taux de réussite du cache » | « la part des exécutions où le cache a servi » |
-
-The test is mechanical: if the sentence translates word for word into English and keeps its
-meaning, it is a calque; if the verb demands an object the dictionary does not give it, it is a
-barbarism.
-
-**Chinese is never left unglossed.** A Chinese term appearing in prose — `长将`, `长捉`, `七星聚会` —
-takes its gloss at its first occurrence in the document, in this shape: `长将` (perpetual check /
-échec perpétuel), then the Chinese term alone afterwards. Glossary entries live in
-[`docs/reference/glossary.md`](./docs/reference/glossary.md), which is trilingual Chinese / English / French and is the
-single reference for domain terms; an unglossed term is a defect in the document that introduced it.
-Identifying a term is not enough: « the `长将` rule » tells a reader who cannot read Chinese nothing.
-
-**0.11 bis Documentation is French, three exceptions.** The owner of this repository reads French
-and works in French; a document is written for its reader, not for a hypothetical audience. The
-exceptions are settled, not oversights:
-
-| Document | Language | Why |
-| :--- | :--- | :--- |
-| `AGENTS.md` | **English** | It is the contract handed to an outside agent and quoted verbatim in tooling contexts. |
-| `docs/decisions/**` | **English** | The register did not exist in French; it is cited from code and from documents in both languages, and translating it now would rewrite a record instead of adding one. |
-| Root `README.md` | **English** | It is the project's public face, read before anything else by someone who does not work in this repository; the owner reads English and does not want it translated. **Settled, 2026-11-23.** |
-| Everything else under `docs/**` | **French** | Procedures, architecture notes, analyses, test plans, glossaries and roadmaps are read by the owner while doing the work. |
-
-**Translating a document is a decision, not a chore.** No translation lot is opened without a real
-second reader, and a lot never covers an **analysis**: an analysis is a dated record of what was
-measured and is closed at its date (§4). Re-translating it rewrites a record, which is the one thing
-a record must not undergo.
-
-**A document keeps the language it was written in.** A roadmap promoted to `docs/reference/`
-keeps its French. Mixed languages inside one folder are accepted: the table above is the rule, not an
-oversight. A translation replaces content only when it is asked for.
-
-The built-in historical-games catalogue (`game-database/memorable-games-data.ts`) is **editorial
-content in French**, not UI copy and not documentation (§5.3). Its future localisation is an open
-decision recorded in [`docs/decisions/`](./docs/decisions/README.md), not a documentation task.
-
-**0.12 An explanation is judged on its first reading.** A reply the user has to read twice to
-understand is a defect of the author, not a misunderstanding of the reader. Re-explaining with new
-words fixes nothing: the first text is what gets rewritten, shorter, with a worked example. The
-complaints received — « incompréhensible », « blabla », « tu te contredis » — all came from the same
-defect: a correct explanation, badly built.
-
-* **One name per thing.** The same object keeps the same word throughout the reply and from one
-  reply to the next; two words for one thing read as two things. No house term — « la note du bot » —
-  is used before it has been defined.
-* **Define in the sentence that uses it.** Every technical term gets its definition at its first
-  appearance: « la note, c'est-à-dire l'avantage en pions que le moteur du bot attribue à la
-  position ». No definition three paragraphs down, no reference back to an earlier reading.
-* **Citing a TypeScript symbol means situating it.** A bare function name — `getEvaluationUpTo`,
-  `drawStanceFromScore` — says nothing to a reader who has not just opened the file. Every citation
-  gives, in this order and one sentence each: **the module** (what this set of files is for), **the
-  file** (what it contains), **the function** (what it takes, what it returns, to what end). Only
-  then the line and the excerpt. A file path is not context: say what the file does in the
-  application.
-* **Describe a chain once, then locate the defect on it.** When a fact crosses several components,
-  write the whole chain (`App.tsx` → `EngineService` → the rule), then name the faulty link. Two
-  correct statements about two different links, made without the chain, read as a contradiction —
-  even when both are true.
-* **The conclusion first.** First sentence = the answer. The mechanism next, line numbers last.
-  Never the other way round, never drowned in a recap of the context.
-* **Every number carries its unit, its side and its sign.** « 1,50 pion d'avance pour les Rouges »,
-  not « −150 » and not « score cp −150 relevé sur la ligne principale ».
-* **A worked example beats an abstract definition.** A rule is explained by a resolved case: « le
-  bot joue Noir, la note vaut `+2`, son avantage vaut `−2`, `−2 ≤ 1,20` donc il accepte ».
-* **No new fact in the last sentence.** A conclusion that brings information forces the reader to
-  re-read everything before it; if the fact matters, it belongs in the first sentence.
-
-| Do not write | Write instead |
-| :--- | :--- |
-| « le bot jugeait avec la note du moteur d'analyse, à travers une fonction pure » | « le bot demandait son avis au moteur d'analyse ; la règle qui traduit cet avis en décision, elle, est en TypeScript pur » |
-| « le code faisait déjà la seconde option » | « le code avait déjà la règle pure, mais il lui manquait la bonne source de la note » |
-| « `scoreRed` est renseigné sur la ligne principale » | « le moteur du bot annonce son avis en pions, ramené du point de vue des Rouges » |
-| « ça attend une courte recherche » | « le bot réfléchit d'abord, puis répond ; sa réponse arrive donc une seconde ou deux plus tard » |
-| « `handleOfferDraw` appelle `getEvaluationUpTo(ply)` ligne 279 » | « `useMatchActions.ts` regroupe les actions d'une partie (abandon, annulation, nulle). Sa fonction `handleOfferDraw` traite ta proposition de nulle : elle décide si le bot accepte. Pour cela elle demandait un avis au moteur d'analyse, par `getEvaluationUpTo(ply)` ligne 279 » |
-
-Before sending: can the user restate the reply after **one** reading? Is a term used before its
-definition? Is every cited function situated by its module, its file and its role? Do two sentences
-need a third one to avoid seeming to contradict each other? If a reply is wrong, rewrite the faulty
-sentence and name the error (§0.6) — never re-justify it as though the reader had misread.
-
-**0.13 Plans are split into executable lots.** A plan split into lots must run **1 → 2 → 3 → …**
-without reordering. An imposed order other than the numbering is not a split, it is a disguised
-list of steps: it forces the reader to rebuild the sequence and makes each lot impossible to take on
-its own.
-
-* Number the lots in the order they can be executed, and keep to it.
-* State **the only** dependency that justifies a position: « lot 3 cannot run before lot 2 because …
-  ». A dependency that is not written does not exist.
-* A split that demands the order 1 → 5 → 2 → 3 → 4 is wrong: rewrite it until 1 → 2 → 3 → 4 → 5 is
-  executable.
-* One lot = one reason to ship it (a behaviour, a risk, a measurement), not a layer of code.
-* Every piece of work split this way names, for each of its lots: what changes for the user, the
-  files touched, the tests to write and those to rewrite, and the lot that must come first.
-
-Remains true without exception: a lot that touches a behaviour whose decision is **deferred** does
-not anticipate it. It is written to work with the current behaviour, or it waits.
-
-**0.13 bis A compacted conversation is announced in the reply.** When the earlier part of the
-conversation has been condensed, summarised or compacted, the **first line of the next reply says
-so**, in the user's language, in a single sentence:
-
-> *Conversation compactée : je reprends depuis le résumé, pas depuis l'échange d'origine.*
-
-Then, and in the same reply, name **what is no longer verbatim**: the exact plan the user wrote, the
-sentence he used, the list of steps agreed earlier. A summary keeps the decisions; it loses the
-wording, and the wording is what the user quotes back.
-
-Why this rule exists: a compacted assistant answers *as if* it still had the original exchange. On
-this repository it produced exactly the failure the rule prevents — a user asked for "the first
-plan", the assistant offered three different plans in a row, each presented as the same one, and the
-user had to repeat himself four times before learning that the original text was gone. An assistant
-that says "I no longer have it verbatim" costs one sentence; an assistant that guesses costs the
-user's whole turn.
-
-Three consequences to apply, not to restate:
-
-* **Never invent a quotation.** If the exact wording is not available, ask for one sentence of it,
-  or say which item cannot be quoted. A reconstructed plan presented as the original is the same
-  defect as a reconstructed fact (§0.6).
-* **Say what survives.** A summary keeps identifiers, file paths, decisions taken and their
-  consequences; it drops the user's phrasing, his examples and the order he gave. State which of the
-  two you are working from.
-* **After announcing it, do not restart the analysis.** The user does not want a fresh diagnosis of
-  the same problem: he wants the agreed step executed.
-
-**0.14 End-of-turn check.** Before ending a turn:
-
-- list every modified path; next to each, name the user sentence that requested it — anything
-  without one is a defect: revert it and propose it instead;
-- re-read the user's message and tick **every** numbered question with an answer in the reply;
-- confirm that no metric, threshold, retention or external setting moved without a matching
-  request.
-
-**0.15 Never run destructive git commands without asking.** Never run `git reset --hard` or
-`git clean` (in any form, including `-f`, `-fd`, `-fdx`) without first asking the user and getting
-explicit confirmation. These commands can discard uncommitted work or delete untracked files
-irreversibly; if such a cleanup seems needed, explain what would be affected and wait for a clear
-"go ahead".
+**0.14–0.15** Check every change against the user's request; never run `git reset --hard` or
+`git clean` in any form without explicit prior confirmation.
 
 ## 1. SCOPE
 
@@ -348,17 +104,11 @@ Scripts are the source of truth (`package.json`).
 
 ## 3. COMMANDS & DEFINITION OF DONE
 
-| Task | Command | 
-| ----- | ----- | 
-| Dev server | `bun run dev` / `npm run dev` (Vite, port 5173) | 
-| Automatic Linux dev server | `bun run dev:service:install` installs a per-checkout systemd user service; the VS Code folder-open task starts it. `bun run dev:service:remove` stops and removes it. See the [README](./README.md#development-server). |
-| Type-check + build | `bun run build` (runs root `tsc`, DOM-free `packages/core` `tsc`, then `vite build`); `bun run typecheck` / `bun run typecheck:core` for type-checking only | 
-| Lint and format | `bun run lint`, `bun run format:check`; `bun run format` applies fixes locally |
-| Workflow lint | `bun run lint:workflows` with actionlint 1.7.12 and shellcheck on `PATH` (CI fails when shellcheck is missing) |
-| Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
-| E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
-| Screenshots | `bun run screenshots:generate` (`scripts/screenshots/generate-screenshots.mjs` — Playwright screenshots of the running application into `docs/screenshots/{desktop,mobile-chrome,mobile-safari}`, not versioned) |
-| CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). A draft pull request pays `checks` and `build` only: the five heavy jobs run once, when the pull request becomes ready for review, and again on `main` only when `.github/ci/tree-guard.ts` cannot prove the merge already carries the tree the pull request had. The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/reference/ci-cd-architecture.md`. |
+[`package.json`](./package.json) is the source of truth for commands. See the [README's
+development instructions](./README.md#development-server) for running the app,
+[`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md) for test commands, and
+[`scripts/README.md`](./scripts/README.md) for developer and screenshot scripts. CI jobs and
+deployment are described in [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md).
 
 A change is **done** only when:
 
@@ -444,77 +194,37 @@ shellcheck fails the job instead of skipping the lint. To avoid that CI failure,
 `bun run format` (or enable format-on-save in your editor through `.vscode/settings.json`) before
 pushing your commits.
 
-On pull requests to `main`, CI skips Playwright only when the full diff edits ordinary comments in
-existing application `.ts` files and the production bundle is unchanged. Static checks and Vitest
-still run. Pushes to `main` that trigger CI retain the full pipeline.
+The rules that select CI jobs for a change are described in
+[`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md).
 
 ## 4. REPO MAP
 
-The module and file map is maintained in
-[`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md).
-The table below keeps the rules for directories and other entry points.
+The directory and file map is in
+[`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md);
+[`docs/README.md`](./docs/README.md) owns the documentation tree and index.
 
-| Path | Rule | 
-| ----- | ----- | 
-| `packages/core/*` | **Pure portable TypeScript (Vite + Metro).** Import via `@xiangqi-forge/core/<subpath>`, never cross-package relative paths. Zero React/RN, DOM (`window`, `document`, `localStorage`, `Worker`, `Blob`), Node builtins, or bundler-specific APIs (`import.meta.glob`, `require.context`); guarded by `packages/core/tsconfig.json` and `src/tests/module-boundaries.test.ts`. |
-| `assets-src/*` | **Sources, not shipped.** Images kept for their provenance record (the `PROVENANCE.md` next to them is the evidence, SHA-256 included); nothing here reaches `dist/`. The served versions live in `public/images/`. Moving a source here, or adding one, means updating its fiche in the same change — `docs/reference/provenance.md` §2. |
-| `public/*` (outside `engine/`) | **Served verbatim.** Vite copies this folder into `dist/` as is: a 3 MB PNG left here is 3 MB in every deploy, asked for or not. Keep only what the application requests; sources go to `assets-src/`. |
-| `public/engine/*` | **Third-party, do not edit.** Minified Emscripten glue, prebuilt `.wasm`, plain-JS worker. Excluded from Sonar and from `tsc`. | 
-| `scripts/*` | Four isolated subdirectories, listed in `scripts/README.md`: `scripts/dev/` for the optional Linux development-server user service; `scripts/fairy-stockfish/` for the offline WSL/Linux Fairy-Stockfish WASM + GPLv3 source toolchain (never in `dev`/`build`/CI); `scripts/ci/` for repository checks and CI helpers (`check-jsx-literals.mjs` via `bun run check:jsx-literals`, `generate-coverage-summary.mjs` via `bun run coverage:summary`, `generate-design-system-rules.mjs` for the local design reference's browser copy of move rules, and `verify-deployment.ts`, the post-deploy verifier run under Bun with **no install** via `packages/core/src/utils/`); and `scripts/screenshots/` (`generate-screenshots.mjs` via `bun run screenshots:generate`, capturing Playwright screenshots of the running application into `docs/screenshots/{desktop,mobile-chrome,mobile-safari}`, which are not versioned). |
-| `e2e/pages/XiangqiPage.ts` | Page Object; the single place to update when selectors change. | 
-| `e2e/*.spec.ts` | Playwright feature specs; `accessibility.spec.ts` uses axe for the analysis board and engine settings dialog; `license.spec.ts` preserves the GPL source offer alongside the proprietary application notice (`chromium-ui`). |
-| `e2e/support/engine-traffic.ts` | Records the messages exchanged with the engine workers, analysis and opponent apart, so that `engine-analysis.spec.ts` can compare the display with what the real analysis engine reported. |
-| `docs/` | Organised on **Diátaxis** (adapted): `docs/reference/` (what the system is), `docs/how-to/` (how to do X), `docs/explanation/` (why it is so), `docs/tutorials/` (learning by doing; one lesson, `premiere-analyse.md`). Two folders sit outside the grid on purpose: `docs/decisions/` (immutable, so not revisable like explanation) and `docs/roadmap/` (planning, which documents nothing — a plan never owns a fact). `docs/screenshots/` holds generated screenshots of the real UI, not documentation and not design mockups; the PNGs are gitignored and only its `README.md` is tracked. `docs/README.md` is the charter and the index; every folder under `docs/` must appear in its tree, and `src/tests/docs-integrity.test.ts` fails when one does not. |
-| `.github/ISSUE_TEMPLATE/` | Two issue templates — a bug and a friction or idea — plus `config.yml`, which disables blank issues. An issue records a **symptom**: a reproduction, an observation, options considered. It never records a plan: identifiers (`W-`, `C-`, `P-`, `N-`, `R-`), acceptance criteria and measured statuses belong to `docs/roadmap/`, and `src/tests/issue-templates.test.ts` fails when a template title looks like one. When an issue is understood and accepted, it becomes a roadmap line and closes with a link to the commit. |
-| `docs/decisions/` | The **single decision register** (`README.md`): every `ADR-<nnn>` with its status, date and reasoning state, the template of a decision file, the repository's identifier prefixes (`C-`, `W-`, `N-`, `P-`, `R-`, `M-`, `G`, `F`, `WA-UX-`, the checklist prefixes) and the migration map from the former `D<n>` identifiers. A decision never lives in a roadmap: the roadmap is rewritten, a decision is not. |
-| `docs/reference/engine-boundary.md`, `game-course.md`, `game-modes.md`, `board-commands.md`, `session-wiring.md` | How five subsystems actually work today (engine instances, course of a game, modes, board surfaces, `App.tsx` sessions). Each one **used to be the §5.x section here**: the section keeps the instructions, these files keep the description. When a §5.x summary and its reference file disagree, the file is wrong only if the code changed — check the code first. |
-| `docs/reference/settings-taxonomy.md` | The **nature** of each setting: `portable` preference, `device` preference, parameter frozen when a game starts, or session state, plus the decision table for classifying a new one. Values, keys and defaults stay in the code files it names (§5.5): never copy a default into it. |
-| `docs/reference/glossary.md` | Trilingual Chinese / English / French domain glossary (rules, pieces, geometry, ECCO openings, classical studies), the reference for every Chinese term used in prose (§0.11). A new Chinese term adds its row in the same change. |
-| `docs/how-to/` | `mobile-test-plan.md` is the shared protocol; `web-android-test-plan.md` and `web-safari-test-plan.md` own platform-specific manual procedures and per-build execution logs (§6). Their `D1`–`D7` are **test devices**, never decisions. |
-
-Each module exposes a barrel `index.ts` (`export * from './…'`); import from the module root,
-not from deep file paths, when crossing module boundaries. Two modules have none, and for a
-reason: `board-ui` is a drawing library whose files are its interface, and `app-shell` is the
-composition root that assembles the others.
-
-Five rules keep that graph sound, and `src/tests/module-boundaries.test.ts` fails when one
-breaks. `ui-primitives` imports no application module: it holds the dialog shell and the
-player colour tokens, so that a dialog can be drawn without knowing the board. `board-ui`
-imports no game module at runtime — it draws, it does not decide. `game-mode`,
-`game-review`, `solo-game` and `pgn-export` import nothing from `board-ui`, not even a type.
-`preferences` imports only `zod`, `@xiangqi-forge/core/*` and its own files: it is the
-inventory every other module reads, so it must stay a leaf (the sound and theme-mode
-contracts it describes live there, in `sound-settings.ts` and `theme-mode.ts`, and the audio
-and theme modules re-export them). No runtime import cycle exists at all — neither between
-two module folders nor inside one; type-only imports are ignored here, since they vanish at
-compilation and cannot deadlock initialisation.
-
-Within `board-ui`, `board-drawing.tsx` owns the stateless hand-drawn path helper, river
-lettering/fish, and margin doodles. `BoardGrid.tsx` composes the background, board lines,
-river, palaces and markers; `BoardHighlights.tsx` owns check/move/selection/legal-target
-highlights and the PV arrow; `BoardCoordinates.tsx` owns the row/column labels.
-`useBoardDrag.ts` owns pointer gesture state, mouse/touch thresholds, SVG pointer capture,
-delayed-click suppression, magnetic snapping and the preview model. `XiangqiBoard.tsx`
-owns perspective-aware coordinate conversions, shared SVG definitions, the stable piece
-registry (including horse animation), interactive hit targets, pieces, drag *rendering*
-and all public re-exports. It passes geometry to the three drawing layers and the hook;
-keep their order below targets/pieces (except coordinates above pieces) and retain every
-E2E `data-testid`. Do not put move-rule validation in the hook: it only filters against
-the provided legal destinations. Keep decoration free of game state.
-
-`PieceView.tsx` owns the animated, interactive wrapper; `PieceArtwork.tsx` owns the static
-SVG disc, rim, lettering and icons shared with `MiniPieceToken`. Do not reimplement captured
-piece artwork or infer icon mode from the optional `iconSet` (the default chess icons have
-no explicit set). `CapturedPiecesCompartment.tsx` must wrap identity, clocks and captured
-pieces within the available board width, including multiplier badges. Never hide page
-overflow to disguise clipped captures; `mobile-layout.spec.ts` checks the contents as well
-as document width after captures, with long names and both board orientations.
-
-The board-side player identities and clock badges are derived in the pure
-`game-mode/player-display.ts` from session data and already-localized labels;
-`game-mode/usePlayerDisplay.ts` is its small React/i18n adapter. Keep that
-presentation logic out of `App.tsx` and do not import `board-ui` into the pure
-projection. The app shell wires the hook after the game session and mode controller.
+- `packages/core/*` stays portable, pure TypeScript: no React/RN, DOM (`window`, `document`,
+  `localStorage`, `Worker`, `Blob`), Node built-ins or bundler APIs. Cross-package imports use
+  `@xiangqi-forge/core/<subpath>`, never relative paths. Its `tsconfig.json` and
+  `src/tests/module-boundaries.test.ts` guard this boundary.
+- `assets-src/*` contains source assets only; add or move one only with its provenance record.
+  Ordinary `public/*` assets are copied verbatim into the build, so keep only assets the app uses.
+  Never edit third-party files in `public/engine/*`.
+- The offline engine toolchain in `scripts/fairy-stockfish/` never runs in `dev`, `build` or CI;
+  its commands and the other scripts are documented in [`scripts/README.md`](./scripts/README.md).
+- `e2e/pages/XiangqiPage.ts` is the single Page Object to update when a selector changes.
+  Preserve accessible roles and the `data-*`/`data-testid` contract; test procedures are in
+  [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md).
+- Import from a module barrel when crossing module boundaries; `board-ui` and `app-shell`
+  intentionally have none. `ui-primitives` imports no application module; `board-ui` imports no
+  game module at runtime; `game-mode`, `game-review`, `solo-game` and `pgn-export` import nothing
+  from `board-ui`; `preferences` imports only Zod, core subpaths and its own files, and owns the
+  sound and theme-mode contracts re-exported by their UI modules. Keep the graph free of runtime
+  import cycles. `src/tests/module-boundaries.test.ts` guards these rules.
+- Keep board decoration stateless; do not validate moves in `useBoardDrag`. Reuse
+  `PieceArtwork`, do not infer icon mode from optional `iconSet`, and never hide overflow to mask
+  clipped captures. Preserve drawing-layer order and keep player display logic out of `App.tsx`
+  and `board-ui` out of the pure projection.
 
 ## 5. CROSS-CUTTING RULES
 
@@ -565,43 +275,17 @@ the engine, and update it in the same change.
 
 ### 5.3 i18n — mandatory
 
-* `SUPPORTED_LANGUAGES` = `fr, en, de, es, ru, zh-CN, zh-TW, vi`. The language of a visit is
-  the visitor's saved choice, otherwise the first supported language the browser declares,
-  otherwise `DEFAULT_LANGUAGE` = **`en`** (`packages/core/src/i18n/language-detection.ts`).
-  Detection never runs over a stored choice, and a detected language is **not** saved, so a
-  changed browser language is followed on the next visit. `loadStoredLanguage()` returns `null`
-  rather than a default, so "never chose" stays distinguishable from "chose the fallback".
+Support `fr, en, de, es, ru, zh-CN, zh-TW, vi`. A stored choice takes precedence over browser
+detection; the final default is English. Translate all user-visible text in all eight languages;
+the French editorial catalogue in `game-database/memorable-games-data.ts` is the documented
+exception. Never fall back to another language for a missing key: development returns `⚠<path>`
+and warns; production returns the raw path.
 
-* `TRANSLATIONS` is typed `Record<SupportedLanguage, TranslationDictionary>`, so `tsc` fails if a
-  dictionary is missing a key — but it **cannot** detect a wrong/machine-garbled translation.
-  Add a real translation to all 8 entries, not an English fallback.
-
-* **Only one dictionary ships with the application.** The entry chunk carries
-  `DEFAULT_DICTIONARY` (English) and the seven others are chunks downloaded on demand
-  (`packages/core/src/i18n/dictionary-loaders.ts`, `src/modules/i18n/dictionary-loader.ts`).
-  Therefore: the aggregate `TRANSLATIONS` is reachable only through
-  `@xiangqi-forge/core/i18n/dictionaries` and is **banned from `src/`** outside tests — a test in
-  `module-boundaries.test.ts` fails otherwise. Never resolve a language to a dictionary inside
-  `packages/core`: a function that reads `TRANSLATIONS[language]` drags all eight back in. Take the
-  dictionary as a parameter, the way `formatReviewExplanation` and `generateGameReview` do.
-  A language switch keeps the current language on screen until the new dictionary has arrived,
-  ignores a stale answer, and persists the choice only once it can be honoured. The crash screen
-  (`board-ui/ErrorBoundary.tsx`) reads the cache synchronously: stored language if loaded, English
-  otherwise — never a promise.
-
-* Every user-visible string goes through the translation hook; no literals in JSX, `aria-label`,
-  `title`, or `placeholder`. Keys live in `i18n/types.ts` (interface) + `i18n/translations.ts`.
-
-* New UI text after a change is the most commonly missed step in this repo — check it explicitly.
-
-* A missing key never falls back to another language. In development `t()` returns `⚠<path>` (and
-  warns in the console); in production it returns the raw path. Assert both via the provider-free
-  `useI18n()` fallback (see `i18n.test.ts`).
-
-* Editorial French content is allowed only in `game-database/memorable-games-data.ts` (the built-in
-  historical-games catalog), which is documented in the module header and is not UI copy; it is
-  not localized and is not covered by `TranslationDictionary`. Annotating it per language is a
-  separate chantier. Everything else user-visible goes through `t()`.
+Only the default dictionary ships in the entry chunk; load the others on demand. Never import
+the aggregate `TRANSLATIONS` in `src/` outside tests or resolve it inside `packages/core`.
+Pass dictionaries into pure functions. Preserve the existing asynchronous language-switch and
+error-screen rules in
+[`docs/reference/internationalisation.md`](./docs/reference/internationalisation.md).
 
 ### 5.4 E2E selector contract
 
@@ -619,31 +303,21 @@ is present exactly when its switch `lab-aid-<aid>` (`role="switch"`, `aria-check
 
 ### 5.5 Persistence
 
-Read stored values defensively (try/catch + schema check + default) — corrupted or absent
-`localStorage` must never throw at startup; see `i18n-context.tsx`, `audio-service.ts`, and the
-theme pre-loader in `index.html`. Reuse existing keys (`xiangqi-forge_*`, `xiangqi_*`); the app
-currently uses both namespaces, so don't invent a third.
+Read stored values defensively (try/catch, schema check and default): corrupt or absent
+`localStorage` must not throw at startup. Reuse the existing key namespaces; do not introduce a
+third.
 
-Every stored preference is declared in `src/modules/preferences/registry.ts` with its `id`,
-`scope` (`portable` = what a future profile could carry: language, theme, board appearance,
-coordinates, the mute flag; `device` = what describes this installation only: output volume,
-engine threads/hash and custom URLs, desktop layout, analysis banner), `storageKey`, `version` and `default`. Feature modules keep
-their own `load*`/`save*` helpers but delegate to `loadPreference`/`savePreference`, so the
-storage plumbing and the fallbacks live in one place (`contract.ts` +
-`preference-storage.ts`). Do not add a `localStorage.getItem('<literal>')` in a feature module:
-export the key from the registry entry instead, and keep the historical key readable through
-`legacyKeys` when a family is renamed. The pre-paint theme script in `index.html` is the one
-hand-written reader; a test keeps it aligned with `THEME_MODE_PREFERENCE`.
+Declare every stored preference and its metadata in `src/modules/preferences/registry.ts`.
+Feature modules keep their `load*`/`save*` helpers but delegate storage and fallback handling to
+`loadPreference`/`savePreference`. Do not read a literal storage key in a feature module; use the
+registry key and preserve historical keys through `legacyKeys`. The theme pre-paint script in
+`index.html` is the sole hand-written reader; a test keeps it aligned with the registry.
 
-**A setting is not always a preference.** Before adding one, decide which of the four natures it
-has — see `docs/reference/settings-taxonomy.md`: a preference (portable or device), a parameter
-frozen when a game starts (side, bot difficulty, cadence, simulation pace), or session state (board
-orientation, open panels, lab aid switches). Getting this wrong is a visible defect, not a naming
-quibble: a start-of-game parameter treated as a preference changes the running match under the
-player, and a preference treated as session state vanishes on reload. Three rules follow, and each
-has already been broken once: a draft on the setup screen is not an effective match configuration;
-the board never offers a "next game" form; a frozen value is not unfrozen by a global setting —
-changed engine threads/hash apply to the *next* match, never to the running search (§5.7).
+Before adding a setting, classify it using
+[`docs/reference/settings-taxonomy.md`](./docs/reference/settings-taxonomy.md): preference
+(portable or device), start-of-game parameter, or session state. A draft is not the effective
+match configuration, and game parameters stay frozen for the running match: engine thread/hash
+changes apply to the next match only (§5.7).
 
 ### 5.6 Vite / build invariants (do not remove)
 
@@ -694,36 +368,20 @@ it owns the detailed mode and panel rules. Covered by `lab-mode.test.tsx`, `anal
 
 ### 5.9 Vocabulary — one word per thing
 
-Names in code, test ids, translation keys, file names, comments and test titles follow this
-table. Texts shown to the user are not concerned (they say « ordinateur », "computer", "AI").
+Code identifiers, test ids, translation keys, filenames, comments and test titles follow
+[`docs/reference/vocabulaire-code.md`](./docs/reference/vocabulaire-code.md); user-facing text may
+use « ordinateur », “computer” or “AI”.
 
-| Thing | Word | Examples |
-| --- | --- | --- |
-| The machine that plays a side | **bot** | `BotDifficulty`, `botColor`, `isBotThinking`, `resolveBotMove`, winner `'bot'` |
-| A person who plays a side | **human** | `humanColor`, winner `'human'` |
-| Mode: one human against one of the four built-in bots | **`humanVsBot`** | `isHumanVsBotMode`, `ui.sidebar.modeHumanVsBot*` |
-| Mode: one human against the custom bot, aids on request | **`lab`** | `isLabMode`, `lab-*` test ids |
-| Mode: two humans on the same screen | **`humanVsHumanLocal`** | `HumanVsHumanLocalPanel`, `human-vs-human-local-*` test ids |
-| Mode: the bots play alone | **`botVsBot`** | `startBotVsBotGame` |
-| What `humanVsBot` and `lab` share: one human at the board | **solo** | `isSoloMode`, `SoloGamePanel`, `startSoloGame`, `solo-*` test ids, `solo-game/` |
-| Which bot is played: `easy`, `medium`, `hard`, `expert` or `custom` | **difficulty** | `BotDifficulty`, `botDifficulty`, `BOT_DIFFICULTY_PRESETS`, `opponentDifficultyInMode`, `solo-difficulty-<difficulty>` test ids, `CustomDifficultyModal` |
-| The 0–20 scale saying how often a bot departs from the engine's best move | **skill level** | `skillLevel`, `pickMoveForLevel`, `FULL_STRENGTH_LEVEL` |
-| The result of a game, in any mode | **`GameResult`** | `gameResult` |
-| The box that tells what the analysis engine reports (name, state, depth, lines) | **engine banner** | `EngineBanner`, aid `engineBanner`, translations `engineBanner.*` |
-| The bar of one player above or below the board (name, captures, clock, turn) | **player row** | translations `playerRow.*` |
-| The line above the board that names the event, site, round and date | **game context** | `GameContextBar`, translations `gameContext.*` |
+Use `bot` and `human`; keep the mode names `humanVsBot`, `lab`, `humanVsHumanLocal` and
+`botVsBot`. `solo` names only the behavior shared by `humanVsBot` and `lab`, never one mode.
+Use `difficulty`, not `level`, for a bot choice; `level` means the application's 0–20 skill
+level or a setting within a difficulty. Keep `skillLevel` compatible, and never describe it as a
+UCI option or engine-derived value. Use `GameResult`, `engine banner`, `player row` and
+`game context` for their respective concepts.
 
-* Do not write `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` for any of
-  these. `humanVsBot` never means the pair of solo modes; `solo` never means one of them.
-* Do not write `level` for a difficulty. `level` is reserved for the skill level, the 0–20
-  input of the application's own choice rule (§5.2) and one of the settings a difficulty is
-  made of. The `skillLevel` field/key stays compatible; user-facing labels must not describe
-  it as a UCI option. No engine option or engine-derived formula is involved.
-* `Local` in `humanVsHumanLocal` leaves room for a mode played over a network: do not shorten
-  it.
-* Two words are kept on purpose: `opponentEngine` is the engine instance that computes a bot's
-  moves (as opposed to `engineService`, the analysis engine), and `supercomputer` is a strength
-  category of the Elo estimate.
+Do not use `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` as code names.
+Do not shorten `humanVsHumanLocal`. `opponentEngine` means the bot-move engine, not the analysis
+engine `engineService`; `supercomputer` remains an Elo strength category.
 
 
 ### 5.10 Session wiring — `App.tsx`
@@ -747,28 +405,16 @@ and lists that exception by name.
 
 ### 5.11 Provenance of code and embedded data
 
-**Original first-party code is proprietary** (root `LICENSE`, `package.json` uses `UNLICENSED`;
-`ADR-019`). Do not apply those terms to third-party code or data, remove their notices, or infer that
-UCI isolation establishes GPL compliance — qualified review of GPL distributions remains a release
-requirement (roadmap §7.2).
+Original first-party code is proprietary; third-party licences and notices remain in force.
+Every copied asset or dataset needs a provenance record before merge. Do not copy GPL-derived
+code or data into first-party code, accept opaque or unlicensed binaries, or infer GPL compliance
+from UCI isolation. Reimplementations need an independent design and specification-based tests.
+Keep third-party engines isolated and obtain qualified review of GPL distributions before release.
 
-**Every asset copied in carries a provenance record before merge** — source, opening book, endgame
-table, study collection, NNUE network, historical-game catalogue, binary, generated dataset or
-generated image: a `PROVENANCE.md` next to the asset, or a header comment for a single file.
-**Nothing GPL-derived in first-party code**, and no unlicensed or opaque binary: a reimplementation is
-acceptable only when its design is documented independently and its tests are written from the
-specification. The reference case is `C-00`: `packages/core/src/engine/opponent-level.ts` samples a
-first-party Boltzmann distribution over `MultiPV` scores, and no engine-internal value, handicap
-option or `Skill::pick_best` rule remains. **Third-party engines stay isolated** (`public/engine/*` is web-only and never edited;
-zero GPLv3 artefacts in iOS builds). The planned `packages/rust-engine` is not present yet;
-when introduced, its MIT notice must travel with every platform.
-
-The template of a record, the licence inventory, the legacy gaps that are *not* audited away, the
-`C-00` rewrite specification and the review checklist are in
-[`docs/reference/provenance.md`](./docs/reference/provenance.md) — the file a reviewer opens before
-merging an asset.
-
-
+Read [`docs/reference/provenance.md`](./docs/reference/provenance.md) for the record template,
+inventory, `C-00` specification and review checklist. The planned `packages/rust-engine` is not
+present yet; when introduced, its MIT notice must travel with every platform, and iOS builds
+must contain no GPLv3 artefacts.
 
 ### 5.12 Board surfaces and keyboard shortcuts
 
@@ -786,71 +432,17 @@ Why the desktop strip has no play/pause during a live human match, and the full 
 
 ## 6. TESTING CONVENTIONS
 
-* Location: `src/tests/<area>.test.ts(x)`. One suite per module concern; name it after behaviour
-  (`xiangqi-legality`, `engine-settings`, `game-clock-integration`), not after files.
+Put Vitest suites in `src/tests/<area>.test.ts(x)` by behaviour. Node is the default environment;
+use `happy-dom` only when DOM APIs are needed. Test pure core functions directly and mock only
+browser/network boundaries; prefer behavioural assertions to snapshots.
 
-* Environment: default is **node**. Component tests mostly use
-  `ReactDOMServer.renderToString` (see `sidebar.test.tsx`). Only add
-  `// @vitest-environment happy-dom` as the first line when you need real DOM APIs
-  (`game-clock-integration.test.tsx` is the reference).
+Drive E2E tests through `XiangqiPage`, never CSS-path selectors. Keep tests independent. Never
+infer a real-device pass from browser emulation or documentation; record evidence in the
+appropriate mobile plan. Visual comparisons must not create or approve baselines implicitly.
 
-* Test pure core functions directly — do not mock `xiangqi-core`, `pgn-parser`, or
-  `fallback-evaluator`. Mock only the browser/network boundary (`Worker`, `fetch`, `localStorage`).
-
-* Prefer behavioural assertions over snapshots, and assert the *rules* (e.g. "red may not leave
-  its own general in check") over implementation details.
-
-* Documentation consistency: `src/tests/docs-integrity.test.ts` reads Markdown, HTML and TypeScript as
-  text (it never imports the modules it checks) and fails when the README badge versions contradict
-  `package.json`, when the README announces or enumerates a theme count, when a document cites a
-  `localStorage` key the preference registry does not declare or a wrong key total, when a relative
-  doc link does not resolve, or when a file under `docs/` is missing from the index in
-  `docs/README.md`, or when a folder under `docs/` is missing from the charter's tree. HTML links,
-  image sources and local CSS URLs are checked as well as Markdown links. Links are
-  checked in `docs/` **and** in the root `README.md` and this file, so a move cannot silently break
-  them. A failing assertion names the file and line: fix the prose, or remove the copy and link to
-  the owner — the charter (`docs/README.md` §2) prefers the link.
-
-* Architecture boundaries: `src/tests/module-boundaries.test.ts` scans `xiangqi-core`, `engine`,
-  and `pgn-parser` to ensure pure modules never import UI or higher-level modules (`board-ui`,
-  `game-mode`, `solo-game`, etc.).
-
-* E2E: drive the app through `XiangqiPage` locators; never add CSS-path selectors. Keep specs
-  independent so `fullyParallel` stays safe (they already avoid shared mutable state).
-  `goto()` waits for DOM content plus the rendered board, not optional third-party fonts.
-  **Never probe `isVisible()` across a screen change**: the screens and the sidebar are lazy, so
-  between the click and the mounted chunk all three roots are absent and the probe answers
-  "neither" — that is how `selectGameMode` once clicked a sidebar mode on a screen that was not
-  there yet. Wait for a root to mount (`waitForTopLevelScreen`), then branch.
-  Visual tests separately wait for `document.fonts.ready`. Use `tapIntersection()` for touch
-  hit-testing on the painted board: it taps real coordinates rather than forcing an event
-  through a covering piece/overlay. Legacy forced clicks are not proof of touch usability.
-
-* Snapshot comparisons are strict (`updateSnapshots: 'none'` locally and in CI).
-  `test:e2e:visual:update` explicitly uses `--update-snapshots=all`; never let a comparison
-  create missing references or auto-accept new images. The read-only manual workflow
-  `.github/workflows/visual-validation.yml` records Linux/browser metadata, uploads proposed
-  candidates for review, then compares the revision containing approved baselines. It neither
-  commits nor deploys and is not a fifth automatic CI gate. No baseline may be approved from
-  a local substituted browser. Guarded by `visual-validation-config.test.ts`.
-
-* Real-device Web validation has separate plans in `docs/how-to/`: Chrome Android
-  (`web-android-test-plan.md`) and Safari iPhone/iPad (`web-safari-test-plan.md`). The shared
-  `mobile-test-plan.md` owns prerequisites, diagnostics and evidence conventions. Keep plan
-  revision, application version/SHA and execution campaign distinct. Preserve historical
-  `M-*` case identifiers; key results by platform, campaign and device. No device pass or
-  roadmap gate may be inferred from a documentation edit, unit test or browser emulation;
-  record evidence in the target plan's journal. These are test procedures, not a second
-  development backlog.
-
-* `engine-analysis.spec.ts` runs the real WASM engine, whose scores vary between machines:
-  never hard-code a score or a move there. Assert that what is displayed matches what the
-  engine reported for that position (`attributionErrors`, `reconstructSearches`). It reads the
-  display thresholds from `src/modules/engine/analysis-display.ts`, the only application file
-  an E2E spec imports: keep that file free of imports that need a browser. A position has an
-  evaluation on screen later than the engine's first report (see §5.2): wait on what is
-  displayed (`showsDisplayedPosition`), not on the traffic, before leaving a position.
-  `recordDisplayChanges` timestamps what the bar shows on the same clock as the traffic.
+Before writing or changing tests, read
+[`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md), including the rules for
+screen transitions, touch, real-engine attribution and visual baselines.
 
 ## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
 
@@ -909,60 +501,32 @@ keep new source in `src/` or `packages/core/src/` so it is analysed.
 
 ### 8.1 Documentation Conventions (TSDoc)
 
-* **Language & Standard:** All TSDoc blocks and inline comments must be written in **English** using valid **TSDoc** tags (`@packageDocumentation`, `@remarks`, `@param`, `@returns`, `@throws`, `@example`, `@defaultValue`, `@deprecated`, `@see`, `@public`, `@internal`, `@beta`). Avoid legacy non-TSDoc JSDoc tags (`@type`, `@typedef`, `@augments`, singular `@return`, `@fileoverview`) and never repeat TypeScript types in `@param` or `@returns`.
+TSDoc blocks and inline comments are in English. Document module barrels and non-trivial source
+files, and match the level of detail to the module: exhaustive for core rules, engines and
+parsers; targeted for UI and stateful modules; minimal for internal helpers and tests.
 
-* **File-Level Architectural Documentation (`@packageDocumentation`):**
-
-  * Every module barrel (`src/modules/*/index.ts`) and non-trivial source file must begin (before any `import` statements) with a top-level TSDoc block ending with `@packageDocumentation`.
-
-  * Explain **why** the file exists as a separate unit: state its single architectural responsibility in one sentence, and use `@remarks` to document the boundary it enforces (e.g., pure logic vs. React/DOM side effects, Web Worker isolation, or security sanitization perimeter) and any invariants forbidden inside the file.
-
-* **Granularity by Module Visibility:**
-
-  * **Core Rules, Engine & Parsers (`xiangqi-core`, `engine`, `pgn-parser`, `pgn-export`, `game-review`):** Exhaustive TSDoc required on all exported functions, classes, types, and interfaces. Include a behavioural summary, all non-trivial `@param` constraints, `@returns`, `@throws`, and at least one runnable `@example` for complex or critical APIs.
-
-  * **UI & Stateful Modules (`board-ui`, `game-mode`, `solo-game`, `time-control`, `game-database`, `audio`, `i18n`, `theme`):** Targeted TSDoc. Provide a one-sentence summary of the component, hook, or service's role, and document only non-obvious props/options, format constraints, or `@defaultValue`.
-
-  * **Internal Helpers & Tests (`src/tests/`, unexported helpers):** Minimal. No TSDoc blocks required; use concise inline comments (`//`) only to explain non-trivial algorithms, Xiangqi edge cases, or workarounds.
-
-* **Domain-Specific Semantics:**
-
-  * **Parsing & Validation Failures:** Explicitly document whether a function throws a typed error (`@throws`) or returns a discriminated result / `null` on invalid FEN, PGN, or UCI inputs.
-
-  * **Performance & Memory:** For functions interacting with WASM workers, `SharedArrayBuffer`, search trees, or large game databases, document time/space complexity or memory lifecycle constraints inside `@remarks`.
+Before documenting code, read
+[`docs/reference/documentation-code.md`](./docs/reference/documentation-code.md), which defines
+the required tags, file-level structure, error behavior, examples, and performance or memory
+constraints.
 
 ## 9. CHANGE CHECKLIST
 
-* \[ \] Every changed file traces back to an explicit user request (§0.14); unrequested
-  improvements were **proposed with pros and cons**, not applied.
-
-* \[ \] A plan split into lots runs 1 → 2 → 3 → … with no reordering; every dependency that
-  justifies a position is written down (§0.13).
-
-* \[ \] Behaviour lives in the right module (pure logic → `xiangqi-core`, not in a component).
-
-* \[ \] The pre-PR gate of §3.1 ran once, green, before the pull request; new tests cover
-  the change.
-
-* \[ \] If this change delivered the **last item of a roadmap chantier**, the plan is archived in the
-  same change — `docs/roadmap/archive/` + its correspondence row + the charter's tree and tables (§3,
-  item 6).
-
-* \[ \] UI strings translated in all 8 languages; tests updated where they assert copy.
-
-* \[ \] testids/roles unchanged, or `e2e/pages/XiangqiPage.ts` updated.
-
-* \[ \] Engine work still falls back gracefully; settings still Zod-validated.
-
-* \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/fairy-stockfish/`; no new runtime dependency without a reason. (`scripts/ci/*` and `scripts/screenshots/*` are CI and developer tooling, not engine compilation scripts.)
-
-* \[ \] Every new or updated embedded dataset or binary carries a provenance record (§5.11);
-  no GPL-derived first-party code/data in `src/`, shared packages or a future `apps/mobile`.
-
-* \[ \] COOP/COEP headers, worker wiring, and build config intact unless the task is about them.
-
-* \[ \] TypeScript splits or responsibility changes are reflected in
-  `docs/reference/module-responsibilities.md`, and in the relevant `docs/reference/*` document when
-  the subsystem already has one.
-
-* \[ \] This file updated if any of the above changed.
+* [ ] Every file changed traces to an explicit request; propose unrequested improvements with
+  advantages and disadvantages instead of applying them (§0, §0.14).
+* [ ] Deferred plan lots stay in order and list their real dependencies (§0.13).
+* [ ] Behavior is in its owning module; TypeScript responsibility changes update
+  [`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md) and
+  the subsystem reference when one exists.
+* [ ] Run the §3.1 pre-PR gate once before opening or updating a pull request; add or update tests
+  for changed behavior. Close a roadmap plan in the same change when its final item lands (§3).
+* [ ] Translate new UI text into all eight languages; preserve test ids and roles or update
+  `e2e/pages/XiangqiPage.ts`.
+* [ ] Engine changes still degrade safely and validate settings with Zod; keep COOP/COEP headers,
+  worker wiring and build configuration intact unless they are in scope.
+* [ ] Do not edit `public/engine/` or `scripts/fairy-stockfish/`; justify any new runtime
+  dependency. Keep CI and screenshot scripts distinct from the offline engine toolchain.
+* [ ] Record provenance for every new or changed embedded dataset or binary; add no GPL-derived
+  first-party code or data to `src/`, shared packages or a future `apps/mobile` (§5.11).
+* [ ] Keep this guide current when a command, directory responsibility, cross-cutting convention
+  or security invariant changes.

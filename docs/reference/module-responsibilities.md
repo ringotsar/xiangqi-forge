@@ -32,6 +32,10 @@ Les images sources de l'accueil sont dans `assets-src/home-backdrop/`, avec leur
 Les versions servies se trouvent dans `public/images/`. L'audio de l'application est produit par
 Web Audio, sans fichier audio embarqué.
 
+Vite copie `public/` verbatim dans `dist/` : n'y laisser que les ressources demandées par
+l'application. Les ressources sources vont dans `assets-src/`, avec leur fiche de provenance.
+`public/engine/` est réservé aux fichiers tiers du moteur ; ne pas les modifier.
+
 ## 2. `packages/core` — domaine pur
 
 ### 2.1 `xiangqi-core/` — règles et état du jeu
@@ -156,6 +160,30 @@ découpages faits pendant la refonte.
 `ThemeSelectorFooter.tsx` affiche le thème courant et les actions de la fenêtre d'apparence ;
 `ThemeSelector.tsx` conserve les choix de thèmes. `EngineChoiceCheck.tsx` réserve la place de la
 coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
+
+Dans le plateau, `board-drawing.tsx` possède les tracés statiques à main levée, les lettres et
+poissons de la rivière et les décorations de marge. `BoardGrid.tsx` assemble fond, lignes,
+rivière, palais et repères ; `BoardHighlights.tsx` dessine les échecs, coups, sélections,
+destinations légales et flèche de la variante principale ; `BoardCoordinates.tsx` affiche les
+coordonnées. `XiangqiBoard.tsx` fournit leur géométrie, les définitions SVG communes, les cibles,
+les pièces, le registre stable, l'animation du cheval, le rendu du glissement et les réexports
+publics. Il tient compte de la perspective dans les conversions. Ces calques restent sous les
+cibles et pièces, sauf les coordonnées au-dessus ; les `data-testid` restent présents.
+
+`useBoardDrag.ts` porte l'état du geste, les seuils souris et tactile, la capture du pointeur SVG,
+la suppression du clic retardé, l'aimantation et le modèle d'aperçu. Il filtre les destinations
+légales reçues mais ne valide pas les règles. `PieceView.tsx` enveloppe l'illustration interactive
+et animée ; `PieceArtwork.tsx` partage disque, bord, lettres et icônes avec `MiniPieceToken`. Le
+mode d'icône ne se déduit pas de l'option facultative `iconSet` : les icônes d'échecs par défaut
+n'ont pas de jeu explicite.
+
+`CapturedPiecesCompartment.tsx` dispose identités, horloges, pièces prises et multiplicateurs dans
+la largeur disponible. Il ne faut pas masquer le débordement de page pour cacher des prises
+coupées ; `mobile-layout.spec.ts` contrôle leur contenu et la largeur du document après des
+prises, avec des noms longs et les deux orientations du plateau. Les identités et horloges sont
+calculées par `game-mode/player-display.ts` depuis les données de session et les libellés déjà
+traduits, puis adaptées à React par `game-mode/usePlayerDisplay.ts` ; la coque branche ce hook
+après la session de jeu et le contrôleur de mode.
 
 ### 3.4 Autres modules `src`
 
