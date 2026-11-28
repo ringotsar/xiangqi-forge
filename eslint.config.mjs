@@ -22,6 +22,17 @@ export default defineConfig(
     extends: [js.configs.recommended],
   },
   {
+    files: ['AGENTS.md'],
+    processor: {
+      // Preserve line breaks while making arbitrary Markdown parseable as JavaScript.
+      preprocess: (text) => [text.replace(/[^\r\n]/g, ' ')],
+      postprocess: (messages) => messages.flat(),
+    },
+    rules: {
+      'max-lines': ['error', { max: 219, skipBlankLines: false, skipComments: false }],
+    },
+  },
+  {
     files: ['**/*.{ts,tsx,mts,cts}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     rules: {

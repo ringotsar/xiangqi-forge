@@ -21,6 +21,21 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 - **Les façades publiques restent stables.** Lors d'un découpage, préserver les exports publics et
   les chemins d'import consommés, ou fournir un réexport compatible.
 
+Le contrôle de `packages/core/tsconfig.json` utilise la bibliothèque `ES2022` sans DOM ;
+`packages/core/env.d.ts` fournit les déclarations portables minimales de `fetch`, `URL` et
+`AbortController`. Les fonctions pures partagées entre paquets et scripts sont exposées par
+`@xiangqi-forge/core/utils` : `trimTrailingSlashes`, en temps linéaire, sert à la validation
+d'URL du moteur et à `scripts/ci/verify-deployment.ts`.
+
+Les images sources de l'accueil sont dans `assets-src/home-backdrop/`, avec leur fiche
+`PROVENANCE.md` et l'empreinte SHA-256 de chaque fichier ; elles ne sont ni servies ni compilées.
+Les versions servies se trouvent dans `public/images/`. L'audio de l'application est produit par
+Web Audio, sans fichier audio embarqué.
+
+Vite copie `public/` verbatim dans `dist/` : n'y laisser que les ressources demandées par
+l'application. Les ressources sources vont dans `assets-src/`, avec leur fiche de provenance.
+`public/engine/` est réservé aux fichiers tiers du moteur ; ne pas les modifier.
+
 ## 2. `packages/core` — domaine pur
 
 ### 2.1 `xiangqi-core/` — règles et état du jeu
@@ -73,7 +88,7 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 
 | Module | Responsabilité principale |
 |---|---|
-| `game-review/` | Classification des coups, précision, types d'explication de revue. |
+| `game-review/` | Classification des coups, précision et codes structurés d'explication `ReviewExplanationCode`. |
 | `game-database/` | Catalogue de parties et adaptateur de parties d'exemple (données vérifiées uniquement). |
 | `time-control/` | État d'horloge, présélections, validation Zod, incréments/délais. |
 | `pgn-parser/` | Tokenisation/parsing PGN vers arbre de coups/notations. |
@@ -146,6 +161,30 @@ découpages faits pendant la refonte.
 `ThemeSelector.tsx` conserve les choix de thèmes. `EngineChoiceCheck.tsx` réserve la place de la
 coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 
+Dans le plateau, `board-drawing.tsx` possède les tracés statiques à main levée, les lettres et
+poissons de la rivière et les décorations de marge. `BoardGrid.tsx` assemble fond, lignes,
+rivière, palais et repères ; `BoardHighlights.tsx` dessine les échecs, coups, sélections,
+destinations légales et flèche de la variante principale ; `BoardCoordinates.tsx` affiche les
+coordonnées. `XiangqiBoard.tsx` fournit leur géométrie, les définitions SVG communes, les cibles,
+les pièces, le registre stable, l'animation du cheval, le rendu du glissement et les réexports
+publics. Il tient compte de la perspective dans les conversions. Ces calques restent sous les
+cibles et pièces, sauf les coordonnées au-dessus ; les `data-testid` restent présents.
+
+`useBoardDrag.ts` porte l'état du geste, les seuils souris et tactile, la capture du pointeur SVG,
+la suppression du clic retardé, l'aimantation et le modèle d'aperçu. Il filtre les destinations
+légales reçues mais ne valide pas les règles. `PieceView.tsx` enveloppe l'illustration interactive
+et animée ; `PieceArtwork.tsx` partage disque, bord, lettres et icônes avec `MiniPieceToken`. Le
+mode d'icône ne se déduit pas de l'option facultative `iconSet` : les icônes d'échecs par défaut
+n'ont pas de jeu explicite.
+
+`CapturedPiecesCompartment.tsx` dispose identités, horloges, pièces prises et multiplicateurs dans
+la largeur disponible. Il ne faut pas masquer le débordement de page pour cacher des prises
+coupées ; `mobile-layout.spec.ts` contrôle leur contenu et la largeur du document après des
+prises, avec des noms longs et les deux orientations du plateau. Les identités et horloges sont
+calculées par `game-mode/player-display.ts` depuis les données de session et les libellés déjà
+traduits, puis adaptées à React par `game-mode/usePlayerDisplay.ts` ; la coque branche ce hook
+après la session de jeu et le contrôleur de mode.
+
 ### 3.4 Autres modules `src`
 
 | Module | Fichiers/classes principaux | Responsabilité |
@@ -159,7 +198,7 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 | `pgn-export/` | hook/export web | Export/téléchargement PGN côté navigateur. |
 | `preferences/` | registre/stockage | Inventaire unique des préférences persistées. |
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
-| `i18n/` | `LanguageContext.tsx` | Contexte langue, chargement/détection, accès aux traductions. |
+| `i18n/` | contexte de langue, chargeur de dictionnaires, drapeaux SVG | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
 | `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
 
