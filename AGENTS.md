@@ -18,13 +18,11 @@ Working rules for AI agents (and humans) changing this codebase.
 
 ## Sub-agent Delegation
 
-- Systematically delegate every code-exploration task involving more than two files, every error-log
-  analysis, and every impact search performed before a modification to an isolated sub-agent
-  (`runSubagent` / `task`).
-- When several independent modules, directories or files must be inspected, always launch multiple
-  sub-agents in parallel rather than reading them sequentially in the main conversation.
-- Keep the main conversation limited to planning, synthesising sub-agent findings and writing the
-  final code.
+- Use `architecture-explorer` for bounded architecture questions, `test-writer` to propose tests, and `reviewer`
+  for diff and test review. Their scopes and tool access are defined in `.github/agents/`.
+- Delegate only when a separate context materially helps. Keep a continuous investigation together;
+  do not launch agents merely because a task touches several files.
+- The main agent remains responsible for user decisions, edits, and verifying delegated findings.
 
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
 
@@ -733,51 +731,19 @@ action, the clock rules of an untimed session and the `TerminationCode` list liv
 
 ### 5.8 Game modes
 
-`GameMode` (`game-mode/types.ts`) has five values: `analysis`, `humanVsBot`, `humanVsHumanLocal`, `botVsBot` and
-`lab` (the laboratory). Adding one means a `GAME_MODES` entry, the two turn `switch`es, the
-sidebar entry, `GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode*` strings.
+`GameMode` (`game-mode/types.ts`) has five values: `analysis`, `humanVsBot`, `humanVsHumanLocal`,
+`botVsBot` and `lab`. Adding a mode updates `GAME_MODES`, both turn switches, the sidebar,
+`GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode*` translations.
 
-* **A solo game is two modes, one game.** `humanVsBot` and `lab` unfold the same
-  way (one colour each, the bot answers every move, results told as `human` / `bot`, undo
-  by pairs of moves, lobby before the game). Anything about the course of such a game tests
-  `isSoloMode(mode)`, never `mode === 'humanVsBot'`. `startSoloGame` and `setupSoloLobby` stay
-  in whichever of the two is on screen; called from another mode, they open the one of the last
-  such game.
-* **They differ by the opponent.** `opponentDifficultyInMode` (`game-mode/opponent-choice.ts`, pure)
-  is the single place that says which bot a mode plays: the custom bot in `lab`, the difficulty the
-  player picked among the bots everywhere else (`botVsBot` included). The controller keeps the
-  picked difficulty while the laboratory is on screen. `SoloGamePanel` is the panel of both:
-  `opponentChoice="difficulties"` offers the bots, `"settings"` shows the custom bot with its search
-  settings and the button that opens `CustomDifficultyModal`.
-* **The custom bot plays in the laboratory only.** The difficulties a player picks from are the four
-  of `BOT_PRESET_DIFFICULTIES` (type `BotPresetDifficulty`); `custom` is a difficulty (`BotDifficulty`) but
-  cannot be picked, so the types refuse `setBotDifficulty('custom')`. `humanVsBot` shows no search
-  setting of the opponent: do not add one there, add it to the laboratory. Its one
-  opponent-related choice is the minimum response delay (`ResponsePaceSelect`,
-  `setSoloResponsePaceMs`), which only paces a move the bot already found and is stored with
-  the solo snapshot; the simulated preparation shares one such delay between both sides.
+`humanVsBot` and `lab` share solo-game behavior; use `isSoloMode(mode)` for that shared behavior.
+`opponentDifficultyInMode` is the single source of the opponent choice. The custom bot is only
+available in `lab`; `humanVsBot` has no opponent search settings. A running match keeps the
+opponent resources frozen at start or resume. The laboratory's analysis panel stays visible before,
+during and after a game.
 
-* **A running match keeps the opponent it started with.** The engine build, thread count and hash
-  size of a solo bot are read once, when the match starts or when a saved match is resumed
-  (`soloResourcesRef`, `opponentResourcesFrom`), then reused for every search of that match. Applying
-  new engine settings — or switching to a remote provider — therefore changes the *next* match, never
-  the bot already playing: reconfiguring threads or a hash table under a live search would invalidate
-  it. A restored match keeps the engine build saved with its snapshot but re-freezes the resources from
-  the settings in force at resume time. A simulation freezes the same way, per side (`simulationRef`).
-
-* **The laboratory has an analysis side.** `LabAnalysisPanel` names the analysis engine, opens
-  its settings (the same `EngineSettingsModal` as everywhere) and holds the four switches. It
-  stays on screen before, during and after the game.
-* **The engine settings dialog asks for the engine, nothing else.** `EngineSettingsModal` pins
-  the choice of the engine (`engine-choice`, `engine-mode-<mode>`). Every other setting
-  (`engine-setting-multipv|depth|search-time|threads|hash`) and the strength estimate
-  (`engine-elo-*`) sit in the `<details data-testid="engine-advanced-settings">` below, folded
-  each time the dialog opens; they stay in the DOM while folded, so assert visibility, not
-  presence. A new search setting goes inside that fold. The licence and engine source distribution
-  have their own modal (`LicenseModal`), opened from the sidebar (`btn-open-license`).
-
-Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`, `engine-settings-modal.test.tsx`,
-`game-mode.test.ts` and `e2e/laboratory.spec.ts`.
+Read [`docs/reference/game-modes.md`](./docs/reference/game-modes.md) before changing mode behavior;
+it owns the detailed mode and panel rules. Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`,
+`engine-settings-modal.test.tsx`, `game-mode.test.ts` and `e2e/laboratory.spec.ts`.
 
 ### 5.9 Vocabulary — one word per thing
 
