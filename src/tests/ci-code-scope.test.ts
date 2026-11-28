@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -92,6 +92,63 @@ describe('push base detection', () => {
 
   it('accepts a real commit sha', () => {
     expect(isZeroSha('9d5ee93556496e4afff194c6443747f2ac385636')).toBe(false);
+  });
+
+  it('classifies a documentation-only push against its previous commit', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-push-'));
+    const git = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const commit = (message: string): string => {
+      git('add', '--all');
+      git('commit', '--quiet', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+
+    try {
+      git('init', '--quiet');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      writeFileSync(join(repo, 'README.md'), '# Base\n');
+      const base = commit('Base');
+      writeFileSync(join(repo, 'docs.md'), 'Documentation\n');
+      const head = commit('Documentation');
+
+      const outputPath = join(repo, 'github-output.txt');
+      execFileSync('bun', [join(process.cwd(), '.github/ci/code-scope.ts')], {
+        cwd: repo,
+        env: {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          PUSH_BEFORE_SHA: base,
+          PR_BASE_SHA: head,
+        },
+      });
+
+      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=false\ndocs-changed=true\n');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('CI workflow scope wiring', () => {
+  const workflow = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
+
+  it('classifies pushes using their previous commit', () => {
+    const start = workflow.indexOf('      - name: Classify the change');
+    const end = workflow.indexOf('\n      - name:', start + 1);
+    const step = workflow.slice(start, end);
+
+    expect(step).toContain('PUSH_BEFORE_SHA: ${{ github.event.before }}');
+    expect(step).not.toMatch(/^\s+if:/m);
+  });
+
+  it('does not deploy when the production build was skipped', () => {
+    const start = workflow.indexOf('  deploy-alpha:\n');
+    const end = workflow.indexOf('\n  verify-alpha:\n', start + 1);
+
+    expect(workflow.slice(start, end)).toContain("needs.build.result == 'success'");
   });
 });
 

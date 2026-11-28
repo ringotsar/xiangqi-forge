@@ -156,6 +156,24 @@ describe('per-leg E2E targeting', () => {
       runMobileSafari: false,
     });
   });
+
+  it('skips browser suites for unit-test-only changes, but not when app code also changes', () => {
+    expect(classifyE2eTargets(['src/tests/board-commands.test.tsx'])).toEqual({
+      uiChanged: false,
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+
+    expect(classifyE2eTargets(['src/tests/board-commands.test.tsx', 'src/App.tsx'])).toEqual({
+      uiChanged: true,
+      runUi: true,
+      runEngine: true,
+      runMobileChrome: true,
+      runMobileSafari: true,
+    });
+  });
 });
 
 describe('PR changed paths', () => {
