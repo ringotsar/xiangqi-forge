@@ -149,7 +149,7 @@ Les compteurs supposent que tous les lots livrent tels quels ; si un lot est amp
 
 **Tests à réécrire.** Les deux assertions de comptes de fiches.
 
-**Écart doc/code à trancher.** Aucun — le composant existant (`PgnImportTab`) sert de référence « Existant » ; la fiche décrit l'état cible des cibles de dépôt, aujourd'hui absent du tableau des états.
+**Écart doc/code à trancher.** `src/modules/board-ui/PgnImportTab.tsx` fournit le dépôt, le parcours de fichier et le collage de texte, mais ne distingue pas les survols accepté/refusé, ne vérifie ni le type ni la taille des fichiers déposés et n'affiche pas d'état de lecture. Décrire les chemins actuels comme « Existant » et les états supplémentaires comme « Proposition » soumise au propriétaire ; tout correctif applicatif doit faire l'objet d'une décision explicite dans ce lot, avec ses fichiers et tests, avant livraison.
 
 - [ ] Code — fiche, démo d'événements de dépôt
 - [ ] Tests — comptes, alternance accepté/refusé, chemin clavier
