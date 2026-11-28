@@ -1,7 +1,6 @@
 # XIANGQI FORGE — AGENT GUIDE
 
-Working rules for AI agents (and humans) changing this codebase.
-`README.md` is the user-facing overview; this file is the contract for modifying code.
+Working rules for AI agents and humans changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
@@ -55,8 +54,7 @@ Future connected or paid features remain open, not prohibited: adding them requi
 roadmap/ADR decision and an update to this guide. Until then, do not pre-wire backend, database,
 auth, payment, SSR, state-management or UI-kit dependencies.
 
-Keep core logic portable and persistence in existing storage modules. Do not describe the
-product as permanently account-free or offline-only. Any future account, payment or personal-data
+Do not describe the product as permanently account-free or offline-only. Any future account, payment or personal-data
 feature must update the privacy policy, terms, cookie/tracker inventory and
 [`docs/how-to/pre-publication-checklist.md`](./docs/how-to/pre-publication-checklist.md) in the
 same change. See the [deferred server roadmap](./docs/roadmap/deferred/server-features-and-accounts.md)
@@ -73,8 +71,7 @@ There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library 
 or assume them. Class names are composed with template strings. Add a dependency only when the
 task truly needs it, and explain why in the PR.
 
-Prefer Bun 1.4.4 for dependencies and keep `bun.lock` committed; CI's toolchain and deployment are
-described in [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md).
+Prefer Bun 1.4.4 for dependencies and keep `bun.lock` committed.
 
 > ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test`
 > (or `npm test`).
@@ -181,7 +178,6 @@ Only `useXiangqiGameSession` owns React state, the play-out timer and clock; kee
 Preserve the tested Xiangqi rules: palace bounds, horse leg, elephant eye, cannon screen, river
 promotion, flying general and self-check illegality.
 
-
 ### 5.2 Engine boundary
 
 Keep `engineService` (analysis) and `opponentEngine` (bot moves) separate: never route bot moves
@@ -191,7 +187,6 @@ results. Set bot strength in `BOT_DIFFICULTY_PRESETS` and pace in `minMoveDelayM
 façade or controller. Read and update
 [`docs/reference/engine-boundary.md`](./docs/reference/engine-boundary.md); keep URL allowlists
 in `safe-url.ts` and `public/engine/engine-worker.js` in plain JavaScript.
-
 
 ### 5.3 i18n — mandatory
 
@@ -232,7 +227,6 @@ the running search (§5.7).
 * Preserve Vite's loopback defaults. Extra proxy/LAN hosts are opt-in through
   `DEV_ALLOWED_HOSTS` / `PREVIEW_ALLOWED_HOSTS`; never commit a wildcard.
 
-
 ### 5.7 Course of a game
 
 Keep move outcomes in pure `game-mode/` functions, never inline in hooks; do not construct
@@ -242,7 +236,6 @@ bot moves with `useBotRequestGate`, not a free-standing timer. Confirm resignati
 it; confirmation does not pause the clock.
 Read and update [`docs/reference/game-course.md`](./docs/reference/game-course.md) for course
 details.
-
 
 ### 5.8 Game modes
 
@@ -263,14 +256,12 @@ do not describe it as UCI or engine-derived. Use `GameResult`, `engine banner`, 
 names, shorten `humanVsHumanLocal`, or confuse `opponentEngine` with `engineService`;
 `supercomputer` remains an Elo category.
 
-
 ### 5.10 Session wiring — `App.tsx`
 
 Declare `App.tsx` sessions in dependency order; no hook may capture a later declaration. Follow
 [`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md) for the single backwards
 reset link and ref rules. Never write refs during render, except the documented previous-value
-mirror in `useEngineAnalysis`; `module-boundaries.test.ts` enforces this.
-
+mirror in `useEngineAnalysis`.
 
 ### 5.11 Provenance of code and embedded data
 
@@ -286,7 +277,6 @@ engine's MIT notice must ship on every platform; iOS builds must contain no GPLv
 Every board surface uses `boardCommandsFor`; never re-derive when a command is available. Global
 shortcuts use the shared guards in `keyboard/shortcuts.ts`. Read and update
 [`docs/reference/board-commands.md`](./docs/reference/board-commands.md) for command behavior.
-
 
 ## 6. TESTING CONVENTIONS
 
@@ -324,8 +314,7 @@ keep new source in `src/` or `packages/core/src/` so it is analysed.
 * Use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline literals).
   Use named exports and per-module barrels; `App.tsx` is the only default export.
 
-* Imports use **relative paths** (`../modules/...`). No path alias is configured (a former
-  `@/*` alias was removed) — don't introduce one.
+* Use **relative paths** (`../modules/...`); do not introduce a path alias.
 
 * Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may
   remain or be translated, but must not be copied. Language rules for UI text and documentation
@@ -334,16 +323,14 @@ keep new source in `src/` or `packages/core/src/` so it is analysed.
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity
   matters (worker message handlers, effects).
 
-* `any` and non-null `!` exist in a handful of legacy spots (UCI/worker bridges, tests). Don't add
-  new ones: narrow unknown input with Zod or a type guard instead of asserting.
+* Don't add `any` or non-null `!`: narrow unknown input with Zod or a type guard instead of asserting.
 
 * **File size guardrail:** Production source files (`src/`, `packages/core/src/`, excluding
   `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines`
   (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their
   current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and
-  remove it from the ratchet. A second, non-blocking pass (`bun run lint:size`,
-  `eslint.size-warnings.config.mjs`) warns at 300 code lines with the same accounting and
-  exclusions, to flag files drifting toward the cap early; its warnings never fail anything.
+  remove it from the ratchet. `bun run lint:size` warns at 300 code lines with the same accounting
+  and exclusions; its warnings do not fail the check.
 
 ### 8.1 Documentation Conventions (TSDoc)
 
@@ -358,14 +345,12 @@ constraints.
 ## 9. CHANGE CHECKLIST
 
 * [ ] Every change is requested, and plan lots have the right order and dependencies (§0).
-* [ ] Behavior belongs to the right module; update
-  [`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md) and
-  the subsystem reference, if present, for TypeScript responsibility changes.
+* [ ] Put behavior in the right module; for TypeScript responsibility changes, update
+  [`module-responsibilities.md`](./docs/reference/module-responsibilities.md) and any existing subsystem reference.
 * [ ] Cover changed behavior with tests; run the pre-PR gate and close completed roadmaps (§3).
-* [ ] Translate UI text into eight languages and update tests for changed copy; preserve test ids
-  and roles or update `e2e/pages/XiangqiPage.ts` (§5.3–5.4).
+* [ ] Translate UI text into eight languages, update copy tests, and preserve or update selectors
+  and roles (§5.3–5.4).
 * [ ] Check engine degradation, Zod validation, headers, worker wiring and build settings (§5.2,
   §5.6–5.8, §7).
 * [ ] Protect third-party files and the offline toolchain; justify dependencies (§2, §4).
 * [ ] Record asset provenance and keep GPL-derived code/data out of first-party code (§5.11).
-* [ ] Keep this guide current when its commands, responsibilities or invariants change.
