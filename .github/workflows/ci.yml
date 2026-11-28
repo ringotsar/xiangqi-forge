@@ -44,7 +44,9 @@ jobs:
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
       run-heavy: ${{ steps.guard.outputs.run-heavy }}
     permissions:
+      actions: read
       contents: read
+      deployments: read
       pull-requests: read # Gitleaks lists PR commits before scanning
     steps:
       - name: Checkout repository
@@ -52,10 +54,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # On PRs only: it decides what the rest of this job, and the rest of the
-      # pipeline, has to do. A job still costs one billed minute once it starts,
-      # but a documentation-only change now finishes in seconds instead of running
-      # install, lint and tsc for nothing.
+      # Decide what the rest of this job and the pipeline have to do. Pull requests
+      # use their base SHA; pushes use the previous commit on the branch.
       - name: Setup Bun (1.4.4)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -63,13 +63,13 @@ jobs:
 
       - name: Classify the change (can it reach code, tests or the build?)
         id: classify-code
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun .github/ci/code-scope.ts
 
-      # A documentation-only pull request is inert for the build, but not unguarded:
+      # A documentation-only change is inert for the build, but not unguarded:
       # `docs-integrity.test.ts` reads the Markdown, the badges and the preference registry, and a
       # broken link or a stale version is precisely what such a change produces. This step keeps
       # the guards alive in the one case the classifier classifies as inert. It needs neither an
@@ -77,7 +77,7 @@ jobs:
       # vitest@5.1.1 breaks npm 10's dependency resolution (« edgesOut » crash) before a single
       # test runs; the pin matches the vitest version the repository itself runs.
       - name: Documentation guards (docs-only change)
-        if: github.event_name == 'pull_request' && steps.classify-code.outputs['code-changed'] == 'false' && steps.classify-code.outputs['docs-changed'] == 'true'
+        if: steps.classify-code.outputs['code-changed'] == 'false' && steps.classify-code.outputs['docs-changed'] == 'true'
         run: npx --yes vitest@5.1.2 run --config .github/ci/vitest.docs.config.mjs
 
       # Not conditional: a secret can be pasted into a README just as easily as into code.
@@ -710,6 +710,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
+      needs.build.result == 'success' &&
       !cancelled() && !failure()
     runs-on: ubuntu-24.04
     timeout-minutes: 6

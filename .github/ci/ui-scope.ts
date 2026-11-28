@@ -26,6 +26,7 @@ export interface E2eTargets {
 const inertPaths: readonly RegExp[] = [
   /^\.github\//, // CI workflow, classifiers and runner helpers
   /^scripts\//, // Node scripts run by CI or by hand
+  /^eslint\.config\.mjs$/, // Lint rules cannot change the rendered application
   /^docs\//,
   /\.md$/,
   /^src\/tests\//, // Vitest suites are never bundled

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import {
   changesReachPipeline,
   changesTouchDocumentation,
   isPipelineIgnorablePath,
+  runCodeScope,
 } from '../../.github/ci/code-scope';
 import { changedPaths, isZeroSha } from '../../.github/ci/git-paths';
 
@@ -92,6 +93,269 @@ describe('push base detection', () => {
 
   it('accepts a real commit sha', () => {
     expect(isZeroSha('9d5ee93556496e4afff194c6443747f2ac385636')).toBe(false);
+  });
+
+  it('classifies a documentation-only push against its previous commit', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-push-'));
+    const git = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const commit = (message: string): string => {
+      git('add', '--all');
+      git('commit', '--quiet', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+
+    try {
+      git('init', '--quiet');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      writeFileSync(join(repo, 'README.md'), '# Base\n');
+      const base = commit('Base');
+      writeFileSync(join(repo, 'docs.md'), 'Documentation\n');
+      const head = commit('Documentation');
+
+      const outputPath = join(repo, 'github-output.txt');
+      const responses = [
+        new Response(JSON.stringify([{ id: 2, sha: base }])),
+        new Response(JSON.stringify([{ state: 'success' }])),
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              {
+                id: 7,
+                head_sha: base,
+                head_branch: 'main',
+                event: 'push',
+                status: 'completed',
+              },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({
+            jobs: [
+              { name: 'Deploy Alpha', conclusion: 'success' },
+              { name: 'Verify Alpha deployment', conclusion: 'success' },
+            ],
+          }),
+        ),
+      ];
+      const requestedUrls: string[] = [];
+      const fetcher: typeof fetch = async (input) => {
+        requestedUrls.push(String(input));
+        const response = responses.shift();
+        if (!response) throw new Error('Unexpected GitHub API request.');
+        return response;
+      };
+
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: base,
+          PR_BASE_SHA: head,
+        },
+        repo,
+        fetcher,
+      );
+
+      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=false\ndocs-changed=true\n');
+      expect(responses).toHaveLength(0);
+      expect(requestedUrls).toEqual([
+        'https://api.github.com/repos/owner/repo/deployments?environment=alpha&per_page=1',
+        'https://api.github.com/repos/owner/repo/deployments/2/statuses?per_page=1',
+        `https://api.github.com/repos/owner/repo/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${base}&sort=created&direction=desc&per_page=1`,
+        'https://api.github.com/repos/owner/repo/actions/runs/7/jobs?per_page=100',
+      ]);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('runs the build for docs after code not yet verified on Alpha', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-undelivered-'));
+    const git = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const commit = (message: string): string => {
+      git('add', '--all');
+      git('commit', '--quiet', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+
+    try {
+      git('init', '--quiet');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      writeFileSync(join(repo, 'README.md'), '# Base\n');
+      const deployed = commit('Verified Alpha baseline');
+      writeFileSync(join(repo, 'App.tsx'), 'export const app = true;\n');
+      const codePush = commit('Code push that did not reach Alpha');
+      writeFileSync(join(repo, 'docs.md'), 'Documentation\n');
+      const head = commit('Documentation push');
+
+      const outputPath = join(repo, 'github-output.txt');
+      const responses = [
+        new Response(JSON.stringify([{ id: 1, sha: deployed }])),
+        new Response(JSON.stringify([{ state: 'success' }])),
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              {
+                id: 8,
+                head_sha: deployed,
+                head_branch: 'main',
+                event: 'push',
+                status: 'completed',
+              },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({
+            jobs: [
+              { name: 'Deploy Alpha', conclusion: 'success' },
+              { name: 'Verify Alpha deployment', conclusion: 'success' },
+            ],
+          }),
+        ),
+      ];
+      const fetcher: typeof fetch = async () => {
+        const response = responses.shift();
+        if (!response) throw new Error('Unexpected GitHub API request.');
+        return response;
+      };
+
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: codePush,
+          PR_BASE_SHA: head,
+        },
+        repo,
+        fetcher,
+      );
+
+      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(responses).toHaveLength(0);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('does not use an older successful revision after the latest Alpha verification fails', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-failed-verification-'));
+    const git = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const commit = (message: string): string => {
+      git('add', '--all');
+      git('commit', '--quiet', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+
+    try {
+      git('init', '--quiet');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      writeFileSync(join(repo, 'App.tsx'), 'export const app = "verified";\n');
+      commit('Previously verified Alpha code');
+      writeFileSync(join(repo, 'App.tsx'), 'export const app = "deployed but unverified";\n');
+      const deployedUnverified = commit('Deployment with failed verification');
+      writeFileSync(join(repo, 'App.tsx'), 'export const app = "verified";\n');
+      const correctivePush = commit('Restore verified application code');
+      writeFileSync(join(repo, 'docs.md'), 'Documentation\n');
+      const head = commit('Documentation push replaces corrective push');
+
+      const outputPath = join(repo, 'github-output.txt');
+      const responses = [
+        new Response(JSON.stringify([{ id: 9, sha: deployedUnverified }])),
+        new Response(JSON.stringify([{ state: 'success' }])),
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              {
+                id: 9,
+                head_sha: deployedUnverified,
+                head_branch: 'main',
+                event: 'push',
+                status: 'completed',
+              },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({
+            jobs: [
+              { name: 'Deploy Alpha', conclusion: 'success' },
+              { name: 'Verify Alpha deployment', conclusion: 'failure' },
+            ],
+          }),
+        ),
+      ];
+      const fetcher: typeof fetch = async () => {
+        const response = responses.shift();
+        if (!response) throw new Error('Unexpected GitHub API request.');
+        return response;
+      };
+
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: correctivePush,
+          PR_BASE_SHA: head,
+        },
+        repo,
+        fetcher,
+      );
+
+      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(responses).toHaveLength(0);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('CI workflow scope wiring', () => {
+  const workflow = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
+
+  it('classifies pushes using their previous commit', () => {
+    const start = workflow.indexOf('      - name: Classify the change');
+    const end = workflow.indexOf('\n      - name:', start + 1);
+    const step = workflow.slice(start, end);
+
+    expect(step).toContain('PUSH_BEFORE_SHA: ${{ github.event.before }}');
+    expect(step).not.toMatch(/^\s+if:/m);
+    expect(step).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
+  });
+
+  it('uses the GitHub API to compare documentation pushes with the last verified deployment', () => {
+    expect(workflow).toContain('actions: read');
+    expect(workflow).toContain('deployments: read');
+    expect(workflow).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
+  });
+
+  it('does not deploy when the production build was skipped', () => {
+    const start = workflow.indexOf('  deploy-alpha:\n');
+    const end = workflow.indexOf('\n  verify-alpha:\n', start + 1);
+
+    expect(workflow.slice(start, end)).toContain("needs.build.result == 'success'");
   });
 });
 

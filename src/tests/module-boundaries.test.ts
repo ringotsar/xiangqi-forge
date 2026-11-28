@@ -1,6 +1,6 @@
 /**
- * Architecture boundary tests guarding workspace isolation, `@xiangqi-forge/core`
- * purity, bundler portability (Vite + Metro), and provenance separation.
+ * Architecture boundary tests guarding workspace isolation, test-code separation,
+ * `@xiangqi-forge/core` purity, bundler portability (Vite + Metro), and provenance.
  *
  * @packageDocumentation
  */
@@ -88,6 +88,21 @@ function collectRelativeImports(filePath: string): RelativeImport[] {
     const typeOnly = isImport ? statement.importClause?.isTypeOnly === true : statement.isTypeOnly;
     imports.push({ specifier: specifier.text, typeOnly });
   }
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      node.arguments.length === 1 &&
+      ts.isStringLiteralLike(node.arguments[0]) &&
+      node.arguments[0].text.startsWith('.') &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+    ) {
+      imports.push({ specifier: node.arguments[0].text, typeOnly: false });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
   return imports;
 }
 
@@ -104,6 +119,14 @@ function resolveModuleFile(fromFile: string, specifier: string): string | null {
     if (fs.existsSync(candidate)) return candidate;
   }
   return null;
+}
+
+function isTestSourcePath(filePath: string): boolean {
+  const normalized = filePath.replace(/\\/g, '/');
+  return (
+    /(?:^|\/)(?:__tests__|tests)(?:\/|$)/.test(normalized) ||
+    /\.(?:test|spec)(?:\.[cm]?[jt]sx?)?$/.test(normalized)
+  );
 }
 
 /** True when the import lands in the given module folder, however deep. */
@@ -220,6 +243,34 @@ describe('Module architecture boundaries', () => {
     expect(tsxFiles).toEqual([]);
     expect(importViolations).toEqual([]);
     expect(runtimeViolations).toEqual([]);
+  });
+
+  it('prevents application source from importing test modules', () => {
+    const applicationFiles = [
+      ...getSourceFiles(path.resolve(cwd, 'src')),
+      ...getSourceFiles(path.resolve(cwd, 'packages/core/src')),
+    ].filter((filePath) => !isTestSourcePath(path.relative(cwd, filePath)));
+    const violations: { file: string; importSpecifier: string }[] = [];
+
+    for (const filePath of applicationFiles) {
+      for (const { specifier } of collectRelativeImports(filePath)) {
+        const target = resolveModuleFile(filePath, specifier);
+        if (
+          isTestSourcePath(specifier) ||
+          (target !== null && isTestSourcePath(path.relative(cwd, target)))
+        ) {
+          violations.push({
+            file: path.relative(cwd, filePath).replace(/\\/g, '/'),
+            importSpecifier: specifier,
+          });
+        }
+      }
+    }
+
+    expect(
+      violations,
+      'Application source must not depend on test directories or test files.',
+    ).toEqual([]);
   });
 
   it('keeps packages/core/tsconfig.json independent of DOM type libraries', () => {

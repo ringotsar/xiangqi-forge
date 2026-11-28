@@ -105,7 +105,7 @@ See [`docs/reference/module-responsibilities.md`](./docs/reference/module-respon
 - `packages/core` is portable pure TypeScript, with no React/RN, DOM, storage, Worker, Blob, Node built-ins or bundler APIs. Import it only through `@xiangqi-forge/core/<subpath>`.
 - Keep source assets in `assets-src/` with provenance; `public/` is copied into the build.
   Never edit third-party `public/engine/` files. The offline toolchain in `scripts/fairy-stockfish/` never runs in `dev`, `build` or CI; see [`scripts/README.md`](./scripts/README.md).
-- Import across modules through barrels where provided. `ui-primitives` imports no app module; `board-ui` imports no game module; game, review, solo and PGN-export modules import no `board-ui`; `preferences` imports only Zod, core and itself. Keep runtime imports acyclic.
+- Import across modules through barrels where provided. `ui-primitives` imports no app module; `board-ui` imports no game module; game, review, solo and PGN-export modules import no `board-ui`; `preferences` imports only Zod, core and itself. Keep runtime imports acyclic, and keep production source free of imports from test directories or `.test`/`.spec` files; `src/tests/module-boundaries.test.ts` enforces this boundary.
 - `board-ui` draws, not decides: keep decoration stateless, never validate moves in `useBoardDrag`, preserve layer order and `data-testid`, reuse `PieceArtwork`, and do not hide clipped captures with page overflow. Keep player projection outside `App.tsx` and `board-ui`.
 
 ## 5. CROSS-CUTTING RULES
