@@ -50,35 +50,17 @@ available verbatim; never reconstruct a quotation as an original.
 
 ## 1. SCOPE
 
-**Current state (v1):** Xiangqi Forge is a **client-only SPA** for Chinese Chess (Xiangqi): board
-state, rules, move generation, FEN/PGN handling, and AI analysis. Everything runs in the browser
-— including the WASM Stockfish engine and the optional cloud analysis calls. The shipped app has
-no backend, no auth, no database and no SSR, and stores preferences in `localStorage` only
-(theme, language, engine/sound settings, sidebar state).
+**v1 scope:** a browser-only app with local play and analysis; no server, accounts or database.
+Future connected or paid features remain open, not prohibited: adding them requires an explicit
+roadmap/ADR decision and an update to this guide. Until then, do not pre-wire backend, database,
+auth, payment, SSR, state-management or UI-kit dependencies.
 
-**This scope is a description of v1, not a permanent ban.** The product may later add a
-connected mode (possibly required), paid features, user data and problem/game databases. Those
-are **open directions**, not forbidden ones — they are simply out of scope until they get their
-own decision. See `docs/roadmap/deferred/server-features-and-accounts.md` and `ADR-018` in
-the roadmap.
-
-* **Do not pre-wire server capabilities in a feature branch.** Adding a backend, an auth
-  provider, a database, payments or SSR requires its own explicit decision (roadmap/ADR entry)
-  **and** an update to this file in the same PR. Until that decision exists: do not introduce
-  Next.js/SSR, Postgres/Drizzle, an auth SDK, a payment SDK, a state-management library, or a UI
-  kit "for future needs".
-
-* **Keep the door open without building the hallway.** Core logic (`xiangqi-core`,
-  `pgn-parser`, engine façade) stays pure TypeScript with no React/DOM/storage imports, so it
-  can later run behind an API or on a server. Route persistence through the existing storage
-  modules instead of scattering new `localStorage` calls. No file, URL, schema or copy may
-  present « no account, forever offline » as an architectural guarantee: offline play and local
-  analysis remain a **product promise**, but the wording must not paint a future account model
-  into a corner.
-
-* **Legal follows the feature.** Any account, payment or personal-data feature updates, in the
-  same change: privacy policy, terms of use (and sales terms if paid), cookie/tracker inventory,
-  and the pre-publication checklist (`docs/how-to/pre-publication-checklist.md`).
+Keep core logic portable and persistence in existing storage modules. Do not describe the
+product as permanently account-free or offline-only. Any future account, payment or personal-data
+feature must update the privacy policy, terms, cookie/tracker inventory and
+[`docs/how-to/pre-publication-checklist.md`](./docs/how-to/pre-publication-checklist.md) in the
+same change. See the [deferred server roadmap](./docs/roadmap/deferred/server-features-and-accounts.md)
+and ADR-018 for context.
 
 ## 2. STACK (WHAT IS ACTUALLY INSTALLED)
 
@@ -104,11 +86,9 @@ Scripts are the source of truth (`package.json`).
 
 ## 3. COMMANDS & DEFINITION OF DONE
 
-[`package.json`](./package.json) is the source of truth for commands. See the [README's
-development instructions](./README.md#development-server) for running the app,
-[`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md) for test commands, and
-[`scripts/README.md`](./scripts/README.md) for developer and screenshot scripts. CI jobs and
-deployment are described in [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md).
+Commands live in [`package.json`](./package.json); development in the [README](./README.md#development-server);
+tests in [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md); scripts in
+[`scripts/README.md`](./scripts/README.md); CI in [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md).
 
 A change is **done** only when:
 
@@ -136,23 +116,16 @@ A change is **done** only when:
 
 ### 3.1 The pre-PR gate runs once, before the pull request
 
-**Never open a pull request without the user's explicit approval.** Everything up to it — branch,
-gate, a drafted body — is part of the work; the `gh pr create` step itself waits for a clear
-go-ahead in the conversation. An agent never opens one on its own initiative, however small the
-change.
-
-Not after every turn. A turn that touches a file and ends is not a release point; the moment the
-branch becomes reviewable is the pull request. Run the whole gate **once, immediately before opening
-or updating a pull request**:
+**Never open or update a pull request without the user's explicit approval.** Run the full gate
+**once, immediately before opening or updating it**, not after every turn:
 
 ```bash
 bun run typecheck && bunx prettier --check . && bun run lint && bun run test
 ```
 
-**Bun first, npm as a fallback.** The repository installs and locks its dependencies with Bun
-(`bun.lock`), so `bun run` and `bunx` are the preferred way to reach every tool. Use `npm run`,
-`npx` or `node_modules/.bin` **only when Bun is not installed where the work is done** — an
-environment without Bun is not a reason to skip a step of the gate:
+**Bun first, npm only if unavailable.** Dependencies are locked with Bun (`bun.lock`), so prefer
+`bun run` and `bunx`. Use `npm run`, `npx` or `node_modules/.bin` only when Bun is unavailable;
+that is never a reason to skip a gate step:
 
 | Preferred | Same result without Bun | Note |
 | :--- | :--- | :--- |
@@ -162,69 +135,46 @@ environment without Bun is not a reason to skip a step of the gate:
 | `bun run test` | `npx vitest run` | never `npx bun test`, and never Bun's own runner |
 | `bunx vitest run <file>` | `npx vitest run <file>` | targeted run between two gate passes |
 
-Say in the reply which column was used: a gate run through npm is still a gate, and the reader must
-be able to tell how it was checked.
+State in the reply which command column you used.
 
-**`package-lock.json` is never committed.** Installing with npm writes a `package-lock.json` at the
-checkout root; the repository locks its dependencies with `bun.lock` alone, and a second lock file
-would drift from it. `.gitignore` keeps the file out of Git so `git add -A` cannot sweep it into a
-commit: never remove that entry to commit the file, and revert any commit that contains it before
-pushing.
+**Never commit `package-lock.json`.** `bun.lock` is the sole lock file: keep the ignore entry and
+revert any commit containing `package-lock.json` before pushing.
 
-Why each one is in the gate, and none of them is optional:
-
-| Command | What it catches that the other three miss |
-| :--- | :--- |
-| `bun run typecheck` | a type error in `packages/core`, whose separate `tsconfig.json` the root `tsc` never reads |
-| `bunx prettier --check .` | a line left over the width limit — CI fails on it before any test runs, and nothing else sees it |
-| `bun run lint` | a React Hook dependency mistake, which compiles and whose tests may still pass |
-| `bun run test` | regressions covered by the existing tests |
+The four required commands catch separate failures: core type errors, formatting rejected by CI,
+React Hook mistakes and test regressions.
 
 Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with
 `npx` and without Prettier; a red pull request costs a review round.
 
-Between two runs of the gate, verify only what the change can break: `bunx vitest run <file>` (or
-`npx vitest run <file>` without Bun) for the files touched, and nothing else. Do not re-run the four
-commands after every edit.
+Between gate runs, check only affected tests with `bunx vitest run <file>` (or
+`npx vitest run <file>` without Bun); do not repeat the full gate after each edit.
 
-Run `bun run lint` and `bun run format:check` before pushing. GitHub Actions runs both and
-`bun run lint:workflows` in `checks`, without modifying files. Anything under `.github/**` must
-stay shellcheck-clean: actionlint hands every `run:` block to shellcheck, and a missing
-shellcheck fails the job instead of skipping the lint. To avoid that CI failure, run
-`bun run format` (or enable format-on-save in your editor through `.vscode/settings.json`) before
-pushing your commits.
+Before pushing, run `bun run lint` and `bun run format:check`. CI also runs
+`bun run lint:workflows`; actionlint checks each workflow `run:` block with shellcheck, and fails
+if shellcheck is missing. Run `bun run format` or enable format-on-save in `.vscode/settings.json`.
 
-The rules that select CI jobs for a change are described in
-[`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md).
+See [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md) for CI job
+selection rules.
 
 ## 4. REPO MAP
 
-The directory and file map is in
-[`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md);
-[`docs/README.md`](./docs/README.md) owns the documentation tree and index.
+See [`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md)
+for the module map and
+[`docs/README.md`](./docs/README.md) for the documentation index. Preserve these boundaries:
 
-- `packages/core/*` stays portable, pure TypeScript: no React/RN, DOM (`window`, `document`,
-  `localStorage`, `Worker`, `Blob`), Node built-ins or bundler APIs. Cross-package imports use
-  `@xiangqi-forge/core/<subpath>`, never relative paths. Its `tsconfig.json` and
-  `src/tests/module-boundaries.test.ts` guard this boundary.
-- `assets-src/*` contains source assets only; add or move one only with its provenance record.
-  Ordinary `public/*` assets are copied verbatim into the build, so keep only assets the app uses.
-  Never edit third-party files in `public/engine/*`.
-- The offline engine toolchain in `scripts/fairy-stockfish/` never runs in `dev`, `build` or CI;
-  its commands and the other scripts are documented in [`scripts/README.md`](./scripts/README.md).
-- `e2e/pages/XiangqiPage.ts` is the single Page Object to update when a selector changes.
-  Preserve accessible roles and the `data-*`/`data-testid` contract; test procedures are in
-  [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md).
-- Import from a module barrel when crossing module boundaries; `board-ui` and `app-shell`
-  intentionally have none. `ui-primitives` imports no application module; `board-ui` imports no
-  game module at runtime; `game-mode`, `game-review`, `solo-game` and `pgn-export` import nothing
-  from `board-ui`; `preferences` imports only Zod, core subpaths and its own files, and owns the
-  sound and theme-mode contracts re-exported by their UI modules. Keep the graph free of runtime
-  import cycles. `src/tests/module-boundaries.test.ts` guards these rules.
-- Keep board decoration stateless; do not validate moves in `useBoardDrag`. Reuse
-  `PieceArtwork`, do not infer icon mode from optional `iconSet`, and never hide overflow to mask
-  clipped captures. Preserve drawing-layer order and keep player display logic out of `App.tsx`
-  and `board-ui` out of the pure projection.
+- `packages/core` is portable pure TypeScript, with no React/RN, DOM, storage, Worker, Blob,
+  Node built-ins or bundler APIs. Import it only through `@xiangqi-forge/core/<subpath>`.
+- Keep source assets in `assets-src/` with provenance; `public/` is copied into the build.
+  Never edit third-party `public/engine/` files. The offline toolchain in
+  `scripts/fairy-stockfish/` never runs in `dev`, `build` or CI; see [`scripts/README.md`](./scripts/README.md).
+- Import across modules through barrels where provided. `ui-primitives` imports no app module;
+  `board-ui` imports no game module; game, review, solo and PGN-export modules import no
+  `board-ui`; `preferences` imports only Zod, core and itself. Keep runtime imports acyclic.
+- `board-ui` draws, not decides: keep decoration stateless, never validate moves in `useBoardDrag`,
+  preserve layer order and `data-testid`, reuse `PieceArtwork`, and do not hide clipped captures
+  with page overflow. Keep player projection outside `App.tsx` and `board-ui`.
+- `e2e/pages/XiangqiPage.ts` owns E2E selectors. Preserve its selectors and accessible roles;
+  follow [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md).
 
 ## 5. CROSS-CUTTING RULES
 
@@ -236,213 +186,124 @@ user interface or user experience, including design proposals and implementation
 
 ### 5.1 Core purity
 
-`xiangqi-core` (board, coordinates, rules, game, termination, FEN) must stay **framework-agnostic**:
-no React, no DOM, no `window`/`localStorage`, no network. Return values, not side effects. The one
-hook in the module (`useXiangqiGameSession`) is the only place allowed to touch React state, timers
-(`setInterval` for the play-out loop) and the clock — keep everything it calls pure. This is what
-makes the rules testable in the Node Vitest environment.
-
-Invariants that must keep working (each has tests — extend them, don't bypass them): palace
-bounds, horse leg, elephant eye, cannon screen, soldier river promotion, flying general, and
-self-check illegality.
+`xiangqi-core` stays pure: no React, DOM, storage or network; return values, not side effects.
+Only `useXiangqiGameSession` owns React state, the play-out timer and clock; keep its callees pure.
+Preserve the tested Xiangqi rules: palace bounds, horse leg, elephant eye, cannon screen, river
+promotion, flying general and self-check illegality.
 
 
 ### 5.2 Engine boundary
 
-**Two engine instances, one job each, one rule between them: nothing crosses.** `engineService`
-analyses (display, game review, the bot's draw decisions); `opponentEngine` picks the bot's moves in
-`humanVsBot`, `lab` and `botVsBot`. Each owns its workers, options and search queue. Never route a
-bot's move through `EngineService`, nor an analysis through `OpponentEngine`; nothing the opponent's
-instance reports may reach the display. Do not move the URL allowlists out of `safe-url.ts`; do not
-port `public/engine/engine-worker.js` to TypeScript.
-
-**A failure degrades, it never crashes.** Retire a failed worker, release its queue, ignore its late
-messages, and never disable a healthy worker because an older search failed. **An evaluation belongs
-to the position named by its `fen` field**, never to what is on screen when it arrives. **A completed
-analysis is never searched twice**; an interrupted one, a fallback result and a local stand-in for a
-cloud provider are never remembered. Any new way of ending or redirecting a search keeps those two
-distinctions (the cache in `engine-service.ts`, the display rules in `analysis-display.ts`).
-
-**A bot's strength is its search settings**, one set per bot in `BOT_DIFFICULTY_PRESETS`; a bot's
-pace is `minMoveDelayMs`. To change a bot, change its values there — never add a strength rule to the
-façade or the controller, and never make a difficulty depend on an option only one engine has.
-
-The modules, the degradation paths, the four analysis modes, the mobile limits, the display rules,
-`ANALYSIS_AIDS` and the reasoning behind each of these invariants are described once, in
-[`docs/reference/engine-boundary.md`](./docs/reference/engine-boundary.md) — read it before touching
-the engine, and update it in the same change.
+Keep `engineService` (analysis) and `opponentEngine` (bot moves) separate: never route bot moves
+through analysis or display opponent output. Degrade failures safely, attribute evaluations by
+`fen`, and do not repeat completed searches or cache interrupted, fallback or local stand-in
+results. Set bot strength in `BOT_DIFFICULTY_PRESETS` and pace in `minMoveDelayMs`, never in the
+façade or controller. Read and update
+[`docs/reference/engine-boundary.md`](./docs/reference/engine-boundary.md); keep URL allowlists
+in `safe-url.ts` and `public/engine/engine-worker.js` in plain JavaScript.
 
 
 ### 5.3 i18n — mandatory
 
-Support `fr, en, de, es, ru, zh-CN, zh-TW, vi`. A stored choice takes precedence over browser
-detection; the final default is English. Translate all user-visible text in all eight languages;
-the French editorial catalogue in `game-database/memorable-games-data.ts` is the documented
-exception. Never fall back to another language for a missing key: development returns `⚠<path>`
-and warns; production returns the raw path.
-
-Only the default dictionary ships in the entry chunk; load the others on demand. Never import
-the aggregate `TRANSLATIONS` in `src/` outside tests or resolve it inside `packages/core`.
-Pass dictionaries into pure functions. Preserve the existing asynchronous language-switch and
-error-screen rules in
-[`docs/reference/internationalisation.md`](./docs/reference/internationalisation.md).
+Support all eight languages and translate every user-visible string; only
+`game-database/memorable-games-data.ts` is exempt. A missing key never falls back to another
+language. Load non-default dictionaries on demand; do not import aggregate `TRANSLATIONS` in
+`src/` outside tests or resolve it in `packages/core`. Read
+[`docs/reference/internationalisation.md`](./docs/reference/internationalisation.md) before
+changing language detection, loading or error-screen behavior; pass dictionaries into pure core
+functions.
 
 ### 5.4 E2E selector contract
 
-\~100 `data-testid` attributes are consumed by `e2e/pages/XiangqiPage.ts`. Renaming/removing a
-testid is a breaking change: update the Page Object in the same commit. Specs also use
-`getByRole`/`getByLabel`, so keep accessible roles/labels intact.
-
-`board-area`, `evaluation-bar`, `evaluation-graph`, `engine-best-move-arrow` and
-`engine-status-bar` also carry `data-*` attributes (`data-fen`, `data-ply`, `data-score-red`,
-`data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) read by
-`XiangqiPage.captureAnalysis()`; treat them as part of the same contract. `evaluation-bar`,
-`evaluation-graph` and `engine-best-move-arrow` are absent from the DOM in `humanVsBot` and `humanVsHumanLocal`
-(§5.2), `engine-status-bar` is absent there and in `botVsBot`, and in `lab` each of the four
-is present exactly when its switch `lab-aid-<aid>` (`role="switch"`, `aria-checked`) is on.
+E2E selectors, accessible roles and analysis `data-*` attributes are a contract: update
+`e2e/pages/XiangqiPage.ts` when selectors change. Preserve the mode-specific analysis DOM rules
+documented in [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md).
 
 ### 5.5 Persistence
 
-Read stored values defensively (try/catch, schema check and default): corrupt or absent
-`localStorage` must not throw at startup. Reuse the existing key namespaces; do not introduce a
-third.
+Read storage defensively: corrupt or absent values must not throw at startup; validate against a
+schema and use a default. Reuse existing key namespaces, without introducing a third. Declare
+preferences in `preferences/registry.ts`; use its storage helpers and keys, preserve historical
+keys, and do not read literal keys in feature modules. The theme pre-paint script is the sole
+exception and a test keeps it aligned.
 
-Declare every stored preference and its metadata in `src/modules/preferences/registry.ts`.
-Feature modules keep their `load*`/`save*` helpers but delegate storage and fallback handling to
-`loadPreference`/`savePreference`. Do not read a literal storage key in a feature module; use the
-registry key and preserve historical keys through `legacyKeys`. The theme pre-paint script in
-`index.html` is the sole hand-written reader; a test keeps it aligned with the registry.
-
-Before adding a setting, classify it using
-[`docs/reference/settings-taxonomy.md`](./docs/reference/settings-taxonomy.md): preference
-(portable or device), start-of-game parameter, or session state. A draft is not the effective
-match configuration, and game parameters stay frozen for the running match: engine thread/hash
-changes apply to the next match only (§5.7).
+Classify each setting using [`docs/reference/settings-taxonomy.md`](./docs/reference/settings-taxonomy.md).
+Getting this wrong is a visible defect, and these rules have each been broken once: a setup draft
+is not an effective match configuration; the board never offers a "next game" form; a frozen value
+is not unfrozen by a global setting—changed engine threads/hash apply to the *next* match, never
+the running search (§5.7).
 
 ### 5.6 Vite / build invariants (do not remove)
 
-* `server.headers` sets `Cross-Origin-Opener-Policy: same-origin` and
-  `Cross-Origin-Embedder-Policy: require-corp` — required for the threaded WASM engine
-  (SharedArrayBuffer). Removing them silently breaks analysis.
-
-* `worker.format: 'es'`; the engine worker is served from `public/`, not bundled.
-
-* Prod build sets `sourcemap: false`, `minify: 'esbuild'`, and drops `console`/`debugger`.
-
-* Vite keeps the loopback hosts accepted by default. Optional proxy/LAN hostnames are
-  opt-in through `DEV_ALLOWED_HOSTS` and `PREVIEW_ALLOWED_HOSTS` (comma-separated);
-  bind with `0.0.0.0` when needed, but do not commit a sandbox-specific wildcard.
+* Keep `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp` for threaded WASM; keep `worker.format: 'es'` and
+  serve the engine worker from `public/`.
+* Production builds keep `sourcemap: false`, `minify: 'esbuild'`, and drop `console`/`debugger`.
+* Preserve Vite's loopback defaults. Extra proxy/LAN hosts are opt-in through
+  `DEV_ALLOWED_HOSTS` / `PREVIEW_ALLOWED_HOSTS`; never commit a wildcard.
 
 
 ### 5.7 Course of a game
 
-**A move's meaning is a pure function of `game-mode/`, never an inline branch in a hook**: add an
-ending, a result or a header to `game-flow.ts` / `game-records.ts` / `bot-move.ts`, and never build a
-`GameResult` by hand. A result carries a machine `terminationCode` and optional `terminationParams`,
-never a pre-rendered sentence. **Undo restores the clock before changing the PGN**; **a new bot game
-leaves through `useMatchSetup`**; **a bot move found early is held by a timer owned by
-`useBotRequestGate`**, never by a `setTimeout` left in the scheduler, so a pause, a restart, a flag, a
-mode change or an unmount settles it at once. **Resignation is asked before it is applied**, and the
-question is a UI state, never a pause: the clock keeps running under it.
-
-The hook order (which is a dependency constraint, not a preference), what survives a same-tick
-action, the clock rules of an untimed session and the `TerminationCode` list live in
-[`docs/reference/game-course.md`](./docs/reference/game-course.md).
+Keep move outcomes in pure `game-mode/` functions, never inline in hooks; do not construct
+`GameResult` manually or store rendered text instead of `terminationCode`/`terminationParams`.
+Undo restores the clock before PGN changes; start bot games through `useMatchSetup`; hold early
+bot moves with `useBotRequestGate`, not a free-standing timer. Confirm resignation before applying
+it; confirmation does not pause the clock.
+Read and update [`docs/reference/game-course.md`](./docs/reference/game-course.md) for course
+details.
 
 
 ### 5.8 Game modes
 
-`GameMode` (`game-mode/types.ts`) has five values: `analysis`, `humanVsBot`, `humanVsHumanLocal`,
-`botVsBot` and `lab`. Adding a mode updates `GAME_MODES`, both turn switches, the sidebar,
-`GameModeSelector`, `InterruptGameModal` and the `ui.sidebar.mode*` translations.
-
-`humanVsBot` and `lab` share solo-game behavior; use `isSoloMode(mode)` for that shared behavior.
-`opponentDifficultyInMode` is the single source of the opponent choice. The custom bot is only
-available in `lab`; `humanVsBot` has no opponent search settings. A running match keeps the
-opponent resources frozen at start or resume. The laboratory's analysis panel stays visible before,
-during and after a game.
-
-Read [`docs/reference/game-modes.md`](./docs/reference/game-modes.md) before changing mode behavior;
-it owns the detailed mode and panel rules. Covered by `lab-mode.test.tsx`, `analysis-aids.test.tsx`,
-`engine-settings-modal.test.tsx`, `game-mode.test.ts` and `e2e/laboratory.spec.ts`.
+Use `isSoloMode` for behavior shared by `humanVsBot` and `lab`; `opponentDifficultyInMode` is the
+single source for opponent choice. Custom bots and their search settings are laboratory-only; a
+running match keeps its opponent resources. Read
+[`docs/reference/game-modes.md`](./docs/reference/game-modes.md) before changing modes.
 
 ### 5.9 Vocabulary — one word per thing
 
-Code identifiers, test ids, translation keys, filenames, comments and test titles follow
-[`docs/reference/vocabulaire-code.md`](./docs/reference/vocabulaire-code.md); user-facing text may
-use « ordinateur », “computer” or “AI”.
-
-Use `bot` and `human`; keep the mode names `humanVsBot`, `lab`, `humanVsHumanLocal` and
-`botVsBot`. `solo` names only the behavior shared by `humanVsBot` and `lab`, never one mode.
-Use `difficulty`, not `level`, for a bot choice; `level` means the application's 0–20 skill
-level or a setting within a difficulty. Keep `skillLevel` compatible, and never describe it as a
-UCI option or engine-derived value. Use `GameResult`, `engine banner`, `player row` and
-`game context` for their respective concepts.
-
-Do not use `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` as code names.
-Do not shorten `humanVsHumanLocal`. `opponentEngine` means the bot-move engine, not the analysis
-engine `engineService`; `supercomputer` remains an Elo strength category.
+Code names follow [`docs/reference/vocabulaire-code.md`](./docs/reference/vocabulaire-code.md);
+user-facing text may use « ordinateur », “computer” or “AI”. Use `bot`/`human` and the exact mode
+names `humanVsBot`, `lab`, `humanVsHumanLocal`, `botVsBot`; `solo` is shared behavior of the first
+two only. `difficulty` is not `level`:
+`level` is the application's 0–20 skill value or a difficulty setting; preserve `skillLevel`, but
+do not describe it as UCI or engine-derived. Use `GameResult`, `engine banner`, `player row` and
+`game context`. Do not use `ai`, `AI`, `computer`, `pve`, `pvp`, `PlayVsAi` or `HumanVsComputer` as code
+names, shorten `humanVsHumanLocal`, or confuse `opponentEngine` with `engineService`;
+`supercomputer` remains an Elo category.
 
 
 ### 5.10 Session wiring — `App.tsx`
 
-**Declare sessions in dependency order** (`gameSession` → `gameModeController` → `engineAnalysis` →
-`gameReviewSession` → `usePgnExport`); no hook may capture a `const` declared later in the file. One
-link points backwards — the controller's "reset the auxiliary state" action has to reach the engine
-and the review — and it goes through **one holder, `auxiliaryResetRef`, filled in a `useEffect`
-whose dependency list names both callbacks**, invoked only on user action. Every other cross-session
-call is a plain argument, so the compiler sees the order. Covered by `app-wiring.test.tsx`. The
-pattern to copy: [`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md).
-
-**Never write a ref during render.** A render that React throws away must leave no trace: fill the
-mirror in a `useLayoutEffect` (so callbacks and timers always see the committed value, before the
-paint), or — when a handler must set the value *and* read it before the next render — in the setter
-that also updates the state (`useMirroredState`, `setTimeControl`).
-The single documented exception is the "previous value" mirror in `useEngineAnalysis`, which by
-definition cannot wait for an effect. `module-boundaries.test.ts` scans every component and hook body
-and lists that exception by name.
+Declare `App.tsx` sessions in dependency order; no hook may capture a later declaration. Follow
+[`docs/reference/session-wiring.md`](./docs/reference/session-wiring.md) for the single backwards
+reset link and ref rules. Never write refs during render, except the documented previous-value
+mirror in `useEngineAnalysis`; `module-boundaries.test.ts` enforces this.
 
 
 ### 5.11 Provenance of code and embedded data
 
-Original first-party code is proprietary; third-party licences and notices remain in force.
-Every copied asset or dataset needs a provenance record before merge. Do not copy GPL-derived
-code or data into first-party code, accept opaque or unlicensed binaries, or infer GPL compliance
-from UCI isolation. Reimplementations need an independent design and specification-based tests.
-Keep third-party engines isolated and obtain qualified review of GPL distributions before release.
-
-Read [`docs/reference/provenance.md`](./docs/reference/provenance.md) for the record template,
-inventory, `C-00` specification and review checklist. The planned `packages/rust-engine` is not
-present yet; when introduced, its MIT notice must travel with every platform, and iOS builds
-must contain no GPLv3 artefacts.
+First-party code is proprietary; preserve third-party notices. Every embedded asset, dataset or
+binary needs provenance. Do not use GPL-derived first-party code/data or opaque or unlicensed
+binaries, or infer compliance from UCI isolation; reimplement independently with specification-
+based tests. Isolate third-party engines and obtain qualified GPL review before release. See
+[`docs/reference/provenance.md`](./docs/reference/provenance.md) for details. If added, the Rust
+engine's MIT notice must ship on every platform; iOS builds must contain no GPLv3 artefacts.
 
 ### 5.12 Board surfaces and keyboard shortcuts
 
-**A surface never re-derives a condition**: every command a board surface offers comes from
-`boardCommandsFor(state)` in `board-ui/board-commands.ts`, read through `hasBoardCommand` and
-`isBoardCommandEnabled`. Adding a command, or changing when it is offered, happens there and nowhere
-else — `board-commands.test.tsx` asserts each surface against the list, mode by mode. **Every global
-key listener uses the shared guards** in `keyboard/shortcuts.ts` (`isTextEntryTarget`, `hasOpenDialog`,
-`isShortcutUnavailable`, `isPlainKey`): a shortcut that fires while the user types, or behind a
-dialog, is a bug. Current bindings: `M` mute, `F` flip, `Space` replay.
-
-Why the desktop strip has no play/pause during a live human match, and the full reasoning:
-[`docs/reference/board-commands.md`](./docs/reference/board-commands.md).
+Every board surface uses `boardCommandsFor`; never re-derive when a command is available. Global
+shortcuts use the shared guards in `keyboard/shortcuts.ts`. Read and update
+[`docs/reference/board-commands.md`](./docs/reference/board-commands.md) for command behavior.
 
 
 ## 6. TESTING CONVENTIONS
 
-Put Vitest suites in `src/tests/<area>.test.ts(x)` by behaviour. Node is the default environment;
-use `happy-dom` only when DOM APIs are needed. Test pure core functions directly and mock only
-browser/network boundaries; prefer behavioural assertions to snapshots.
-
-Drive E2E tests through `XiangqiPage`, never CSS-path selectors. Keep tests independent. Never
-infer a real-device pass from browser emulation or documentation; record evidence in the
-appropriate mobile plan. Visual comparisons must not create or approve baselines implicitly.
-
-Before writing or changing tests, read
-[`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md), including the rules for
-screen transitions, touch, real-engine attribution and visual baselines.
+Put behavior-based Vitest suites in `src/tests/` (Node by default); mock only browser/network
+boundaries. Use `XiangqiPage`, no CSS selectors, and independent E2E tests. Update visual baselines
+explicitly; emulation is not real-device evidence. Read
+[`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md) before changing tests.
 
 ## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
 

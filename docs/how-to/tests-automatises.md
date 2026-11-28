@@ -52,6 +52,13 @@ indépendants pour l'exécution parallèle `fullyParallel`. `goto()` attend le d
 plateau, pas les polices tierces facultatives. Les tests visuels attendent séparément
 `document.fonts.ready`.
 
+Les attributs d'analyse lus par `XiangqiPage.captureAnalysis()` (`data-fen`, `data-ply`,
+`data-score-red`, `data-evaluated-fen`, `data-evaluations`, `data-uci`, `data-searching`) font
+partie du contrat E2E avec les sélecteurs et rôles accessibles. Les barres d'évaluation, le graphe
+et la flèche sont absents en `humanVsBot` et `humanVsHumanLocal`; le bandeau moteur est absent
+dans ces modes et en `botVsBot`. En `lab`, chacun de ces éléments apparaît uniquement quand son
+interrupteur `lab-aid-<aid>` est activé (`role="switch"`, `aria-checked`).
+
 Ne pas interroger `isVisible()` pendant un changement d'écran : les écrans et la barre latérale
 sont chargés à la demande et peuvent tous être absents pendant la transition. Attendre d'abord
 un écran avec `waitForTopLevelScreen`, puis choisir le chemin à suivre.
