@@ -287,3 +287,4 @@ Après chaque lot : `bun run test docs-integrity.test.ts` puis `bun run test:e2e
 - [ ] `bun run test:e2e:chromium-ui` vert, comptes de fiches et d'exemples à jour, axe vert en clair et en sombre
 - [ ] chaque écart du récapitulatif tranché et consigné dans son lot
 - [ ] aucune règle nouvelle laissée sans libellé (« Existant » vérifié dans le fichier cité, sinon « Proposition » soumise)
+- [ ] dans le changement qui livre le dernier lot retenu : déplacer ce plan vers `docs/roadmap/archive/`, ajouter sa ligne dans `docs/roadmap/archive/README.md`, mettre à jour l'arbre et les trois tableaux de feuille de route de `docs/README.md`, puis indiquer la clôture et les commits de livraison dans l'en-tête du plan
