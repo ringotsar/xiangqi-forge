@@ -10,6 +10,244 @@ import { expect, test } from '@playwright/test';
 
 const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).href;
 
+test('previews dark home buttons with gradient border, hover, press, and keyboard activation', async ({
+  page,
+}) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const button = page.locator('[data-dark-home-action="Analyse"]');
+  await button.scrollIntoViewIfNeeded();
+
+  const restStyle = await button.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { backgroundImage: computed.backgroundImage, boxShadow: computed.boxShadow };
+  });
+  expect(restStyle.backgroundImage.match(/linear-gradient/g)?.length).toBe(2);
+  expect(restStyle.boxShadow).not.toBe('none');
+
+  await button.hover();
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.12)');
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+    .toContain('inset');
+
+  await page.mouse.down();
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.22)');
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+    .toContain('inset');
+
+  await page.mouse.up();
+  await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Analyse.');
+
+  const more = page.locator('[data-dark-home-action="Plus"]');
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Plus.');
+  const size = await more.boundingBox();
+  expect(size?.height).toBeGreaterThanOrEqual(44);
+});
+
+test('applies hover and press feedback on primary red buttons', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const primary = page.locator('#actions .sample-button.primary');
+  await primary.scrollIntoViewIfNeeded();
+
+  await primary.hover();
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(0, 0, 0, 0.09)');
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+    .toContain('inset');
+
+  await page.mouse.down();
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(0, 0, 0, 0.22)');
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element).transform))
+    .toBe('matrix(1, 0, 0, 1, 0, 1)');
+  await page.mouse.up();
+});
+
+test('applies hover and press feedback on light secondary and discreet buttons', async ({
+  page,
+}) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const secondary = page.locator('#actions .sample-button:not(.primary):not(.discreet)');
+  const discreet = page.locator('#actions .sample-button.discreet');
+  await secondary.scrollIntoViewIfNeeded();
+
+  await secondary.hover();
+  await expect(secondary).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+  await page.mouse.down();
+  await expect(secondary).toHaveCSS('background-color', 'rgb(236, 226, 210)');
+  await expect(secondary).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+  await page.mouse.up();
+
+  await discreet.hover();
+  await expect(discreet).toHaveCSS('background-color', 'rgb(227, 217, 200)');
+  await page.mouse.down();
+  await expect(discreet).toHaveCSS('background-color', 'rgb(216, 204, 184)');
+  await expect(discreet).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+  await page.mouse.up();
+});
+
+test('keeps light feedback out of the dark palette preview', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-theme="dark"]').click();
+
+  const preview = page.locator('#palette-preview');
+  for (const selector of [
+    '.sample-button:not(.primary):not(.discreet)',
+    '.sample-button.discreet',
+  ]) {
+    const button = preview.locator(selector);
+    await button.scrollIntoViewIfNeeded();
+    const rest = await button.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundImage: style.backgroundImage,
+        borderColor: style.borderColor,
+        boxShadow: style.boxShadow,
+      };
+    });
+    expect(rest.backgroundImage.match(/linear-gradient/g)?.length).toBe(2);
+
+    await button.hover();
+    await expect(button).toHaveCSS('background-image', rest.backgroundImage);
+    await expect(button).toHaveCSS('border-color', rest.borderColor);
+    await expect(button).toHaveCSS('box-shadow', rest.boxShadow);
+    await expect
+      .poll(() =>
+        button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor),
+      )
+      .toBe('rgba(165, 190, 225, 0.12)');
+
+    await page.mouse.down();
+    await expect(button).toHaveCSS('background-image', rest.backgroundImage);
+    await expect(button).toHaveCSS('border-color', rest.borderColor);
+    await expect(button).toHaveCSS('box-shadow', rest.boxShadow);
+    await expect(button).toHaveCSS('transform', 'none');
+    await expect
+      .poll(() =>
+        button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor),
+      )
+      .toBe('rgba(165, 190, 225, 0.22)');
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+  }
+});
+
+test('keeps light card feedback out of a dark preview', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-theme="dark"]').click();
+  await page.locator('#palette-preview').evaluate((preview) => {
+    const card = document.querySelector('#demo-component-card');
+    if (!card) throw new Error('Action card not found');
+    preview.append(card.cloneNode(true));
+  });
+
+  const card = page.locator('#palette-preview .demo-card');
+  await card.scrollIntoViewIfNeeded();
+  const rest = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      backgroundColor: style.backgroundColor,
+      borderColor: style.borderColor,
+      boxShadow: style.boxShadow,
+    };
+  });
+  await card.hover();
+  await expect(card).toHaveCSS('background-color', rest.backgroundColor);
+  await expect(card).toHaveCSS('border-color', rest.borderColor);
+  await expect(card).toHaveCSS('box-shadow', rest.boxShadow);
+  await page.mouse.down();
+  await expect(card).toHaveCSS('background-color', rest.backgroundColor);
+  await expect(card).toHaveCSS('border-color', rest.borderColor);
+  await expect(card).toHaveCSS('box-shadow', rest.boxShadow);
+  await expect(card).toHaveCSS('transform', 'none');
+  await page.mouse.up();
+});
+
+test('preserves action card feedback in the light and dark charter', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const card = page.locator('#demo-component-card');
+  const lightHeight = (await card.boundingBox())?.height ?? 0;
+
+  await card.hover();
+  await expect(card).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+  await page.mouse.down();
+  await expect(card).toHaveCSS('background-color', 'rgb(236, 226, 210)');
+  await page.mouse.up();
+
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await card.hover();
+  await expect(card).toHaveCSS('border-color', 'rgb(185, 28, 28)');
+  await expect(card).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+  await page.mouse.down();
+  await expect(card).toHaveCSS('border-color', 'rgb(185, 28, 28)');
+  await expect(card).toHaveCSS('background-color', 'rgb(236, 226, 210)');
+  await page.mouse.up();
+  await expect(card).toHaveAttribute('aria-pressed', 'false');
+  await page.mouse.move(0, 0);
+
+  await page.locator('#theme-fab').click();
+  const darkRestHeight = (await card.boundingBox())?.height ?? 0;
+  expect(Math.abs(darkRestHeight - lightHeight)).toBeLessThanOrEqual(1);
+
+  await card.hover();
+  await expect
+    .poll(() => card.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.12)');
+  await page.mouse.down();
+  await expect
+    .poll(() => card.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.22)');
+  await expect(card).toHaveCSS('transform', 'none');
+  await page.mouse.up();
+
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toHaveCSS('border-top-width', '2px');
+  await expect(card).toHaveCSS('border-color', 'rgb(248, 113, 113)');
+  const darkSelectedHeight = (await card.boundingBox())?.height ?? 0;
+  expect(darkSelectedHeight).toBe(darkRestHeight);
+
+  const staticCard = page.locator('#actions .demo-card');
+  await staticCard.scrollIntoViewIfNeeded();
+  await staticCard.hover();
+  await expect
+    .poll(() => staticCard.evaluate((element) => getComputedStyle(element, '::after').content))
+    .toBe('none');
+  await page.mouse.down();
+  await expect
+    .poll(() => staticCard.evaluate((element) => getComputedStyle(element, '::after').content))
+    .toBe('none');
+  await page.mouse.up();
+});
+
+test('disables press movement when reduced motion is preferred', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+
+  for (const locator of [
+    page.locator('#actions .sample-button.primary'),
+    page.locator('#actions .sample-button:not(.primary):not(.discreet)'),
+    page.locator('#actions .sample-button.discreet'),
+    page.locator('#demo-component-card'),
+  ]) {
+    await locator.scrollIntoViewIfNeeded();
+    await locator.hover();
+    await page.mouse.down();
+    await expect(locator).toHaveCSS('transform', 'none');
+    await page.mouse.up();
+  }
+});
+
 test('shows three ranked analysis arrows with a shared colour and connected heads', async ({
   page,
 }) => {
