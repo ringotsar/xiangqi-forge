@@ -9,6 +9,9 @@ visuelles.
 `bun run test:watch` relance les tests unitaires au changement ; `bun run test:coverage` produit
 la couverture LCOV. Les commandes de contrôle obligatoires restent dans `AGENTS.md`.
 
+`bun run lint` vérifie aussi que `AGENTS.md` ne dépasse pas 371 lignes, lignes vides comprises.
+`agents-line-limit.test.ts` vérifie la limite et les fins de ligne acceptées.
+
 `bun run test:e2e` lance les tests navigateur avec son propre serveur sur `127.0.0.1:5173` :
 `vite preview` après construction en CI, `vite dev` en local. Pour limiter l'exécution :
 

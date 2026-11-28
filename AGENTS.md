@@ -64,11 +64,8 @@ and ADR-018 for context.
 
 ## 2. STACK (WHAT IS ACTUALLY INSTALLED)
 
-Vite builds the React/TypeScript SPA; Tailwind CSS and `lucide-react` provide styling and icons,
-and Zod validates boundary data. Vitest (with per-file `happy-dom` when needed) runs unit and
-integration tests. Playwright runs browser tests, including axe accessibility scans; the Page
-Object lives in `e2e/pages/`. ESLint, Prettier, actionlint and shellcheck provide static checks.
-Installed versions are owned by [`package.json`](./package.json).
+See the [README](./README.md) for the stack and [`package.json`](./package.json) for
+installed dependencies and supported Node versions.
 
 **External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus the
 internal workspace package `@xiangqi-forge/core`, whose sole dependency is `zod`).
@@ -76,10 +73,8 @@ There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library 
 or assume them. Class names are composed with template strings. Add a dependency only when the
 task truly needs it, and explain why in the PR.
 
-**Toolchain:** Bun 1.4.4 is preferred for dependencies (`bun.lock` is committed) and CI uses
-Node.js 22 LTS (22.13 or later) for tooling. `npm run` scripts also work on supported Node versions.
-GitHub Actions builds static assets with Bun 1.4.4 and publishes them to Cloudflare Workers.
-Scripts are the source of truth (`package.json`).
+Prefer Bun 1.4.4 for dependencies and keep `bun.lock` committed; CI's toolchain and deployment are
+described in [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md).
 
 > ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test`
 > (or `npm test`).
@@ -140,9 +135,6 @@ State in the reply which command column you used.
 **Never commit `package-lock.json`.** `bun.lock` is the sole lock file: keep the ignore entry and
 revert any commit containing `package-lock.json` before pushing.
 
-The four required commands catch separate failures: core type errors, formatting rejected by CI,
-React Hook mistakes and test regressions.
-
 Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with
 `npx` and without Prettier; a red pull request costs a review round.
 
@@ -173,8 +165,6 @@ for the module map and
 - `board-ui` draws, not decides: keep decoration stateless, never validate moves in `useBoardDrag`,
   preserve layer order and `data-testid`, reuse `PieceArtwork`, and do not hide clipped captures
   with page overflow. Keep player projection outside `App.tsx` and `board-ui`.
-- `e2e/pages/XiangqiPage.ts` owns E2E selectors. Preserve its selectors and accessible roles;
-  follow [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md).
 
 ## 5. CROSS-CUTTING RULES
 
@@ -331,20 +321,15 @@ keep new source in `src/` or `packages/core/src/` so it is analysed.
 * Use `z.infer` for anything crossing a boundary; derive types from schemas rather than
   duplicating them.
 
-* Formatting: use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline
-  literals). `.prettierignore` excludes vendored engines, generated files and out-of-scope paths.
-  Named exports and per-module barrels throughout; `App.tsx` is the only default export.
+* Use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline literals).
+  Use named exports and per-module barrels; `App.tsx` is the only default export.
 
 * Imports use **relative paths** (`../modules/...`). No path alias is configured (a former
   `@/*` alias was removed) — don't introduce one.
 
-* Comments and JSDoc are in **English** (some legacy French comments remain — leave or translate,
-  don't copy the habit). Identifiers, keys, and API/type names are English. French is an
-  **interface** language, not the source language of code; all UI copy goes through i18n (§5.3).
-  Code is English (`docs/**` is not): per §0.11 bis, the documentation under `docs/**` is French,
-  root `README.md` is English, and this guide is English. French also remains the language of the
-  written exchange with the user — replies, commit messages, pull-request bodies — which obeys
-  §0.11 and carries no anglicisms.
+* Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may
+  remain or be translated, but must not be copied. Language rules for UI text and documentation
+  are in §5.3 and §0.11 bis.
 
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity
   matters (worker message handlers, effects).
@@ -362,9 +347,8 @@ keep new source in `src/` or `packages/core/src/` so it is analysed.
 
 ### 8.1 Documentation Conventions (TSDoc)
 
-TSDoc blocks and inline comments are in English. Document module barrels and non-trivial source
-files, and match the level of detail to the module: exhaustive for core rules, engines and
-parsers; targeted for UI and stateful modules; minimal for internal helpers and tests.
+Document module barrels and non-trivial source files: exhaustive TSDoc for core rules, engines and
+parsers; targeted documentation for UI and stateful modules; minimal for internal helpers and tests.
 
 Before documenting code, read
 [`docs/reference/documentation-code.md`](./docs/reference/documentation-code.md), which defines
@@ -373,21 +357,15 @@ constraints.
 
 ## 9. CHANGE CHECKLIST
 
-* [ ] Every file changed traces to an explicit request; propose unrequested improvements with
-  advantages and disadvantages instead of applying them (§0, §0.14).
-* [ ] Deferred plan lots stay in order and list their real dependencies (§0.13).
-* [ ] Behavior is in its owning module; TypeScript responsibility changes update
+* [ ] Every change is requested, and plan lots have the right order and dependencies (§0).
+* [ ] Behavior belongs to the right module; update
   [`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md) and
-  the subsystem reference when one exists.
-* [ ] Run the §3.1 pre-PR gate once before opening or updating a pull request; add or update tests
-  for changed behavior. Close a roadmap plan in the same change when its final item lands (§3).
-* [ ] Translate new UI text into all eight languages; preserve test ids and roles or update
-  `e2e/pages/XiangqiPage.ts`.
-* [ ] Engine changes still degrade safely and validate settings with Zod; keep COOP/COEP headers,
-  worker wiring and build configuration intact unless they are in scope.
-* [ ] Do not edit `public/engine/` or `scripts/fairy-stockfish/`; justify any new runtime
-  dependency. Keep CI and screenshot scripts distinct from the offline engine toolchain.
-* [ ] Record provenance for every new or changed embedded dataset or binary; add no GPL-derived
-  first-party code or data to `src/`, shared packages or a future `apps/mobile` (§5.11).
-* [ ] Keep this guide current when a command, directory responsibility, cross-cutting convention
-  or security invariant changes.
+  the subsystem reference, if present, for TypeScript responsibility changes.
+* [ ] Cover changed behavior with tests; run the pre-PR gate and close completed roadmaps (§3).
+* [ ] Translate UI text into eight languages and update tests for changed copy; preserve test ids
+  and roles or update `e2e/pages/XiangqiPage.ts` (§5.3–5.4).
+* [ ] Check engine degradation, Zod validation, headers, worker wiring and build settings (§5.2,
+  §5.6–5.8, §7).
+* [ ] Protect third-party files and the offline toolchain; justify dependencies (§2, §4).
+* [ ] Record asset provenance and keep GPL-derived code/data out of first-party code (§5.11).
+* [ ] Keep this guide current when its commands, responsibilities or invariants change.
