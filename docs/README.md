@@ -21,6 +21,7 @@ docs/
 │   ├── board-commands.md              # liste de commandes du plateau, raccourcis
 │   ├── board-contrast-algorithm.md    # algorithme de calcul du contraste des calques de l'échiquier
 │   ├── provenance.md                  # origine du code et des données embarquées
+│   ├── securite-url-reseau.md          # validation des URL et requêtes réseau du moteur
 │   ├── session-wiring.md              # ordre des sessions dans `App.tsx`
 │   ├── settings-taxonomy.md           # nature de chaque réglage
 │   └── sonarcloud-automatic-analysis.md
@@ -37,6 +38,7 @@ docs/
 │   ├── memoire-moteurs-wasm.md        # relevé mémoire d'un onglet
 │   ├── mobile-web-ux-remediation-strategy.md
 │   ├── pool-workers-concurrence.md    # défauts de concurrence et ce qu'ils ont façonné
+│   ├── releve-w17-2026-11-18.md      # vérification W-17 rapportée dans l'ancien en-tête d'AGENTS.md
 │   ├── reorganisation-parametres.md   # proposition UX à l'origine de la refonte
 │   ├── revue-evaluations-en-direct.md # ce que devient la revue sans moteur
 │   └── revue-post-partie-moteur.md    # approches concurrentes et conception
@@ -149,6 +151,7 @@ autres documents y renvoient par un lien au lieu de le répéter.
 | Pipeline CI, jobs, caches, artefacts | [`reference/ci-cd-architecture.md`](./reference/ci-cd-architecture.md) |
 | Environnements, domaines, secrets de déploiement | [`reference/cloudflare-deployment.md`](./reference/cloudflare-deployment.md) |
 | Licences et provenance des composants embarqués | [`reference/provenance.md`](./reference/provenance.md) |
+| Règles de sécurité des URL et des requêtes réseau | [`reference/securite-url-reseau.md`](./reference/securite-url-reseau.md) ; validation et tests font foi |
 | Portée et exclusions SonarCloud | [`reference/sonarcloud-automatic-analysis.md`](./reference/sonarcloud-automatic-analysis.md) |
 | Tokens de couleur, typographie, hiérarchie d'écran | [`reference/design-system.html`](./reference/design-system.html) |
 | Terme chinois → équivalents anglais et français | [`reference/glossary.md`](./reference/glossary.md) |
@@ -261,6 +264,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
 | [`provenance.md`](./reference/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
+| [`securite-url-reseau.md`](./reference/securite-url-reseau.md) | Règles de validation des URL, entrées et requêtes réseau du moteur ; référence au code et aux tests qui font foi |
 | [`settings-taxonomy.md`](./reference/settings-taxonomy.md) | Réglages par type : préférences (portables ou propres à l'appareil), paramétrages gelés au lancement d'une partie, états de session ; tableau de décision pour classer un nouveau réglage et renvoi aux propriétaires du code |
 | [`engine-boundary.md`](./reference/engine-boundary.md) | Frontière du moteur d'analyse : les deux instances et ce qui ne doit jamais passer de l'une à l'autre, la façade et ses fournisseurs, la dégradation sans plantage, l'attribution d'une évaluation à sa FEN, les quatre modes, les limites mobiles, les règles d'affichage (anti-rebond, une recherche à la fois, seuils de profondeur), le cache des analyses terminées, la force et le rythme d'un bot, et la visibilité des aides |
 | [`module-responsibilities.md`](./reference/module-responsibilities.md) | Carte transversale des modules, fichiers et classes TypeScript : responsabilités principales, points d'assemblage et God objects sous cliquet `max-lines` |
@@ -281,6 +285,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`mobile-web-ux-remediation-strategy.md`](./explanation/mobile-web-ux-remediation-strategy.md) | Cadrage UX & ordonnancement (`ADR-011`, retours Galaxy S26) : architecture sans scroll `home` → `setup` (sans échiquier) → `board` (`100dvh` style *Xiangqi One*) et découpage `W-15`–`W-18` avant `W-13`, `G0-Android` et `C-03+` |
 | [`memoire-moteurs-wasm.md`](./explanation/memoire-moteurs-wasm.md) | Relevé de mémoire d'un onglet (~600 Mio) : réserve de 128 Mio par instance WASM, pool HCE/NNUE, worker de l'adversaire, reconstruction chiffrée, points anormaux et correctifs classés |
 | [`pool-workers-concurrence.md`](./explanation/pool-workers-concurrence.md) | Pourquoi la réserve de workers existe et quels défauts de concurrence l'ont façonnée : worker détruit à chaque bascule, sorties attribuées à la mauvaise position, `stop` acquitté par le mauvais worker, file bloquée par une panne, avec les commits et les tests qui les figent |
+| [`releve-w17-2026-11-18.md`](./explanation/releve-w17-2026-11-18.md) | Vérification de W-17 rapportée dans l'ancien en-tête d'`AGENTS.md` : contrôles, nombre de tests et état mobile à la date du relevé |
 | [`revue-evaluations-en-direct.md`](./explanation/revue-evaluations-en-direct.md) | Ce que devient la revue de partie si le moteur d'analyse est éteint : repli sur un évaluateur de matériel, coups classés « meilleur », précisions proches de 100 %, sacrifices pris pour des gaffes ; appui de la décision `ADR-022` |
 | [`reorganisation-parametres.md`](./explanation/reorganisation-parametres.md) | Inventaire et proposition UX : portée des réglages, accès rapides par mode et adaptation desktop/mobile |
 | [`revue-post-partie-moteur.md`](./explanation/revue-post-partie-moteur.md) | Revue post-partie contre un bot : approches concurrentes (PyChess, xiangqi.com, Xiangqi One, Xiangqiful, Sachess…), Option A (pendant) vs B (one-shot après) côté client, durée et facteurs d'une analyse WASM (Pikafish/Fairy-Stockfish), réconciliation du < 10 s de Xiangqi One et conception d'une barre de progression cohérente |

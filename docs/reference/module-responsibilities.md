@@ -21,6 +21,17 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 - **Les façades publiques restent stables.** Lors d'un découpage, préserver les exports publics et
   les chemins d'import consommés, ou fournir un réexport compatible.
 
+Le contrôle de `packages/core/tsconfig.json` utilise la bibliothèque `ES2022` sans DOM ;
+`packages/core/env.d.ts` fournit les déclarations portables minimales de `fetch`, `URL` et
+`AbortController`. Les fonctions pures partagées entre paquets et scripts sont exposées par
+`@xiangqi-forge/core/utils` : `trimTrailingSlashes`, en temps linéaire, sert à la validation
+d'URL du moteur et à `scripts/ci/verify-deployment.ts`.
+
+Les images sources de l'accueil sont dans `assets-src/home-backdrop/`, avec leur fiche
+`PROVENANCE.md` et l'empreinte SHA-256 de chaque fichier ; elles ne sont ni servies ni compilées.
+Les versions servies se trouvent dans `public/images/`. L'audio de l'application est produit par
+Web Audio, sans fichier audio embarqué.
+
 ## 2. `packages/core` — domaine pur
 
 ### 2.1 `xiangqi-core/` — règles et état du jeu
@@ -73,7 +84,7 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 
 | Module | Responsabilité principale |
 |---|---|
-| `game-review/` | Classification des coups, précision, types d'explication de revue. |
+| `game-review/` | Classification des coups, précision et codes structurés d'explication `ReviewExplanationCode`. |
 | `game-database/` | Catalogue de parties et adaptateur de parties d'exemple (données vérifiées uniquement). |
 | `time-control/` | État d'horloge, présélections, validation Zod, incréments/délais. |
 | `pgn-parser/` | Tokenisation/parsing PGN vers arbre de coups/notations. |
@@ -159,7 +170,7 @@ coche des choix de moteur affichés par `EngineSettingsModal.tsx`.
 | `pgn-export/` | hook/export web | Export/téléchargement PGN côté navigateur. |
 | `preferences/` | registre/stockage | Inventaire unique des préférences persistées. |
 | `keyboard/` | `shortcuts.ts` | Gardes partagés pour raccourcis globaux. |
-| `i18n/` | `LanguageContext.tsx` | Contexte langue, chargement/détection, accès aux traductions. |
+| `i18n/` | contexte de langue, chargeur de dictionnaires, drapeaux SVG | Contexte langue, chargement/détection, accès aux traductions. |
 | `theme/` | contexte thème | Mode clair/sombre et préférences visuelles. |
 | `solo-game/` | panneau/modale | UI spécifique au jeu solo. `SoloGamePanel.tsx` arbitre les deux vues ; `SoloGameLobby.tsx` porte le salon avant la partie (adversaire, camp, cadence, formulaire de cadence personnalisée). |
 

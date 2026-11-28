@@ -5,16 +5,9 @@ Working rules for AI agents (and humans) changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a
 > cross-cutting convention, or a security invariant described below, update this file in the
-> same commit. Last verified for `W-17` (lot 3 of `ADR-011`: zero-scroll `100dvh`/`100dvh`
-> `board` shell across all 5 modes — mobile portrait, mobile landscape `844×390`, and desktop
-> `lg:` — with a single-line mobile evaluation strip, fixed ≥44 px action bar, `ModalShell`
-> mobile bottom-sheet drawers, height+width calibrated board stage, and `h-dvh overflow-hidden`
-> desktop shell, 2026-11-18), after a frozen Bun 1.4.4 install — `bun run typecheck` (root +
-> DOM-free `packages/core`), `lint`, `format:check`, `check:jsx-literals`, `test:coverage`
-> (1093/1093 across 75 files) and `build` are green. Under `ADR-020`, `G0` stays
-> open: `W-18` and Linux visual baselines (`W-13`) remain ahead of the real-device Chrome
-> Android retest (`G0-Android`), and real-device Safari iPhone/iPad (`G0-Safari`) is
-> `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to verify changes.
+> same commit. Use §3 to verify changes. Historical verification is recorded in
+> [`docs/explanation/releve-w17-2026-11-18.md`](./docs/explanation/releve-w17-2026-11-18.md);
+> current mobile validation is tracked in the [mobile test plans](./docs/how-to/mobile-test-plan.md).
 
 ## Sub-agent Delegation
 
@@ -333,15 +326,11 @@ the roadmap.
 
 ## 2. STACK (WHAT IS ACTUALLY INSTALLED)
 
-| Concern | Choice | 
-| ----- | ----- | 
-| Build / dev server | Vite 8 + `@vitejs/plugin-react`; SPA (`index.html` → `src/main.tsx`) | 
-| UI | React 19, function components + hooks, TypeScript 5 (strict; see §8) | 
-| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react` icons | 
-| Validation | Zod 4 (settings, languages, sound settings, time controls, PGN shapes) | 
-| Unit / integration tests | Vitest 5 (`happy-dom` available, used per-file) | 
-| E2E | Playwright 1.65, `chromium-ui` (including axe accessibility scans) + `chromium-engine` + `mobile-chrome` + `mobile-safari`, Page Object in `e2e/pages/` |
-| Static checks | ESLint (TypeScript + React Hooks), Prettier, actionlint (workflows) with shellcheck on every `run:` block |
+Vite builds the React/TypeScript SPA; Tailwind CSS and `lucide-react` provide styling and icons,
+and Zod validates boundary data. Vitest (with per-file `happy-dom` when needed) runs unit and
+integration tests. Playwright runs browser tests, including axe accessibility scans; the Page
+Object lives in `e2e/pages/`. ESLint, Prettier, actionlint and shellcheck provide static checks.
+Installed versions are owned by [`package.json`](./package.json).
 
 **External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus the
 internal workspace package `@xiangqi-forge/core`, whose sole dependency is `zod`).
@@ -439,10 +428,10 @@ Why each one is in the gate, and none of them is optional:
 | `bun run typecheck` | a type error in `packages/core`, whose separate `tsconfig.json` the root `tsc` never reads |
 | `bunx prettier --check .` | a line left over the width limit — CI fails on it before any test runs, and nothing else sees it |
 | `bun run lint` | a React Hook dependency mistake, which compiles and whose tests may still pass |
-| `bun run test` | a behaviour change with no test, and the 1 300 tests that guard the rest |
+| `bun run test` | regressions covered by the existing tests |
 
 Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with
-`npx` and without Prettier. The gate costs about a minute; a red pull request costs a review round.
+`npx` and without Prettier; a red pull request costs a review round.
 
 Between two runs of the gate, verify only what the change can break: `bunx vitest run <file>` (or
 `npx vitest run <file>` without Bun) for the files touched, and nothing else. Do not re-run the four
@@ -461,51 +450,9 @@ still run. Pushes to `main` that trigger CI retain the full pipeline.
 
 ## 4. REPO MAP
 
-```
-packages/
-└── core/                         # @xiangqi-forge/core — pure TS domain package (no DOM/React/Node/Worker/storage)
-    ├── tsconfig.json             # Strict non-DOM typecheck (lib: ["ES2022"])
-    ├── env.d.ts                  # Minimal portable WHATWG ambient contracts (fetch, URL, AbortController)
-    └── src/
-        ├── xiangqi-core/         # Pure rules/board/game/FEN/termination + canonical piece material values
-        ├── pgn-parser/           # PGN tokenizer → move tree → notation
-        ├── pgn-export/           # Pure PGN serializer (exportXiangqiPgn)
-        ├── time-control/         # Pure clock state, presets & Zod schemas
-        ├── i18n/                 # default dictionary + on-demand loaders, formatters, lookupTranslation
-        ├── engine/               # Pure UCI parser/evaluation, safe URLs, settings schemas, fallback, Elo, opponent-level, cloud providers
-        ├── solo-game/            # Bot difficulties & personas
-        ├── game-mode/            # Five modes, declarative ANALYSIS_AID_DEFINITIONS, pure player/clock display
-        ├── game-review/          # Move classification, accuracy scoring & structured ReviewExplanationCode
-        ├── game-database/        # Pure GameCatalog & sample-game adapter (no unverified editorial data)
-        └── utils/                # Only the pure helpers shared across packages *and* CI scripts
-                                 #   (trimTrailingSlashes: linear-time, used by engine/safe-url.ts
-                                 #   and scripts/ci/verify-deployment.ts). Subpath: @xiangqi-forge/core/utils
-
-src/
-├── App.tsx                       # Web layout + state coordinator (keep it thin; extract hooks)
-├── tests/                        # ALL Vitest suites (covering both packages/core and src/)
-└── modules/
-    ├── xiangqi-core/             # Web hook (useXiangqiGameSession) + re-exports from @xiangqi-forge/core/xiangqi-core
-    ├── engine/                   # Web Worker provider, EngineService, OpponentEngine, localStorage settings, useEngineAnalysis
-    ├── pgn-export/               # Browser Blob download & usePgnExport hook + core serializer re-export
-    ├── app-shell/                # Composition root: screens (HomeScreen, SetupScreen, Sidebar, SetupRoute), board workspace, shared modals & PGN windows
-    ├── board-ui/                 # Board SVG, stateless drawing, pointer-gesture hook, pieces, controls, themes (never imports a game module)
-    ├── game-mode/                # Mode controllers/hooks, modals & Lab UI + core re-exports
-    ├── solo-game/                # Solo game panel & game-over modal + core re-exports
-    ├── time-control/             # useGameClock hook + core clock re-exports
-    ├── game-review/              # GameReviewPanel UI + core review re-exports
-    ├── game-database/            # Web-only memorable-games-data (quarantined per provenance.md §4), GameDatabase & modals
-    ├── audio/                    # Procedural Web Audio SFX (no audio assets)
-    ├── preferences/              # The single preference inventory (registry, contract, storage) — see §5.5
-    ├── keyboard/                 # Shared guards for global keyboard shortcuts (text entry, open dialog)
-    ├── i18n/                     # LanguageContext, dictionary loader (prefetch-then-swap), flag SVGs
-    ├── theme/                    # Light/dark & board/piece theme context
-    └── ui-primitives/            # Dialog shell (ModalShell) + player colour tokens: the leaf module
-
-assets-src/                       # Source images and their provenance record — never served, never built
-└── home-backdrop/                # 7 PNG sources of the home backgrounds + PROVENANCE.md (SHA-256 per asset)
-
-```
+The module and file map is maintained in
+[`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md).
+The table below keeps the rules for directories and other entry points.
 
 | Path | Rule | 
 | ----- | ----- | 
@@ -813,8 +760,8 @@ acceptable only when its design is documented independently and its tests are wr
 specification. The reference case is `C-00`: `packages/core/src/engine/opponent-level.ts` samples a
 first-party Boltzmann distribution over `MultiPV` scores, and no engine-internal value, handicap
 option or `Skill::pick_best` rule remains. **Third-party engines stay isolated** (`public/engine/*` is web-only and never edited;
-zero GPLv3 artefacts in iOS builds); the MIT notice of `packages/rust-engine` travels with every
-platform.
+zero GPLv3 artefacts in iOS builds). The planned `packages/rust-engine` is not present yet;
+when introduced, its MIT notice must travel with every platform.
 
 The template of a record, the licence inventory, the legacy gaps that are *not* audited away, the
 `C-00` rewrite specification and the review checklist are in
@@ -907,42 +854,17 @@ Why the desktop strip has no play/pause during a live human match, and the full 
 
 ## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
 
-Single source of truth: **`src/modules/engine/safe-url.ts`**, verified by
-**`src/tests/safe-url.test.ts`**. Don't re-implement validation inline and don't paste new
-regexes into this doc — the code and its tests are the contract.
+The source of truth for engine URL validation is
+[`packages/core/src/engine/safe-url.ts`](./packages/core/src/engine/safe-url.ts), verified by
+[`src/tests/safe-url.test.ts`](./src/tests/safe-url.test.ts). Never pass a raw URL to `fetch`;
+validate at the network sink, validate untrusted data with Zod, and keep regular expressions
+linear. Do not duplicate URL validation.
 
-1. **No raw URL into a network sink.** Both `fetch()` calls in `engine-service.ts` are fed by
-   `buildSafeChessDbUrl()` / `buildSafeRemoteEvaluateUrl()`. Validate in the local scope right
-   before the sink; don't rely on taint tracking across helper wrappers.
-
-2. **Scheme + host allowlist, not blocklist.** `http:`/`https:` only, reject embedded
-   credentials, reject `..` in paths. ChessDB is pinned to `chessdb.cn`/`www.chessdb.cn`
-   (`localhost`/`127.0.0.1` are allowed for tests only).
-
-3. **Metadata / link-local targets must be refused** for user-supplied endpoints. Today the guard
-   rejects `169.254.*`; if you touch it, extend coverage to `[::ffff:169.254.169.254]`, `0.0.0.0`,
-   and RFC1918 ranges — with tests.
-
-4. **Structural validation before encoding.** Dynamic values (FEN) are checked against a strict
-   allowlist regex and length cap, then encoded via `URLSearchParams`. Never concatenate raw
-   user input into a query string.
-
-5. **Zod at every trust boundary** (settings, language, sound, time control). User-provided
-   endpoint URLs are validated in the schema *and* again before use.
-
-6. **Regex (ReDoS / SonarQube S5852):** prefer native string methods (`endsWith`, `startsWith`,
-   `includes`, `slice`, `trim`) over regex, especially for trimming/trailing-slash logic. Any
-   regex that must exist stays linear: mutually exclusive character classes, anchored `^…$`, no
-   nested or optional-overlapping quantifiers.
-
-7. **Why the odd-looking rules (SonarQube S8476):** SAST does not treat negated classes `[^…]` as
-   sanitizers, so allowlist sanitizers use positive classes only. That is a scanner requirement,
-   not a general style law — apply it to untrusted input at network sinks, not to every regex in
-   the codebase.
-
-8. Sonar config lives only in the SonarCloud UI (Automatic Analysis ignores property files);
-   `docs/reference/sonarcloud-automatic-analysis.md` records the values to mirror. Keep new
-   source inside `src/` or `packages/core/src/` so it is analysed.
+Before changing URL handling, network calls or related validation, read and preserve every rule
+in [`docs/reference/securite-url-reseau.md`](./docs/reference/securite-url-reseau.md), including
+the additional address tests required if the metadata-address guard changes. Sonar configuration
+is documented in [`docs/reference/sonarcloud-automatic-analysis.md`](./docs/reference/sonarcloud-automatic-analysis.md);
+keep new source in `src/` or `packages/core/src/` so it is analysed.
 
 ## 8. CODE STYLE
 
@@ -1035,7 +957,7 @@ regexes into this doc — the code and its tests are the contract.
 * \[ \] No edits under `public/engine/` or the offline engine toolchain in `scripts/fairy-stockfish/`; no new runtime dependency without a reason. (`scripts/ci/*` and `scripts/screenshots/*` are CI and developer tooling, not engine compilation scripts.)
 
 * \[ \] Every new or updated embedded dataset or binary carries a provenance record (§5.11);
-  no GPL-derived first-party code/data in `src/`, shared packages or `apps/mobile`.
+  no GPL-derived first-party code/data in `src/`, shared packages or a future `apps/mobile`.
 
 * \[ \] COOP/COEP headers, worker wiring, and build config intact unless the task is about them.
 
