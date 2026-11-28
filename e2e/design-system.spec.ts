@@ -177,14 +177,29 @@ test('keeps light card feedback out of a dark preview', async ({ page }) => {
 test('preserves action card feedback in the light and dark charter', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
   const card = page.locator('#demo-component-card');
+  const lightHeight = (await card.boundingBox())?.height ?? 0;
+
   await card.hover();
   await expect(card).toHaveCSS('background-color', 'rgb(246, 239, 227)');
   await page.mouse.down();
   await expect(card).toHaveCSS('background-color', 'rgb(236, 226, 210)');
-  await page.mouse.move(0, 0);
   await page.mouse.up();
 
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await card.hover();
+  await expect(card).toHaveCSS('border-color', 'rgb(185, 28, 28)');
+  await expect(card).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+  await page.mouse.down();
+  await expect(card).toHaveCSS('border-color', 'rgb(185, 28, 28)');
+  await expect(card).toHaveCSS('background-color', 'rgb(236, 226, 210)');
+  await page.mouse.up();
+  await expect(card).toHaveAttribute('aria-pressed', 'false');
+  await page.mouse.move(0, 0);
+
   await page.locator('#theme-fab').click();
+  const darkRestHeight = (await card.boundingBox())?.height ?? 0;
+  expect(Math.abs(darkRestHeight - lightHeight)).toBeLessThanOrEqual(1);
+
   await card.hover();
   await expect
     .poll(() => card.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
@@ -195,6 +210,42 @@ test('preserves action card feedback in the light and dark charter', async ({ pa
     .toBe('rgba(165, 190, 225, 0.22)');
   await expect(card).toHaveCSS('transform', 'none');
   await page.mouse.up();
+
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toHaveCSS('border-top-width', '2px');
+  await expect(card).toHaveCSS('border-color', 'rgb(248, 113, 113)');
+  const darkSelectedHeight = (await card.boundingBox())?.height ?? 0;
+  expect(darkSelectedHeight).toBe(darkRestHeight);
+
+  const staticCard = page.locator('#actions .demo-card');
+  await staticCard.scrollIntoViewIfNeeded();
+  await staticCard.hover();
+  await expect
+    .poll(() => staticCard.evaluate((element) => getComputedStyle(element, '::after').content))
+    .toBe('none');
+  await page.mouse.down();
+  await expect
+    .poll(() => staticCard.evaluate((element) => getComputedStyle(element, '::after').content))
+    .toBe('none');
+  await page.mouse.up();
+});
+
+test('disables press movement when reduced motion is preferred', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+
+  for (const locator of [
+    page.locator('#actions .sample-button.primary'),
+    page.locator('#actions .sample-button:not(.primary):not(.discreet)'),
+    page.locator('#actions .sample-button.discreet'),
+    page.locator('#demo-component-card'),
+  ]) {
+    await locator.scrollIntoViewIfNeeded();
+    await locator.hover();
+    await page.mouse.down();
+    await expect(locator).toHaveCSS('transform', 'none');
+    await page.mouse.up();
+  }
 });
 
 test('shows three ranked analysis arrows with a shared colour and connected heads', async ({
