@@ -93,7 +93,7 @@ function collectRelativeImports(filePath: string): RelativeImport[] {
     if (
       ts.isCallExpression(node) &&
       node.arguments.length === 1 &&
-      ts.isStringLiteral(node.arguments[0]) &&
+      ts.isStringLiteralLike(node.arguments[0]) &&
       node.arguments[0].text.startsWith('.') &&
       (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
         (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
