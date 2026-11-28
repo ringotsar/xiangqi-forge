@@ -97,6 +97,106 @@ test('applies hover and press feedback on light secondary and discreet buttons',
   await page.mouse.up();
 });
 
+test('keeps light feedback out of the dark palette preview', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-theme="dark"]').click();
+
+  const preview = page.locator('#palette-preview');
+  for (const selector of [
+    '.sample-button:not(.primary):not(.discreet)',
+    '.sample-button.discreet',
+  ]) {
+    const button = preview.locator(selector);
+    await button.scrollIntoViewIfNeeded();
+    const rest = await button.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundImage: style.backgroundImage,
+        borderColor: style.borderColor,
+        boxShadow: style.boxShadow,
+      };
+    });
+    expect(rest.backgroundImage.match(/linear-gradient/g)?.length).toBe(2);
+
+    await button.hover();
+    await expect(button).toHaveCSS('background-image', rest.backgroundImage);
+    await expect(button).toHaveCSS('border-color', rest.borderColor);
+    await expect(button).toHaveCSS('box-shadow', rest.boxShadow);
+    await expect
+      .poll(() =>
+        button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor),
+      )
+      .toBe('rgba(165, 190, 225, 0.12)');
+
+    await page.mouse.down();
+    await expect(button).toHaveCSS('background-image', rest.backgroundImage);
+    await expect(button).toHaveCSS('border-color', rest.borderColor);
+    await expect(button).toHaveCSS('box-shadow', rest.boxShadow);
+    await expect(button).toHaveCSS('transform', 'none');
+    await expect
+      .poll(() =>
+        button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor),
+      )
+      .toBe('rgba(165, 190, 225, 0.22)');
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+  }
+});
+
+test('keeps light card feedback out of a dark preview', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-theme="dark"]').click();
+  await page.locator('#palette-preview').evaluate((preview) => {
+    const card = document.querySelector('#demo-component-card');
+    if (!card) throw new Error('Action card not found');
+    preview.append(card.cloneNode(true));
+  });
+
+  const card = page.locator('#palette-preview .demo-card');
+  await card.scrollIntoViewIfNeeded();
+  const rest = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      backgroundColor: style.backgroundColor,
+      borderColor: style.borderColor,
+      boxShadow: style.boxShadow,
+    };
+  });
+  await card.hover();
+  await expect(card).toHaveCSS('background-color', rest.backgroundColor);
+  await expect(card).toHaveCSS('border-color', rest.borderColor);
+  await expect(card).toHaveCSS('box-shadow', rest.boxShadow);
+  await page.mouse.down();
+  await expect(card).toHaveCSS('background-color', rest.backgroundColor);
+  await expect(card).toHaveCSS('border-color', rest.borderColor);
+  await expect(card).toHaveCSS('box-shadow', rest.boxShadow);
+  await expect(card).toHaveCSS('transform', 'none');
+  await page.mouse.up();
+});
+
+test('preserves action card feedback in the light and dark charter', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const card = page.locator('#demo-component-card');
+  await card.hover();
+  await expect(card).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+  await page.mouse.down();
+  await expect(card).toHaveCSS('background-color', 'rgb(236, 226, 210)');
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+
+  await page.locator('#theme-fab').click();
+  await card.hover();
+  await expect
+    .poll(() => card.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.12)');
+  await page.mouse.down();
+  await expect
+    .poll(() => card.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.22)');
+  await expect(card).toHaveCSS('transform', 'none');
+  await page.mouse.up();
+});
+
 test('shows three ranked analysis arrows with a shared colour and connected heads', async ({
   page,
 }) => {
