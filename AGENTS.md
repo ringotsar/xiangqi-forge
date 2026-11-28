@@ -16,6 +16,16 @@ Working rules for AI agents (and humans) changing this codebase.
 > Android retest (`G0-Android`), and real-device Safari iPhone/iPad (`G0-Safari`) is
 > `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to verify changes.
 
+## Sub-agent Delegation
+
+- Systematically delegate every code-exploration task involving more than two files, every error-log
+  analysis, and every impact search performed before a modification to an isolated sub-agent
+  (`runSubagent` / `task`).
+- When several independent modules, directories or files must be inspected, always launch multiple
+  sub-agents in parallel rather than reading them sequentially in the main conversation.
+- Keep the main conversation limited to planning, synthesising sub-agent findings and writing the
+  final code.
+
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
 
 A single user message mixes two kinds of items. **Classify every item before touching a file**, and
@@ -361,7 +371,7 @@ Scripts are the source of truth (`package.json`).
 | Unit / integration tests | `bun run test` (single run), `bun run test:watch`, `bun run test:coverage` (LCOV) | 
 | E2E | `bun run test:e2e` (starts its own server on `127.0.0.1:5173`: `vite preview` in CI after a build, `vite dev` locally), `test:e2e:chromium-ui` / `test:e2e:chromium-engine` (single project; CI runs one per runner), `test:e2e:mobile` (Pixel 7 + iPhone 14 layout), `test:e2e:visual` / `test:e2e:visual:update` (Pixel 7 + iPhone 14 visual snapshots), `test:e2e:ui` (watch UI mode), `test:e2e:headed` |
 | Screenshots | `bun run screenshots:generate` (`scripts/screenshots/generate-screenshots.mjs` — Playwright screenshots of the running application into `docs/screenshots/{desktop,mobile-chrome,mobile-safari}`, not versioned) |
-| CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/reference/ci-cd-architecture.md`. |
+| CI / CD (automated) | `.github/workflows/ci.yml` (7 required checks: checks, build, unit-tests, `E2E Tests (ui)`, `E2E Tests (engine)`, `E2E Mobile Tests (mobile-chrome)`, `E2E Mobile Tests (mobile-safari)`; then Alpha deploy and a post-deployment verification on pushes to `main`). A draft pull request pays `checks` and `build` only: the five heavy jobs run once, when the pull request becomes ready for review, and again on `main` only when `.github/ci/tree-guard.ts` cannot prove the merge already carries the tree the pull request had. The production bundle is compiled once in `build` and shared through an artifact, so the tests and the deployment use the same bytes. `promote.yml` manually promotes that archived build to Beta or Production, after verifying its checksum. SonarCloud runs as Automatic Analysis outside Actions, with no `SONAR_TOKEN` and no coverage import. `visual-validation.yml` is a separate, read-only manual propose/compare workflow with no deployment. See `docs/reference/ci-cd-architecture.md`. |
 
 A change is **done** only when:
 
@@ -700,8 +710,9 @@ changed engine threads/hash apply to the *next* match, never to the running sear
 
 * Prod build sets `sourcemap: false`, `minify: 'esbuild'`, and drops `console`/`debugger`.
 
-* `server.allowedHosts` includes the sandbox preview domain; keep it functional when running
-  behind a proxy (bind `0.0.0.0`, don't hardcode `localhost` in app code).
+* Vite keeps the loopback hosts accepted by default. Optional proxy/LAN hostnames are
+  opt-in through `DEV_ALLOWED_HOSTS` and `PREVIEW_ALLOWED_HOSTS` (comma-separated);
+  bind with `0.0.0.0` when needed, but do not commit a sandbox-specific wildcard.
 
 
 ### 5.7 Course of a game
