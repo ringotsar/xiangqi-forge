@@ -16,6 +16,16 @@ Working rules for AI agents (and humans) changing this codebase.
 > Android retest (`G0-Android`), and real-device Safari iPhone/iPad (`G0-Safari`) is
 > `BLOQUÉ` / `NON EXÉCUTÉ` (no physical iPhone). Use §3 to verify changes.
 
+## Sub-agent Delegation
+
+- Systematically delegate every code-exploration task involving more than two files, every error-log
+  analysis, and every impact search performed before a modification to an isolated sub-agent
+  (`runSubagent` / `task`).
+- When several independent modules, directories or files must be inspected, always launch multiple
+  sub-agents in parallel rather than reading them sequentially in the main conversation.
+- Keep the main conversation limited to planning, synthesising sub-agent findings and writing the
+  final code.
+
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
 
 A single user message mixes two kinds of items. **Classify every item before touching a file**, and
