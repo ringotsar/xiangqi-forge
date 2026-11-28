@@ -7,6 +7,7 @@ import {
   changesReachPipeline,
   changesTouchDocumentation,
   isPipelineIgnorablePath,
+  runCodeScope,
 } from '../../.github/ci/code-scope';
 import { changedPaths, isZeroSha } from '../../.github/ci/git-paths';
 
@@ -94,7 +95,7 @@ describe('push base detection', () => {
     expect(isZeroSha('9d5ee93556496e4afff194c6443747f2ac385636')).toBe(false);
   });
 
-  it('classifies a documentation-only push against its previous commit', () => {
+  it('classifies a documentation-only push against its previous commit', async () => {
     const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-push-'));
     const git = (...args: string[]): string =>
       execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
@@ -115,17 +116,105 @@ describe('push base detection', () => {
       const head = commit('Documentation');
 
       const outputPath = join(repo, 'github-output.txt');
-      execFileSync('bun', [join(process.cwd(), '.github/ci/code-scope.ts')], {
-        cwd: repo,
-        env: {
+      const responses = [
+        new Response(
+          JSON.stringify({
+            workflow_runs: [
+              { id: 2, head_sha: head, head_branch: 'main', event: 'push' },
+              { id: 1, head_sha: base, head_branch: 'main', event: 'push' },
+            ],
+          }),
+        ),
+        new Response(
+          JSON.stringify({ jobs: [{ name: 'Verify Alpha deployment', conclusion: 'skipped' }] }),
+        ),
+        new Response(
+          JSON.stringify({ jobs: [{ name: 'Verify Alpha deployment', conclusion: 'success' }] }),
+        ),
+      ];
+      const fetcher: typeof fetch = async () => {
+        const response = responses.shift();
+        if (!response) throw new Error('Unexpected GitHub API request.');
+        return response;
+      };
+
+      await runCodeScope(
+        {
           ...process.env,
           GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
           PUSH_BEFORE_SHA: base,
           PR_BASE_SHA: head,
         },
-      });
+        repo,
+        fetcher,
+      );
 
       expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=false\ndocs-changed=true\n');
+      expect(responses).toHaveLength(0);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('runs the build for docs after code not yet verified on Alpha', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-undelivered-'));
+    const git = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const commit = (message: string): string => {
+      git('add', '--all');
+      git('commit', '--quiet', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+
+    try {
+      git('init', '--quiet');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      writeFileSync(join(repo, 'README.md'), '# Base\n');
+      const deployed = commit('Verified Alpha baseline');
+      writeFileSync(join(repo, 'App.tsx'), 'export const app = true;\n');
+      const codePush = commit('Code push that did not reach Alpha');
+      writeFileSync(join(repo, 'docs.md'), 'Documentation\n');
+      const head = commit('Documentation push');
+
+      const outputPath = join(repo, 'github-output.txt');
+      const responses = [
+        new Response(
+          JSON.stringify({
+            workflow_runs: [{ id: 1, head_sha: deployed, head_branch: 'main', event: 'push' }],
+          }),
+        ),
+        new Response(
+          JSON.stringify({ jobs: [{ name: 'Verify Alpha deployment', conclusion: 'success' }] }),
+        ),
+      ];
+      const fetcher: typeof fetch = async () => {
+        const response = responses.shift();
+        if (!response) throw new Error('Unexpected GitHub API request.');
+        return response;
+      };
+
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'test-token',
+          PUSH_BEFORE_SHA: codePush,
+          PR_BASE_SHA: head,
+        },
+        repo,
+        fetcher,
+      );
+
+      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -142,6 +231,12 @@ describe('CI workflow scope wiring', () => {
 
     expect(step).toContain('PUSH_BEFORE_SHA: ${{ github.event.before }}');
     expect(step).not.toMatch(/^\s+if:/m);
+    expect(step).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
+  });
+
+  it('uses the GitHub API to compare documentation pushes with the last verified deployment', () => {
+    expect(workflow).toContain('actions: read');
+    expect(workflow).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
   });
 
   it('does not deploy when the production build was skipped', () => {

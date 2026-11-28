@@ -44,6 +44,7 @@ jobs:
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
       run-heavy: ${{ steps.guard.outputs.run-heavy }}
     permissions:
+      actions: read
       contents: read
       pull-requests: read # Gitleaks lists PR commits before scanning
     steps:
@@ -61,10 +62,10 @@ jobs:
 
       - name: Classify the change (can it reach code, tests or the build?)
         id: classify-code
-        continue-on-error: true
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun .github/ci/code-scope.ts
 
       # A documentation-only change is inert for the build, but not unguarded:
