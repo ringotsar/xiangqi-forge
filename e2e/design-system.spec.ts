@@ -10,6 +10,47 @@ import { expect, test } from '@playwright/test';
 
 const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).href;
 
+test('previews dark home buttons with gradient border, hover, press, and keyboard activation', async ({
+  page,
+}) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const button = page.locator('[data-dark-home-action="Analyse"]');
+  await button.scrollIntoViewIfNeeded();
+
+  const restStyle = await button.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { backgroundImage: computed.backgroundImage, boxShadow: computed.boxShadow };
+  });
+  expect(restStyle.backgroundImage.match(/linear-gradient/g)?.length).toBe(2);
+  expect(restStyle.boxShadow).not.toBe('none');
+
+  await button.hover();
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.12)');
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+    .toContain('inset');
+
+  await page.mouse.down();
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(165, 190, 225, 0.22)');
+  await expect
+    .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+    .toContain('inset');
+
+  await page.mouse.up();
+  await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Analyse.');
+
+  const more = page.locator('[data-dark-home-action="Plus"]');
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Plus.');
+  const size = await more.boundingBox();
+  expect(size?.height).toBeGreaterThanOrEqual(44);
+});
+
 test('shows three ranked analysis arrows with a shared colour and connected heads', async ({
   page,
 }) => {

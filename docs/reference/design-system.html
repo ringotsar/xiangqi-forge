@@ -37,6 +37,63 @@
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .buttons button:disabled { background: #ede6da; color: #475569; cursor: not-allowed; box-shadow: none; }
     .demo-card { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; box-shadow: 0 4px 14px rgba(15,23,42,.05); margin: 10px 0; }
+    .dark-home-demo { max-width: 475px; padding: 16px; border-radius: 18px; background: linear-gradient(160deg, #1b2a44 0%, #111d33 55%, #0c1628 100%); }
+    .dark-home-actions { display: grid; gap: 12px; }
+    .dark-home-button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      min-height: 65px;
+      padding: 10px 18px;
+      border: 1px solid transparent;
+      border-radius: 20px;
+      background:
+        linear-gradient(180deg, #0b1424 0%, #0e1728 100%) padding-box,
+        linear-gradient(180deg, #435477 0%, #314360 55%, #1c283d 100%) border-box;
+      box-shadow: 0 4px 12px rgba(2, 6, 16, 0.45);
+      color: #f8fafc;
+      text-align: left;
+    }
+    .dark-home-button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      transition: background-color 120ms, box-shadow 120ms;
+    }
+    .dark-home-button:hover::after {
+      background: rgba(165, 190, 225, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
+    }
+    .dark-home-button:active::after {
+      background: rgba(165, 190, 225, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .dark-home-button:focus-visible { outline: 2px solid #f8fafc; outline-offset: 2px; }
+    .dark-home-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fdebd3; color: #0e1929; }
+    .dark-home-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dark-home-text { flex: 1; min-width: 0; }
+    .dark-home-title { display: block; font-size: 16px; line-height: 22px; font-weight: 700; color: #f8fafc; }
+    .dark-home-detail { display: block; color: #c2d0e6; font-size: 13px; line-height: 18px; }
+    .dark-home-chevron { flex: 0 0 18px; width: 18px; height: 18px; color: #c2d0e6; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .dark-home-more {
+      min-height: 44px;
+      padding: 8px 18px;
+      justify-content: center;
+      gap: 10px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      background:
+        linear-gradient(180deg, #091322 0%, #0b1525 100%) padding-box,
+        linear-gradient(180deg, #314360 0%, #263752 100%) border-box;
+    }
+    .dark-home-dots { display: inline-flex; gap: 4px; align-items: center; }
+    .dark-home-dots span { width: 3px; height: 3px; border-radius: 50%; background: #cbd5e1; }
+    @media (prefers-reduced-motion: reduce) { .dark-home-button::after { transition: none; } }
     .badge { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; border: 1px solid #f3dfbe; background: #fdf0da; }
     .badge svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .card-main { flex: 1; }
@@ -83,8 +140,38 @@
     .state-demo[data-state="selected"] .selected-mark, .state-demo[data-state="error"] .error-label { visibility: visible; }
     .state-demo .selected-mark { display: block; }
     .theme-dark { background: #141c2b; color: #f8fafc; }
-    .theme-dark .sample-button:not(.primary), .theme-dark .field { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
-    .theme-dark .sample-button.discreet { background: #1e293b; color: #cbd5e1; }
+    .theme-dark .field { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
+    .theme-dark .sample-button:not(.primary) {
+      position: relative;
+      border: 1px solid transparent;
+      background:
+        linear-gradient(180deg, #0b1424 0%, #0e1728 100%) padding-box,
+        linear-gradient(180deg, #435477 0%, #314360 55%, #1c283d 100%) border-box;
+      box-shadow: 0 4px 12px rgba(2, 6, 16, 0.45);
+      color: #f8fafc;
+    }
+    .theme-dark .sample-button.discreet {
+      background:
+        linear-gradient(180deg, #091322 0%, #0b1525 100%) padding-box,
+        linear-gradient(180deg, #314360 0%, #263752 100%) border-box;
+      color: #c2d0e6;
+    }
+    .theme-dark .sample-button:not(.primary)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      transition: background-color 120ms, box-shadow 120ms;
+    }
+    .theme-dark .sample-button:not(.primary):hover::after {
+      background: rgba(165, 190, 225, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
+    }
+    .theme-dark .sample-button:not(.primary):active::after {
+      background: rgba(165, 190, 225, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
     .theme-dark .muted { color: #cbd5e1; }
     .theme-dark .small { color: #cbd5e1; }
     .theme-dark .dark-error { color: #f87171; }
@@ -385,18 +472,64 @@ html.dark .charter-sidebar .section-index .toc-sublist { border-left-color: #334
 html.dark .charter-sidebar .section-index .toc-sublist a { color: #cbd5e1; }
 html.dark .toc-examples { border-top-color: #334155; }
 html.dark .toc-examples > summary { color: #cbd5e1; }
-html.dark .sample-button:not(.primary), html.dark .state-chip, html.dark .comparison-lab .tab { background: #0f172a; border-color: #334155; color: #f8fafc; }
-html.dark .sample-button:not(.primary):hover, html.dark .state-chip:hover { background: #1e293b; }
-html.dark .sample-button.discreet { background: #1e293b; color: #cbd5e1; border-color: #334155; }
-html.dark .buttons button:disabled { background: #1e293b; color: #94a3b8; }
+html.dark .state-chip, html.dark .comparison-lab .tab { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .state-chip:hover { background: #1e293b; }
+html.dark .sample-button:not(.primary):not(:disabled) {
+  position: relative;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, #0b1424 0%, #0e1728 100%) padding-box,
+    linear-gradient(180deg, #435477 0%, #314360 55%, #1c283d 100%) border-box;
+  box-shadow: 0 4px 12px rgba(2, 6, 16, 0.45);
+  color: #f8fafc;
+}
+html.dark .sample-button.discreet:not(:disabled) {
+  background:
+    linear-gradient(180deg, #091322 0%, #0b1525 100%) padding-box,
+    linear-gradient(180deg, #314360 0%, #263752 100%) border-box;
+  color: #c2d0e6;
+}
+html.dark .sample-button:not(.primary):not(:disabled)::after,
+html.dark .demo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: background-color 120ms, box-shadow 120ms;
+}
+html.dark .sample-button:not(.primary):not(:disabled):hover::after,
+html.dark .demo-card:hover::after {
+  background: rgba(165, 190, 225, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
+}
+html.dark .sample-button:not(.primary):not(:disabled):active::after,
+html.dark .demo-card:active::after {
+  background: rgba(165, 190, 225, 0.22);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+html.dark .buttons button:disabled,
+html.dark .sample-button:disabled { background: #1e293b; border: 1px solid #334155; color: #94a3b8; box-shadow: none; }
 html.dark .example .state-chip[aria-pressed="true"], html.dark .comparison-lab .tab[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
 html.dark .field, html.dark .dropdown-menu { background: #0f172a; border-color: #94a3b8; color: #f8fafc; }
 html.dark .dropdown-list::-webkit-scrollbar-thumb { background: #475569; }
 html.dark .dropdown-list::-webkit-scrollbar-thumb:hover { background: #64748b; }
 html.dark .dropdown-option { color: #f8fafc; }
 html.dark .dropdown-option:hover, html.dark .dropdown-option:focus-visible { background: #1e293b; }
-html.dark .demo-card, html.dark .selected-example, html.dark .layout-block, html.dark .comparison-lab .option { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .selected-example, html.dark .layout-block, html.dark .comparison-lab .option { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .demo-card {
+  position: relative;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, #0b1424 0%, #0e1728 100%) padding-box,
+    linear-gradient(180deg, #435477 0%, #314360 55%, #1c283d 100%) border-box;
+  box-shadow: 0 4px 12px rgba(2, 6, 16, 0.45);
+  color: #f8fafc;
+}
+html.dark .demo-card .card-detail, html.dark .demo-card .small { color: #c2d0e6; }
+html.dark .demo-card .badge { background: #fdebd3; border-color: #f5d6a7; color: #0e1929; }
 html.dark .demo-card[aria-pressed] { color: #f8fafc; }
+html.dark .demo-card[aria-pressed="true"] { border-color: #f87171; }
 html.dark #demo-component-badge[aria-pressed="true"] { background: #064e3b; border-color: #34d399; color: #d1fae5; }
 html.dark #demo-component-dialog { border-color: #334155; color: #f8fafc; background: #0f172a; }
 html.dark .demo-toast { border-color: #065f46; background: #064e3b; color: #d1fae5; }
@@ -439,8 +572,9 @@ html.dark .demo-progress-fill { background: #ef4444; }
 html.dark .preview .error-label { color: #fca5a5; }
 html.dark .theme-fab { background: #1e293b; border-color: #475569; color: #f8fafc; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); }
 html.dark .theme-fab:hover { background: #334155; }
-html.dark .theme-light .sample-button:not(.primary), html.dark .theme-light .field { background: #fffdf9; border-color: #64748b; color: #0f172a; }
-html.dark .theme-light .sample-button.discreet { background: #ede6da; color: #475569; border-color: #e6ddd0; }
+html.dark .theme-light .sample-button:not(.primary), html.dark .theme-light .field { background: #fffdf9; border: 1px solid #64748b; color: #0f172a; box-shadow: none; }
+html.dark .theme-light .sample-button.discreet { background: #ede6da; color: #475569; border: 1px solid #e6ddd0; box-shadow: none; }
+html.dark .theme-light .sample-button:not(.primary)::after { display: none; }
 html.dark .theme-light .muted, html.dark .theme-light .small { color: #475569; }
 
     </style>
@@ -847,7 +981,10 @@ est autorisé sur les écrans d'entrée, mais pas derrière un plateau ou un for
 des choix validés restent communs aux deux apparences.</p>
 <ul>
 <li><strong>États et composants :</strong> les couleurs au repos, au survol, à l'appui et à la
-  sélection sont précisées dans les <a href="#65-fiches-usage-composants">fiches de §6.5</a>.
+  sélection — y compris le format validé des boutons et cartes sombres (bordure dégradée,
+  voile de survol et ombre d'appui) — sont précisées dans les
+  <a href="#65-fiches-usage-composants">fiches de §6.5</a> et illustrées dans
+  <a href="#actions">l'aperçu boutons et carte</a>.
   Un état doit aussi être indiqué par un libellé et, si utile, une icône.</li>
 <li><strong>Lisibilité :</strong> appliquer les seuils et le contour de sélection au clavier
   de <a href="#36-accessibilite-contraste">§3.6</a>. Les rapports calculés sur des fonds
@@ -1708,8 +1845,8 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 <thead><tr><th>État</th><th>Apparence et comportement</th></tr></thead>
 <tbody>
 <tr><td>Repos</td><td>Appliquer les couleurs et la composition de la fiche du composant.</td></tr>
-<tr><td>Survol</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>. Secondaire : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Discret : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Le texte garde sa couleur de repos.</td></tr>
-<tr><td>Pressé</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span> ; secondaire et discret : mêmes couleurs qu'au survol. Ne pas déplacer les composants voisins.</td></tr>
+<tr><td>Survol</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>. Secondaire : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair ; en sombre, voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % et contour intérieur de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % (transition <code>120 ms</code>). Discret : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, même voile et contour de survol en sombre. Le texte garde sa couleur de repos.</td></tr>
+<tr><td>Pressé</td><td>Bouton principal : fond uni <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span> ; secondaire et discret : mêmes couleurs qu'au survol en clair ; en sombre, voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 22 % et ombre intérieure noire à 45 % (<code>0 2 px 6 px</code>, sans le contour de survol). Ne pas déplacer les composants voisins.</td></tr>
 <tr><td>Sélectionné</td><td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code>, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre, et une coche avec un libellé. La carte à cocher utilise les fonds de sa fiche. Préserver les dimensions extérieures.</td></tr>
 <tr><td>Ouvert</td><td>Pour une liste, tourner le chevron vers le haut et afficher les options sans masquer la valeur choisie.</td></tr>
 <tr><td>Sélection au clavier</td><td>Ajouter le contour extérieur de §3.6, y compris à une commande déjà sélectionnée ou ouverte.</td></tr>
@@ -1735,7 +1872,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>8 px</code> du texte. Le bouton secondaire reprend ces dimensions, avec fond de surface et bordure de <code>1 px</code> (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5, sans ombre, et une bordure de <code>1 px</code>. Un bouton icône seul a une cible d'au moins <code>44 × 44 px</code>, une icône de <code>20 px</code> centrée et un rayon de <code>12 px</code> ou une forme de capsule pour une commande d'en-tête ; lui fournir un <code>aria-label</code> explicite. Le libellé est un verbe court à l'infinitif.</p>
+        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>8 px</code> du texte. Le bouton secondaire reprend ces dimensions : en clair, fond de surface et bordure de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span> et ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5 en clair, sans ombre, et en sombre un dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span> avec bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span> (en capsule sur l'accueil pour « Plus »). Un bouton icône seul a une cible d'au moins <code>44 × 44 px</code>, une icône de <code>20 px</code> centrée et un rayon de <code>12 px</code> ou une forme de capsule pour une commande d'en-tête ; lui fournir un <code>aria-label</code> explicite. Le libellé est un verbe court à l'infinitif.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -1773,7 +1910,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> et bordure secondaire (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre). L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code>, à <code>12 px</code> du texte ; le chevron de <code>16 px</code> se place à droite si la carte ouvre un écran. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
+        <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> (<code>20 px</code> sur les grandes cartes d'accueil sombre). En clair, fond de surface et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>, ombre portée douce et sous-titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>. L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code> (crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span> avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span> en sombre), à <code>12 px</code> du texte ; le chevron de <code>16 px</code> se place à droite si la carte ouvre un écran. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -2407,8 +2544,58 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     <div class="preview preview-inner">
       <div class="buttons"><button class="sample-button primary" type="button">Action principale</button><button class="sample-button" type="button">Action secondaire</button><button class="sample-button discreet" type="button">Action discrète</button></div>
       <div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 3h6M9 13h.01M15 13h.01"></path></svg></span><span class="card-main"><span class="card-title">Titre de carte</span><br><span class="card-detail">Description de l’action</span></span><span aria-hidden="true">›</span></div>
-      <p class="mini">Bordure secondaire : 1 px, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> en sombre. Une carte ne devient cliquable que si elle mène à une action.</p>
+      <p class="mini">Bordure secondaire : 1 px, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair ; en sombre, bordure dégradée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span> sur fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>. Une carte ne devient cliquable que si elle mène à une action.</p>
     </div>
+    <h4>Boutons du thème sombre — maquette interactive validée</h4>
+    <p>Cette maquette reproduit en HTML et CSS le format validé des boutons secondaires et de « Plus » en thème sombre :
+      survole ou presse chaque bouton pour tester les retours visuels. Un clic annonce le bouton activé sans ouvrir d'écran.
+      Elle décrit une cible de conception, pas un changement déjà appliqué à l'application.</p>
+    <div class="dark-home-demo">
+      <div class="dark-home-actions">
+        <button type="button" class="dark-home-button" data-dark-home-action="Laboratoire">
+          <span class="dark-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L5.2 18.2A1.5 1.5 0 0 0 6.5 20.5h11a1.5 1.5 0 0 0 1.3-2.3L14 9.5V3M7.5 15.5h9"></path></svg></span>
+          <span class="dark-home-text"><span class="dark-home-title">Laboratoire</span><span class="dark-home-detail">Adversaire réglable</span></span>
+          <svg class="dark-home-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+        </button>
+        <button type="button" class="dark-home-button" data-dark-home-action="Analyse">
+          <span class="dark-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="14.5" r="2.2"></circle><path d="M9.5 9.8v1.2M9.5 18v1.2M4.8 14.5H6M13 14.5h1.2M6.2 11.2l.9.9M11.9 16.9l.9.9M12.8 11.2l-.9.9M7.1 16.9l-.9.9"></path><circle cx="9.5" cy="14.5" r="4"></circle><circle cx="16.5" cy="8.5" r="1.4"></circle><path d="M16.5 5.4v.8M16.5 10.8v.8M13.4 8.5h.8M18.8 8.5h.8M14.3 6.3l.6.6M18.1 10.1l.6.6M18.7 6.3l-.6.6M14.9 10.1l-.6.6"></path><circle cx="16.5" cy="8.5" r="2.6"></circle></svg></span>
+          <span class="dark-home-text"><span class="dark-home-title">Analyse</span><span class="dark-home-detail">Explorer librement avec le moteur</span></span>
+          <svg class="dark-home-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+        </button>
+        <button type="button" class="dark-home-button dark-home-more" data-dark-home-action="Plus">
+          <span class="dark-home-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Plus</span>
+        </button>
+      </div>
+    </div>
+    <p class="small" id="dark-home-status" role="status">Aucun bouton activé.</p>
+    <p><strong>Apparence au repos :</strong> fond bleu nuit en dégradé vertical
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> →
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>,
+      bordure de <code>1 px</code> en dégradé vertical plus lumineux en haut et estompé en bas
+      (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> →
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> →
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>),
+      ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>) et coins de <code>20 px</code>.
+      Titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span>,
+      sous-titre et chevron <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>,
+      médaillon crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span>
+      avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span>.
+      « Plus » adopte une capsule (hauteur minimale <code>44 px</code>) sur fond
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> →
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span>
+      et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> →
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span>.</p>
+    <p><strong>Comportement interactif :</strong> au survol, un voile
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 %
+      éclaircit le bouton et un contour intérieur de <code>1 px</code>
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % apparaît.
+      Pendant l'appui, le voile passe à 22 % et une ombre intérieure noire à 45 % (<code>0 2 px 6 px</code>) marque l'enfoncement.
+      Au relâchement, l'état revient à celui du pointeur et l'activation est annoncée.
+      Au clavier, un contour extérieur de <code>2 px</code>
+      <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span>
+      (décalé de <code>2 px</code>) signale le bouton ciblé ; <code>Entrée</code> ou <code>Espace</code> l'active.
+      La transition dure <code>120 ms</code> et disparaît lorsque la réduction des animations est active.</p>
   </section>
 <section id="champs" class="example">
     <h4>Aperçu : champ et liste</h4>
@@ -2431,7 +2618,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <div class="selected-example">Choix proposé <span class="selected-mark">✓ Sélectionné</span></div>
         <div><label for="state-field">Champ</label><input class="field" id="state-field" value="Exemple"><p class="error-label">Merci de vérifier ce champ.</p></div>
       </div>
-      <p class="mini">Principal : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>, appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span>. Secondaire : survol/appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre ; discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre. Contour et sélection : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. Expliquer une indisponibilité si nécessaire ; ne pas transmettre une erreur par la couleur seule.</p>
+      <p class="mini">Principal : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span>, appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span>. Secondaire : en clair, survol/appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> ; discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span>. En sombre (secondaire et discret) : survol voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % + contour intérieur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % ; appui voile à 22 % + ombre intérieure noire à 45 %. Contour et sélection : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. Expliquer une indisponibilité si nécessaire ; ne pas transmettre une erreur par la couleur seule.</p>
     </div>
   </section>
 <section id="fenetres" class="example">
@@ -2669,6 +2856,12 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     <script src="./design-system-rules.js"></script>
     <script>
       
+      document.querySelectorAll('[data-dark-home-action]').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.getElementById('dark-home-status').textContent = `Bouton activé : ${button.dataset.darkHomeAction}.`;
+        });
+      });
+
       const accepted = { spacing: 'compact', action: 'gradient', background: 'entry' };
       const configurations = {
         spacing: {
