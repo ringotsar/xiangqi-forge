@@ -20,6 +20,7 @@ describe('mobile suite scope', () => {
     'AGENTS.md',
     'README.md',
     'src/tests/board-commands.test.tsx',
+    'eslint.config.mjs',
     'src/modules/board-ui/manifest.d.ts',
     'packages/core/src/xiangqi-core/material.ts',
     'packages/core/src/engine/parser.ts',
@@ -172,6 +173,16 @@ describe('per-leg E2E targeting', () => {
       runEngine: true,
       runMobileChrome: true,
       runMobileSafari: true,
+    });
+  });
+
+  it('skips browser suites for ESLint configuration changes', () => {
+    expect(classifyE2eTargets(['eslint.config.mjs'])).toEqual({
+      uiChanged: false,
+      runUi: false,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
     });
   });
 });
