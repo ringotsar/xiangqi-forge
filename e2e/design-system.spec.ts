@@ -51,6 +51,52 @@ test('previews dark home buttons with gradient border, hover, press, and keyboar
   expect(size?.height).toBeGreaterThanOrEqual(44);
 });
 
+test('applies hover and press feedback on primary red buttons', async ({ page }) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const primary = page.locator('#actions .sample-button.primary');
+  await primary.scrollIntoViewIfNeeded();
+
+  await primary.hover();
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(0, 0, 0, 0.09)');
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+    .toContain('inset');
+
+  await page.mouse.down();
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element, '::after').backgroundColor))
+    .toBe('rgba(0, 0, 0, 0.22)');
+  await expect
+    .poll(() => primary.evaluate((element) => getComputedStyle(element).transform))
+    .toBe('matrix(1, 0, 0, 1, 0, 1)');
+  await page.mouse.up();
+});
+
+test('applies hover and press feedback on light secondary and discreet buttons', async ({
+  page,
+}) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const secondary = page.locator('#actions .sample-button:not(.primary):not(.discreet)');
+  const discreet = page.locator('#actions .sample-button.discreet');
+  await secondary.scrollIntoViewIfNeeded();
+
+  await secondary.hover();
+  await expect(secondary).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+  await page.mouse.down();
+  await expect(secondary).toHaveCSS('background-color', 'rgb(236, 226, 210)');
+  await expect(secondary).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+  await page.mouse.up();
+
+  await discreet.hover();
+  await expect(discreet).toHaveCSS('background-color', 'rgb(227, 217, 200)');
+  await page.mouse.down();
+  await expect(discreet).toHaveCSS('background-color', 'rgb(216, 204, 184)');
+  await expect(discreet).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+  await page.mouse.up();
+});
+
 test('shows three ranked analysis arrows with a shared colour and connected heads', async ({
   page,
 }) => {
