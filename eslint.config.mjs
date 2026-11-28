@@ -29,7 +29,7 @@ export default defineConfig(
       postprocess: (messages) => messages.flat(),
     },
     rules: {
-      'max-lines': ['error', { max: 371, skipBlankLines: false, skipComments: false }],
+      'max-lines': ['error', { max: 219, skipBlankLines: false, skipComments: false }],
     },
   },
   {
