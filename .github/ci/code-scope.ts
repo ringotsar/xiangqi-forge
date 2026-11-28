@@ -73,56 +73,89 @@ async function latestVerifiedAlphaSha(
     'user-agent': 'xiangqi-forge-ci-scope',
     'x-github-api-version': '2022-11-28',
   };
+  const deploymentsResponse = await fetcher(
+    `https://api.github.com/repos/${repository}/deployments?environment=alpha&per_page=1`,
+    { headers },
+  );
+  if (!deploymentsResponse.ok) {
+    throw new Error(`Could not list Alpha deployments: HTTP ${deploymentsResponse.status}.`);
+  }
+
+  const deploymentsPayload: unknown = await deploymentsResponse.json();
+  if (!Array.isArray(deploymentsPayload)) {
+    throw new Error('GitHub returned an invalid Alpha deployment list.');
+  }
+
+  const deployment = asRecord(deploymentsPayload[0]);
+  if (!deployment) return null;
+  if (typeof deployment.id !== 'number' || typeof deployment.sha !== 'string') {
+    throw new Error('GitHub returned an invalid latest Alpha deployment.');
+  }
+
+  const statusResponse = await fetcher(
+    `https://api.github.com/repos/${repository}/deployments/${String(deployment.id)}/statuses?per_page=1`,
+    { headers },
+  );
+  if (!statusResponse.ok) {
+    throw new Error(
+      `Could not read the latest Alpha deployment status: HTTP ${statusResponse.status}.`,
+    );
+  }
+
+  const statusesPayload: unknown = await statusResponse.json();
+  if (!Array.isArray(statusesPayload)) {
+    throw new Error('GitHub returned an invalid Alpha deployment status list.');
+  }
+  const latestStatus = asRecord(statusesPayload[0]);
+  if (latestStatus?.state !== 'success') return null;
+
   const runsResponse = await fetcher(
-    `https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&sort=created&direction=desc&per_page=100`,
+    `https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${deployment.sha}&sort=created&direction=desc&per_page=1`,
     { headers },
   );
   if (!runsResponse.ok) {
-    throw new Error(`Could not list completed CI runs: HTTP ${runsResponse.status}.`);
+    throw new Error(
+      `Could not find the CI run for the latest Alpha deployment: HTTP ${runsResponse.status}.`,
+    );
   }
-
   const runsPayload = asRecord(await runsResponse.json());
   if (!runsPayload || !Array.isArray(runsPayload.workflow_runs)) {
-    throw new Error('GitHub returned an invalid CI run list.');
+    throw new Error('GitHub returned an invalid CI run list for the latest Alpha deployment.');
   }
 
-  for (const value of runsPayload.workflow_runs) {
-    const run = asRecord(value);
-    if (
-      !run ||
-      typeof run.id !== 'number' ||
-      typeof run.head_sha !== 'string' ||
-      run.head_branch !== 'main' ||
-      run.event !== 'push'
-    ) {
-      continue;
-    }
-
-    const jobsResponse = await fetcher(
-      `https://api.github.com/repos/${repository}/actions/runs/${String(run.id)}/jobs?per_page=100`,
-      { headers },
-    );
-    if (!jobsResponse.ok) {
-      throw new Error(
-        `Could not list jobs for CI run ${String(run.id)}: HTTP ${jobsResponse.status}.`,
-      );
-    }
-
-    const jobsPayload = asRecord(await jobsResponse.json());
-    if (!jobsPayload || !Array.isArray(jobsPayload.jobs)) {
-      throw new Error(`GitHub returned an invalid job list for CI run ${String(run.id)}.`);
-    }
-    if (
-      jobsPayload.jobs.some((jobValue) => {
-        const job = asRecord(jobValue);
-        return job?.name === 'Verify Alpha deployment' && job.conclusion === 'success';
-      })
-    ) {
-      return run.head_sha;
-    }
+  const run = asRecord(runsPayload.workflow_runs[0]);
+  if (
+    !run ||
+    typeof run.id !== 'number' ||
+    run.head_sha !== deployment.sha ||
+    run.head_branch !== 'main' ||
+    run.event !== 'push' ||
+    run.status !== 'completed'
+  ) {
+    return null;
   }
 
-  return null;
+  const jobsResponse = await fetcher(
+    `https://api.github.com/repos/${repository}/actions/runs/${String(run.id)}/jobs?per_page=100`,
+    { headers },
+  );
+  if (!jobsResponse.ok) {
+    throw new Error(`Could not list jobs for the latest Alpha run: HTTP ${jobsResponse.status}.`);
+  }
+  const jobsPayload = asRecord(await jobsResponse.json());
+  if (!jobsPayload || !Array.isArray(jobsPayload.jobs)) {
+    throw new Error('GitHub returned an invalid job list for the latest Alpha run.');
+  }
+
+  const successfulJobs = new Set(
+    jobsPayload.jobs.flatMap((jobValue) => {
+      const job = asRecord(jobValue);
+      return job?.conclusion === 'success' && typeof job.name === 'string' ? [job.name] : [];
+    }),
+  );
+  return successfulJobs.has('Deploy Alpha') && successfulJobs.has('Verify Alpha deployment')
+    ? deployment.sha
+    : null;
 }
 
 function errorMessage(error: unknown): string {
@@ -133,9 +166,10 @@ function errorMessage(error: unknown): string {
  * Classifies the current change and writes the workflow outputs.
  *
  * @remarks
- * A documentation-only push to `main` is compared with the latest successfully verified Alpha
- * deployment as well as its immediate parent. This prevents a documentation push from replacing a
- * pending code push and leaving Alpha on older code.
+ * A documentation-only push to `main` is compared with the latest Alpha environment deployment
+ * record and its latest status, as well as the latest CI run for that exact SHA. The lookup is
+ * bounded independently of repository history and requires both deployment and verification jobs
+ * to have succeeded.
  */
 export async function runCodeScope(
   env: NodeJS.ProcessEnv,

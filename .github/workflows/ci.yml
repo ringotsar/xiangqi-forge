@@ -46,6 +46,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      deployments: read
       pull-requests: read # Gitleaks lists PR commits before scanning
     steps:
       - name: Checkout repository
