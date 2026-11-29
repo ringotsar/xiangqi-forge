@@ -1,13 +1,13 @@
 /**
- * Decides which E2E suites a PR can affect, so CI skips browser runners that cannot
- * possibly observe a change.
+ * Decides which E2E suites a change can affect, so CI skips browser runners that cannot
+ * possibly observe it.
  *
  * @packageDocumentation
  */
 import { appendFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { changedPaths } from './git-paths';
+import { changedPaths, isZeroSha } from './git-paths';
 
 export { changedPaths } from './git-paths';
 
@@ -32,17 +32,28 @@ export type E2eLegFlags = Pick<
 >;
 
 /**
- * Paths whose changes reach neither the bundle, the stylesheet nor the standalone design charter.
+ * Paths whose changes reach neither the bundle, the stylesheet nor the standalone design charter,
+ * and cannot alter how `ci.yml` runs the four browser jobs.
  * Kept deliberately narrow: anything not listed here runs the UI/mobile suites.
  */
 const inertPaths: readonly RegExp[] = [
-  /^\.github\//, // CI workflow, classifiers and runner helpers
+  /^\.github\/workflows\/(?!ci\.yml$)/, // Non-CI workflows cannot affect ci.yml browser jobs
+  /^\.github\/ci\/(?!(?:ui-scope|git-paths|comment-only)\.ts$)/, // Non-browser CI scripts & tests
+  /^\.github\/(?:ISSUE_TEMPLATE|agents)\//,
+  /^\.github\/dependabot\.yml$/,
   /^scripts\//, // Node scripts run by CI or by hand
-  /^eslint\.config\.mjs$/, // Lint rules cannot change the rendered application
+  /^eslint(?:\.size-warnings)?\.config\.mjs$/, // Lint rules cannot change the rendered application
+  /^\.prettierrc(?:\..+)?$/,
+  /^\.prettierignore$/,
+  /^osv-scanner\.toml$/,
   /^docs\/(?!reference\/design-system(?:\.html|-rules\.js)$)/,
   /\.md$/,
+  /^assets-src\//, // Offline source artwork, never imported by the bundle
+  /^LICENSE$/,
   /^src\/tests\//, // Vitest suites are never bundled
   /^\.vscode\//,
+  /^\.agents\//,
+  /^\.opencode\//,
   /^\.gitignore$/,
   /^\.gitattributes$/,
   /^\.editorconfig$/,
@@ -216,8 +227,21 @@ export function runUiScope(
   env: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
 ): void {
-  const { PR_BASE_SHA, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = env;
-  if (!PR_BASE_SHA || !GITHUB_OUTPUT) return;
+  const { PR_BASE_SHA, PUSH_BEFORE_SHA, GITHUB_EVENT_NAME, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } =
+    env;
+  if (!GITHUB_OUTPUT) return;
+
+  // On `pull_request` events (`synchronize` in particular), GitHub populates `github.event.before`
+  // with the previous commit on the PR branch. Using `PUSH_BEFORE_SHA` there would diff only the
+  // latest commit and let a trailing inert commit skip E2E for earlier UI commits.
+  const base =
+    GITHUB_EVENT_NAME === 'pull_request'
+      ? PR_BASE_SHA
+      : GITHUB_EVENT_NAME === 'push'
+        ? PUSH_BEFORE_SHA
+        : isZeroSha(PUSH_BEFORE_SHA)
+          ? PR_BASE_SHA
+          : PUSH_BEFORE_SHA;
 
   // Fail safe: every leg and both desktop UI slices run unless an explicit narrower scope is proven.
   let targets: E2eTargets = {
@@ -231,33 +255,37 @@ export function runUiScope(
   };
   let reason = 'The diff could not be classified, so all E2E suites run as usual.';
   try {
-    const paths = changedPaths(cwd, PR_BASE_SHA);
-    if (paths.length === 0) {
-      reason = 'No changed file was found, so all E2E suites run as usual.';
+    if (!base || isZeroSha(base)) {
+      reason = 'No usable base commit, so all E2E suites run as usual.';
     } else {
-      targets = classifyE2eTargets(paths);
-      if (
-        targets.uiSpecs.length > 0 &&
-        targets.uiSpecs.some((spec) => !existsSync(join(cwd, spec)))
-      ) {
-        // A deleted or renamed-away spec file does not exist on disk: fall back to the computed
-        // slice rather than handing Playwright a missing path.
-        targets = { ...targets, uiSpecs: [] };
+      const paths = changedPaths(cwd, base);
+      if (paths.length === 0) {
+        reason = 'No changed file was found, so all E2E suites run as usual.';
+      } else {
+        targets = classifyE2eTargets(paths);
+        if (
+          targets.uiSpecs.length > 0 &&
+          targets.uiSpecs.some((spec) => !existsSync(join(cwd, spec)))
+        ) {
+          // A deleted or renamed-away spec file does not exist on disk: fall back to the computed
+          // slice rather than handing Playwright a missing path.
+          targets = { ...targets, uiSpecs: [] };
+        }
+        const uiLabel =
+          targets.uiSpecs.length > 0
+            ? `ui:${targets.uiScope}(${targets.uiSpecs.join(',')})`
+            : `ui:${targets.uiScope}`;
+        const selected = [
+          targets.runUi && uiLabel,
+          targets.runEngine && 'engine',
+          targets.runMobileChrome && 'mobile-chrome',
+          targets.runMobileSafari && 'mobile-safari',
+        ].filter(Boolean);
+        reason =
+          selected.length > 0
+            ? `E2E scope (${paths.length} file(s)): running [${selected.join(', ')}].`
+            : `E2E skipped: none of the ${paths.length} changed file(s) affect any CI browser suite.`;
       }
-      const uiLabel =
-        targets.uiSpecs.length > 0
-          ? `ui:${targets.uiScope}(${targets.uiSpecs.join(',')})`
-          : `ui:${targets.uiScope}`;
-      const selected = [
-        targets.runUi && uiLabel,
-        targets.runEngine && 'engine',
-        targets.runMobileChrome && 'mobile-chrome',
-        targets.runMobileSafari && 'mobile-safari',
-      ].filter(Boolean);
-      reason =
-        selected.length > 0
-          ? `E2E scope (${paths.length} file(s)): running [${selected.join(', ')}].`
-          : `E2E skipped: none of the ${paths.length} changed file(s) affect any CI browser suite.`;
     }
   } catch {
     // Fail safe: an unreadable diff keeps full coverage rather than saving minutes.

@@ -1,6 +1,6 @@
 # Plan d'optimisation des minutes GitHub Actions et de la portée CI/E2E
 
-**État vérifié sur** : `cd20e17` (Lot 1) + Lot 2 sur la branche de travail · **Lots 1 et 2** : ✅ livrés le 2026-11-29 · **Lots 3 à 7** : ⬜ à faire.
+**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2) + Lot 3 sur la branche de travail · **Lots 1 à 3** : ✅ livrés le 2026-11-29 · **Lots 4 à 7** : ⬜ à faire.
 
 **Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Lors de la livraison du Lot 7, archiver ce plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
 
@@ -25,8 +25,8 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 | Lot | État | Livraison | Lot préalable | Effet attendu |
 | :--- | :---: | :--- | :--- | :--- |
 | **Lot 1** | ✅ | `code-scope.ts` fiable sur `pull_request.synchronize`, charte graphique non ignorée, chemins hors chaîne ajoutés (`cd20e17`) | Aucun | Ferme la faille de déploiement non testé ; **-20 min** sur fichiers hors chaîne |
-| **Lot 2** | ✅ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
-| **Lot 3** | ⬜ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
+| **Lot 2** | ✅ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés (`96e272b`) | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
+| **Lot 3** | ✅ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
 | **Lot 4** | ⬜ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
 | **Lot 5** | ⬜ | Parallélisation des contrôles de `checks` (`log-run.sh`) et mise en cache d'`osv-scanner` et `actionlint` | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
 | **Lot 6** | ⬜ | Dictionnaires chargés uniquement sous DOM, `ESLint` en mémoire, dépôts Git partagés et `lcov` hors CI | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
@@ -87,25 +87,25 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 ---
 
-### Lot 3 — Étendre `ui-scope.ts` aux poussées `run-heavy` sur `main`, resserrer le filtre `.github/` et compléter les chemins inertes E2E — ⬜ à faire
+### Lot 3 — Étendre `ui-scope.ts` aux poussées `run-heavy` sur `main`, resserrer le filtre `.github/` et compléter les chemins inertes E2E — ✅ livré le 2026-11-29
 
-**Raison de livraison.** Dans [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) (ligne 25), `/^\.github\//` rend inerte tout `.github/`, y compris `.github/workflows/ci.yml` et `.github/actions/apt-archive-cache/action.yml` : une régression de configuration Playwright ou `apt` saute les 4 tâches navigateur sur la demande de fusion, puis échoue sur `main` où `tree-guard.ts` force `run-heavy=true`. Inversement, dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) (ligne 179), `classify-ui` ne tourne que sur `pull_request` : toute poussée sur `main` avec `run-heavy == 'true'` relance les 4 tâches navigateur même pour un fichier sans effet sur l'interface. Enfin, `.prettierrc.json`, `.prettierignore`, `osv-scanner.toml`, `eslint.size-warnings.config.mjs`, `LICENSE`, `assets-src/**`, `.agents/**` et `.opencode/**` manquent dans `inertPaths`.
+**Raison de livraison.** Dans [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts), `/^\.github\//` rendait inerte tout `.github/`, y compris `.github/workflows/ci.yml`, `.github/actions/apt-archive-cache/action.yml` et les classifieurs navigateur (`.github/ci/{ui-scope,git-paths,comment-only}.ts`) : une régression de configuration Playwright ou `apt` sautait les 4 tâches navigateur sur la demande de fusion, puis échouait sur `main` où `tree-guard.ts` force `run-heavy=true`. Inversement, dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml), `classify-ui` ne tournait que sur `pull_request` : toute poussée sur `main` avec `run-heavy == 'true'` (par exemple une fusion touchant `.github/workflows/promote.yml` ou `.github/dependabot.yml`) relançait les 4 tâches navigateur même pour un fichier sans effet sur l'interface. Enfin, `.prettierrc.json`, `.prettierignore`, `osv-scanner.toml`, `eslint.size-warnings.config.mjs`, `LICENSE`, `assets-src/**`, `.agents/**` et `.opencode/**` manquaient dans `inertPaths`.
 
-**Ce qui change pour l'utilisateur.** **-15 à -19 minutes facturées** sur les poussées `main` et les demandes de fusion hors interface (formatage, `osv-scanner.toml`, scripts de promotion), et vérification des tâches navigateur dès la demande de fusion lorsque `ci.yml` ou `apt-archive-cache` est modifié.
+**Ce qui change pour l'utilisateur.** **-15 à -19 minutes facturées** sur les poussées `main` et les demandes de fusion hors interface (formatage, `osv-scanner.toml`, flux hors `ci.yml`, scripts de promotion), et vérification des tâches navigateur dès la demande de fusion lorsque `ci.yml`, `apt-archive-cache` ou un classifieur navigateur est modifié.
 
 **Lot préalable.** **Lot 2** (partage les structures et sorties de `.github/ci/ui-scope.ts` et `src/tests/ci-ui-scope.test.ts`).
 
 **Fichiers touchés.**
-* [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) : restreindre le motif `.github/` aux fichiers sans effet sur les tâches navigateur de `ci.yml` ; ajouter `assets-src/**`, `.prettierrc*`, `.prettierignore`, `eslint.size-warnings.config.mjs`, `osv-scanner.toml`, `LICENSE`, `.agents/**`, `.opencode/**` dans `inertPaths` ; supporter `PUSH_BEFORE_SHA` sur `push`.
-* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : placer `guard` avant `classify-ui` et exécuter `classify-ui` aussi sur `push` lorsque `steps.guard.outputs.run-heavy == 'true'`.
-* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2).
+* [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) : restriction des motifs `.github/` dans `inertPaths` aux seuls fichiers sans effet sur les tâches navigateur de `ci.yml` (`.github/workflows/**` hors `ci.yml`, `.github/ci/**` hors `ui-scope.ts`, `git-paths.ts` et `comment-only.ts`, `.github/{ISSUE_TEMPLATE,agents}/**`, `.github/dependabot.yml`) ; ajout de `assets-src/**`, `.prettierrc*`, `.prettierignore`, `eslint.size-warnings.config.mjs`, `osv-scanner.toml`, `LICENSE`, `.agents/**`, `.opencode/**` ; prise en charge de `PUSH_BEFORE_SHA` sur `push` (avec priorité maintenue à `PR_BASE_SHA` sur `pull_request` et repli sûr si la base manque ou vaut zéro).
+* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : placement de `guard` avant `classify-ui` et exécution de `classify-ui` aussi sur `push` lorsque `steps.guard.outputs.run-heavy == 'true'`.
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2 et §3.A).
 
-**Tests à écrire ou réécrire.**
-* [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) : réécrire les deux cas historiques `.github/workflows/ci.yml` et `.github/ci/ui-scope.ts` (désormais actifs), vérifier que `.github/workflows/promote.yml` et `.github/ci/test_release.py` restent inertes, et tester les nouveaux chemins inertes ainsi que `PUSH_BEFORE_SHA`.
+**Tests écrits et réécrits.**
+* [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) : réécriture des cas historiques `.github/workflows/ci.yml` et `.github/ci/ui-scope.ts` (désormais actifs aux côtés de `apt-archive-cache`, `git-paths.ts` et `comment-only.ts`), vérification que `.github/workflows/promote.yml`, `.github/ci/test_release.py` et les nouveaux chemins hors interface restent inertes, tests `PUSH_BEFORE_SHA` / `pull_request.synchronize` / base zéro et contrôle de l'ordre `guard` → `classify-ui` dans `ci.yml`.
 
-- [ ] Code — affinage de `inertPaths`, prise en charge de `PUSH_BEFORE_SHA` et ordonnancement `guard` → `classify-ui`
-- [ ] Tests — mise à jour de `src/tests/ci-ui-scope.test.ts`
-- [ ] Validation — `bunx vitest run src/tests/ci-ui-scope.test.ts src/tests/docs-integrity.test.ts`
+- [x] Code — affinage de `inertPaths`, prise en charge de `PUSH_BEFORE_SHA` et ordonnancement `guard` → `classify-ui`
+- [x] Tests — mise à jour de `src/tests/ci-ui-scope.test.ts`
+- [x] Validation — `bun run typecheck`, `bun run lint`, `bunx prettier --check` et `bunx vitest run src/tests/ci-ui-scope.test.ts src/tests/docs-integrity.test.ts`
 
 ---
 

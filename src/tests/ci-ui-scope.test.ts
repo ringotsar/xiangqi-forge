@@ -14,23 +14,45 @@ import {
 
 describe('mobile suite scope', () => {
   it.each([
-    '.github/workflows/ci.yml',
-    '.github/ci/ui-scope.ts',
+    '.github/workflows/promote.yml',
+    '.github/workflows/security-audit.yml',
+    '.github/workflows/visual-validation.yml',
+    '.github/ci/test_release.py',
+    '.github/ci/code-scope.ts',
+    '.github/ci/tree-guard.ts',
+    '.github/dependabot.yml',
+    '.github/ISSUE_TEMPLATE/bug.yml',
+    '.github/agents/reviewer.agent.md',
     'scripts/ci/generate-coverage-summary.mjs',
     'docs/reference/ci-cd-architecture.md',
     'AGENTS.md',
     'README.md',
+    'assets-src/home-backdrop/xiangqi_forge_fond_clair_1920x1080.png',
+    'LICENSE',
     'src/tests/board-commands.test.tsx',
     'eslint.config.mjs',
+    'eslint.size-warnings.config.mjs',
+    '.prettierrc.json',
+    '.prettierignore',
+    'osv-scanner.toml',
     'src/modules/board-ui/manifest.d.ts',
     'packages/core/src/xiangqi-core/material.ts',
     'packages/core/src/engine/parser.ts',
+    '.agents/agents/reviewer.md',
+    '.opencode/agents/reviewer.md',
     '.gitignore',
+    '.gitattributes',
+    '.editorconfig',
   ])('treats %s as unable to change the rendered UI', (path) => {
     expect(isRenderingInertPath(path)).toBe(true);
   });
 
   it.each([
+    '.github/workflows/ci.yml',
+    '.github/actions/apt-archive-cache/action.yml',
+    '.github/ci/ui-scope.ts',
+    '.github/ci/git-paths.ts',
+    '.github/ci/comment-only.ts',
     'src/App.tsx',
     'src/index.css',
     'src/modules/board-ui/GameControls.tsx',
@@ -151,8 +173,13 @@ describe('per-leg E2E targeting', () => {
     });
   });
 
-  it('fails safe to all four legs for shared code, helpers and engine assets', () => {
+  it('fails safe to all four legs for shared code, CI browser harness, helpers and engine assets', () => {
     for (const path of [
+      '.github/workflows/ci.yml',
+      '.github/actions/apt-archive-cache/action.yml',
+      '.github/ci/ui-scope.ts',
+      '.github/ci/git-paths.ts',
+      '.github/ci/comment-only.ts',
       'src/App.tsx',
       'src/modules/board-ui/XiangqiBoard.tsx',
       'e2e/pages/XiangqiPage.ts',
@@ -163,7 +190,7 @@ describe('per-leg E2E targeting', () => {
       'unknown-file.bin',
       '',
     ]) {
-      expect(e2eTargetsForPath(path)).toEqual({
+      expect(e2eTargetsForPath(path), path).toEqual({
         runUi: true,
         runEngine: true,
         runMobileChrome: true,
@@ -206,16 +233,28 @@ describe('per-leg E2E targeting', () => {
     });
   });
 
-  it('skips browser suites for ESLint configuration changes', () => {
-    expect(classifyE2eTargets(['eslint.config.mjs'])).toEqual({
-      uiChanged: false,
-      runUi: false,
-      uiScope: 'none',
-      uiSpecs: [],
-      runEngine: false,
-      runMobileChrome: false,
-      runMobileSafari: false,
-    });
+  it('skips browser suites for non-browser CI files, lint/format configs, OSV config and offline assets', () => {
+    for (const path of [
+      'eslint.config.mjs',
+      'eslint.size-warnings.config.mjs',
+      '.prettierrc.json',
+      '.prettierignore',
+      'osv-scanner.toml',
+      'LICENSE',
+      'assets-src/logo.svg',
+      '.github/workflows/promote.yml',
+      '.github/ci/test_release.py',
+    ]) {
+      expect(classifyE2eTargets([path]), path).toEqual({
+        uiChanged: false,
+        runUi: false,
+        uiScope: 'none',
+        uiSpecs: [],
+        runEngine: false,
+        runMobileChrome: false,
+        runMobileSafari: false,
+      });
+    }
   });
 
   it('runs only the charter slice for standalone design-system changes and skips app tests', () => {
@@ -265,8 +304,11 @@ describe('per-leg E2E targeting', () => {
     }
   });
 
-  it('runs both slices for shared inputs or mixed app + charter changes', () => {
+  it('runs both slices for shared inputs, CI browser harness or mixed app + charter changes', () => {
     for (const paths of [
+      ['.github/workflows/ci.yml'],
+      ['.github/actions/apt-archive-cache/action.yml'],
+      ['.github/ci/ui-scope.ts'],
       ['public/logo_circle.svg'],
       ['playwright.config.ts'],
       ['package.json'],
@@ -371,7 +413,14 @@ describe('PR changed paths', () => {
       writeFileSync(join(repo, 'e2e/legacy.spec.ts'), 'test("updated", () => {});\n');
       commit('Update legacy spec');
       const updatedOutput = join(outDir, 'out-updated.txt');
-      runUiScope({ ...process.env, PR_BASE_SHA: withSpec, GITHUB_OUTPUT: updatedOutput }, repo);
+      runUiScope(
+        {
+          GITHUB_EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: withSpec,
+          GITHUB_OUTPUT: updatedOutput,
+        },
+        repo,
+      );
       expect(readFileSync(updatedOutput, 'utf8')).toContain(
         'run-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=e2e/legacy.spec.ts\n',
       );
@@ -381,7 +430,14 @@ describe('PR changed paths', () => {
       execFileSync('git', ['rm', '--quiet', 'e2e/legacy.spec.ts'], { cwd: repo });
       commit('Delete legacy spec');
       const deletedOutput = join(outDir, 'out-deleted.txt');
-      runUiScope({ ...process.env, PR_BASE_SHA: beforeDelete, GITHUB_OUTPUT: deletedOutput }, repo);
+      runUiScope(
+        {
+          GITHUB_EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: beforeDelete,
+          GITHUB_OUTPUT: deletedOutput,
+        },
+        repo,
+      );
       expect(readFileSync(deletedOutput, 'utf8')).toContain(
         'run-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\n',
       );
@@ -392,7 +448,11 @@ describe('PR changed paths', () => {
       commit('Update charter');
       const charterOutput = join(outDir, 'out-charter.txt');
       runUiScope(
-        { ...process.env, PR_BASE_SHA: beforeCharter, GITHUB_OUTPUT: charterOutput },
+        {
+          GITHUB_EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: beforeCharter,
+          GITHUB_OUTPUT: charterOutput,
+        },
         repo,
       );
       expect(readFileSync(charterOutput, 'utf8')).toContain(
@@ -401,5 +461,90 @@ describe('PR changed paths', () => {
     } finally {
       rmSync(outDir, { recursive: true, force: true });
     }
+  });
+
+  it('classifies push events via PUSH_BEFORE_SHA and keeps PR_BASE_SHA on pull_request.synchronize', () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-ui-scope-push-'));
+    try {
+      mkdirSync(join(repo, '.github/workflows'), { recursive: true });
+      mkdirSync(join(repo, 'src'), { recursive: true });
+
+      // Push to main touching only promote.yml skips all four browser legs.
+      const beforePromote = git('rev-parse', 'HEAD');
+      writeFileSync(join(repo, '.github/workflows/promote.yml'), 'name: Promote\n');
+      const afterPromote = commit('Update promote workflow');
+      const pushInertOutput = join(outDir, 'push-inert.txt');
+      runUiScope(
+        {
+          GITHUB_EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: beforePromote,
+          PR_BASE_SHA: afterPromote,
+          GITHUB_OUTPUT: pushInertOutput,
+        },
+        repo,
+      );
+      expect(readFileSync(pushInertOutput, 'utf8')).toContain(
+        'ui-changed=false\nrun-e2e-ui=false\ne2e-ui-scope=none\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\n',
+      );
+
+      // pull_request.synchronize with a trailing docs commit still sees the earlier UI commit.
+      writeFileSync(join(repo, 'src/App.tsx'), 'export default function App() { return null; }\n');
+      const previousPrHead = commit('Edit App');
+      writeFileSync(join(repo, 'README.md'), '# Trailing doc\n');
+      commit('Edit docs');
+      const prSyncOutput = join(outDir, 'pr-sync.txt');
+      runUiScope(
+        {
+          GITHUB_EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: afterPromote,
+          PUSH_BEFORE_SHA: previousPrHead,
+          GITHUB_OUTPUT: prSyncOutput,
+        },
+        repo,
+      );
+      expect(readFileSync(prSyncOutput, 'utf8')).toContain(
+        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\n',
+      );
+
+      // Zero SHA on push fails safe to running all four legs and both UI slices.
+      const zeroShaOutput = join(outDir, 'push-zero.txt');
+      const zeroShaSummary = join(outDir, 'push-zero-summary.md');
+      runUiScope(
+        {
+          GITHUB_EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: '0000000000000000000000000000000000000000',
+          GITHUB_OUTPUT: zeroShaOutput,
+          GITHUB_STEP_SUMMARY: zeroShaSummary,
+        },
+        repo,
+      );
+      expect(readFileSync(zeroShaOutput, 'utf8')).toContain(
+        'ui-changed=true\nrun-e2e-ui=true\ne2e-ui-scope=all\ne2e-ui-specs=\nrun-e2e-engine=true\nrun-e2e-mobile-chrome=true\nrun-e2e-mobile-safari=true\n',
+      );
+      expect(readFileSync(zeroShaSummary, 'utf8')).toContain(
+        'No usable base commit, so all E2E suites run as usual.',
+      );
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('CI workflow E2E scope wiring', () => {
+  const workflow = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
+
+  it('evaluates the tree guard before classify-ui and classifies heavy main pushes', () => {
+    const guardIndex = workflow.indexOf('        id: guard\n');
+    const classifyUiIndex = workflow.indexOf('        id: classify-ui\n');
+    expect(guardIndex).toBeGreaterThan(0);
+    expect(classifyUiIndex).toBeGreaterThan(guardIndex);
+
+    const end = workflow.indexOf('\n      - name:', classifyUiIndex);
+    const step = workflow.slice(classifyUiIndex, end);
+    expect(step).toContain("github.event_name == 'pull_request'");
+    expect(step).toContain("github.event_name == 'push'");
+    expect(step).toContain("steps.guard.outputs.run-heavy == 'true'");
+    expect(step).toContain('PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}');
+    expect(step).toContain('PUSH_BEFORE_SHA: ${{ github.event.before }}');
   });
 });

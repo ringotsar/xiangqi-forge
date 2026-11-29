@@ -174,23 +174,6 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun .github/ci/comment-only.ts
 
-      # Classifies which E2E legs can be affected by a PR.
-      # Fails safe: any unset output defaults to running the corresponding leg.
-      - name: Classify PR E2E target suites
-        id: classify-ui
-        if: github.event_name == 'pull_request' && steps.classify-code.outputs.code-changed != 'false'
-        continue-on-error: true
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: bun .github/ci/ui-scope.ts
-
-      # A real failure (lint, Prettier, tsc, i18n) prints nothing readable on the run page: the
-      # reason sits in a log archive, one step down. Formatting the logs the commands above left
-      # costs nothing — the job already pays a whole minute for less than one of work.
-      - name: Summarise the failing command
-        if: failure()
-        run: bun .github/ci/failure-summary.ts
-
       # Decides whether the heavy half of the pipeline still has to run for this merge. It answers
       # `true` unless it can prove the merge carries the tree the pull request already had: a
       # missing answer must never skip a check silently.
@@ -201,6 +184,28 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_FULL_SUITE: ${{ vars.FORCE_FULL_SUITE }}
         run: bun .github/ci/tree-guard.ts
+
+      # Classifies which E2E legs and UI slice can be affected by a PR or by a `main` push
+      # that still needs the heavy suite.
+      # Fails safe: any unset output defaults to running the corresponding leg.
+      - name: Classify E2E target suites
+        id: classify-ui
+        if: >-
+          steps.classify-code.outputs.code-changed != 'false' &&
+          (github.event_name == 'pull_request' ||
+            (github.event_name == 'push' && steps.guard.outputs.run-heavy == 'true'))
+        continue-on-error: true
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: bun .github/ci/ui-scope.ts
+
+      # A real failure (lint, Prettier, tsc, i18n) prints nothing readable on the run page: the
+      # reason sits in a log archive, one step down. Formatting the logs the commands above left
+      # costs nothing — the job already pays a whole minute for less than one of work.
+      - name: Summarise the failing command
+        if: failure()
+        run: bun .github/ci/failure-summary.ts
 
   build:
     # One compilation, shared by every browser leg and by the deployment: the
