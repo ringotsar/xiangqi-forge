@@ -6,6 +6,7 @@ chantiers menés à leur terme.
 
 | Document | Date | Remplacé par |
 |---|---|---|
+| [`plan-optimisation-minutes-ci.md`](./plan-optimisation-minutes-ci.md) | 2026-11-29 | — (chantier livré : sept lots, portée CI/E2E sur PR et `main`, isolation charte/application dans `e2e-ui`, suppression des rechargements sur 8 langues, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests`, caches de `visual-validation.yml`) |
 | [`refonte-architecture.md`](./refonte-architecture.md) | 2026-11-26 | — (chantier livré : six lots, accueil 324,7 → 200,76 kB compressés, six cycles de modules ramenés à zéro, 80 Mo de captures sorties du dépôt) |
 | [`plan-cliquet-max-lines.md`](./plan-cliquet-max-lines.md) | 2026-11-26 | — (chantier livré : dix fichiers sous 500 lignes de code, cliquet `max-lines` supprimé) |
 | [`responsive-mobile-chrome-safari-plan.md`](./responsive-mobile-chrome-safari-plan.md) | 2026-11-17 | Phase 0 et annexe d'audit de la feuille de route |

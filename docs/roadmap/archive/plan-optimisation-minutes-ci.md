@@ -1,8 +1,8 @@
 # Plan d'optimisation des minutes GitHub Actions et de la portée CI/E2E
 
-**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2), `dde4a49` (Lot 3), `bd3d0a7` (Lot 4), `36ff5dd` (Lot 5) + Lot 6 sur la branche de travail · **Lots 1 à 6** : ✅ livrés le 2026-11-29 · **Lot 7** : ⬜ à faire.
+**État vérifié sur** : branche `arena/157b782e-xiangqi-forge`, base `main` `9021b75` · **Lot 1** : `cd20e17` · **Lot 2** : `96e272b` · **Lot 3** : `dde4a49` · **Lot 4** : `bd3d0a7` · **Lot 5** : `36ff5dd` · **Lot 6** : `8ca62cc` · **Lot 7** : ✅ livré le 2026-11-29 — **chantier terminé et archivé le 2026-11-29**.
 
-**Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Lors de la livraison du Lot 7, archiver ce plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
+**Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Ce plan est archivé conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
 
 **Méthode (`AGENTS.md` §0.13)** : Sept lots ordonnés **1 → 2 → 3 → 4 → 5 → 6 → 7**. Chaque lot livre un gain mesurable ou ferme un risque identifié, déclare uniquement le lot préalable qui justifie réellement sa position (ou « Aucun »), et liste les fichiers touchés ainsi que les tests à écrire ou à adapter.
 
@@ -29,8 +29,8 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 | **Lot 3** | ✅ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E (`dde4a49`) | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
 | **Lot 4** | ✅ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` (`bd3d0a7`) | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
 | **Lot 5** | ✅ | Parallélisation des contrôles de `checks` (`log-run.sh --quiet`) et mise en cache d'`osv-scanner` et `actionlint` (`36ff5dd`) | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
-| **Lot 6** | ✅ | Préchargement sélectif des dictionnaires, `ESLint` en mémoire, dépôts Git modèles et `lcov` hors CI | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
-| **Lot 7** | ⬜ | Caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml` | Aucun | **-2 à -3 min** par validation visuelle manuelle |
+| **Lot 6** | ✅ | Préchargement sélectif des dictionnaires, `ESLint` en mémoire, dépôts Git modèles et `lcov` hors CI (`8ca62cc`) | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
+| **Lot 7** | ✅ | Caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml`, et clôture du chantier | Aucun | **-2 à -3 min** par validation visuelle manuelle |
 
 ---
 
@@ -181,22 +181,23 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 ---
 
-### Lot 7 — Ajouter les caches Bun, Playwright et `apt` au flux manuel `visual-validation.yml` — ⬜ à faire
+### Lot 7 — Ajouter les caches Bun, Playwright et `apt` au flux manuel `visual-validation.yml` — ✅ livré le 2026-11-29
 
-**Raison de livraison.** [`.github/workflows/visual-validation.yml`](../../../.github/workflows/visual-validation.yml) (lignes 44–52) réinstalle les paquets Bun et retélécharge Chromium, WebKit et leurs paquets Debian sans aucun cache à chaque exécution manuelle (`compare` ou `propose`).
+**Raison de livraison.** [`.github/workflows/visual-validation.yml`](../../../.github/workflows/visual-validation.yml) réinstallait les paquets Bun et retéléchargeait Chromium, WebKit et leurs paquets Debian sans aucun cache à chaque exécution manuelle (`compare` ou `propose`).
 
-**Ce qui change pour l'utilisateur.** **-2 à -3 minutes facturées** (et d'attente) sur chaque campagne de validation visuelle dès la seconde exécution, avec protection `timeout-minutes: 6` sur l'installation `apt`.
+**Ce qui change pour l'utilisateur.** **-2 à -3 minutes facturées** (et d'attente) sur chaque campagne de validation visuelle dès la seconde exécution, avec protection `timeout-minutes: 6` sur l'installation `apt` (`[browser cache hit]`).
 
 **Lot préalable.** Aucun.
 
 **Fichiers touchés.**
-* [`.github/workflows/visual-validation.yml`](../../../.github/workflows/visual-validation.yml) : ajout du cache `~/.bun/install/cache`, de la lecture de version `@playwright/test`, du cache `~/.cache/ms-playwright` sur `${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-${{ steps.playwright-version.outputs.version }}` et de l'action `./.github/actions/apt-archive-cache` (`prefix: chromium-webkit`).
-* [`src/tests/workflow-runner-image.test.ts`](../../../src/tests/workflow-runner-image.test.ts) : mise à jour du décompte documentaire en en-tête (de 17 à 18 occurrences d'`ubuntu-24.04`).
-* Clôture et archivage du présent plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
+* [`.github/workflows/visual-validation.yml`](../../../.github/workflows/visual-validation.yml) : ajout du cache `~/.bun/install/cache`, de la lecture de version `@playwright/test`, du cache `~/.cache/ms-playwright` sur `${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-${{ steps.playwright-version.outputs.version }}`, de l'action `./.github/actions/apt-archive-cache` (`prefix: chromium-webkit`) et du plafond `timeout-minutes: 6` sur `[browser cache hit]`.
+* [`src/tests/workflow-runner-image.test.ts`](../../../src/tests/workflow-runner-image.test.ts) : inclusion de `dependency-watch.yml` et vérification explicite des **25 occurrences** d'`ubuntu-24.04` (19 `runs-on:`, 5 clés Playwright et 1 clé `apt`).
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.G et §4).
+* Clôture et archivage du présent plan dans `docs/roadmap/archive/` conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
 
-**Tests à vérifier.**
-* `bunx vitest run src/tests/workflow-runner-image.test.ts src/tests/docs-integrity.test.ts`.
+**Tests vérifiés.**
+* `bunx vitest run src/tests/workflow-runner-image.test.ts src/tests/docs-integrity.test.ts` et validation YAML / Bash de `visual-validation.yml`.
 
-- [ ] Code — caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml`
-- [ ] Tests — `src/tests/workflow-runner-image.test.ts` et `src/tests/docs-integrity.test.ts`
-- [ ] Clôture — déplacement du plan dans `docs/roadmap/archive/` et mise à jour de `docs/README.md` (`AGENTS.md` §3 point 6)
+- [x] Code — caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml`
+- [x] Tests — `src/tests/workflow-runner-image.test.ts` et `src/tests/docs-integrity.test.ts`
+- [x] Clôture — déplacement du plan dans `docs/roadmap/archive/` et mise à jour de `docs/roadmap/archive/README.md` et `docs/README.md` (`AGENTS.md` §3 point 6)

@@ -200,8 +200,8 @@ des quatre jobs de gate existants. Il se lance volontairement sur une référenc
 après sa mise à disposition sur la branche par défaut. Il ne modifie aucune protection de
 branche et ne lance aucun déploiement.
 
-- **Environnement :** Ubuntu 24.04, Node 22, Bun 1.4.4, installation figée, build de production,
-  Chromium et WebKit fournis par la version de Playwright du lockfile ; un worker de test.
+- **Environnement :** Ubuntu 24.04, Node 22, Bun 1.4.4, installation figée (avec cache `~/.bun/install/cache`), build de production,
+  Chromium et WebKit fournis par la version de Playwright du lockfile (mis en cache sous `~/.cache/ms-playwright`, accompagnés du cache Debian `apt-archive-cache` au préfixe `chromium-webkit` et d'un plafond `timeout-minutes: 6` sur `[browser cache hit]`) ; un worker de test.
 - **`compare` (défaut) :** `test:e2e:visual`, 12 captures et deux contrôles de dimensions.
   `updateSnapshots: 'none'` fait échouer les références manquantes comme les écarts.
 - **`propose` :** `test:e2e:visual:update --update-snapshots=all` (flag porté par le script npm)
@@ -250,7 +250,8 @@ navigateurs Playwright et des paquets Debian — rien du moteur.
 | **Outils CI externes** (`osv-scanner`, `actionlint`) | `~/.cache/ci-tools` | `${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12` (`ci.yml`) et `${{ runner.os }}-ci-tools-osv-v2.7.1` (`security-audit.yml`), avec contrôle `sha256sum --check` à chaque exécution |
 | **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<version>` |
 | **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<browser>-<version>` |
-| **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-24.04-apt-<browser>-<date UTC>` |
+| **Playwright validation visuelle** (Chromium + WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-<version>` |
+| **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-24.04-apt-<prefix>-<date UTC>` (`chromium`, `webkit` ou `chromium-webkit`) |
 
 `<version>` est lu depuis `node_modules/@playwright/test/package.json` après
 `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de
@@ -274,12 +275,12 @@ vingtaine d'exécutions par jour qui retéléchargeaient les mêmes 32,1 Mo.
 l'image, un WebKit téléchargé sur une autre version d'Ubuntu est restauré sur `ubuntu-24.04` puis
 refuse de démarrer (`libicudata.so.78` introuvable, observé sur la PR #86), et
 `playwright install-deps` ne peut pas réparer un binaire lié à une ICU plus récente. Changer
-l'image imposée à `runs-on:` impose donc de changer aussi les cinq clés — c'est le prix d'un cache
+l'image imposée à `runs-on:` impose donc de changer aussi les six clés — c'est le prix d'un cache
 partagé entre versions d'OS.
 
 **Décision du 21 novembre 2026 : littéraux + un contrôle automatique.** L'image reste écrite en
-clair dans les quatre workflows et dans l'action composite — 17 occurrences, soit 12 `runs-on:`,
-4 clés de cache Playwright et 1 clé de cache `apt` — et
+clair dans les cinq workflows et dans l'action composite — 25 occurrences, soit 19 `runs-on:`,
+5 clés de cache Playwright et 1 clé de cache `apt` — et
 `src/tests/workflow-runner-image.test.ts` échoue dès que deux fichiers, ou un fichier et les clés de
 cache, ne disent plus la même image. Le test lit aussi `.github/actions/**`, sans quoi la clé `apt`
 serait le seul littéral capable de dériver en silence. Le test affiche alors la valeur trouvée fichier par fichier.
@@ -287,8 +288,8 @@ serait le seul littéral capable de dériver en silence. Le test affiche alors l
 C'est ce que demandait la consigne « un changement d'image doit être une seule modification », sans
 en payer le prix : une variable de dépôt (`vars.CI_RUNNER_IMAGE`) aurait sorti le réglage du dépôt,
 où ni revue, ni `git log`, ni un clone ne le montrent ; un workflow réutilisable aurait imposé de
-réécrire les sept jobs en appels, pour centraliser une ligne. Le compromis assumé est donc : un
-changement d'image reste 16 remplacements, **mais un oubli devient impossible** — la CI refuse le
+réécrire les jobs en appels, pour centraliser une ligne. Le compromis assumé est donc : un
+changement d'image reste 25 remplacements, **mais un oubli devient impossible** — la CI refuse le
 run avant qu'un navigateur incompatible n'arrive sur le runner.
 
 Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié :
