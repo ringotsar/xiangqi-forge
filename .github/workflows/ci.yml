@@ -88,17 +88,36 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Cache CI tools (OSV-Scanner v2.7.1, actionlint v1.7.12)
+        if: steps.classify-code.outputs.code-changed != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ci-tools
+          key: ${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12
+          restore-keys: |
+            ${{ runner.os }}-ci-tools-osv-v2.7.1+
+            ${{ runner.os }}-ci-tools-osv-v2.7.1
+
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
         if: steps.classify-code.outputs.code-changed != 'false'
         shell: bash
         run: |
-          tool_dir="$RUNNER_TEMP/osv-scanner"
-          bin="$tool_dir/osv-scanner"
-          mkdir -p "$tool_dir"
-          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
-            -o "$bin"
-          printf '%s  %s\n' 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8' "$bin" | sha256sum --check
+          set -euo pipefail
+          cache_dir="$HOME/.cache/ci-tools/osv-scanner-v2.7.1"
+          bin="$cache_dir/osv-scanner"
+          expected_sha='fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8'
+          mkdir -p "$cache_dir"
+          if ! printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check >/dev/null 2>&1; then
+            rm -f "$bin"
+            tmp="$RUNNER_TEMP/osv-scanner.download"
+            curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+              https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
+              -o "$tmp"
+            printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
+            chmod +x "$tmp"
+            mv "$tmp" "$bin"
+          fi
+          printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check
           chmod +x "$bin"
           "$bin" scan -L bun.lock
 
@@ -121,33 +140,27 @@ jobs:
         if: steps.classify-code.outputs.code-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Lint TypeScript and React Hooks (ESLint)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh lint bun run lint
-
-      - name: Check formatting (Prettier)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh format bun run format:check
-
-      - name: Type-check (TypeScript)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh typecheck bun run typecheck
-
-      - name: Verify i18n JSX Text Literals
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh jsx-literals bun run check:jsx-literals
-
-      - name: Lint GitHub Actions workflows (actionlint v1.7.12)
+      - name: Static, i18n, workflow and release checks (parallel)
         if: steps.classify-code.outputs.code-changed != 'false'
         shell: bash
         run: |
+          set -euo pipefail
+          cache_dir="$HOME/.cache/ci-tools/actionlint-v1.7.12"
+          archive="$cache_dir/actionlint.tar.gz"
+          expected_sha='8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+          mkdir -p "$cache_dir"
+          if ! printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check >/dev/null 2>&1; then
+            rm -f "$archive"
+            tmp="$RUNNER_TEMP/actionlint.tar.gz.download"
+            curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+              https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+              -o "$tmp"
+            printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
+            mv "$tmp" "$archive"
+          fi
+          printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check
           tool_dir="$RUNNER_TEMP/actionlint"
-          archive="$tool_dir/actionlint.tar.gz"
           mkdir -p "$tool_dir"
-          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
-            -o "$archive"
-          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$tool_dir" actionlint
           # actionlint hands every `run:` block to shellcheck when it finds it on
           # PATH. Quoting and `set -euo pipefail` mistakes in promote.yml decide
@@ -157,14 +170,54 @@ jobs:
             echo 'shellcheck is missing from this runner.' >&2
             exit 1
           }
-          PATH="$tool_dir:$PATH" bun run lint:workflows
-          shellcheck .github/ci/*release.sh .github/ci/*rollback.sh
 
-      - name: Test release provenance and approved rollbacks
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: |
-          python3 .github/ci/test_release.py
-          python3 .github/ci/test_rollback.py
+          rm -rf .ci-logs
+          mkdir -p .ci-logs
+
+          # Group the read-only checks into four lanes so 2-vCPU and 4-vCPU runners
+          # saturate their cores without launching all Node/Python VMs simultaneously.
+          bash .github/ci/log-run.sh --quiet typecheck bun run typecheck &
+          pid_1=$!
+          (
+            lane2_rc=0
+            bash .github/ci/log-run.sh --quiet lint bun run lint || lane2_rc=1
+            bash .github/ci/log-run.sh --quiet jsx-literals bun run check:jsx-literals || lane2_rc=1
+            exit "$lane2_rc"
+          ) &
+          pid_2=$!
+          bash .github/ci/log-run.sh --quiet format bun run format:check &
+          pid_3=$!
+          (
+            lane4_rc=0
+            PATH="$tool_dir:$PATH" bash .github/ci/log-run.sh --quiet actionlint bun run lint:workflows || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet shellcheck shellcheck .github/ci/log-run.sh .github/ci/*release.sh .github/ci/*rollback.sh || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet release-provenance python3 .github/ci/test_release.py || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet rollback-guards python3 .github/ci/test_rollback.py || lane4_rc=1
+            exit "$lane4_rc"
+          ) &
+          pid_4=$!
+
+          failed=0
+          for pid in "$pid_1" "$pid_2" "$pid_3" "$pid_4"; do
+            wait "$pid" || failed=1
+          done
+
+          for check in lint format typecheck jsx-literals actionlint shellcheck release-provenance rollback-guards; do
+            out_file=".ci-logs/${check}.out"
+            if [ -f "$out_file" ]; then
+              if [ -f ".ci-logs/${check}.log" ]; then
+                echo "=== FAIL: ${check} ==="
+                cat "$out_file"
+              else
+                echo "::group::${check}"
+                cat "$out_file"
+                echo "::endgroup::"
+              fi
+              rm -f "$out_file"
+            fi
+          done
+
+          exit "$failed"
 
       - name: Detect comment-only TypeScript changes
         id: classify-changes

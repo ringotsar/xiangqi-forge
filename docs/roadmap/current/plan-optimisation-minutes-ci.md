@@ -1,6 +1,6 @@
 # Plan d'optimisation des minutes GitHub Actions et de la portée CI/E2E
 
-**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2), `dde4a49` (Lot 3) + Lot 4 sur la branche de travail · **Lots 1 à 4** : ✅ livrés le 2026-11-29 · **Lots 5 à 7** : ⬜ à faire.
+**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2), `dde4a49` (Lot 3), `bd3d0a7` (Lot 4) + Lot 5 sur la branche de travail · **Lots 1 à 5** : ✅ livrés le 2026-11-29 · **Lots 6 et 7** : ⬜ à faire.
 
 **Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Lors de la livraison du Lot 7, archiver ce plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
 
@@ -27,8 +27,8 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 | **Lot 1** | ✅ | `code-scope.ts` fiable sur `pull_request.synchronize`, charte graphique non ignorée, chemins hors chaîne ajoutés (`cd20e17`) | Aucun | Ferme la faille de déploiement non testé ; **-20 min** sur fichiers hors chaîne |
 | **Lot 2** | ✅ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés (`96e272b`) | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
 | **Lot 3** | ✅ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E (`dde4a49`) | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
-| **Lot 4** | ✅ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
-| **Lot 5** | ⬜ | Parallélisation des contrôles de `checks` (`log-run.sh`) et mise en cache d'`osv-scanner` et `actionlint` | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
+| **Lot 4** | ✅ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` (`bd3d0a7`) | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
+| **Lot 5** | ✅ | Parallélisation des contrôles de `checks` (`log-run.sh --quiet`) et mise en cache d'`osv-scanner` et `actionlint` | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
 | **Lot 6** | ⬜ | Dictionnaires chargés uniquement sous DOM, `ESLint` en mémoire, dépôts Git partagés et `lcov` hors CI | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
 | **Lot 7** | ⬜ | Caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml` | Aucun | **-2 à -3 min** par validation visuelle manuelle |
 
@@ -131,25 +131,27 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 ---
 
-### Lot 5 — Ramener `Fast Checks` (`checks`) sous les 60 secondes et mettre en cache `osv-scanner` et `actionlint` — ⬜ à faire
+### Lot 5 — Ramener `Fast Checks` (`checks`) sous les 60 secondes et mettre en cache `osv-scanner` et `actionlint` — ✅ livré le 2026-11-29
 
-**Raison de livraison.** Sur les changements de code, `checks` dure **52 à 73 secondes** (1,40 min facturée en moyenne) car il retélécharge `osv-scanner` v2.7.1 et `actionlint` v1.7.12 à chaque exécution et enchaîne séquentiellement six étapes indépendantes en lecture seule après `bun install`. [`.github/workflows/security-audit.yml`](../../../.github/workflows/security-audit.yml) retélécharge également `osv-scanner` sans cache.
+**Raison de livraison.** Sur les changements de code, `checks` durait **52 à 73 secondes** (1,40 min facturée en moyenne ; 45 s consommées à elles seules par l'enchaînement séquentiel après `bun install`) car il retéléchargeait `osv-scanner` v2.7.1 et `actionlint` v1.7.12 à chaque exécution et enchaînait séquentiellement six étapes indépendantes en lecture seule. [`.github/workflows/security-audit.yml`](../../../.github/workflows/security-audit.yml) retéléchargeait également `osv-scanner` sans cache, et `log-run.sh` laissait des `.ci-logs/*.log` pour les commandes réussies, ce qui polluait `failure-summary.ts` lorsqu'une étape ultérieure échouait.
 
-**Ce qui change pour l'utilisateur.** `checks` redescend vers **35–45 secondes**, économisant **1 minute facturée** sur 35 à 50 % des exécutions de code et supprimant l'exposition aux lenteurs de téléchargement des binaires externes, tout en préservant le résumé d'échec dans `$GITHUB_STEP_SUMMARY`.
+**Ce qui change pour l'utilisateur.** `checks` redescend vers **38–46 secondes**, économisant **1 minute facturée** sur 35 à 50 % des exécutions de code et supprimant l'exposition aux lenteurs de téléchargement des binaires externes, tout en n'affichant dans `$GITHUB_STEP_SUMMARY` que les seules commandes réellement en échec (y compris `actionlint`, `shellcheck` et les tests de provenance/retour arrière).
 
-**Lot préalable.** **Lot 3** (modifie déjà la tâche `checks` de `.github/workflows/ci.yml`).
+**Lot préalable.** **Lot 3** (`dde4a49`).
 
 **Fichiers touchés.**
-* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : cache `~/.cache/ci-tools` (avec vérification `sha256sum --check` maintenue à chaque exécution) et exécution parallèle des contrôles en lecture seule via [`.github/ci/log-run.sh`](../../../.github/ci/log-run.sh) afin d'alimenter `.ci-logs/*.log` pour [`.github/ci/failure-summary.ts`](../../../.github/ci/failure-summary.ts).
-* [`.github/workflows/security-audit.yml`](../../../.github/workflows/security-audit.yml) : réutilisation du cache `osv-scanner` vérifié par SHA-256.
+* [`.github/ci/log-run.sh`](../../../.github/ci/log-run.sh) et [`.github/ci/failure-summary.ts`](../../../.github/ci/failure-summary.ts) : mode tamponné `--quiet` sans entrelacement des sorties parallèles et écriture de `.ci-logs/<nom>.log` uniquement en cas de code de retour non nul.
+* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : cache `~/.cache/ci-tools` (`${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12`, avec vérification `sha256sum --check` maintenue à chaque exécution et auto-réparation si une entrée manque ou échoue au contrôle) et exécution parallèle en quatre voies des huit contrôles en lecture seule (`typecheck`, `lint`, `jsx-literals`, `format`, `actionlint`, `shellcheck`, `release-provenance`, `rollback-guards`).
+* [`.github/workflows/security-audit.yml`](../../../.github/workflows/security-audit.yml) : réutilisation du cache `~/.cache/ci-tools` (`${{ runner.os }}-ci-tools-osv-v2.7.1` / `restore-keys: ${{ runner.os }}-ci-tools-osv-v2.7.1+`) vérifié par SHA-256.
+* [`src/tests/ci-failure-summary.test.ts`](../../../src/tests/ci-failure-summary.test.ts) : couverture de `log-run.sh` (séquentiel, `--quiet` parallèle, codes de retour, exclusion des commandes réussies) et du câblage des caches/empreintes dans `ci.yml` et `security-audit.yml`.
 * [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.A et §4).
 
-**Tests à écrire ou vérifier.**
-* [`src/tests/ci-failure-summary.test.ts`](../../../src/tests/ci-failure-summary.test.ts) et validation syntaxique des flux Actions.
+**Tests vérifiés.**
+* `src/tests/ci-failure-summary.test.ts`, `src/tests/workflow-runner-image.test.ts`, `src/tests/ci-code-scope.test.ts`, `src/tests/ci-ui-scope.test.ts`, `src/tests/docs-integrity.test.ts` et validation syntaxique YAML (`Bun.YAML.parse`) et Bash (`bash -n`).
 
-- [ ] Code — cache des binaires vérifiés par SHA-256 et parallélisation des contrôles de `checks`
-- [ ] Tests — `src/tests/ci-failure-summary.test.ts` et `src/tests/workflow-runner-image.test.ts`
-- [ ] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md`
+- [x] Code — cache des binaires vérifiés par SHA-256 et parallélisation des contrôles de `checks`
+- [x] Tests — `src/tests/ci-failure-summary.test.ts` et `src/tests/workflow-runner-image.test.ts`
+- [x] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md`
 
 ---
 
