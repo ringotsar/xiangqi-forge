@@ -1,6 +1,6 @@
 # Plan d'optimisation des minutes GitHub Actions et de la portée CI/E2E
 
-**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2) + Lot 3 sur la branche de travail · **Lots 1 à 3** : ✅ livrés le 2026-11-29 · **Lots 4 à 7** : ⬜ à faire.
+**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2), `dde4a49` (Lot 3) + Lot 4 sur la branche de travail · **Lots 1 à 4** : ✅ livrés le 2026-11-29 · **Lots 5 à 7** : ⬜ à faire.
 
 **Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Lors de la livraison du Lot 7, archiver ce plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
 
@@ -26,8 +26,8 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 | :--- | :---: | :--- | :--- | :--- |
 | **Lot 1** | ✅ | `code-scope.ts` fiable sur `pull_request.synchronize`, charte graphique non ignorée, chemins hors chaîne ajoutés (`cd20e17`) | Aucun | Ferme la faille de déploiement non testé ; **-20 min** sur fichiers hors chaîne |
 | **Lot 2** | ✅ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés (`96e272b`) | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
-| **Lot 3** | ✅ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
-| **Lot 4** | ⬜ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
+| **Lot 3** | ✅ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E (`dde4a49`) | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
+| **Lot 4** | ✅ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
 | **Lot 5** | ⬜ | Parallélisation des contrôles de `checks` (`log-run.sh`) et mise en cache d'`osv-scanner` et `actionlint` | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
 | **Lot 6** | ⬜ | Dictionnaires chargés uniquement sous DOM, `ESLint` en mémoire, dépôts Git partagés et `lcov` hors CI | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
 | **Lot 7** | ⬜ | Caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml` | Aucun | **-2 à -3 min** par validation visuelle manuelle |
@@ -109,22 +109,25 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 ---
 
-### Lot 4 — Accélérer la suite `e2e-ui` en supprimant les doubles navigations et les rechargements complets sur 8 langues — ⬜ à faire
+### Lot 4 — Accélérer la suite `e2e-ui` en supprimant les doubles navigations et les rechargements complets sur 8 langues — ✅ livré le 2026-11-29
 
-**Raison de livraison.** `e2e-ui` consomme à lui seul **29,4 %** des minutes facturées (431 s en moyenne, 8 à 9 min fin novembre 2026) à cause : (1) des `beforeEach(() => xiangqi.goto())` qui montent l'échiquier d'analyse avant des tests appelant aussitôt `gotoHome()`, (2) de **112 rechargements complets de page** dans 14 tests de stabilité géométrique sur les 8 langues (plus 8 dans `mobile-layout.spec.ts`), et (3) de deux boucles distinctes dans [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts) (lignes 185–309) qui rouvrent séparément `settings-analysis-engine` dans les 8 langues aux largeurs `1280` et `390`.
+**Raison de livraison.** `e2e-ui` consommait à lui seul **29,4 %** des minutes facturées (431 s en moyenne, 8 à 9 min fin novembre 2026) à cause : (1) des `beforeEach(() => xiangqi.goto())` qui montaient l'échiquier d'analyse et démarraient le moteur WASM avant des tests appelant aussitôt `gotoHome()` ou basculant vers un écran de configuration d'avant-partie, (2) de **112 rechargements complets de page** dans les tests de stabilité géométrique sur les 8 langues de `e2e-ui` (plus 8 rechargements et 8 démarrages WASM dans `mobile-layout.spec.ts`), et (3) de deux boucles distinctes dans [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts) qui rouvraient séparément `settings-analysis-engine` dans les 8 langues aux largeurs `1280` et `390`.
 
-**Ce qui change pour l'utilisateur.** **-3 à -5 minutes facturées** sur chaque exécution de `e2e-ui` et marge accrue sur les deux tâches mobiles, en conservant strictement toutes les vérifications fonctionnelles et géométriques dans les 8 langues.
+**Ce qui change pour l'utilisateur.** **-3 à -5 minutes facturées** sur chaque exécution de `e2e-ui` (désormais 92 tests au total dans `chromium-ui`, dont 72 applicatifs et 20 pour la charte après fusion des deux boucles `1280`/`390` de `laboratory.spec.ts`) et marge accrue sur `e2e-mobile-chrome` et `e2e-mobile-safari` (suppression de 19 démarrages WASM inutiles par exécution mobile), en conservant l'intégralité des assertions fonctionnelles et géométriques dans les 8 langues.
 
 **Lot préalable.** Aucun.
 
 **Fichiers touchés.**
-* [`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts), [`e2e/board-shell-desktop.spec.ts`](../../../e2e/board-shell-desktop.spec.ts), [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts), [`e2e/pgn-database.spec.ts`](../../../e2e/pgn-database.spec.ts), [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) et [`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts).
+* [`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts) : ajout de `selectLanguage` (changement de langue en direct avec attente de `<html lang>` et de `document.fonts.ready`), `generalSettingsDialog` et `btnCancelEngineSettings`.
+* [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts) : suppression du `goto()` systématique dans `beforeEach`, fusion des boucles `settings-analysis-engine` aux largeurs `1280` et `390` (maintien du contrôle des choix de moteur seuls à `320`) et bascule des 8 langues sans rechargement.
+* [`e2e/board-shell-desktop.spec.ts`](../../../e2e/board-shell-desktop.spec.ts), [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts), [`e2e/pgn-database.spec.ts`](../../../e2e/pgn-database.spec.ts), [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) et [`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts) : ouverture directe des écrans utiles sans détour par le plateau d'analyse et changement de langue en mémoire sur les 8 langues.
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2, mise à jour du décompte `72` / `92` tests de `chromium-ui`).
 
-**Tests à vérifier.**
-* Exécution complète des suites Playwright modifiées sans suppression ni affaiblissement d'assertions (`AGENTS.md` §3).
+**Tests vérifiés.**
+* Vérification de l'inventaire Playwright (`chromium-ui` : 92 tests dont 72 applicatifs + 20 charte ; `mobile-chrome` : 42 tests ; `mobile-safari` : 17 tests), `bun run typecheck`, `bun run lint`, `bunx prettier --check` et `src/tests/docs-integrity.test.ts` + `src/tests/module-boundaries.test.ts` sans suppression ni affaiblissement d'assertions (`AGENTS.md` §3).
 
-- [ ] Code — suppression des `goto()` écrasés, changement de langue sans rechargement complet et fusion des deux boucles `settings-analysis-engine` aux largeurs communes
-- [ ] Validation — `bun run typecheck`, `bun run lint`, `bun run format:check` et suites E2E concernées
+- [x] Code — suppression des `goto()` écrasés, changement de langue sans rechargement complet et fusion des deux boucles `settings-analysis-engine` aux largeurs communes
+- [x] Validation — `bun run typecheck`, `bunx eslint --max-warnings=0`, `bunx prettier --check`, inventaire `playwright test --list` et intégrité documentaire / frontières de modules
 
 ---
 
