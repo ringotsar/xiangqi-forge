@@ -246,6 +246,37 @@ test('disables press movement when reduced motion is preferred', async ({ page }
     await expect(locator).toHaveCSS('transform', 'none');
     await page.mouse.up();
   }
+
+  await page.locator('#etats button[data-state="pressed"]').click();
+  await expect(page.locator('#state-action')).toHaveCSS('transform', 'none');
+  await page.locator('#etats button[data-state="busy"]').click();
+  await expect(page.locator('.state-busy-spinner')).toHaveCSS('animation-name', 'none');
+  await page.locator('#comp-bandeau .demo-banner-chip[data-banner-state="loading"]').click();
+  await expect(page.locator('#demo-component-banner .demo-banner-spinner').first()).toHaveCSS(
+    'animation-name',
+    'none',
+  );
+  await page.locator('#comp-depot .demo-drop-chip[data-drop-state="reading"]').click();
+  await expect(page.locator('#demo-component-dropzone .demo-dropzone-spinner')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
+  await page.locator('#etats button[data-state="indeterminate"]').click();
+  await expect(page.locator('#state-indeterminate-bar .state-indeterminate-fill')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
+  await page
+    .locator('#comp-progression .demo-progress-chip[data-progress-mode="indeterminate"]')
+    .click();
+  await expect(page.locator('#demo-fullscreen-loader .demo-loader-spinner')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
+  await expect(
+    page.locator('#demo-progress-indeterminate .demo-progress-fill-indeterminate'),
+  ).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('#demo-fullscreen-loader')).toContainText("Chargement de l'écran");
 });
 
 test('shows three ranked analysis arrows with a shared colour and connected heads', async ({
@@ -509,8 +540,8 @@ test('places examples beside their rules and shows the previous comparisons', as
   // Component usage sheets (§6.5) have one example before each description.
   await expect(page.locator('[id="65-fiches-usage-composants"]')).toBeVisible();
   const componentSheets = page.locator('#reference .comp-sheet');
-  await expect(componentSheets).toHaveCount(18);
-  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(18);
+  await expect(componentSheets).toHaveCount(24);
+  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(24);
   const examplesPrecedeDescriptions = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet) => {
       const example = sheet.querySelector('.comp-mini-demo');
@@ -534,6 +565,39 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('#demo-component-field')).toHaveAttribute('aria-invalid', 'true');
   await page.locator('#demo-component-field').fill('Finale');
   await expect(page.locator('#demo-component-field')).toHaveAttribute('aria-invalid', 'false');
+
+  const componentSearch = page.locator('#demo-component-search');
+  const componentSearchClear = page.locator('#demo-component-search-clear');
+  const componentSearchStatus = page.locator('#demo-component-search-status');
+  await expect(componentSearch).toHaveValue('Wang Tianyi');
+  await expect(componentSearchClear).toBeVisible();
+  await componentSearchClear.click();
+  await expect(componentSearch).toHaveValue('');
+  await expect(componentSearch).toBeFocused();
+  await expect(componentSearchClear).toBeDisabled();
+  await expect(componentSearchStatus).toContainText('10 parties disponibles');
+  await componentSearch.fill('zzz');
+  await expect(componentSearchStatus).toContainText('0 partie trouvée');
+  await expect(componentSearchStatus).toContainText('état vide');
+  await expect(componentSearchClear).toBeEnabled();
+  await componentSearchClear.click();
+  await expect(componentSearch).toHaveValue('');
+
+  const componentTextarea = page.locator('#demo-component-textarea');
+  await expect(componentTextarea).toHaveCSS('resize', 'vertical');
+  await expect(componentTextarea).toHaveCSS('font-family', /JetBrains Mono|monospace/i);
+  const multiLinePgn = '[Event "Coupe"]\n1. C2=5 H8+7\n2. H2+3 R9+1\n3. R1=2 C8=6';
+  await componentTextarea.fill(multiLinePgn);
+  await expect(componentTextarea).toHaveValue(multiLinePgn);
+  await expect(page.locator('#demo-component-textarea-status')).toHaveText('4 lignes saisies.');
+
+  const componentReadonly = page.locator('#demo-component-readonly');
+  await expect(componentReadonly).toHaveAttribute('readonly', '');
+  await expect(componentReadonly).toHaveAttribute('aria-readonly', 'true');
+  await expect(componentReadonly).toHaveAttribute(
+    'aria-describedby',
+    'demo-component-readonly-note',
+  );
   const componentChoiceTrigger = page.locator('#demo-component-choice summary');
   const choiceBefore = await componentChoiceTrigger.boundingBox();
   if (!choiceBefore) throw new Error('Component dropdown example is not visible');
@@ -578,6 +642,226 @@ test('places examples beside their rules and shows the previous comparisons', as
   ).toHaveAttribute('aria-checked', 'true');
   await page.locator('#demo-tabs button[role="tab"]', { hasText: 'Analyse' }).click();
   await expect(page.locator('#demo-tab-panel')).toContainText('Multi-PV');
+
+  const progressStage = page.locator('#demo-progress-stage');
+  const progressDeterminate = page.locator('#demo-progress');
+  const progressIndeterminate = page.locator('#demo-progress-indeterminate');
+  const fullscreenLoader = page.locator('#demo-fullscreen-loader');
+  await expect(progressStage).toHaveAttribute('data-progress-mode', 'determinate');
+  await expect(progressDeterminate).toHaveAttribute('role', 'progressbar');
+  await expect(progressDeterminate).toHaveAttribute('aria-valuenow', '65');
+  await page.locator('#demo-progress-step').click();
+  await expect(progressDeterminate).toHaveAttribute('aria-valuenow', '80');
+  await expect(page.locator('#demo-progress-text')).toHaveText('80 %');
+  await page
+    .locator('#comp-progression .demo-progress-chip[data-progress-mode="indeterminate"]')
+    .click();
+  await expect(progressStage).toHaveAttribute('data-progress-mode', 'indeterminate');
+  await expect(fullscreenLoader).toBeVisible();
+  await expect(fullscreenLoader).toHaveAttribute('aria-busy', 'true');
+  await expect(progressIndeterminate).toHaveAttribute('role', 'progressbar');
+  await expect(progressIndeterminate).not.toHaveAttribute('aria-valuenow');
+  await expect(page.locator('#demo-progress-step')).toBeDisabled();
+  await expect(page.locator('#demo-progress-status')).toContainText('aria-valuenow absent');
+  await page
+    .locator('#comp-progression .demo-progress-chip[data-progress-mode="determinate"]')
+    .click();
+  await expect(progressStage).toHaveAttribute('data-progress-mode', 'determinate');
+  await expect(fullscreenLoader).not.toHaveAttribute('aria-busy');
+  await expect(page.locator('#demo-progress-step')).toBeEnabled();
+
+  const componentTable = page.locator('#demo-component-table');
+  await expect(componentTable).toHaveAttribute('role', 'list');
+  await expect(componentTable.getByRole('listitem')).toHaveCount(3);
+  const firstMoveNotation = componentTable.locator('.demo-move-notation').first();
+  await expect(firstMoveNotation).toHaveCSS('font-family', /JetBrains Mono|monospace/i);
+  const thirdPly = componentTable.locator('.demo-move-btn[data-ply="3"]');
+  await thirdPly.focus();
+  await page.keyboard.press('Enter');
+  await expect(thirdPly).toHaveAttribute('aria-current', 'step');
+  await expect(componentTable.locator('.demo-move-btn[data-ply="1"]')).not.toHaveAttribute(
+    'aria-current',
+  );
+  await expect(componentTable.locator('.demo-row[data-row="2"]')).toHaveAttribute(
+    'data-current',
+    'true',
+  );
+  await expect(page.locator('#demo-component-table-status')).toContainText('2. H2+3 (Rouge)');
+
+  const componentToolbar = page.locator('#demo-component-toolbar');
+  await expect(componentToolbar).toHaveAttribute('role', 'toolbar');
+  await expect(page.locator('#demo-toolbar-first')).toBeDisabled();
+  await expect(page.locator('#demo-toolbar-prev')).toBeDisabled();
+  await expect(page.locator('#demo-toolbar-next')).toBeEnabled();
+  await expect(page.locator('#demo-toolbar-last')).toBeEnabled();
+  await page.locator('#demo-toolbar-play').focus();
+  await expect(page.locator('#demo-toolbar-tip-play')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#demo-toolbar-tip-play')).toBeHidden();
+  await page.locator('#demo-toolbar-play').click();
+  await expect(page.locator('#demo-toolbar-play')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#demo-toolbar-play')).toHaveAttribute('aria-label', 'Mettre en pause');
+  await page.locator('#demo-toolbar-play').click();
+  await expect(page.locator('#demo-toolbar-play')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#demo-toolbar-last').click();
+  await expect(page.locator('#demo-toolbar-first')).toBeEnabled();
+  await expect(page.locator('#demo-toolbar-next')).toBeDisabled();
+  await expect(page.locator('#demo-toolbar-last')).toBeDisabled();
+  await expect(page.locator('#demo-component-toolbar-status')).toContainText('fin atteinte');
+  await page.locator('#demo-toolbar-first').click();
+  await expect(page.locator('#demo-toolbar-first')).toBeDisabled();
+
+  await expect(page.locator('#comp-alerte')).toContainText(
+    "cible non implémentée dans l'application",
+  );
+  const componentBanner = page.locator('#demo-component-banner');
+  await expect(componentBanner).toHaveAttribute('role', 'status');
+  await expect(componentBanner).toHaveAttribute('aria-live', 'polite');
+  await page.locator('#comp-bandeau .demo-banner-chip[data-banner-state="loading"]').click();
+  await expect(componentBanner).toHaveAttribute('aria-busy', 'true');
+  await page.locator('#comp-bandeau .demo-banner-chip[data-banner-state="offline"]').click();
+  await expect(componentBanner).not.toHaveAttribute('aria-busy');
+  await expect(
+    componentBanner.locator('.demo-banner-item[data-state-panel="offline"]'),
+  ).toBeVisible();
+  await expect(page.locator('#demo-banner-settings')).toBeEnabled();
+  await page.locator('#comp-bandeau .demo-banner-chip[data-banner-state="error"]').click();
+  await expect(page.locator('#demo-banner-settings')).toBeEnabled();
+  await page.locator('#demo-banner-settings').click();
+  await expect(page.locator('#demo-banner-action-note')).toContainText('error');
+  await page.locator('#comp-bandeau .demo-banner-chip[data-banner-state="ready"]').click();
+
+  const componentDropzone = page.locator('#demo-component-dropzone');
+  const dropzoneStatus = page.locator('#demo-dropzone-status');
+  await expect(dropzoneStatus).toHaveAttribute('role', 'status');
+  await expect(dropzoneStatus).toHaveAttribute('aria-live', 'polite');
+  const dispatchDropEvent = async (
+    type: 'dragover' | 'drop',
+    fileName: string,
+    fileContent: string,
+    fileType: string,
+  ) => {
+    const dataTransfer = await page.evaluateHandle(
+      ({ name, content, mime }) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([content], name, { type: mime }));
+        return transfer;
+      },
+      { name: fileName, content: fileContent, mime: fileType },
+    );
+    try {
+      await componentDropzone.dispatchEvent(type, { dataTransfer });
+    } finally {
+      await dataTransfer.dispose();
+    }
+  };
+  await dispatchDropEvent('dragover', 'partie.pgn', '[Event "Test"]\n1. C2=5 H8+7', 'text/plain');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'drag-valid');
+  await dispatchDropEvent('drop', 'partie.pgn', '[Event "Test"]\n1. C2=5 H8+7', 'text/plain');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'success');
+  await expect(dropzoneStatus).toContainText('partie.pgn');
+  await dispatchDropEvent('dragover', 'rapport.pdf', '%PDF-1.4', 'application/pdf');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'drag-invalid');
+  await dispatchDropEvent('drop', 'rapport.pdf', '%PDF-1.4', 'application/pdf');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'error');
+  await expect(dropzoneStatus).toContainText('rapport.pdf');
+  await dispatchDropEvent('dragover', 'archive.pgn', 'a'.repeat(1024 * 1024 + 1), 'text/plain');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'drag-invalid');
+  await dispatchDropEvent('drop', 'archive.pgn', 'a'.repeat(1024 * 1024 + 1), 'text/plain');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'error');
+  await expect(dropzoneStatus).toContainText('1 Mo');
+  await dispatchDropEvent('dragover', 'partie.pgn', '1. C2=5', 'text/plain');
+  await componentDropzone.dispatchEvent('dragleave');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'idle');
+
+  await page.locator('#comp-depot .demo-drop-chip[data-drop-state="reading"]').click();
+  await expect(componentDropzone).toHaveAttribute('aria-busy', 'true');
+  const dropErrorChip = page.locator('#comp-depot .demo-drop-chip[data-drop-state="error"]');
+  await dropErrorChip.click();
+  await expect(componentDropzone).not.toHaveAttribute('aria-busy');
+  await dropErrorChip.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#demo-dropzone-browse')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'success');
+  await expect(dropzoneStatus).toContainText('Parcours clavier');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#demo-dropzone-paste')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'success');
+  await expect(dropzoneStatus).toContainText('Collage PGN');
+  await page.locator('#comp-depot .demo-drop-chip[data-drop-state="idle"]').click();
+
+  const componentNav = page.locator('#demo-component-nav');
+  const navStatus = page.locator('#demo-nav-status');
+  await expect(componentNav).toHaveAttribute('aria-label', 'Exemple de navigation latérale');
+  await expect(componentNav.getByRole('group')).toHaveCount(2);
+  await expect(navStatus).toHaveAttribute('role', 'status');
+  await expect(navStatus).toHaveAttribute('aria-live', 'polite');
+  const analysisNavItem = componentNav.locator('.demo-nav-item[data-nav-mode="analysis"]');
+  const labNavItem = componentNav.locator('.demo-nav-item[data-nav-mode="lab"]');
+  const soloNavItem = componentNav.locator('.demo-nav-item[data-nav-mode="solo"]');
+  await expect(analysisNavItem).toHaveAttribute('aria-current', 'page');
+  await expect(analysisNavItem.locator('.demo-nav-marker')).toBeVisible();
+  await labNavItem.click();
+  await expect(labNavItem).toHaveAttribute('aria-current', 'page');
+  await expect(analysisNavItem).not.toHaveAttribute('aria-current');
+  await expect(navStatus).toContainText('Laboratoire');
+  await page.locator('#demo-nav-action-pgn').click();
+  await expect(page.locator('#demo-nav-action-pgn')).not.toHaveAttribute('aria-current');
+  await expect(labNavItem).toHaveAttribute('aria-current', 'page');
+  await expect(navStatus).toContainText('Charger PGN');
+  await page.locator('#demo-nav-toggle').click();
+  await expect(componentNav).toHaveAttribute('data-collapsed', 'true');
+  await expect(page.locator('#demo-nav-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await soloNavItem.focus();
+  await expect(page.locator('#demo-nav-tip-solo')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#demo-nav-tip-solo')).toBeHidden();
+  await page.locator('#demo-nav-toggle').click();
+  await expect(componentNav).toHaveAttribute('data-collapsed', 'false');
+  await analysisNavItem.click();
+
+  const sheetTrigger = page.locator('#demo-sheet-open');
+  const mobileSheet = page.locator('#demo-mobile-sheet');
+  const sheetStatus = page.locator('#demo-sheet-status');
+  const sheetMovesTab = page.locator('#demo-sheet-tab-moves');
+  const sheetAnalysisTab = page.locator('#demo-sheet-tab-analysis');
+  const sheetOptionsTab = page.locator('#demo-sheet-tab-options');
+  await expect(sheetTrigger).toHaveAttribute('aria-expanded', 'false');
+  await sheetTrigger.click();
+  await expect(mobileSheet).toBeVisible();
+  await expect(sheetTrigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(sheetMovesTab).toBeFocused();
+  await expect(sheetMovesTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#demo-sheet-panel-moves')).toBeVisible();
+  await expect(page.locator('#demo-sheet-panel-analysis')).toBeHidden();
+  await expect(sheetStatus).toContainText('raccourcis clavier du plateau neutralisés');
+  await page.keyboard.press('ArrowRight');
+  await expect(sheetAnalysisTab).toBeFocused();
+  await expect(sheetAnalysisTab).toHaveAttribute('aria-selected', 'true');
+  await expect(sheetMovesTab).toHaveAttribute('aria-selected', 'false');
+  await expect(page.locator('#demo-sheet-panel-analysis')).toBeVisible();
+  await expect(page.locator('#demo-sheet-panel-moves')).toBeHidden();
+  await page.keyboard.press('End');
+  await expect(sheetOptionsTab).toBeFocused();
+  await expect(sheetOptionsTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#demo-sheet-panel-options')).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(sheetMovesTab).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(mobileSheet).not.toBeVisible();
+  await expect(sheetTrigger).toBeFocused();
+  await expect(sheetTrigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(sheetStatus).toContainText('raccourcis clavier du plateau actifs');
+  await sheetTrigger.click();
+  await page.locator('#demo-sheet-handle').click();
+  await expect(mobileSheet).not.toBeVisible();
+  await expect(sheetTrigger).toBeFocused();
+  await sheetTrigger.click();
+  await page.locator('#demo-sheet-close').click();
+  await expect(mobileSheet).not.toBeVisible();
+  await expect(sheetTrigger).toBeFocused();
 
   // Floating theme toggle switches the charter between light and dark themes
   const themeFab = page.locator('#theme-fab');
@@ -665,6 +949,22 @@ for (const width of [1280, 390]) {
       expect(await geometry(tabs)).toEqual(tabGeometry);
     }
 
+    const searchWrap = '#demo-component-search-wrap';
+    const searchInput = page.locator('#demo-component-search');
+    const searchClear = page.locator('#demo-component-search-clear');
+    const searchGeometry = await geometry(searchWrap);
+    const clearBox = await searchClear.boundingBox();
+    expect(clearBox?.width).toBeGreaterThanOrEqual(44);
+    expect(clearBox?.height).toBeGreaterThanOrEqual(44);
+    await searchClear.click();
+    await expect(searchInput).toHaveValue('');
+    expect(await geometry(searchWrap)).toEqual(searchGeometry);
+    await searchInput.fill('Dan Ti Pao');
+    expect(await geometry(searchWrap)).toEqual(searchGeometry);
+    await searchClear.click();
+    await expect(searchInput).toHaveValue('');
+    expect(await geometry(searchWrap)).toEqual(searchGeometry);
+
     const filters = '#comp-checkbox .comp-mini-demo';
     const filterGeometry = await geometry(filters);
     const firstFilter = page.locator('.demo-component-checkbox').first();
@@ -693,12 +993,238 @@ for (const width of [1280, 390]) {
 
     const stateExample = '#state-demo';
     const stateGeometry = await geometry(stateExample);
-    for (const state of ['selected', 'error', 'rest']) {
-      await page.locator(`button[data-state="${state}"]`).click();
+    const allStates = await page
+      .locator('#etats .state-chip[data-state]')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-state') ?? ''));
+    expect(allStates.length).toBeGreaterThan(0);
+    for (const state of [...allStates, 'rest']) {
+      await page.locator(`#etats button[data-state="${state}"]`).click();
       expect(await geometry(stateExample)).toEqual(stateGeometry);
     }
+
+    const progressStage = '#demo-progress-stage';
+    const progressGeometry = await geometry(progressStage);
+    for (const chip of await page.locator('#comp-progression .demo-progress-chip').all()) {
+      const box = await chip.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.locator('#demo-progress-step').click();
+    expect(await geometry(progressStage)).toEqual(progressGeometry);
+    for (const mode of ['indeterminate', 'determinate'] as const) {
+      await page
+        .locator(`#comp-progression .demo-progress-chip[data-progress-mode="${mode}"]`)
+        .click();
+      await expect(page.locator(progressStage)).toHaveAttribute('data-progress-mode', mode);
+      expect(await geometry(progressStage)).toEqual(progressGeometry);
+    }
+
+    const tableExample = '#demo-component-table';
+    const tableGeometry = await geometry(tableExample);
+    for (const ply of ['2', '3', '6', '1']) {
+      const moveButton = page.locator(`#demo-component-table .demo-move-btn[data-ply="${ply}"]`);
+      const box = await moveButton.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      await moveButton.focus();
+      await page.keyboard.press('Enter');
+      await expect(moveButton).toHaveAttribute('aria-current', 'step');
+      expect(await geometry(tableExample)).toEqual(tableGeometry);
+    }
+
+    const toolbarExample = '#demo-component-toolbar';
+    const toolbarGeometry = await geometry(toolbarExample);
+    for (const button of await page.locator('#demo-component-toolbar .demo-toolbar-btn').all()) {
+      const box = await button.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const id of [
+      'demo-toolbar-play',
+      'demo-toolbar-play',
+      'demo-toolbar-last',
+      'demo-toolbar-prev',
+      'demo-toolbar-first',
+    ]) {
+      await page.locator(`#${id}`).click();
+      expect(await geometry(toolbarExample)).toEqual(toolbarGeometry);
+    }
+
+    const bannerExample = '#demo-component-banner';
+    const bannerGeometry = await geometry(bannerExample);
+    for (const state of ['loading', 'analyzing', 'offline', 'error', 'ready']) {
+      const chip = page.locator(`#comp-bandeau .demo-banner-chip[data-banner-state="${state}"]`);
+      const box = await chip.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      await chip.click();
+      await expect(page.locator(bannerExample)).toHaveAttribute('data-banner-state', state);
+      expect(await geometry(bannerExample)).toEqual(bannerGeometry);
+    }
+
+    const dropzoneExample = '#demo-component-dropzone';
+    const dropzoneLocator = page.locator(dropzoneExample);
+    const dropzoneGeometry = await geometry(dropzoneExample);
+    for (const button of await page
+      .locator('#comp-depot .demo-drop-chip, #demo-dropzone-browse, #demo-dropzone-paste')
+      .all()) {
+      const box = await button.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const [type, name, content, mime, expectedState] of [
+      ['dragover', 'partie.pgn', '1. C2=5', 'text/plain', 'drag-valid'],
+      ['drop', 'partie.pgn', '1. C2=5', 'text/plain', 'success'],
+      ['dragover', 'rapport.pdf', '%PDF-1.4', 'application/pdf', 'drag-invalid'],
+      ['drop', 'rapport.pdf', '%PDF-1.4', 'application/pdf', 'error'],
+    ] as const) {
+      const dataTransfer = await page.evaluateHandle(
+        ({ fileName, fileContent, fileMime }) => {
+          const transfer = new DataTransfer();
+          transfer.items.add(new File([fileContent], fileName, { type: fileMime }));
+          return transfer;
+        },
+        { fileName: name, fileContent: content, fileMime: mime },
+      );
+      try {
+        await dropzoneLocator.dispatchEvent(type, { dataTransfer });
+      } finally {
+        await dataTransfer.dispose();
+      }
+      await expect(dropzoneLocator).toHaveAttribute('data-drop-state', expectedState);
+      expect(await geometry(dropzoneExample)).toEqual(dropzoneGeometry);
+    }
+    for (const state of ['reading', 'drag-valid', 'drag-invalid', 'success', 'error', 'idle']) {
+      await page.locator(`#comp-depot .demo-drop-chip[data-drop-state="${state}"]`).click();
+      await expect(dropzoneLocator).toHaveAttribute('data-drop-state', state);
+      expect(await geometry(dropzoneExample)).toEqual(dropzoneGeometry);
+    }
+
+    const navExample = '#demo-component-nav';
+    const navGeometry = await geometry(navExample);
+    for (const button of await page
+      .locator('#demo-nav-toggle, #demo-component-nav .demo-nav-item')
+      .all()) {
+      const box = await button.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const mode of ['solo', 'lab', 'analysis']) {
+      const modeButton = page.locator(
+        `#demo-component-nav .demo-nav-item[data-nav-mode="${mode}"]`,
+      );
+      await modeButton.click();
+      await expect(modeButton).toHaveAttribute('aria-current', 'page');
+      expect(await geometry(navExample)).toEqual(navGeometry);
+    }
+    await page.locator('#demo-nav-action-settings').click();
+    expect(await geometry(navExample)).toEqual(navGeometry);
+    await page.locator('#demo-nav-toggle').click();
+    await expect(page.locator(navExample)).toHaveAttribute('data-collapsed', 'true');
+    const navCollapsedGeometry = await geometry(navExample);
+    for (const button of await page.locator('#demo-component-nav .demo-nav-item').all()) {
+      const box = await button.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const mode of ['solo', 'analysis']) {
+      const modeButton = page.locator(
+        `#demo-component-nav .demo-nav-item[data-nav-mode="${mode}"]`,
+      );
+      await modeButton.click();
+      await expect(modeButton).toHaveAttribute('aria-current', 'page');
+      expect(await geometry(navExample)).toEqual(navCollapsedGeometry);
+    }
+    await page.locator('#demo-nav-toggle').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
   });
 }
+
+test('keeps command state chips aligned with the §6.5 table and drives every state', async ({
+  page,
+}) => {
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+
+  const tableRows = page.locator('#command-states-table tbody tr');
+  const stateChips = page.locator('#etats .state-chip[data-state]');
+  const rowCount = await tableRows.count();
+  expect(rowCount).toBe(13);
+  await expect(stateChips).toHaveCount(rowCount);
+  await expect(page.locator('#reference')).toContainText("le survol n'existe pas au doigt");
+
+  const states = await stateChips.evaluateAll((buttons) =>
+    buttons.map((button) => button.getAttribute('data-state') ?? ''),
+  );
+  const demo = page.locator('#state-demo');
+  for (const state of states) {
+    const chip = page.locator(`#etats button[data-state="${state}"]`);
+    const box = await chip.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    await chip.click();
+    await expect(demo).toHaveAttribute('data-state', state);
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    for (const other of states) {
+      if (other !== state) {
+        await expect(page.locator(`#etats button[data-state="${other}"]`)).toHaveAttribute(
+          'aria-pressed',
+          'false',
+        );
+      }
+    }
+  }
+
+  await page.locator('#etats button[data-state="open"]').click();
+  await expect(page.locator('#state-dropdown')).toHaveAttribute('open', '');
+  await expect(page.locator('#state-dropdown .dropdown-menu')).toBeVisible();
+
+  await page.locator('#etats button[data-state="busy"]').click();
+  await expect(page.locator('#state-dropdown')).not.toHaveAttribute('open');
+  await expect(page.locator('#state-action')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#state-action')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.state-action-label-busy')).toBeVisible();
+  await expect(page.locator('#state-feedback-busy')).toBeVisible();
+
+  await page.locator('#etats button[data-state="success"]').click();
+  await expect(page.locator('#state-action')).not.toHaveAttribute('aria-busy');
+  await expect(page.locator('#state-action')).not.toHaveAttribute('aria-disabled');
+  await expect(page.locator('#state-feedback-success')).toBeVisible();
+
+  await page.locator('#etats button[data-state="readonly"]').click();
+  await expect(page.locator('#state-field')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#state-field')).toHaveAttribute('aria-readonly', 'true');
+  await expect(page.locator('#state-field')).toHaveAttribute(
+    'aria-describedby',
+    'state-readonly-note',
+  );
+  await expect(page.locator('#state-readonly-note')).toBeVisible();
+
+  await page.locator('#etats button[data-state="offline"]').click();
+  await expect(page.locator('#state-field')).not.toHaveAttribute('readonly');
+  await expect(page.locator('#state-field')).not.toHaveAttribute('aria-readonly');
+  await expect(page.locator('#state-field')).not.toHaveAttribute('aria-describedby');
+  await expect(page.locator('#state-action')).not.toBeDisabled();
+  await expect(page.locator('#state-feedback-offline')).toBeVisible();
+
+  await page.locator('#etats button[data-state="indeterminate"]').click();
+  await expect(page.locator('#state-feedback-indeterminate')).toBeVisible();
+  await expect(page.locator('#state-feedback-indeterminate')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#state-indeterminate-bar')).toHaveAttribute('role', 'progressbar');
+  await expect(page.locator('#state-indeterminate-bar')).not.toHaveAttribute('aria-valuenow');
+
+  await page.locator('#etats button[data-state="disabled"]').click();
+  await expect(page.locator('#state-feedback-indeterminate')).not.toHaveAttribute('aria-busy');
+  await expect(page.locator('#state-action')).toBeDisabled();
+  await expect(page.locator('#state-feedback-disabled')).toBeVisible();
+
+  await page.locator('#etats button[data-state="error"]').click();
+  await expect(page.locator('#state-field')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#state-field')).toHaveAttribute(
+    'aria-describedby',
+    'state-error-note',
+  );
+  await expect(page.locator('#state-error-note')).toBeVisible();
+
+  await page.locator('#etats button[data-state="rest"]').click();
+  await expect(page.locator('#state-action')).not.toBeDisabled();
+  await expect(page.locator('#state-field')).toHaveAttribute('aria-invalid', 'false');
+});
 
 test('presents both checkbox variants with independent, keyboard-accessible selection', async ({
   page,
@@ -821,6 +1347,27 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.locator('#dialog-toggle')).toBeFocused();
 
+  const sheetTrigger = page.locator('#demo-sheet-open');
+  const mobileSheet = page.locator('#demo-mobile-sheet');
+  await sheetTrigger.scrollIntoViewIfNeeded();
+  await sheetTrigger.click();
+  await expect(mobileSheet).toBeVisible();
+  for (const control of await mobileSheet
+    .locator('#demo-sheet-handle, #demo-sheet-close, .demo-sheet-tab')
+    .all()) {
+    const box = await control.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#demo-sheet-tab-analysis')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#demo-sheet-panel-analysis')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(mobileSheet).not.toBeVisible();
+  await expect(sheetTrigger).toBeFocused();
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trigger.click();
   await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '12px');
@@ -864,6 +1411,35 @@ test.describe('reference without JavaScript', () => {
     ).toBeVisible();
     await expect(page.locator('#reference')).toContainText('Où apparaît JetBrains Mono');
     await expect(page.locator('#reference')).toContainText('rotation du chevron en 200 ms');
+    await expect(page.locator('#command-states-table')).toContainText('Occupé');
+    await expect(page.locator('#command-states-table')).toContainText('Succès transitoire');
+    await expect(page.locator('#command-states-table')).toContainText('Lecture seule');
+    await expect(page.locator('#command-states-table')).toContainText('Hors-ligne / dégradé');
+    await expect(page.locator('#command-states-table')).toContainText('Indéterminé');
+    await expect(page.locator('#comp-progression')).toContainText('Durée inconnue');
+    await expect(page.locator('#comp-progression')).toContainText('ScreenFallback.tsx');
+    await expect(page.locator('#comp-progression')).toContainText('Écart actuel dans le code');
+    await expect(page.locator('#comp-tableau')).toContainText('Tableau et liste de lignes');
+    await expect(page.locator('#comp-tableau')).toContainText('Écart actuel dans le code');
+    await expect(page.locator('#comp-barre-outils')).toContainText("Barre d'outils d'icônes");
+    await expect(page.locator('#comp-barre-outils')).toContainText('Écart actuel dans le code');
+    await expect(page.locator('#comp-bandeau')).toContainText("Bandeau d'état persistant");
+    await expect(page.locator('#comp-bandeau')).toContainText('Écarts actuels dans le code');
+    await expect(page.locator('#comp-alerte')).toContainText('cible non implémentée');
+    await expect(page.locator('#comp-depot')).toContainText('Zone de dépôt de fichier');
+    await expect(page.locator('#comp-depot')).toContainText('Existant');
+    await expect(page.locator('#comp-depot')).toContainText('Proposition');
+    await expect(page.locator('#comp-depot')).toContainText('Écart actuel dans le code');
+    await expect(page.locator('#comp-navigation')).toContainText('Élément de navigation');
+    await expect(page.locator('#comp-navigation')).toContainText('aria-current');
+    await expect(page.locator('#comp-navigation')).toContainText('Écart actuel dans le code');
+    await expect(page.locator('#comp-feuille-mobile')).toContainText('Feuille mobile à onglets');
+    await expect(page.locator('#comp-feuille-mobile')).toContainText('MobileBoardSheet');
+    await expect(page.locator('#comp-feuille-mobile')).toContainText('78dvh');
+    await expect(page.locator('#comp-feuille-mobile')).toContainText('Proposition');
+    await expect(page.locator('#comp-champ')).toContainText('Recherche');
+    await expect(page.locator('#comp-champ')).toContainText('Zone de texte');
+    await expect(page.locator('#comp-champ')).toContainText('Lecture seule');
     const card = page.locator('#comp-checkbox .demo-checkbox-card').first();
     await card.getByText('Attaques de mat').click();
     await expect(card.locator('input')).toBeChecked();

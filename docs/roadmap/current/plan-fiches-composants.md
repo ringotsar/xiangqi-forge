@@ -1,6 +1,6 @@
 # Plan d'action — composants et états manquants de la charte graphique
 
-**Statut :** lots `DS-01` à `DS-10` non démarrés. Plan issu de la revue de la charte graphique du 28 novembre 2026 : composants de l'application sans fiche d'usage dans la section 6.5, et états de commande absents du tableau commun. Les identifiants `DS-xx` nomment les lots de ce chantier (préfixe libre, aucun enregistrement existant).
+**Statut :** lots `DS-01` à `DS-09` implémentés (en attente d'exécution E2E Chromium en CI), lot `DS-10` non démarré. Plan issu de la revue de la charte graphique du 28 novembre 2026 : composants de l'application sans fiche d'usage dans la section 6.5, et états de commande absents du tableau commun. Les identifiants `DS-xx` nomment les lots de ce chantier (préfixe libre, aucun enregistrement existant).
 
 **Méthode.** Conformément à `AGENTS.md` §0.13 : les lots s'exécutent dans l'ordre 1 → 10, chaque lot porte une seule raison de livraison, déclare le lot qui doit venir avant lui (ou « aucune »), et nomme ce qui change pour l'utilisateur, les fichiers touchés, les tests à écrire et ceux à réécrire. Un lot indépendant est positionné par priorité, pas par hasard.
 
@@ -39,7 +39,7 @@ Les compteurs supposent que tous les lots livrent tels quels ; si un lot est amp
 
 ## Lots
 
-### `DS-01` — États transverses du tableau des commandes — ⬜ à faire
+### `DS-01` — États transverses du tableau des commandes — 🟡 implémenté (E2E Chromium à lancer en CI)
 
 **Ce qui change pour l'utilisateur.** Le tableau « Règles communes des commandes » (§6.5) couvre les états qui reviennent partout dans l'application et qui n'y figurent pas : **occupé** (traitement en cours, `aria-busy`, pas de relance automatique), **succès transitoire** (retour positif bref, jamais porté par la couleur seule), **lecture seule** (valeur affichée, non éditable, raison visible), **hors-ligne / dégradé réseau**. La démo interactive `#etats` devient paritaire avec le tableau : une puce par ligne, dont la puce **« Ouvert »** aujourd'hui absente (7 puces pour 8 lignes), plus une note explicite : le survol n'existe pas au doigt, aucune information ne doit y être enfermée.
 
@@ -58,82 +58,83 @@ Les compteurs supposent que tous les lots livrent tels quels ; si un lot est amp
 - La boucle de stabilité géométrique `['selected', 'error', 'rest']` (ligne 697) s'étend à la liste complète des états, dont les nouveaux ;
 - aucun changement de compte de fiches.
 
-**Décisions à trancher dans le lot.**
+**Décisions tranchées dans le lot.**
 
-- « Lecture seule » et « succès transitoire » n'ont aucun cas d'usage confirmé dans le code actuel : ne les ajouter que si un cas d'usage est identifié, sinon laisser le besoin ouvert ici-même ;
-- l'état **indéterminé** n'est pas ajouté ici : il porte sur la progression et est conditionné à `DS-08`.
+- **Succès transitoire** : ajouté au tableau §6.5 et à `#etats` (libellé « Proposition », prolongeant le bandeau de réinitialisation de `src/modules/board-ui/EngineSettingsModal.tsx` et la paire « Confirmation, sur surface » de §3.5) ;
+- **Lecture seule** : ajouté dès `DS-01` au tableau §6.5 et à `#etats` avec le libellé « Proposition » (aucun champ `readOnly` dans le code actuel), en conservant la variante dédiée prévue dans `DS-07` ;
+- **Indéterminé** : non ajouté dans `DS-01` ; reste conditionné à `DS-08` (barre de progression).
 
-- [ ] Code — lignes du tableau, puces et CSS de la démo, note tactile
-- [ ] Tests — parité, pilotage de chaque puce, stabilité géométrique
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — lignes du tableau, puces et CSS de la démo, note tactile
+- [x] Tests — parité, pilotage de chaque puce, stabilité géométrique
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-02` — Fiche « Tableau et liste de lignes » — ⬜ à faire
+### `DS-02` — Fiche « Tableau et liste de lignes » — 🟡 implémenté (E2E Chromium à lancer en CI)
 
-**Ce qui change pour l'utilisateur.** Une fiche d'usage pour les deux composants denses de l'application : l'historique des coups et la liste de parties de la base PGN. Elle décrit la structure de ligne, les états de ligne (**repos, survol, courant, sélectionné** — états propres au composant, pas au tableau commun), la notation monospace des coups, le comportement en 390 px (liste empilée, pas de table large), et la sémantique à adopter (voir écart ci-dessous).
+**Ce qui change pour l'utilisateur.** Une fiche d'usage pour les deux composants denses de l'application : l'historique des coups et la liste de parties de la base PGN. Elle décrit la structure de ligne, les états de ligne (**repos, survol, courant, sélectionné** — états propres au composant, pas au tableau commun), la notation monospace des coups, le comportement en 390 px (liste empilée, pas de table large), et la sémantique à adopter (voir décision ci-dessous).
 
-**Lot qui doit venir avant.** `DS-01` — la fiche réutilise le vocabulaire d'états étendu (occupe pour le chargement d'une liste, sélectionné pour la ligne active).
+**Lot qui doit venir avant.** `DS-01` — la fiche réutilise le vocabulaire d'états étendu (occupé pour le chargement d'une liste, sélectionné pour la ligne active).
 
-**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `comp-tableau` + `.comp-mini-demo`), `e2e/design-system.spec.ts`, et côté code si l'écart est tranché vers le correctif : `src/modules/board-ui/MoveHistoryTable.tsx`, `src/modules/app-shell/PgnDatabaseBrowser.tsx` (attention `max-lines` 500, eslint).
+**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `comp-tableau` + `.comp-mini-demo`), `e2e/design-system.spec.ts`.
 
 **Tests à écrire.**
 
 - Comptes de fiches : les deux `toHaveCount(18)` deviennent `19` ;
 - démo : sélection d'une ligne visible sans redimensionner les lignes voisines, atteignable au clavier ;
-- si correctif code : un test de rôles (`getByRole('row')` ou `'list'`/`'listitem'` selon la sémantique retenue) sur l'historique.
+- pas de correctif code dans ce lot (option b retenue).
 
 **Tests à réécrire.** Les deux assertions de comptes de fiches ; le test « chaque fiche a sa mini-démo avant la description » continue de passer sans changement (contrainte de structure rappelée dans la fiche).
 
-**Écart doc/code à trancher.** Les lignes de l'historique sont des `div`/`button` sans rôles de tableau ou de liste. Options : (a) ajouter la sémantique correcte dans le code, (b) décrire dans la charte la cible sémantique en signalant l'écart. Décision consignée dans le lot avant livraison.
+**Écart doc/code tranché.** Option **(b)** retenue : la fiche `#comp-tableau` documente la cible sémantique (`<table>` / `role="table"` pour une grille tabulaire stricte, ou `role="list"` / `role="listitem"` pour des lignes avec commentaires ou contrôles multiples, avec `aria-current`) et signale explicitement l'écart actuel de `MoveHistoryTable.tsx` et `PgnDatabaseBrowser.tsx` sans modifier le code applicatif dans ce lot.
 
-- [ ] Code — fiche, démo, éventuellement rôles des lignes
-- [ ] Tests — comptes, interaction de démo, rôles si correctif
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — fiche `#comp-tableau`, mini-démo interactive, styles clair/sombre et note d'écart
+- [x] Tests — comptes `18 → 19`, interaction clavier/clic, stabilité géométrique à 1280 px et 390 px, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-03` — Fiche « Barre d'outils d'icônes » — ⬜ à faire
+### `DS-03` — Fiche « Barre d'outils d'icônes » — 🟡 implémenté (E2E Chromium à lancer en CI)
 
 **Ce qui change pour l'utilisateur.** Une fiche pour les groupes d'actions en icônes : transport de la relecture (bureau) et barre d'actions du plateau (mobile). Elle décrit le regroupement, le **bornage désactivé** (premier/dernier inactifs aux limites de l'historique, avec explication), la bascule lecture/pause (`aria-pressed`), la distance entre cibles (≥ 44 px sur mobile), et l'infobulle.
 
 **Lot qui doit venir avant.** Aucune — lot indépendant, positionné par priorité P1 après `DS-02`.
 
-**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `comp-barre-outils` + démo), `e2e/design-system.spec.ts`, et côté code si l'écart est tranché vers le correctif : `src/modules/board-ui/GameControls.tsx`, `src/modules/board-ui/MobileBoardActionBar.tsx`.
+**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `comp-barre-outils` + démo), `e2e/design-system.spec.ts`.
 
 **Tests à écrire.**
 
 - Comptes de fiches : `19` → `20` ;
 - démo : aux bornes, la première/la dernière action est inactivée sans que la barre change de largeur ; la bascule lecture/pause ne déplace pas ses voisines ;
-- si passage à la fiche `comp-infobulle` : la devient visible au focus, pas seulement au survol.
+- infobulle de la démo visible au focus clavier et refermable par `Échap`.
 
 **Tests à réécrire.** Les deux assertions de comptes de fiches.
 
-**Écart doc/code à trancher.** Les infobulles du transport sont des `title=` natifs uniquement (12 dans `GameControls`). Options : (a) adopter le composant infobulle de la charte, (b) documenter `title=` comme solution actuelle avec ses limites (pas de clavier, pas de tactile). Décision consignée dans le lot.
+**Écart doc/code tranché.** Option **(b)** retenue : la fiche `#comp-barre-outils` documente la cible complète (`role="toolbar"`, cibles ≥ `44 × 44 px`, bornage désactivé avec explication, `aria-pressed` sur lecture/pause et infobulles accessibles de `#comp-infobulle`) et signale explicitement les limites actuelles des `12` attributs `title=` natifs de `GameControls.tsx` (pas d'accès clavier ni tactile) ainsi que l'absence d'`aria-pressed` dans `GameControls.tsx` et `MobileBoardActionBar.tsx`, sans modifier le code applicatif dans ce lot.
 
-- [ ] Code — fiche, démo, éventuellement infobulles
-- [ ] Tests — comptes, stabilité de la barre aux bornes
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — fiche `#comp-barre-outils`, mini-démo interactive (`role="toolbar"`, bornage, `aria-pressed`, infobulles clavier), styles clair/sombre et note d'écart
+- [x] Tests — comptes `19 → 20`, bornage, bascule lecture/pause, infobulle au clavier + `Échap`, stabilité géométrique à 1280 px et 390 px, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-04` — Fiche « Bandeau d'état persistant » — ⬜ à faire
+### `DS-04` — Fiche « Bandeau d'état persistant » — 🟡 implémenté (E2E Chromium à lancer en CI)
 
 **Ce qui change pour l'utilisateur.** Une fiche qui distingue le bandeau d'état (moteur : chargement, prêt, analyse en cours, hors-ligne, erreur — état **persistant**, mis à jour sur place) du bandeau d'alerte et du toast (notification **temporaire**) déjà décrits dans `comp-alerte`. Elle fixe la règle « pas de couleur seule », l'annonce aux technologies d'assistance, et le fait qu'un état dégradé n'est pas bloquant si une action reste possible.
 
 **Lot qui doit venir avant.** `DS-01` — cite les états occupé et hors-ligne ajoutés au tableau commun.
 
-**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `comp-bandeau` + démo ; renvois depuis `comp-alerte`), `e2e/design-system.spec.ts`, et côté code si l'écart est tranché : `src/modules/board-ui/EngineBanner.tsx`.
+**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `comp-bandeau` + démo ; renvois depuis `comp-alerte`), `e2e/design-system.spec.ts`.
 
 **Tests à écrire.**
 
 - Comptes de fiches : `20` → `21` ;
-- démo : parcours des états du bandeau sans déplacement de mise en page ;
-- si correctif code : présence d'une région annonciatrice (`aria-live`) pour les changements d'état du moteur.
+- démo : parcours des 5 états du bandeau sans déplacement de mise en page, action « Réglages » non bloquée en mode hors-ligne/erreur, `aria-busy` sur chargement/analyse, arrêt de l'animation sous `prefers-reduced-motion` ;
+- mention explicite de cible non implémentée pour le toast dans `#comp-alerte`.
 
 **Tests à réécrire.** Les deux assertions de comptes de fiches.
 
-**Écart doc/code à trancher.** Le toast décrit par `comp-alerte` n'est pas implémenté dans l'application. Options : (a) l'implémenter, (b) marquer explicitement la démo comme cible non implémentée (la charte décrit déjà une cible, mais la limite doit être lisible). Décision consignée dans le lot.
+**Écart doc/code tranché.** Option **(b)** retenue (charte seule) : `#comp-alerte` marque explicitement le toast comme « cible non implémentée dans l'application » et renvoie vers `#comp-bandeau`, tandis que `#comp-bandeau` documente la cible `role="status"` / `aria-live="polite"` et signale explicitement l'absence actuelle de région annonciatrice dans `EngineBanner.tsx` et `CompactEvalStrip.tsx`.
 
-- [ ] Code — fiche, démo, éventuellement `aria-live` / statut du toast
-- [ ] Tests — comptes, parcours d'états, annonce si correctif
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — fiche `#comp-bandeau`, mini-démo interactive à 5 états, mise à jour de `#comp-alerte` et notes d'écarts
+- [x] Tests — comptes `20 → 21`, parcours des 5 états, stabilité géométrique à 1280 px et 390 px, réduction des animations, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-05` — Fiche « Zone de dépôt de fichier » — ⬜ à faire
+### `DS-05` — Fiche « Zone de dépôt de fichier » — 🟡 implémenté (E2E Chromium à lancer en CI)
 
 **Ce qui change pour l'utilisateur.** Une fiche pour l'import PGN par glisser-déposer : états de la cible (**repos, survol avec un fichier valide, survol refusé, lecture en cours, succès, erreur de type ou de taille**), message de refus visible, et règle non négociable — le dépôt n'est jamais le seul chemin : le bouton de parcours et le collage de texte restent accessibles au clavier.
 
@@ -149,13 +150,13 @@ Les compteurs supposent que tous les lots livrent tels quels ; si un lot est amp
 
 **Tests à réécrire.** Les deux assertions de comptes de fiches.
 
-**Écart doc/code à trancher.** `src/modules/board-ui/PgnImportTab.tsx` fournit le dépôt, le parcours de fichier et le collage de texte, mais ne distingue pas les survols accepté/refusé, ne vérifie ni le type ni la taille des fichiers déposés et n'affiche pas d'état de lecture. Décrire les chemins actuels comme « Existant » et les états supplémentaires comme « Proposition » soumise au propriétaire ; tout correctif applicatif doit faire l'objet d'une décision explicite dans ce lot, avec ses fichiers et tests, avant livraison.
+**Écart doc/code tranché.** Option charte seule retenue (`Existant` vs `Proposition`) : `src/modules/board-ui/PgnImportTab.tsx` n'est pas modifié dans ce lot ; `#comp-depot` documente les chemins actuels (dépôt simple, parcours de fichier, collage de texte) comme « Existant », les états supplémentaires (survol accepté/refusé, lecture en cours, succès, rejet type/taille) comme « Proposition » et signale explicitement l'écart actuel du code.
 
-- [ ] Code — fiche, démo d'événements de dépôt
-- [ ] Tests — comptes, alternance accepté/refusé, chemin clavier
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — fiche `#comp-depot`, mini-démo interactive à 6 états gérant `dragover`/`dragleave`/`drop` et alternatives clavier
+- [x] Tests — comptes `21 → 22`, simulation `dragover`/`drop` accepté/refusé/trop volumineux, stabilité géométrique à 1280 px et 390 px, atteinte clavier des alternatives, réduction des animations, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-06` — Fiche « Élément de navigation » — ⬜ à faire
+### `DS-06` — Fiche « Élément de navigation » — 🟡 implémenté (E2E Chromium à lancer en CI)
 
 **Ce qui change pour l'utilisateur.** Une fiche pour la navigation latérale : élément **actif** (marqueur visible + sémantique d'état courant, pas la couleur seule), groupement des modes de jeu vs actions secondaires, état replié, et tiroir en 390 px. Elle donne la règle d'annonce de la page ou du mode courant aux technologies d'assistance.
 
@@ -171,13 +172,13 @@ Les compteurs supposent que tous les lots livrent tels quels ; si un lot est amp
 
 **Tests à réécrire.** Les deux assertions de comptes de fiches.
 
-**Écart doc/code à trancher.** La barre ne contient ni `<nav>` ni `aria-current` (des `button` avec état visuel seul). Options : (a) ajouter la sémantique dans le code, (b) décrire la cible en signalant l'écart. Décision consignée dans le lot.
+**Écart doc/code tranché.** Option **(b)** retenue (charte seule) : `src/modules/app-shell/Sidebar.tsx` n'est pas modifié dans ce lot ; `#comp-navigation` documente la cible (`<nav aria-label>`, `aria-current="page"`, marqueur géométrique + filet latéral sans couleur seule, groupement modes/outils, repli `68 px` avec cibles `44 px` et infobulles clavier, tiroir mobile `390 px`) et signale explicitement les écarts actuels de `Sidebar.tsx`.
 
-- [ ] Code — fiche, démo, éventuellement sémantique de navigation
-- [ ] Tests — comptes, état actif, sémantique si correctif
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — fiche `#comp-navigation`, mini-démo interactive étendue/repliée avec `aria-current="page"` et notes d'écarts
+- [x] Tests — comptes `22 → 23`, bascule d'élément actif, séparation modes/outils, mode replié + infobulle clavier + `Échap`, stabilité géométrique à 1280 px et 390 px, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-07` — Variantes de champ : recherche, zone de texte, lecture seule — ⬜ à faire
+### `DS-07` — Variantes de champ : recherche, zone de texte, lecture seule — 🟡 implémenté (E2E Chromium à lancer en CI)
 
 **Ce qui change pour l'utilisateur.** La fiche `comp-champ` existante s'étend aux trois formes réelles de saisie de l'application : champ de **recherche** (avec bouton d'effacement et liaison à l'état vide), **zone de texte** (PGN collé, hauteur minimale, redimensionnement) et **lecture seule** (si `DS-01` l'a tranchée). Pas de nouvelle fiche : les variantes restent sous le même titre de composant.
 
@@ -192,55 +193,55 @@ Les compteurs supposent que tous les lots livrent tels quels ; si un lot est amp
 
 **Tests à réécrire.** Aucun — ni les comptes, ni la structure démo/ description (toujours une `.comp-mini-demo` par fiche).
 
-**Écart doc/code à trancher.** Aucune démo de zone de texte dans la charte alors que l'import PGN en contient une : le présent lot la fournit.
+**Écart doc/code tranché.** Aucune démo de zone de texte dans la charte alors que l'import PGN en contient une : le présent lot la fournit, avec les variantes recherche (lien `#comp-vide`) et lecture seule (Proposition retenue en `DS-01`), tout en notant les écarts d'ergonomie du champ de recherche actuel dans `PgnDatabaseBrowser.tsx`.
 
-- [ ] Code — variantes dans la fiche et la démo
-- [ ] Tests — interaction des nouvelles variantes
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — variantes recherche, zone de texte et lecture seule intégrées dans `#comp-champ` et sa `.comp-mini-demo` unique
+- [x] Tests — effacement sans décalage à 1280 px et 390 px, lien état vide, saisie multi-lignes + `resize: vertical`, attributs `readonly` / `aria-readonly`, comptes inchangés (`23`), lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-08` — Écran de chargement plein écran + état indéterminé — ⬜ à faire
+### `DS-08` — Écran de chargement plein écran + état indéterminé — 🟡 implémenté (E2E Chromium à lancer en CI)
 
-**Ce qui change pour l'utilisateur.** La fiche `comp-progression` s'étend à l'**attente de durée inconnue** : écran de chargement plein écran, message si utile, aucune fausse pourcentage. C'est le seul cas d'usage confirmé de l'état **indéterminé** — il n'est donc ajouté au tableau commun que dans ce lot, et seulement si la démo ci-dessous est livrée ; sinon il reste ouvert.
+**Ce qui change pour l'utilisateur.** La fiche `comp-progression` s'étend à l'**attente de durée inconnue** : écran de chargement plein écran, message si utile, aucun faux pourcentage. La ligne « Indéterminé » (libellée « Proposition ») rejoint le tableau commun §6.5 (`12 → 13`) ainsi que la démo `#etats` avec barre indéterminée sans `aria-valuenow`.
 
 **Lot qui doit venir avant.** `DS-01` — l'état occupé du tableau commun porte la sémantique documentée ici.
 
-**Fichiers.** `docs/reference/design-system.html` (fiche `comp-progression`, éventuellement ligne « indéterminé » du tableau §6.5), `e2e/design-system.spec.ts`, et côté code si l'écart est tranché : `src/modules/app-shell/ScreenFallback.tsx` et le composant de progression concerné.
+**Fichiers.** `docs/reference/design-system.html` (extension de `comp-progression` + 13e ligne « Indéterminé » dans `#command-states-table` et `#etats`), `e2e/design-system.spec.ts`.
 
 **Tests à écrire.**
 
-- Démo : bascule entre progression déterminée et indéterminée, géométrie stable ;
-- si correctif code : `role="progressbar"` avec `aria-valuenow` (déterminé) ou sans (indéterminé) sur les barres réelles ;
-- le comportement `prefers-reduced-motion` reste respecté (aucune animation obligatoire pour comprendre l'attente).
+- Démo : bascule entre progression déterminée (`aria-valuenow`) et indéterminée (plein écran `aria-busy="true"`, `role="progressbar"` sans `aria-valuenow`), géométrie stable à 1280 px et 390 px ;
+- comportement `prefers-reduced-motion` vérifié sur le spinner plein écran et les barres indéterminées (aucune animation obligatoire pour comprendre l'attente) ;
+- parité `#command-states-table` / `#etats` étendue à 13 états (`indeterminate` inclus).
 
-**Tests à réécrire.** Aucun compte de fiche (extension de `comp-progression`) ; si la ligne « indéterminé » rejoint le tableau, le test de parité de `DS-01` l'inclut automatiquement.
+**Tests à réécrire.** Comptage de parité `#command-states-table` / `#etats` (`12` → `13`) ; comptes de fiches inchangés (`23`).
 
-**Écart doc/code à trancher.** Aucun `role="progressbar"` dans `src/` malgré la fiche progression. Options : (a) corriger le code, (b) préciser dans la charte que la barre décrite est une cible. Décision consignée dans le lot.
+**Écart doc/code tranché.** Option **(b)** retenue (charte seule) + ajout de la ligne « Indéterminé » (Proposition) au tableau §6.5 et à `#etats` : `ScreenFallback.tsx` et `EngineEloEstimationCard.tsx` ne sont pas modifiés dans ce lot ; `#comp-progression` documente `role="progressbar"` (avec ou sans `aria-valuenow`) comme cible et signale explicitement son absence actuelle dans `src/`.
 
-- [ ] Code — variante plein écran, ligne indéterminée si retenue, éventuellement rôles ARIA
-- [ ] Tests — bascule déterminé/indéterminé, annonce si correctif
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — extension `#comp-progression` (bascule déterminé / indéterminé plein écran), 13e ligne « Indéterminé » dans `#command-states-table` et `#etats`, harmonisation du bloc `@media (prefers-reduced-motion: reduce)` en fin de feuille de style
+- [x] Tests — bascule déterminé/indéterminé + `aria-valuenow` absent + `aria-busy="true"`, stabilité géométrique à 1280 px et 390 px, `prefers-reduced-motion`, parité `12 → 13`, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-09` — Fiche « Feuille mobile à onglets » — ⬜ à faire
+### `DS-09` — Fiche « Feuille mobile à onglets » — 🟡 implémenté (E2E Chromium à lancer en CI)
 
-**Ce qui change pour l'utilisateur.** Une fiche pour la feuille du plateau en 390 px : composée sur la boîte de dialogue existante, elle ajoute un en-tête à **onglets** (`tablist`/`tab`/`tabpanel`), le panneau actif, la fermeture (Échap, poignée, bouton) et la restitution du focus. Elle rappelle que les raccourcis du plateau sont neutralisés derrière la feuille.
+**Ce qui change pour l'utilisateur.** Nouvelle fiche dédiée `#comp-feuille-mobile` (`23 → 24`) pour la feuille du plateau en 390 px : composée sur `ModalShell`, elle documente l'en-tête à **onglets** (`tablist`/`tab`/`tabpanel`), le panneau actif, la fermeture (`Échap`, bouton `×`, voile, et poignée en Proposition), la restitution du focus et la neutralisation des raccourcis clavier du plateau.
 
-**Lot qui doit venir avant.** Aucune — lot indépendant, positioné par priorité P2.
+**Lot qui doit venir avant.** Aucune — lot indépendant, positionné par priorité P2.
 
-**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `comp-feuille-mobile` ou extension de `comp-dialogue` — à trancher au début du lot, l'extension évite une ligne de compte), `e2e/design-system.spec.ts`, et côté code si l'écart est tranché : `src/modules/app-shell/MobileBoardSheet.tsx`.
+**Fichiers.** `docs/reference/design-system.html` (nouvelle fiche `#comp-feuille-mobile` + démo `<dialog>` à onglets), `e2e/design-system.spec.ts`.
 
 **Tests à écrire.**
 
-- Si nouvelle fiche : comptes `23` → `24` ; sinon aucun ;
-- démo : ouverture, changement d'onglet au clavier, fermeture restitue le focus ;
-- passage à 390 × 844 sans débordement horizontal.
+- Comptes de fiches : `23` → `24` ;
+- démo : ouverture, changement d'onglet au clavier (`ArrowRight`/`End`/`Home`), fermeture (`Échap`, poignée, bouton `×`) restituant le focus au déclencheur ;
+- passage à `390 × 844` sans débordement horizontal et cibles `≥ 44 px`.
 
-**Tests à réécrire.** Les deux assertions de comptes **si** le lot choisit une nouvelle fiche.
+**Tests à réécrire.** Les deux assertions de comptes de fiches (`23 → 24`).
 
-**Écart doc/code à trancher.** Aucun — le composant expose déjà `tablist`/`tab`/`aria-selected` ; la fiche le décrit comme « Existant ».
+**Décisions consignées.** Nouvelle fiche dédiée `#comp-feuille-mobile` (`23 → 24`) et portée charte seule retenues : `src/modules/app-shell/MobileBoardSheet.tsx` n'est pas modifié dans ce lot ; le socle vérifié (`ModalShell`, `78dvh`, `tablist`/`tab`/`tabpanel`, `aria-selected`, neutralisation des raccourcis plateau via `[role="dialog"]`, restitution du focus) est documenté comme « Existant », la poignée visuelle de fermeture comme « Proposition », et la navigation par flèches `Gauche`/`Droite`/`Début`/`Fin` sur le `tablist` comme cible clavier recommandée.
 
-- [ ] Code — fiche (nouvelle ou extension), démo
-- [ ] Tests — comptes si nouvelle fiche, onglets et focus
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — 24e fiche `#comp-feuille-mobile` et mini-démo interactive (`<dialog>` ancré en bas, `tablist`/`tab`/`tabpanel` clavier + souris, fermeture `Échap`/poignée/bouton/voile, restitution du focus)
+- [x] Tests — comptes `23 → 24`, navigation clavier entre onglets, restitution du focus, `390 × 844` sans débordement horizontal, cibles `≥ 44 px`, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
 ### `DS-10` — Variantes spécialisées (P3) — ⬜ à faire
 
