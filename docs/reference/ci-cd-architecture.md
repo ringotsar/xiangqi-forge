@@ -324,13 +324,11 @@ pour chaque test raté ; un seul rapport mobile a atteint 50 Mo.
 
 Deux précisions, souvent confondues :
 
-1. `retain-on-failure` **filme tous les tests**, puis supprime le film des tests réussis : la caméra
-   tourne pendant tout le run, seuls les échecs laissent un fichier.
+1. Avec `retain-on-failure` (utilisé auparavant en CI et conservé en local où `retries` vaut `0`), la caméra **filmait tous les tests**, puis jetait le film des tests réussis — et enregistrait deux vidéos (tentative initiale et relance) lorsqu'un test échouait deux fois en CI. Depuis le 29 novembre 2026, la CI utilise `on-first-retry` (`video: isCI ? 'on-first-retry' : 'retain-on-failure'`, aligné sur `trace: 'on-first-retry'`) : la caméra reste éteinte pendant la première tentative et ne s'allume qu'à la relance (`retries: 1`), ce qui évite tout encodage sur les passages verts et divise par deux le nombre de vidéos stockées sur un échec franc.
 2. L'envoi de l'artefact est lui-même conditionné à `if: failure()` : **sur un run vert, aucun
    rapport n'est publié du tout.**
 
-**Décision du 21 novembre 2026 : statu quo, documenté.** La vidéo reste activée et les rapports
-restent conservés **7 jours**. Le raisonnement est conservé ici pour que personne ne refasse
+**Décision du 21 novembre 2026 (affinée le 29 novembre 2026) : vidéo maintenue en CI sur relance (`on-first-retry`), rapports à 7 jours.** Le raisonnement initial est conservé ici pour que personne ne refasse
 l'analyse si le stockage manque à nouveau — et pour que la réponse soit alors une décision
 explicite, pas une redécouverte :
 
@@ -495,7 +493,8 @@ Rien à corriger dans le dépôt : aucun code n'est en cause, aucun journal n'ex
 | Build unique partagé (§3.A bis) | −4 compilations par run ; les legs n'installent plus que leurs dépendances | un job de plus à relire |
 | `retries: 1` au lieu de 2 | Un run vert ne peut plus masquer un test instable rejoué deux fois ; −1 à −2 min sur les runs instables | nul |
 | Conservation des artefacts `dist/` : 7 j / 1 j | Une copie par déploiement au lieu de 90, puis réduction de moitié sur `main` et par trois sur PR (§4) | nul |
-| Vidéo Playwright désactivée / rapports conservés 3 j | Retirerait le poste responsable de ~72 % du stockage (§4) — **écarté le 21 novembre 2026** : la vidéo reste la seule preuve du mouvement | nul côté code, mais perte du matériel de diagnostic visuel |
+| Vidéo Playwright sur `on-first-retry` en CI (`retain-on-failure` en local) | Caméra éteinte sur les passages verts en CI ; une seule vidéo au lieu de deux dans `playwright-report-*` sur un échec franc (§4) | nul |
+| Vidéo Playwright totalement désactivée / rapports conservés 3 j | Retirerait le poste responsable de ~72 % du stockage relevé le 21/11 (§4) — **écarté le 21 novembre 2026** : la vidéo reste la seule preuve du mouvement | nul côté code, mais perte du matériel de diagnostic visuel |
 | `verify-alpha` (§3.F bis) | **+~1 min par push sur `main`** | un script testé, quelques lignes de workflow |
 | `wrangler --dry-run` dans `build` | 0 min : quelques secondes, et une configuration invalide échoue avant `main` | nul |
 

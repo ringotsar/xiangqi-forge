@@ -72,11 +72,11 @@ export default defineConfig({
     // uploaded as an artifact), so capture them only on failure to save the
     // per-test disk I/O.
     screenshot: isCI ? 'only-on-failure' : 'on',
-    // Kept on purpose (decision of 21 November 2026): the video is the only record of the gesture,
-    // the scroll and the rhythm, which a trace cannot show. The storage measurement behind that
-    // choice — and the two levers that were costed then rejected — live in
-    // docs/reference/ci-cd-architecture.md §4, so nobody re-runs the analysis if space runs out.
-    video: 'retain-on-failure',
+    // Video stays enabled in CI (decision of 21 Nov 2026: it is the only record of gesture, scroll
+    // and rhythm), but only on retry (`on-first-retry`, aligned with `trace`): green runs never
+    // encode video, and a broken test stores one failure video instead of two. Locally (`retries: 0`),
+    // `retain-on-failure` keeps recording the first failure. See docs/reference/ci-cd-architecture.md §4.
+    video: isCI ? 'on-first-retry' : 'retain-on-failure',
   },
   projects: [
     {
