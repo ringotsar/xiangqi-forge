@@ -161,7 +161,7 @@
       .dropdown-list { scrollbar-width: thin; scrollbar-color: #cfc3b2 transparent; }
       html.dark .dropdown-list { scrollbar-color: #475569 transparent; }
     }
-    #champs .preview { overflow: visible; }
+    #champs .preview, #etats .preview { overflow: visible; }
     .dropdown-option { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 0; color: #0f172a; background: transparent; text-align: left; }
     .dropdown-option:hover, .dropdown-option:focus-visible { background: #f4ede0; }
     .dropdown-option:focus-visible { outline-offset: -3px; }
@@ -170,7 +170,13 @@
     .status-tools { display: flex; flex-wrap: wrap; gap: 8px; }
     .state-chip { min-height: 40px; padding: 7px 12px; color: #334155; background: white; border: 1px solid #cbd5e1; border-radius: 999px; }
     .state-chip[aria-pressed="true"] { color: white; background: #b91c1c; border-color: #b91c1c; }
+    @keyframes state-spin { to { transform: rotate(360deg); } }
     .state-demo { display: grid; gap: 12px; max-width: 360px; padding-top: 16px; }
+    .state-action-row { display: grid; }
+    .state-demo #state-action { display: grid; place-items: center; width: 100%; }
+    .state-action-label { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .state-action-label-busy { visibility: hidden; }
+    .state-busy-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: state-spin 800ms linear infinite; }
     .state-demo[data-state="hover"] .sample-button.primary { box-shadow: 0 12px 28px -6px rgba(185,28,28,.54); color: white; }
     .state-demo[data-state="hover"] .sample-button.primary::after { background: rgba(0, 0, 0, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 226, 226, 0.5); }
     .state-demo[data-state="pressed"] .sample-button.primary { box-shadow: 0 4px 12px -4px rgba(185,28,28,.28); transform: translateY(1px); color: white; }
@@ -178,11 +184,39 @@
     .state-demo[data-state="keyboard"] .sample-button { outline: 2px solid #b91c1c; outline-offset: 2px; }
     .state-demo[data-state="selected"] .selected-example { border: 2px solid #b91c1c; padding: 11px; }
     .selected-example { border: 1px solid #e6ddd0; background: #fffdf9; border-radius: 12px; padding: 12px; }
-    .state-demo[data-state="disabled"] .sample-button { background: #ede6da; color: #475569; box-shadow: none; }
-    .state-demo[data-state="error"] .field { border: 2px solid #b91c1c; }
-    .state-demo .selected-mark, .state-demo .error-label { visibility: hidden; }
-    .state-demo[data-state="selected"] .selected-mark, .state-demo[data-state="error"] .error-label { visibility: visible; }
-    .state-demo .selected-mark { display: block; }
+    .state-demo[data-state="disabled"] .sample-button { background: #ede6da; border-color: #ddd3c3; color: #475569; box-shadow: none; cursor: not-allowed; }
+    .state-demo[data-state="busy"] .sample-button.primary { background: #ede6da; border-color: #64748b; color: #0f172a; box-shadow: none; cursor: progress; }
+    .state-demo[data-state="busy"] .sample-button.primary::after { display: none; }
+    .state-demo[data-state="busy"] .sample-button.primary:hover,
+    .state-demo[data-state="busy"] .sample-button.primary:active { box-shadow: none; transform: none; }
+    .state-demo[data-state="busy"] .state-action-label-default { visibility: hidden; }
+    .state-demo[data-state="busy"] .state-action-label-busy { visibility: visible; }
+    .state-demo[data-state="error"] input.field { border: 2px solid #b91c1c; padding: 7px 11px; }
+    .state-demo[data-state="readonly"] input.field { background: #f4ede0; border: 1px dashed #64748b; color: #0f172a; }
+    .state-field-messages { display: grid; margin-top: 8px; }
+    .preview .state-field-messages > p { grid-area: 1 / 1; margin: 0; font-size: 14px; line-height: 20px; visibility: hidden; }
+    .state-demo .readonly-label { color: #475569; }
+    .state-dropdown-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+    .state-demo .selected-mark { visibility: hidden; display: block; }
+    .state-demo[data-state="selected"] .selected-mark,
+    .state-demo[data-state="error"] .error-label,
+    .state-demo[data-state="readonly"] .readonly-label { visibility: visible; }
+    .state-feedback-stack { display: grid; }
+    .state-feedback { grid-area: 1 / 1; padding: 10px 12px; border: 1px solid #e6ddd0; border-left-width: 4px; border-radius: 10px; font-size: 13.5px; line-height: 20px; visibility: hidden; }
+    .state-feedback-disabled { background: #ede6da; border-color: #d5c8b5; border-left-color: #64748b; color: #334155; }
+    .state-feedback-busy { background: #f4ede0; border-color: #d5c8b5; border-left-color: #64748b; color: #0f172a; }
+    .state-feedback-success { background: #fffdf9; border-color: #a7f3d0; border-left-color: #166534; color: #166534; }
+    .state-feedback-offline { background: #fdf8ee; border-color: #f3dfbe; border-left-color: #b45309; color: #78350f; }
+    .state-feedback-indeterminate { background: #f4ede0; border-color: #d5c8b5; border-left-color: #64748b; color: #0f172a; display: flex; flex-direction: column; gap: 6px; }
+    .state-indeterminate-head { font-weight: 600; }
+    .state-indeterminate-bar { width: 100%; height: 8px; border-radius: 999px; background: #ddd3c3; overflow: hidden; }
+    @keyframes indeterminate-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(265%); } }
+    .state-indeterminate-fill { display: block; width: 38%; height: 100%; border-radius: 999px; background: #b91c1c; animation: indeterminate-slide 1400ms ease-in-out infinite; }
+    .state-demo[data-state="disabled"] .state-feedback-disabled,
+    .state-demo[data-state="busy"] .state-feedback-busy,
+    .state-demo[data-state="success"] .state-feedback-success,
+    .state-demo[data-state="offline"] .state-feedback-offline,
+    .state-demo[data-state="indeterminate"] .state-feedback-indeterminate { visibility: visible; }
     .theme-dark { background: #141c2b; color: #f8fafc; }
     .theme-dark .field { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
     .theme-dark .sample-button:not(.primary) {
@@ -257,7 +291,7 @@
     .motion-zone.reduced .motion-chevron, .motion-zone.reduced .motion-box, .motion-zone.reduced .sample-button { transition: none; }
     .small { font-size: 13px; color: #475569; }
     @media (max-width: 640px) { .wrap { padding: 18px 12px 50px; } section { padding: 16px; } .split { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card { transition: none; } .sample-button:not(:disabled):active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
   
       body { background: #faf6ee; color: #0f172a; font-family: Outfit, sans-serif; font-size: 16px; line-height: 24px; }
 .charter { max-width: 1072px; margin: auto; padding: 24px; }
@@ -387,6 +421,18 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .demo-card[aria-pressed] { width: min(100%, 360px); color: #0f172a; font: inherit; text-align: left; cursor: pointer; }
 .demo-card[aria-pressed="true"] { border: 2px solid #b91c1c; padding: 11px; }
 .demo-component-field[aria-invalid="true"] { border: 2px solid #b91c1c; }
+.demo-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: 100%; }
+.demo-field-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.demo-field-item label { font-size: 14px; font-weight: 700; color: #0f172a; }
+.demo-search-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+.demo-search-icon { position: absolute; left: 12px; width: 18px; height: 18px; color: #475569; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-search-input { min-height: 46px; padding-left: 38px; padding-right: 48px; }
+.demo-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.demo-search-clear { position: absolute; right: 1px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #475569; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.demo-search-clear:hover { background: #f4ede0; color: #0f172a; }
+.demo-search-clear[data-empty="true"] { visibility: hidden; pointer-events: none; }
+.demo-textarea { min-height: 96px; padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 16px; line-height: 24px; resize: vertical; }
+.demo-readonly-field { background: #f4ede0; border: 1px dashed #64748b; color: #0f172a; font-family: 'JetBrains Mono', monospace; }
 #demo-component-badge[aria-pressed="true"] { background: #d1fae5; border-color: #047857; color: #065f46; }
 #demo-component-choice { width: 160px; flex: 0 0 160px; }
 #demo-component-choice > summary { box-sizing: border-box; width: 100%; }
@@ -443,8 +489,224 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .demo-progress-wrap { flex: 1 1 200px; min-width: 160px; }
 .demo-progress-bar { width: 100%; height: 10px; border-radius: 999px; background: #e6ddd0; overflow: hidden; margin-top: 4px; }
 .demo-progress-fill { height: 100%; border-radius: 999px; background: #b91c1c; transition: width 200ms ease; }
+.demo-progress-controls { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.demo-progress-chip { min-height: 44px; border-width: 2px; }
+.demo-progress-chip::before { content: '✓'; display: inline-block; width: 1.4em; visibility: hidden; }
+.demo-progress-chip[aria-pressed="true"] { border-color: #b91c1c; background: #fffdf9; color: #0f172a; }
+.demo-progress-chip[aria-pressed="true"]::before { visibility: visible; }
+.demo-progress-stage { display: grid; width: min(100%, 560px); }
+.demo-progress-panel { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border: 1px solid #e6ddd0; border-radius: 12px; background: #faf6ee; color: #0f172a; visibility: hidden; }
+.demo-progress-stage[data-progress-mode="determinate"] .demo-progress-panel[data-progress-panel="determinate"],
+.demo-progress-stage[data-progress-mode="indeterminate"] .demo-progress-panel[data-progress-panel="indeterminate"] { visibility: visible; }
+.demo-progress-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.demo-fullscreen-loader { flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; }
+.demo-fullscreen-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; line-height: 20px; }
+.demo-loader-spinner { width: 16px; height: 16px; flex: 0 0 16px; border: 2px solid #cbd5e1; border-top-color: #b91c1c; border-radius: 50%; animation: state-spin 800ms linear infinite; }
+.demo-loader-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #ede6da; color: #334155; }
+.demo-progress-fill-indeterminate { width: 38%; height: 100%; border-radius: 999px; background: #b91c1c; animation: indeterminate-slide 1400ms ease-in-out infinite; }
+#demo-progress-status { flex: 1 1 100%; }
+.demo-table-shell { width: min(100%, 440px); border: 1px solid #e6ddd0; border-radius: 12px; overflow: hidden; background: #fffdf9; }
+.demo-row-list-head, .demo-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; padding: 4px 8px; }
+.demo-row-list-head { background: #f4ede0; border-bottom: 1px solid #e6ddd0; color: #475569; font-size: 12px; font-weight: 700; line-height: 18px; padding-top: 6px; padding-bottom: 6px; }
+.demo-row { border-top: 1px solid #e6ddd0; transition: background-color 120ms ease; }
+.demo-row:first-child { border-top: 0; }
+.demo-row:hover { background: #f4ede0; }
+.demo-row[data-current="true"] { background: #faf6ee; box-shadow: inset 3px 0 0 #b91c1c; }
+.demo-move-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 12px; color: #475569; text-align: right; padding-right: 4px; }
+.demo-move-btn { box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border: 2px solid transparent; border-radius: 10px; background: transparent; color: #0f172a; font-family: inherit; font-size: inherit; line-height: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
+.demo-move-btn:hover { background: #f4ede0; }
+.demo-move-btn[aria-current="step"] { background: #fff3ef; border-color: #b91c1c; color: #7f1d1d; font-weight: 700; }
+.demo-move-notation { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 13.5px; line-height: 20px; white-space: nowrap; }
+.demo-row-mark { flex: 0 0 1em; text-align: center; visibility: hidden; }
+.demo-move-btn[aria-current="step"] .demo-row-mark { visibility: visible; }
+#demo-component-table-status { flex: 1 1 100%; }
+.demo-toolbar { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px; border: 1px solid #e6ddd0; border-radius: 14px; background: #faf6ee; max-width: 100%; }
+.demo-toolbar-slot { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; }
+.demo-toolbar-btn { box-sizing: border-box; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 2px solid #d8cfc2; border-radius: 10px; background: #fffdf9; color: #0f172a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+.demo-toolbar-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-toolbar-btn:not(:disabled):hover { background: #f4ede0; border-color: #c7b8a1; }
+.demo-toolbar-btn:disabled { background: #ede6da; border-color: #ddd3c3; color: #475569; cursor: not-allowed; }
+.demo-toolbar-btn-play { background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14); border-color: #b80d14; color: #ffffff; }
+.demo-toolbar-btn-play:not(:disabled):hover { background: linear-gradient(90deg, #b91c1c, #991b1b); border-color: #991b1b; }
+.demo-toolbar-btn-play[aria-pressed="true"] { background: #fdf8ee; border-color: #b45309; color: #78350f; }
+.demo-toolbar-btn-play[aria-pressed="true"]:hover { background: #f4ede0; border-color: #b45309; }
+.demo-toolbar-icon-pause { display: none; }
+.demo-toolbar-btn-play[aria-pressed="true"] .demo-toolbar-icon-play { display: none; }
+.demo-toolbar-btn-play[aria-pressed="true"] .demo-toolbar-icon-pause { display: block; }
+.demo-toolbar-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 100%; z-index: 15; pointer-events: none; text-align: center; }
+.demo-toolbar:not(.tip-dismissed) .demo-toolbar-btn:not(:disabled):hover + .demo-toolbar-tip,
+.demo-toolbar:not(.tip-dismissed) .demo-toolbar-btn:not(:disabled):focus + .demo-toolbar-tip,
+.demo-toolbar:not(.tip-dismissed) .demo-toolbar-btn:not(:disabled):focus-visible + .demo-toolbar-tip { display: inline-flex; }
+#demo-component-toolbar-status { flex: 1 1 100%; font-variant-numeric: tabular-nums; }
+.demo-banner-controls { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.demo-banner-chip { min-height: 44px; border-width: 2px; }
+.demo-banner-chip::before { content: '✓'; display: inline-block; width: 1.4em; visibility: hidden; }
+.demo-banner-chip[aria-pressed="true"] { border-color: #b91c1c; background: #fffdf9; color: #0f172a; }
+.demo-banner-chip[aria-pressed="true"]::before { visibility: visible; }
+.demo-banner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; width: min(100%, 560px); padding: 10px 12px; border: 1px solid #e6ddd0; border-left-width: 4px; border-radius: 12px; background: #fffdf9; color: #0f172a; transition: background-color 120ms ease, border-color 120ms ease; }
+.demo-banner-states { display: grid; min-width: 0; }
+.demo-banner-item { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13.5px; line-height: 20px; visibility: hidden; }
+.demo-banner-metric { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 12px; padding: 1px 6px; border-radius: 6px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.demo-banner-spinner { width: 14px; height: 14px; flex: 0 0 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: state-spin 800ms linear infinite; }
+.demo-banner[data-banner-state="loading"] { background: #f4ede0; border-color: #d5c8b5; border-left-color: #64748b; color: #0f172a; }
+.demo-banner[data-banner-state="ready"] { background: #fffdf9; border-color: #a7f3d0; border-left-color: #166534; color: #166534; }
+.demo-banner[data-banner-state="analyzing"] { background: #fffdf9; border-color: #a7f3d0; border-left-color: #047857; color: #0f172a; }
+.demo-banner[data-banner-state="offline"] { background: #fdf8ee; border-color: #f3dfbe; border-left-color: #b45309; color: #78350f; }
+.demo-banner[data-banner-state="error"] { background: #fffdf9; border-color: #fecaca; border-left-color: #b91c1c; color: #991b1b; }
+.demo-banner[data-banner-state="loading"] .demo-banner-item[data-state-panel="loading"],
+.demo-banner[data-banner-state="ready"] .demo-banner-item[data-state-panel="ready"],
+.demo-banner[data-banner-state="analyzing"] .demo-banner-item[data-state-panel="analyzing"],
+.demo-banner[data-banner-state="offline"] .demo-banner-item[data-state-panel="offline"],
+.demo-banner[data-banner-state="error"] .demo-banner-item[data-state-panel="error"] { visibility: visible; }
+#demo-banner-action-note { flex: 1 1 100%; }
+@media (max-width: 520px) {
+  .demo-banner { grid-template-columns: 1fr; }
+}
+.demo-drop-controls { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.demo-drop-chip { min-height: 44px; border-width: 2px; }
+.demo-drop-chip::before { content: '✓'; display: inline-block; width: 1.4em; visibility: hidden; }
+.demo-drop-chip[aria-pressed="true"] { border-color: #b91c1c; background: #fffdf9; color: #0f172a; }
+.demo-drop-chip[aria-pressed="true"]::before { visibility: visible; }
+.demo-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: min(100%, 560px); padding: 16px; border: 2px dashed #64748b; border-radius: 14px; background: #faf6ee; color: #0f172a; text-align: center; transition: background-color 120ms ease, border-color 120ms ease; }
+.demo-dropzone-states { display: grid; width: 100%; }
+.demo-dropzone-item { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13.5px; line-height: 20px; visibility: hidden; }
+.demo-dropzone-head { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+.demo-dropzone-meta { font-size: 12.5px; line-height: 18px; color: #475569; }
+.demo-dropzone-spinner { width: 15px; height: 15px; flex: 0 0 15px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: state-spin 800ms linear infinite; }
+.demo-dropzone-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.demo-dropzone[data-drop-state="drag-valid"] { background: #eff6ff; border-style: solid; border-color: #1d4ed8; color: #1e3a8a; }
+.demo-dropzone[data-drop-state="drag-valid"] .demo-dropzone-meta { color: #1e40af; }
+.demo-dropzone[data-drop-state="drag-invalid"] { background: #fef2f2; border-style: solid; border-color: #b91c1c; color: #991b1b; }
+.demo-dropzone[data-drop-state="drag-invalid"] .demo-dropzone-meta { color: #7f1d1d; }
+.demo-dropzone[data-drop-state="reading"] { background: #f4ede0; border-style: solid; border-color: #64748b; color: #0f172a; }
+.demo-dropzone[data-drop-state="reading"] .demo-dropzone-meta { color: #334155; }
+.demo-dropzone[data-drop-state="success"] { background: #ecfdf5; border-style: solid; border-color: #166534; color: #14532d; }
+.demo-dropzone[data-drop-state="success"] .demo-dropzone-meta { color: #166534; }
+.demo-dropzone[data-drop-state="error"] { background: #fffdf9; border-style: solid; border-color: #b91c1c; color: #991b1b; }
+.demo-dropzone[data-drop-state="error"] .demo-dropzone-meta { color: #7f1d1d; }
+.demo-dropzone[data-drop-state="idle"] .demo-dropzone-item[data-drop-panel="idle"],
+.demo-dropzone[data-drop-state="drag-valid"] .demo-dropzone-item[data-drop-panel="drag-valid"],
+.demo-dropzone[data-drop-state="drag-invalid"] .demo-dropzone-item[data-drop-panel="drag-invalid"],
+.demo-dropzone[data-drop-state="reading"] .demo-dropzone-item[data-drop-panel="reading"],
+.demo-dropzone[data-drop-state="success"] .demo-dropzone-item[data-drop-panel="success"],
+.demo-dropzone[data-drop-state="error"] .demo-dropzone-item[data-drop-panel="error"] { visibility: visible; }
+#demo-dropzone-status { flex: 1 1 100%; }
+.demo-nav-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+.demo-nav-toggle { min-height: 44px; border-width: 2px; }
+.demo-nav-toggle::before { content: '✓'; display: inline-block; width: 1.4em; visibility: hidden; }
+.demo-nav-toggle[aria-pressed="true"] { border-color: #b91c1c; background: #fffdf9; color: #0f172a; }
+.demo-nav-toggle[aria-pressed="true"]::before { visibility: visible; }
+.demo-nav { display: flex; flex-direction: column; gap: 10px; width: min(100%, 280px); padding: 10px; border: 1px solid #e6ddd0; border-radius: 14px; background: #faf6ee; color: #0f172a; }
+.demo-nav[data-collapsed="true"] { width: 68px; align-items: center; padding: 10px 8px; }
+.demo-nav-group { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.demo-nav-group-secondary { padding-top: 10px; border-top: 1px solid #e6ddd0; }
+.demo-nav-heading { padding: 2px 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; }
+.demo-nav[data-collapsed="true"] .demo-nav-heading { display: none; }
+.demo-nav-row { position: relative; display: flex; width: 100%; }
+.demo-nav[data-collapsed="true"] .demo-nav-row { justify-content: center; }
+.demo-nav-item { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 10px; background: transparent; color: #0f172a; font-size: 13.5px; line-height: 18px; font-weight: 600; text-align: left; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+.demo-nav-item svg { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-nav-marker { flex: 0 0 7px; width: 7px; height: 7px; background: #991b1b; transform: rotate(45deg); visibility: hidden; }
+.demo-nav-item:hover { background: #f4ede0; border-color: #e6ddd0; border-left-color: #c81d24; color: #7f1d1d; }
+.demo-nav-item[aria-current="page"] { background: #fffdf9; border-color: #e6ddd0; border-left-color: #991b1b; color: #7f1d1d; }
+.demo-nav-item[aria-current="page"] .demo-nav-marker { visibility: visible; }
+.demo-nav[data-collapsed="true"] .demo-nav-item { position: relative; width: 44px; min-width: 44px; justify-content: center; padding: 0; }
+.demo-nav[data-collapsed="true"] .demo-nav-label { display: none; }
+.demo-nav[data-collapsed="true"] .demo-nav-marker { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; }
+.demo-nav-tip { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); width: max-content; z-index: 15; pointer-events: none; }
+.demo-nav[data-collapsed="true"]:not(.tip-dismissed) .demo-nav-item:hover + .demo-nav-tip,
+.demo-nav[data-collapsed="true"]:not(.tip-dismissed) .demo-nav-item:focus + .demo-nav-tip,
+.demo-nav[data-collapsed="true"]:not(.tip-dismissed) .demo-nav-item:focus-visible + .demo-nav-tip { display: inline-flex; }
+#demo-nav-status { flex: 1 1 100%; }
+#demo-sheet-status { flex: 1 1 100%; }
+.demo-mobile-sheet {
+  box-sizing: border-box;
+  width: min(448px, 100%);
+  max-width: 100%;
+  max-height: min(78dvh, 78vh);
+  margin: auto auto 0;
+  padding: 0;
+  border: 1px solid #e6ddd0;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: #fffdf9;
+  color: #0f172a;
+  overflow: hidden;
+  box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.22);
+}
+.demo-mobile-sheet[open] { display: flex; flex-direction: column; }
+.demo-mobile-sheet::backdrop { background: rgba(15, 23, 42, 0.6); }
+.demo-sheet-handle { width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto; }
+.demo-sheet-handle span { width: 40px; height: 4px; border-radius: 999px; background: #64748b; }
+.demo-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px 10px; border-bottom: 1px solid #e6ddd0; flex: 0 0 auto; }
+.demo-sheet-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.demo-sheet-accent { width: 5px; height: 16px; border-radius: 999px; background: #b91c1c; flex: 0 0 5px; }
+.demo-sheet-header h4 { margin: 0; font-size: 15px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-sheet-ply { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #475569; flex: 0 0 auto; }
+.demo-sheet-close { width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e6ddd0; border-radius: 12px; background: #faf6ee; color: #0f172a; font-size: 20px; line-height: 1; cursor: pointer; transition: background-color 140ms ease; }
+.demo-sheet-close:hover { background: #ede6da; }
+.demo-sheet-tablist { display: flex; gap: 6px; padding: 8px 12px; background: #f4ede0; border-bottom: 1px solid #e6ddd0; flex: 0 0 auto; }
+.demo-sheet-tab { box-sizing: border-box; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; border: 2px solid transparent; border-radius: 10px; background: transparent; color: #475569; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+.demo-sheet-tab[aria-selected="true"] { background: #fffdf9; border-color: #b91c1c; color: #0f172a; }
+.demo-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; }
+.demo-sheet-panel { display: flex; flex-direction: column; gap: 8px; }
+.demo-sheet-panel[hidden] { display: none; }
+.demo-sheet-card { padding: 12px; border: 1px solid #e6ddd0; border-radius: 12px; background: #faf6ee; color: #0f172a; font-size: 13.5px; line-height: 20px; }
+.demo-sheet-moves { font-family: 'JetBrains Mono', monospace; font-size: 13px; margin: 4px 0 0; }
+.demo-theme-selector { display: flex; flex-direction: column; gap: 10px; width: 100%; padding-top: 10px; border-top: 1px solid #e6ddd0; }
+.demo-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.demo-theme-card { box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 10px; border: 2px solid #e6ddd0; border-radius: 14px; background: #fffdf9; color: #0f172a; text-align: left; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
+.demo-theme-card:hover { border-color: #94a3b8; }
+.demo-theme-card[aria-checked="true"] { border-color: #b91c1c; background: #fff3ef; }
+.demo-theme-swatch { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 8px; overflow: hidden; display: block; }
+.demo-theme-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; padding-right: 22px; }
+.demo-theme-info strong { font-size: 13px; line-height: 18px; }
+.demo-theme-info span { font-size: 12px; line-height: 16px; color: #475569; }
+.demo-theme-check { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 999px; background: #b91c1c; color: #ffffff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; visibility: hidden; }
+.demo-theme-card[aria-checked="true"] .demo-theme-check { visibility: visible; }
+.demo-theme-preview { display: grid; width: 100%; }
+.demo-theme-preview-item { grid-area: 1 / 1; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e6ddd0; border-radius: 12px; background: #faf6ee; color: #0f172a; font-size: 13px; line-height: 18px; visibility: hidden; }
+.demo-theme-preview[data-theme-preset="bois-imperial"] .demo-theme-preview-item[data-preview-preset="bois-imperial"],
+.demo-theme-preview[data-theme-preset="jade-nocturne"] .demo-theme-preview-item[data-preview-preset="jade-nocturne"],
+.demo-theme-preview[data-theme-preset="ivoire-classique"] .demo-theme-preview-item[data-preview-preset="ivoire-classique"] { visibility: visible; }
+.demo-eval-controls { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.demo-eval-chip { min-height: 44px; border-width: 2px; }
+.demo-eval-chip::before { content: '✓'; display: inline-block; width: 1.4em; visibility: hidden; }
+.demo-eval-chip[aria-pressed="true"] { border-color: #b91c1c; background: #fffdf9; color: #0f172a; }
+.demo-eval-chip[aria-pressed="true"]::before { visibility: visible; }
+.demo-eval-preview { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: stretch; width: min(100%, 560px); padding: 12px; border: 1px solid #e6ddd0; border-radius: 14px; background: #faf6ee; color: #0f172a; }
+.demo-eval-bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.demo-eval-bar { position: relative; width: 32px; height: 112px; border: 1px solid #94a3b8; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; background: #e2e8f0; }
+.demo-eval-fill-black { width: 100%; background: #334155; transition: height 220ms ease; }
+.demo-eval-fill-red { width: 100%; background: #dc2626; transition: height 220ms ease; }
+.demo-eval-zero { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #d97706; transform: translateY(-50%); pointer-events: none; }
+.demo-eval-bar-pill { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 4px; border-radius: 6px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.demo-eval-bar-pill[data-eval-tone="red"] { background: #7f1d1d; color: #ffffff; }
+.demo-eval-bar-pill[data-eval-tone="even"] { background: #334155; color: #f8fafc; }
+.demo-eval-bar-pill[data-eval-tone="black"] { background: #0f172a; color: #f8fafc; }
+.demo-eval-right { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
+.demo-eval-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 1px solid #e6ddd0; border-radius: 10px; background: #fffdf9; color: #0f172a; }
+.demo-eval-badge { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800; line-height: 18px; min-width: 48px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; text-align: center; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.demo-eval-badge[data-eval-tone="red"] { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.demo-eval-badge[data-eval-tone="even"] { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+.demo-eval-badge[data-eval-tone="black"] { background: #eef4fa; border-color: #93c5fd; color: #1e3a5f; }
+.demo-eval-move { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #0f172a; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-eval-depth { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #475569; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.demo-eval-graph-box { padding: 6px 8px; border: 1px solid #e6ddd0; border-radius: 10px; background: #fffdf9; }
+.demo-eval-graph { display: block; width: 100%; height: 60px; }
+.demo-eval-zero-line { stroke: #64748b; }
+.demo-eval-curve { stroke: #dc2626; }
+.demo-eval-cursor-line { stroke: #b45309; }
+.demo-eval-cursor-dot { stroke: #ffffff; }
+.demo-eval-cursor-dot[data-eval-tone="red"] { fill: #dc2626; }
+.demo-eval-cursor-dot[data-eval-tone="even"] { fill: #475569; }
+.demo-eval-cursor-dot[data-eval-tone="black"] { fill: #56799c; }
+#demo-eval-status { flex: 1 1 100%; }
 @media (max-width: 720px) {
   .comp-sheet-cols { grid-template-columns: 1fr; }
+  .demo-field-grid { grid-template-columns: 1fr; }
+  .demo-theme-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 1140px) {
   .board-lab-grid { grid-template-columns: 1fr; }
@@ -555,6 +817,20 @@ html.dark button.demo-card:active::after {
 html.dark .buttons button:disabled,
 html.dark .sample-button:disabled { background: #1e293b; border: 1px solid #334155; color: #94a3b8; box-shadow: none; }
 html.dark .example .state-chip[aria-pressed="true"], html.dark .comparison-lab .tab[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .state-demo[data-state="keyboard"] .sample-button { outline-color: #f87171; }
+html.dark .state-demo[data-state="selected"] .selected-example { border-color: #f87171; }
+html.dark .state-demo[data-state="disabled"] .sample-button { background: #1e293b; border-color: #334155; color: #cbd5e1; box-shadow: none; }
+html.dark .state-demo[data-state="busy"] .sample-button.primary { background: #1e293b; border-color: #475569; color: #f8fafc; box-shadow: none; }
+html.dark .state-demo[data-state="error"] input.field { border-color: #f87171; }
+html.dark .state-demo[data-state="readonly"] input.field { background: #1e293b; border: 1px dashed #94a3b8; color: #f8fafc; }
+html.dark .state-demo .readonly-label { color: #cbd5e1; }
+html.dark .state-feedback-disabled { background: #1e293b; border-color: #334155; border-left-color: #94a3b8; color: #cbd5e1; }
+html.dark .state-feedback-busy { background: #1e293b; border-color: #334155; border-left-color: #94a3b8; color: #f8fafc; }
+html.dark .state-feedback-success { background: #141c2b; border-color: #334155; border-left-color: #34d399; color: #cbd5e1; }
+html.dark .state-feedback-offline { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
+html.dark .state-feedback-indeterminate { background: #1e293b; border-color: #334155; border-left-color: #94a3b8; color: #f8fafc; }
+html.dark .state-indeterminate-bar { background: #334155; }
+html.dark .state-indeterminate-fill { background: #f87171; }
 html.dark .field, html.dark .dropdown-menu { background: #0f172a; border-color: #94a3b8; color: #f8fafc; }
 html.dark .dropdown-list::-webkit-scrollbar-thumb { background: #475569; }
 html.dark .dropdown-list::-webkit-scrollbar-thumb:hover { background: #64748b; }
@@ -613,6 +889,97 @@ html.dark .demo-segmented button { color: #cbd5e1; }
 html.dark .demo-segmented button[aria-checked="true"] { background: #0f172a; border-color: #475569; color: #f8fafc; }
 html.dark .demo-progress-bar { background: #334155; }
 html.dark .demo-progress-fill { background: #ef4444; }
+html.dark .demo-table-shell { background: #0f172a; border-color: #334155; }
+html.dark .demo-row-list-head { background: #1e293b; border-bottom-color: #334155; color: #cbd5e1; }
+html.dark .demo-row { border-top-color: #334155; }
+html.dark .demo-row:hover { background: #1e293b; }
+html.dark .demo-row[data-current="true"] { background: #141c2b; box-shadow: inset 3px 0 0 #f87171; }
+html.dark .demo-move-num { color: #cbd5e1; }
+html.dark .demo-move-btn { color: #f8fafc; }
+html.dark .demo-move-btn:hover { background: #1e293b; }
+html.dark .demo-move-btn[aria-current="step"] { background: #1e293b; border-color: #f87171; color: #fca5a5; }
+html.dark .demo-tooltip { background: #f8fafc; color: #0f172a; }
+html.dark .demo-toolbar { background: #141c2b; border-color: #334155; }
+html.dark .demo-toolbar-btn { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .demo-toolbar-btn:not(:disabled):hover { background: #1e293b; border-color: #475569; }
+html.dark .demo-toolbar-btn:disabled { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+html.dark .demo-toolbar-btn-play { background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14); border-color: #dc2626; color: #ffffff; }
+html.dark .demo-toolbar-btn-play[aria-pressed="true"] { background: #1e293b; border-color: #fbbf24; color: #fde68a; }
+html.dark .demo-banner-chip[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .demo-banner[data-banner-state="loading"] { background: #1e293b; border-color: #334155; border-left-color: #94a3b8; color: #f8fafc; }
+html.dark .demo-banner[data-banner-state="ready"] { background: #141c2b; border-color: #334155; border-left-color: #34d399; color: #cbd5e1; }
+html.dark .demo-banner[data-banner-state="analyzing"] { background: #141c2b; border-color: #334155; border-left-color: #34d399; color: #f8fafc; }
+html.dark .demo-banner[data-banner-state="offline"] { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
+html.dark .demo-banner[data-banner-state="error"] { background: #141c2b; border-color: #7f1d1d; border-left-color: #f87171; color: #fca5a5; }
+html.dark .demo-banner-metric { background: #064e3b; color: #d1fae5; border-color: #065f46; }
+html.dark .demo-drop-chip[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .demo-dropzone { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
+html.dark .demo-dropzone-meta { color: #cbd5e1; }
+html.dark .demo-dropzone[data-drop-state="drag-valid"] { background: #172554; border-color: #60a5fa; color: #eff6ff; }
+html.dark .demo-dropzone[data-drop-state="drag-valid"] .demo-dropzone-meta { color: #bfdbfe; }
+html.dark .demo-dropzone[data-drop-state="drag-invalid"] { background: #2a1218; border-color: #f87171; color: #fecaca; }
+html.dark .demo-dropzone[data-drop-state="drag-invalid"] .demo-dropzone-meta { color: #fca5a5; }
+html.dark .demo-dropzone[data-drop-state="reading"] { background: #1e293b; border-color: #94a3b8; color: #f8fafc; }
+html.dark .demo-dropzone[data-drop-state="reading"] .demo-dropzone-meta { color: #cbd5e1; }
+html.dark .demo-dropzone[data-drop-state="success"] { background: #064e3b; border-color: #34d399; color: #ecfdf5; }
+html.dark .demo-dropzone[data-drop-state="success"] .demo-dropzone-meta { color: #d1fae5; }
+html.dark .demo-dropzone[data-drop-state="error"] { background: #141c2b; border-color: #f87171; color: #fca5a5; }
+html.dark .demo-dropzone[data-drop-state="error"] .demo-dropzone-meta { color: #fecaca; }
+html.dark .demo-nav-toggle[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .demo-nav { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-nav-group-secondary { border-top-color: #334155; }
+html.dark .demo-nav-heading { color: #cbd5e1; }
+html.dark .demo-nav-item { color: #f8fafc; }
+html.dark .demo-nav-item:hover { background: #1e293b; border-color: #334155; border-left-color: #f87171; color: #fca5a5; }
+html.dark .demo-nav-item[aria-current="page"] { background: #1e293b; border-color: #475569; border-left-color: #f87171; color: #fca5a5; }
+html.dark .demo-nav-marker { background: #f87171; }
+html.dark .demo-field-item label { color: #f8fafc; }
+html.dark .demo-component-field[aria-invalid="true"] { border-color: #f87171; }
+html.dark .demo-search-icon, html.dark .demo-search-clear { color: #cbd5e1; }
+html.dark .demo-search-clear:hover { background: #1e293b; color: #f8fafc; }
+html.dark .demo-readonly-field { background: #1e293b; border: 1px dashed #94a3b8; color: #f8fafc; }
+html.dark .demo-progress-chip[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .demo-progress-panel { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-loader-spinner { border-color: #334155; border-top-color: #f87171; }
+html.dark .demo-loader-badge { background: #1e293b; color: #cbd5e1; }
+html.dark .demo-progress-fill-indeterminate { background: #f87171; }
+html.dark .demo-mobile-sheet { background: #0f172a; border-color: #334155; color: #f8fafc; box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.6); }
+html.dark .demo-sheet-handle span { background: #94a3b8; }
+html.dark .demo-sheet-header { border-bottom-color: #334155; }
+html.dark .demo-sheet-accent { background: #f87171; }
+html.dark .demo-sheet-ply { color: #cbd5e1; }
+html.dark .demo-sheet-close { background: #1e293b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-sheet-close:hover { background: #334155; }
+html.dark .demo-sheet-tablist { background: #141c2b; border-bottom-color: #334155; }
+html.dark .demo-sheet-tab { color: #cbd5e1; }
+html.dark .demo-sheet-tab[aria-selected="true"] { background: #1e293b; border-color: #f87171; color: #f8fafc; }
+html.dark .demo-sheet-card { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-theme-selector { border-top-color: #334155; }
+html.dark .demo-theme-card { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-theme-card:hover { border-color: #64748b; }
+html.dark .demo-theme-card[aria-checked="true"] { background: #1e293b; border-color: #f87171; }
+html.dark .demo-theme-info span { color: #cbd5e1; }
+html.dark .demo-theme-check { background: #f87171; color: #0f172a; }
+html.dark .demo-theme-preview-item { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-eval-chip[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .demo-eval-preview { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .demo-eval-bar { border-color: #475569; background: #1e293b; }
+html.dark .demo-eval-fill-black { background: #6c93b9; }
+html.dark .demo-eval-fill-red { background: #ef4444; }
+html.dark .demo-eval-strip { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-eval-badge[data-eval-tone="red"] { background: #450a0a; border-color: #f87171; color: #fecaca; }
+html.dark .demo-eval-badge[data-eval-tone="even"] { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+html.dark .demo-eval-badge[data-eval-tone="black"] { background: #172554; border-color: #6c93b9; color: #dbeafe; }
+html.dark .demo-eval-move { color: #f8fafc; }
+html.dark .demo-eval-depth { color: #cbd5e1; }
+html.dark .demo-eval-graph-box { background: #141c2b; border-color: #334155; }
+html.dark .demo-eval-zero-line { stroke: #94a3b8; }
+html.dark .demo-eval-curve { stroke: #ef4444; }
+html.dark .demo-eval-cursor-line { stroke: #fbbf24; }
+html.dark .demo-eval-cursor-dot { stroke: #141c2b; }
+html.dark .demo-eval-cursor-dot[data-eval-tone="red"] { fill: #ef4444; }
+html.dark .demo-eval-cursor-dot[data-eval-tone="even"] { fill: #cbd5e1; }
+html.dark .demo-eval-cursor-dot[data-eval-tone="black"] { fill: #6c93b9; }
 html.dark .preview .error-label { color: #fca5a5; }
 html.dark .theme-fab { background: #1e293b; border-color: #475569; color: #f8fafc; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); }
 html.dark .theme-fab:hover { background: #334155; }
@@ -620,6 +987,19 @@ html.dark .theme-light .sample-button:not(.primary), html.dark .theme-light .fie
 html.dark .theme-light .sample-button.discreet { background: #ede6da; color: #475569; border: 1px solid #e6ddd0; box-shadow: none; }
 html.dark .theme-light .sample-button:not(.primary)::after { display: none; }
 html.dark .theme-light .muted, html.dark .theme-light .small { color: #475569; }
+@media (prefers-reduced-motion: reduce) {
+  .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item, .demo-progress-fill, .demo-sheet-tab, .demo-sheet-close, .demo-theme-card, .demo-eval-fill-black, .demo-eval-fill-red { transition: none; }
+  .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner, .demo-loader-spinner { animation: none; }
+  .demo-progress-fill-indeterminate, .state-indeterminate-fill {
+    animation: none;
+    transform: none;
+    width: 100%;
+    background: repeating-linear-gradient(135deg, #b91c1c 0 10px, #e6ddd0 10px 20px);
+  }
+  html.dark .demo-progress-fill-indeterminate, html.dark .state-indeterminate-fill {
+    background: repeating-linear-gradient(135deg, #f87171 0 10px, #334155 10px 20px);
+  }
+}
 
     </style>
   </head>
@@ -1887,18 +2267,23 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 <p><strong>Stabilité :</strong> à largeur d'écran identique, un changement d'état ou de valeur ne doit pas redimensionner une commande ni déplacer ses voisines par accident. Réserver la place des libellés, coches et bordures nécessaires. Les ouvertures et fermetures voulues, comme un accordéon, restent possibles.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead><tr><th>État</th><th>Apparence et comportement</th></tr></thead>
-<tbody>
+<tbody id="command-states-table">
 <tr><td>Repos</td><td>Appliquer les couleurs et la composition de la fiche du composant.</td></tr>
-<tr><td>Survol</td><td>Bouton principal : conserve le dégradé rouge, ajoute un voile noir à 9 %, un contour intérieur de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFE2E2"></span>#FFE2E2</span> à 50 % et une ombre portée renforcée (<code>0 12 px 28 px -6 px rgba(185, 28, 28, 0.54)</code>, transition <code>120 ms</code>). Secondaire : en clair, fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F6EFE3"></span>#F6EFE3</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D5C8B5"></span>#D5C8B5</span>, contour intérieur discret (<code>rgba(15, 23, 42, 0.08)</code>) et ombre douce (<code>0 4 px 12 px rgba(15, 23, 42, 0.08)</code>) ; en sombre, voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % et contour intérieur de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % (transition <code>120 ms</code>). Discret : en clair, fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E3D9C8"></span>#E3D9C8</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBBDA7"></span>#CBBDA7</span> et contour intérieur discret (<code>rgba(15, 23, 42, 0.09)</code>) ; en sombre, même voile et contour de survol. Le texte garde sa couleur de repos.</td></tr>
+<tr><td>Survol</td><td>Bouton principal : conserve le dégradé rouge, ajoute un voile noir à 9 %, un contour intérieur de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFE2E2"></span>#FFE2E2</span> à 50 % et une ombre portée renforcée (<code>0 12 px 28 px -6 px rgba(185, 28, 28, 0.54)</code>, transition <code>120 ms</code>). Secondaire : en clair, fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F6EFE3"></span>#F6EFE3</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D5C8B5"></span>#D5C8B5</span>, contour intérieur discret (<code>rgba(15, 23, 42, 0.08)</code>) et ombre douce (<code>0 4 px 12 px rgba(15, 23, 42, 0.08)</code>) ; en sombre, voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % et contour intérieur de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % (transition <code>120 ms</code>). Discret : en clair, fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E3D9C8"></span>#E3D9C8</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBBDA7"></span>#CBBDA7</span> et contour intérieur discret (<code>rgba(15, 23, 42, 0.09)</code>) ; en sombre, même voile et contour de survol. Le texte garde sa couleur de repos. Le survol n'existe pas au doigt : aucune information ni action essentielle ne doit y être enfermée.</td></tr>
 <tr><td>Pressé</td><td>Bouton principal : conserve le dégradé rouge, passe le voile noir à 22 %, ajoute une ombre intérieure noire à 45 % (<code>0 2 px 6 px</code>), réduit l'ombre portée (<code>0 4 px 12 px -4 px rgba(185, 28, 28, 0.28)</code>) et applique un déplacement vertical de <code>1 px</code> (désactivé si la réduction des animations est active) ; secondaire en clair : fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#ECE2D2"></span>#ECE2D2</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C7B8A1"></span>#C7B8A1</span>, ombre intérieure (<code>0 2 px 5 px rgba(15, 23, 42, 0.18)</code>) et déplacement vertical de <code>1 px</code> ; discret en clair : fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D8CCB8"></span>#D8CCB8</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#BCA98F"></span>#BCA98F</span>, ombre intérieure (<code>0 2 px 5 px rgba(15, 23, 42, 0.20)</code>) et déplacement vertical de <code>1 px</code> ; en sombre (secondaire et discret), voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 22 % et ombre intérieure noire à 45 % (<code>0 2 px 6 px</code>, sans le contour de survol). Ne pas déplacer les composants voisins.</td></tr>
 <tr><td>Sélectionné</td><td>Conserver le fond de surface ; ajouter une bordure de <code>2 px</code>, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre, et une coche avec un libellé. La carte à cocher utilise les fonds de sa fiche. Préserver les dimensions extérieures.</td></tr>
 <tr><td>Ouvert</td><td>Pour une liste, tourner le chevron vers le haut et afficher les options sans masquer la valeur choisie.</td></tr>
 <tr><td>Sélection au clavier</td><td>Ajouter le contour extérieur de §3.6, y compris à une commande déjà sélectionnée ou ouverte.</td></tr>
 <tr><td>Indisponible</td><td>Appliquer les couleurs « action discrète ou indisponible » de §3.5, conserver le libellé et expliquer la raison à proximité si elle n'est pas évidente. L'action ne doit pas pouvoir être activée.</td></tr>
 <tr><td>Erreur de saisie</td><td>Appliquer la bordure et le texte d'erreur de §3.5 ; afficher un message explicite sous le champ, à <code>8 px</code>. Ne pas se limiter à une bordure rouge.</td></tr>
+<tr><td>Occupé</td><td><strong>Proposition</strong> (prolonge <code>ScreenFallback.tsx</code> qui pose <code>aria-busy="true"</code>, <code>EngineSwitchWaitingWindow.tsx</code>, <code>EngineBanner.tsx</code> et <code>CompactEvalStrip.tsx</code>). Signale un traitement en cours : exposer <code>aria-busy="true"</code>, bloquer toute relance automatique ou double activation pendant l'opération, afficher un libellé explicite et un indicateur animé (figé lorsque la réduction des animations est active) et conserver les dimensions de la commande. Fond discret de §3.5 avec texte principal (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EDE6DA"></span>#EDE6DA</span> en clair ; <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre).</td></tr>
+<tr><td>Succès transitoire</td><td><strong>Proposition</strong> (prolonge le bandeau de réinitialisation de <code>EngineSettingsModal.tsx</code> et la ligne « Confirmation, sur surface » de §3.5). Retour positif bref après une action réussie : appliquer les couleurs de confirmation de §3.5 (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#166534"></span>#166534</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span> en clair ; <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> en sombre), toujours accompagné d'une coche et d'un libellé explicite (jamais la couleur seule), annoncé via <code>role="status"</code> sans masquer une erreur ni déplacer les éléments voisins.</td></tr>
+<tr><td>Lecture seule</td><td><strong>Proposition</strong> (aucun cas dans le code actuel ; anticipe un futur champ consultable et copiable). Valeur affichée et sélectionnable mais non modifiable : poser <code>readonly</code> et <code>aria-readonly="true"</code>, conserver le contraste du texte principal (jamais l'aspect atténué d'une commande indisponible), distinguer le champ par un fond de surface secondaire (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre) et une bordure en pointillés (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> en sombre), et indiquer la raison à proximité.</td></tr>
+<tr><td>Hors-ligne / dégradé</td><td><strong>Proposition</strong> (prolonge les alertes de moteur de secours dans <code>SoloGameLobby.tsx</code>, <code>SoloGamePanel.tsx</code> et <code>CompactEvalStrip.tsx</code>). Perte de réseau ou bascule sur un moteur local de secours : afficher une icône d'avertissement et un libellé clair sur le mode actif (jamais la couleur seule), avec les couleurs d'avertissement de la charte (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#78350F"></span>#78350F</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDF8EE"></span>#FDF8EE</span> et bordure d'accent <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B45309"></span>#B45309</span> en clair ; <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDE68A"></span>#FDE68A</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> et bordure d'accent <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FBBF24"></span>#FBBF24</span> en sombre). Ne pas bloquer les commandes qui restent utilisables hors-ligne.</td></tr>
+<tr><td>Indéterminé</td><td><strong>Proposition</strong> (cas d'usage confirmé : attente de durée inconnue de <code>ScreenFallback.tsx</code> et chargement initial du moteur WASM, détaillés dans <a href="#comp-progression">#comp-progression</a>). Signale une opération en cours dont l'avancement ne peut pas être chiffré : poser <code>aria-busy="true"</code> (et <code>role="progressbar"</code> <em>sans</em> <code>aria-valuenow</code> sur une barre de progression), n'afficher aucun faux pourcentage, conserver un indicateur lisible même sans animation (<code>prefers-reduced-motion</code>) et préserver la géométrie du conteneur.</td></tr>
 </tbody>
 </table></div>
-<p>La bordure chaude des cartes est décorative. Si le contour d'une commande est nécessaire pour la distinguer de son fond, employer la bordure du champ et vérifier son contraste avec les deux surfaces voisines. Un état ne se transmet jamais par la couleur seule : ajouter un libellé et, si utile, une icône.</p>
+<p>La bordure chaude des cartes est décorative. Si le contour d'une commande est nécessaire pour la distinguer de son fond, employer la bordure du champ et vérifier son contraste avec les deux surfaces voisines. Un état ne se transmet jamais par la couleur seule : ajouter un libellé et, si utile, une icône. <strong>Tactile :</strong> le survol n'existe pas au doigt ; aucune information utile, aide ou commande ne doit dépendre du seul survol.</p>
 
 <div class="comp-sheets">
   <article class="comp-sheet" id="comp-bouton">
@@ -1937,7 +2322,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
   <article class="comp-sheet" id="comp-carte">
     <div class="comp-sheet-head">
-      <h4>Carte d'action</h4>
+      <h4>Carte d'action et sélecteur de thème</h4>
     </div>
     <div class="comp-mini-demo">
       <button class="demo-card" type="button" aria-pressed="false" id="demo-component-card">
@@ -1946,15 +2331,56 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <span aria-hidden="true">›</span>
       </button>
       <span class="small" id="demo-component-card-state">Aucune activité sélectionnée.</span>
+      <div class="demo-theme-selector" id="demo-theme-selector">
+        <div class="demo-theme-grid" role="radiogroup" aria-label="Sélecteur de thème avec vignette d'aperçu" id="demo-theme-radiogroup">
+          <button type="button" class="demo-theme-card" role="radio" aria-checked="true" tabindex="0" data-theme-preset="bois-imperial" data-theme-label="Bois impérial">
+            <svg class="demo-theme-swatch" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="6" fill="#f3d9a8"></rect>
+              <path d="M8 14h28M8 30h28M14 8v28M30 8v28" stroke="#8b5a2b" stroke-width="1"></path>
+              <circle cx="16" cy="28" r="7" fill="#fff7e6" stroke="#b91c1c" stroke-width="1.5"></circle>
+              <circle cx="29" cy="16" r="7" fill="#f8fafc" stroke="#1e293b" stroke-width="1.5"></circle>
+            </svg>
+            <span class="demo-theme-info"><strong>Bois impérial</strong><span>Bois clair · Traditionnel</span></span>
+            <span class="demo-theme-check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="demo-theme-card" role="radio" aria-checked="false" tabindex="-1" data-theme-preset="jade-nocturne" data-theme-label="Jade nocturne">
+            <svg class="demo-theme-swatch" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="6" fill="#1e293b"></rect>
+              <path d="M8 14h28M8 30h28M14 8v28M30 8v28" stroke="#64748b" stroke-width="1"></path>
+              <circle cx="16" cy="28" r="7" fill="#450a0a" stroke="#f87171" stroke-width="1.5"></circle>
+              <circle cx="29" cy="16" r="7" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"></circle>
+            </svg>
+            <span class="demo-theme-info"><strong>Jade nocturne</strong><span>Ardoise · Moderne</span></span>
+            <span class="demo-theme-check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="demo-theme-card" role="radio" aria-checked="false" tabindex="-1" data-theme-preset="ivoire-classique" data-theme-label="Ivoire classique">
+            <svg class="demo-theme-swatch" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="6" fill="#faf6ee"></rect>
+              <path d="M8 14h28M8 30h28M14 8v28M30 8v28" stroke="#64748b" stroke-width="1"></path>
+              <circle cx="16" cy="28" r="7" fill="#fffdf9" stroke="#991b1b" stroke-width="1.5"></circle>
+              <circle cx="29" cy="16" r="7" fill="#fffdf9" stroke="#0f172a" stroke-width="1.5"></circle>
+            </svg>
+            <span class="demo-theme-info"><strong>Ivoire classique</strong><span>Parchemin · Occidental</span></span>
+            <span class="demo-theme-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+        <div class="demo-theme-preview" id="demo-theme-preview" data-theme-preset="bois-imperial">
+          <div class="demo-theme-preview-item" data-preview-preset="bois-imperial"><strong>Aperçu actif : Bois impérial</strong> — plateau bois chaleureux et pièces traditionnelles contrastées.</div>
+          <div class="demo-theme-preview-item" data-preview-preset="jade-nocturne"><strong>Aperçu actif : Jade nocturne</strong> — plateau ardoise sombre et pions lisibles en faible luminosité.</div>
+          <div class="demo-theme-preview-item" data-preview-preset="ivoire-classique"><strong>Aperçu actif : Ivoire classique</strong> — plateau parchemin sobre et symboles occidentaux.</div>
+        </div>
+        <span class="small" role="status" aria-live="polite" id="demo-theme-status">Thème sélectionné : Bois impérial.</span>
+      </div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour présenter un choix d'activité ou un préréglage visuel qui demande un titre, une courte explication et une icône avant de naviguer ou de sélectionner.</p>
+        <p>Pour présenter un choix d'activité ou un <strong>préréglage visuel avec vignette d'aperçu</strong> (<code>ThemeSelector.tsx</code> + <code>ThemePreviewMini.tsx</code>) qui demande un titre, une courte explication et une icône ou miniature avant de naviguer ou de sélectionner.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
         <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> (<code>20 px</code> sur les grandes cartes d'accueil sombre). En clair, fond de surface et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>, ombre portée douce et sous-titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>. L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code> (crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span> avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span> en sombre), à <code>12 px</code> du texte ; le chevron de <code>16 px</code> se place à droite si la carte ouvre un écran. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
+        <p><strong>Variante sélecteur de thème (« Existant » — <code>ThemeSelector.tsx</code> + <code>ThemePreviewMini.tsx</code>).</strong> Remplace le médaillon par une vignette carrée SVG (<code>44–64 px</code>, <code>aria-hidden="true"</code>) montrant le couple plateau + pièces. La sélection cumule bordure renforcée constante (<code>2 px</code>, sans décalage) et coche réservée dans le coin supérieur droit ; côté sémantique, regrouper les cartes en <code>role="radiogroup"</code> avec <code>role="radio"</code> et <code>aria-checked</code> (ou <code>aria-pressed</code>) afin d'annoncer le thème actif aux lecteurs d'écran (dans <code>ThemeSelector.tsx</code> actuel, l'état sélectionné reste visuel seul sans <code>aria-pressed</code>/<code>aria-checked</code>).</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -2008,33 +2434,59 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       <h4>Champ de saisie</h4>
     </div>
     <div class="comp-mini-demo">
-      <div style="width:min(100%,360px)">
-        <label for="demo-component-field">Nom de la partie</label>
-        <input class="field demo-component-field" id="demo-component-field" type="text" value="Finale de championnat" aria-describedby="demo-component-field-message" />
-        <span class="small" id="demo-component-field-message" role="status">Saisie valide.</span>
+      <div class="demo-field-grid">
+        <div class="demo-field-item">
+          <label for="demo-component-field">Nom de la partie</label>
+          <input class="field demo-component-field" id="demo-component-field" type="text" value="Finale de championnat" aria-describedby="demo-component-field-message" />
+          <span class="small" id="demo-component-field-message" role="status">Saisie valide.</span>
+        </div>
+        <div class="demo-field-item">
+          <label for="demo-component-search">Rechercher une partie</label>
+          <div class="demo-search-wrap" id="demo-component-search-wrap">
+            <svg class="demo-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <input class="field demo-search-input" id="demo-component-search" type="search" value="Wang Tianyi" placeholder="Joueur ou ouverture…" aria-describedby="demo-component-search-status" />
+            <button type="button" class="demo-search-clear" id="demo-component-search-clear" aria-label="Effacer la recherche" data-empty="false">✕</button>
+          </div>
+          <span class="small" id="demo-component-search-status" role="status" aria-live="polite">1 partie trouvée pour « Wang Tianyi ».</span>
+        </div>
+        <div class="demo-field-item">
+          <label for="demo-component-textarea">Zone de texte (PGN collé)</label>
+          <textarea class="field demo-textarea" id="demo-component-textarea" rows="3" aria-describedby="demo-component-textarea-status">[Event "Championnat"]
+1. C2=5 H8+7
+2. H2+3 R9+1</textarea>
+          <span class="small" id="demo-component-textarea-status" role="status">3 lignes saisies.</span>
+        </div>
+        <div class="demo-field-item">
+          <label for="demo-component-readonly">Position FEN (lecture seule)</label>
+          <input class="field demo-readonly-field" id="demo-component-readonly" type="text" value="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w" readonly aria-readonly="true" aria-describedby="demo-component-readonly-note" />
+          <span class="small" id="demo-component-readonly-note">Lecture seule (Proposition) : valeur copiable, figée pendant l'analyse.</span>
+        </div>
       </div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour saisir un texte libre, rechercher une partie dans le catalogue, coller un PGN/FEN ou renseigner l'adresse d'un serveur d'analyse distant.</p>
+        <p>Pour saisir un texte libre, <strong>rechercher</strong> une partie dans le catalogue (<code>PgnDatabaseBrowser.tsx</code>), coller un PGN/WXF/UCI dans une <strong>zone de texte</strong> multi-lignes (<code>PgnImportTab.tsx</code>), renseigner l'adresse d'un serveur d'analyse distant ou exposer une valeur technique en <strong>lecture seule</strong> (Proposition, ex. chaîne FEN figée et copiable).</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Libellé au-dessus, espacé du champ de <code>8 px</code>. Hauteur minimale de <code>44 px</code>, marge intérieure horizontale de <code>12 px</code>, rayon de <code>12 px</code> et bordure de <code>1 px</code> : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> en sombre. Le texte de saisie mesure <code>16 px</code> pour éviter le zoom automatique sur iOS. Afficher un message explicite sous le champ, à <code>8 px</code>, en cas de saisie invalide.</p>
+        <p><strong>Socle commun.</strong> Libellé au-dessus, espacé du champ de <code>8 px</code>. Hauteur minimale de <code>44 px</code>, marge intérieure horizontale de <code>12 px</code>, rayon de <code>12 px</code> et bordure de <code>1 px</code> : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#64748B"></span>#64748B</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> en sombre. Le texte de saisie mesure <code>16 px</code> pour éviter le zoom automatique sur iOS. Afficher un message explicite sous le champ, à <code>8 px</code>, en cas de saisie invalide.</p>
+        <p><strong>Recherche.</strong> Associer une icône loupe décorative (<code>aria-hidden="true"</code>) et un bouton d'effacement explicite (<code>44 × 44 px</code>, <code>aria-label="Effacer la recherche"</code>) dans un emplacement réservé à droite pour ne jamais déplacer le champ. L'effacement vide le filtre, rend le focus au champ et restaure la liste complète ; un résultat vide renvoie vers l'<a href="#comp-vide">État vide</a> avec action de réinitialisation. <em>Note :</em> <code>PgnDatabaseBrowser.tsx</code> fournit déjà la recherche et son effacement, mais avec un corps <code>text-xs</code> et un bouton icône sans <code>aria-label</code> ni cible <code>44 px</code>.</p>
+        <p><strong>Zone de texte (Existant dans <code>PgnImportTab.tsx</code> ; dimensions et redimensionnement en Proposition).</strong> L'application dispose déjà d'un <code>&lt;textarea&gt;</code> multi-lignes en chasse fixe (<code>rows="4"</code>, <code>font-mono</code>) dont le corps passe à <code>16 px</code> sur pointeur tactile via <code>src/index.css</code>, mais qui utilise aujourd'hui <code>text-xs</code> sur bureau et <code>resize-none</code>. <strong>Proposition (cible) :</strong> généraliser <code>JetBrains Mono</code> à <code>16 px</code>, une hauteur minimale de <code>96 px</code> (<code>3</code> à <code>4</code> lignes visibles) et un redimensionnement vertical uniquement (<code>resize: vertical</code>) afin d'éviter tout débordement horizontal à <code>390 px</code>.</p>
+        <p><strong>Lecture seule (Proposition, cf. §6.5).</strong> Poser <code>readonly</code> et <code>aria-readonly="true"</code> avec fond atténué et bordure tiretée <code>1 px</code> : la valeur reste sélectionnable et copiable au clavier, accompagnée de la raison du verrouillage via <code>aria-describedby</code>.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
         <ul>
-          <li>Associer systématiquement un <code>&lt;label&gt;</code> visible et lier le message d'erreur avec <code>aria-invalid</code>.</li>
-          <li>Valider la saisie avant soumission (ex. format FEN/PGN ou URL autorisée).</li>
+          <li>Associer systématiquement un <code>&lt;label&gt;</code> visible et lier le message d'erreur avec <code>aria-invalid</code> (ou le motif de lecture seule avec <code>aria-describedby</code>).</li>
+          <li>Réserver l'espace du bouton d'effacement (<code>44 × 44 px</code>) dans un champ de recherche, rendre le focus après effacement et limiter le redimensionnement d'une zone de texte à l'axe vertical.</li>
         </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
         <h5>À ne pas faire</h5>
         <ul>
-          <li>Remplacer le libellé par un texte indicatif (<em>placeholder</em>) qui disparaît dès la frappe.</li>
-          <li>Signaler une erreur uniquement par une bordure rouge sans explication textuelle.</li>
+          <li>Remplacer le libellé par un texte indicatif (<em>placeholder</em>) qui disparaît dès la frappe, ou signaler une erreur par une bordure rouge seule.</li>
+          <li>Utiliser <code>disabled</code> à la place de <code>readonly</code> sur une donnée que l'utilisateur doit pouvoir sélectionner ou copier, ou autoriser le redimensionnement horizontal sur mobile.</li>
         </ul>
       </div>
     </div>
@@ -2236,35 +2688,57 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       <h4>Barre de progression et état de chargement</h4>
     </div>
     <div class="comp-mini-demo">
-      <div class="demo-progress-wrap">
-        <div class="small" style="display:flex;justify-content:space-between"><span>Revue de partie en cours</span><code id="demo-progress-text">65 %</code></div>
-        <div class="demo-progress-bar" role="progressbar" aria-label="Avancement de la revue de partie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" id="demo-progress">
-          <div class="demo-progress-fill" id="demo-progress-fill" style="width:65%"></div>
+      <div class="demo-progress-controls" role="group" aria-label="Mode de progression">
+        <button type="button" class="state-chip demo-progress-chip" data-progress-mode="determinate" aria-pressed="true">Déterminée (%)</button>
+        <button type="button" class="state-chip demo-progress-chip" data-progress-mode="indeterminate" aria-pressed="false">Indéterminée (plein écran)</button>
+      </div>
+      <div class="demo-progress-stage" id="demo-progress-stage" data-progress-mode="determinate">
+        <div class="demo-progress-panel" data-progress-panel="determinate">
+          <div class="demo-progress-wrap">
+            <div class="small demo-progress-header"><span>Revue de partie en cours</span><code id="demo-progress-text">65 %</code></div>
+            <div class="demo-progress-bar" role="progressbar" aria-label="Avancement de la revue de partie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" id="demo-progress">
+              <div class="demo-progress-fill" id="demo-progress-fill" style="width:65%"></div>
+            </div>
+          </div>
+          <button type="button" class="sample-button discreet" id="demo-progress-step">Avancer (+15 %)</button>
+        </div>
+        <div class="demo-progress-panel demo-fullscreen-loader" id="demo-fullscreen-loader" data-progress-panel="indeterminate">
+          <div class="demo-fullscreen-head">
+            <span class="demo-loader-spinner" aria-hidden="true"></span>
+            <strong>Chargement de l'écran de jeu…</strong>
+            <span class="demo-loader-badge">Durée inconnue</span>
+          </div>
+          <div class="demo-progress-bar" role="progressbar" aria-label="Chargement de l'écran de jeu" id="demo-progress-indeterminate">
+            <div class="demo-progress-fill-indeterminate"></div>
+          </div>
+          <span class="small">Aperçu miniature d'un écran de chargement plein écran : fond neutre sans flash de thème, aucun faux pourcentage, lisible même sans animation.</span>
         </div>
       </div>
-      <button type="button" class="sample-button discreet" id="demo-progress-step">Avancer (+15 %)</button>
+      <span class="small" role="status" aria-live="polite" id="demo-progress-status">Mode déterminé : 65 % (aria-valuenow renseigné).</span>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour indiquer l'avancement d'une opération longue mesurable (revue post-partie, jauge de force Elo, changement de moteur) ou signaler qu'un calcul est en cours (démarrage WASM, réflexion du bot).</p>
+        <p>Pour indiquer l'avancement d'une opération longue mesurable (revue post-partie, jauge de force Elo <code>EngineEloEstimationCard.tsx</code>, changement de moteur <code>EngineSwitchWaitingWindow.tsx</code>) ou couvrir une <strong>attente de durée inconnue</strong> : écran de chargement plein écran lors du chargement à la demande d'un écran (<code>ScreenFallback.tsx</code>), démarrage WASM ou réflexion du moteur.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Barre horizontale arrondie avec <code>role="progressbar"</code>, <code>aria-valuenow</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code> et texte d'étape lisible ; indicateur animé sobre (icône rotative ou impulsion) uniquement lorsque la durée exacte est inconnue.</p>
+        <p><strong>Progression déterminée (durée ou ratio connu).</strong> Barre horizontale arrondie exposant <code>role="progressbar"</code>, <code>aria-valuemin="0"</code>, <code>aria-valuemax="100"</code>, <code>aria-valuenow</code> mis à jour et un texte d'étape chiffré (en chasse fixe <code>JetBrains Mono</code>).</p>
+        <p><strong>Attente indéterminée et écran de chargement plein écran (état <em>Indéterminé</em> de §6.5).</strong> Lorsque la durée est inconnue, ne jamais inventer de pourcentage : poser <code>aria-busy="true"</code> sur le conteneur et <code>role="progressbar"</code> <em>sans</em> <code>aria-valuenow</code> sur une barre indéterminée. En plein écran (<code>ScreenFallback.tsx</code>), reprendre le fond de coque clair ou sombre pour éviter tout flash de thème ; un message bref est facultatif sur un écran transitoire d'une fraction de seconde (omission volontaire dans <code>ScreenFallback.tsx</code> pour éviter un texte dans la mauvaise langue), mais recommandé dès que l'attente dépasse quelques centaines de millisecondes. Sous <code>prefers-reduced-motion: reduce</code>, l'attente reste immédiatement compréhensible sans mouvement (spinner figé, barre rayée statique et texte explicite).</p>
+        <p><strong>Écart actuel dans le code (décision <code>DS-08</code>).</strong> Aucun composant de <code>src/</code> n'expose encore <code>role="progressbar"</code> : <code>ScreenFallback.tsx</code> pose <code>aria-busy="true"</code> avec un indicateur rotatif sans rôle de barre, <code>EngineEloEstimationCard.tsx</code> rend une jauge visuelle en <code>&lt;div&gt;</code> sans <code>aria-valuenow</code> et <code>EngineSwitchWaitingWindow.tsx</code> annonce les étapes via <code>aria-live="polite"</code>. La sémantique <code>role="progressbar"</code> décrite ici est la cible documentée ; son alignement dans le code reste à planifier.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
         <ul>
-          <li>Afficher une progression réelle et cohérente, accompagnée d'un libellé d'étape clair.</li>
-          <li>Offrir un moyen d'annuler lorsqu'un chargement de moteur ou une revue peut être interrompu.</li>
+          <li>Afficher une progression réelle avec <code>aria-valuenow</code> lorsqu'elle est mesurable, ou basculer en mode indéterminé (sans <code>aria-valuenow</code>) dès que la durée est inconnue.</li>
+          <li>Garantir que l'attente reste compréhensible sous <code>prefers-reduced-motion</code> (indicateur statique + libellé), et proposer d'annuler lorsqu'une opération longue est interruptible.</li>
         </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
         <h5>À ne pas faire</h5>
         <ul>
-          <li>Simuler une barre de progression fictive qui bloque à 99 %.</li>
-          <li>Laisser l'utilisateur sans retour visuel pendant le chargement d'un moteur WASM.</li>
+          <li>Inventer un faux pourcentage ou simuler une barre qui reste bloquée à 99 %.</li>
+          <li>Laisser l'utilisateur face à un écran blanc flashant le mauvais thème ou rendre l'attente illisible sans animation.</li>
         </ul>
       </div>
     </div>
@@ -2413,7 +2887,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p><strong>Bandeau persistant</strong> : avertissement ou erreur lié à l'écran courant (ex. moteur distant indisponible, repli sur le moteur local). <strong>Notification temporaire</strong> : confirmation brève d'une action réussie (ex. « FEN copié »).</p>
+        <p><strong>Bandeau d'alerte ponctuel</strong> : avertissement ou erreur lié à une situation précise (ex. fournisseur distant indisponible, erreur d'import), refermable ou levé après correction — distinct du <a href="#comp-bandeau">Bandeau d'état persistant</a>, qui suit en continu l'état d'un sous-système actif (moteur). <strong>Notification temporaire (toast) — cible non implémentée dans l'application</strong> : confirmation brève d'une action réussie (ex. « FEN copié »). La démo ci-dessus présente la cible ; seul un bandeau intégré de 3,5 s existe aujourd'hui dans <code>EngineSettingsModal.tsx</code>.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
@@ -2580,6 +3054,483 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
     </div>
   </article>
+
+  <article class="comp-sheet" id="comp-tableau">
+    <div class="comp-sheet-head">
+      <h4>Tableau et liste de lignes (historique des coups, liste de parties)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-table-shell">
+        <div class="demo-row-list-head" aria-hidden="true"><span>#</span><span>Rouge</span><span>Noir</span></div>
+        <div class="demo-row-list" id="demo-component-table" role="list" aria-label="Extrait d'historique des coups">
+          <div class="demo-row" role="listitem" data-row="1" data-current="true">
+            <span class="demo-move-num">1.</span>
+            <button type="button" class="demo-move-btn" data-ply="1" data-move-label="1. C2.5 (Rouge)" aria-current="step"><span class="demo-move-notation">C2.5</span><span class="demo-row-mark" aria-hidden="true">✓</span></button>
+            <button type="button" class="demo-move-btn" data-ply="2" data-move-label="1… H8+7 (Noir)"><span class="demo-move-notation">H8+7</span><span class="demo-row-mark" aria-hidden="true">✓</span></button>
+          </div>
+          <div class="demo-row" role="listitem" data-row="2">
+            <span class="demo-move-num">2.</span>
+            <button type="button" class="demo-move-btn" data-ply="3" data-move-label="2. H2+3 (Rouge)"><span class="demo-move-notation">H2+3</span><span class="demo-row-mark" aria-hidden="true">✓</span></button>
+            <button type="button" class="demo-move-btn" data-ply="4" data-move-label="2… R9+1 (Noir)"><span class="demo-move-notation">R9+1</span><span class="demo-row-mark" aria-hidden="true">✓</span></button>
+          </div>
+          <div class="demo-row" role="listitem" data-row="3">
+            <span class="demo-move-num">3.</span>
+            <button type="button" class="demo-move-btn" data-ply="5" data-move-label="3. P7+1 (Rouge)"><span class="demo-move-notation">P7+1</span><span class="demo-row-mark" aria-hidden="true">✓</span></button>
+            <button type="button" class="demo-move-btn" data-ply="6" data-move-label="3… C8=5 (Noir)"><span class="demo-move-notation">C8=5</span><span class="demo-row-mark" aria-hidden="true">✓</span></button>
+          </div>
+        </div>
+      </div>
+      <span class="small" role="status" id="demo-component-table-status">Coup sélectionné : 1. C2.5 (Rouge).</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour parcourir et sélectionner une entrée dans une collection dense et ordonnée : l'<strong>historique des coups</strong> (numéro, coup Rouge, coup Noir et commentaires éventuels) et la <strong>liste de parties de la base PGN</strong> (titre, année, catégorie, résultat et résumé court).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Structure et chasse fixe.</strong> Aligner chaque ligne sur une grille stable avec séparateurs de <code>1 px</code> et hauteur minimale de <code>44 px</code> par cible interactive. Afficher numéros de coup, notations (<code>C2.5</code>, <code>H8+7</code>), années et résultats en <code>JetBrains Mono</code> (<code>tabular-nums</code>, cf. §4) afin de préserver l'alignement vertical.</p>
+        <p><strong>États propres aux lignes.</strong> Distinguer quatre états locaux : <strong>repos</strong>, <strong>survol</strong> (fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> en sombre ; absent sur tactile), <strong>courant</strong> (ligne contenant la position ou la partie active : filet latéral + fond discret <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FAF6EE"></span>#FAF6EE</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> en sombre) et <strong>sélectionné</strong> (bordure de <code>2 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre + coche <code>✓</code>, jamais la couleur seule). Pour le chargement ou un mode dégradé, réutiliser les états transverses <strong>Occupé</strong> et <strong>Hors-ligne / dégradé</strong> du tableau commun.</p>
+        <p><strong>Mobile (<code>390 px</code>) et sémantique cible.</strong> À <code>390 px</code>, ne jamais imposer de table large à défilement horizontal : garder trois colonnes compactes pour les coups ou empiler des lignes-cartes pour les listes riches (base PGN). Cible sémantique : <code>&lt;table&gt;</code> (ou <code>role="table"</code> / <code>role="row"</code> / <code>role="cell"</code>) pour une grille tabulaire stricte, ou <code>role="list"</code> / <code>role="listitem"</code> lorsqu'une ligne contient plusieurs boutons ou commentaires imbriqués, avec <code>aria-current="step"</code> (historique) ou <code>aria-current="true"</code> (base PGN). <strong>Écart actuel dans le code :</strong> <code>MoveHistoryTable.tsx</code> et <code>PgnDatabaseBrowser.tsx</code> rendent encore des <code>&lt;div&gt;</code> et <code>&lt;button&gt;</code> sans rôles de tableau ni de liste et sans <code>aria-current</code> ; l'alignement applicatif reste à planifier.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Confiner le défilement à l'intérieur du conteneur de liste pour garder la ligne active visible sans faire défiler la fenêtre.</li>
+          <li>Réserver la place de la bordure (<code>2 px</code>) et de la coche pour éviter tout redimensionnement des lignes voisines.</li>
+          <li>Assurer le parcours et l'activation complets au clavier avec le contour de sélection au clavier de §3.6.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Rendre une table large à défilement horizontal sur écran <code>390 px</code> au lieu d'une liste compacte ou empilée.</li>
+          <li>Signaler la ligne courante ou sélectionnée uniquement par la couleur, ou appeler <code>scrollIntoView</code> sur la page entière.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-barre-outils">
+    <div class="comp-sheet-head">
+      <h4>Barre d'outils d'icônes (transport de relecture, barre d'actions du plateau)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-toolbar" id="demo-component-toolbar" role="toolbar" aria-label="Transport de relecture">
+        <span class="demo-toolbar-slot">
+          <button type="button" class="demo-toolbar-btn" id="demo-toolbar-first" aria-label="Premier coup" aria-describedby="demo-toolbar-tip-first" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M17 6l-6 6 6 6"></path></svg>
+          </button>
+          <span class="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-first">Premier coup (↑)</span>
+        </span>
+        <span class="demo-toolbar-slot">
+          <button type="button" class="demo-toolbar-btn" id="demo-toolbar-prev" aria-label="Coup précédent" aria-describedby="demo-toolbar-tip-prev" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>
+          </button>
+          <span class="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-prev">Coup précédent (←)</span>
+        </span>
+        <span class="demo-toolbar-slot">
+          <button type="button" class="demo-toolbar-btn demo-toolbar-btn-play" id="demo-toolbar-play" aria-label="Lire la partie" aria-pressed="false" aria-describedby="demo-toolbar-tip-play">
+            <svg class="demo-toolbar-icon-play" viewBox="0 0 24 24" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5" fill="currentColor" stroke="none"></polygon></svg>
+            <svg class="demo-toolbar-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg>
+          </button>
+          <span class="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-play">Lecture / pause (Espace)</span>
+        </span>
+        <span class="demo-toolbar-slot">
+          <button type="button" class="demo-toolbar-btn" id="demo-toolbar-next" aria-label="Coup suivant" aria-describedby="demo-toolbar-tip-next">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+          </button>
+          <span class="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-next">Coup suivant (→)</span>
+        </span>
+        <span class="demo-toolbar-slot">
+          <button type="button" class="demo-toolbar-btn" id="demo-toolbar-last" aria-label="Dernier coup" aria-describedby="demo-toolbar-tip-last">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M7 6l6 6-6 6"></path></svg>
+          </button>
+          <span class="demo-tooltip demo-toolbar-tip" role="tooltip" id="demo-toolbar-tip-last">Dernier coup (↓)</span>
+        </span>
+      </div>
+      <span class="small" role="status" id="demo-component-toolbar-status">Demi-coup 0 / 4 — début atteint (Premier et Précédent indisponibles).</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour regrouper 3 à 6 actions fréquentes portant sur le même objet (plateau ou relecture) dans un espace contraint : le <strong>transport de relecture</strong> sur bureau (<code>PlaybackControls</code> dans <code>GameControls.tsx</code>) et la <strong>barre d'actions du plateau</strong> sur mobile (<code>MobileBoardActionBar.tsx</code>, barre inférieure en portrait ou rail latéral en paysage).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Regroupement et cibles.</strong> Rassembler les commandes dans un conteneur <code>role="toolbar"</code> nommé (<code>aria-label</code>). Prévoir des cibles d'au moins <code>44 × 44 px</code> sur mobile, espacées d'au moins <code>8 px</code>, avec une largeur fixe par emplacement pour prévenir tout décalage des commandes voisines. Chaque bouton sans libellé visible porte un <code>aria-label</code> explicite et une icône <code>aria-hidden="true"</code>.</p>
+        <p><strong>Bornage désactivé et bascule lecture / pause.</strong> Aux extrémités de l'historique (début ou fin), désactiver les actions inapplicables (<code>disabled</code>, couleurs « action discrète ou indisponible » de §3.5) sans les retirer ni rétrécir la barre, et indiquer la raison à proximité. Sur la bascule lecture / pause, poser <code>aria-pressed="true"</code> ou <code>"false"</code>, mettre à jour l'<code>aria-label</code> (« Lire la partie » ↔ « Mettre en pause ») et associer changement d'icône et changement d'état visuel.</p>
+        <p><strong>Infobulle et écart constaté (décision <code>DS-03</code>).</strong> Cible : associer chaque bouton d'icône au composant <a href="#comp-infobulle">Infobulle</a> (<code>role="tooltip"</code> + <code>aria-describedby</code>), visible au survol <strong>et</strong> à la sélection au clavier et refermable par <code>Échap</code>, sans jamais y enfermer une information essentielle sur tactile. <strong>Écart actuel dans le code :</strong> <code>GameControls.tsx</code> utilise aujourd'hui <code>12</code> attributs natifs <code>title=</code> (inaccessibles au clavier et absents sur écran tactile), une hauteur <code>32 px</code> (<code>h-8</code>) sur bureau et n'expose pas <code>aria-pressed</code> sur <code>btn-play-pause</code> (comme <code>MobileBoardActionBar.tsx</code>, qui respecte en revanche les cibles ≥ <code>44 px</code> et les <code>aria-label</code>). L'alignement applicatif reste à planifier.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Conserver une largeur constante pour chaque emplacement d'icône et pour les boutons à libellé variable (grille superposée comme dans <code>BoardToolbar</code>).</li>
+          <li>Accompagner l'icône d'un libellé court sur mobile dès que l'action dépasse les symboles universels de transport (ex. « Coups », « Aides », « Nulle »).</li>
+          <li>Ignorer les raccourcis clavier globaux (<code>Flèches</code>, <code>Espace</code>, <code>F</code>) lorsqu'un champ de saisie ou une fenêtre modale est actif.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Masquer un bouton arrivé en butée au lieu de le désactiver, ce qui déplacerait toute la barre.</li>
+          <li>Compter uniquement sur <code>title=</code> pour décrire une commande au clavier ou sur écran tactile, ou réduire l'écart sous <code>8 px</code> sur mobile.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-bandeau">
+    <div class="comp-sheet-head">
+      <h4>Bandeau d'état persistant (moteur d'analyse)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-banner-controls" role="group" aria-label="État du bandeau moteur">
+        <button type="button" class="state-chip demo-banner-chip" data-banner-state="loading" aria-pressed="false">Chargement</button>
+        <button type="button" class="state-chip demo-banner-chip" data-banner-state="ready" aria-pressed="true">Prêt</button>
+        <button type="button" class="state-chip demo-banner-chip" data-banner-state="analyzing" aria-pressed="false">Analyse</button>
+        <button type="button" class="state-chip demo-banner-chip" data-banner-state="offline" aria-pressed="false">Hors-ligne</button>
+        <button type="button" class="state-chip demo-banner-chip" data-banner-state="error" aria-pressed="false">Erreur</button>
+      </div>
+      <div class="demo-banner" id="demo-component-banner" role="status" aria-live="polite" data-banner-state="ready">
+        <div class="demo-banner-states">
+          <div class="demo-banner-item" data-state-panel="loading"><span class="demo-banner-spinner" aria-hidden="true"></span><strong>Fairy-Stockfish — Chargement…</strong><span>Initialisation du moteur local en cours.</span></div>
+          <div class="demo-banner-item" data-state-panel="ready"><span aria-hidden="true">✓</span><strong>Fairy-Stockfish — Prêt</strong><span>Moteur local disponible, en attente d'une position.</span></div>
+          <div class="demo-banner-item" data-state-panel="analyzing"><span class="demo-banner-spinner" aria-hidden="true"></span><strong>Fairy-Stockfish — Analyse en cours</strong><span class="demo-banner-metric">d18 · 420k n/s</span></div>
+          <div class="demo-banner-item" data-state-panel="offline"><span aria-hidden="true">⚠</span><strong>Hors-ligne — Moteur de secours (~500 Elo)</strong><span>Fournisseur distant indisponible ; analyse locale active.</span></div>
+          <div class="demo-banner-item" data-state-panel="error"><span aria-hidden="true">✕</span><strong>Erreur moteur</strong><span>Échec du chargement WASM ; choisissez un autre moteur dans les réglages.</span></div>
+        </div>
+        <button type="button" class="sample-button discreet" id="demo-banner-settings">Réglages</button>
+      </div>
+      <span class="small" role="status" id="demo-banner-action-note">Le bouton « Réglages » reste actif dans tous les états, y compris dégradé ou erreur.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour afficher en continu l'état d'un sous-système actif mis à jour sur place sans interrompre le parcours : le <strong>bandeau moteur</strong> (<code>EngineBanner.tsx</code> sur bureau, <code>CompactEvalStrip.tsx</code> sur mobile). À distinguer du <a href="#comp-alerte">Bandeau d'alerte et notification temporaire</a>, réservé aux alertes ponctuelles refermables et aux confirmations brèves.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Cinq états sur place et stabilité.</strong> Couvrir sans saut de mise en page : <strong>chargement</strong> (état <strong>Occupé</strong> de §6.5, <code>aria-busy="true"</code>, indicateur figé sous <code>prefers-reduced-motion</code>), <strong>prêt</strong>, <strong>analyse en cours</strong> (<code>aria-busy="true"</code>, profondeur et vitesse en <code>JetBrains Mono</code> / <code>tabular-nums</code>), <strong>hors-ligne / dégradé</strong> (état <strong>Hors-ligne / dégradé</strong> de §6.5) et <strong>erreur</strong> (couleurs d'erreur de §3.5). Associer toujours bordure latérale de <code>4 px</code>, icône ou indicateur et libellé explicite — jamais la couleur seule.</p>
+        <p><strong>Non bloquant et annonce.</strong> Un état dégradé ou en erreur ne désactive pas les commandes qui restent utilisables (ex. accès aux réglages moteur ou poursuite sur le moteur de secours). Exposer les changements dans une région <code>role="status"</code> / <code>aria-live="polite"</code> sans voler la sélection au clavier.</p>
+        <p><strong>Écarts actuels dans le code (décision <code>DS-04</code>).</strong> <code>EngineBanner.tsx</code> et <code>CompactEvalStrip.tsx</code> renseignent <code>data-engine-status</code> et <code>data-searching</code> mais n'exposent pas encore <code>role="status"</code> ni <code>aria-live="polite"</code>. De plus, la notification temporaire (<em>toast</em>) de <a href="#comp-alerte">#comp-alerte</a> est une cible non encore implémentée dans l'application. L'alignement applicatif reste à planifier.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Mettre à jour le bandeau sur place en réservant sa hauteur pour ne jamais décaler l'échiquier ou les panneaux voisins.</li>
+          <li>Garder l'action de récupération (« Réglages ») accessible en mode hors-ligne et en cas d'erreur.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Ajouter un bouton « Fermer » sur un bandeau d'état persistant (comportement réservé aux alertes ponctuelles de <code>#comp-alerte</code>).</li>
+          <li>Utiliser <code>role="alert"</code> sur chaque mise à jour de profondeur ou bloquer toute l'interface lors d'un repli local.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-depot">
+    <div class="comp-sheet-head">
+      <h4>Zone de dépôt de fichier (import PGN)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-drop-controls" role="group" aria-label="État de la zone de dépôt">
+        <button type="button" class="state-chip demo-drop-chip" data-drop-state="idle" aria-pressed="true">Repos</button>
+        <button type="button" class="state-chip demo-drop-chip" data-drop-state="drag-valid" aria-pressed="false">Survol accepté</button>
+        <button type="button" class="state-chip demo-drop-chip" data-drop-state="drag-invalid" aria-pressed="false">Survol refusé</button>
+        <button type="button" class="state-chip demo-drop-chip" data-drop-state="reading" aria-pressed="false">Lecture</button>
+        <button type="button" class="state-chip demo-drop-chip" data-drop-state="success" aria-pressed="false">Succès</button>
+        <button type="button" class="state-chip demo-drop-chip" data-drop-state="error" aria-pressed="false">Erreur</button>
+      </div>
+      <div class="demo-dropzone" id="demo-component-dropzone" data-drop-state="idle">
+        <div class="demo-dropzone-states">
+          <div class="demo-dropzone-item" data-drop-panel="idle">
+            <span class="demo-dropzone-head"><span aria-hidden="true">↑</span>Glissez-déposez un fichier PGN ici</span>
+            <span class="demo-dropzone-meta">Formats acceptés : .pgn, .txt · taille maximale : 1 Mo</span>
+          </div>
+          <div class="demo-dropzone-item" data-drop-panel="drag-valid">
+            <span class="demo-dropzone-head"><span aria-hidden="true">↓</span>Relâchez pour importer le fichier</span>
+            <span class="demo-dropzone-meta">Format compatible (.pgn ou .txt) — cible prête à recevoir le dépôt.</span>
+          </div>
+          <div class="demo-dropzone-item" data-drop-panel="drag-invalid">
+            <span class="demo-dropzone-head"><span aria-hidden="true">✕</span>Survol refusé : fichier non accepté</span>
+            <span class="demo-dropzone-meta">Déposez uniquement un fichier .pgn ou .txt de 1 Mo maximum.</span>
+          </div>
+          <div class="demo-dropzone-item" data-drop-panel="reading">
+            <span class="demo-dropzone-head"><span class="demo-dropzone-spinner" aria-hidden="true"></span>Lecture du fichier en cours…</span>
+            <span class="demo-dropzone-meta">Extraction de la notation PGN avant validation de la partie.</span>
+          </div>
+          <div class="demo-dropzone-item" data-drop-panel="success">
+            <span class="demo-dropzone-head"><span aria-hidden="true">✓</span>Import réussi — partie prête</span>
+            <span class="demo-dropzone-meta">Notation PGN validée — le détail du fichier est annoncé ci-dessous.</span>
+          </div>
+          <div class="demo-dropzone-item" data-drop-panel="error">
+            <span class="demo-dropzone-head"><span aria-hidden="true">✕</span>Import refusé : type ou taille non valide</span>
+            <span class="demo-dropzone-meta">Utilisez un fichier .pgn ou .txt d'au plus 1 Mo, ou collez le texte ci-dessous.</span>
+          </div>
+        </div>
+        <div class="demo-dropzone-actions">
+          <button type="button" class="sample-button" id="demo-dropzone-browse">Parcourir un fichier</button>
+          <button type="button" class="sample-button discreet" id="demo-dropzone-paste">Coller un PGN</button>
+        </div>
+      </div>
+      <span class="small" role="status" aria-live="polite" id="demo-dropzone-status">En attente d'un fichier .pgn ou .txt (1 Mo max). Les boutons Parcourir et Coller restent accessibles au clavier.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour l'import de parties PGN depuis le poste utilisateur dans l'onglet d'import (<code>PgnImportTab.tsx</code>, hébergé dans <code>PgnImportModal.tsx</code>). La zone complète un parcours de fichier standard et le collage direct de texte — elle ne les remplace jamais.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Existant (<code>PgnImportTab.tsx</code>).</strong> L'application propose déjà trois chemins d'import : glisser-déposer (<code>onDragOver</code> / <code>onDragLeave</code> / <code>onDrop</code> avec un unique état de survol), parcours de fichier au clavier via <code>&lt;input type="file" accept=".pgn,.txt"&gt;</code> et collage de texte PGN dans une zone dédiée (<code>&lt;textarea&gt;</code>), en plus des parties exemples. Les erreurs d'analyse syntaxique du PGN remontent dans le bandeau d'erreur de <code>PgnImportModal.tsx</code>.</p>
+        <p><strong>Proposition (états enrichis de la cible).</strong> Couvrir six états sur place sans décalage de mise en page (bordure constante à <code>2 px</code>) : <strong>repos</strong> (bordure tiretée, formats et limite visibles), <strong>survol avec fichier valide</strong> (bordure pleine + libellé « Relâchez pour importer »), <strong>survol refusé</strong> (bordure et texte d'erreur de §3.5 + icône <code>✕</code> + motif explicite), <strong>lecture en cours</strong> (état <strong>Occupé</strong> de §6.5, <code>aria-busy="true"</code>, indicateur figé sous <code>prefers-reduced-motion</code>), <strong>succès</strong> (état <strong>Succès transitoire</strong> de §6.5, <code>✓</code> + fichier importé) et <strong>erreur de type ou de taille</strong> (état <strong>Erreur</strong> de §6.5, <code>✕</code> + message de refus visible). Ne jamais s'appuyer sur la couleur seule ; annoncer le résultat dans une région <code>role="status"</code> / <code>aria-live="polite"</code>.</p>
+        <p><strong>Règle non négociable — alternatives clavier.</strong> Le glisser-déposer n'est jamais le seul chemin : le bouton de parcours de fichier et le collage de texte restent toujours atteignables au clavier (<code>Tab</code>, <code>Entrée</code>/<code>Espace</code>), conservent une cible minimale de <code>44 px</code> et restent utilisables après un dépôt refusé.</p>
+        <p><strong>Écart actuel dans le code (décision <code>DS-05</code>).</strong> <code>PgnImportTab.tsx</code> ne distingue pas encore survol accepté et survol refusé, ne vérifie ni le type ni la taille des fichiers déposés avant <code>FileReader.readAsText</code> et n'affiche pas d'état de lecture ni de confirmation inline. Les chemins actuels sont documentés en « Existant » et les états supplémentaires en « Proposition » ; tout alignement applicatif fera l'objet d'une décision et d'un lot dédiés avec clés i18n et tests.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Indiquer dès l'état de repos les formats acceptés (<code>.pgn</code>, <code>.txt</code>) et la taille maximale, tout en gardant le bouton « Parcourir » et le collage accessibles au clavier.</li>
+          <li>Conserver la géométrie exacte de la cible entre repos, survol accepté, survol refusé, lecture, succès et erreur, avec un motif de refus explicite en texte.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Faire du glisser-déposer le seul moyen d'importer un fichier, ou désactiver les alternatives clavier après un dépôt refusé.</li>
+          <li>Signaler un survol ou un dépôt refusé par une bordure rouge seule, sans icône ni explication sur le type ou la taille attendus.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-navigation">
+    <div class="comp-sheet-head">
+      <h4>Élément de navigation (barre latérale et tiroir mobile)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-nav-controls">
+        <button type="button" class="state-chip demo-nav-toggle" id="demo-nav-toggle" aria-pressed="false" aria-controls="demo-component-nav">Aperçu replié</button>
+      </div>
+      <nav class="demo-nav" id="demo-component-nav" aria-label="Exemple de navigation latérale" data-collapsed="false">
+        <div class="demo-nav-group" role="group" aria-label="Modes de jeu">
+          <span class="demo-nav-heading" aria-hidden="true">Modes de jeu</span>
+          <div class="demo-nav-row">
+            <button type="button" class="demo-nav-item" data-nav-mode="solo" data-nav-label="Jouer contre l'IA" aria-label="Jouer contre l'IA">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 13h.01M15 13h.01"></path></svg>
+              <span class="demo-nav-label">Jouer contre l'IA</span>
+              <span class="demo-nav-marker" aria-hidden="true"></span>
+            </button>
+            <span class="demo-tooltip demo-nav-tip" id="demo-nav-tip-solo" role="tooltip">Jouer contre l'IA</span>
+          </div>
+          <div class="demo-nav-row">
+            <button type="button" class="demo-nav-item" data-nav-mode="analysis" data-nav-label="Analyse et revue" aria-label="Analyse et revue" aria-current="page">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"></path></svg>
+              <span class="demo-nav-label">Analyse et revue</span>
+              <span class="demo-nav-marker" aria-hidden="true"></span>
+            </button>
+            <span class="demo-tooltip demo-nav-tip" id="demo-nav-tip-analysis" role="tooltip">Analyse et revue</span>
+          </div>
+          <div class="demo-nav-row">
+            <button type="button" class="demo-nav-item" data-nav-mode="lab" data-nav-label="Laboratoire" aria-label="Laboratoire">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.5L5.2 18.2A1.5 1.5 0 0 0 6.5 20.5h11a1.5 1.5 0 0 0 1.3-2.3L14 9.5V3M7.5 15.5h9"></path></svg>
+              <span class="demo-nav-label">Laboratoire</span>
+              <span class="demo-nav-marker" aria-hidden="true"></span>
+            </button>
+            <span class="demo-tooltip demo-nav-tip" id="demo-nav-tip-lab" role="tooltip">Laboratoire</span>
+          </div>
+        </div>
+        <div class="demo-nav-group demo-nav-group-secondary" role="group" aria-label="Outils">
+          <span class="demo-nav-heading" aria-hidden="true">Outils</span>
+          <div class="demo-nav-row">
+            <button type="button" class="demo-nav-item" id="demo-nav-action-pgn" data-nav-action="pgn" data-nav-label="Charger PGN" aria-label="Charger PGN">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>
+              <span class="demo-nav-label">Charger PGN</span>
+            </button>
+            <span class="demo-tooltip demo-nav-tip" id="demo-nav-tip-pgn" role="tooltip">Charger PGN</span>
+          </div>
+          <div class="demo-nav-row">
+            <button type="button" class="demo-nav-item" id="demo-nav-action-settings" data-nav-action="settings" data-nav-label="Réglages" aria-label="Réglages">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"></path></svg>
+              <span class="demo-nav-label">Réglages</span>
+            </button>
+            <span class="demo-tooltip demo-nav-tip" id="demo-nav-tip-settings" role="tooltip">Réglages</span>
+          </div>
+        </div>
+      </nav>
+      <span class="small" role="status" aria-live="polite" id="demo-nav-status">Mode actif : Analyse et revue.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour changer de destination principale (modes de jeu : solo contre l'IA, analyse, deux joueurs local, bot contre bot, laboratoire) et accéder aux outils transverses (bibliothèque, import PGN, réglages généraux, licence) depuis la barre latérale bureau ou le tiroir mobile (<code>Sidebar.tsx</code>). Distinct des <a href="#comp-onglets">Onglets</a>, qui commutent des panneaux à l'intérieur d'une même vue.</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Élément actif et annonce de la vue courante.</strong> Encapsuler la navigation dans un repère <code>&lt;nav aria-label="Navigation principale"&gt;</code>. Marquer l'unique destination active à la fois visuellement (filet latéral de <code>3 px</code> + marqueur géométrique réservé, jamais la couleur seule, sans décalage de mise en page) et sémantiquement via <code>aria-current="page"</code> afin que les technologies d'assistance annoncent le mode courant.</p>
+        <p><strong>Groupement modes vs actions secondaires.</strong> Séparer visuellement et par groupe nommé (<code>role="group"</code> + titre de section) les <strong>modes de jeu</strong> — qui portent <code>aria-current="page"</code> — des <strong>outils secondaires</strong> (ouverture de fenêtre PGN, réglages, licence), qui déclenchent une commande sans modifier l'élément courant.</p>
+        <p><strong>État replié (bureau) et tiroir (<code>390 px</code>).</strong> En mode replié (<code>68 px</code>), chaque icône conserve une cible minimale de <code>44 × 44 px</code>, un nom accessible <code>aria-label</code>, un repère actif non coloré et une infobulle accessible au clavier (focus) comme au survol, refermable par <code>Échap</code>. En <code>390 px</code>, la barre devient un tiroir hors-champ avec voile d'arrière-plan, bouton de fermeture <code>44 × 44 px</code>, piège du focus <code>Tab</code>/<code>Maj+Tab</code>, fermeture sur <code>Échap</code> ou clic extérieur et restitution du focus au déclencheur.</p>
+        <p><strong>Écart actuel dans le code (décision <code>DS-06</code>).</strong> <code>Sidebar.tsx</code> gère déjà le groupement visuel, le repli bureau et le piège clavier / <code>Échap</code> / restitution du focus du tiroir mobile, mais ne contient ni repère <code>&lt;nav&gt;</code> ni <code>aria-current="page"</code> sur le mode actif (boutons à état visuel seul). En mode replié, les boutons de mode et d'outils mesurent <code>40 × 40 px</code> (<code>w-10 h-10</code>, seul le retour accueil atteint <code>44 × 44 px</code>), reposent sur <code>title=</code> sans <code>aria-label</code> et n'affichent leur infobulle qu'au survol (<code>group-hover</code>). L'alignement applicatif reste à planifier.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Associer <code>aria-current="page"</code>, un filet latéral et un marqueur géométrique réservé sur le mode courant, sans modifier la graisse ni la taille de la ligne.</li>
+          <li>Fournir un <code>aria-label</code> et une infobulle au focus sur chaque icône en mode replié, et conserver des cibles de <code>44 × 44 px</code>.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Indiquer le mode actif par une couleur de fond seule sans attribut <code>aria-current</code> ni marqueur de forme.</li>
+          <li>Appliquer <code>aria-current</code> aux actions secondaires qui ouvrent une modale, ou limiter les infobulles du mode replié au seul survol souris.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-feuille-mobile">
+    <div class="comp-sheet-head">
+      <h4>Feuille mobile à onglets (<code>MobileBoardSheet</code>)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <button type="button" class="sample-button" id="demo-sheet-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="demo-mobile-sheet">Ouvrir la feuille du plateau</button>
+      <span class="small" role="status" aria-live="polite" id="demo-sheet-status">Feuille fermée — raccourcis clavier du plateau actifs.</span>
+      <dialog id="demo-mobile-sheet" class="demo-mobile-sheet" aria-labelledby="demo-sheet-title">
+        <button type="button" class="demo-sheet-handle" id="demo-sheet-handle" aria-label="Fermer la feuille par la poignée"><span aria-hidden="true"></span></button>
+        <div class="demo-sheet-header">
+          <div class="demo-sheet-title-wrap">
+            <span class="demo-sheet-accent" aria-hidden="true"></span>
+            <h4 id="demo-sheet-title">Panneaux du plateau</h4>
+            <span class="demo-sheet-ply">12/44</span>
+          </div>
+          <button type="button" class="demo-sheet-close" id="demo-sheet-close" aria-label="Fermer la feuille mobile">×</button>
+        </div>
+        <div class="demo-sheet-tablist" role="tablist" aria-label="Panneaux de la feuille mobile" id="demo-sheet-tablist">
+          <button type="button" class="demo-sheet-tab" role="tab" id="demo-sheet-tab-moves" data-sheet-tab="moves" data-sheet-label="Coups" aria-selected="true" aria-controls="demo-sheet-panel-moves" tabindex="0">Coups</button>
+          <button type="button" class="demo-sheet-tab" role="tab" id="demo-sheet-tab-analysis" data-sheet-tab="analysis" data-sheet-label="Analyse" aria-selected="false" aria-controls="demo-sheet-panel-analysis" tabindex="-1">Analyse</button>
+          <button type="button" class="demo-sheet-tab" role="tab" id="demo-sheet-tab-options" data-sheet-tab="options" data-sheet-label="Options" aria-selected="false" aria-controls="demo-sheet-panel-options" tabindex="-1">Options</button>
+        </div>
+        <div class="demo-sheet-body">
+          <div class="demo-sheet-panel" role="tabpanel" id="demo-sheet-panel-moves" aria-labelledby="demo-sheet-tab-moves">
+            <div class="demo-sheet-card">
+              <strong>Historique des coups</strong>
+              <p class="demo-sheet-moves">1. C2=5 H8+7 · 2. H2+3 R9=8 · 3. R1=2 C8=6</p>
+            </div>
+          </div>
+          <div class="demo-sheet-panel" role="tabpanel" id="demo-sheet-panel-analysis" aria-labelledby="demo-sheet-tab-analysis" hidden>
+            <div class="demo-sheet-card">
+              <strong>Analyse moteur (Multi-PV)</strong>
+              <p class="demo-sheet-moves">+0.45 · P7+1 R8+4 H8+7 (profondeur 18)</p>
+            </div>
+          </div>
+          <div class="demo-sheet-panel" role="tabpanel" id="demo-sheet-panel-options" aria-labelledby="demo-sheet-tab-options" hidden>
+            <div class="demo-sheet-card">
+              <strong>Options d'affichage</strong>
+              <p class="small">Retourner le plateau, activer les coordonnées et régler les effets sonores sans quitter la partie.</p>
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Sur téléphone (<code>390 px</code>) pour consulter les panneaux secondaires du plateau (historique des coups, analyse et graphe d'évaluation, aides du laboratoire, options d'affichage) tout en conservant la coque du plateau figée sur <code>100dvh</code> sans défilement de page (<code>MobileBoardSheet.tsx</code>).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Socle et gabarit (« Existant » — <code>MobileBoardSheet.tsx</code> + <a href="#comp-dialogue"><code>ModalShell</code></a>).</strong> Superposée en bas d'écran sous <code>640 px</code> (coins supérieurs arrondis, marge basse <code>safe-area</code>, hauteur plafonnée à <code>78dvh</code>), avec défilement strictement interne (<code>overscroll-behavior: contain</code>), verrouillage du défilement de page, prise en compte du clavier virtuel et en-tête fixe affichant titre, compteur de demi-coups en <code>JetBrains Mono</code> et bouton de fermeture <code>44 × 44 px</code>.</p>
+        <p><strong>En-tête à onglets et panneau actif (« Existant »).</strong> Barre <code>role="tablist"</code> adaptative selon le mode (2 à 4 onglets <code>role="tab"</code> d'au moins <code>44 px</code> portant <code>aria-selected</code> et <code>aria-controls</code>) pilotant le panneau actif <code>role="tabpanel"</code> relié par <code>aria-labelledby</code>, avec repli automatique sur « Coups » si l'onglet actif devient indisponible. Ouvrir une modale secondaire (base PGN, import, résumé de revue) ferme d'abord la feuille pour ne jamais empiler deux dialogues.</p>
+        <p><strong>Fermeture, focus et raccourcis plateau (« Existant » + « Proposition »).</strong> La fermeture existante s'effectue par le bouton <code>×</code>, la touche <code>Échap</code> ou le clic sur le voile ; le focus est piégé dans la feuille (<code>Tab</code>/<code>Maj+Tab</code>) puis restitué au déclencheur à la fermeture. Tant que la feuille est ouverte (<code>[role="dialog"]</code> présent), les raccourcis clavier globaux du plateau (<code>GameControls.tsx</code>, <code>MobileBoardActionBar.tsx</code>) sont neutralisés. <strong>Proposition</strong> : une poignée visuelle de fermeture en haut de feuille (illustrée dans la démo ci-dessus) n'est pas encore présente dans <code>MobileBoardSheet.tsx</code>.</p>
+        <p><strong>Détail clavier dans le code (décision <code>DS-09</code>).</strong> <code>MobileBoardSheet.tsx</code> expose déjà <code>role="tablist"</code>, <code>role="tab"</code>, <code>aria-selected</code>, <code>aria-controls</code> et <code>role="tabpanel"</code>, mais la navigation clavier entre onglets y passe aujourd'hui par <code>Tab</code> ; le déplacement par flèches <code>Gauche</code>/<code>Droite</code>/<code>Début</code>/<code>Fin</code> démontré ci-dessus constitue la cible recommandée pour une évolution ultérieure.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Restituer systématiquement le focus au bouton déclencheur à la fermeture et neutraliser les raccourcis clavier du plateau tant que la feuille est ouverte.</li>
+          <li>Conserver l'en-tête et la barre d'onglets fixes pendant que seul le panneau actif défile en interne, et fermer la feuille avant d'ouvrir une autre modale.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Laisser la feuille dépasser <code>78dvh</code> ou déclencher un défilement horizontal / de page sur <code>390 × 844</code>.</li>
+          <li>Empiler une seconde fenêtre de dialogue au-dessus de la feuille mobile ou laisser un onglet orphelin sans repli si les aides d'analyse sont désactivées.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-evaluation">
+    <div class="comp-sheet-head">
+      <h4>Visualisations d'évaluation (barre latérale, bande compacte et graphe)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-eval-controls" role="group" aria-label="État d'avantage à afficher">
+        <button type="button" class="state-chip demo-eval-chip" data-eval-side="red" aria-pressed="true">Avantage Rouge (+2.4)</button>
+        <button type="button" class="state-chip demo-eval-chip" data-eval-side="even" aria-pressed="false">Égalité (0.0)</button>
+        <button type="button" class="state-chip demo-eval-chip" data-eval-side="black" aria-pressed="false">Avantage Noir (-2.8)</button>
+      </div>
+      <div class="demo-eval-preview" id="demo-eval-preview" data-eval-side="red">
+        <div class="demo-eval-bar-col">
+          <div class="demo-eval-bar" id="demo-eval-bar" role="img" aria-label="Barre d'évaluation : avantage Rouge +2.4">
+            <div class="demo-eval-fill-black" id="demo-eval-fill-black" style="height:22%"></div>
+            <div class="demo-eval-fill-red" id="demo-eval-fill-red" style="height:78%"></div>
+            <div class="demo-eval-zero" aria-hidden="true"></div>
+          </div>
+          <span class="demo-eval-bar-pill" id="demo-eval-bar-pill" data-eval-tone="red">+2.4</span>
+        </div>
+        <div class="demo-eval-right">
+          <div class="demo-eval-strip" id="demo-eval-strip">
+            <span class="demo-eval-badge" id="demo-eval-strip-badge" data-eval-tone="red">+2.4</span>
+            <span class="demo-eval-move" id="demo-eval-strip-move">P7+1 · avantage Rouge</span>
+            <span class="demo-eval-depth" id="demo-eval-strip-depth">d18</span>
+          </div>
+          <div class="demo-eval-graph-box">
+            <svg class="demo-eval-graph" id="demo-eval-graph" viewBox="0 0 220 60" role="img" aria-label="Graphe d'évaluation sur la partie, curseur sur avantage Rouge +2.4">
+              <line class="demo-eval-zero-line" x1="6" y1="30" x2="214" y2="30" stroke-dasharray="3 3" stroke-width="1"></line>
+              <path d="M 10 30 L 46 22 L 82 14 L 116 30 Z" fill="rgba(220,38,38,0.24)"></path>
+              <path d="M 116 30 L 154 42 L 194 48 L 210 30 Z" fill="rgba(86,121,156,0.28)"></path>
+              <path class="demo-eval-curve" d="M 10 30 L 46 22 L 82 14 L 116 30 L 154 42 L 194 48" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+              <line class="demo-eval-cursor-line" id="demo-eval-cursor-line" x1="82" y1="6" x2="82" y2="54" stroke-width="1.5"></line>
+              <circle class="demo-eval-cursor-dot" id="demo-eval-cursor-dot" data-eval-tone="red" cx="82" cy="14" r="4.5" stroke-width="1.5"></circle>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <span class="small" role="status" aria-live="polite" id="demo-eval-status">Avantage Rouge (+2.4) : barre, bande compacte et graphe synchronisés.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour lire en continu l'évaluation du moteur sans quitter la partie : <strong>barre latérale</strong> le long du plateau bureau (<code>EvaluationBar.tsx</code>), <strong>bande compacte</strong> sur une ligne en <code>390 px</code> (<code>CompactEvalStrip.tsx</code>) et <strong>graphe d'évaluation</strong> retraçant l'historique des coups dans le panneau ou la feuille mobile (<code>EvaluationGraph.tsx</code>).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Repères graphiques des camps (« Existant » — <code>player-colors.ts</code>).</strong> Les surfaces et courbes distinguent Rouge (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span> en sombre) et Noir (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#56799C"></span>#56799C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#6C93B9"></span>#6C93B9</span> en sombre ; barre verticale en ardoise foncée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span>), séparés par une ligne médiane zéro ambre (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D97706"></span>#D97706</span>). Le remplissage de la barre s'inverse avec l'orientation du plateau et le graphe borne l'échelle à <code>±6,0</code> pions.</p>
+        <p><strong>Scores chiffrés et contraste AA (clair et sombre).</strong> Toujours composer le score et la profondeur en <code>JetBrains Mono</code> (<code>tabular-nums</code>) avec un signe explicite (<code>+</code>, <code>-</code> ou <code>M</code> pour mat) pour ne jamais reposer sur la couleur seule. Pour les pastilles textuelles (<code>≥ 4,5:1</code>), utiliser en clair : Rouge <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FEF2F2"></span>#FEF2F2</span>, Égalité <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F1F5F9"></span>#F1F5F9</span>, Noir <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E3A5F"></span>#1E3A5F</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EEF4FA"></span>#EEF4FA</span> (le jeton graphique <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#56799C"></span>#56799C</span> plafonne à <code>4,48:1</code> sur fond clair et reste réservé aux courbes et bordures <code>≥ 3:1</code>) ; en sombre : Rouge <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FECACA"></span>#FECACA</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#450A0A"></span>#450A0A</span>, Égalité <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span>, Noir <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DBEAFE"></span>#DBEAFE</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#172554"></span>#172554</span>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Toujours doubler la couleur d'avantage par un score signé en chasse fixe (<code>+2.4</code>, <code>0.0</code>, <code>-2.8</code>, <code>M3</code>) et une ligne zéro explicite.</li>
+          <li>Conserver une largeur fixe sur la pastille de score (<code>tabular-nums</code>) afin que les rafraîchissements du moteur ne fassent jamais sauter la ligne.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Relier des demi-coups non évalués par un segment à zéro sur le graphe (couper le tracé sur les positions absentes).</li>
+          <li>Employer le bleu-ardoise graphique <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#56799C"></span>#56799C</span> comme texte courant sur fond clair sans assombrissement.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
 </div>
 <h4>Aperçus interactifs des composants</h4>
 <section id="actions" class="example">
@@ -2655,14 +3606,22 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
     <div class="preview preview-inner">
       <div class="status-tools" aria-label="État à montrer">
-        <button type="button" class="state-chip" data-state="rest" aria-pressed="true">Repos</button><button type="button" class="state-chip" data-state="hover" aria-pressed="false">Survol</button><button type="button" class="state-chip" data-state="pressed" aria-pressed="false">Appuyé</button><button type="button" class="state-chip" data-state="selected" aria-pressed="false">Sélectionné</button><button type="button" class="state-chip" data-state="keyboard" aria-pressed="false">Clavier</button><button type="button" class="state-chip" data-state="disabled" aria-pressed="false">Indisponible</button><button type="button" class="state-chip" data-state="error" aria-pressed="false">Erreur</button>
+        <button type="button" class="state-chip" data-state="rest" aria-pressed="true">Repos</button><button type="button" class="state-chip" data-state="hover" aria-pressed="false">Survol</button><button type="button" class="state-chip" data-state="pressed" aria-pressed="false">Appuyé</button><button type="button" class="state-chip" data-state="selected" aria-pressed="false">Sélectionné</button><button type="button" class="state-chip" data-state="open" aria-pressed="false">Ouvert</button><button type="button" class="state-chip" data-state="keyboard" aria-pressed="false">Clavier</button><button type="button" class="state-chip" data-state="disabled" aria-pressed="false">Indisponible</button><button type="button" class="state-chip" data-state="error" aria-pressed="false">Erreur</button><button type="button" class="state-chip" data-state="busy" aria-pressed="false">Occupé</button><button type="button" class="state-chip" data-state="success" aria-pressed="false">Succès transitoire</button><button type="button" class="state-chip" data-state="readonly" aria-pressed="false">Lecture seule</button><button type="button" class="state-chip" data-state="offline" aria-pressed="false">Hors-ligne / dégradé</button><button type="button" class="state-chip" data-state="indeterminate" aria-pressed="false">Indéterminé</button>
       </div>
       <div class="state-demo" id="state-demo" data-state="rest">
-        <button class="sample-button primary" type="button">Enregistrer</button>
+        <div class="state-action-row"><button class="sample-button primary" type="button" id="state-action"><span class="state-action-label state-action-label-default">Enregistrer</span><span class="state-action-label state-action-label-busy"><span class="state-busy-spinner" aria-hidden="true"></span>Enregistrement…</span></button></div>
         <div class="selected-example">Choix proposé <span class="selected-mark">✓ Sélectionné</span></div>
-        <div><label for="state-field">Champ</label><input class="field" id="state-field" value="Exemple"><p class="error-label">Merci de vérifier ce champ.</p></div>
+        <div class="state-dropdown-row"><span class="state-dropdown-label" id="state-dropdown-label">Affichage</span><details class="dropdown" id="state-dropdown"><summary class="field dropdown-trigger" aria-labelledby="state-dropdown-label state-dropdown-value"><span id="state-dropdown-value">Standard</span><svg class="dropdown-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="dropdown-menu"><div class="dropdown-list"><button class="dropdown-option" type="button" aria-pressed="true"><span>Standard</span><span aria-hidden="true">✓</span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Compact</span><span aria-hidden="true"></span></button><button class="dropdown-option" type="button" aria-pressed="false"><span>Étendu</span><span aria-hidden="true"></span></button></div></div></details></div>
+        <div class="state-field-row"><label for="state-field">Champ</label><input class="field" id="state-field" value="Exemple"><div class="state-field-messages"><p class="error-label" id="state-error-note">Merci de vérifier ce champ.</p><p class="readonly-label" id="state-readonly-note">Lecture seule : valeur figée pendant la partie.</p></div></div>
+        <div class="state-feedback-stack">
+          <div class="state-feedback state-feedback-disabled" id="state-feedback-disabled" role="status">Indisponible : terminer l'action en cours avant d'enregistrer.</div>
+          <div class="state-feedback state-feedback-busy" id="state-feedback-busy" role="status">Traitement en cours : nouvelle activation bloquée jusqu'à la fin.</div>
+          <div class="state-feedback state-feedback-success" id="state-feedback-success" role="status">✓ Confirmation : réglages enregistrés.</div>
+          <div class="state-feedback state-feedback-offline" id="state-feedback-offline" role="status">⚠ Hors-ligne : fournisseur distant indisponible, moteur local de secours actif.</div>
+          <div class="state-feedback state-feedback-indeterminate" id="state-feedback-indeterminate" role="status"><span class="state-indeterminate-head">Indéterminé : chargement de durée inconnue (aucun faux pourcentage).</span><div class="state-indeterminate-bar" id="state-indeterminate-bar" role="progressbar" aria-label="Chargement de durée inconnue"><span class="state-indeterminate-fill"></span></div></div>
+        </div>
       </div>
-      <p class="mini">Principal : dégradé conservé ; survol voile noir à 9 % + contour intérieur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFE2E2"></span>#FFE2E2</span> à 50 % + ombre renforcée ; appui voile noir à 22 % + ombre intérieure noire à 45 % + ombre portée réduite + déplacement vertical de 1 px. Secondaire en clair : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F6EFE3"></span>#F6EFE3</span> + contour intérieur discret + ombre douce ; appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#ECE2D2"></span>#ECE2D2</span> + ombre intérieure + 1 px. Discret en clair : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E3D9C8"></span>#E3D9C8</span> + contour intérieur discret ; appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D8CCB8"></span>#D8CCB8</span> + ombre intérieure + 1 px. En sombre (secondaire et discret) : survol voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % + contour intérieur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % ; appui voile à 22 % + ombre intérieure noire à 45 %. Contour et sélection : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. Expliquer une indisponibilité si nécessaire ; ne pas transmettre une erreur par la couleur seule.</p>
+      <p class="mini">Principal : dégradé conservé ; survol voile noir à 9 % + contour intérieur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFE2E2"></span>#FFE2E2</span> à 50 % + ombre renforcée ; appui voile noir à 22 % + ombre intérieure noire à 45 % + ombre portée réduite + déplacement vertical de 1 px. Secondaire en clair : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F6EFE3"></span>#F6EFE3</span> + contour intérieur discret + ombre douce ; appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#ECE2D2"></span>#ECE2D2</span> + ombre intérieure + 1 px. Discret en clair : survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E3D9C8"></span>#E3D9C8</span> + contour intérieur discret ; appui <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D8CCB8"></span>#D8CCB8</span> + ombre intérieure + 1 px. En sombre (secondaire et discret) : survol voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % + contour intérieur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % ; appui voile à 22 % + ombre intérieure noire à 45 %. Contour et sélection : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre. Expliquer une indisponibilité si nécessaire ; ne pas transmettre une erreur par la couleur seule. Le survol n'existe pas au doigt : n'y enfermer aucune information essentielle. Les états « Occupé », « Succès transitoire », « Lecture seule », « Hors-ligne / dégradé » et « Indéterminé » sont documentés en « Proposition » et associent toujours texte et repère visuel.</p>
     </div>
   </section>
 <section id="fenetres" class="example">
@@ -3024,15 +3983,71 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     document.getElementById('palette-values-dark').hidden = !dark;
     document.querySelectorAll('.palette-toggle').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   }));
-  document.querySelectorAll('[data-state]').forEach(button => {
-    if (button.tagName !== 'BUTTON') return;
-    button.addEventListener('click', () => {
-      document.getElementById('state-demo').dataset.state = button.dataset.state;
-      document.querySelector('#state-demo .sample-button').disabled = button.dataset.state === 'disabled';
-      document.getElementById('state-field').setAttribute('aria-invalid', String(button.dataset.state === 'error'));
-      document.querySelectorAll('button[data-state]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    });
+  const stateDemo = document.getElementById('state-demo');
+  const stateAction = document.getElementById('state-action');
+  const stateField = document.getElementById('state-field');
+  const stateDropdown = document.getElementById('state-dropdown');
+  const stateDropdownTrigger = stateDropdown?.querySelector('summary');
+  const applyCommandState = state => {
+    stateDemo.dataset.state = state;
+    const isDisabled = state === 'disabled';
+    const isBusy = state === 'busy';
+    const isError = state === 'error';
+    const isReadonly = state === 'readonly';
+    const isOpen = state === 'open';
+    const isIndeterminate = state === 'indeterminate';
+    stateAction.disabled = isDisabled;
+    if (isBusy) {
+      stateAction.setAttribute('aria-busy', 'true');
+      stateAction.setAttribute('aria-disabled', 'true');
+    } else {
+      stateAction.removeAttribute('aria-busy');
+      stateAction.removeAttribute('aria-disabled');
+    }
+    const indeterminateFeedback = document.getElementById('state-feedback-indeterminate');
+    if (indeterminateFeedback) {
+      if (isIndeterminate) indeterminateFeedback.setAttribute('aria-busy', 'true');
+      else indeterminateFeedback.removeAttribute('aria-busy');
+    }
+    stateField.setAttribute('aria-invalid', String(isError));
+    stateField.readOnly = isReadonly;
+    if (isReadonly) stateField.setAttribute('aria-readonly', 'true');
+    else stateField.removeAttribute('aria-readonly');
+    if (isError) stateField.setAttribute('aria-describedby', 'state-error-note');
+    else if (isReadonly) stateField.setAttribute('aria-describedby', 'state-readonly-note');
+    else stateField.removeAttribute('aria-describedby');
+    if (stateDropdown) stateDropdown.open = isOpen;
+    document.querySelectorAll('#etats button[data-state]').forEach(item =>
+      item.setAttribute('aria-pressed', String(item.dataset.state === state)),
+    );
+  };
+  document.querySelectorAll('#etats button[data-state]').forEach(button => {
+    button.addEventListener('click', () => applyCommandState(button.dataset.state));
   });
+  stateAction?.addEventListener('click', event => {
+    if (stateAction.getAttribute('aria-busy') === 'true') event.preventDefault();
+  });
+  if (stateDropdown) {
+    stateDropdown.querySelectorAll('.dropdown-option').forEach(option =>
+      option.addEventListener('click', () => {
+        stateDropdown.querySelectorAll('.dropdown-option').forEach(item => {
+          const selected = item === option;
+          item.setAttribute('aria-pressed', String(selected));
+          item.lastElementChild.textContent = selected ? '✓' : '';
+        });
+        document.getElementById('state-dropdown-value').textContent =
+          option.firstElementChild.textContent;
+        stateDropdown.open = false;
+        stateDropdownTrigger?.focus();
+      }),
+    );
+    stateDropdown.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && stateDropdown.open) {
+        stateDropdown.open = false;
+        stateDropdownTrigger?.focus();
+      }
+    });
+  }
   const dialogToggle = document.getElementById('dialog-toggle');
   const demoDialog = document.getElementById('dialog-preview');
   dialogToggle.addEventListener('click', () => {
@@ -4002,14 +5017,42 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     const progBar = document.getElementById('demo-progress');
     const progFill = document.getElementById('demo-progress-fill');
     const progText = document.getElementById('demo-progress-text');
+    const progStage = document.getElementById('demo-progress-stage');
+    const progLoader = document.getElementById('demo-fullscreen-loader');
+    const progStatus = document.getElementById('demo-progress-status');
+    const progChips = document.querySelectorAll('#comp-progression .demo-progress-chip');
     if (progBtn && progBar && progFill && progText) {
       let val = 65;
+      const syncProgressMode = (mode) => {
+        if (progStage) progStage.dataset.progressMode = mode;
+        const isIndeterminate = mode === 'indeterminate';
+        progBtn.disabled = isIndeterminate;
+        if (progLoader) {
+          if (isIndeterminate) progLoader.setAttribute('aria-busy', 'true');
+          else progLoader.removeAttribute('aria-busy');
+        }
+        progChips.forEach((chip) =>
+          chip.setAttribute('aria-pressed', String(chip.dataset.progressMode === mode)),
+        );
+        if (progStatus) {
+          progStatus.textContent = isIndeterminate
+            ? 'Mode indéterminé (plein écran) : aria-busy="true", aucun faux pourcentage (aria-valuenow absent).'
+            : `Mode déterminé : ${val} % (aria-valuenow renseigné).`;
+        }
+      };
       progBtn.addEventListener('click', () => {
         val = val >= 100 ? 20 : Math.min(100, val + 15);
         progBar.setAttribute('aria-valuenow', String(val));
         progFill.style.width = `${val}%`;
         progText.textContent = `${val} %`;
+        if (progStatus && progStage?.dataset.progressMode === 'determinate') {
+          progStatus.textContent = `Mode déterminé : ${val} % (aria-valuenow renseigné).`;
+        }
       });
+      progChips.forEach((chip) =>
+        chip.addEventListener('click', () => syncProgressMode(chip.dataset.progressMode)),
+      );
+      syncProgressMode('determinate');
     }
     const demoTabs = document.getElementById('demo-tabs');
     const demoTabPanel = document.getElementById('demo-tab-panel');
@@ -4041,6 +5084,46 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       componentField.setAttribute('aria-invalid', String(invalid));
       componentFieldMessage.textContent = invalid ? 'Le nom de la partie est requis.' : 'Saisie valide.';
     });
+    const componentSearch = document.getElementById('demo-component-search');
+    const componentSearchClear = document.getElementById('demo-component-search-clear');
+    const componentSearchStatus = document.getElementById('demo-component-search-status');
+    if (componentSearch && componentSearchClear && componentSearchStatus) {
+      const sampleTitles = ['Wang Tianyi vs Zheng Weitong', 'Dan Ti Pao contre Zhong Pao', 'Mat canonique (Tsume)'];
+      const syncSearch = () => {
+        const query = componentSearch.value.trim();
+        const empty = query === '';
+        componentSearchClear.dataset.empty = String(empty);
+        componentSearchClear.disabled = empty;
+        if (empty) {
+          componentSearchStatus.textContent = '10 parties disponibles (aucun filtre actif).';
+          return;
+        }
+        const matches = sampleTitles.filter((title) =>
+          title.toLowerCase().includes(query.toLowerCase()),
+        ).length;
+        componentSearchStatus.textContent =
+          matches > 0
+            ? `${matches} partie${matches > 1 ? 's' : ''} trouvée${matches > 1 ? 's' : ''} pour « ${query} ».`
+            : `0 partie trouvée pour « ${query} » — état vide : effacez la recherche pour afficher les 10 parties.`;
+      };
+      componentSearch.addEventListener('input', syncSearch);
+      componentSearchClear.addEventListener('click', () => {
+        componentSearch.value = '';
+        syncSearch();
+        componentSearch.focus();
+      });
+      syncSearch();
+    }
+    const componentTextarea = document.getElementById('demo-component-textarea');
+    const componentTextareaStatus = document.getElementById('demo-component-textarea-status');
+    if (componentTextarea && componentTextareaStatus) {
+      const syncTextarea = () => {
+        const lines = componentTextarea.value.length === 0 ? 0 : componentTextarea.value.split('\n').length;
+        componentTextareaStatus.textContent = `${lines} ligne${lines > 1 ? 's' : ''} saisie${lines > 1 ? 's' : ''}.`;
+      };
+      componentTextarea.addEventListener('input', syncTextarea);
+      syncTextarea();
+    }
     document.querySelectorAll('.demo-component-checkbox').forEach(checkbox => checkbox.addEventListener('change', () => {
       const selected = [...document.querySelectorAll('.demo-component-checkbox:checked')]
         .map(item => item.value);
@@ -4090,6 +5173,479 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       componentPage = Math.min(8, componentPage + 1);
       updateComponentPage();
     });
+    const componentTable = document.getElementById('demo-component-table');
+    const componentTableStatus = document.getElementById('demo-component-table-status');
+    if (componentTable && componentTableStatus) {
+      componentTable.addEventListener('click', (event) => {
+        const moveButton = event.target.closest('.demo-move-btn');
+        if (!moveButton) return;
+        componentTable.querySelectorAll('.demo-move-btn').forEach((btn) => {
+          if (btn === moveButton) btn.setAttribute('aria-current', 'step');
+          else btn.removeAttribute('aria-current');
+        });
+        const activeRow = moveButton.closest('.demo-row');
+        componentTable.querySelectorAll('.demo-row').forEach((row) => {
+          if (row === activeRow) row.dataset.current = 'true';
+          else delete row.dataset.current;
+        });
+        componentTableStatus.textContent = `Coup sélectionné : ${moveButton.dataset.moveLabel ?? ''}.`;
+      });
+    }
+    const componentToolbar = document.getElementById('demo-component-toolbar');
+    const toolbarFirst = document.getElementById('demo-toolbar-first');
+    const toolbarPrev = document.getElementById('demo-toolbar-prev');
+    const toolbarPlay = document.getElementById('demo-toolbar-play');
+    const toolbarNext = document.getElementById('demo-toolbar-next');
+    const toolbarLast = document.getElementById('demo-toolbar-last');
+    const toolbarStatus = document.getElementById('demo-component-toolbar-status');
+    if (
+      componentToolbar &&
+      toolbarFirst &&
+      toolbarPrev &&
+      toolbarPlay &&
+      toolbarNext &&
+      toolbarLast &&
+      toolbarStatus
+    ) {
+      let toolbarPly = 0;
+      const toolbarMaxPly = 4;
+      let toolbarPlaying = false;
+      const syncToolbar = () => {
+        const atStart = toolbarPly === 0;
+        const atEnd = toolbarPly === toolbarMaxPly;
+        toolbarFirst.disabled = atStart;
+        toolbarPrev.disabled = atStart;
+        toolbarNext.disabled = atEnd;
+        toolbarLast.disabled = atEnd;
+        toolbarPlay.setAttribute('aria-pressed', String(toolbarPlaying));
+        toolbarPlay.setAttribute('aria-label', toolbarPlaying ? 'Mettre en pause' : 'Lire la partie');
+        if (toolbarPlaying) {
+          toolbarStatus.textContent = `Demi-coup ${toolbarPly} / ${toolbarMaxPly} — lecture en cours.`;
+        } else if (atStart) {
+          toolbarStatus.textContent = `Demi-coup 0 / ${toolbarMaxPly} — début atteint (Premier et Précédent indisponibles).`;
+        } else if (atEnd) {
+          toolbarStatus.textContent = `Demi-coup ${toolbarMaxPly} / ${toolbarMaxPly} — fin atteinte (Suivant et Dernier indisponibles).`;
+        } else {
+          toolbarStatus.textContent = `Demi-coup ${toolbarPly} / ${toolbarMaxPly} — navigation active.`;
+        }
+      };
+      toolbarFirst.addEventListener('click', () => {
+        toolbarPly = 0;
+        toolbarPlaying = false;
+        syncToolbar();
+      });
+      toolbarPrev.addEventListener('click', () => {
+        toolbarPly = Math.max(0, toolbarPly - 1);
+        toolbarPlaying = false;
+        syncToolbar();
+      });
+      toolbarPlay.addEventListener('click', () => {
+        toolbarPlaying = !toolbarPlaying;
+        syncToolbar();
+      });
+      toolbarNext.addEventListener('click', () => {
+        toolbarPly = Math.min(toolbarMaxPly, toolbarPly + 1);
+        toolbarPlaying = false;
+        syncToolbar();
+      });
+      toolbarLast.addEventListener('click', () => {
+        toolbarPly = toolbarMaxPly;
+        toolbarPlaying = false;
+        syncToolbar();
+      });
+      componentToolbar.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') componentToolbar.classList.add('tip-dismissed');
+      });
+      componentToolbar.addEventListener('focusin', () =>
+        componentToolbar.classList.remove('tip-dismissed'),
+      );
+      componentToolbar.addEventListener('pointerover', () =>
+        componentToolbar.classList.remove('tip-dismissed'),
+      );
+      syncToolbar();
+    }
+    const componentBanner = document.getElementById('demo-component-banner');
+    const bannerActionNote = document.getElementById('demo-banner-action-note');
+    const bannerSettingsBtn = document.getElementById('demo-banner-settings');
+    if (componentBanner) {
+      const bannerChips = document.querySelectorAll('#comp-bandeau .demo-banner-chip');
+      const applyBannerState = (state) => {
+        componentBanner.dataset.bannerState = state;
+        if (state === 'loading' || state === 'analyzing') {
+          componentBanner.setAttribute('aria-busy', 'true');
+        } else {
+          componentBanner.removeAttribute('aria-busy');
+        }
+        bannerChips.forEach((chip) =>
+          chip.setAttribute('aria-pressed', String(chip.dataset.bannerState === state)),
+        );
+      };
+      bannerChips.forEach((chip) =>
+        chip.addEventListener('click', () => applyBannerState(chip.dataset.bannerState)),
+      );
+      bannerSettingsBtn?.addEventListener('click', () => {
+        if (bannerActionNote) {
+          bannerActionNote.textContent = `Réglages ouverts depuis l'état « ${componentBanner.dataset.bannerState} » (action non bloquée).`;
+        }
+      });
+    }
+    const componentDropzone = document.getElementById('demo-component-dropzone');
+    const dropzoneStatus = document.getElementById('demo-dropzone-status');
+    const dropzoneBrowse = document.getElementById('demo-dropzone-browse');
+    const dropzonePaste = document.getElementById('demo-dropzone-paste');
+    if (componentDropzone) {
+      const dropChips = document.querySelectorAll('#comp-depot .demo-drop-chip');
+      const MAX_DROP_BYTES = 1024 * 1024;
+      const ACCEPTED_MIME_TYPES = new Set([
+        'text/plain',
+        'text/pgn',
+        'application/x-chess-pgn',
+        'application/vnd.chess-pgn',
+      ]);
+      const dropMessages = {
+        idle: "En attente d'un fichier .pgn ou .txt (1 Mo max). Les boutons Parcourir et Coller restent accessibles au clavier.",
+        'drag-valid': 'Survol accepté : fichier compatible prêt à être déposé.',
+        'drag-invalid': 'Survol refusé : seuls les fichiers .pgn et .txt (1 Mo max) sont acceptés.',
+        reading: 'Lecture du fichier en cours…',
+        success: 'Fichier importé : ouverture-canon.pgn (4 Ko).',
+        error: 'Import refusé : format non pris en charge ou taille supérieure à 1 Mo.',
+      };
+      const applyDropState = (state, customMessage) => {
+        componentDropzone.dataset.dropState = state;
+        if (state === 'reading') {
+          componentDropzone.setAttribute('aria-busy', 'true');
+        } else {
+          componentDropzone.removeAttribute('aria-busy');
+        }
+        dropChips.forEach((chip) =>
+          chip.setAttribute('aria-pressed', String(chip.dataset.dropState === state)),
+        );
+        if (dropzoneStatus) {
+          dropzoneStatus.textContent = customMessage ?? dropMessages[state] ?? '';
+        }
+      };
+      const inspectTransfer = (dataTransfer, requireFile = false) => {
+        const file = dataTransfer?.files?.[0];
+        if (file) {
+          const name = file.name || 'fichier';
+          if (!/\.(pgn|txt)$/i.test(name)) return { valid: false, reason: 'type', name };
+          if (file.size > MAX_DROP_BYTES) return { valid: false, reason: 'size', name };
+          return { valid: true, name };
+        }
+        if (!requireFile) {
+          const item = dataTransfer?.items?.[0];
+          if (item && item.kind === 'file') {
+            const mime = (item.type || '').toLowerCase();
+            if (mime && !ACCEPTED_MIME_TYPES.has(mime)) {
+              return { valid: false, reason: 'type', name: '' };
+            }
+            return { valid: true, name: '' };
+          }
+        }
+        return { valid: false, reason: 'no-file', name: '' };
+      };
+      dropChips.forEach((chip) =>
+        chip.addEventListener('click', () => applyDropState(chip.dataset.dropState)),
+      );
+      componentDropzone.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        const result = inspectTransfer(event.dataTransfer, false);
+        try {
+          if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = result.valid ? 'copy' : 'none';
+          }
+        } catch {
+          // Synthetic DragEvent implementations may expose a read-only DataTransfer.
+        }
+        if (result.valid) {
+          applyDropState(
+            'drag-valid',
+            result.name
+              ? `Survol accepté : ${result.name} prêt à être déposé.`
+              : dropMessages['drag-valid'],
+          );
+        } else if (result.reason === 'no-file') {
+          applyDropState(
+            'drag-invalid',
+            'Survol refusé : aucun fichier détecté (déposer un fichier .pgn ou .txt).',
+          );
+        } else {
+          applyDropState(
+            'drag-invalid',
+            result.reason === 'size'
+              ? `Survol refusé : ${result.name || 'fichier'} dépasse la limite de 1 Mo.`
+              : `Survol refusé : ${result.name || 'format non accepté'} (seuls .pgn et .txt sont acceptés).`,
+          );
+        }
+      });
+      componentDropzone.addEventListener('dragleave', (event) => {
+        if (event.relatedTarget && componentDropzone.contains(event.relatedTarget)) return;
+        if (
+          componentDropzone.dataset.dropState === 'drag-valid' ||
+          componentDropzone.dataset.dropState === 'drag-invalid'
+        ) {
+          applyDropState('idle');
+        }
+      });
+      componentDropzone.addEventListener('drop', (event) => {
+        event.preventDefault();
+        const result = inspectTransfer(event.dataTransfer, true);
+        if (result.valid) {
+          applyDropState(
+            'success',
+            result.name
+              ? `Fichier importé : ${result.name} (dépôt accepté).`
+              : dropMessages.success,
+          );
+        } else if (result.reason === 'no-file') {
+          applyDropState(
+            'error',
+            'Import refusé : aucun fichier détecté (déposer un fichier .pgn ou .txt).',
+          );
+        } else {
+          applyDropState(
+            'error',
+            result.reason === 'size'
+              ? `Import refusé : ${result.name || 'fichier'} dépasse la taille maximale de 1 Mo.`
+              : `Import refusé : ${result.name || 'format'} non pris en charge (formats acceptés : .pgn, .txt).`,
+          );
+        }
+      });
+      dropzoneBrowse?.addEventListener('click', () => {
+        applyDropState(
+          'success',
+          'Parcours clavier activé : ouverture-canon.pgn chargé sans glisser-déposer.',
+        );
+      });
+      dropzonePaste?.addEventListener('click', () => {
+        applyDropState(
+          'success',
+          'Collage PGN activé au clavier : notation importée sans glisser-déposer.',
+        );
+      });
+    }
+    const componentNav = document.getElementById('demo-component-nav');
+    const navToggle = document.getElementById('demo-nav-toggle');
+    const navStatus = document.getElementById('demo-nav-status');
+    if (componentNav) {
+      const modeButtons = componentNav.querySelectorAll('.demo-nav-item[data-nav-mode]');
+      const actionButtons = componentNav.querySelectorAll('.demo-nav-item[data-nav-action]');
+      modeButtons.forEach((button) =>
+        button.addEventListener('click', () => {
+          modeButtons.forEach((item) => {
+            if (item === button) item.setAttribute('aria-current', 'page');
+            else item.removeAttribute('aria-current');
+          });
+          if (navStatus) {
+            navStatus.textContent = `Mode actif : ${button.dataset.navLabel ?? ''}.`;
+          }
+        }),
+      );
+      actionButtons.forEach((button) =>
+        button.addEventListener('click', () => {
+          if (navStatus) {
+            navStatus.textContent = `Action secondaire ouverte : ${button.dataset.navLabel ?? ''} (le mode actif reste inchangé).`;
+          }
+        }),
+      );
+      navToggle?.addEventListener('click', () => {
+        const collapsed = componentNav.dataset.collapsed !== 'true';
+        componentNav.dataset.collapsed = String(collapsed);
+        componentNav.classList.remove('tip-dismissed');
+        navToggle.setAttribute('aria-pressed', String(collapsed));
+        if (navStatus) {
+          navStatus.textContent = collapsed
+            ? 'Barre repliée (68 px) : survoler ou cibler au clavier une icône affiche son libellé.'
+            : 'Barre étendue : les modes et les outils sont groupés avec leur libellé complet.';
+        }
+      });
+      componentNav.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') componentNav.classList.add('tip-dismissed');
+      });
+      componentNav.addEventListener('focusin', () => componentNav.classList.remove('tip-dismissed'));
+      componentNav.addEventListener('pointerover', () =>
+        componentNav.classList.remove('tip-dismissed'),
+      );
+    }
+    const mobileSheet = document.getElementById('demo-mobile-sheet');
+    const sheetOpen = document.getElementById('demo-sheet-open');
+    const sheetClose = document.getElementById('demo-sheet-close');
+    const sheetHandle = document.getElementById('demo-sheet-handle');
+    const sheetStatus = document.getElementById('demo-sheet-status');
+    const sheetTabs = [...document.querySelectorAll('#demo-sheet-tablist [role="tab"]')];
+    const sheetPanels = [...document.querySelectorAll('#demo-mobile-sheet [role="tabpanel"]')];
+    if (mobileSheet && sheetOpen && sheetTabs.length > 0) {
+      let activeSheetTab = sheetTabs[0];
+      const selectSheetTab = (tab, moveFocus = false) => {
+        activeSheetTab = tab;
+        sheetTabs.forEach((item) => {
+          const selected = item === tab;
+          item.setAttribute('aria-selected', String(selected));
+          item.tabIndex = selected ? 0 : -1;
+        });
+        const targetId = tab.getAttribute('aria-controls');
+        sheetPanels.forEach((panel) => {
+          panel.hidden = panel.id !== targetId;
+        });
+        if (moveFocus) tab.focus();
+        if (sheetStatus && mobileSheet.open) {
+          sheetStatus.textContent = `Feuille ouverte (onglet ${tab.dataset.sheetLabel ?? ''}) — raccourcis clavier du plateau neutralisés.`;
+        }
+      };
+      sheetTabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => selectSheetTab(tab, false));
+        tab.addEventListener('keydown', (event) => {
+          let nextIndex = -1;
+          if (event.key === 'ArrowRight') nextIndex = (index + 1) % sheetTabs.length;
+          else if (event.key === 'ArrowLeft')
+            nextIndex = (index - 1 + sheetTabs.length) % sheetTabs.length;
+          else if (event.key === 'Home') nextIndex = 0;
+          else if (event.key === 'End') nextIndex = sheetTabs.length - 1;
+          if (nextIndex >= 0) {
+            event.preventDefault();
+            selectSheetTab(sheetTabs[nextIndex], true);
+          }
+        });
+      });
+      sheetOpen.addEventListener('click', () => {
+        if (!mobileSheet.open) mobileSheet.showModal();
+        sheetOpen.setAttribute('aria-expanded', 'true');
+        selectSheetTab(activeSheetTab, true);
+      });
+      const closeMobileSheet = () => {
+        if (mobileSheet.open) mobileSheet.close();
+      };
+      sheetClose?.addEventListener('click', closeMobileSheet);
+      sheetHandle?.addEventListener('click', closeMobileSheet);
+      mobileSheet.addEventListener('click', (event) => {
+        if (event.target === mobileSheet) closeMobileSheet();
+      });
+      mobileSheet.addEventListener('close', () => {
+        sheetOpen.setAttribute('aria-expanded', 'false');
+        if (sheetStatus) {
+          sheetStatus.textContent = 'Feuille fermée — raccourcis clavier du plateau actifs.';
+        }
+        sheetOpen.focus();
+      });
+    }
+    const themeCards = [...document.querySelectorAll('#demo-theme-radiogroup [role="radio"]')];
+    const themePreview = document.getElementById('demo-theme-preview');
+    const themeStatus = document.getElementById('demo-theme-status');
+    if (themeCards.length > 0 && themePreview) {
+      const selectThemeCard = (card, moveFocus = false) => {
+        const preset = card.dataset.themePreset ?? 'bois-imperial';
+        themeCards.forEach((item) => {
+          const checked = item === card;
+          item.setAttribute('aria-checked', String(checked));
+          item.tabIndex = checked ? 0 : -1;
+        });
+        themePreview.dataset.themePreset = preset;
+        if (moveFocus) card.focus();
+        if (themeStatus) {
+          themeStatus.textContent = `Thème sélectionné : ${card.dataset.themeLabel ?? preset}.`;
+        }
+      };
+      themeCards.forEach((card, index) => {
+        card.addEventListener('click', () => selectThemeCard(card, false));
+        card.addEventListener('keydown', (event) => {
+          let nextIndex = -1;
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            nextIndex = (index + 1) % themeCards.length;
+          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            nextIndex = (index - 1 + themeCards.length) % themeCards.length;
+          }
+          if (nextIndex >= 0) {
+            event.preventDefault();
+            selectThemeCard(themeCards[nextIndex], true);
+          }
+        });
+      });
+    }
+    const evalPreview = document.getElementById('demo-eval-preview');
+    const evalChips = [...document.querySelectorAll('#comp-evaluation .demo-eval-chip')];
+    if (evalPreview && evalChips.length > 0) {
+      const evalStates = {
+        red: {
+          redPct: 78,
+          score: '+2.4',
+          move: 'P7+1 · avantage Rouge',
+          depth: 'd18',
+          cx: 82,
+          cy: 14,
+          barLabel: "Barre d'évaluation : avantage Rouge +2.4",
+          graphLabel: "Graphe d'évaluation sur la partie, curseur sur avantage Rouge +2.4",
+          status: 'Avantage Rouge (+2.4) : barre, bande compacte et graphe synchronisés.',
+        },
+        even: {
+          redPct: 50,
+          score: '0.0',
+          move: 'R1=2 · position égale',
+          depth: 'd18',
+          cx: 116,
+          cy: 30,
+          barLabel: "Barre d'évaluation : égalité 0.0",
+          graphLabel: "Graphe d'évaluation sur la partie, curseur sur égalité 0.0",
+          status: 'Égalité (0.0) : barre équilibrée sur la ligne zéro, bande et graphe synchronisés.',
+        },
+        black: {
+          redPct: 20,
+          score: '-2.8',
+          move: 'C8=5 · avantage Noir',
+          depth: 'd19',
+          cx: 194,
+          cy: 48,
+          barLabel: "Barre d'évaluation : avantage Noir -2.8",
+          graphLabel: "Graphe d'évaluation sur la partie, curseur sur avantage Noir -2.8",
+          status: 'Avantage Noir (-2.8) : barre, bande compacte et graphe synchronisés.',
+        },
+      };
+      const evalBar = document.getElementById('demo-eval-bar');
+      const evalBlack = document.getElementById('demo-eval-fill-black');
+      const evalRed = document.getElementById('demo-eval-fill-red');
+      const evalPill = document.getElementById('demo-eval-bar-pill');
+      const evalBadge = document.getElementById('demo-eval-strip-badge');
+      const evalMove = document.getElementById('demo-eval-strip-move');
+      const evalDepth = document.getElementById('demo-eval-strip-depth');
+      const evalGraph = document.getElementById('demo-eval-graph');
+      const evalCursorLine = document.getElementById('demo-eval-cursor-line');
+      const evalCursorDot = document.getElementById('demo-eval-cursor-dot');
+      const evalStatus = document.getElementById('demo-eval-status');
+      const applyEvalSide = (side) => {
+        const cfg = evalStates[side] ?? evalStates.red;
+        evalPreview.dataset.evalSide = side;
+        evalChips.forEach((chip) =>
+          chip.setAttribute('aria-pressed', String(chip.dataset.evalSide === side)),
+        );
+        if (evalBlack) evalBlack.style.height = `${100 - cfg.redPct}%`;
+        if (evalRed) evalRed.style.height = `${cfg.redPct}%`;
+        if (evalBar) evalBar.setAttribute('aria-label', cfg.barLabel);
+        if (evalPill) {
+          evalPill.textContent = cfg.score;
+          evalPill.dataset.evalTone = side;
+        }
+        if (evalBadge) {
+          evalBadge.textContent = cfg.score;
+          evalBadge.dataset.evalTone = side;
+        }
+        if (evalMove) evalMove.textContent = cfg.move;
+        if (evalDepth) evalDepth.textContent = cfg.depth;
+        if (evalGraph) evalGraph.setAttribute('aria-label', cfg.graphLabel);
+        if (evalCursorLine) {
+          evalCursorLine.setAttribute('x1', String(cfg.cx));
+          evalCursorLine.setAttribute('x2', String(cfg.cx));
+        }
+        if (evalCursorDot) {
+          evalCursorDot.setAttribute('cx', String(cfg.cx));
+          evalCursorDot.setAttribute('cy', String(cfg.cy));
+          evalCursorDot.dataset.evalTone = side;
+        }
+        if (evalStatus) evalStatus.textContent = cfg.status;
+      };
+      evalChips.forEach((chip) =>
+        chip.addEventListener('click', () => applyEvalSide(chip.dataset.evalSide)),
+      );
+      applyEvalSide('red');
+    }
   })();
 
     </script>
