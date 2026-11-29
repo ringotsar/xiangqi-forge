@@ -770,6 +770,23 @@ test('places examples beside their rules and shows the previous comparisons', as
   await dispatchDropEvent('drop', 'archive.pgn', 'a'.repeat(1024 * 1024 + 1), 'text/plain');
   await expect(componentDropzone).toHaveAttribute('data-drop-state', 'error');
   await expect(dropzoneStatus).toContainText('1 Mo');
+  const dispatchTextTransfer = async (type: 'dragover' | 'drop') => {
+    const dataTransfer = await page.evaluateHandle(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add('https://example.test/partie', 'text/plain');
+      return transfer;
+    });
+    try {
+      await componentDropzone.dispatchEvent(type, { dataTransfer });
+    } finally {
+      await dataTransfer.dispose();
+    }
+  };
+  await dispatchTextTransfer('dragover');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'drag-invalid');
+  await dispatchTextTransfer('drop');
+  await expect(componentDropzone).toHaveAttribute('data-drop-state', 'error');
+  await expect(dropzoneStatus).toContainText('aucun fichier détecté');
   await dispatchDropEvent('dragover', 'partie.pgn', '1. C2=5', 'text/plain');
   await componentDropzone.dispatchEvent('dragleave');
   await expect(componentDropzone).toHaveAttribute('data-drop-state', 'idle');
@@ -814,6 +831,7 @@ test('places examples beside their rules and shows the previous comparisons', as
   await page.locator('#demo-nav-toggle').click();
   await expect(componentNav).toHaveAttribute('data-collapsed', 'true');
   await expect(page.locator('#demo-nav-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(labNavItem.locator('.demo-nav-marker')).toBeVisible();
   await soloNavItem.focus();
   await expect(page.locator('#demo-nav-tip-solo')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -907,6 +925,10 @@ test('places examples beside their rules and shows the previous comparisons', as
   await themeFab.click();
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
   await expect(themeFab).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#demo-eval-graph .demo-eval-curve')).toHaveCSS(
+    'stroke',
+    'rgb(239, 68, 68)',
+  );
   await themeFab.click();
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
   await expect(themeFab).toHaveAttribute('aria-pressed', 'false');
@@ -1208,7 +1230,7 @@ test('keeps command state chips aligned with the §6.5 table and drives every st
 }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
-  const tableRows = page.locator('#command-states-table tbody tr');
+  const tableRows = page.locator('#command-states-table tr');
   const stateChips = page.locator('#etats .state-chip[data-state]');
   const rowCount = await tableRows.count();
   expect(rowCount).toBe(13);
