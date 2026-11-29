@@ -1,6 +1,6 @@
 # Plan d'action — composants et états manquants de la charte graphique
 
-**Statut :** lots `DS-01` à `DS-09` implémentés (en attente d'exécution E2E Chromium en CI), lot `DS-10` non démarré. Plan issu de la revue de la charte graphique du 28 novembre 2026 : composants de l'application sans fiche d'usage dans la section 6.5, et états de commande absents du tableau commun. Les identifiants `DS-xx` nomment les lots de ce chantier (préfixe libre, aucun enregistrement existant).
+**Statut :** clos le 2026-11-28 — lots `DS-01` à `DS-10` implémentés sur la branche `arena/f03f63ad-xiangqi-forge` (commit `7582a81` pour `DS-01` à `DS-09` + commit de clôture `DS-10` ; exécution `test:e2e:chromium-ui` à confirmer en CI sur la PR unique). Plan issu de la revue de la charte graphique du 28 novembre 2026 : composants de l'application sans fiche d'usage dans la section 6.5, et états de commande absents du tableau commun. Les identifiants `DS-xx` nomment les lots de ce chantier (préfixe libre, aucun enregistrement existant).
 
 **Méthode.** Conformément à `AGENTS.md` §0.13 : les lots s'exécutent dans l'ordre 1 → 10, chaque lot porte une seule raison de livraison, déclare le lot qui doit venir avant lui (ou « aucune »), et nomme ce qui change pour l'utilisateur, les fichiers touchés, les tests à écrire et ceux à réécrire. Un lot indépendant est positionné par priorité, pas par hasard.
 
@@ -243,37 +243,37 @@ Les compteurs supposent que tous les lots livrent tels quels ; si un lot est amp
 - [x] Tests — comptes `23 → 24`, navigation clavier entre onglets, restitution du focus, `390 × 844` sans débordement horizontal, cibles `≥ 44 px`, lecture sans JavaScript
 - [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
-### `DS-10` — Variantes spécialisées (P3) — ⬜ à faire
+### `DS-10` — Variantes spécialisées (P3) — 🟡 implémenté (E2E Chromium à lancer en CI)
 
-**Ce qui change pour l'utilisateur.** Deux familles restantes : le **sélecteur de thème avec vignette d'aperçu** (variante de la fiche carte/choix, sans nouvelle ligne de compte) et les **visualisations d'évaluation** (barre latérale, bande compacte, graphe — nouvelle fiche si le propriétaire retient le lot). Elles ferment l'inventaire des composants de l'application.
+**Ce qui change pour l'utilisateur.** Deux familles restantes livrées : le **sélecteur de thème avec vignette d'aperçu** (extension de `#comp-carte` sans nouvelle ligne de compte, basé sur `ThemeSelector.tsx` + `ThemePreviewMini.tsx`) et la 25e fiche **`#comp-evaluation`** (*Visualisations d'évaluation* : barre latérale `EvaluationBar.tsx`, bande compacte `CompactEvalStrip.tsx` et graphe `EvaluationGraph.tsx`, `24 → 25`). Elles ferment l'inventaire des composants de l'application.
 
 **Lot qui doit venir avant.** Aucune — priorité P3, exécutable en dernier ou reporté sans effet sur les lots précédents.
 
-**Fichiers.** `docs/reference/design-system.html` (fiche carte étendue, éventuellement nouvelle fiche `comp-evaluation`), `e2e/design-system.spec.ts`.
+**Fichiers.** `docs/reference/design-system.html` (extension `#comp-carte` + nouvelle 25e fiche `#comp-evaluation`), `e2e/design-system.spec.ts`, archivage du plan (`docs/roadmap/archive/plan-fiches-composants.md`, `docs/roadmap/archive/README.md`, `docs/README.md`).
 
 **Tests à écrire.**
 
-- Sélecteur de thème : changement d'aperçu visible, géométrie stable ;
-- évaluation : comptes `24` → `25` si la fiche est créée ; contraste des états d'avantage en clair et en sombre (axe + `.hex-swatch` pour tout hexadécimal nouveau).
+- Sélecteur de thème : changement d'aperçu visible au clic et au clavier (`ArrowRight`/`ArrowLeft`), cibles `≥ 44 px`, géométrie stable à `1280 px` et `390 px` ;
+- évaluation : comptes `24` → `25` ; synchronisation barre / bande compacte / graphe sur Rouge (`+2.4`), Égalité (`0.0`) et Noir (`-2.8`), géométrie stable à `1280 px` et `390 px`, contraste AA clair/sombre et échantillons `.hex-swatch` sur tous les hexadécimaux affichés.
 
-**Tests à réécrire.** Les deux assertions de comptes **si** la fiche d'évaluation est créée.
+**Tests à réécrire.** Les deux assertions de comptes de fiches (`24 → 25`).
 
-**Décision préalable.** Le lot est conditionné à l'accord du propriétaire sur la fiche d'évaluation ; sans accord, il se limite à la variante d'aperçu de thème.
+**Décisions consignées.** Accord propriétaire confirmé pour inclure la 25e fiche `#comp-evaluation` (`24 → 25`) et archiver ce plan dès la clôture de `DS-10` dans la PR unique couvrant `DS-01` à `DS-10`. Note de contraste vérifiée : `#56799C` (`BLACK_PLAYER_COLOR`) plafonne à `4,48:1` sur clair et est donc réservé aux courbes/bordures (`≥ 3:1`), tandis que les pastilles chiffrées utilisent `#1E3A5F` sur `#EEF4FA` (`10,38:1`) en clair et `#DBEAFE` sur `#172554` (`12,04:1`) en sombre.
 
-- [ ] Code — variantes, fiche d'évaluation si retenue
-- [ ] Tests — comptes si fiche, contraste, interaction
-- [ ] Validation — `bun run test docs-integrity.test.ts`, `bun run test:e2e:chromium-ui`
+- [x] Code — variante sélecteur de thème dans `#comp-carte` et 25e fiche `#comp-evaluation` avec mini-démos interactives et `.hex-swatch`
+- [x] Tests — comptes `24 → 25`, interactions clavier/souris, stabilité géométrique à `1280 px` et `390 px`, lecture sans JavaScript
+- [ ] Validation — `docs-integrity.test.ts` vert localement ; `test:e2e:chromium-ui` à exécuter en CI ou dans un environnement disposant de Chromium
 
 ## Écarts doc/code — récapitulatif
 
-| Écart | Porté par | Options |
+| Écart | Porté par | Décision consignée |
 |---|---|---|
-| Lignes d'historique sans rôles de liste/tableau | `DS-02` | corriger le code / préciser la charte |
-| Infobulles en `title=` natif uniquement | `DS-03` | adopter `comp-infobulle` / documenter la limite |
-| Toast décrit par `comp-alerte`, non implémenté | `DS-04` | implémenter / marquer cible non implémentée |
-| Sidebar sans `<nav>` ni état courant annoncé | `DS-06` | corriger le code / préciser la charte |
-| Aucune démo de zone de texte | `DS-07` | livrée par le lot |
-| Aucun `role="progressbar"` dans le code | `DS-08` | corriger le code / préciser la charte |
+| Lignes d'historique sans rôles de liste/tableau | `DS-02` | Option (b) — charte seule : cible `role="list"` / `listitem` / `aria-current="step"` documentée, écart de `MoveHistoryTable.tsx` signalé dans `#comp-tableau` |
+| Infobulles en `title=` natif uniquement | `DS-03` | Option (b) — charte seule : cible `role="tooltip"` + cibles `44 px` documentées, limites de `GameControls.tsx` / `MobileBoardActionBar.tsx` signalées dans `#comp-barre-outils` |
+| Toast décrit par `comp-alerte`, non implémenté | `DS-04` | Option (b) — charte seule : `#comp-bandeau` ajouté, toast marqué « cible non implémentée » dans `#comp-alerte`, manque `aria-live` de `EngineBanner.tsx` / `CompactEvalStrip.tsx` signalé |
+| Sidebar sans `<nav>` ni état courant annoncé | `DS-06` | Option (b) — charte seule : `#comp-navigation` documente `<nav>` + `aria-current="page"`, écarts de `Sidebar.tsx` signalés |
+| Aucune démo de zone de texte | `DS-07` | Livrée dans `#comp-champ` (avec recherche + lecture seule) |
+| Aucun `role="progressbar"` dans le code | `DS-08` | Option (b) — charte seule : cible `role="progressbar"` (avec/sans `aria-valuenow`) + 13e état « Indéterminé » livrés, absence actuelle dans `ScreenFallback.tsx` / `EngineEloEstimationCard.tsx` signalée |
 
 Chaque option tranchée est consignée dans le lot avant sa case « Validation ».
 
@@ -283,9 +283,9 @@ Après chaque lot : `bun run test docs-integrity.test.ts` puis `bun run test:e2e
 
 À la clôture (`DS-01` … `DS-10`) :
 
-- [ ] `bun run lint` et `bun run format:check` verts (règles `max-lines` comprises sur tout fichier `src/` touché)
-- [ ] `bun run test` complet vert (unitaires + intégrité des documents)
-- [ ] `bun run test:e2e:chromium-ui` vert, comptes de fiches et d'exemples à jour, axe vert en clair et en sombre
-- [ ] chaque écart du récapitulatif tranché et consigné dans son lot
-- [ ] aucune règle nouvelle laissée sans libellé (« Existant » vérifié dans le fichier cité, sinon « Proposition » soumise)
-- [ ] dans le changement qui livre le dernier lot retenu : déplacer ce plan vers `docs/roadmap/archive/`, ajouter sa ligne dans `docs/roadmap/archive/README.md`, mettre à jour l'arbre et les trois tableaux de feuille de route de `docs/README.md`, puis indiquer la clôture et les commits de livraison dans l'en-tête du plan
+- [x] `lint` (`--max-warnings=0`), `format:check` et `tsc --noEmit` (racine + `packages/core`) verts
+- [x] `docs-integrity.test.ts` et `design-system-rules.test.ts` verts (tests unitaires `dev-service.test.ts` dépendants de `bun` non exécutables dans ce bac à sable)
+- [ ] `bun run test:e2e:chromium-ui` à exécuter en CI sur la PR (binaire Chromium indisponible dans le bac à sable ; 21 tests compilés via `--list`, vérifications DOM/JS `happy-dom` et contrastes WCAG 2.1 AA clair/sombre verts localement)
+- [x] chaque écart du récapitulatif tranché et consigné dans son lot
+- [x] aucune règle nouvelle laissée sans libellé (« Existant » vérifié dans le fichier cité, sinon « Proposition » soumise)
+- [x] plan archivé dans `docs/roadmap/archive/plan-fiches-composants.md`, `docs/roadmap/archive/README.md` et `docs/README.md` mis à jour dans le changement de clôture `DS-10`

@@ -654,9 +654,52 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .demo-sheet-panel[hidden] { display: none; }
 .demo-sheet-card { padding: 12px; border: 1px solid #e6ddd0; border-radius: 12px; background: #faf6ee; color: #0f172a; font-size: 13.5px; line-height: 20px; }
 .demo-sheet-moves { font-family: 'JetBrains Mono', monospace; font-size: 13px; margin: 4px 0 0; }
+.demo-theme-selector { display: flex; flex-direction: column; gap: 10px; width: 100%; padding-top: 10px; border-top: 1px solid #e6ddd0; }
+.demo-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.demo-theme-card { box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 10px; border: 2px solid #e6ddd0; border-radius: 14px; background: #fffdf9; color: #0f172a; text-align: left; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
+.demo-theme-card:hover { border-color: #94a3b8; }
+.demo-theme-card[aria-checked="true"] { border-color: #b91c1c; background: #fff3ef; }
+.demo-theme-swatch { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 8px; overflow: hidden; display: block; }
+.demo-theme-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; padding-right: 22px; }
+.demo-theme-info strong { font-size: 13px; line-height: 18px; }
+.demo-theme-info span { font-size: 12px; line-height: 16px; color: #475569; }
+.demo-theme-check { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 999px; background: #b91c1c; color: #ffffff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; visibility: hidden; }
+.demo-theme-card[aria-checked="true"] .demo-theme-check { visibility: visible; }
+.demo-theme-preview { display: grid; width: 100%; }
+.demo-theme-preview-item { grid-area: 1 / 1; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e6ddd0; border-radius: 12px; background: #faf6ee; color: #0f172a; font-size: 13px; line-height: 18px; visibility: hidden; }
+.demo-theme-preview[data-theme-preset="bois-imperial"] .demo-theme-preview-item[data-preview-preset="bois-imperial"],
+.demo-theme-preview[data-theme-preset="jade-nocturne"] .demo-theme-preview-item[data-preview-preset="jade-nocturne"],
+.demo-theme-preview[data-theme-preset="ivoire-classique"] .demo-theme-preview-item[data-preview-preset="ivoire-classique"] { visibility: visible; }
+.demo-eval-controls { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.demo-eval-chip { min-height: 44px; border-width: 2px; }
+.demo-eval-chip::before { content: '✓'; display: inline-block; width: 1.4em; visibility: hidden; }
+.demo-eval-chip[aria-pressed="true"] { border-color: #b91c1c; background: #fffdf9; color: #0f172a; }
+.demo-eval-chip[aria-pressed="true"]::before { visibility: visible; }
+.demo-eval-preview { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: stretch; width: min(100%, 560px); padding: 12px; border: 1px solid #e6ddd0; border-radius: 14px; background: #faf6ee; color: #0f172a; }
+.demo-eval-bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.demo-eval-bar { position: relative; width: 32px; height: 112px; border: 1px solid #94a3b8; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; background: #e2e8f0; }
+.demo-eval-fill-black { width: 100%; background: #334155; transition: height 220ms ease; }
+.demo-eval-fill-red { width: 100%; background: #dc2626; transition: height 220ms ease; }
+.demo-eval-zero { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #d97706; transform: translateY(-50%); pointer-events: none; }
+.demo-eval-bar-pill { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 4px; border-radius: 6px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.demo-eval-bar-pill[data-eval-tone="red"] { background: #7f1d1d; color: #ffffff; }
+.demo-eval-bar-pill[data-eval-tone="even"] { background: #334155; color: #f8fafc; }
+.demo-eval-bar-pill[data-eval-tone="black"] { background: #0f172a; color: #f8fafc; }
+.demo-eval-right { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
+.demo-eval-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 1px solid #e6ddd0; border-radius: 10px; background: #fffdf9; color: #0f172a; }
+.demo-eval-badge { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800; line-height: 18px; min-width: 48px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; text-align: center; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.demo-eval-badge[data-eval-tone="red"] { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.demo-eval-badge[data-eval-tone="even"] { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+.demo-eval-badge[data-eval-tone="black"] { background: #eef4fa; border-color: #93c5fd; color: #1e3a5f; }
+.demo-eval-move { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #0f172a; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-eval-depth { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #475569; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.demo-eval-graph-box { padding: 6px 8px; border: 1px solid #e6ddd0; border-radius: 10px; background: #fffdf9; }
+.demo-eval-graph { display: block; width: 100%; height: 60px; }
+#demo-eval-status { flex: 1 1 100%; }
 @media (max-width: 720px) {
   .comp-sheet-cols { grid-template-columns: 1fr; }
   .demo-field-grid { grid-template-columns: 1fr; }
+  .demo-theme-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 1140px) {
   .board-lab-grid { grid-template-columns: 1fr; }
@@ -904,6 +947,25 @@ html.dark .demo-sheet-tablist { background: #141c2b; border-bottom-color: #33415
 html.dark .demo-sheet-tab { color: #cbd5e1; }
 html.dark .demo-sheet-tab[aria-selected="true"] { background: #1e293b; border-color: #f87171; color: #f8fafc; }
 html.dark .demo-sheet-card { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-theme-selector { border-top-color: #334155; }
+html.dark .demo-theme-card { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-theme-card:hover { border-color: #64748b; }
+html.dark .demo-theme-card[aria-checked="true"] { background: #1e293b; border-color: #f87171; }
+html.dark .demo-theme-info span { color: #cbd5e1; }
+html.dark .demo-theme-check { background: #f87171; color: #0f172a; }
+html.dark .demo-theme-preview-item { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-eval-chip[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
+html.dark .demo-eval-preview { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .demo-eval-bar { border-color: #475569; background: #1e293b; }
+html.dark .demo-eval-fill-black { background: #6c93b9; }
+html.dark .demo-eval-fill-red { background: #ef4444; }
+html.dark .demo-eval-strip { background: #141c2b; border-color: #334155; color: #f8fafc; }
+html.dark .demo-eval-badge[data-eval-tone="red"] { background: #450a0a; border-color: #f87171; color: #fecaca; }
+html.dark .demo-eval-badge[data-eval-tone="even"] { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+html.dark .demo-eval-badge[data-eval-tone="black"] { background: #172554; border-color: #6c93b9; color: #dbeafe; }
+html.dark .demo-eval-move { color: #f8fafc; }
+html.dark .demo-eval-depth { color: #cbd5e1; }
+html.dark .demo-eval-graph-box { background: #141c2b; border-color: #334155; }
 html.dark .preview .error-label { color: #fca5a5; }
 html.dark .theme-fab { background: #1e293b; border-color: #475569; color: #f8fafc; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); }
 html.dark .theme-fab:hover { background: #334155; }
@@ -912,7 +974,7 @@ html.dark .theme-light .sample-button.discreet { background: #ede6da; color: #47
 html.dark .theme-light .sample-button:not(.primary)::after { display: none; }
 html.dark .theme-light .muted, html.dark .theme-light .small { color: #475569; }
 @media (prefers-reduced-motion: reduce) {
-  .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item, .demo-progress-fill, .demo-sheet-tab, .demo-sheet-close { transition: none; }
+  .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item, .demo-progress-fill, .demo-sheet-tab, .demo-sheet-close, .demo-theme-card, .demo-eval-fill-black, .demo-eval-fill-red { transition: none; }
   .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner, .demo-loader-spinner { animation: none; }
   .demo-progress-fill-indeterminate, .state-indeterminate-fill {
     animation: none;
@@ -2246,7 +2308,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
   <article class="comp-sheet" id="comp-carte">
     <div class="comp-sheet-head">
-      <h4>Carte d'action</h4>
+      <h4>Carte d'action et sélecteur de thème</h4>
     </div>
     <div class="comp-mini-demo">
       <button class="demo-card" type="button" aria-pressed="false" id="demo-component-card">
@@ -2255,15 +2317,56 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <span aria-hidden="true">›</span>
       </button>
       <span class="small" id="demo-component-card-state">Aucune activité sélectionnée.</span>
+      <div class="demo-theme-selector" id="demo-theme-selector">
+        <div class="demo-theme-grid" role="radiogroup" aria-label="Sélecteur de thème avec vignette d'aperçu" id="demo-theme-radiogroup">
+          <button type="button" class="demo-theme-card" role="radio" aria-checked="true" tabindex="0" data-theme-preset="bois-imperial" data-theme-label="Bois impérial">
+            <svg class="demo-theme-swatch" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="6" fill="#f3d9a8"></rect>
+              <path d="M8 14h28M8 30h28M14 8v28M30 8v28" stroke="#8b5a2b" stroke-width="1"></path>
+              <circle cx="16" cy="28" r="7" fill="#fff7e6" stroke="#b91c1c" stroke-width="1.5"></circle>
+              <circle cx="29" cy="16" r="7" fill="#f8fafc" stroke="#1e293b" stroke-width="1.5"></circle>
+            </svg>
+            <span class="demo-theme-info"><strong>Bois impérial</strong><span>Bois clair · Traditionnel</span></span>
+            <span class="demo-theme-check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="demo-theme-card" role="radio" aria-checked="false" tabindex="-1" data-theme-preset="jade-nocturne" data-theme-label="Jade nocturne">
+            <svg class="demo-theme-swatch" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="6" fill="#1e293b"></rect>
+              <path d="M8 14h28M8 30h28M14 8v28M30 8v28" stroke="#64748b" stroke-width="1"></path>
+              <circle cx="16" cy="28" r="7" fill="#450a0a" stroke="#f87171" stroke-width="1.5"></circle>
+              <circle cx="29" cy="16" r="7" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"></circle>
+            </svg>
+            <span class="demo-theme-info"><strong>Jade nocturne</strong><span>Ardoise · Moderne</span></span>
+            <span class="demo-theme-check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="demo-theme-card" role="radio" aria-checked="false" tabindex="-1" data-theme-preset="ivoire-classique" data-theme-label="Ivoire classique">
+            <svg class="demo-theme-swatch" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="6" fill="#faf6ee"></rect>
+              <path d="M8 14h28M8 30h28M14 8v28M30 8v28" stroke="#64748b" stroke-width="1"></path>
+              <circle cx="16" cy="28" r="7" fill="#fffdf9" stroke="#991b1b" stroke-width="1.5"></circle>
+              <circle cx="29" cy="16" r="7" fill="#fffdf9" stroke="#0f172a" stroke-width="1.5"></circle>
+            </svg>
+            <span class="demo-theme-info"><strong>Ivoire classique</strong><span>Parchemin · Occidental</span></span>
+            <span class="demo-theme-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+        <div class="demo-theme-preview" id="demo-theme-preview" data-theme-preset="bois-imperial">
+          <div class="demo-theme-preview-item" data-preview-preset="bois-imperial"><strong>Aperçu actif : Bois impérial</strong> — plateau bois chaleureux et pièces traditionnelles contrastées.</div>
+          <div class="demo-theme-preview-item" data-preview-preset="jade-nocturne"><strong>Aperçu actif : Jade nocturne</strong> — plateau ardoise sombre et pions lisibles en faible luminosité.</div>
+          <div class="demo-theme-preview-item" data-preview-preset="ivoire-classique"><strong>Aperçu actif : Ivoire classique</strong> — plateau parchemin sobre et symboles occidentaux.</div>
+        </div>
+        <span class="small" role="status" aria-live="polite" id="demo-theme-status">Thème sélectionné : Bois impérial.</span>
+      </div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour présenter un choix d'activité ou un préréglage visuel qui demande un titre, une courte explication et une icône avant de naviguer ou de sélectionner.</p>
+        <p>Pour présenter un choix d'activité ou un <strong>préréglage visuel avec vignette d'aperçu</strong> (<code>ThemeSelector.tsx</code> + <code>ThemePreviewMini.tsx</code>) qui demande un titre, une courte explication et une icône ou miniature avant de naviguer ou de sélectionner.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
         <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> (<code>20 px</code> sur les grandes cartes d'accueil sombre). En clair, fond de surface et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>, ombre portée douce et sous-titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>. L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code> (crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span> avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span> en sombre), à <code>12 px</code> du texte ; le chevron de <code>16 px</code> se place à droite si la carte ouvre un écran. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
+        <p><strong>Variante sélecteur de thème (« Existant » — <code>ThemeSelector.tsx</code> + <code>ThemePreviewMini.tsx</code>).</strong> Remplace le médaillon par une vignette carrée SVG (<code>44–64 px</code>, <code>aria-hidden="true"</code>) montrant le couple plateau + pièces. La sélection cumule bordure renforcée constante (<code>2 px</code>, sans décalage) et coche réservée dans le coin supérieur droit ; côté sémantique, regrouper les cartes en <code>role="radiogroup"</code> avec <code>role="radio"</code> et <code>aria-checked</code> (ou <code>aria-pressed</code>) afin d'annoncer le thème actif aux lecteurs d'écran (dans <code>ThemeSelector.tsx</code> actuel, l'état sélectionné reste visuel seul sans <code>aria-pressed</code>/<code>aria-checked</code>).</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -3344,6 +3447,72 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <ul>
           <li>Laisser la feuille dépasser <code>78dvh</code> ou déclencher un défilement horizontal / de page sur <code>390 × 844</code>.</li>
           <li>Empiler une seconde fenêtre de dialogue au-dessus de la feuille mobile ou laisser un onglet orphelin sans repli si les aides d'analyse sont désactivées.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="comp-sheet" id="comp-evaluation">
+    <div class="comp-sheet-head">
+      <h4>Visualisations d'évaluation (barre latérale, bande compacte et graphe)</h4>
+    </div>
+    <div class="comp-mini-demo">
+      <div class="demo-eval-controls" role="group" aria-label="État d'avantage à afficher">
+        <button type="button" class="state-chip demo-eval-chip" data-eval-side="red" aria-pressed="true">Avantage Rouge (+2.4)</button>
+        <button type="button" class="state-chip demo-eval-chip" data-eval-side="even" aria-pressed="false">Égalité (0.0)</button>
+        <button type="button" class="state-chip demo-eval-chip" data-eval-side="black" aria-pressed="false">Avantage Noir (-2.8)</button>
+      </div>
+      <div class="demo-eval-preview" id="demo-eval-preview" data-eval-side="red">
+        <div class="demo-eval-bar-col">
+          <div class="demo-eval-bar" id="demo-eval-bar" role="img" aria-label="Barre d'évaluation : avantage Rouge +2.4">
+            <div class="demo-eval-fill-black" id="demo-eval-fill-black" style="height:22%"></div>
+            <div class="demo-eval-fill-red" id="demo-eval-fill-red" style="height:78%"></div>
+            <div class="demo-eval-zero" aria-hidden="true"></div>
+          </div>
+          <span class="demo-eval-bar-pill" id="demo-eval-bar-pill" data-eval-tone="red">+2.4</span>
+        </div>
+        <div class="demo-eval-right">
+          <div class="demo-eval-strip" id="demo-eval-strip">
+            <span class="demo-eval-badge" id="demo-eval-strip-badge" data-eval-tone="red">+2.4</span>
+            <span class="demo-eval-move" id="demo-eval-strip-move">P7+1 · avantage Rouge</span>
+            <span class="demo-eval-depth" id="demo-eval-strip-depth">d18</span>
+          </div>
+          <div class="demo-eval-graph-box">
+            <svg class="demo-eval-graph" id="demo-eval-graph" viewBox="0 0 220 60" role="img" aria-label="Graphe d'évaluation sur la partie, curseur sur avantage Rouge +2.4">
+              <line x1="6" y1="30" x2="214" y2="30" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1"></line>
+              <path d="M 10 30 L 46 22 L 82 14 L 116 30 Z" fill="rgba(220,38,38,0.24)"></path>
+              <path d="M 116 30 L 154 42 L 194 48 L 210 30 Z" fill="rgba(86,121,156,0.28)"></path>
+              <path d="M 10 30 L 46 22 L 82 14 L 116 30 L 154 42 L 194 48" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+              <line id="demo-eval-cursor-line" x1="82" y1="6" x2="82" y2="54" stroke="#d97706" stroke-width="1.5"></line>
+              <circle id="demo-eval-cursor-dot" cx="82" cy="14" r="4.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"></circle>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <span class="small" role="status" aria-live="polite" id="demo-eval-status">Avantage Rouge (+2.4) : barre, bande compacte et graphe synchronisés.</span>
+    </div>
+    <div class="comp-sheet-cols">
+      <div class="comp-sheet-block">
+        <h5>Quand l'utiliser ?</h5>
+        <p>Pour lire en continu l'évaluation du moteur sans quitter la partie : <strong>barre latérale</strong> le long du plateau bureau (<code>EvaluationBar.tsx</code>), <strong>bande compacte</strong> sur une ligne en <code>390 px</code> (<code>CompactEvalStrip.tsx</code>) et <strong>graphe d'évaluation</strong> retraçant l'historique des coups dans le panneau ou la feuille mobile (<code>EvaluationGraph.tsx</code>).</p>
+      </div>
+      <div class="comp-sheet-block">
+        <h5>Comment l'utiliser ?</h5>
+        <p><strong>Repères graphiques des camps (« Existant » — <code>player-colors.ts</code>).</strong> Les surfaces et courbes distinguent Rouge (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span> en sombre) et Noir (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#56799C"></span>#56799C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#6C93B9"></span>#6C93B9</span> en sombre ; barre verticale en ardoise foncée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span>), séparés par une ligne médiane zéro ambre (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#D97706"></span>#D97706</span>). Le remplissage de la barre s'inverse avec l'orientation du plateau et le graphe borne l'échelle à <code>±6,0</code> pions.</p>
+        <p><strong>Scores chiffrés et contraste AA (clair et sombre).</strong> Toujours composer le score et la profondeur en <code>JetBrains Mono</code> (<code>tabular-nums</code>) avec un signe explicite (<code>+</code>, <code>-</code> ou <code>M</code> pour mat) pour ne jamais reposer sur la couleur seule. Pour les pastilles textuelles (<code>≥ 4,5:1</code>), utiliser en clair : Rouge <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#991B1B"></span>#991B1B</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FEF2F2"></span>#FEF2F2</span>, Égalité <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F1F5F9"></span>#F1F5F9</span>, Noir <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E3A5F"></span>#1E3A5F</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EEF4FA"></span>#EEF4FA</span> (le jeton graphique <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#56799C"></span>#56799C</span> plafonne à <code>4,48:1</code> sur fond clair et reste réservé aux courbes et bordures <code>≥ 3:1</code>) ; en sombre : Rouge <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FECACA"></span>#FECACA</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#450A0A"></span>#450A0A</span>, Égalité <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span>, Noir <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DBEAFE"></span>#DBEAFE</span> sur <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#172554"></span>#172554</span>.</p>
+      </div>
+      <div class="comp-sheet-block comp-do">
+        <h5>À faire</h5>
+        <ul>
+          <li>Toujours doubler la couleur d'avantage par un score signé en chasse fixe (<code>+2.4</code>, <code>0.0</code>, <code>-2.8</code>, <code>M3</code>) et une ligne zéro explicite.</li>
+          <li>Conserver une largeur fixe sur la pastille de score (<code>tabular-nums</code>) afin que les rafraîchissements du moteur ne fassent jamais sauter la ligne.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-dont">
+        <h5>À ne pas faire</h5>
+        <ul>
+          <li>Relier des demi-coups non évalués par un segment à zéro sur le graphe (couper le tracé sur les positions absentes).</li>
+          <li>Employer le bleu-ardoise graphique <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#56799C"></span>#56799C</span> comme texte courant sur fond clair sans assombrissement.</li>
         </ul>
       </div>
     </div>
@@ -5332,6 +5501,127 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         }
         sheetOpen.focus();
       });
+    }
+    const themeCards = [...document.querySelectorAll('#demo-theme-radiogroup [role="radio"]')];
+    const themePreview = document.getElementById('demo-theme-preview');
+    const themeStatus = document.getElementById('demo-theme-status');
+    if (themeCards.length > 0 && themePreview) {
+      const selectThemeCard = (card, moveFocus = false) => {
+        const preset = card.dataset.themePreset ?? 'bois-imperial';
+        themeCards.forEach((item) => {
+          const checked = item === card;
+          item.setAttribute('aria-checked', String(checked));
+          item.tabIndex = checked ? 0 : -1;
+        });
+        themePreview.dataset.themePreset = preset;
+        if (moveFocus) card.focus();
+        if (themeStatus) {
+          themeStatus.textContent = `Thème sélectionné : ${card.dataset.themeLabel ?? preset}.`;
+        }
+      };
+      themeCards.forEach((card, index) => {
+        card.addEventListener('click', () => selectThemeCard(card, false));
+        card.addEventListener('keydown', (event) => {
+          let nextIndex = -1;
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            nextIndex = (index + 1) % themeCards.length;
+          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            nextIndex = (index - 1 + themeCards.length) % themeCards.length;
+          }
+          if (nextIndex >= 0) {
+            event.preventDefault();
+            selectThemeCard(themeCards[nextIndex], true);
+          }
+        });
+      });
+    }
+    const evalPreview = document.getElementById('demo-eval-preview');
+    const evalChips = [...document.querySelectorAll('#comp-evaluation .demo-eval-chip')];
+    if (evalPreview && evalChips.length > 0) {
+      const evalStates = {
+        red: {
+          redPct: 78,
+          score: '+2.4',
+          move: 'P7+1 · avantage Rouge',
+          depth: 'd18',
+          cx: 82,
+          cy: 14,
+          dotFill: '#dc2626',
+          barLabel: "Barre d'évaluation : avantage Rouge +2.4",
+          graphLabel: "Graphe d'évaluation sur la partie, curseur sur avantage Rouge +2.4",
+          status: 'Avantage Rouge (+2.4) : barre, bande compacte et graphe synchronisés.',
+        },
+        even: {
+          redPct: 50,
+          score: '0.0',
+          move: 'R1=2 · position égale',
+          depth: 'd18',
+          cx: 116,
+          cy: 30,
+          dotFill: '#475569',
+          barLabel: "Barre d'évaluation : égalité 0.0",
+          graphLabel: "Graphe d'évaluation sur la partie, curseur sur égalité 0.0",
+          status: 'Égalité (0.0) : barre équilibrée sur la ligne zéro, bande et graphe synchronisés.',
+        },
+        black: {
+          redPct: 20,
+          score: '-2.8',
+          move: 'C8=5 · avantage Noir',
+          depth: 'd19',
+          cx: 194,
+          cy: 48,
+          dotFill: '#56799c',
+          barLabel: "Barre d'évaluation : avantage Noir -2.8",
+          graphLabel: "Graphe d'évaluation sur la partie, curseur sur avantage Noir -2.8",
+          status: 'Avantage Noir (-2.8) : barre, bande compacte et graphe synchronisés.',
+        },
+      };
+      const evalBar = document.getElementById('demo-eval-bar');
+      const evalBlack = document.getElementById('demo-eval-fill-black');
+      const evalRed = document.getElementById('demo-eval-fill-red');
+      const evalPill = document.getElementById('demo-eval-bar-pill');
+      const evalBadge = document.getElementById('demo-eval-strip-badge');
+      const evalMove = document.getElementById('demo-eval-strip-move');
+      const evalDepth = document.getElementById('demo-eval-strip-depth');
+      const evalGraph = document.getElementById('demo-eval-graph');
+      const evalCursorLine = document.getElementById('demo-eval-cursor-line');
+      const evalCursorDot = document.getElementById('demo-eval-cursor-dot');
+      const evalStatus = document.getElementById('demo-eval-status');
+      const applyEvalSide = (side) => {
+        const cfg = evalStates[side] ?? evalStates.red;
+        evalPreview.dataset.evalSide = side;
+        evalChips.forEach((chip) =>
+          chip.setAttribute('aria-pressed', String(chip.dataset.evalSide === side)),
+        );
+        if (evalBlack) evalBlack.style.height = `${100 - cfg.redPct}%`;
+        if (evalRed) evalRed.style.height = `${cfg.redPct}%`;
+        if (evalBar) evalBar.setAttribute('aria-label', cfg.barLabel);
+        if (evalPill) {
+          evalPill.textContent = cfg.score;
+          evalPill.dataset.evalTone = side;
+        }
+        if (evalBadge) {
+          evalBadge.textContent = cfg.score;
+          evalBadge.dataset.evalTone = side;
+        }
+        if (evalMove) evalMove.textContent = cfg.move;
+        if (evalDepth) evalDepth.textContent = cfg.depth;
+        if (evalGraph) evalGraph.setAttribute('aria-label', cfg.graphLabel);
+        if (evalCursorLine) {
+          evalCursorLine.setAttribute('x1', String(cfg.cx));
+          evalCursorLine.setAttribute('x2', String(cfg.cx));
+        }
+        if (evalCursorDot) {
+          evalCursorDot.setAttribute('cx', String(cfg.cx));
+          evalCursorDot.setAttribute('cy', String(cfg.cy));
+          evalCursorDot.setAttribute('fill', cfg.dotFill);
+        }
+        if (evalStatus) evalStatus.textContent = cfg.status;
+      };
+      evalChips.forEach((chip) =>
+        chip.addEventListener('click', () => applyEvalSide(chip.dataset.evalSide)),
+      );
+      applyEvalSide('red');
     }
   })();
 

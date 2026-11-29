@@ -540,8 +540,8 @@ test('places examples beside their rules and shows the previous comparisons', as
   // Component usage sheets (§6.5) have one example before each description.
   await expect(page.locator('[id="65-fiches-usage-composants"]')).toBeVisible();
   const componentSheets = page.locator('#reference .comp-sheet');
-  await expect(componentSheets).toHaveCount(24);
-  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(24);
+  await expect(componentSheets).toHaveCount(25);
+  await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(25);
   const examplesPrecedeDescriptions = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet) => {
       const example = sheet.querySelector('.comp-mini-demo');
@@ -863,6 +863,44 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(mobileSheet).not.toBeVisible();
   await expect(sheetTrigger).toBeFocused();
 
+  const themeRadiogroup = page.locator('#demo-theme-radiogroup');
+  const themeBois = themeRadiogroup.locator('[data-theme-preset="bois-imperial"]');
+  const themeJade = themeRadiogroup.locator('[data-theme-preset="jade-nocturne"]');
+  const themeIvoire = themeRadiogroup.locator('[data-theme-preset="ivoire-classique"]');
+  const themePreview = page.locator('#demo-theme-preview');
+  await expect(themeBois).toHaveAttribute('aria-checked', 'true');
+  await expect(themePreview).toHaveAttribute('data-theme-preset', 'bois-imperial');
+  await themeBois.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(themeJade).toBeFocused();
+  await expect(themeJade).toHaveAttribute('aria-checked', 'true');
+  await expect(themePreview).toHaveAttribute('data-theme-preset', 'jade-nocturne');
+  await expect(page.locator('#demo-theme-status')).toContainText('Jade nocturne');
+  await themeIvoire.click();
+  await expect(themeIvoire).toHaveAttribute('aria-checked', 'true');
+  await expect(themePreview).toHaveAttribute('data-theme-preset', 'ivoire-classique');
+  await themeBois.click();
+
+  const evalPreview = page.locator('#demo-eval-preview');
+  const evalBadge = page.locator('#demo-eval-strip-badge');
+  const evalPill = page.locator('#demo-eval-bar-pill');
+  const evalDot = page.locator('#demo-eval-cursor-dot');
+  await expect(evalPreview).toHaveAttribute('data-eval-side', 'red');
+  await expect(evalBadge).toHaveText('+2.4');
+  await expect(evalBadge).toHaveAttribute('data-eval-tone', 'red');
+  await page.locator('#comp-evaluation .demo-eval-chip[data-eval-side="even"]').click();
+  await expect(evalPreview).toHaveAttribute('data-eval-side', 'even');
+  await expect(evalPill).toHaveText('0.0');
+  await expect(evalBadge).toHaveText('0.0');
+  await expect(evalDot).toHaveAttribute('cx', '116');
+  await page.locator('#comp-evaluation .demo-eval-chip[data-eval-side="black"]').click();
+  await expect(evalPreview).toHaveAttribute('data-eval-side', 'black');
+  await expect(evalPill).toHaveText('-2.8');
+  await expect(evalBadge).toHaveAttribute('data-eval-tone', 'black');
+  await expect(evalDot).toHaveAttribute('cx', '194');
+  await expect(page.locator('#demo-eval-status')).toContainText('Avantage Noir (-2.8)');
+  await page.locator('#comp-evaluation .demo-eval-chip[data-eval-side="red"]').click();
+
   // Floating theme toggle switches the charter between light and dark themes
   const themeFab = page.locator('#theme-fab');
   await expect(themeFab).toHaveAttribute('aria-pressed', 'false');
@@ -1131,6 +1169,34 @@ for (const width of [1280, 390]) {
       expect(await geometry(navExample)).toEqual(navCollapsedGeometry);
     }
     await page.locator('#demo-nav-toggle').click();
+
+    const themeSelector = '#demo-theme-selector';
+    const themeGeometry = await geometry(themeSelector);
+    for (const card of await page.locator('#demo-theme-radiogroup .demo-theme-card').all()) {
+      const box = await card.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const preset of ['jade-nocturne', 'ivoire-classique', 'bois-imperial'] as const) {
+      await page.locator(`#demo-theme-radiogroup [data-theme-preset="${preset}"]`).click();
+      await expect(page.locator('#demo-theme-preview')).toHaveAttribute(
+        'data-theme-preset',
+        preset,
+      );
+      expect(await geometry(themeSelector)).toEqual(themeGeometry);
+    }
+
+    const evalPreviewSelector = '#demo-eval-preview';
+    const evalGeometry = await geometry(evalPreviewSelector);
+    for (const chip of await page.locator('#comp-evaluation .demo-eval-chip').all()) {
+      const box = await chip.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const side of ['even', 'black', 'red'] as const) {
+      await page.locator(`#comp-evaluation .demo-eval-chip[data-eval-side="${side}"]`).click();
+      await expect(page.locator(evalPreviewSelector)).toHaveAttribute('data-eval-side', side);
+      expect(await geometry(evalPreviewSelector)).toEqual(evalGeometry);
+    }
+
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -1437,6 +1503,11 @@ test.describe('reference without JavaScript', () => {
     await expect(page.locator('#comp-feuille-mobile')).toContainText('MobileBoardSheet');
     await expect(page.locator('#comp-feuille-mobile')).toContainText('78dvh');
     await expect(page.locator('#comp-feuille-mobile')).toContainText('Proposition');
+    await expect(page.locator('#comp-carte')).toContainText('ThemeSelector.tsx');
+    await expect(page.locator('#comp-evaluation')).toContainText("Visualisations d'évaluation");
+    await expect(page.locator('#comp-evaluation')).toContainText('EvaluationBar.tsx');
+    await expect(page.locator('#comp-evaluation')).toContainText('CompactEvalStrip.tsx');
+    await expect(page.locator('#comp-evaluation')).toContainText('EvaluationGraph.tsx');
     await expect(page.locator('#comp-champ')).toContainText('Recherche');
     await expect(page.locator('#comp-champ')).toContainText('Zone de texte');
     await expect(page.locator('#comp-champ')).toContainText('Lecture seule');
