@@ -1,6 +1,6 @@
 # Plan d'optimisation des minutes GitHub Actions et de la portée CI/E2E
 
-**État vérifié sur** : `9021b75` · **Lot 1** : ✅ livré le 2026-11-29 · **Lots 2 à 7** : ⬜ à faire.
+**État vérifié sur** : `cd20e17` (Lot 1) + Lot 2 sur la branche de travail · **Lots 1 et 2** : ✅ livrés le 2026-11-29 · **Lots 3 à 7** : ⬜ à faire.
 
 **Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Lors de la livraison du Lot 7, archiver ce plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
 
@@ -24,8 +24,8 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 | Lot | État | Livraison | Lot préalable | Effet attendu |
 | :--- | :---: | :--- | :--- | :--- |
-| **Lot 1** | ✅ | `code-scope.ts` fiable sur `pull_request.synchronize`, charte graphique non ignorée, chemins hors chaîne ajoutés | Aucun | Ferme la faille de déploiement non testé ; **-20 min** sur fichiers hors chaîne |
-| **Lot 2** | ⬜ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
+| **Lot 1** | ✅ | `code-scope.ts` fiable sur `pull_request.synchronize`, charte graphique non ignorée, chemins hors chaîne ajoutés (`cd20e17`) | Aucun | Ferme la faille de déploiement non testé ; **-20 min** sur fichiers hors chaîne |
+| **Lot 2** | ✅ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
 | **Lot 3** | ⬜ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
 | **Lot 4** | ⬜ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
 | **Lot 5** | ⬜ | Parallélisation des contrôles de `checks` (`log-run.sh`) et mise en cache d'`osv-scanner` et `actionlint` | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
@@ -60,30 +60,30 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 ---
 
-### Lot 2 — Isoler mutuellement la charte graphique et l'application dans `e2e-ui` (Option B) et cibler les fichiers `.spec.ts` modifiés — ⬜ à faire
+### Lot 2 — Isoler mutuellement la charte graphique et l'application dans `e2e-ui` (Option B) et cibler les fichiers `.spec.ts` modifiés — ✅ livré le 2026-11-29
 
-**Raison de livraison.** La tâche `e2e-ui` exécute aujourd'hui systématiquement les 12 fichiers du projet `chromium-ui` ([`playwright.config.ts`](../../../playwright.config.ts) lignes 66–70). Sur une modification purement applicative, [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (19 tests et audits Axe sur `file://`) tourne inutilement (~15–20 s). Inversement, sur une modification de la charte seule (`docs/reference/design-system.html`, `docs/reference/design-system-rules.js` ou `e2e/design-system.spec.ts`), lancer les 11 fichiers applicatifs et `vite preview` coûte 6 à 7 minutes facturées inutiles ; et modifier un seul fichier `e2e/<nom>.spec.ts` de bureau relance les 11 autres.
+**Raison de livraison.** La tâche `e2e-ui` exécutait systématiquement les 13 fichiers du projet `chromium-ui` (94 tests : 12 fichiers applicatifs totalisant 74 tests, plus [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) totalisant 20 tests sur `file://`). Sur une modification purement applicative, `e2e/design-system.spec.ts` tournait inutilement (~15–20 s). Inversement, sur une modification de la charte seule (`docs/reference/design-system.html`, `docs/reference/design-system-rules.js` ou `e2e/design-system.spec.ts`), lancer les 12 fichiers applicatifs et `vite preview` coûtait 6 à 7 minutes facturées inutiles ; et modifier un seul fichier `e2e/<nom>.spec.ts` de bureau relançait les 12 autres.
 
 **Ce qui change pour l'utilisateur.**
-* Charte seule modifiée → `e2e-ui` n'exécute que `e2e/design-system.spec.ts`, sans télécharger `xiangqi-forge-dist` ni démarrer `vite preview`, et saute les 3 autres tâches navigateur (**~1–2 min facturées au lieu de 8–9 min**).
-* Application seule modifiée → `e2e-ui` exclut `e2e/design-system.spec.ts` (**-15 à -20 s** sur chaque demande de fusion applicative).
-* Fichier(s) `e2e/*.spec.ts` de bureau seul(s) modifié(s) → `e2e-ui` n'exécute que ce ou ces fichiers (**-5 à -7 min facturées**).
-* Fichier partagé (`public/logo_circle.svg` chargé aux lignes 734, 833 et 2959 de `design-system.html`, `playwright.config.ts`, `package.json`, `bun.lock`) ou demande de fusion mixte → `e2e-ui` exécute les deux périmètres dans la même machine virtuelle (`all`).
+* Charte seule modifiée → `e2e-ui` n'exécute que `e2e/design-system.spec.ts` (20 tests), sans télécharger `xiangqi-forge-dist` ni démarrer `vite preview`, et saute les 3 autres tâches navigateur (**~1–2 min facturées au lieu de 8–9 min**).
+* Application seule modifiée → `e2e-ui` exclut `e2e/design-system.spec.ts` et n'exécute que les 12 fichiers applicatifs (74 tests, **-15 à -20 s** sur chaque demande de fusion applicative).
+* Fichier(s) `e2e/*.spec.ts` de bureau seul(s) modifié(s) → `e2e-ui` n'exécute que ce ou ces fichiers via `E2E_UI_SPECS` (**-5 à -7 min facturées**), avec repli sûr sur la tranche entière si un fichier `.spec.ts` a été supprimé.
+* Fichier partagé (`public/logo_circle.svg` chargé aux lignes 734, 833 et 2959 de `design-system.html`, `playwright.config.ts`, `package.json`, `bun.lock`) ou demande de fusion mixte → `e2e-ui` exécute les 13 fichiers dans la même machine virtuelle (`all`).
 
 **Lot préalable.** **Lot 1** (`code-scope.ts` ne doit plus classer `docs/reference/design-system.{html,js}` en `code-changed=false`).
 
 **Fichiers touchés.**
-* [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) : exclure `docs/reference/design-system.{html,js}` de `/^docs\//` dans `inertPaths` ; calculer et publier `e2e-ui-scope` (`charter` | `app` | `all`, repli sûr `all`) et `e2e-ui-specs` (fichiers `e2e/*.spec.ts` ciblés lorsque seuls des tests de bureau changent).
-* [`playwright.config.ts`](../../../playwright.config.ts) : adapter `testMatch` / `testIgnore` de `chromium-ui` selon `process.env.E2E_UI_SCOPE` et désactiver `webServer` lorsque `E2E_UI_SCOPE === 'charter'`.
-* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : exposer `e2e-ui-scope` et `e2e-ui-specs` dans `checks.outputs`, conditionner le téléchargement de `xiangqi-forge-dist` dans `e2e-ui` à `e2e-ui-scope != 'charter'` et transmettre `E2E_UI_SCOPE` ainsi que les éventuels fichiers ciblés à `bun run test:e2e:chromium-ui`.
+* [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) : retrait de `docs/reference/design-system.{html,js}` de `/^docs\//` dans `inertPaths` ; calcul et publication de `e2e-ui-scope` (`none` | `charter` | `app` | `all`, repli sûr `all`) et `e2e-ui-specs` dans `runUiScope`.
+* [`playwright.config.ts`](../../../playwright.config.ts) : adaptation de `testMatch` / `testIgnore` de `chromium-ui` selon `E2E_UI_SCOPE` et `E2E_UI_SPECS`, et omission de `webServer` lorsque `E2E_UI_SCOPE === 'charter'`.
+* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : exposition de `e2e-ui-scope` et `e2e-ui-specs` dans `checks.outputs`, saut de `Download the tested build` dans `e2e-ui` lorsque `e2e-ui-scope == 'charter'` et passage de `E2E_UI_SCOPE` / `E2E_UI_SPECS` à `bun run test:e2e:chromium-ui`.
 * [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2 et §3.D).
 
-**Tests à écrire ou réécrire.**
-* [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) : couvrir les modes `charter`, `app`, `all` (dont `public/logo_circle.svg` et demandes mixtes) ainsi que l'émission de `e2e-ui-specs`.
+**Tests écrits et mis à jour.**
+* [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) : couverture des modes `charter`, `app`, `all` (dont `public/logo_circle.svg` et demandes mixtes), de `e2e-ui-specs` et du repli sûr lors de la suppression d'un fichier `.spec.ts` via `runUiScope`.
 
-- [ ] Code — sorties `e2e-ui-scope` / `e2e-ui-specs`, filtrage dans `playwright.config.ts` et câblage dans `ci.yml`
-- [ ] Tests — cas `charter`, `app`, `all` et `e2e-ui-specs` dans `src/tests/ci-ui-scope.test.ts`
-- [ ] Validation — `bun run typecheck`, `bunx vitest run src/tests/ci-ui-scope.test.ts src/tests/docs-integrity.test.ts`
+- [x] Code — sorties `e2e-ui-scope` / `e2e-ui-specs`, filtrage dans `playwright.config.ts` et câblage dans `ci.yml`
+- [x] Tests — cas `charter`, `app`, `all`, `e2e-ui-specs` et suppression de `.spec.ts` dans `src/tests/ci-ui-scope.test.ts`
+- [x] Validation — `bun run typecheck`, `bunx vitest run src/tests/ci-ui-scope.test.ts src/tests/docs-integrity.test.ts src/tests/workflow-runner-image.test.ts` et vérification `playwright test --project=chromium-ui --list`
 
 ---
 

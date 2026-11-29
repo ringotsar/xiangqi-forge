@@ -38,6 +38,8 @@ jobs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
       ui-changed: ${{ steps.classify-ui.outputs.ui-changed }}
       run-e2e-ui: ${{ steps.classify-ui.outputs.run-e2e-ui }}
+      e2e-ui-scope: ${{ steps.classify-ui.outputs.e2e-ui-scope }}
+      e2e-ui-specs: ${{ steps.classify-ui.outputs.e2e-ui-specs }}
       run-e2e-engine: ${{ steps.classify-ui.outputs.run-e2e-engine }}
       run-e2e-mobile-chrome: ${{ steps.classify-ui.outputs.run-e2e-mobile-chrome }}
       run-e2e-mobile-safari: ${{ steps.classify-ui.outputs.run-e2e-mobile-safari }}
@@ -374,7 +376,9 @@ jobs:
 
       # The bundle was compiled once in `build` and its checksum published with
       # it: `vite preview` serves exactly the bytes that will be deployed.
+      # Skipped when only the standalone `file://` design charter is exercised.
       - name: Download the tested build
+        if: needs.checks.outputs.e2e-ui-scope != 'charter'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xiangqi-forge-dist
@@ -417,6 +421,9 @@ jobs:
         run: bun run test:e2e:install-deps
 
       - name: E2E Tests (Playwright ui)
+        env:
+          E2E_UI_SCOPE: ${{ needs.checks.outputs.e2e-ui-scope }}
+          E2E_UI_SPECS: ${{ needs.checks.outputs.e2e-ui-specs }}
         run: bun run test:e2e:chromium-ui
 
       - name: Upload Playwright Report on Failure

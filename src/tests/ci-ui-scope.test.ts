@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import {
   classifyE2eTargets,
   e2eTargetsForPath,
   isRenderingInertPath,
+  runUiScope,
 } from '../../.github/ci/ui-scope';
 
 describe('mobile suite scope', () => {
@@ -35,11 +36,14 @@ describe('mobile suite scope', () => {
     'src/modules/board-ui/GameControls.tsx',
     'packages/core/src/game-mode/app-screen.ts',
     'packages/core/src/i18n/index.ts',
+    'docs/reference/design-system.html',
+    'docs/reference/design-system-rules.js',
     'package.json',
     'bun.lock',
     'index.html',
     'vite.config.ts',
     'tailwind.config.js',
+    'e2e/design-system.spec.ts',
     'e2e/mobile-layout.spec.ts',
     'playwright.config.ts',
     'public/engine/engine.wasm',
@@ -65,6 +69,24 @@ describe('mobile suite scope', () => {
 describe('per-leg E2E targeting', () => {
   it('isolates single E2E spec files to their own runner(s)', () => {
     expect(e2eTargetsForPath('e2e/home.spec.ts')).toEqual({
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(e2eTargetsForPath('e2e/design-system.spec.ts')).toEqual({
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(e2eTargetsForPath('docs/reference/design-system.html')).toEqual({
+      runUi: true,
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(e2eTargetsForPath('docs/reference/design-system-rules.js')).toEqual({
       runUi: true,
       runEngine: false,
       runMobileChrome: false,
@@ -121,6 +143,8 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['packages/core/src/engine/parser.ts'])).toEqual({
       uiChanged: false,
       runUi: false,
+      uiScope: 'none',
+      uiSpecs: [],
       runEngine: true,
       runMobileChrome: false,
       runMobileSafari: false,
@@ -152,6 +176,8 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['e2e/home.spec.ts', 'e2e/engine-analysis.spec.ts'])).toEqual({
       uiChanged: true,
       runUi: true,
+      uiScope: 'app',
+      uiSpecs: ['e2e/home.spec.ts'],
       runEngine: true,
       runMobileChrome: false,
       runMobileSafari: false,
@@ -162,6 +188,8 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['src/tests/board-commands.test.tsx'])).toEqual({
       uiChanged: false,
       runUi: false,
+      uiScope: 'none',
+      uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
@@ -170,6 +198,8 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['src/tests/board-commands.test.tsx', 'src/App.tsx'])).toEqual({
       uiChanged: true,
       runUi: true,
+      uiScope: 'app',
+      uiSpecs: [],
       runEngine: true,
       runMobileChrome: true,
       runMobileSafari: true,
@@ -180,10 +210,100 @@ describe('per-leg E2E targeting', () => {
     expect(classifyE2eTargets(['eslint.config.mjs'])).toEqual({
       uiChanged: false,
       runUi: false,
+      uiScope: 'none',
+      uiSpecs: [],
       runEngine: false,
       runMobileChrome: false,
       runMobileSafari: false,
     });
+  });
+
+  it('runs only the charter slice for standalone design-system changes and skips app tests', () => {
+    expect(classifyE2eTargets(['docs/reference/design-system.html', 'docs/README.md'])).toEqual({
+      uiChanged: true,
+      runUi: true,
+      uiScope: 'charter',
+      uiSpecs: [],
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(classifyE2eTargets(['docs/reference/design-system-rules.js'])).toEqual({
+      uiChanged: true,
+      runUi: true,
+      uiScope: 'charter',
+      uiSpecs: [],
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+    expect(classifyE2eTargets(['e2e/design-system.spec.ts'])).toEqual({
+      uiChanged: true,
+      runUi: true,
+      uiScope: 'charter',
+      uiSpecs: ['e2e/design-system.spec.ts'],
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+  });
+
+  it('runs only the app slice for application changes and excludes the charter spec', () => {
+    for (const path of [
+      'src/App.tsx',
+      'src/index.css',
+      'packages/core/src/game-mode/app-screen.ts',
+      'packages/core/src/i18n/locales/fr.ts',
+      'public/favicon.svg',
+      'e2e/pages/XiangqiPage.ts',
+      'index.html',
+      'vite.config.ts',
+    ]) {
+      const classified = classifyE2eTargets([path]);
+      expect(classified.uiScope, path).toBe('app');
+      expect(classified.uiSpecs, path).toEqual([]);
+    }
+  });
+
+  it('runs both slices for shared inputs or mixed app + charter changes', () => {
+    for (const paths of [
+      ['public/logo_circle.svg'],
+      ['playwright.config.ts'],
+      ['package.json'],
+      ['bun.lock'],
+      ['unknown-file.bin'],
+      ['src/App.tsx', 'docs/reference/design-system.html'],
+    ]) {
+      const classified = classifyE2eTargets(paths);
+      expect(classified.uiScope, paths.join(',')).toBe('all');
+      expect(classified.uiSpecs, paths.join(',')).toEqual([]);
+    }
+  });
+
+  it('emits targeted desktop spec files only when no non-spec UI file changed', () => {
+    expect(
+      classifyE2eTargets(['e2e/setup.spec.ts', 'e2e/home.spec.ts', 'e2e/mobile-layout.spec.ts']),
+    ).toEqual({
+      uiChanged: true,
+      runUi: true,
+      uiScope: 'app',
+      uiSpecs: ['e2e/home.spec.ts', 'e2e/setup.spec.ts'],
+      runEngine: false,
+      runMobileChrome: true,
+      runMobileSafari: true,
+    });
+
+    expect(classifyE2eTargets(['e2e/home.spec.ts', 'e2e/design-system.spec.ts'])).toEqual({
+      uiChanged: true,
+      runUi: true,
+      uiScope: 'all',
+      uiSpecs: ['e2e/design-system.spec.ts', 'e2e/home.spec.ts'],
+      runEngine: false,
+      runMobileChrome: false,
+      runMobileSafari: false,
+    });
+
+    expect(classifyE2eTargets(['e2e/home.spec.ts', 'src/App.tsx']).uiSpecs).toEqual([]);
   });
 });
 
@@ -237,5 +357,49 @@ describe('PR changed paths', () => {
 
   it('throws on an unknown base so the caller can fall back to running the suite', () => {
     expect(() => changedPaths(repo, 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef')).toThrow();
+  });
+
+  it('writes e2e-ui-scope and clears missing deleted spec paths in GITHUB_OUTPUT', () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'xiangqi-ui-scope-out-'));
+    try {
+      mkdirSync(join(repo, 'e2e'), { recursive: true });
+      mkdirSync(join(repo, 'docs/reference'), { recursive: true });
+      writeFileSync(join(repo, 'e2e/legacy.spec.ts'), 'test("old", () => {});\n');
+      const withSpec = commit('Add legacy spec');
+
+      // Case 1: modifying an existing desktop spec emits its path in e2e-ui-specs.
+      writeFileSync(join(repo, 'e2e/legacy.spec.ts'), 'test("updated", () => {});\n');
+      commit('Update legacy spec');
+      const updatedOutput = join(outDir, 'out-updated.txt');
+      runUiScope({ ...process.env, PR_BASE_SHA: withSpec, GITHUB_OUTPUT: updatedOutput }, repo);
+      expect(readFileSync(updatedOutput, 'utf8')).toContain(
+        'run-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=e2e/legacy.spec.ts\n',
+      );
+
+      // Case 2: deleting that spec clears e2e-ui-specs rather than passing a missing file.
+      const beforeDelete = git('rev-parse', 'HEAD');
+      execFileSync('git', ['rm', '--quiet', 'e2e/legacy.spec.ts'], { cwd: repo });
+      commit('Delete legacy spec');
+      const deletedOutput = join(outDir, 'out-deleted.txt');
+      runUiScope({ ...process.env, PR_BASE_SHA: beforeDelete, GITHUB_OUTPUT: deletedOutput }, repo);
+      expect(readFileSync(deletedOutput, 'utf8')).toContain(
+        'run-e2e-ui=true\ne2e-ui-scope=app\ne2e-ui-specs=\n',
+      );
+
+      // Case 3: editing only the standalone charter writes e2e-ui-scope=charter.
+      const beforeCharter = git('rev-parse', 'HEAD');
+      writeFileSync(join(repo, 'docs/reference/design-system.html'), '<!doctype html>\n');
+      commit('Update charter');
+      const charterOutput = join(outDir, 'out-charter.txt');
+      runUiScope(
+        { ...process.env, PR_BASE_SHA: beforeCharter, GITHUB_OUTPUT: charterOutput },
+        repo,
+      );
+      expect(readFileSync(charterOutput, 'utf8')).toContain(
+        'run-e2e-ui=true\ne2e-ui-scope=charter\ne2e-ui-specs=\nrun-e2e-engine=false\nrun-e2e-mobile-chrome=false\nrun-e2e-mobile-safari=false\n',
+      );
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
   });
 });
