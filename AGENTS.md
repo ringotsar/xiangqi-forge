@@ -70,7 +70,7 @@ A change is **done** only when:
 
 ### 3.1 The pre-PR gate runs once, before the pull request
 
-**Never open or update a pull request without the user's explicit approval.** Run the full gate **once, immediately before opening or updating it**, not after every turn:
+**Never open, update, or mark ready a pull request without the user's explicit approval; always open pull requests as drafts (`--draft`) unless explicitly asked otherwise.** Run the full gate **once, immediately before opening or updating it**, not after every turn:
 
 ```bash
 bun run typecheck && bunx prettier --check . && bun run lint && bun run test

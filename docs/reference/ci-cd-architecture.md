@@ -69,7 +69,7 @@ graph TD
         Build --> Vite[vite build<br/>tsc déjà passé en checks]
         Vite --> Sum[Empreintes SHA-256]
         Sum --> DryRun[wrangler --dry-run<br/>alpha / beta / production]
-        DryRun --> Artefact[(Artefact dist/<br/>14 j sur main, 3 j sur PR)]
+        DryRun --> Artefact[(Artefact dist/<br/>7 j sur main, 1 j sur PR)]
     end
 
     subgraph "Unit Tests (Tier 1c - Après build)"
@@ -123,7 +123,7 @@ Compile **une seule fois** le bundle de production et le publie comme artefact d
 * **Nom de l'artefact, sans numéro de tentative** : il s'appelle `xiangqi-forge-dist`, et l'envoi est fait avec `overwrite: true`. Le numéro de tentative en aurait fait un nom différent à chaque relance, alors qu'une relance partielle (*Re-run failed jobs*) conserve le job `build` de la tentative précédente : tous les jobs qui téléchargeaient étaient alors certains de ne rien trouver. La provenance d'un déploiement ne repose pas sur ce nom mais sur le numéro de tentative enregistré à côté du build (§F). Contrepartie à connaître : l'action supprime l'artefact existant **avant** d'envoyer le nouveau, donc un envoi interrompu à mi-chemin laisse le run sans build ; dans ce cas, relancer tous les jobs du run.
 
 **Pourquoi la relance partielle ne déploie pas.** Après un *Re-run failed jobs*, seuls les jobs en échec sont recréés ; `build` garde son artefact de la tentative précédente. Un job recréé appartient pourtant à la tentative en cours, et c'est **cette** tentative, et non plus celle du build, qui est enregistrée comme source d'Alpha et comme reçu Bêta. C'est pourquoi une relance ne doit servir qu'à remettre un run en état, jamais à publier un build d'une autre tentative : pour un déploiement de référence, relancer **tous** les jobs du run.
-* **Conservation de l'artefact** : 14 jours sur `main`, 3 jours sur une PR. `dist/` pèse ~21 Mo (le WASM du moteur en représente les deux tiers) : conserver chaque build 90 jours, comme avant, remplissait le quota de stockage des Actions.
+* **Conservation de l'artefact** : 7 jours sur `main`, 1 jour sur une PR. `dist/` pèse ~21 Mo (le WASM du moteur en représente les deux tiers) : conserver chaque build 90 jours, comme avant, remplissait le quota de stockage des Actions.
 * **Pourquoi un check obligatoire distinct** : un job sauté via `needs` est publié comme `skipped`, ce que la protection de branche compte comme un succès. Un build en échec caché derrière ce job laisserait donc fusionner une PR cassée ; `Production Build (shared artifact)` figure pour cette raison dans les sept statuts requis (§6), et non parmi les jobs facultatifs.
 
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min 30, timeout: 5 min)
@@ -299,7 +299,7 @@ le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'imp
 
 | Artefact | Contenu | Conservation |
 | :--- | :--- | :--- |
-| `xiangqi-forge-dist` | `dist/` et `dist.sha256` produits par `build`, un seul par run, partagé par toutes ses tentatives | 14 jours sur `main`, 3 jours sur PR |
+| `xiangqi-forge-dist` | `dist/` et `dist.sha256` produits par `build`, un seul par run, partagé par toutes ses tentatives | 7 jours sur `main`, 1 jour sur PR |
 | `playwright-report-*` | Rapport HTML, traces, vidéos et captures, **uniquement en cas d'échec** | 7 jours |
 | `gitleaks-results.sarif` (créé par l'action Gitleaks) | Résultat du scan, envoyé aussi à l'onglet Sécurité | par défaut |
 | `web-visual-*` | Captures, manifeste d'environnement, polices | 14 jours |
@@ -344,9 +344,9 @@ surveille ; si elle se referme, le tableau ci-dessus est le point de départ de 
 nouvelle enquête.
 
 `dist/` pèse ~21 Mo sur disque mais **11,5 Mo** une fois compressé par l'artefact, et sa conservation
-a été ramenée de 90 à 14 jours sur `main` (3 jours sur PR) : la promotion ne lit qu'un run de `main`
+a été ramenée de 90 à 14 jours puis (le 29 novembre 2026, après mesure de 480,2 Mo cumulés sur 36 builds) à 7 jours sur `main` (1 jour sur PR) : la promotion ne lit qu'un run de `main`
 récent, et un build plus ancien se reconstruit en relançant la CI sur son commit. Ce n'était
-néanmoins pas le poste responsable des 399 Mo : la version précédente de ce document l'affirmait à
+néanmoins pas le poste responsable des 399 Mo du 21 novembre : la version précédente de ce document l'affirmait à
 tort, faute d'avoir mesuré artefact par artefact.
 
 ---
@@ -463,8 +463,8 @@ chacun, et **~72 % du volume venait des rapports Playwright** (traces et vidéos
 jusqu'à 50 Mo pour un seul rapport mobile). Les deux leviers sont chiffrés puis **écartés** en §4
 (décision du 21 novembre 2026 : vidéo conservée, rapports à 7 jours) : le stockage reste donc à ce
 niveau, et la marge de ~100 Mo se surveille — le tableau des leviers de §4 sert de point de départ
-si elle se referme. La conservation des `dist/` (14 jours sur `main`,
-3 jours sur PR) est, elle, déjà en place.
+si elle se referme. La conservation des `dist/` (7 jours sur `main`,
+1 jour sur PR) est, elle, déjà en place.
 
 ### Un job qui ne démarre pas
 
@@ -494,7 +494,7 @@ Rien à corriger dans le dépôt : aucun code n'est en cause, aucun journal n'ex
 | Sharding `e2e-mobile` (`mobile-chrome` / `mobile-safari`) | Divise le chemin critique mobile par ~2 et élimine les timeouts à 10 min | matrice à 2 runners en place |
 | Build unique partagé (§3.A bis) | −4 compilations par run ; les legs n'installent plus que leurs dépendances | un job de plus à relire |
 | `retries: 1` au lieu de 2 | Un run vert ne peut plus masquer un test instable rejoué deux fois ; −1 à −2 min sur les runs instables | nul |
-| Conservation des artefacts `dist/` : 14 j / 3 j | Une copie par déploiement au lieu de 90 (§4) | nul |
+| Conservation des artefacts `dist/` : 7 j / 1 j | Une copie par déploiement au lieu de 90, puis réduction de moitié sur `main` et par trois sur PR (§4) | nul |
 | Vidéo Playwright désactivée / rapports conservés 3 j | Retirerait le poste responsable de ~72 % du stockage (§4) — **écarté le 21 novembre 2026** : la vidéo reste la seule preuve du mouvement | nul côté code, mais perte du matériel de diagnostic visuel |
 | `verify-alpha` (§3.F bis) | **+~1 min par push sur `main`** | un script testé, quelques lignes de workflow |
 | `wrangler --dry-run` dans `build` | 0 min : quelques secondes, et une configuration invalide échoue avant `main` | nul |

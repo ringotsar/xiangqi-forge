@@ -344,7 +344,7 @@ jobs:
           # deletes first and uploads next, so an upload interrupted halfway
           # leaves the run with no build at all: re-run every job then.
           overwrite: true
-          retention-days: ${{ github.ref == 'refs/heads/main' && 14 || 3 }}
+          retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
   unit-tests:
     name: Unit & Integration Tests (Vitest)

@@ -197,7 +197,7 @@ Le verrou du workflow sérialise publication et vérification pour une même cib
 workflow** ; il ne protège pas contre un déploiement manuel ou un autre système. GitHub ne conserve
 qu'un run en attente par groupe de concurrence : un nouveau run en attente peut remplacer l'ancien.
 
-Les artefacts CI de `main` sont conservés **14 jours**, et le reçu Bêta 14 jours après sa création,
+Les artefacts CI de `main` sont conservés **7 jours**, et le reçu Bêta 14 jours après sa création,
 sous réserve de la politique GitHub. La production exige que **les deux** soient encore disponibles :
 un reçu plus récent ne prolonge pas la vie du build Alpha. Si l'un manque, relancez la CI sur le
 commit voulu, promouvez ce nouveau run en Bêta et refaites la vérification et la recette avant la
