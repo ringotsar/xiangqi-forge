@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   affectsRenderedUi,
   changedPaths,
@@ -350,11 +350,17 @@ describe('per-leg E2E targeting', () => {
 });
 
 describe('PR changed paths', () => {
+  let templateRepo: string;
+  let templateBase: string;
   let repo: string;
   let base: string;
 
+  function gitIn(cwd: string, ...args: string[]): string {
+    return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  }
+
   function git(...args: string[]): string {
-    return execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    return gitIn(repo, ...args);
   }
 
   function commit(message: string): string {
@@ -363,14 +369,24 @@ describe('PR changed paths', () => {
     return git('rev-parse', 'HEAD');
   }
 
+  beforeAll(() => {
+    templateRepo = mkdtempSync(join(tmpdir(), 'xiangqi-ui-scope-template-'));
+    gitIn(templateRepo, 'init', '--quiet');
+    gitIn(templateRepo, 'config', 'user.name', 'Test');
+    gitIn(templateRepo, 'config', 'user.email', 'test@example.invalid');
+    gitIn(templateRepo, 'config', 'commit.gpgsign', 'false');
+    writeFileSync(join(templateRepo, 'index.md'), '# Base\n');
+    gitIn(templateRepo, 'add', '--all');
+    gitIn(templateRepo, 'commit', '--quiet', '-m', 'Base');
+    templateBase = gitIn(templateRepo, 'rev-parse', 'HEAD');
+  });
+
+  afterAll(() => rmSync(templateRepo, { recursive: true, force: true }));
+
   beforeEach(() => {
     repo = mkdtempSync(join(tmpdir(), 'xiangqi-ui-scope-'));
-    git('init', '--quiet');
-    git('config', 'user.name', 'Test');
-    git('config', 'user.email', 'test@example.invalid');
-    git('config', 'commit.gpgsign', 'false');
-    writeFileSync(join(repo, 'index.md'), '# Base\n');
-    base = commit('Base');
+    cpSync(templateRepo, repo, { recursive: true });
+    base = templateBase;
   });
 
   afterEach(() => rmSync(repo, { recursive: true, force: true }));

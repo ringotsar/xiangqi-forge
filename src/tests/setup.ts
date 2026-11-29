@@ -1,5 +1,5 @@
 /**
- * Declares the browser the unit suite runs in, and loads the eight dictionaries once.
+ * Declares the browser the unit suite runs in, and preloads dictionaries for UI suites.
  *
  * @remarks
  * The interface language is resolved at startup from the visitor's saved choice and
@@ -15,17 +15,16 @@
  * `engine-resources.test.ts`), and this declaration never overrides those stubs.
  *
  * Dictionaries are downloaded on demand in the application (`dictionary-loader.ts`).
- * A suite that asserts on a translated label would otherwise have to become
- * asynchronous just to reach the dictionary it reads. They are therefore all loaded
- * once, before any test file runs: the cache is warm, `setLanguage` swaps
- * synchronously, and the assertions keep their shape. The tests that are *about* the
- * loading — `language-loading.test.tsx` — empty the cache themselves and observe a
- * real download.
+ * Any suite that runs in `happy-dom` or imports `dictionary-loader.ts` (including
+ * `ReactDOMServer` suites running in Node) preloads all eight dictionaries once before
+ * its first test so `setLanguage` swaps synchronously. Pure Node suites (core rules,
+ * PGN, UCI, CI classifiers) never import `dictionary-loader.ts` and skip compiling the
+ * eight locale bundles in their worker. The tests that are *about* the loading —
+ * `language-loading.test.tsx` — empty the cache themselves and observe a real download.
  *
  * @packageDocumentation
  */
 import { beforeAll } from 'vitest';
-import { preloadAllDictionaries } from '../modules/i18n/dictionary-loader';
 
 /** The browser language every test starts from. */
 export const TEST_BROWSER_LANGUAGE = 'fr-FR';
@@ -41,6 +40,26 @@ if (typeof navigator !== 'undefined') {
   });
 }
 
+function suiteUsesDictionaries(): boolean {
+  if (typeof window !== 'undefined') return true;
+  const evaluated = (
+    globalThis as {
+      __vitest_worker__?: {
+        evaluatedModules?: { fileToModulesMap?: Map<string, Set<unknown>> };
+      };
+    }
+  ).__vitest_worker__?.evaluatedModules?.fileToModulesMap;
+  if (!(evaluated instanceof Map)) return true;
+  for (const [filepath, modules] of evaluated) {
+    if (filepath.endsWith('/src/modules/i18n/dictionary-loader.ts') && modules.size > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 beforeAll(async () => {
+  if (!suiteUsesDictionaries()) return;
+  const { preloadAllDictionaries } = await import('../modules/i18n/dictionary-loader');
   await preloadAllDictionaries();
 });

@@ -1,6 +1,6 @@
 # Plan d'optimisation des minutes GitHub Actions et de la portée CI/E2E
 
-**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2), `dde4a49` (Lot 3), `bd3d0a7` (Lot 4) + Lot 5 sur la branche de travail · **Lots 1 à 5** : ✅ livrés le 2026-11-29 · **Lots 6 et 7** : ⬜ à faire.
+**État vérifié sur** : `cd20e17` (Lot 1), `96e272b` (Lot 2), `dde4a49` (Lot 3), `bd3d0a7` (Lot 4), `36ff5dd` (Lot 5) + Lot 6 sur la branche de travail · **Lots 1 à 6** : ✅ livrés le 2026-11-29 · **Lot 7** : ⬜ à faire.
 
 **Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Lors de la livraison du Lot 7, archiver ce plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
 
@@ -28,8 +28,8 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 | **Lot 2** | ✅ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés (`96e272b`) | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
 | **Lot 3** | ✅ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E (`dde4a49`) | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
 | **Lot 4** | ✅ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` (`bd3d0a7`) | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
-| **Lot 5** | ✅ | Parallélisation des contrôles de `checks` (`log-run.sh --quiet`) et mise en cache d'`osv-scanner` et `actionlint` | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
-| **Lot 6** | ⬜ | Dictionnaires chargés uniquement sous DOM, `ESLint` en mémoire, dépôts Git partagés et `lcov` hors CI | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
+| **Lot 5** | ✅ | Parallélisation des contrôles de `checks` (`log-run.sh --quiet`) et mise en cache d'`osv-scanner` et `actionlint` (`36ff5dd`) | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
+| **Lot 6** | ✅ | Préchargement sélectif des dictionnaires, `ESLint` en mémoire, dépôts Git modèles et `lcov` hors CI | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
 | **Lot 7** | ⬜ | Caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml` | Aucun | **-2 à -3 min** par validation visuelle manuelle |
 
 ---
@@ -155,27 +155,29 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 ---
 
-### Lot 6 — Maintenir `unit-tests` solidement sous la barre des 120 secondes — ⬜ à faire
+### Lot 6 — Maintenir `unit-tests` solidement sous la barre des 120 secondes — ✅ livré le 2026-11-29
 
-**Raison de livraison.** `unit-tests` dure en moyenne **122 secondes** (2,46 min facturées), franchissant de peu le seuil de 120 s (3 min facturées) en raison : (1) du préchargement des 8 dictionnaires dans [`src/tests/setup.ts`](../../../src/tests/setup.ts) pour les 68 suites Node sans DOM, (2) des 4 sous-processus `spawnSync` d'ESLint dans [`src/tests/agents-line-limit.test.ts`](../../../src/tests/agents-line-limit.test.ts), (3) des initialisations répétées de dépôts Git dans `ci-code-scope.test.ts`, `ci-ui-scope.test.ts` et [`src/tests/ci-comment-only.test.ts`](../../../src/tests/ci-comment-only.test.ts), et (4) de l'écriture inutile de `coverage/lcov.info` en CI dans [`vite.config.ts`](../../../vite.config.ts) (ligne 151).
+**Raison de livraison.** `unit-tests` durait en moyenne **122 secondes** (2,46 min facturées), franchissant de peu le seuil de 120 s (3 min facturées) en raison : (1) de l'importation statique et du préchargement des 8 dictionnaires dans [`src/tests/setup.ts`](../../../src/tests/setup.ts) pour les ~56 suites Node pures qui ne chargent jamais `dictionary-loader.ts`, (2) des 5 sous-processus `spawnSync` d'ESLint dans [`src/tests/agents-line-limit.test.ts`](../../../src/tests/agents-line-limit.test.ts) (2,42 s pour 4 tests), (3) des initialisations répétées de dépôts Git dans `ci-code-scope.test.ts`, `ci-ui-scope.test.ts` et [`src/tests/ci-comment-only.test.ts`](../../../src/tests/ci-comment-only.test.ts), et (4) de l'écriture inutile de `coverage/lcov.info` et de toute l'arborescence HTML `coverage/lcov-report/` en CI dans [`vite.config.ts`](../../../vite.config.ts).
+
+**Ajustement vérifié à l'exécution.** Dix-huit suites exécutées dans l'environnement `node` rendent des composants via `ReactDOMServer.renderToString(<LanguageProvider>...)` sans directive `// @vitest-environment happy-dom` : une simple garde `typeof window !== 'undefined'` aurait laissé `dictionaryFor` revenir à l'anglais sur ces suites. `src/tests/setup.ts` précharge donc les 8 dictionnaires dès que `typeof window !== 'undefined'` **ou** que `dictionary-loader.ts` a été importé par la suite (avec repli sûr vers le préchargement si la carte des modules évalués n'est pas exposée), tout en supprimant l'import statique au sommet de `setup.ts` pour épargner les suites Node pures.
 
 **Ce qui change pour l'utilisateur.** `unit-tests` repasse durablement sous **120 secondes** (**-1 minute facturée** sur près de la moitié des exécutions complètes) et accélère l'exécution locale de `bun run test`.
 
-**Lot préalable.** **Lots 1 et 3** (qui complètent `ci-code-scope.test.ts` et `ci-ui-scope.test.ts` avant la factorisation de leurs dépôts Git temporaires).
+**Lot préalable.** **Lots 1 et 3** (`cd20e17`, `dde4a49`).
 
 **Fichiers touchés.**
-* [`src/tests/setup.ts`](../../../src/tests/setup.ts) : charger et appeler `preloadAllDictionaries()` uniquement lorsque `typeof window !== 'undefined'`.
-* [`src/tests/agents-line-limit.test.ts`](../../../src/tests/agents-line-limit.test.ts) : utiliser `new ESLint().lintText(...)` dans le même processus.
-* [`src/tests/ci-code-scope.test.ts`](../../../src/tests/ci-code-scope.test.ts), [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) et [`src/tests/ci-comment-only.test.ts`](../../../src/tests/ci-comment-only.test.ts) : copier un dépôt Git modèle créé en `beforeAll`.
-* [`vite.config.ts`](../../../vite.config.ts) : omettre `'lcov'` lorsque `process.env.CI` est défini (conserver `'text'` et `'json-summary'` en CI, garder `'lcov'` en local).
+* [`src/tests/setup.ts`](../../../src/tests/setup.ts) : import dynamique et appel de `preloadAllDictionaries()` uniquement lorsque `typeof window !== 'undefined'` ou que `dictionary-loader.ts` fait partie des modules chargés par la suite.
+* [`src/tests/agents-line-limit.test.ts`](../../../src/tests/agents-line-limit.test.ts) : utilisation d'une instance unique `new ESLint().lintText(...)` dans le même processus.
+* [`src/tests/ci-code-scope.test.ts`](../../../src/tests/ci-code-scope.test.ts), [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) et [`src/tests/ci-comment-only.test.ts`](../../../src/tests/ci-comment-only.test.ts) : copie via `cpSync` d'un dépôt Git modèle créé une seule fois en `beforeAll`.
+* [`vite.config.ts`](../../../vite.config.ts) et [`src/tests/vite-config.test.ts`](../../../src/tests/vite-config.test.ts) : fonction `resolveCoverageReporters` omettant `'lcov'` lorsque `CI` est actif (`['text', 'json-summary']` en CI, `['text', 'lcov', 'json-summary']` en local).
 * [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.B).
 
-**Tests à vérifier.**
-* `bun run test:coverage && bun run coverage:summary` sur l'intégralité des 110 suites.
+**Tests vérifiés.**
+* `CI=true bun run test:coverage && bun run coverage:summary` sur l'intégralité des 110 suites.
 
-- [ ] Code — garde DOM dans `setup.ts`, `ESLint` en mémoire, dépôts Git copiés et `lcov` hors CI
-- [ ] Validation — `bun run test:coverage && bun run coverage:summary`
-- [ ] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md`
+- [x] Code — préchargement sélectif dans `setup.ts`, `ESLint` en mémoire, dépôts Git copiés et `lcov` hors CI
+- [x] Validation — `CI=true bun run test:coverage && bun run coverage:summary`
+- [x] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md`
 
 ---
 
