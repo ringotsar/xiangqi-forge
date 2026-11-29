@@ -1,0 +1,195 @@
+# Plan d'optimisation des minutes GitHub Actions et de la portée CI/E2E
+
+**État vérifié sur** : `9021b75` · **Lot 1** : ✅ livré le 2026-11-29 · **Lots 2 à 7** : ⬜ à faire.
+
+**Référence d'architecture** : [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) reste l'unique propriétaire de la description durable du pipeline, des caches et des contrôles requis (`docs/README.md` §2). Lors de la livraison du Lot 7, archiver ce plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
+
+**Méthode (`AGENTS.md` §0.13)** : Sept lots ordonnés **1 → 2 → 3 → 4 → 5 → 6 → 7**. Chaque lot livre un gain mesurable ou ferme un risque identifié, déclare uniquement le lot préalable qui justifie réellement sa position (ou « Aucun »), et liste les fichiers touchés ainsi que les tests à écrire ou à adapter.
+
+---
+
+## Ce que ce plan ne touche pas
+
+* **Les 11 tâches de [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) et les 7 contrôles requis de la règle de protection `27398878` restent inchangés** : la piste 5 (fusion de `verify-alpha` dans `deploy-alpha` ou de `build` dans `checks`) a été écartée.
+* **Aucune tâche `e2e-design-system` séparée n'est créée** : l'isolation entre la charte graphique et l'application se fait par sélection des fichiers `.spec.ts` à l'intérieur de `e2e-ui` (Option B, Lot 2), sans dupliquer le démarrage d'une machine virtuelle Playwright ni modifier [`src/tests/workflow-runner-image.test.ts`](../../../src/tests/workflow-runner-image.test.ts) pour `ci.yml`.
+* **Les réglages non demandés restent intacts (`AGENTS.md` §0.5)** : plafonds `timeout-minutes`, durées de conservation des rapports et paquets compilés (`retention-days`), relance unique `retries: 1` et enregistrement vidéo en cas d'échec dans [`playwright.config.ts`](../../../playwright.config.ts).
+
+## Rappel hors code — Demandes de fusion en brouillon (0 fichier modifié)
+
+Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les cinq tâches lourdes de [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) (`unit-tests`, `e2e-ui`, `e2e-engine`, `e2e-mobile-chrome`, `e2e-mobile-safari`) et dans la règle `27398878` (`review_draft_pull_requests: false`). Ouvrir les demandes de fusion en brouillon pendant les envois intermédiaires limite chaque exécution à `checks` et `build` (**2 à 3 minutes facturées** au lieu de 21 à 24), puis le passage en « prête pour relecture » déclenche une seule fois la suite complète sur l'état final.
+
+---
+
+## Vue d'ensemble
+
+| Lot | État | Livraison | Lot préalable | Effet attendu |
+| :--- | :---: | :--- | :--- | :--- |
+| **Lot 1** | ✅ | `code-scope.ts` fiable sur `pull_request.synchronize`, charte graphique non ignorée, chemins hors chaîne ajoutés | Aucun | Ferme la faille de déploiement non testé ; **-20 min** sur fichiers hors chaîne |
+| **Lot 2** | ⬜ | Isolation mutuelle charte graphique ↔ application dans `e2e-ui` (Option B) et ciblage des `.spec.ts` modifiés | Lot 1 | **-6 à -7 min** sur charte seule ou `.spec.ts` isolé ; **-15 à -20 s** sur code applicatif |
+| **Lot 3** | ⬜ | `ui-scope.ts` sur poussées `main` (`run-heavy`), resserrement du filtre `.github/` et chemins inertes E2E | Lot 2 | **-15 à -19 min** sur fusions et demandes hors interface ; protège `ci.yml` avant fusion |
+| **Lot 4** | ⬜ | Suppression des `goto()` redondants, des 112 rechargements sur 8 langues et fusion des boucles moteur dans `e2e-ui` | Aucun | **-3 à -5 min facturées** sur chaque exécution de `e2e-ui` |
+| **Lot 5** | ⬜ | Parallélisation des contrôles de `checks` (`log-run.sh`) et mise en cache d'`osv-scanner` et `actionlint` | Lot 3 | `checks` < 60 s (**-1 min** sur 35 à 50 % des exécutions de code) |
+| **Lot 6** | ⬜ | Dictionnaires chargés uniquement sous DOM, `ESLint` en mémoire, dépôts Git partagés et `lcov` hors CI | Lots 1 et 3 | `unit-tests` < 120 s (**-1 min** sur environ la moitié des exécutions complètes) |
+| **Lot 7** | ⬜ | Caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml` | Aucun | **-2 à -3 min** par validation visuelle manuelle |
+
+---
+
+## Lots
+
+### Lot 1 — Fiabiliser `code-scope.ts` sur les demandes de fusion multi-commits, sortir la charte graphique des chemins ignorés et ajouter les chemins hors chaîne — ✅ livré le 2026-11-29
+
+**Raison de livraison.** Dans [`.github/ci/code-scope.ts`](../../../.github/ci/code-scope.ts), `runCodeScope` sélectionnait le commit de base via `isZeroSha(PUSH_BEFORE_SHA) ? PR_BASE_SHA : PUSH_BEFORE_SHA`. Lors d'un envoi de commit sur une demande de fusion existante (`pull_request` de type `synchronize`), GitHub renseigne `PUSH_BEFORE_SHA` avec le commit précédent de la branche : le classifieur ne comparait alors que le dernier commit (observé le 29 novembre 2026 sur la demande de fusion n° 225, exécution `46265128508`, commit `6379dd6`). Un commit documentaire ajouté après un commit de code faisait passer `code-changed` à `false`, sautait `build`, `unit-tests` et les tâches navigateur, puis [`.github/ci/tree-guard.ts`](../../../.github/ci/tree-guard.ts) sautait aussi les tâches lourdes à la fusion sur `main`. Par ailleurs, `/^docs\//` masquait [`docs/reference/design-system.html`](../../reference/design-system.html) et [`docs/reference/design-system-rules.js`](../../reference/design-system-rules.js), tandis que `assets-src/**`, `LICENSE`, `.agents/**`, `.opencode/**`, `.gitattributes` et `.editorconfig` déclenchaient tout le pipeline pour rien.
+
+**Ajustement vérifié à l'exécution.** [`eslint.size-warnings.config.mjs`](../../../eslint.size-warnings.config.mjs) est analysé par `bun run lint` ([`eslint.config.mjs`](../../../eslint.config.mjs) ligne 21) et formaté par `bun run format:check` : l'ignorer dans `code-scope.ts` aurait laissé fusionner un fichier mal formaté ou invalide. Il reste donc soumis à `checks` (comme `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore` et `osv-scanner.toml`) et sera classé inerte uniquement pour les navigateurs au Lot 3. Parallèlement, `assets-src/`, `.agents/` et `.opencode/` ont été ajoutés à [`.prettierignore`](../../../.prettierignore) pour maintenir l'alignement avec les chemins ignorés par `code-scope.ts`.
+
+**Ce qui change pour l'utilisateur.** Un commit documentaire final ne peut plus masquer des commits de code précédents sur une demande de fusion ; une modification de la charte graphique atteint désormais le pipeline ; les modifications portant uniquement sur `assets-src/**`, `LICENSE`, `.agents/**`, `.opencode/**`, `.gitattributes` ou `.editorconfig` économisent **~20 minutes facturées**.
+
+**Lot préalable.** Aucun.
+
+**Fichiers touchés.**
+* [`.github/ci/code-scope.ts`](../../../.github/ci/code-scope.ts) (`ignorablePaths` et sélection explicite de `PR_BASE_SHA` sur `GITHUB_EVENT_NAME === 'pull_request'` et de `PUSH_BEFORE_SHA` sur `'push'`).
+* [`.prettierignore`](../../../.prettierignore) (ajout de `assets-src/`, `.agents/`, `.opencode/`).
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2, description de `code-scope.ts`).
+
+**Tests écrits et mis à jour.**
+* [`src/tests/ci-code-scope.test.ts`](../../../src/tests/ci-code-scope.test.ts) : régression `pull_request.synchronize` avec commit de code suivi d'un commit documentaire (`PUSH_BEFORE_SHA` renseigné), repli sûr lorsque `PR_BASE_SHA` est vide sur `pull_request`, couverture de `docs/reference/design-system.{html,js}`, de `eslint.size-warnings.config.mjs` / `.prettierrc*` / `osv-scanner.toml` (actifs) et des nouveaux chemins ignorables.
+
+- [x] Code — correction de `base` dans `runCodeScope`, exclusion de `design-system.{html,js}` de `/^docs\//`, ajout des chemins hors chaîne et alignement de `.prettierignore`
+- [x] Tests — régressions `pull_request.synchronize` et couverture des chemins dans `src/tests/ci-code-scope.test.ts`
+- [x] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md` et vérification de `src/tests/docs-integrity.test.ts`
+
+---
+
+### Lot 2 — Isoler mutuellement la charte graphique et l'application dans `e2e-ui` (Option B) et cibler les fichiers `.spec.ts` modifiés — ⬜ à faire
+
+**Raison de livraison.** La tâche `e2e-ui` exécute aujourd'hui systématiquement les 12 fichiers du projet `chromium-ui` ([`playwright.config.ts`](../../../playwright.config.ts) lignes 66–70). Sur une modification purement applicative, [`e2e/design-system.spec.ts`](../../../e2e/design-system.spec.ts) (19 tests et audits Axe sur `file://`) tourne inutilement (~15–20 s). Inversement, sur une modification de la charte seule (`docs/reference/design-system.html`, `docs/reference/design-system-rules.js` ou `e2e/design-system.spec.ts`), lancer les 11 fichiers applicatifs et `vite preview` coûte 6 à 7 minutes facturées inutiles ; et modifier un seul fichier `e2e/<nom>.spec.ts` de bureau relance les 11 autres.
+
+**Ce qui change pour l'utilisateur.**
+* Charte seule modifiée → `e2e-ui` n'exécute que `e2e/design-system.spec.ts`, sans télécharger `xiangqi-forge-dist` ni démarrer `vite preview`, et saute les 3 autres tâches navigateur (**~1–2 min facturées au lieu de 8–9 min**).
+* Application seule modifiée → `e2e-ui` exclut `e2e/design-system.spec.ts` (**-15 à -20 s** sur chaque demande de fusion applicative).
+* Fichier(s) `e2e/*.spec.ts` de bureau seul(s) modifié(s) → `e2e-ui` n'exécute que ce ou ces fichiers (**-5 à -7 min facturées**).
+* Fichier partagé (`public/logo_circle.svg` chargé aux lignes 734, 833 et 2959 de `design-system.html`, `playwright.config.ts`, `package.json`, `bun.lock`) ou demande de fusion mixte → `e2e-ui` exécute les deux périmètres dans la même machine virtuelle (`all`).
+
+**Lot préalable.** **Lot 1** (`code-scope.ts` ne doit plus classer `docs/reference/design-system.{html,js}` en `code-changed=false`).
+
+**Fichiers touchés.**
+* [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) : exclure `docs/reference/design-system.{html,js}` de `/^docs\//` dans `inertPaths` ; calculer et publier `e2e-ui-scope` (`charter` | `app` | `all`, repli sûr `all`) et `e2e-ui-specs` (fichiers `e2e/*.spec.ts` ciblés lorsque seuls des tests de bureau changent).
+* [`playwright.config.ts`](../../../playwright.config.ts) : adapter `testMatch` / `testIgnore` de `chromium-ui` selon `process.env.E2E_UI_SCOPE` et désactiver `webServer` lorsque `E2E_UI_SCOPE === 'charter'`.
+* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : exposer `e2e-ui-scope` et `e2e-ui-specs` dans `checks.outputs`, conditionner le téléchargement de `xiangqi-forge-dist` dans `e2e-ui` à `e2e-ui-scope != 'charter'` et transmettre `E2E_UI_SCOPE` ainsi que les éventuels fichiers ciblés à `bun run test:e2e:chromium-ui`.
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2 et §3.D).
+
+**Tests à écrire ou réécrire.**
+* [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) : couvrir les modes `charter`, `app`, `all` (dont `public/logo_circle.svg` et demandes mixtes) ainsi que l'émission de `e2e-ui-specs`.
+
+- [ ] Code — sorties `e2e-ui-scope` / `e2e-ui-specs`, filtrage dans `playwright.config.ts` et câblage dans `ci.yml`
+- [ ] Tests — cas `charter`, `app`, `all` et `e2e-ui-specs` dans `src/tests/ci-ui-scope.test.ts`
+- [ ] Validation — `bun run typecheck`, `bunx vitest run src/tests/ci-ui-scope.test.ts src/tests/docs-integrity.test.ts`
+
+---
+
+### Lot 3 — Étendre `ui-scope.ts` aux poussées `run-heavy` sur `main`, resserrer le filtre `.github/` et compléter les chemins inertes E2E — ⬜ à faire
+
+**Raison de livraison.** Dans [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) (ligne 25), `/^\.github\//` rend inerte tout `.github/`, y compris `.github/workflows/ci.yml` et `.github/actions/apt-archive-cache/action.yml` : une régression de configuration Playwright ou `apt` saute les 4 tâches navigateur sur la demande de fusion, puis échoue sur `main` où `tree-guard.ts` force `run-heavy=true`. Inversement, dans [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) (ligne 179), `classify-ui` ne tourne que sur `pull_request` : toute poussée sur `main` avec `run-heavy == 'true'` relance les 4 tâches navigateur même pour un fichier sans effet sur l'interface. Enfin, `.prettierrc.json`, `.prettierignore`, `osv-scanner.toml`, `eslint.size-warnings.config.mjs`, `LICENSE`, `assets-src/**`, `.agents/**` et `.opencode/**` manquent dans `inertPaths`.
+
+**Ce qui change pour l'utilisateur.** **-15 à -19 minutes facturées** sur les poussées `main` et les demandes de fusion hors interface (formatage, `osv-scanner.toml`, scripts de promotion), et vérification des tâches navigateur dès la demande de fusion lorsque `ci.yml` ou `apt-archive-cache` est modifié.
+
+**Lot préalable.** **Lot 2** (partage les structures et sorties de `.github/ci/ui-scope.ts` et `src/tests/ci-ui-scope.test.ts`).
+
+**Fichiers touchés.**
+* [`.github/ci/ui-scope.ts`](../../../.github/ci/ui-scope.ts) : restreindre le motif `.github/` aux fichiers sans effet sur les tâches navigateur de `ci.yml` ; ajouter `assets-src/**`, `.prettierrc*`, `.prettierignore`, `eslint.size-warnings.config.mjs`, `osv-scanner.toml`, `LICENSE`, `.agents/**`, `.opencode/**` dans `inertPaths` ; supporter `PUSH_BEFORE_SHA` sur `push`.
+* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : placer `guard` avant `classify-ui` et exécuter `classify-ui` aussi sur `push` lorsque `steps.guard.outputs.run-heavy == 'true'`.
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2).
+
+**Tests à écrire ou réécrire.**
+* [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) : réécrire les deux cas historiques `.github/workflows/ci.yml` et `.github/ci/ui-scope.ts` (désormais actifs), vérifier que `.github/workflows/promote.yml` et `.github/ci/test_release.py` restent inertes, et tester les nouveaux chemins inertes ainsi que `PUSH_BEFORE_SHA`.
+
+- [ ] Code — affinage de `inertPaths`, prise en charge de `PUSH_BEFORE_SHA` et ordonnancement `guard` → `classify-ui`
+- [ ] Tests — mise à jour de `src/tests/ci-ui-scope.test.ts`
+- [ ] Validation — `bunx vitest run src/tests/ci-ui-scope.test.ts src/tests/docs-integrity.test.ts`
+
+---
+
+### Lot 4 — Accélérer la suite `e2e-ui` en supprimant les doubles navigations et les rechargements complets sur 8 langues — ⬜ à faire
+
+**Raison de livraison.** `e2e-ui` consomme à lui seul **29,4 %** des minutes facturées (431 s en moyenne, 8 à 9 min fin novembre 2026) à cause : (1) des `beforeEach(() => xiangqi.goto())` qui montent l'échiquier d'analyse avant des tests appelant aussitôt `gotoHome()`, (2) de **112 rechargements complets de page** dans 14 tests de stabilité géométrique sur les 8 langues (plus 8 dans `mobile-layout.spec.ts`), et (3) de deux boucles distinctes dans [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts) (lignes 185–309) qui rouvrent séparément `settings-analysis-engine` dans les 8 langues aux largeurs `1280` et `390`.
+
+**Ce qui change pour l'utilisateur.** **-3 à -5 minutes facturées** sur chaque exécution de `e2e-ui` et marge accrue sur les deux tâches mobiles, en conservant strictement toutes les vérifications fonctionnelles et géométriques dans les 8 langues.
+
+**Lot préalable.** Aucun.
+
+**Fichiers touchés.**
+* [`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts), [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts), [`e2e/board-shell-desktop.spec.ts`](../../../e2e/board-shell-desktop.spec.ts), [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts), [`e2e/pgn-database.spec.ts`](../../../e2e/pgn-database.spec.ts), [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) et [`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts).
+
+**Tests à vérifier.**
+* Exécution complète des suites Playwright modifiées sans suppression ni affaiblissement d'assertions (`AGENTS.md` §3).
+
+- [ ] Code — suppression des `goto()` écrasés, changement de langue sans rechargement complet et fusion des deux boucles `settings-analysis-engine` aux largeurs communes
+- [ ] Validation — `bun run typecheck`, `bun run lint`, `bun run format:check` et suites E2E concernées
+
+---
+
+### Lot 5 — Ramener `Fast Checks` (`checks`) sous les 60 secondes et mettre en cache `osv-scanner` et `actionlint` — ⬜ à faire
+
+**Raison de livraison.** Sur les changements de code, `checks` dure **52 à 73 secondes** (1,40 min facturée en moyenne) car il retélécharge `osv-scanner` v2.7.1 et `actionlint` v1.7.12 à chaque exécution et enchaîne séquentiellement six étapes indépendantes en lecture seule après `bun install`. [`.github/workflows/security-audit.yml`](../../../.github/workflows/security-audit.yml) retélécharge également `osv-scanner` sans cache.
+
+**Ce qui change pour l'utilisateur.** `checks` redescend vers **35–45 secondes**, économisant **1 minute facturée** sur 35 à 50 % des exécutions de code et supprimant l'exposition aux lenteurs de téléchargement des binaires externes, tout en préservant le résumé d'échec dans `$GITHUB_STEP_SUMMARY`.
+
+**Lot préalable.** **Lot 3** (modifie déjà la tâche `checks` de `.github/workflows/ci.yml`).
+
+**Fichiers touchés.**
+* [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) : cache `~/.cache/ci-tools` (avec vérification `sha256sum --check` maintenue à chaque exécution) et exécution parallèle des contrôles en lecture seule via [`.github/ci/log-run.sh`](../../../.github/ci/log-run.sh) afin d'alimenter `.ci-logs/*.log` pour [`.github/ci/failure-summary.ts`](../../../.github/ci/failure-summary.ts).
+* [`.github/workflows/security-audit.yml`](../../../.github/workflows/security-audit.yml) : réutilisation du cache `osv-scanner` vérifié par SHA-256.
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.A et §4).
+
+**Tests à écrire ou vérifier.**
+* [`src/tests/ci-failure-summary.test.ts`](../../../src/tests/ci-failure-summary.test.ts) et validation syntaxique des flux Actions.
+
+- [ ] Code — cache des binaires vérifiés par SHA-256 et parallélisation des contrôles de `checks`
+- [ ] Tests — `src/tests/ci-failure-summary.test.ts` et `src/tests/workflow-runner-image.test.ts`
+- [ ] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md`
+
+---
+
+### Lot 6 — Maintenir `unit-tests` solidement sous la barre des 120 secondes — ⬜ à faire
+
+**Raison de livraison.** `unit-tests` dure en moyenne **122 secondes** (2,46 min facturées), franchissant de peu le seuil de 120 s (3 min facturées) en raison : (1) du préchargement des 8 dictionnaires dans [`src/tests/setup.ts`](../../../src/tests/setup.ts) pour les 68 suites Node sans DOM, (2) des 4 sous-processus `spawnSync` d'ESLint dans [`src/tests/agents-line-limit.test.ts`](../../../src/tests/agents-line-limit.test.ts), (3) des initialisations répétées de dépôts Git dans `ci-code-scope.test.ts`, `ci-ui-scope.test.ts` et [`src/tests/ci-comment-only.test.ts`](../../../src/tests/ci-comment-only.test.ts), et (4) de l'écriture inutile de `coverage/lcov.info` en CI dans [`vite.config.ts`](../../../vite.config.ts) (ligne 151).
+
+**Ce qui change pour l'utilisateur.** `unit-tests` repasse durablement sous **120 secondes** (**-1 minute facturée** sur près de la moitié des exécutions complètes) et accélère l'exécution locale de `bun run test`.
+
+**Lot préalable.** **Lots 1 et 3** (qui complètent `ci-code-scope.test.ts` et `ci-ui-scope.test.ts` avant la factorisation de leurs dépôts Git temporaires).
+
+**Fichiers touchés.**
+* [`src/tests/setup.ts`](../../../src/tests/setup.ts) : charger et appeler `preloadAllDictionaries()` uniquement lorsque `typeof window !== 'undefined'`.
+* [`src/tests/agents-line-limit.test.ts`](../../../src/tests/agents-line-limit.test.ts) : utiliser `new ESLint().lintText(...)` dans le même processus.
+* [`src/tests/ci-code-scope.test.ts`](../../../src/tests/ci-code-scope.test.ts), [`src/tests/ci-ui-scope.test.ts`](../../../src/tests/ci-ui-scope.test.ts) et [`src/tests/ci-comment-only.test.ts`](../../../src/tests/ci-comment-only.test.ts) : copier un dépôt Git modèle créé en `beforeAll`.
+* [`vite.config.ts`](../../../vite.config.ts) : omettre `'lcov'` lorsque `process.env.CI` est défini (conserver `'text'` et `'json-summary'` en CI, garder `'lcov'` en local).
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§3.B).
+
+**Tests à vérifier.**
+* `bun run test:coverage && bun run coverage:summary` sur l'intégralité des 110 suites.
+
+- [ ] Code — garde DOM dans `setup.ts`, `ESLint` en mémoire, dépôts Git copiés et `lcov` hors CI
+- [ ] Validation — `bun run test:coverage && bun run coverage:summary`
+- [ ] Documentation — mise à jour de `docs/reference/ci-cd-architecture.md`
+
+---
+
+### Lot 7 — Ajouter les caches Bun, Playwright et `apt` au flux manuel `visual-validation.yml` — ⬜ à faire
+
+**Raison de livraison.** [`.github/workflows/visual-validation.yml`](../../../.github/workflows/visual-validation.yml) (lignes 44–52) réinstalle les paquets Bun et retélécharge Chromium, WebKit et leurs paquets Debian sans aucun cache à chaque exécution manuelle (`compare` ou `propose`).
+
+**Ce qui change pour l'utilisateur.** **-2 à -3 minutes facturées** (et d'attente) sur chaque campagne de validation visuelle dès la seconde exécution, avec protection `timeout-minutes: 6` sur l'installation `apt`.
+
+**Lot préalable.** Aucun.
+
+**Fichiers touchés.**
+* [`.github/workflows/visual-validation.yml`](../../../.github/workflows/visual-validation.yml) : ajout du cache `~/.bun/install/cache`, de la lecture de version `@playwright/test`, du cache `~/.cache/ms-playwright` sur `${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-${{ steps.playwright-version.outputs.version }}` et de l'action `./.github/actions/apt-archive-cache` (`prefix: chromium-webkit`).
+* [`src/tests/workflow-runner-image.test.ts`](../../../src/tests/workflow-runner-image.test.ts) : mise à jour du décompte documentaire en en-tête (de 17 à 18 occurrences d'`ubuntu-24.04`).
+* Clôture et archivage du présent plan conformément à [`AGENTS.md`](../../../AGENTS.md) §3 point 6.
+
+**Tests à vérifier.**
+* `bunx vitest run src/tests/workflow-runner-image.test.ts src/tests/docs-integrity.test.ts`.
+
+- [ ] Code — caches Bun, Playwright (`chromium` + `webkit`) et `apt` dans `visual-validation.yml`
+- [ ] Tests — `src/tests/workflow-runner-image.test.ts` et `src/tests/docs-integrity.test.ts`
+- [ ] Clôture — déplacement du plan dans `docs/roadmap/archive/` et mise à jour de `docs/README.md` (`AGENTS.md` §3 point 6)

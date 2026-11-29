@@ -18,8 +18,14 @@ describe('pipeline scope', () => {
     'AGENTS.md',
     'README.md',
     'notes.md',
+    'assets-src/home-backdrop/xiangqi_forge_fond_clair_1920x1080.png',
+    'LICENSE',
     '.vscode/settings.json',
+    '.agents/agents/reviewer.md',
+    '.opencode/agents/reviewer.md',
     '.gitignore',
+    '.gitattributes',
+    '.editorconfig',
     'xiangqi-forge.code-workspace',
   ])('treats %s as unable to reach code, tests or the build', (path) => {
     expect(isPipelineIgnorablePath(path)).toBe(true);
@@ -29,9 +35,16 @@ describe('pipeline scope', () => {
     'src/App.tsx',
     'src/tests/board-commands.test.tsx',
     'packages/core/src/xiangqi-core/material.ts',
+    'docs/reference/design-system.html',
+    'docs/reference/design-system-rules.js',
     '.github/workflows/ci.yml',
     '.github/ci/code-scope.ts',
     'scripts/ci/generate-coverage-summary.mjs',
+    'eslint.config.mjs',
+    'eslint.size-warnings.config.mjs',
+    '.prettierrc.json',
+    '.prettierignore',
+    'osv-scanner.toml',
     'package.json',
     'bun.lock',
     'vite.config.ts',
@@ -326,6 +339,90 @@ describe('push base detection', () => {
 
       expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
       expect(responses).toHaveLength(0);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('uses PR_BASE_SHA on pull_request.synchronize even when PUSH_BEFORE_SHA is populated', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-pr-sync-'));
+    const git = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const commit = (message: string): string => {
+      git('add', '--all');
+      git('commit', '--quiet', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+
+    try {
+      git('init', '--quiet');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      writeFileSync(join(repo, 'README.md'), '# Base\n');
+      const prBase = commit('Base on main');
+      writeFileSync(join(repo, 'src.ts'), 'export const broken = 1;\n');
+      const previousPrHead = commit('Code commit on PR branch');
+      writeFileSync(join(repo, 'docs.md'), 'Trailing documentation commit\n');
+      commit('Docs commit pushed via pull_request.synchronize');
+
+      const outputPath = join(repo, 'github-output.txt');
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_EVENT_NAME: 'pull_request',
+          GITHUB_REF: 'refs/pull/225/merge',
+          PR_BASE_SHA: prBase,
+          PUSH_BEFORE_SHA: previousPrHead,
+        },
+        repo,
+      );
+
+      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('fails safe on pull_request when PR_BASE_SHA is missing despite a populated PUSH_BEFORE_SHA', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'xiangqi-code-scope-pr-missing-base-'));
+    const git = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const commit = (message: string): string => {
+      git('add', '--all');
+      git('commit', '--quiet', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+
+    try {
+      git('init', '--quiet');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      writeFileSync(join(repo, 'README.md'), '# Base\n');
+      const previousPrHead = commit('Base');
+      writeFileSync(join(repo, 'docs.md'), 'Docs only\n');
+      commit('Docs commit');
+
+      const outputPath = join(repo, 'github-output.txt');
+      const summaryPath = join(repo, 'summary.md');
+      await runCodeScope(
+        {
+          ...process.env,
+          GITHUB_OUTPUT: outputPath,
+          GITHUB_STEP_SUMMARY: summaryPath,
+          GITHUB_EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: '',
+          PUSH_BEFORE_SHA: previousPrHead,
+        },
+        repo,
+      );
+
+      expect(readFileSync(outputPath, 'utf8')).toContain('code-changed=true\ndocs-changed=true\n');
+      expect(readFileSync(summaryPath, 'utf8')).toContain(
+        'No usable base commit, so the pipeline runs as usual.',
+      );
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
