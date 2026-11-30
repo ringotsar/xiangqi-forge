@@ -3,8 +3,8 @@
  *
  * The image (`ubuntu-24.04`) is deliberately written in plain text in each workflow rather than
  * read from a repository variable: a variable would move a build input out of the repository,
- * where no diff, review or clone can see it. The price of that choice is 17 occurrences
- * (12 `runs-on:`, 4 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
+ * where no diff, review or clone can see it. The price of that choice is 25 occurrences
+ * (19 `runs-on:`, 5 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
  * when the image changes — a half-updated pipeline restores a browser built for another Ubuntu and
  * fails with `libicudata.so.78: cannot open shared object file`, as observed on PR #86.
  *
@@ -84,13 +84,15 @@ describe('Workflow runner image', () => {
     expect(workflows.map((workflow) => workflow.name)).toEqual(
       expect.arrayContaining([
         '.github/workflows/ci.yml',
+        '.github/workflows/dependency-watch.yml',
+        '.github/workflows/gemini-manual-pr-review.yml',
         '.github/workflows/promote.yml',
         '.github/workflows/security-audit.yml',
         '.github/workflows/visual-validation.yml',
         '.github/actions/apt-archive-cache/action.yml',
       ]),
     );
-    expect(runsOn.length).toBeGreaterThan(0);
+    expect(runsOn).toHaveLength(20);
   });
 
   it('declares one single runner image across every workflow', () => {
@@ -105,9 +107,9 @@ describe('Workflow runner image', () => {
     }
   });
 
-  it('bakes the same image into every Playwright cache key', () => {
+  it('bakes the same image into every Playwright and apt cache key', () => {
     const image = [...new Set(runsOn.map((entry) => entry.image))][0];
-    expect(keys.length, 'aucune clé de cache Playwright trouvée').toBeGreaterThan(0);
+    expect(keys, 'clés de cache Playwright et apt attendues').toHaveLength(6);
     for (const entry of keys) {
       expect(entry.image, `${entry.file} : clé de cache sur une autre image`).toBe(image);
     }

@@ -1,6 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
+const uiScope = process.env.E2E_UI_SCOPE ?? '';
+const uiSpecsPatterns = (process.env.E2E_UI_SPECS ?? '')
+  .split(',')
+  .map((entry) => entry.trim())
+  .filter((entry) => /^e2e\/[A-Za-z0-9._-]+\.spec\.ts$/.test(entry))
+  .map((entry) => new RegExp(`(?:^|/)${entry.replace(/\./g, '\\.')}$`));
+const uiTestMatch =
+  uiSpecsPatterns.length > 0
+    ? uiSpecsPatterns
+    : uiScope === 'charter'
+      ? /design-system\.spec\.ts/
+      : undefined;
+const uiTestIgnore = [
+  /engine-analysis\.spec\.ts/,
+  /mobile-.*\.spec\.ts/,
+  ...(uiScope === 'app' ? [/design-system\.spec\.ts/] : []),
+];
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -55,16 +72,17 @@ export default defineConfig({
     // uploaded as an artifact), so capture them only on failure to save the
     // per-test disk I/O.
     screenshot: isCI ? 'only-on-failure' : 'on',
-    // Kept on purpose (decision of 21 November 2026): the video is the only record of the gesture,
-    // the scroll and the rhythm, which a trace cannot show. The storage measurement behind that
-    // choice — and the two levers that were costed then rejected — live in
-    // docs/reference/ci-cd-architecture.md §4, so nobody re-runs the analysis if space runs out.
-    video: 'retain-on-failure',
+    // Video stays enabled in CI (decision of 21 Nov 2026: it is the only record of gesture, scroll
+    // and rhythm), but only on retry (`on-first-retry`, aligned with `trace`): green runs never
+    // encode video, and a broken test stores one failure video instead of two. Locally (`retries: 0`),
+    // `retain-on-failure` keeps recording the first failure. See docs/reference/ci-cd-architecture.md §4.
+    video: isCI ? 'on-first-retry' : 'retain-on-failure',
   },
   projects: [
     {
       name: 'chromium-ui',
-      testIgnore: [/engine-analysis\.spec\.ts/, /mobile-.*\.spec\.ts/],
+      ...(uiTestMatch ? { testMatch: uiTestMatch } : {}),
+      testIgnore: uiTestIgnore,
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -99,18 +117,23 @@ export default defineConfig({
       use: { ...devices['iPhone 14'] },
     },
   ],
-  webServer: {
-    // In CI, serve the production bundle instead of the dev server: every
-    // page load is faster (no on-the-fly transform) and the suite validates
-    // exactly what players receive. Requires `bun run build` (or
-    // `bun run build:vite`) before `bun run test:e2e` in CI.
-    command: isCI
-      ? 'bun run preview -- --host 127.0.0.1 --port 5173 --strictPort'
-      : 'npx vite --host 127.0.0.1 --port 5173',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !isCI,
-    timeout: 30_000,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  },
+  // The standalone design charter (`file://`) uses neither `dist/` nor `vite preview`.
+  ...(uiScope === 'charter'
+    ? {}
+    : {
+        webServer: {
+          // In CI, serve the production bundle instead of the dev server: every
+          // page load is faster (no on-the-fly transform) and the suite validates
+          // exactly what players receive. Requires `bun run build` (or
+          // `bun run build:vite`) before `bun run test:e2e` in CI.
+          command: isCI
+            ? 'bun run preview -- --host 127.0.0.1 --port 5173 --strictPort'
+            : 'npx vite --host 127.0.0.1 --port 5173',
+          url: 'http://127.0.0.1:5173',
+          reuseExistingServer: !isCI,
+          timeout: 30_000,
+          stdout: 'pipe',
+          stderr: 'pipe',
+        },
+      }),
 });

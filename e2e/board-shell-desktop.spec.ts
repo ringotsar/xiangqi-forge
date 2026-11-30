@@ -14,14 +14,14 @@ import { XiangqiPage } from './pages/XiangqiPage';
 test.describe('Desktop board shell (D11 / W-17)', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   test('keeps the analysis board shell zero-scroll with the right column mounted', async ({
     page,
   }) => {
+    await xiangqi.goto();
     await expect(xiangqi.boardSvg).toBeVisible();
     // The desktop right column (move list, engine banner) is present on desktop.
     await expect(xiangqi.moveHistoryTable).toBeVisible();
@@ -67,6 +67,7 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
   });
 
   test('the right column scrolls internally without expanding the document', async ({ page }) => {
+    await xiangqi.goto();
     // Load a long memorable game so the move list genuinely overflows internally.
     await xiangqi.btnOpenDatabase.click();
     await expect(xiangqi.pgnModal).toBeVisible();
@@ -90,11 +91,12 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     page,
   }) => {
     test.setTimeout(90_000);
+    await xiangqi.goto();
     for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-      await xiangqi.gotoHome();
-      await page.getByTestId('language-selector-trigger').click();
-      await page.getByTestId(`language-option-${language}`).click();
-      await xiangqi.homeAnalysisBtn.click();
+      await xiangqi.btnOpenEngineSettings.click();
+      await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
+      await page.keyboard.press('Escape');
+      await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       const flip = page.getByTestId('btn-flip-board');
       const sound = page.getByTestId('btn-toggle-sound');
@@ -131,6 +133,7 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
   test('keeps the theme button stable when selecting a shorter or longer theme', async ({
     page,
   }) => {
+    await xiangqi.goto();
     await page.evaluate(() => document.fonts.ready);
     const toolbar = page.getByTestId('btn-toggle-sound').locator('..');
     const themeButton = toolbar.getByRole('button', { name: /Thème :/ });
@@ -153,16 +156,16 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
     }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      await xiangqi.gotoHome();
       for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-        await xiangqi.gotoHome();
-        await page.getByTestId('language-selector-trigger').click();
-        await page.getByTestId(`language-option-${language}`).click();
+        await xiangqi.selectLanguage(language);
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeSettingsBtn.click();
         await page.getByTestId('settings-appearance').click();
-        await page.evaluate(() => document.fonts.ready);
+        await expect(xiangqi.themeFooter).toBeVisible();
         await xiangqi.themeCategory('chinese').focus();
         await page.keyboard.press('Enter');
+        await page.evaluate(() => document.fonts.ready);
 
         const footer = xiangqi.themeFooter;
         const presets = xiangqi.themePresets();
@@ -243,6 +246,8 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
+        await page.keyboard.press('Escape');
+        await expect(xiangqi.themeDialog).toHaveCount(0);
       }
     });
   }

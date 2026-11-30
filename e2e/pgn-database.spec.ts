@@ -10,21 +10,18 @@ import { XiangqiPage } from './pages/XiangqiPage';
 test.describe('PGN Database & Import E2E', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   for (const width of [1280, 390]) {
     test(`keeps database filters stable in every language at ${width}px`, async ({ page }) => {
       test.setTimeout(90_000);
       await page.setViewportSize({ width, height: 844 });
-      const xiangqi = new XiangqiPage(page);
+      await xiangqi.gotoHome();
 
       for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-        await xiangqi.gotoHome();
-        await page.getByTestId('language-selector-trigger').click();
-        await page.getByTestId(`language-option-${language}`).click();
+        await xiangqi.selectLanguage(language);
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeMoreDatabaseBtn.click();
         await page.evaluate(() => document.fonts.ready);
@@ -64,12 +61,12 @@ test.describe('PGN Database & Import E2E', () => {
           true,
         );
         await xiangqi.pgnModalClose.click();
+        await expect(xiangqi.pgnModal).toBeHidden();
       }
     });
 
     test(`keeps move rows stable when selecting either side at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      const xiangqi = new XiangqiPage(page);
       await xiangqi.gotoHome();
       await xiangqi.homeMoreBtn.click();
       await xiangqi.homeMoreImportBtn.click();
@@ -129,6 +126,7 @@ test.describe('PGN Database & Import E2E', () => {
   }
 
   test('should open database modal and load a memorable historical game', async ({ page }) => {
+    await xiangqi.goto();
     // Open the historical games database modal
     await xiangqi.btnOpenDatabase.click();
     await expect(xiangqi.pgnModal).toBeVisible();
@@ -154,6 +152,7 @@ test.describe('PGN Database & Import E2E', () => {
   });
 
   test('should import custom PGN notation and populate move history', async ({ page }) => {
+    await xiangqi.goto();
     // Open PGN import modal
     await xiangqi.btnOpenImport.click();
     await expect(xiangqi.pgnModal).toBeVisible();
@@ -182,6 +181,7 @@ test.describe('PGN Database & Import E2E', () => {
   });
 
   test('should display validation error on malformed PGN import', async () => {
+    await xiangqi.goto();
     // Open PGN import modal
     await xiangqi.btnOpenImport.click();
     await expect(xiangqi.pgnModal).toBeVisible();

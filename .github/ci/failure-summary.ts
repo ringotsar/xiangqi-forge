@@ -14,7 +14,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Where `.github/ci/log-run.sh` writes the output of each command. */
+/** Where `.github/ci/log-run.sh` writes the output of each failing command. */
 export const LOG_DIRECTORY = '.ci-logs';
 
 /** How many trailing lines of a log are kept. Enough for ESLint, `tsc` and Prettier alike. */

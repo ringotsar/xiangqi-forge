@@ -26,12 +26,22 @@ import { changedPaths, isZeroSha } from './git-paths';
 /**
  * Mirrors the removed `paths-ignore` list: files that cannot affect code, tests or the build.
  * Kept deliberately narrow — anything not listed here runs the rest of the pipeline.
+ *
+ * `docs/reference/design-system.html` and its generated `design-system-rules.js` bundle are
+ * deliberately excluded from `/^docs\//`: unlike static Markdown pages, they are exercised by
+ * `src/tests/design-system-rules.test.ts` and `e2e/design-system.spec.ts`.
  */
 const ignorablePaths: readonly RegExp[] = [
-  /^docs\//,
+  /^docs\/(?!reference\/design-system(?:\.html|-rules\.js)$)/,
   /\.md$/,
+  /^assets-src\//,
+  /^LICENSE$/,
   /^\.vscode\//,
+  /^\.agents\//,
+  /^\.opencode\//,
   /^\.gitignore$/,
+  /^\.gitattributes$/,
+  /^\.editorconfig$/,
   /\.code-workspace$/,
 ];
 
@@ -196,7 +206,17 @@ export async function runCodeScope(
   // documentation: the same uncertainty must not silence them either.
   let docsChanged = 'true';
   const mainPush = GITHUB_EVENT_NAME === 'push' && GITHUB_REF === 'refs/heads/main';
-  const base = isZeroSha(PUSH_BEFORE_SHA) ? PR_BASE_SHA : PUSH_BEFORE_SHA;
+  // On `pull_request` events (`synchronize` in particular), GitHub populates `github.event.before`
+  // with the previous commit on the PR branch. Using `PUSH_BEFORE_SHA` there would diff only the
+  // latest commit and let a trailing docs commit skip the pipeline for earlier code commits.
+  const base =
+    GITHUB_EVENT_NAME === 'pull_request'
+      ? PR_BASE_SHA
+      : GITHUB_EVENT_NAME === 'push'
+        ? PUSH_BEFORE_SHA
+        : isZeroSha(PUSH_BEFORE_SHA)
+          ? PR_BASE_SHA
+          : PUSH_BEFORE_SHA;
   try {
     if (!base || isZeroSha(base)) {
       reason = 'No usable base commit, so the pipeline runs as usual.';

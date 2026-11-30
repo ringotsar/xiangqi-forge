@@ -148,12 +148,10 @@ for (const viewport of [
     test.setTimeout(120_000);
     await page.setViewportSize(viewport);
     const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
     for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
-      await xiangqi.gotoHome();
-      await page.getByTestId('language-selector-trigger').click();
-      await page.getByTestId(`language-option-${language}`).click();
+      await xiangqi.selectLanguage(language);
       await xiangqi.homePlayBotBtn.click();
-      await page.evaluate(() => document.fonts.ready);
       const controlIds = [
         'solo-difficulty-easy',
         'solo-difficulty-medium',
@@ -178,6 +176,7 @@ for (const viewport of [
       // The setup screen is a lazily loaded screen: the click above returns before its
       // chunk has mounted, so the first measurement would read the landing screen.
       await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
       const initial = await geometry();
       for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
         const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
@@ -187,6 +186,8 @@ for (const viewport of [
         expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
       }
       await xiangqi.expectNoViewportScroll();
+      await xiangqi.setupBackHomeBtn.click();
+      await expect(xiangqi.homeScreen).toBeVisible();
     }
   });
 }

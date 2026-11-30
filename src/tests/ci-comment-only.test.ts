@@ -1,8 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { isCommentOnlyPrDiff, isCommentOnlyTypeScript } from '../../.github/ci/comment-only';
 
 describe('TypeScript comment-only edits', () => {
@@ -61,12 +69,18 @@ describe('TypeScript comment-only edits', () => {
 });
 
 describe('PR comment-only classification', () => {
+  let templateRepo: string;
+  let templateBase: string;
   let repo: string;
   let base: string;
   const source = 'src/modules/example.ts';
 
+  function gitIn(cwd: string, ...args: string[]): string {
+    return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  }
+
   function git(...args: string[]): string {
-    return execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    return gitIn(repo, ...args);
   }
 
   function commit(message: string): string {
@@ -80,16 +94,26 @@ describe('PR comment-only classification', () => {
     git('update-ref', 'HEAD', merge);
   }
 
+  beforeAll(() => {
+    templateRepo = mkdtempSync(join(tmpdir(), 'xiangqi-ci-template-'));
+    gitIn(templateRepo, 'init', '--quiet');
+    gitIn(templateRepo, 'config', 'user.name', 'Test');
+    gitIn(templateRepo, 'config', 'user.email', 'test@example.invalid');
+    gitIn(templateRepo, 'config', 'commit.gpgsign', 'false');
+    gitIn(templateRepo, 'config', 'core.filemode', 'true');
+    mkdirSync(join(templateRepo, 'src/modules'), { recursive: true });
+    writeFileSync(join(templateRepo, source), '// Old\nexport const x = 1;\n');
+    gitIn(templateRepo, 'add', '--all');
+    gitIn(templateRepo, 'commit', '--quiet', '-m', 'Base');
+    templateBase = gitIn(templateRepo, 'rev-parse', 'HEAD');
+  });
+
+  afterAll(() => rmSync(templateRepo, { recursive: true, force: true }));
+
   beforeEach(() => {
     repo = mkdtempSync(join(tmpdir(), 'xiangqi-ci-test-'));
-    git('init', '--quiet');
-    git('config', 'user.name', 'Test');
-    git('config', 'user.email', 'test@example.invalid');
-    git('config', 'commit.gpgsign', 'false');
-    git('config', 'core.filemode', 'true');
-    mkdirSync(join(repo, 'src/modules'), { recursive: true });
-    writeFileSync(join(repo, source), '// Old\nexport const x = 1;\n');
-    base = commit('Base');
+    cpSync(templateRepo, repo, { recursive: true });
+    base = templateBase;
   });
 
   afterEach(() => rmSync(repo, { recursive: true, force: true }));

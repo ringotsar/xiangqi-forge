@@ -70,10 +70,12 @@ export class XiangqiPage {
   readonly licenseModal: Locator;
   readonly engineSourceDownload: Locator;
   readonly btnApplyEngineSettings: Locator;
+  readonly btnCancelEngineSettings: Locator;
   readonly mobileHeader: Locator;
   readonly mobileMenuButton: Locator;
   readonly mobileCloseButton: Locator;
   readonly sidebarBackdrop: Locator;
+  readonly generalSettingsDialog: Locator;
   readonly engineSettingsDialog: Locator;
   readonly themeDialog: Locator;
   readonly themeFooter: Locator;
@@ -147,10 +149,12 @@ export class XiangqiPage {
     this.licenseModal = page.getByTestId('license-modal');
     this.engineSourceDownload = page.getByTestId('download-gpl-zip');
     this.btnApplyEngineSettings = page.getByTestId('engine-settings-apply');
+    this.btnCancelEngineSettings = page.getByTestId('engine-settings-cancel');
     this.mobileHeader = page.getByTestId('mobile-header');
     this.mobileMenuButton = page.getByTestId('btn-mobile-menu');
     this.mobileCloseButton = page.getByTestId('btn-mobile-close');
     this.sidebarBackdrop = page.getByTestId('sidebar-backdrop');
+    this.generalSettingsDialog = page.getByTestId('general-settings-dialog');
     this.engineSettingsDialog = page.getByRole('dialog');
   }
 
@@ -174,6 +178,14 @@ export class XiangqiPage {
   async gotoHome() {
     await this.page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(this.homeScreen).toBeVisible();
+  }
+
+  /** Switches the interface language without reloading and waits for dictionary + fonts. */
+  async selectLanguage(language: string, scope: Page | Locator = this.page) {
+    await scope.getByTestId('language-selector-trigger').click();
+    await this.page.getByTestId(`language-option-${language}`).click();
+    await expect(this.page.locator('html')).toHaveAttribute('lang', language);
+    await this.page.evaluate(() => document.fonts.ready);
   }
 
   /** Navigates to the app and enters the analysis board workspace. */
