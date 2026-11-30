@@ -38,6 +38,8 @@ jobs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
       ui-changed: ${{ steps.classify-ui.outputs.ui-changed }}
       run-e2e-ui: ${{ steps.classify-ui.outputs.run-e2e-ui }}
+      e2e-ui-scope: ${{ steps.classify-ui.outputs.e2e-ui-scope }}
+      e2e-ui-specs: ${{ steps.classify-ui.outputs.e2e-ui-specs }}
       run-e2e-engine: ${{ steps.classify-ui.outputs.run-e2e-engine }}
       run-e2e-mobile-chrome: ${{ steps.classify-ui.outputs.run-e2e-mobile-chrome }}
       run-e2e-mobile-safari: ${{ steps.classify-ui.outputs.run-e2e-mobile-safari }}
@@ -86,17 +88,36 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Cache CI tools (OSV-Scanner v2.7.1, actionlint v1.7.12)
+        if: steps.classify-code.outputs.code-changed != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ci-tools
+          key: ${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12
+          restore-keys: |
+            ${{ runner.os }}-ci-tools-osv-v2.7.1+
+            ${{ runner.os }}-ci-tools-osv-v2.7.1
+
       - name: Scan Dependencies Vulnerabilities (OSV-Scanner v2.7.1)
         if: steps.classify-code.outputs.code-changed != 'false'
         shell: bash
         run: |
-          tool_dir="$RUNNER_TEMP/osv-scanner"
-          bin="$tool_dir/osv-scanner"
-          mkdir -p "$tool_dir"
-          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
-            -o "$bin"
-          printf '%s  %s\n' 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8' "$bin" | sha256sum --check
+          set -euo pipefail
+          cache_dir="$HOME/.cache/ci-tools/osv-scanner-v2.7.1"
+          bin="$cache_dir/osv-scanner"
+          expected_sha='fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8'
+          mkdir -p "$cache_dir"
+          if ! printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check >/dev/null 2>&1; then
+            rm -f "$bin"
+            tmp="$RUNNER_TEMP/osv-scanner.download"
+            curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+              https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
+              -o "$tmp"
+            printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
+            chmod +x "$tmp"
+            mv "$tmp" "$bin"
+          fi
+          printf '%s  %s\n' "$expected_sha" "$bin" | sha256sum --check
           chmod +x "$bin"
           "$bin" scan -L bun.lock
 
@@ -119,33 +140,27 @@ jobs:
         if: steps.classify-code.outputs.code-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Lint TypeScript and React Hooks (ESLint)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh lint bun run lint
-
-      - name: Check formatting (Prettier)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh format bun run format:check
-
-      - name: Type-check (TypeScript)
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh typecheck bun run typecheck
-
-      - name: Verify i18n JSX Text Literals
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: bash .github/ci/log-run.sh jsx-literals bun run check:jsx-literals
-
-      - name: Lint GitHub Actions workflows (actionlint v1.7.12)
+      - name: Static, i18n, workflow and release checks (parallel)
         if: steps.classify-code.outputs.code-changed != 'false'
         shell: bash
         run: |
+          set -euo pipefail
+          cache_dir="$HOME/.cache/ci-tools/actionlint-v1.7.12"
+          archive="$cache_dir/actionlint.tar.gz"
+          expected_sha='8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+          mkdir -p "$cache_dir"
+          if ! printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check >/dev/null 2>&1; then
+            rm -f "$archive"
+            tmp="$RUNNER_TEMP/actionlint.tar.gz.download"
+            curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
+              https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+              -o "$tmp"
+            printf '%s  %s\n' "$expected_sha" "$tmp" | sha256sum --check
+            mv "$tmp" "$archive"
+          fi
+          printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check
           tool_dir="$RUNNER_TEMP/actionlint"
-          archive="$tool_dir/actionlint.tar.gz"
           mkdir -p "$tool_dir"
-          curl --proto '=https' --tlsv1.2 -sSfL --retry 2 \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
-            -o "$archive"
-          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$tool_dir" actionlint
           # actionlint hands every `run:` block to shellcheck when it finds it on
           # PATH. Quoting and `set -euo pipefail` mistakes in promote.yml decide
@@ -155,14 +170,54 @@ jobs:
             echo 'shellcheck is missing from this runner.' >&2
             exit 1
           }
-          PATH="$tool_dir:$PATH" bun run lint:workflows
-          shellcheck .github/ci/*release.sh .github/ci/*rollback.sh
 
-      - name: Test release provenance and approved rollbacks
-        if: steps.classify-code.outputs.code-changed != 'false'
-        run: |
-          python3 .github/ci/test_release.py
-          python3 .github/ci/test_rollback.py
+          rm -rf .ci-logs
+          mkdir -p .ci-logs
+
+          # Group the read-only checks into four lanes so 2-vCPU and 4-vCPU runners
+          # saturate their cores without launching all Node/Python VMs simultaneously.
+          bash .github/ci/log-run.sh --quiet typecheck bun run typecheck &
+          pid_1=$!
+          (
+            lane2_rc=0
+            bash .github/ci/log-run.sh --quiet lint bun run lint || lane2_rc=1
+            bash .github/ci/log-run.sh --quiet jsx-literals bun run check:jsx-literals || lane2_rc=1
+            exit "$lane2_rc"
+          ) &
+          pid_2=$!
+          bash .github/ci/log-run.sh --quiet format bun run format:check &
+          pid_3=$!
+          (
+            lane4_rc=0
+            PATH="$tool_dir:$PATH" bash .github/ci/log-run.sh --quiet actionlint bun run lint:workflows || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet shellcheck shellcheck .github/ci/log-run.sh .github/ci/*release.sh .github/ci/*rollback.sh || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet release-provenance python3 .github/ci/test_release.py || lane4_rc=1
+            bash .github/ci/log-run.sh --quiet rollback-guards python3 .github/ci/test_rollback.py || lane4_rc=1
+            exit "$lane4_rc"
+          ) &
+          pid_4=$!
+
+          failed=0
+          for pid in "$pid_1" "$pid_2" "$pid_3" "$pid_4"; do
+            wait "$pid" || failed=1
+          done
+
+          for check in lint format typecheck jsx-literals actionlint shellcheck release-provenance rollback-guards; do
+            out_file=".ci-logs/${check}.out"
+            if [ -f "$out_file" ]; then
+              if [ -f ".ci-logs/${check}.log" ]; then
+                echo "=== FAIL: ${check} ==="
+                cat "$out_file"
+              else
+                echo "::group::${check}"
+                cat "$out_file"
+                echo "::endgroup::"
+              fi
+              rm -f "$out_file"
+            fi
+          done
+
+          exit "$failed"
 
       - name: Detect comment-only TypeScript changes
         id: classify-changes
@@ -171,23 +226,6 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun .github/ci/comment-only.ts
-
-      # Classifies which E2E legs can be affected by a PR.
-      # Fails safe: any unset output defaults to running the corresponding leg.
-      - name: Classify PR E2E target suites
-        id: classify-ui
-        if: github.event_name == 'pull_request' && steps.classify-code.outputs.code-changed != 'false'
-        continue-on-error: true
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: bun .github/ci/ui-scope.ts
-
-      # A real failure (lint, Prettier, tsc, i18n) prints nothing readable on the run page: the
-      # reason sits in a log archive, one step down. Formatting the logs the commands above left
-      # costs nothing — the job already pays a whole minute for less than one of work.
-      - name: Summarise the failing command
-        if: failure()
-        run: bun .github/ci/failure-summary.ts
 
       # Decides whether the heavy half of the pipeline still has to run for this merge. It answers
       # `true` unless it can prove the merge carries the tree the pull request already had: a
@@ -199,6 +237,28 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_FULL_SUITE: ${{ vars.FORCE_FULL_SUITE }}
         run: bun .github/ci/tree-guard.ts
+
+      # Classifies which E2E legs and UI slice can be affected by a PR or by a `main` push
+      # that still needs the heavy suite.
+      # Fails safe: any unset output defaults to running the corresponding leg.
+      - name: Classify E2E target suites
+        id: classify-ui
+        if: >-
+          steps.classify-code.outputs.code-changed != 'false' &&
+          (github.event_name == 'pull_request' ||
+            (github.event_name == 'push' && steps.guard.outputs.run-heavy == 'true'))
+        continue-on-error: true
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: bun .github/ci/ui-scope.ts
+
+      # A real failure (lint, Prettier, tsc, i18n) prints nothing readable on the run page: the
+      # reason sits in a log archive, one step down. Formatting the logs the commands above left
+      # costs nothing — the job already pays a whole minute for less than one of work.
+      - name: Summarise the failing command
+        if: failure()
+        run: bun .github/ci/failure-summary.ts
 
   build:
     # One compilation, shared by every browser leg and by the deployment: the
@@ -284,7 +344,7 @@ jobs:
           # deletes first and uploads next, so an upload interrupted halfway
           # leaves the run with no build at all: re-run every job then.
           overwrite: true
-          retention-days: ${{ github.ref == 'refs/heads/main' && 14 || 3 }}
+          retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
   unit-tests:
     name: Unit & Integration Tests (Vitest)
@@ -374,7 +434,9 @@ jobs:
 
       # The bundle was compiled once in `build` and its checksum published with
       # it: `vite preview` serves exactly the bytes that will be deployed.
+      # Skipped when only the standalone `file://` design charter is exercised.
       - name: Download the tested build
+        if: needs.checks.outputs.e2e-ui-scope != 'charter'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: xiangqi-forge-dist
@@ -417,6 +479,9 @@ jobs:
         run: bun run test:e2e:install-deps
 
       - name: E2E Tests (Playwright ui)
+        env:
+          E2E_UI_SCOPE: ${{ needs.checks.outputs.e2e-ui-scope }}
+          E2E_UI_SPECS: ${{ needs.checks.outputs.e2e-ui-specs }}
         run: bun run test:e2e:chromium-ui
 
       - name: Upload Playwright Report on Failure

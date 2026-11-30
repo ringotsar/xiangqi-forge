@@ -73,6 +73,7 @@ docs/
 │       ├── mobile-native-architecture-and-testing.md
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
 │       ├── plan-fiches-composants.md  # fiches et états de la charte (DS-01 à DS-10), clos le 2026-11-28
+│       ├── plan-optimisation-minutes-ci.md # sept lots CI/E2E, livrés le 2026-11-29
 │       ├── refonte-architecture.md    # chantier d'architecture, six lots livrés le 2026-11-26
 │       └── responsive-mobile-chrome-safari-plan.md
 └── screenshots/         # Hors documentation — captures de l'interface réelle, non versionnées
@@ -330,6 +331,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-optimisation-minutes-ci.md`](./roadmap/archive/plan-optimisation-minutes-ci.md) | Chantier d'optimisation des minutes GitHub Actions en sept lots, clos le 2026-11-29 : fiabilisation de `code-scope.ts` sur `pull_request.synchronize`, isolation mutuelle charte graphique / application dans `e2e-ui` (Option B), portée E2E sur `main`, accélération de `e2e-ui`, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests` et caches de `visual-validation.yml` |
 | [`archive/plan-fiches-composants.md`](./roadmap/archive/plan-fiches-composants.md) | Chantier « composants et états manquants de la charte graphique » (`DS-01` à `DS-10`), clos le 2026-11-28 : tableau d'états porté de 8 à 13, fiches composants portées de 18 à 25 (tableau, barre d'outils, bandeau, dépôt, navigation, feuille mobile, évaluation, variantes champ/progression/thème), décisions sur les écarts doc/code consignées |
 | [`archive/refonte-architecture.md`](./roadmap/archive/refonte-architecture.md) | Chantier d'architecture en six lots, clos le 2026-11-26 : mesure du paquet de démarrage (324,7 → 200,76 kB compressés), découpage par écran, dictionnaires à la demande, frontières internes de `src/modules`, détection de langue, câblage d'`App.tsx` sans mutation de référence au rendu, sortie des captures du dépôt |
 | [`archive/plan-cliquet-max-lines.md`](./roadmap/archive/plan-cliquet-max-lines.md) | Chantier « suppression du cliquet `max-lines` », clos le 2026-11-26 : dix fichiers de production sous 500 lignes de code, cliquet supprimé ; conserve les dix lots, les mesures et l'inventaire de la passe d'avis à 300 |

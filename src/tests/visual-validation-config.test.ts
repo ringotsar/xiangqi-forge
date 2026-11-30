@@ -3,13 +3,32 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import config from '../../playwright.config';
 import packageJson from '../../package.json';
 
 describe('visual validation configuration', () => {
   it('fails on missing baselines instead of creating them during a comparison', () => {
     expect(config.updateSnapshots).toBe('none');
+  });
+
+  it('records Playwright video only on first retry in CI while retaining failures locally', async () => {
+    try {
+      vi.resetModules();
+      vi.stubEnv('CI', '');
+      const localConfig = (await import('../../playwright.config')).default;
+      expect(localConfig.retries).toBe(0);
+      expect(localConfig.use?.video).toBe('retain-on-failure');
+
+      vi.resetModules();
+      vi.stubEnv('CI', 'true');
+      const ciConfig = (await import('../../playwright.config')).default;
+      expect(ciConfig.retries).toBe(1);
+      expect(ciConfig.use?.video).toBe('on-first-retry');
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it('keeps ordinary visual runs separate from intentional baseline replacement', () => {

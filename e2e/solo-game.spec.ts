@@ -12,7 +12,7 @@ test.describe('Human vs bot E2E', () => {
 
   test.beforeEach(async ({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
+    await xiangqi.gotoHome();
   });
 
   test('should open human-vs-bot panel and configure game options', async ({ page }) => {

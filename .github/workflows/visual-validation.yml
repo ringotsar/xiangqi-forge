@@ -44,14 +44,48 @@ jobs:
         with:
           bun-version: 1.4.4
 
+      - name: Cache Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
       - name: Install frozen dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Build the production candidate
         run: bun run build
 
-      - name: Install the pinned Playwright browsers and system dependencies
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          PW_VERSION=$(node -p 'require("./node_modules/@playwright/test/package.json").version')
+          echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
+
+      # Bake the runner image into the key so a browser linked on another Ubuntu
+      # release is never restored onto ubuntu-24.04 (guarded by workflow-runner-image.test.ts).
+      - name: Restore Playwright Chromium and WebKit from cache
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-${{ steps.playwright-version.outputs.version }}
+
+      - name: Restore apt archives
+        uses: ./.github/actions/apt-archive-cache
+        with:
+          prefix: chromium-webkit
+
+      - name: Install Chromium, WebKit and system packages [browser cache miss]
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bunx playwright install --with-deps chromium webkit
+
+      - name: Install system packages [browser cache hit]
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 6
+        run: bunx playwright install-deps chromium webkit
 
       - name: Record the environment and revision
         shell: bash

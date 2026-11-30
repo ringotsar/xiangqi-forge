@@ -35,6 +35,20 @@ export function resolveAllowedHosts(environment: Readonly<Record<string, string 
   };
 }
 
+/**
+ * Resolves Vitest coverage reporters, omitting the multi-file LCOV/HTML output in CI
+ * where only `coverage-summary.json` and console output are read.
+ *
+ * @param environment - Environment variables used to configure Vitest.
+ * @returns Ordered list of Istanbul/v8 coverage reporter names.
+ */
+export function resolveCoverageReporters(
+  environment: Readonly<Record<string, string | undefined>>,
+): ('text' | 'lcov' | 'json-summary')[] {
+  const isCi = Boolean(environment.CI && environment.CI !== 'false' && environment.CI !== '0');
+  return isCi ? ['text', 'json-summary'] : ['text', 'lcov', 'json-summary'];
+}
+
 function getGitExecutablePath(): string | null {
   const executableName = process.platform === 'win32' ? 'git.exe' : 'git';
   const executablePath = (process.env.PATH ?? '')
@@ -150,7 +164,7 @@ export default defineConfig(({ command }) => {
       setupFiles: ['./src/tests/setup.ts'],
       coverage: {
         provider: 'v8',
-        reporter: ['text', 'lcov', 'json-summary'],
+        reporter: resolveCoverageReporters(process.env),
         reportsDirectory: './coverage',
         // A floor, not a goal: set just under the measured values so a PR that
         // drops tested code fails, while legitimate dips (deleting tests along
