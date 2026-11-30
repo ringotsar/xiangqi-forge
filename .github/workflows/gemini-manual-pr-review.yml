@@ -22,6 +22,13 @@ jobs:
         uses: sshnaidm/gemini-code-review-action@ecc2434351ef76b0084b788a3d61ec7d3acf44f9 # v2
         with:
           gemini-key: ${{ secrets.GEMINI_API_KEY }}
+          # gemini-4-hydrogen (Gemini 4 Hydrogen, GA le 2026-11-12) remplace le défaut
+          # de l'action (gemini-2.5-pro), dont l'exécution a échoué.
+          model: 'gemini-4-hydrogen'
+          # Hydrogen ignore les paramètres d'échantillonnage : on les vide pour que
+          # l'action ne les envoie pas (chaîne vide = paramètre omis).
+          temperature: ''
+          top-p: ''
           prompt: |
             Effectue une revue de code rigoureuse de cette pull request en français.
             Concentre-toi sur :
