@@ -325,7 +325,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               aria-haspopup="dialog"
               aria-expanded={isMoreOpen}
               onClick={() => setIsMoreOpen(true)}
-              className="home-more-btn w-full min-h-11 px-4 py-2.5 rounded-2xl bg-surface-card-muted/90 hover:bg-surface-card-muted-hover dark:bg-surface-card/85 dark:hover:bg-surface-card-muted-hover text-text-primary border border-border-warm-muted text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+              className="home-more-btn w-full min-h-11 px-4 py-2.5 rounded-2xl bg-surface-card-muted/90 hover:bg-surface-card-muted-hover dark:bg-surface-card/85 text-text-primary border border-border-warm-muted text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
             >
               <Ellipsis className="w-4 h-4 shrink-0" />
               <span>{t('ui.home.more')}</span>

@@ -8,62 +8,23 @@
  *
  * @packageDocumentation
  */
+import overlayCatalog from './data/overlay-tokens.json';
 import type { BoardOverlayTokens, BoardTheme } from './theme-types';
 
 /** Semantic overlay tokens calibrated for very light boards (e.g. marble, parchment). */
-export const LIGHT_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = {
-  lastMoveFrom: { fill: 'rgba(29, 78, 216, 0.24)', stroke: '#1d4ed8' },
-  lastMoveTo: { fill: 'rgba(180, 83, 9, 0.28)', stroke: '#b45309' },
-  checkWarning: { fill: 'rgba(220, 38, 38, 0.28)', stroke: '#dc2626' },
-  selectedSquare: { fill: 'none', stroke: '#047857' },
-  legalTargetQuiet: { fill: 'rgba(3, 105, 161, 0.22)', stroke: '#0369a1' },
-  legalTargetCapture: { fill: 'rgba(220, 38, 38, 0.20)', stroke: '#dc2626' },
-  pvArrow: { fill: '#0e7490', stroke: '#0e7490' },
-};
+export const LIGHT_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = overlayCatalog.light;
 
 /** Semantic overlay tokens calibrated for medium-tone boards (e.g. classic wood, bamboo, jade). */
-export const MEDIUM_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = {
-  lastMoveFrom: { fill: 'rgba(30, 64, 175, 0.24)', stroke: '#1e40af' },
-  lastMoveTo: { fill: 'rgba(146, 64, 14, 0.28)', stroke: '#92400e' },
-  checkWarning: { fill: 'rgba(185, 28, 28, 0.30)', stroke: '#b91c1c' },
-  selectedSquare: { fill: 'none', stroke: '#065f46' },
-  legalTargetQuiet: { fill: 'rgba(7, 89, 133, 0.22)', stroke: '#075985' },
-  legalTargetCapture: { fill: 'rgba(185, 28, 28, 0.20)', stroke: '#b91c1c' },
-  pvArrow: { fill: '#155e75', stroke: '#155e75' },
-};
+export const MEDIUM_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = overlayCatalog.medium;
 
 /** Semantic overlay tokens calibrated for darker warm wood and leather boards. */
-export const WARM_DARK_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = {
-  lastMoveFrom: { fill: 'rgba(30, 58, 138, 0.26)', stroke: '#1e3a8a' },
-  lastMoveTo: { fill: 'rgba(120, 53, 15, 0.28)', stroke: '#78350f' },
-  checkWarning: { fill: 'rgba(127, 29, 29, 0.32)', stroke: '#7f1d1d' },
-  selectedSquare: { fill: 'none', stroke: '#064e3b' },
-  legalTargetQuiet: { fill: 'rgba(12, 74, 110, 0.24)', stroke: '#0c4a6e' },
-  legalTargetCapture: { fill: 'rgba(127, 29, 29, 0.24)', stroke: '#7f1d1d' },
-  pvArrow: { fill: '#164e63', stroke: '#164e63' },
-};
+export const WARM_DARK_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = overlayCatalog.warmDark;
 
 /** Semantic overlay tokens calibrated for dark neutral boards (e.g. slate OLED). */
-export const DARK_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = {
-  lastMoveFrom: { fill: 'rgba(96, 165, 250, 0.28)', stroke: '#60a5fa' },
-  lastMoveTo: { fill: 'rgba(251, 191, 36, 0.34)', stroke: '#fbbf24' },
-  checkWarning: { fill: 'rgba(248, 113, 113, 0.34)', stroke: '#f87171' },
-  selectedSquare: { fill: 'none', stroke: '#34d399' },
-  legalTargetQuiet: { fill: 'rgba(56, 189, 248, 0.28)', stroke: '#38bdf8' },
-  legalTargetCapture: { fill: 'rgba(248, 113, 113, 0.24)', stroke: '#f87171' },
-  pvArrow: { fill: '#22d3ee', stroke: '#22d3ee' },
-};
+export const DARK_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = overlayCatalog.dark;
 
 /** Semantic overlay tokens calibrated for dark crimson lacquer boards. */
-export const CRIMSON_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = {
-  lastMoveFrom: { fill: 'rgba(56, 189, 248, 0.28)', stroke: '#38bdf8' },
-  lastMoveTo: { fill: 'rgba(251, 191, 36, 0.34)', stroke: '#fbbf24' },
-  checkWarning: { fill: 'rgba(253, 164, 175, 0.34)', stroke: '#fda4af' },
-  selectedSquare: { fill: 'none', stroke: '#34d399' },
-  legalTargetQuiet: { fill: 'rgba(125, 211, 252, 0.28)', stroke: '#7dd3fc' },
-  legalTargetCapture: { fill: 'rgba(253, 164, 175, 0.26)', stroke: '#fda4af' },
-  pvArrow: { fill: '#22d3ee', stroke: '#22d3ee' },
-};
+export const CRIMSON_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = overlayCatalog.crimson;
 
 /** Default overlay palette matching the classic wood board theme. */
 export const DEFAULT_BOARD_OVERLAY_TOKENS: BoardOverlayTokens = MEDIUM_BOARD_OVERLAY_TOKENS;
@@ -81,16 +42,34 @@ const BOARD_OVERLAY_BY_ID: Readonly<Record<string, BoardOverlayTokens>> = {
   'red-lacquer': CRIMSON_BOARD_OVERLAY_TOKENS,
 };
 
-function parseHexRgb(hex: string): [number, number, number] | null {
-  const clean = hex.trim().replace(/^#/, '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+const RGB_FUNCTION_RE =
+  /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(?:\d+(?:\.\d+)?|\.\d+))?\s*\)$/i;
+
+function parseRgbColor(color: string): [number, number, number] | null {
+  const trimmed = color.trim();
+  if (trimmed.startsWith('#')) {
+    const clean = trimmed.slice(1);
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      const [r, g, b] = clean.split('').map((ch) => Number.parseInt(ch + ch, 16));
+      return r !== undefined && g !== undefined && b !== undefined ? [r, g, b] : null;
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return [
+        Number.parseInt(clean.slice(0, 2), 16),
+        Number.parseInt(clean.slice(2, 4), 16),
+        Number.parseInt(clean.slice(4, 6), 16),
+      ];
+    }
     return null;
   }
-  return [
-    Number.parseInt(clean.slice(0, 2), 16),
-    Number.parseInt(clean.slice(2, 4), 16),
-    Number.parseInt(clean.slice(4, 6), 16),
-  ];
+
+  const rgbMatch = RGB_FUNCTION_RE.exec(trimmed);
+  if (!rgbMatch) return null;
+  const r = Number.parseInt(rgbMatch[1] ?? '', 10);
+  const g = Number.parseInt(rgbMatch[2] ?? '', 10);
+  const b = Number.parseInt(rgbMatch[3] ?? '', 10);
+  if (r > 255 || g > 255 || b > 255) return null;
+  return [r, g, b];
 }
 
 function linearizeChannel(value255: number): number {
@@ -99,25 +78,25 @@ function linearizeChannel(value255: number): number {
 }
 
 /**
- * Computes the WCAG 2.1 relative luminance for a `#rrggbb` hex color.
+ * Computes the WCAG 2.1 relative luminance for `#rrggbb`, `#rgb`, or `rgb(...)` colors.
  *
- * @returns Luminance in `[0, 1]`, or `null` when the string is not a 6-digit hex color.
+ * @returns Luminance in `[0, 1]`, or `null` when the color format is unsupported.
  */
-export function computeRelativeLuminance(hex: string): number | null {
-  const rgb = parseHexRgb(hex);
+export function computeRelativeLuminance(color: string): number | null {
+  const rgb = parseRgbColor(color);
   if (!rgb) return null;
   const [r, g, b] = rgb;
   return 0.2126 * linearizeChannel(r) + 0.7152 * linearizeChannel(g) + 0.0722 * linearizeChannel(b);
 }
 
 /**
- * Computes the WCAG 2.1 contrast ratio between two `#rrggbb` hex colors.
+ * Computes the WCAG 2.1 contrast ratio between two `#rrggbb`, `#rgb`, or `rgb(...)` colors.
  *
  * @returns Contrast ratio in `[1, 21]`, or `null` when either color is invalid.
  */
-export function computeContrastRatio(hexA: string, hexB: string): number | null {
-  const lumA = computeRelativeLuminance(hexA);
-  const lumB = computeRelativeLuminance(hexB);
+export function computeContrastRatio(colorA: string, colorB: string): number | null {
+  const lumA = computeRelativeLuminance(colorA);
+  const lumB = computeRelativeLuminance(colorB);
   if (lumA === null || lumB === null) return null;
   const lighter = Math.max(lumA, lumB);
   const darker = Math.min(lumA, lumB);

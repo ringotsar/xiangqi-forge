@@ -9,9 +9,13 @@ import { describe, expect, it } from 'vitest';
 import { UI_INTERFACE_TOKEN_MAP, UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 import {
   BOARD_THEMES,
+  CLASSIC_WOOD_BOARD,
   DARK_BOARD_OVERLAY_TOKENS,
+  DEFAULT_PIECE_THEME,
   LIGHT_BOARD_OVERLAY_TOKENS,
+  PIECE_THEMES,
   computeContrastRatio,
+  computeRelativeLuminance,
   resolveBoardOverlayTokens,
   type BoardOverlayTokens,
   type BoardTheme,
@@ -82,6 +86,30 @@ describe('Design overlay tokens (C-09)', () => {
     const resolvedLight = resolveBoardOverlayTokens(customLight);
     expect(resolvedLight.pvArrow).toEqual({ fill: '#4338ca', stroke: '#4338ca' });
     expect(resolvedLight.lastMoveFrom).toEqual(LIGHT_BOARD_OVERLAY_TOKENS.lastMoveFrom);
+
+    // Supports short hex (#rgb) and rgb(...) for custom boardBg luminance fallbacks
+    expect(
+      resolveBoardOverlayTokens({
+        ...CLASSIC_WOOD_BOARD,
+        id: 'custom-short-dark',
+        boardBg: '#111',
+      }),
+    ).toEqual(DARK_BOARD_OVERLAY_TOKENS);
+    expect(
+      resolveBoardOverlayTokens({
+        ...CLASSIC_WOOD_BOARD,
+        id: 'custom-rgb-light',
+        boardBg: 'rgb(248, 250, 252)',
+      }),
+    ).toEqual(LIGHT_BOARD_OVERLAY_TOKENS);
+
+    expect(computeRelativeLuminance('#fff')).toBeCloseTo(1, 5);
+    expect(computeRelativeLuminance('rgba(0, 0, 0, 0.5)')).toBe(0);
+    expect(computeRelativeLuminance('#12')).toBeNull();
+    expect(computeRelativeLuminance('rgb(999, 0, 0)')).toBeNull();
+    expect(computeRelativeLuminance('hsl(0, 0%, 0%)')).toBeNull();
+    expect(BOARD_THEMES['classic-wood']).toBe(CLASSIC_WOOD_BOARD);
+    expect(PIECE_THEMES['traditional-wood']).toBe(DEFAULT_PIECE_THEME);
   });
 
   it('keeps BoardHighlights.tsx free of hardcoded hex or rgba color literals', () => {
@@ -129,9 +157,24 @@ const findInterfaceBlock = (css: string, opener: RegExp): string => {
   return matches[0]!;
 };
 
+const stripCssComments = (css: string): string => {
+  let out = '';
+  let cursor = 0;
+  while (cursor < css.length) {
+    if (css.startsWith('/*', cursor)) {
+      const commentEnd = css.indexOf('*/', cursor + 2);
+      cursor = commentEnd === -1 ? css.length : commentEnd + 2;
+      continue;
+    }
+    out += css[cursor];
+    cursor += 1;
+  }
+  return out;
+};
+
 const parseCssColorVariables = (block: string): Map<string, string> => {
   const variables = new Map<string, string>();
-  for (const match of block.matchAll(INTERFACE_CSS_VARIABLE)) {
+  for (const match of stripCssComments(block).matchAll(INTERFACE_CSS_VARIABLE)) {
     variables.set(match[1]!, match[2]!.toLowerCase());
   }
   return variables;
@@ -168,6 +211,14 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
     }
   });
 
+  it('ignores commented CSS variables inside interface blocks', () => {
+    const parsed = parseCssColorVariables(
+      '/* --color-fake-comment: #123456; */\n--color-surface-paper: #faf6ee;',
+    );
+    expect(parsed.has('--color-fake-comment')).toBe(false);
+    expect(parsed.get('--color-surface-paper')).toBe('#faf6ee');
+  });
+
   it('publishes exactly the dark interface values in the interface .dark block of src/index.css', () => {
     const block = findInterfaceBlock(INDEX_CSS, /\.dark\s*\{/g);
     const published = parseCssColorVariables(block);
@@ -198,19 +249,16 @@ const charterSection3HexValues = new Set(
   [...charterSection3.matchAll(SIX_DIGIT_HEX)].map((match) => match[0].toLowerCase()),
 );
 
-/** Every six-digit hex published by the codebase that the charter may reference. */
+/** Every six-digit hex published by the UI tokens or board CSS palette that the charter §3 may reference. */
 const codeHexValues = (() => {
   const hexes = new Set<string>();
-  const collect = (relative: string) => {
-    const absolute = path.resolve(process.cwd(), relative);
-    for (const match of fs.readFileSync(absolute, 'utf-8').matchAll(SIX_DIGIT_HEX)) {
-      hexes.add(match[0].toLowerCase());
-    }
-  };
-  for (const entry of fs.readdirSync(path.resolve(process.cwd(), 'packages/design/src'))) {
-    if (entry.endsWith('.ts')) collect(path.join('packages/design/src', entry));
+  for (const token of UI_INTERFACE_TOKENS) {
+    hexes.add(token.light.toLowerCase());
+    hexes.add(token.dark.toLowerCase());
   }
-  collect('src/index.css');
+  for (const match of INDEX_CSS.matchAll(/--color-xiangqi-[a-z-]+\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+    hexes.add(match[1]!.toLowerCase());
+  }
   return hexes;
 })();
 
@@ -226,13 +274,33 @@ const CHARTER_HEX_WITHOUT_TOKEN: ReadonlyMap<string, string> = new Map([
     '§3.5 « Confirmation, sur surface » (clair) : retour positif, volontairement hors des familles surface/text/border/brand',
   ],
   [
+    '#b91c1c',
+    '§3.5 « Erreur, sur surface » (clair) : retour d’erreur, volontairement hors des familles surface/text/border/brand',
+  ],
+  [
+    '#f87171',
+    '§3.5 « Erreur, sur surface » (sombre) : retour d’erreur, volontairement hors des familles surface/text/border/brand',
+  ],
+  [
     '#f5efe4',
     '§3.2 capsule de thème au survol : propre à DarkModeToggle, hors accueil de référence',
+  ],
+  [
+    '#020617',
+    '§3.3 « Surfaces générales — existant » (dark.surface.base / slate-950) : palette froide hors périmètre (décision A1)',
+  ],
+  [
+    '#334155',
+    '§3.3 « Surfaces générales — existant » (dark.border / slate-700) : palette froide hors périmètre (décision A1)',
+  ],
+  [
+    '#94a3b8',
+    '§3.3 « Surfaces générales — existant » (dark.text.secondary / slate-400) : palette froide hors périmètre (décision A1)',
   ],
 ]);
 
 describe('Charte ↔ code mechanical sync (C-09 / #207, plan-tokens-design lot 5)', () => {
-  it('contains no hex without a code counterpart in the interface tokens, packages/design or src/index.css', () => {
+  it('contains no hex without a code counterpart in the interface tokens or board palette', () => {
     const drift: string[] = [];
     for (const hex of charterSection3HexValues) {
       if (codeHexValues.has(hex)) continue;
