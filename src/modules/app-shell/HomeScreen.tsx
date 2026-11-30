@@ -142,8 +142,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       title: t('ui.home.playLocal'),
       hint: t('ui.home.playLocalHint'),
       icon: Users,
-      iconBadgeClass:
-        'bg-[#FDF0DA] text-[#0F172A] border border-[#F3DFBE] dark:bg-[#FDE6C4] dark:text-[#0F172A] dark:border-[#F5D6A7]',
+      iconBadgeClass: 'bg-surface-badge-warm text-slate-900 border border-border-badge-warm',
       onActivate: () => activateAndCloseMore(() => onSelectMode('humanVsHumanLocal')),
     },
     {
@@ -199,14 +198,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div
       data-testid="home-screen"
-      className="home-screen relative w-full flex flex-col bg-gradient-to-b from-[#FAF6EE] to-[#F4EDE0] dark:from-[#0B111E] dark:to-[#070B14] text-[#0F172A] dark:text-slate-100 font-sans selection:bg-red-800 selection:text-white pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] select-none transition-colors duration-150"
+      className="home-screen relative w-full flex flex-col bg-gradient-to-b from-surface-paper to-surface-paper-end text-text-primary font-sans selection:bg-red-800 selection:text-white pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] select-none transition-colors duration-150"
     >
       <HomeBackdrop />
 
       <header className="relative z-20 shrink-0 px-3 sm:px-5 py-2.5 flex items-center justify-end gap-2 max-w-5xl w-full mx-auto">
         <DarkModeToggle
           variant="homeSegmented"
-          className="rounded-full border border-[#E6DDD0] bg-[#FFFDF9]/95 dark:border-[#2A3548] dark:bg-[#141C2B]/90"
+          className="rounded-full border border-border-warm-strong bg-surface-card/95 dark:bg-surface-card/90"
         />
         <LanguageSelector
           compact
@@ -214,7 +213,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           showChevronInCompact
           dropDirection="down"
           dropdownAlign="right"
-          triggerClassName="rounded-full bg-[#FFFDF9]/95 hover:bg-white dark:bg-[#141C2B]/90 dark:hover:bg-[#1A2436] text-[#0F172A] dark:text-slate-100 border border-[#E6DDD0] dark:border-[#2A3548] shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+          triggerClassName="rounded-full bg-surface-card/95 hover:bg-surface-card-hover dark:bg-surface-card/90 text-text-primary border border-border-warm-strong shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
         />
       </header>
 
@@ -228,16 +227,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <img
                 src="/logo_circle.png"
                 alt="Xiangqi Forge"
-                className="home-logo w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] object-contain rounded-full shadow-[0_8px_24px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.55)] ring-1 ring-[#E8DFD1] dark:ring-white/10"
+                className="home-logo w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] object-contain rounded-full shadow-[0_8px_24px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.55)] ring-1 ring-border-warm dark:ring-white/10"
               />
             </picture>
 
             <div className="space-y-1">
-              <h1 className="text-[1.75rem] sm:text-3xl leading-none font-extrabold tracking-tight text-[#0F172A] dark:text-white">
+              <h1 className="text-[1.75rem] sm:text-3xl leading-none font-extrabold tracking-tight text-text-primary">
                 <span className="sr-only">Xiangqi Forge</span>
                 <HomeWordmark />
               </h1>
-              <p className="text-xs sm:text-sm text-[#3F4652] dark:text-slate-300 leading-snug min-h-[2.75em] max-w-xs">
+              <p className="text-xs sm:text-sm text-text-accroche leading-snug min-h-[2.75em] max-w-xs">
                 {t('ui.home.tagline')}
               </p>
             </div>
@@ -247,9 +246,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               aria-hidden="true"
               className="home-divider flex items-center justify-center gap-3 w-44 sm:w-52 pt-0.5"
             >
-              <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#CFC6B8] dark:to-slate-600" />
-              <span className="w-2 h-2 rotate-45 bg-[#C81D24] dark:bg-[#EF4444] shrink-0" />
-              <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#CFC6B8] dark:to-slate-600" />
+              <span className="h-px flex-1 bg-gradient-to-r from-transparent to-border-warm dark:to-slate-600" />
+              <span className="w-2 h-2 rotate-45 bg-brand-accent shrink-0" />
+              <span className="h-px flex-1 bg-gradient-to-l from-transparent to-border-warm dark:to-slate-600" />
             </div>
           </div>
 
@@ -267,10 +266,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   type="button"
                   data-testid={`home-action-${action.mode}`}
                   onClick={() => onSelectMode(action.mode)}
-                  className={`home-action-card group relative overflow-hidden w-full min-h-14 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl flex items-center gap-3 text-left transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-600 dark:focus-visible:ring-offset-[#0B111E] ${
+                  className={`home-action-card group relative overflow-hidden w-full min-h-14 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl flex items-center gap-3 text-left transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-600 dark:focus-visible:ring-offset-surface-paper ${
                     action.emphasized
-                      ? 'bg-gradient-to-r from-[#DC2626] via-[#C81D24] to-[#B80D14] hover:from-[#EF4444] hover:to-[#C81D24] text-white shadow-[0_10px_24px_-6px_rgba(185,28,28,0.38)] dark:shadow-[0_12px_28px_-6px_rgba(185,28,28,0.48)] border border-[#B91C1C]/40 dark:border-red-400/25'
-                      : 'bg-[#FFFDF9]/95 hover:bg-white dark:bg-[#141C2B]/90 dark:hover:bg-[#1A2436] text-[#0F172A] dark:text-white border border-[#E6DDD0] dark:border-[#263145] shadow-[0_4px_14px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)] dark:shadow-[0_6px_18px_rgba(0,0,0,0.35)]'
+                      ? 'bg-gradient-to-r from-brand-cinnabar-start via-brand-cinnabar to-brand-cinnabar-end hover:from-brand-highlight hover:to-brand-cinnabar text-white shadow-[0_10px_24px_-6px_rgba(185,28,28,0.38)] dark:shadow-[0_12px_28px_-6px_rgba(185,28,28,0.48)] border border-red-700/40 dark:border-red-400/25'
+                      : 'bg-surface-card/95 hover:bg-surface-card-hover dark:bg-surface-card/90 text-text-primary border border-border-warm shadow-[0_4px_14px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)] dark:shadow-[0_6px_18px_rgba(0,0,0,0.35)]'
                   }`}
                 >
                   {action.emphasized && (
@@ -284,7 +283,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
                       action.emphasized
                         ? 'bg-black/15 text-white border border-white/15'
-                        : 'bg-[#FDF0DA] text-[#0F172A] border border-[#F3DFBE] dark:bg-[#FDE6C4] dark:text-[#0F172A] dark:border-[#F5D6A7]'
+                        : 'bg-surface-badge-warm text-slate-900 border border-border-badge-warm'
                     }`}
                   >
                     <Icon className="w-5 h-5" />
@@ -303,7 +302,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </span>
                     <span
                       className={`home-action-hint block text-xs truncate ${
-                        action.emphasized ? 'text-red-50' : 'text-[#475569] dark:text-slate-300'
+                        action.emphasized ? 'text-red-50' : 'text-text-secondary'
                       }`}
                     >
                       {action.hint}
@@ -313,7 +312,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <ChevronRight
                     aria-hidden="true"
                     className={`relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
-                      action.emphasized ? 'text-white/90' : 'text-[#475569] dark:text-slate-400'
+                      action.emphasized ? 'text-white/90' : 'text-text-secondary'
                     }`}
                   />
                 </button>
@@ -326,7 +325,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               aria-haspopup="dialog"
               aria-expanded={isMoreOpen}
               onClick={() => setIsMoreOpen(true)}
-              className="home-more-btn w-full min-h-11 px-4 py-2.5 rounded-2xl bg-[#EDE6DA]/90 hover:bg-[#E5DDD0] dark:bg-[#141C2B]/85 dark:hover:bg-[#1B2538] text-[#0F172A] dark:text-slate-100 border border-[#DDD3C3] dark:border-[#283449] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+              className="home-more-btn w-full min-h-11 px-4 py-2.5 rounded-2xl bg-surface-card-muted/90 hover:bg-surface-card-muted-hover dark:bg-surface-card/85 text-text-primary border border-border-warm-muted text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
             >
               <Ellipsis className="w-4 h-4 shrink-0" />
               <span>{t('ui.home.more')}</span>
@@ -343,20 +342,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         labelledBy="home-more-title"
         describedBy="home-more-subtitle"
         align="responsive"
-        panelClassName="bg-[#FFFDF9] dark:bg-[#0F172A] border border-[#E6DDD0] dark:border-[#263145] rounded-t-3xl sm:rounded-3xl max-w-md w-full p-4 sm:p-5 pb-[calc(1rem+var(--safe-bottom))] sm:pb-5 shadow-2xl flex flex-col gap-3 text-[#0F172A] dark:text-slate-100 max-h-[90dvh] overflow-y-auto modal-scroll"
+        panelClassName="bg-surface-sheet border border-border-warm rounded-t-3xl sm:rounded-3xl max-w-md w-full p-4 sm:p-5 pb-[calc(1rem+var(--safe-bottom))] sm:pb-5 shadow-2xl flex flex-col gap-3 text-text-primary max-h-[90dvh] overflow-y-auto modal-scroll"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2
               id="home-more-title"
-              className="text-base font-extrabold tracking-tight text-[#0F172A] dark:text-white"
+              className="text-base font-extrabold tracking-tight text-text-primary"
             >
               {t('ui.home.moreTitle')}
             </h2>
-            <p
-              id="home-more-subtitle"
-              className="text-xs text-[#475569] dark:text-slate-300 mt-0.5 leading-snug"
-            >
+            <p id="home-more-subtitle" className="text-xs text-text-secondary mt-0.5 leading-snug">
               {t('ui.home.moreSubtitle')}
             </p>
           </div>
@@ -367,7 +363,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => setIsMoreOpen(false)}
             aria-label={t('ui.common.close')}
             title={t('ui.common.close')}
-            className="w-11 h-11 -mt-1 -mr-1 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-[#F4EDE0] dark:hover:bg-slate-800 transition-colors shrink-0"
+            className="w-11 h-11 -mt-1 -mr-1 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-surface-paper-end dark:hover:bg-slate-800 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -396,7 +392,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 data-testid={item.testId}
                 onClick={item.onActivate}
-                className="group w-full min-h-14 px-3.5 py-2.5 rounded-2xl bg-[#FAF6EE] hover:bg-[#F4EDE0] dark:bg-[#141C2B]/80 dark:hover:bg-[#1C273B] border border-[#E6DDD0] dark:border-[#263145] flex items-center gap-3 text-left transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                className="group w-full min-h-14 px-3.5 py-2.5 rounded-2xl bg-surface-sheet-item hover:bg-surface-sheet-item-hover dark:bg-surface-sheet-item/80 border border-border-warm flex items-center gap-3 text-left transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
               >
                 <span
                   className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${item.iconBadgeClass}`}
@@ -405,19 +401,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </span>
 
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-bold text-[#0F172A] dark:text-white truncate">
+                  <span className="block text-sm font-bold text-text-primary truncate">
                     {item.title}
                   </span>
                   {item.hint && (
-                    <span className="block text-xs text-[#475569] dark:text-slate-300 truncate">
-                      {item.hint}
-                    </span>
+                    <span className="block text-xs text-text-secondary truncate">{item.hint}</span>
                   )}
                 </span>
 
                 <ChevronRight
                   aria-hidden="true"
-                  className="w-4 h-4 text-[#475569] dark:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5"
+                  className="w-4 h-4 text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5"
                 />
               </button>
             );

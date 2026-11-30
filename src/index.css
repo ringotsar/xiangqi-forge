@@ -22,6 +22,62 @@
   --color-xiangqi-wood-light: #f4ede2;
 }
 
+/* Interface semantic tokens — C-09 / issue #207 (plan-tokens-design, lot 3).
+   Source of truth: packages/design/src/ui-tokens.ts (`UI_INTERFACE_TOKENS`).
+   Kept in strict name/value sync by src/tests/design-tokens.test.ts.
+   Opaque colours only; opacities stay at call sites (`bg-surface-card/90`). */
+@theme {
+  --color-brand-accent: #c81d24;
+  --color-brand-cinnabar: #c81d24;
+  --color-brand-cinnabar-end: #b80d14;
+  --color-brand-cinnabar-start: #dc2626;
+  --color-brand-highlight: #ef4444;
+  --color-brand-ink: #0f172a;
+  --color-border-badge-warm: #f3dfbe;
+  --color-border-warm: #e6ddd0;
+  --color-border-warm-muted: #ddd3c3;
+  --color-border-warm-strong: #e6ddd0;
+  --color-surface-badge-warm: #fdf0da;
+  --color-surface-card: #fffdf9;
+  --color-surface-card-hover: #ffffff;
+  --color-surface-card-muted: #ede6da;
+  --color-surface-card-muted-hover: #e5ddd0;
+  --color-surface-paper: #faf6ee;
+  --color-surface-paper-end: #f4ede0;
+  --color-surface-sheet: #fffdf9;
+  --color-surface-sheet-item: #faf6ee;
+  --color-surface-sheet-item-hover: #f4ede0;
+  --color-text-accroche: #3f4652;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+}
+
+.dark {
+  --color-brand-accent: #ef4444;
+  --color-brand-cinnabar: #c81d24;
+  --color-brand-cinnabar-end: #b80d14;
+  --color-brand-cinnabar-start: #dc2626;
+  --color-brand-highlight: #ef4444;
+  --color-brand-ink: #f8fafc;
+  --color-border-badge-warm: #f5d6a7;
+  --color-border-warm: #263145;
+  --color-border-warm-muted: #283449;
+  --color-border-warm-strong: #2a3548;
+  --color-surface-badge-warm: #fde6c4;
+  --color-surface-card: #141c2b;
+  --color-surface-card-hover: #1a2436;
+  --color-surface-card-muted: #1e293b;
+  --color-surface-card-muted-hover: #1b2538;
+  --color-surface-paper: #0b111e;
+  --color-surface-paper-end: #070b14;
+  --color-surface-sheet: #0f172a;
+  --color-surface-sheet-item: #141c2b;
+  --color-surface-sheet-item-hover: #1c273b;
+  --color-text-accroche: #cbd5e1;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+}
+
 :root {
   --font-chinese: 'Noto Serif SC', 'PingFang SC', 'Microsoft YaHei', serif;
 }

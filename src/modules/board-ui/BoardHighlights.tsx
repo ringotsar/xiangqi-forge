@@ -3,6 +3,8 @@
  *
  * @remarks
  * All SVG groups are pointer-transparent; move legality comes from the caller.
+ * Visual colors come solely from resolved `@xiangqi-forge/design` overlay tokens
+ * with zero hardcoded color literals inside this renderer.
  *
  * @packageDocumentation
  */
@@ -10,6 +12,10 @@ import { useMemo } from 'react';
 import type { Piece, PieceColor, Position } from '@xiangqi-forge/core/xiangqi-core';
 import type { EnginePvMove } from '@xiangqi-forge/core/engine';
 import { findKing } from '@xiangqi-forge/core/xiangqi-core';
+import {
+  DEFAULT_BOARD_OVERLAY_TOKENS,
+  type BoardOverlayTokens,
+} from '@xiangqi-forge/design/themes';
 import { computePvArrow } from './pv-arrow';
 
 /** Board-side highlight information for the last played move. */
@@ -31,6 +37,7 @@ interface BoardHighlightsProps {
   isFlippingActive: boolean;
   pieceRadius: number;
   posToCoords: (col: number, row: number) => { x: number; y: number };
+  overlayTokens?: BoardOverlayTokens;
 }
 
 /** Keeps highlight DOM and test ids stable across themes and perspective changes. */
@@ -45,6 +52,7 @@ export function BoardHighlights({
   isFlippingActive,
   pieceRadius,
   posToCoords,
+  overlayTokens = DEFAULT_BOARD_OVERLAY_TOKENS,
 }: BoardHighlightsProps) {
   // King position for check aura
   const checkedKingPos = useMemo(() => {
@@ -75,8 +83,8 @@ export function BoardHighlights({
                   cx={0}
                   cy={0}
                   r={pieceRadius + 2}
-                  fill="rgba(59, 130, 246, 0.28)"
-                  stroke="#3b82f6"
+                  fill={overlayTokens.lastMoveFrom.fill}
+                  stroke={overlayTokens.lastMoveFrom.stroke}
                   strokeWidth="2"
                   strokeDasharray="4 2"
                 />
@@ -97,8 +105,8 @@ export function BoardHighlights({
                   cx={0}
                   cy={0}
                   r={pieceRadius + 3}
-                  fill="rgba(245, 158, 11, 0.35)"
-                  stroke="#f59e0b"
+                  fill={overlayTokens.lastMoveTo.fill}
+                  stroke={overlayTokens.lastMoveTo.stroke}
                   strokeWidth="2.5"
                 />
               </g>
@@ -123,7 +131,7 @@ export function BoardHighlights({
             cx={0}
             cy={0}
             r={pieceRadius + 8}
-            fill="rgba(239, 68, 68, 0.35)"
+            fill={overlayTokens.checkWarning.fill}
             filter="url(#auraGlow)"
             className="animate-pulse"
           />
@@ -132,7 +140,7 @@ export function BoardHighlights({
             cy={0}
             r={pieceRadius + 5}
             fill="none"
-            stroke="#ef4444"
+            stroke={overlayTokens.checkWarning.stroke}
             strokeWidth="3"
             className="animate-ping"
           />
@@ -156,8 +164,8 @@ export function BoardHighlights({
                 cx={0}
                 cy={0}
                 r={pieceRadius + 4}
-                fill="none"
-                stroke="#10b981"
+                fill={overlayTokens.selectedSquare.fill}
+                stroke={overlayTokens.selectedSquare.stroke}
                 strokeWidth="3"
                 className="animate-pulse"
               />
@@ -184,8 +192,8 @@ export function BoardHighlights({
                   cx={0}
                   cy={0}
                   r={pieceRadius + 2}
-                  fill="rgba(239, 68, 68, 0.2)"
-                  stroke="#ef4444"
+                  fill={overlayTokens.legalTargetCapture.fill}
+                  stroke={overlayTokens.legalTargetCapture.stroke}
                   strokeWidth="2.5"
                   strokeDasharray="4 3"
                   className="animate-pulse"
@@ -195,8 +203,8 @@ export function BoardHighlights({
                   cx={0}
                   cy={0}
                   r={13}
-                  fill="rgba(56, 189, 248, 0.25)"
-                  stroke="#0284c7"
+                  fill={overlayTokens.legalTargetQuiet.fill}
+                  stroke={overlayTokens.legalTargetQuiet.stroke}
                   strokeWidth="2"
                   strokeDasharray="3 3"
                 />
@@ -221,7 +229,7 @@ export function BoardHighlights({
                 y1={pvArrowData.y1}
                 x2={pvArrowData.x2}
                 y2={pvArrowData.y2}
-                stroke="#06b6d4"
+                stroke={overlayTokens.pvArrow.stroke}
                 strokeWidth="7"
                 strokeLinecap="round"
                 opacity="0.35"
@@ -233,7 +241,7 @@ export function BoardHighlights({
                 y1={pvArrowData.y1}
                 x2={pvArrowData.x2}
                 y2={pvArrowData.y2}
-                stroke="#06b6d4"
+                stroke={overlayTokens.pvArrow.stroke}
                 strokeWidth="4"
                 strokeLinecap="round"
                 markerEnd="url(#pvArrowHead)"
@@ -245,7 +253,7 @@ export function BoardHighlights({
               {/* Outer Glow */}
               <path
                 d={pvArrowData.d}
-                stroke="#06b6d4"
+                stroke={overlayTokens.pvArrow.stroke}
                 strokeWidth="7"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -256,7 +264,7 @@ export function BoardHighlights({
               {/* Core Arrow */}
               <path
                 d={pvArrowData.d}
-                stroke="#06b6d4"
+                stroke={overlayTokens.pvArrow.stroke}
                 strokeWidth="4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -272,7 +280,7 @@ export function BoardHighlights({
             cy={pvArrowData.targetY}
             r={pieceRadius + 2}
             fill="none"
-            stroke="#06b6d4"
+            stroke={overlayTokens.pvArrow.stroke}
             strokeWidth="2.5"
             strokeDasharray="3 3"
             opacity="0.8"

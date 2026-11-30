@@ -1238,14 +1238,19 @@ Lorsque le texte précise une transparence, l'échantillon montre la couleur ava
 <td>Arc rouge du symbole ; ne pas le confondre avec l'accent des commandes</td>
 </tr>
 <tr>
-<td><code>brand.cinnabar.light</code></td>
+<td><code>brand.cinnabar.start</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span></code></td>
 <td>Début de dégradé du CTA principal (<code>Jouer vs Robot</code>)</td>
 </tr>
 <tr>
-<td><code>brand.cinnabar.dark</code></td>
+<td><code>brand.cinnabar.end</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span></code></td>
 <td>Fin du dégradé de l'action principale</td>
+</tr>
+<tr>
+<td><code>brand.highlight</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EF4444"></span>#EF4444</span></code></td>
+<td>Début du dégradé de l'action principale au survol</td>
 </tr>
 <tr>
 <td><code>brand.ink</code></td>
@@ -1285,6 +1290,11 @@ Lorsque le texte précise une transparence, l'échantillon montre la couleur ava
 <td>Bouton tertiaire (<code>••• Plus</code>)</td>
 </tr>
 <tr>
+<td><code>surface.card.muted.hover</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E5DDD0"></span>#E5DDD0</span></code></td>
+<td>Fond au survol du bouton tertiaire (<code>••• Plus</code>)</td>
+</tr>
+<tr>
 <td><code>surface.badge.warm</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDF0DA"></span>#FDF0DA</span></code></td>
 <td>Pastille circulaire des icônes des cartes secondaires</td>
@@ -1298,6 +1308,11 @@ Lorsque le texte précise une transparence, l'échantillon montre la couleur ava
 <td><code>border.warm.muted</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DDD3C3"></span>#DDD3C3</span></code></td>
 <td>Bordure du bouton <code>Plus</code> (<code>1 px</code>)</td>
+</tr>
+<tr>
+<td><code>border.badge.warm</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F3DFBE"></span>#F3DFBE</span></code></td>
+<td>Bordure de la pastille d'icône des cartes secondaires</td>
 </tr>
 <tr>
 <td><code>text.primary</code></td>
@@ -1393,6 +1408,8 @@ Un pourcentage indique l'opacité de la couleur : le paysage reste visible au tr
 <tr><td>Bouton « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 85 %, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#283449"></span>#283449</span>, fond au survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1B2538"></span>#1B2538</span>.</td></tr>
 <tr><td>Capsules de thème et de langue</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 % et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#2A3548"></span>#2A3548</span> ; les listes ouvertes utilisent des surfaces sombres. Le détail de la commande de thème est dans <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a>.</td></tr>
 <tr><td>Fenêtre « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span> ; les éléments ont un fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 80 %.</td></tr>
+<tr><td>Bordure de la pastille (<code>border.badge.warm</code>)</td><td><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5D6A7"></span>#F5D6A7</span> ; la pastille elle-même reste claire (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDE6C4"></span>#FDE6C4</span>) avec icône sombre.</td></tr>
+<tr><td>Survol des éléments de la fenêtre « Plus » (<code>surface.sheet.item.hover</code>)</td><td><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C273B"></span>#1C273B</span>.</td></tr>
 </tbody>
 </table></div>
 <h4>Utiliser le sombre dans une nouvelle maquette — choix validés</h4>

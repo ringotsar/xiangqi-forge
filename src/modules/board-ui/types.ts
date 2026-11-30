@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 /** Visual representation used to draw Xiangqi pieces. */
-export type PieceStyleMode = 'traditional' | 'western' | 'icons';
+export type { PieceStyleMode } from './themes';
 
 /** Re-exports the board and piece theme types from the theme definitions. */
 export type {

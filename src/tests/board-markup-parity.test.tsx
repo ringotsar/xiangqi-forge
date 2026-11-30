@@ -4,9 +4,9 @@
  * @remarks
  * SHA-256 baselines were recorded on 08c80f3 before the layers were split,
  * including the horse animation from main. They were refreshed on the mobile
- * pass, when intersection hit circles grew from r=26 to half a cell (r=28) so
- * the 90 targets tile the board without dead zones. Static rendering is
- * test-only; the application remains a client-rendered SPA.
+ * pass (intersection hit circles r=28) and on C-09 lot 2 when semantic
+ * WCAG >= 3:1 board overlay tokens replaced hardcoded highlight colors. Static
+ * rendering is test-only; the application remains a client-rendered SPA.
  *
  * @packageDocumentation
  */
@@ -35,8 +35,8 @@ it.each([
   {
     name: 'classic',
     options: { boardTheme: BOARD_THEMES['classic-wood'] },
-    length: 68_764,
-    sha256: 'fef8f2a72b017c73ce158482c7822a93f65b7e76f6b679d70ce2210439cb37d6',
+    length: 68_758,
+    sha256: '891e92a5c27de30502d403409632632d6008bae411e62aae468cf996ad58a919',
   },
   {
     name: 'child drawing, flipped and custom margins',
@@ -46,14 +46,14 @@ it.each([
       marginX: 80,
       marginY: 72,
     },
-    length: 92_771,
-    sha256: 'de43ea1569f172ba95f67b8bdac6393b79a95feb95ad922ae61129ea5e92f933',
+    length: 92_766,
+    sha256: '344fec315953cd8bd8ece12c8f026379056088037117a89d1c533afea996f5b2',
   },
   {
     name: 'classic without coordinates',
     options: { boardTheme: BOARD_THEMES['classic-wood'], showCoordinates: false },
-    length: 63_538,
-    sha256: '44b58b986a034f677150897c9f0f908b4e2e02fa6a428fece23ee77afa061ea3',
+    length: 63_532,
+    sha256: 'b97c2e9dec8b6ca37e8047b52da2ab72fb63c57ed4037a003b98616b435eb3ee',
   },
 ])(
   'keeps $name board markup identical to the pre-extraction baseline',
