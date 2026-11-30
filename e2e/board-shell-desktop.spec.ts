@@ -238,8 +238,6 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
         }
 
         await xiangqi.themeCategory('personalized').click();
-        const firstBoardChoice = xiangqi.themePicker('board').getByRole('button').first();
-        if (exerciseKeyboard) await firstBoardChoice.focus();
         const customGeometry = await geometry();
         expect(customGeometry.textFits).toBe(true);
         if (exerciseKeyboard) {

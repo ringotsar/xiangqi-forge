@@ -180,7 +180,6 @@ for (const viewport of [
       // The setup screen is a lazily loaded screen: the click above returns before its
       // chunk has mounted, so the first measurement would read the landing screen.
       await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
       const initial = await geometry();
       if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
         for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {

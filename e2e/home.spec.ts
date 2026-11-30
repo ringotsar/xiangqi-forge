@@ -271,8 +271,11 @@ test.describe('Home screen (D11 / W-15)', () => {
           const themeBounds = await themeMenu.boundingBox();
           expect(themeBounds).not.toBeNull();
           if (!themeBounds) throw new Error('Theme menu has no bounding box');
-          if (themeMenuWidth === 0) themeMenuWidth = themeBounds.width;
-          expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
+          if (themeMenuWidth === 0) {
+            themeMenuWidth = themeBounds.width;
+          } else {
+            expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
+          }
           if (code === 'fr') expect(themeBounds.width).toBeLessThan(160);
           expect(themeBounds.x).toBeGreaterThanOrEqual(0);
           expect(themeBounds.x + themeBounds.width).toBeLessThanOrEqual(viewport.width);

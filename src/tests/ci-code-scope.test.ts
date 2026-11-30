@@ -463,6 +463,23 @@ describe('CI workflow scope wiring', () => {
     expect(deployJob).toContain("needs.build.outputs.code-changed != 'false'");
     expect(deployJob).toContain("needs.build.result == 'success'");
   });
+
+  it('guards every browser job against a skipped build when code-changed is false', () => {
+    const jobBoundaries: ReadonlyArray<readonly [string, string]> = [
+      ['  e2e-ui:\n', '\n  e2e-engine:\n'],
+      ['  e2e-engine:\n', '\n  e2e-mobile-chrome:\n'],
+      ['  e2e-mobile-chrome:\n', '\n  e2e-mobile-safari:\n'],
+      ['  e2e-mobile-safari:\n', '\n  deploy-alpha:\n'],
+    ];
+
+    for (const [startMarker, endMarker] of jobBoundaries) {
+      const start = workflow.indexOf(startMarker);
+      const end = workflow.indexOf(endMarker, start + 1);
+      const jobBlock = workflow.slice(start, end);
+      expect(jobBlock).toContain("needs.checks.outputs.code-changed != 'false'");
+      expect(jobBlock).toContain("needs.build.outputs.code-changed != 'false'");
+    }
+  });
 });
 
 describe('shared changed paths helper', () => {

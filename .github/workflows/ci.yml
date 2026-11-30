@@ -424,6 +424,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
     runs-on: ubuntu-24.04
@@ -522,6 +523,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
     runs-on: ubuntu-24.04
@@ -613,6 +615,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
     runs-on: ubuntu-24.04
@@ -701,6 +704,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
     runs-on: ubuntu-24.04
