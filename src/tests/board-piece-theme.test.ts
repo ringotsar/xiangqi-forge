@@ -16,7 +16,9 @@ import {
   DEFAULT_THEME_STATE,
   BOARD_PIECE_THEME_STORAGE_KEY,
   getBoardTheme,
+  getBoardThemeCapabilities,
   getPieceTheme,
+  getPieceThemeCapabilities,
   getPreset,
   loadStoredBoardPieceTheme,
   saveStoredBoardPieceTheme,
@@ -405,6 +407,17 @@ describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => 
       expect(html).toContain('Kinderzeichnung');
       expect(html).toContain('Fantasiewelten');
       expect(html).toContain('Anwenden &amp; Schließen');
+    });
+  });
+
+  describe('Theme Feature Capabilities', () => {
+    it('reports svg-filter for child-drawing board theme and custom-font for serif/display piece themes', () => {
+      expect(getBoardThemeCapabilities(getBoardTheme('child-drawing-board'))).toEqual([
+        'svg-filter',
+      ]);
+      expect(getBoardThemeCapabilities(getBoardTheme('classic-wood'))).toEqual([]);
+      expect(getPieceThemeCapabilities(getPieceTheme('traditional-wood'))).toEqual(['custom-font']);
+      expect(getPieceThemeCapabilities(getPieceTheme('chess-icons'))).toEqual([]);
     });
   });
 });

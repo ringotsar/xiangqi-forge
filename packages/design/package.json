@@ -1,0 +1,17 @@
+{
+  "name": "@xiangqi-forge/design",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./themes": "./src/themes.ts",
+    "./overlay-tokens": "./src/overlay-tokens.ts",
+    "./theme-types": "./src/theme-types.ts",
+    "./theme-presets": "./src/theme-presets.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

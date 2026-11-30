@@ -10,7 +10,11 @@ import { BoardHighlights } from '../modules/board-ui/BoardHighlights';
 import { BoardCoordinates } from '../modules/board-ui/BoardCoordinates';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { getHandDrawnLinePath } from '../modules/board-ui/board-drawing';
-import { BOARD_THEMES } from '../modules/board-ui/themes';
+import {
+  BOARD_THEMES,
+  DEFAULT_BOARD_OVERLAY_TOKENS,
+  resolveBoardOverlayTokens,
+} from '../modules/board-ui/themes';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 
 const from = { col: 1, row: 2 };
@@ -114,9 +118,33 @@ describe('BoardHighlights', () => {
     }
     expect(html).toContain('data-uci="b2e2"');
     expect(html).toContain('x1="124" y1="460" x2="276" y2="460"');
-    expect(html).toContain('stroke="#ef4444"');
+    expect(html).toContain(`stroke="${DEFAULT_BOARD_OVERLAY_TOKENS.checkWarning.stroke}"`);
+    expect(html).toContain(`stroke="${DEFAULT_BOARD_OVERLAY_TOKENS.pvArrow.stroke}"`);
     expect(html).toContain('xiangqi-piece-no-anim');
     expect(html).not.toContain('data-testid="magnetic-preview"');
+  });
+
+  it('applies resolved board-theme overlay tokens to highlights and PV marker', () => {
+    const lacquer = BOARD_THEMES['red-lacquer']!;
+    const lacquerTokens = resolveBoardOverlayTokens(lacquer);
+    const html = ReactDOMServer.renderToStaticMarkup(
+      <svg>
+        <BoardHighlights {...base} overlayTokens={lacquerTokens} />
+      </svg>,
+    );
+    expect(html).toContain(`stroke="${lacquerTokens.checkWarning.stroke}"`);
+    expect(html).toContain(`stroke="${lacquerTokens.pvArrow.stroke}"`);
+
+    const boardHtml = ReactDOMServer.renderToStaticMarkup(
+      <XiangqiBoard
+        board={board}
+        boardTheme={lacquer}
+        pvMove={{ uci: 'b2e2', from, to }}
+        isInCheck
+      />,
+    );
+    expect(boardHtml).toContain(`fill="${lacquerTokens.pvArrow.fill}"`);
+    expect(boardHtml).toContain(`stroke="${lacquerTokens.checkWarning.stroke}"`);
   });
 
   it('hides PV arrows for zero-length moves, then shows flip classes and a hidden arrow when flipped', () => {

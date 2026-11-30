@@ -18,5 +18,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "packages/core/src", "vite.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "packages/core/src",
+    "packages/design/src",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
 }

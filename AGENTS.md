@@ -42,7 +42,7 @@ Do not describe the product as permanently account-free or offline-only. Any fut
 
 See the [README](./README.md) for the stack and [`package.json`](./package.json) for installed dependencies and supported Node versions.
 
-**External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus the internal workspace package `@xiangqi-forge/core`, whose sole dependency is `zod`).
+**External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus workspace packages `@xiangqi-forge/core` — sole dependency `zod` — and `@xiangqi-forge/design`).
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import or assume them. Class names are composed with template strings. Add a dependency only when the task truly needs it, and explain why in the PR.
 
 Prefer Bun 1.4.4 for dependencies and keep `bun.lock` committed.
@@ -55,7 +55,7 @@ Commands live in [`package.json`](./package.json); development in the [README](.
 
 A change is **done** only when:
 
-1. `bun run typecheck` is clean — the root `tsc` and the DOM-free `packages/core` `tsc` (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — the root `tsc` and the DOM-free `packages/core` and `packages/design` `tsc` (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 
@@ -102,7 +102,7 @@ See [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture
 
 See [`docs/reference/module-responsibilities.md`](./docs/reference/module-responsibilities.md) for the module map and [`docs/README.md`](./docs/README.md) for the documentation index. Preserve these boundaries:
 
-- `packages/core` is portable pure TypeScript, with no React/RN, DOM, storage, Worker, Blob, Node built-ins or bundler APIs. Import it only through `@xiangqi-forge/core/<subpath>`.
+- `packages/core` and `packages/design` are portable pure TypeScript, with no React/RN, DOM, storage, Worker, Blob, Node built-ins or bundler APIs; import through `@xiangqi-forge/core/<subpath>` and `@xiangqi-forge/design`.
 - Keep source assets in `assets-src/` with provenance; `public/` is copied into the build.
   Never edit third-party `public/engine/` files. The offline toolchain in `scripts/fairy-stockfish/` never runs in `dev`, `build` or CI; see [`scripts/README.md`](./scripts/README.md).
 - Import across modules through barrels where provided. `ui-primitives` imports no app module; `board-ui` imports no game module; game, review, solo and PGN-export modules import no `board-ui`; `preferences` imports only Zod, core and itself. Keep runtime imports acyclic, and keep production source free of imports from test directories or `.test`/`.spec` files; `src/tests/module-boundaries.test.ts` enforces this boundary.
@@ -200,7 +200,7 @@ Before changing URL handling, network calls or related validation, read and pres
 
 * Don't add `any` or non-null `!`: narrow unknown input with Zod or a type guard instead of asserting.
 
-* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines` (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and remove it from the ratchet. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check.
+* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines` (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and remove it from the ratchet. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check.
 
 ### 8.1 Documentation Conventions (TSDoc)
 

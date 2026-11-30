@@ -245,10 +245,45 @@ describe('Module architecture boundaries', () => {
     expect(runtimeViolations).toEqual([]);
   });
 
+  it('keeps @xiangqi-forge/design free of UI frameworks, host-app imports, storage, Node builtins, DOM globals and bundler-only APIs', () => {
+    const designFiles = getSourceFiles(path.resolve(cwd, 'packages/design/src'));
+    expect(designFiles.length).toBeGreaterThan(0);
+
+    const FORBIDDEN_DESIGN_IMPORT =
+      /^(?:react|react-dom|react-native|expo(?:$|[-/])|lucide-react|node:)|(?:^|\/)(?:apps|src|board-ui|audio|theme|preferences)(?:$|\/)/;
+
+    const importViolations: { file: string; importSpecifier: string }[] = [];
+    const runtimeViolations: { file: string; symbol: string }[] = [];
+    const tsxFiles: string[] = [];
+
+    for (const filePath of designFiles) {
+      const rel = path.relative(cwd, filePath).replace(/\\/g, '/');
+      if (filePath.endsWith('.tsx')) {
+        tsxFiles.push(rel);
+      }
+
+      const content = fs.readFileSync(filePath, 'utf-8');
+      for (const spec of extractImportSpecifiers(content)) {
+        if (FORBIDDEN_DESIGN_IMPORT.test(spec)) {
+          importViolations.push({ file: rel, importSpecifier: spec });
+        }
+      }
+
+      for (const symbol of findForbiddenGlobalOrBundlerUsages(rel, content)) {
+        runtimeViolations.push({ file: rel, symbol });
+      }
+    }
+
+    expect(tsxFiles).toEqual([]);
+    expect(importViolations).toEqual([]);
+    expect(runtimeViolations).toEqual([]);
+  });
+
   it('prevents application source from importing test modules', () => {
     const applicationFiles = [
       ...getSourceFiles(path.resolve(cwd, 'src')),
       ...getSourceFiles(path.resolve(cwd, 'packages/core/src')),
+      ...getSourceFiles(path.resolve(cwd, 'packages/design/src')),
     ].filter((filePath) => !isTestSourcePath(path.relative(cwd, filePath)));
     const violations: { file: string; importSpecifier: string }[] = [];
 
@@ -273,13 +308,15 @@ describe('Module architecture boundaries', () => {
     ).toEqual([]);
   });
 
-  it('keeps packages/core/tsconfig.json independent of DOM type libraries', () => {
-    const raw = fs.readFileSync(path.resolve(cwd, 'packages/core/tsconfig.json'), 'utf-8');
-    const parsed = JSON.parse(raw) as { compilerOptions?: { lib?: string[] } };
-    const libs = (parsed.compilerOptions?.lib ?? []).map((lib) => lib.toUpperCase());
-    expect(libs).toContain('ES2022');
-    expect(libs).not.toContain('DOM');
-    expect(libs).not.toContain('DOM.ITERABLE');
+  it('keeps packages/core/tsconfig.json and packages/design/tsconfig.json independent of DOM type libraries', () => {
+    for (const configPath of ['packages/core/tsconfig.json', 'packages/design/tsconfig.json']) {
+      const raw = fs.readFileSync(path.resolve(cwd, configPath), 'utf-8');
+      const parsed = JSON.parse(raw) as { compilerOptions?: { lib?: string[] } };
+      const libs = (parsed.compilerOptions?.lib ?? []).map((lib) => lib.toUpperCase());
+      expect(libs).toContain('ES2022');
+      expect(libs).not.toContain('DOM');
+      expect(libs).not.toContain('DOM.ITERABLE');
+    }
   });
 
   it('keeps the player-display projection independent of UI, React and i18n', () => {
