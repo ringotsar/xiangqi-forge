@@ -97,6 +97,7 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
       await xiangqi.selectLanguage(language, xiangqi.generalSettingsDialog);
       await page.keyboard.press('Escape');
       await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
       const flip = page.getByTestId('btn-flip-board');
       const sound = page.getByTestId('btn-toggle-sound');
       const controls = flip.locator('..');
@@ -161,8 +162,10 @@ test.describe('Desktop board shell (D11 / W-17)', () => {
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeSettingsBtn.click();
         await page.getByTestId('settings-appearance').click();
+        await expect(xiangqi.themeFooter).toBeVisible();
         await xiangqi.themeCategory('chinese').focus();
         await page.keyboard.press('Enter');
+        await page.evaluate(() => document.fonts.ready);
 
         const footer = xiangqi.themeFooter;
         const presets = xiangqi.themePresets();

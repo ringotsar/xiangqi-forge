@@ -796,6 +796,8 @@ test.describe('Mobile board shell (D11 / W-17)', () => {
       await expect(xiangqi.generalSettingsDialog).toHaveCount(0);
       await page.getByTestId('btn-mobile-sheet-moves').click();
       const tabs = page.getByRole('tablist').getByRole('tab');
+      await expect(tabs).toHaveCount(3);
+      await page.evaluate(() => document.fonts.ready);
       const geometry = () =>
         tabs.evaluateAll((elements) =>
           elements.map((element) => {

@@ -199,6 +199,8 @@ test.describe('Laboratory E2E', () => {
         await page.getByTestId('settings-analysis-engine').click();
 
         const choices = page.getByTestId(/^engine-mode-/);
+        await expect(choices).toHaveCount(4);
+        await page.evaluate(() => document.fonts.ready);
         const geometry = () =>
           choices.evaluateAll((elements) => {
             const first = elements[0];
@@ -250,6 +252,8 @@ test.describe('Laboratory E2E', () => {
 
         if (width !== 320) {
           await page.getByTestId('engine-advanced-settings-toggle').click();
+          await expect(page.getByTestId('engine-setting-multipv')).toBeVisible();
+          await page.evaluate(() => document.fonts.ready);
           for (const [setting, first, last] of [
             ['multipv', '1', '5'],
             ['depth', '0', '30'],
