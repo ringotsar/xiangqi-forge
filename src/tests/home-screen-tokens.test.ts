@@ -17,7 +17,7 @@ const SOURCE_PATH = path.resolve(process.cwd(), 'src/modules/app-shell/HomeScree
 const SOURCE = fs.readFileSync(SOURCE_PATH, 'utf-8');
 
 const ARBITRARY_HEX_COLOR_UTILITY =
-  /(?:bg|text|border|ring|from|via|to|fill|stroke|selection|decoration|divide|outline|accent)-\[#[0-9a-fA-F]{3,8}\b/g;
+  /(?:bg|text|border|ring-offset|ring|from|via|to|fill|stroke|selection|decoration|divide|outline|accent)-\[#[0-9a-fA-F]{3,8}\b/g;
 
 const PUBLISHED_INTERFACE_VARIABLES: ReadonlySet<string> = new Set(
   UI_INTERFACE_TOKENS.map((token) => `--color-${token.name.replaceAll('.', '-')}`),

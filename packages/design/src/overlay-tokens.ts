@@ -78,7 +78,7 @@ function linearizeChannel(value255: number): number {
 }
 
 /**
- * Computes the WCAG 2.1 relative luminance for `#rrggbb`, `#rgb`, or `rgb(...)` colors.
+ * Computes the WCAG 2.1 relative luminance for `#rrggbb`, `#rgb`, or `rgb(...)` / `rgba(...)` colors.
  *
  * @returns Luminance in `[0, 1]`, or `null` when the color format is unsupported.
  */
@@ -90,7 +90,7 @@ export function computeRelativeLuminance(color: string): number | null {
 }
 
 /**
- * Computes the WCAG 2.1 contrast ratio between two `#rrggbb`, `#rgb`, or `rgb(...)` colors.
+ * Computes the WCAG 2.1 contrast ratio between two `#rrggbb`, `#rgb`, or `rgb(...)` / `rgba(...)` colors.
  *
  * @returns Contrast ratio in `[1, 21]`, or `null` when either color is invalid.
  */

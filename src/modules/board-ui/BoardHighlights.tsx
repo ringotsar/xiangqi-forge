@@ -37,7 +37,7 @@ interface BoardHighlightsProps {
   isFlippingActive: boolean;
   pieceRadius: number;
   posToCoords: (col: number, row: number) => { x: number; y: number };
-  overlayTokens?: BoardOverlayTokens | undefined;
+  overlayTokens?: BoardOverlayTokens;
 }
 
 /** Keeps highlight DOM and test ids stable across themes and perspective changes. */

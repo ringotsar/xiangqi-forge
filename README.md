@@ -105,17 +105,18 @@ Xiangqi (象棋, Chinese Chess) is one of the most popular strategy board games 
 ```
 xiangqi-forge/
 ├── packages/
-│   └── core/src/              # `@xiangqi-forge/core` — pure, DOM-free domain layer
-│       ├── xiangqi-core/      # Rules, board logic & FEN
-│       ├── engine/            # UCI engine wrapper, settings schema, safe URLs
-│       ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
-│       ├── pgn-export/        # PGN serializer & download helpers
-│       ├── game-mode/         # Free play / vs-AI / review mode switching
-│       ├── solo-game/         # Bot presets, difficulties, game-over logic
-│       ├── time-control/      # Clocks, time controls & forfeits
-│       ├── game-review/       # Move classification & accuracy scoring
-│       ├── game-database/     # Historical game data & adapters
-│       └── i18n/              # Typed translation dictionaries
+│   ├── core/src/              # `@xiangqi-forge/core` — pure, DOM-free domain layer
+│   │   ├── xiangqi-core/      # Rules, board logic & FEN
+│   │   ├── engine/            # UCI engine wrapper, settings schema, safe URLs
+│   │   ├── pgn-parser/        # PGN tokenizer, move tree, NAG parser
+│   │   ├── pgn-export/        # PGN serializer & download helpers
+│   │   ├── game-mode/         # Free play / vs-AI / review mode switching
+│   │   ├── solo-game/         # Bot presets, difficulties, game-over logic
+│   │   ├── time-control/      # Clocks, time controls & forfeits
+│   │   ├── game-review/       # Move classification & accuracy scoring
+│   │   ├── game-database/     # Historical game data & adapters
+│   │   └── i18n/              # Typed translation dictionaries
+│   └── design/src/            # `@xiangqi-forge/design` — pure, DOM-free visual tokens & themes
 ├── src/
 │   ├── modules/               # React layer over the core package
 │   │   ├── board-ui/          # SVG board, pieces, eval bar, modals, themes
@@ -153,10 +154,12 @@ xiangqi-forge/
 ├── index.html                     # Application HTML entry point & theme pre-loader
 ├── package.json                   # Bun workspaces root (`packages/*`, `apps/*`) & scripts
 ├── packages/
-│   └── core/                      # `@xiangqi-forge/core` — pure, DOM-free TypeScript domain modules
-│       └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n,
-│                                  # engine, solo-game, game-mode, game-review, game-database, utils
-├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` paths)
+│   ├── core/                      # `@xiangqi-forge/core` — pure, DOM-free TypeScript domain modules
+│   │   └── src/                   # xiangqi-core, pgn-parser, pgn-export, time-control, i18n,
+│   │                              # engine, solo-game, game-mode, game-review, game-database, utils
+│   └── design/                    # `@xiangqi-forge/design` — pure, DOM-free visual tokens & themes
+│       └── src/                   # themes, theme-presets, theme-types, overlay-tokens, ui-tokens
+├── tsconfig.json                  # Strict TypeScript configuration (web + `@xiangqi-forge/core/*` & `@xiangqi-forge/design` paths)
 ├── vite.config.ts                 # Vite bundler configuration
 ├── wrangler.json                  # Cloudflare Workers static assets config (COOP/COEP via public/_headers)
 ├── docs/                          # Architecture, analyses, roadmaps & test plans

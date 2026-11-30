@@ -149,18 +149,25 @@ const toBoardTheme = (raw: RawBoardTheme): BoardTheme => ({
 
 const WOOD_COLORS: RawPieceColors = themesCatalog.woodPieceColors;
 
+const requireColorString = (value: string | undefined, label: string): string => {
+  if (!value) {
+    throw new Error(`Missing required color string for ${label}`);
+  }
+  return value;
+};
+
 const toPieceTheme = (raw: RawPieceTheme): PieceTheme => {
   const colors: RawPieceColors = raw.useWoodColors
     ? WOOD_COLORS
     : {
         redDiscGradient: raw.redDiscGradient ?? [],
-        redRimColor: raw.redRimColor ?? '',
-        redTextColor: raw.redTextColor ?? '',
-        redTextShadow: raw.redTextShadow ?? '',
+        redRimColor: requireColorString(raw.redRimColor, `${raw.id}.redRimColor`),
+        redTextColor: requireColorString(raw.redTextColor, `${raw.id}.redTextColor`),
+        redTextShadow: requireColorString(raw.redTextShadow, `${raw.id}.redTextShadow`),
         blackDiscGradient: raw.blackDiscGradient ?? [],
-        blackRimColor: raw.blackRimColor ?? '',
-        blackTextColor: raw.blackTextColor ?? '',
-        blackTextShadow: raw.blackTextShadow ?? '',
+        blackRimColor: requireColorString(raw.blackRimColor, `${raw.id}.blackRimColor`),
+        blackTextColor: requireColorString(raw.blackTextColor, `${raw.id}.blackTextColor`),
+        blackTextShadow: requireColorString(raw.blackTextShadow, `${raw.id}.blackTextShadow`),
         ...(raw.highlightColor !== undefined ? { highlightColor: raw.highlightColor } : {}),
       };
 
