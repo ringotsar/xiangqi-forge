@@ -10,12 +10,12 @@ import { XiangqiPage } from './pages/XiangqiPage';
 test.describe('Xiangqi Board & Gameplay E2E', () => {
   let xiangqi: XiangqiPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(({ page }) => {
     xiangqi = new XiangqiPage(page);
-    await xiangqi.goto();
   });
 
   test('should render the Xiangqi board with 32 pieces and board grid', async ({ page }) => {
+    await xiangqi.goto();
     await expect(xiangqi.boardSvg).toBeVisible();
 
     // Check that red king / general piece is rendered on board
@@ -32,6 +32,7 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
   });
 
   test('should navigate move history in Analysis mode', async ({ page }) => {
+    await xiangqi.goto();
     // Check initial move history table
     await expect(xiangqi.moveHistoryTable).toBeVisible();
 
@@ -55,6 +56,7 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
   });
 
   test('should flip board perspective when clicking flip button', async () => {
+    await xiangqi.goto();
     const flipBtn = xiangqi.btnFlipBoard;
     await expect(flipBtn).toBeVisible();
 
@@ -74,13 +76,15 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
   });
 
   test('should show the perspective switch in bot-vs-bot mode', async () => {
-    await xiangqi.selectGameMode('botVsBot');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('botVsBot');
     await xiangqi.page.getByTestId('simulation-start').click();
     await expect(xiangqi.btnFlipBoard).toBeVisible();
   });
 
   test('should drag a cannon with a magnetic preview and play the move once', async ({ page }) => {
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await xiangqi.humanVsHumanLocalStartBtn.click();
 
     const from = await xiangqi.getIntersection(1, 2).boundingBox();
@@ -101,7 +105,8 @@ test.describe('Xiangqi Board & Gameplay E2E', () => {
 
   test('should play interactive moves in local human-vs-human mode', async ({ page }) => {
     // Switch to local human-vs-human mode and launch the match from setup
-    await xiangqi.selectGameMode('humanVsHumanLocal');
+    await xiangqi.gotoHome();
+    await xiangqi.openModeFromHome('humanVsHumanLocal');
     await xiangqi.humanVsHumanLocalStartBtn.click();
     await expect(xiangqi.btnFlipBoard).toBeHidden();
 
