@@ -9,7 +9,8 @@
     "./themes": "./src/themes.ts",
     "./overlay-tokens": "./src/overlay-tokens.ts",
     "./theme-types": "./src/theme-types.ts",
-    "./theme-presets": "./src/theme-presets.ts"
+    "./theme-presets": "./src/theme-presets.ts",
+    "./ui-tokens": "./src/ui-tokens.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"

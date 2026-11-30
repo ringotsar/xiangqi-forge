@@ -57,7 +57,6 @@ docs/
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plan actif
 │   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
-│   │   ├── plan-tokens-design.md      # cinq lots sur C-09 et #207 (packages/design + jetons UI)
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -72,6 +71,7 @@ docs/
 │   └── archive/         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
+│       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
 │       ├── plan-fiches-composants.md  # fiches et états de la charte (DS-01 à DS-10), clos le 2026-11-28
 │       ├── refonte-architecture.md    # chantier d'architecture, six lots livrés le 2026-11-26
@@ -310,7 +310,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Plan unique de référence : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-tokens-design.md`](./roadmap/current/plan-tokens-design.md) | Plan en cinq lots réunissant `C-09` (`packages/design`, surbrillances du plateau) et l'issue `#207` (jetons sémantiques d'interface dans `src/index.css` et `HomeScreen.tsx`) |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
@@ -332,6 +331,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-tokens-design.md`](./roadmap/archive/plan-tokens-design.md) | Chantier « jetons de design et palette d'interface » (`C-09` + issue `#207`), clos le 2026-11-30 : extraction de `packages/design` et palette sémantique des surbrillances, 23 jetons d'interface clair/sombre (`@theme` + `.dark` dans `src/index.css`), migration de `HomeScreen.tsx`, synchro mécanique charte ↔ code par test ; `#207` en validation/test |
 | [`archive/plan-fiches-composants.md`](./roadmap/archive/plan-fiches-composants.md) | Chantier « composants et états manquants de la charte graphique » (`DS-01` à `DS-10`), clos le 2026-11-28 : tableau d'états porté de 8 à 13, fiches composants portées de 18 à 25 (tableau, barre d'outils, bandeau, dépôt, navigation, feuille mobile, évaluation, variantes champ/progression/thème), décisions sur les écarts doc/code consignées |
 | [`archive/refonte-architecture.md`](./roadmap/archive/refonte-architecture.md) | Chantier d'architecture en six lots, clos le 2026-11-26 : mesure du paquet de démarrage (324,7 → 200,76 kB compressés), découpage par écran, dictionnaires à la demande, frontières internes de `src/modules`, détection de langue, câblage d'`App.tsx` sans mutation de référence au rendu, sortie des captures du dépôt |
 | [`archive/plan-cliquet-max-lines.md`](./roadmap/archive/plan-cliquet-max-lines.md) | Chantier « suppression du cliquet `max-lines` », clos le 2026-11-26 : dix fichiers de production sous 500 lignes de code, cliquet supprimé ; conserve les dix lots, les mesures et l'inventaire de la passe d'avis à 300 |
