@@ -1,0 +1,48 @@
+name: Gemini Manual PR Review
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    if: github.event.label.name == 'gemini-review'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Gemini Code Review
+        uses: sshnaidm/gemini-code-review-action@ecc2434351ef76b0084b788a3d61ec7d3acf44f9 # v2
+        with:
+          gemini-key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: |
+            Effectue une revue de code rigoureuse de cette pull request en français.
+            Concentre-toi sur :
+            1. Les bugs potentiels et cas limites non gérés.
+            2. Les failles de sécurité et fuites de données.
+            3. Les régressions fonctionnelles ou de performance.
+            4. La couverture et la pertinence des tests.
+            Sois concis, précis et cite les fichiers et lignes concernés.
+
+      - name: Remove trigger label
+        if: always()
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                name: 'gemini-review'
+              });
+            } catch (e) {
+              // Ignore si le label a déjà été retiré manuellement
+            }
