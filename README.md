@@ -4,7 +4,7 @@
 [![React](https://img.shields.io/badge/React-19.3.1-61dafb?logo=react)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-8.3.8-646cff?logo=vite)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4.3.5-38bdf8?logo=tailwindcss)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-5.1.1-yellow?logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-5.1.2-yellow?logo=vitest)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright-1.65.1-45ba4b?logo=playwright)](https://playwright.dev/)
 [![Zod](https://img.shields.io/badge/Zod-4.6.7-3068b7?logo=zod)](https://zod.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.4-fbf0df?logo=bun)](https://bun.sh/)
