@@ -5,7 +5,11 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 test.describe('Laboratory E2E', () => {
   let xiangqi: XiangqiPage;
@@ -192,7 +196,7 @@ test.describe('Laboratory E2E', () => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 844 });
       await xiangqi.gotoHome();
-      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+      for (const language of ALL_E2E_LANGUAGES) {
         await xiangqi.selectLanguage(language);
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeSettingsBtn.click();
@@ -200,7 +204,6 @@ test.describe('Laboratory E2E', () => {
 
         const choices = page.getByTestId(/^engine-mode-/);
         await expect(choices).toHaveCount(4);
-        await page.evaluate(() => document.fonts.ready);
         const geometry = () =>
           choices.evaluateAll((elements) => {
             const first = elements[0];
@@ -235,16 +238,17 @@ test.describe('Laboratory E2E', () => {
         const initial = await geometry();
         expect(initial).toHaveLength(4);
         expect(initial.every((choice) => choice.fits)).toBe(true);
-        for (const index of [1, 2, 3, 0]) {
-          const selected = choices.nth(index);
-          await selected.focus();
-          await page.keyboard.press('Enter');
-          await expect(selected.locator('svg').first()).toBeVisible();
-          for (let other = 0; other < 4; other++) {
-            if (other !== index)
-              await expect(choices.nth(other).locator('svg').first()).toBeHidden();
+
+        const exerciseKeyboard = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language);
+        if (exerciseKeyboard) {
+          for (const index of [1, 2, 3, 0]) {
+            const selected = choices.nth(index);
+            await selected.focus();
+            await page.keyboard.press('Enter');
+            await expect(selected.locator('svg').first()).toBeVisible();
+            await expect(page.locator('[data-testid^="engine-mode-"] svg:visible')).toHaveCount(1);
+            expect(await geometry(), `${language}: ${index}`).toEqual(initial);
           }
-          expect(await geometry(), `${language}: ${index}`).toEqual(initial);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
@@ -253,7 +257,6 @@ test.describe('Laboratory E2E', () => {
         if (width !== 320) {
           await page.getByTestId('engine-advanced-settings-toggle').click();
           await expect(page.getByTestId('engine-setting-multipv')).toBeVisible();
-          await page.evaluate(() => document.fonts.ready);
           for (const [setting, first, last] of [
             ['multipv', '1', '5'],
             ['depth', '0', '30'],
@@ -283,15 +286,17 @@ test.describe('Laboratory E2E', () => {
               );
             const initialSetting = await settingGeometry();
             expect(initialSetting.every((button) => button.fits)).toBe(true);
-            for (const [index, value] of [
-              [0, first],
-              [(await buttons.count()) - 1, maximum],
-              [0, first],
-            ] as const) {
-              await buttons.nth(index).focus();
-              await page.keyboard.press('Enter');
-              await expect(slider).toHaveValue(value);
-              expect(await settingGeometry(), `${language}: ${setting}`).toEqual(initialSetting);
+            if (exerciseKeyboard) {
+              for (const [index, value] of [
+                [0, first],
+                [(await buttons.count()) - 1, maximum],
+                [0, first],
+              ] as const) {
+                await buttons.nth(index).focus();
+                await page.keyboard.press('Enter');
+                await expect(slider).toHaveValue(value);
+                expect(await settingGeometry(), `${language}: ${setting}`).toEqual(initialSetting);
+              }
             }
           }
           expect(

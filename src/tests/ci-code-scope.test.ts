@@ -440,11 +440,45 @@ describe('CI workflow scope wiring', () => {
     expect(workflow).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
   });
 
-  it('does not deploy when the production build was skipped', () => {
+  it('runs build in parallel with checks and skips compilation on docs-only changes', () => {
+    const start = workflow.indexOf('  build:\n');
+    const end = workflow.indexOf('\n  unit-tests:\n', start + 1);
+    const buildJob = workflow.slice(start, end);
+
+    expect(buildJob).not.toMatch(/^\s+needs:/m);
+    expect(buildJob).toContain('fetch-depth: 0');
+    expect(buildJob).toContain('actions: read');
+    expect(buildJob).toContain('deployments: read');
+    expect(buildJob).toContain('bun .github/ci/code-scope.ts');
+    expect(buildJob).toContain("if: steps.classify-code.outputs.code-changed != 'false'");
+    expect(buildJob).toContain('code-changed: ${{ steps.classify-code.outputs.code-changed }}');
+  });
+
+  it('does not deploy when the production build was skipped or code-changed is false', () => {
     const start = workflow.indexOf('  deploy-alpha:\n');
     const end = workflow.indexOf('\n  verify-alpha:\n', start + 1);
+    const deployJob = workflow.slice(start, end);
 
-    expect(workflow.slice(start, end)).toContain("needs.build.result == 'success'");
+    expect(deployJob).toContain("needs.checks.outputs.code-changed != 'false'");
+    expect(deployJob).toContain("needs.build.outputs.code-changed != 'false'");
+    expect(deployJob).toContain("needs.build.result == 'success'");
+  });
+
+  it('guards every browser job against a skipped build when code-changed is false', () => {
+    const jobBoundaries: ReadonlyArray<readonly [string, string]> = [
+      ['  e2e-ui:\n', '\n  e2e-engine:\n'],
+      ['  e2e-engine:\n', '\n  e2e-mobile-chrome:\n'],
+      ['  e2e-mobile-chrome:\n', '\n  e2e-mobile-safari:\n'],
+      ['  e2e-mobile-safari:\n', '\n  deploy-alpha:\n'],
+    ];
+
+    for (const [startMarker, endMarker] of jobBoundaries) {
+      const start = workflow.indexOf(startMarker);
+      const end = workflow.indexOf(endMarker, start + 1);
+      const jobBlock = workflow.slice(start, end);
+      expect(jobBlock).toContain("needs.checks.outputs.code-changed != 'false'");
+      expect(jobBlock).toContain("needs.build.outputs.code-changed != 'false'");
+    }
   });
 });
 

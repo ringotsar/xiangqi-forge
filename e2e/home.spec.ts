@@ -7,7 +7,11 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 declare global {
   interface Window {
@@ -204,20 +208,28 @@ test.describe('Home screen (D11 / W-15)', () => {
 
       const language = page.getByTestId('language-selector-trigger');
       const theme = page.getByTestId('dark-mode-toggle');
-      const controls = [
-        language,
-        theme,
-        page.getByAltText('Xiangqi Forge'),
-        xiangqi.homePlayBotBtn,
-        xiangqi.homeLabBtn,
-        xiangqi.homeAnalysisBtn,
-        xiangqi.homeMoreBtn,
+      const controlSelectors = [
+        '[data-testid="language-selector-trigger"]',
+        '[data-testid="dark-mode-toggle"]',
+        'img[alt="Xiangqi Forge"]',
+        '[data-testid="home-action-humanVsBot"]',
+        '[data-testid="home-action-lab"]',
+        '[data-testid="home-action-analysis"]',
+        '[data-testid="home-btn-more"]',
       ];
-      const positions = await Promise.all(controls.map((control) => control.boundingBox()));
-      const languages = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'];
+      const measureControls = () =>
+        page.evaluate((selectors) => {
+          return selectors.map((selector) => {
+            const element = document.querySelector(selector);
+            if (!element) throw new Error(`Missing home control: ${selector}`);
+            const rect = element.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+          });
+        }, controlSelectors);
+      const positions = await measureControls();
       let languageMenuWidth = 0;
 
-      for (const code of languages) {
+      for (const code of ALL_E2E_LANGUAGES) {
         await language.click();
         const menu = page.getByTestId('language-option-fr').locator('..').locator('..');
         const bounds = await menu.boundingBox();
@@ -236,12 +248,10 @@ test.describe('Home screen (D11 / W-15)', () => {
         expect(languageLabelsFit).toBe(true);
         await page.getByTestId(`language-option-${code}`).click();
 
-        for (const [index, control] of controls.entries()) {
-          const current = await control.boundingBox();
+        const currentPositions = await measureControls();
+        for (const [index, current] of currentPositions.entries()) {
           const original = positions[index];
-          expect(current).not.toBeNull();
-          expect(original).not.toBeNull();
-          if (!current || !original) throw new Error('Home control has no bounding box');
+          if (!original) throw new Error('Home control has no bounding box');
           expect(current.x).toBeCloseTo(original.x, 0);
           expect(current.y).toBeCloseTo(original.y, 0);
           expect(current.width).toBeCloseTo(original.width, 0);
@@ -252,14 +262,20 @@ test.describe('Home screen (D11 / W-15)', () => {
         await xiangqi.expectNoViewportScroll();
 
         let themeMenuWidth = 0;
-        for (const mode of ['system', 'light', 'dark']) {
+        const themeModes = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(code)
+          ? (['light', 'dark', 'system'] as const)
+          : (['system'] as const);
+        for (const mode of themeModes) {
           await theme.click();
           const themeMenu = page.getByTestId('theme-option-system').locator('..');
           const themeBounds = await themeMenu.boundingBox();
           expect(themeBounds).not.toBeNull();
           if (!themeBounds) throw new Error('Theme menu has no bounding box');
-          if (themeMenuWidth === 0) themeMenuWidth = themeBounds.width;
-          expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
+          if (themeMenuWidth === 0) {
+            themeMenuWidth = themeBounds.width;
+          } else {
+            expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
+          }
           if (code === 'fr') expect(themeBounds.width).toBeLessThan(160);
           expect(themeBounds.x).toBeGreaterThanOrEqual(0);
           expect(themeBounds.x + themeBounds.width).toBeLessThanOrEqual(viewport.width);

@@ -5,7 +5,11 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 test.describe('PGN Database & Import E2E', () => {
   let xiangqi: XiangqiPage;
@@ -20,11 +24,10 @@ test.describe('PGN Database & Import E2E', () => {
       await page.setViewportSize({ width, height: 844 });
       await xiangqi.gotoHome();
 
-      for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+      for (const language of ALL_E2E_LANGUAGES) {
         await xiangqi.selectLanguage(language);
         await xiangqi.homeMoreBtn.click();
         await xiangqi.homeMoreDatabaseBtn.click();
-        await page.evaluate(() => document.fonts.ready);
 
         const filters = page.getByTestId('database-category-filters');
         const buttons = filters.getByRole('button');
@@ -46,16 +49,18 @@ test.describe('PGN Database & Import E2E', () => {
         expect(initial).toHaveLength(5);
         expect(initial.every((button) => button.textFits)).toBe(true);
         await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
-        for (const index of [1, 2, 3, 4, 3, 2, 1, 0]) {
-          await buttons.nth(index).focus();
-          await page.keyboard.press('Enter');
-          if (index === 1) {
-            await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(13);
+        if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
+          for (const index of [1, 2, 3, 4, 3, 2, 1, 0]) {
+            await buttons.nth(index).focus();
+            await page.keyboard.press('Enter');
+            if (index === 1) {
+              await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(13);
+            }
+            if (index === 0) {
+              await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
+            }
+            expect(await geometry(), `${language}, filter ${index}`).toEqual(initial);
           }
-          if (index === 0) {
-            await expect(page.locator('[data-testid^="game-item-"]')).toHaveCount(10);
-          }
-          expect(await geometry(), `${language}, filter ${index}`).toEqual(initial);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,

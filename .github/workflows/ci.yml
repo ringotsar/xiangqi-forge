@@ -263,33 +263,51 @@ jobs:
   build:
     # One compilation, shared by every browser leg and by the deployment: the
     # bytes the tests exercise are then exactly the bytes that ship, and four
-    # duplicate builds disappear from the critical path.
+    # duplicate builds disappear from the critical path. Runs in parallel with
+    # `checks` so browser legs can start immediately after `checks` passes, and
+    # uses `code-scope.ts` so documentation-only changes exit before installing
+    # or compiling.
     #
     # It is a required check of its own. A job skipped through `needs` is
     # reported as `skipped`, which branch protection counts as a success, so a
     # build failure hidden behind this job would let a pull request merge.
     name: Production Build (shared artifact)
-    needs: [checks]
-    if: needs.checks.outputs.code-changed != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      code-changed: ${{ steps.classify-code.outputs.code-changed }}
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-
-      - name: Setup Node.js (LTS 22)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
 
       - name: Setup Bun (1.4.4)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
+      - name: Classify the change (can it reach code, tests or the build?)
+        id: classify-code
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun .github/ci/code-scope.ts
+
+      - name: Setup Node.js (LTS 22)
+        if: steps.classify-code.outputs.code-changed != 'false'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
       - name: Cache Bun dependencies
+        if: steps.classify-code.outputs.code-changed != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
@@ -298,14 +316,17 @@ jobs:
             ${{ runner.os }}-bun-
 
       - name: Install dependencies
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: bun install --frozen-lockfile --ignore-scripts
 
       # Type-checking already ran in `checks` (a merge gate): this job proves the
       # bundle compiles, which `tsc` alone does not.
       - name: Compile the production bundle
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: bun run build:vite
 
       - name: Record the build checksum
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: |
           set -euo pipefail
           test -f dist/index.html
@@ -316,6 +337,7 @@ jobs:
       # publishing or needing a token: a configuration typo fails here instead
       # of at the end of a pipeline on `main`.
       - name: Validate the deployment configuration (wrangler --dry-run)
+        if: steps.classify-code.outputs.code-changed != 'false'
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/wrangler-dry-run"
@@ -332,6 +354,7 @@ jobs:
       # provenance of a deployment is still pinned by the attempt number
       # recorded next to it, not by the artifact name.
       - name: Upload the tested build
+        if: steps.classify-code.outputs.code-changed != 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: xiangqi-forge-dist
@@ -401,6 +424,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
     runs-on: ubuntu-24.04
@@ -499,6 +523,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
     runs-on: ubuntu-24.04
@@ -590,6 +615,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
     runs-on: ubuntu-24.04
@@ -678,6 +704,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.run-heavy == 'true' &&
       needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
     runs-on: ubuntu-24.04
@@ -775,6 +802,8 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
+      needs.checks.outputs.code-changed != 'false' &&
+      needs.build.outputs.code-changed != 'false' &&
       needs.build.result == 'success' &&
       !cancelled() && !failure()
     runs-on: ubuntu-24.04

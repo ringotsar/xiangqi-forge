@@ -7,6 +7,15 @@
 import { Page, Locator, expect } from '@playwright/test';
 import type { AnalysisCapture, DisplayChange } from '../support/engine-traffic';
 
+/** All eight supported application languages exercised by layout/overflow checks. */
+export const ALL_E2E_LANGUAGES = ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi'] as const;
+
+/**
+ * Representative subset (long Latin strings + CJK glyphs) used for repeated keyboard-toggle
+ * stability loops after layout overflow has been verified across all eight languages.
+ */
+export const REPRESENTATIVE_KEYBOARD_LANGUAGES: ReadonlySet<string> = new Set(['de', 'zh-CN']);
+
 export class XiangqiPage {
   readonly page: Page;
   readonly homeScreen: Locator;

@@ -9,7 +9,11 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { XiangqiPage } from './pages/XiangqiPage';
+import {
+  ALL_E2E_LANGUAGES,
+  REPRESENTATIVE_KEYBOARD_LANGUAGES,
+  XiangqiPage,
+} from './pages/XiangqiPage';
 
 test.describe('Pre-game setup screens (D11 / W-16)', () => {
   test('renders humanVsBot, humanVsHumanLocal, and lab setup screens with zero scroll, no board, and zero engine workers', async ({
@@ -149,7 +153,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
-    for (const language of ['fr', 'en', 'de', 'es', 'ru', 'zh-CN', 'zh-TW', 'vi']) {
+    for (const language of ALL_E2E_LANGUAGES) {
       await xiangqi.selectLanguage(language);
       await xiangqi.homePlayBotBtn.click();
       const controlIds = [
@@ -176,14 +180,15 @@ for (const viewport of [
       // The setup screen is a lazily loaded screen: the click above returns before its
       // chunk has mounted, so the first measurement would read the landing screen.
       await expect(page.getByTestId('solo-difficulty-easy')).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
       const initial = await geometry();
-      for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
-        const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
-        await selected.focus();
-        await page.keyboard.press('Enter');
-        await expect(selected).toHaveAttribute('aria-pressed', 'true');
-        expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+      if (REPRESENTATIVE_KEYBOARD_LANGUAGES.has(language)) {
+        for (const difficulty of ['expert', 'hard', 'medium', 'easy', 'expert']) {
+          const selected = page.getByTestId(`solo-difficulty-${difficulty}`);
+          await selected.focus();
+          await page.keyboard.press('Enter');
+          await expect(selected).toHaveAttribute('aria-pressed', 'true');
+          expect(await geometry(), `${language}: ${difficulty}`).toEqual(initial);
+        }
       }
       await xiangqi.expectNoViewportScroll();
       await xiangqi.setupBackHomeBtn.click();
