@@ -51,7 +51,10 @@ function suiteUsesDictionaries(): boolean {
   ).__vitest_worker__?.evaluatedModules?.fileToModulesMap;
   if (!(evaluated instanceof Map)) return true;
   for (const [filepath, modules] of evaluated) {
-    if (filepath.endsWith('/src/modules/i18n/dictionary-loader.ts') && modules.size > 0) {
+    if (
+      /[\\/]src[\\/]modules[\\/]i18n[\\/]dictionary-loader\.ts$/.test(filepath) &&
+      modules.size > 0
+    ) {
       return true;
     }
   }

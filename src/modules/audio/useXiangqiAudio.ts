@@ -7,9 +7,14 @@
  *
  * @packageDocumentation
  */
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { audioService } from './audio-service';
 import type { SoundSettings, XiangqiSoundType } from './types';
+
+const subscribeAudioSettings = (onStoreChange: () => void): (() => void) =>
+  audioService.subscribe(onStoreChange);
+
+const getAudioSettingsSnapshot = (): SoundSettings => audioService.getSettings();
 
 /** Sound settings and playback actions returned by {@link useXiangqiAudio}. */
 export interface UseXiangqiAudioReturn {
@@ -24,14 +29,11 @@ export interface UseXiangqiAudioReturn {
 
 /** Subscribes to sound settings and exposes Xiangqi audio playback actions. */
 export function useXiangqiAudio(): UseXiangqiAudioReturn {
-  const [settings, setSettings] = useState<SoundSettings>(() => audioService.getSettings());
-
-  useEffect(() => {
-    const unsubscribe = audioService.subscribe((updated) => {
-      setSettings(updated);
-    });
-    return unsubscribe;
-  }, []);
+  const settings = useSyncExternalStore(
+    subscribeAudioSettings,
+    getAudioSettingsSnapshot,
+    getAudioSettingsSnapshot,
+  );
 
   const toggleSound = useCallback((): boolean => {
     return audioService.toggleEnabled();

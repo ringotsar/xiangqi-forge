@@ -113,7 +113,7 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 
 **Raison de livraison.** `e2e-ui` consommait à lui seul **29,4 %** des minutes facturées (431 s en moyenne, 8 à 9 min fin novembre 2026) à cause : (1) des `beforeEach(() => xiangqi.goto())` qui montaient l'échiquier d'analyse et démarraient le moteur WASM avant des tests appelant aussitôt `gotoHome()` ou basculant vers un écran de configuration d'avant-partie, (2) de **112 rechargements complets de page** dans les tests de stabilité géométrique sur les 8 langues de `e2e-ui` (plus 8 rechargements et 8 démarrages WASM dans `mobile-layout.spec.ts`), et (3) de deux boucles distinctes dans [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts) qui rouvraient séparément `settings-analysis-engine` dans les 8 langues aux largeurs `1280` et `390`.
 
-**Ce qui change pour l'utilisateur.** **-3 à -5 minutes facturées** sur chaque exécution de `e2e-ui` (désormais 92 tests au total dans `chromium-ui`, dont 72 applicatifs et 20 pour la charte après fusion des deux boucles `1280`/`390` de `laboratory.spec.ts`) et marge accrue sur `e2e-mobile-chrome` et `e2e-mobile-safari` (suppression de 19 démarrages WASM inutiles par exécution mobile), en conservant l'intégralité des assertions fonctionnelles et géométriques dans les 8 langues.
+**Ce qui change pour l'utilisateur.** **-3 à -5 minutes facturées** sur chaque exécution de `e2e-ui` (désormais 93 tests au total dans `chromium-ui`, dont 72 applicatifs et 21 pour la charte après fusion des deux boucles `1280`/`390` de `laboratory.spec.ts`) et marge accrue sur `e2e-mobile-chrome` et `e2e-mobile-safari` (suppression de 19 démarrages WASM inutiles par exécution mobile), en conservant l'intégralité des assertions fonctionnelles et géométriques dans les 8 langues.
 
 **Lot préalable.** Aucun.
 
@@ -121,10 +121,10 @@ Le filtrage `github.event.pull_request.draft == false` est déjà actif sur les 
 * [`e2e/pages/XiangqiPage.ts`](../../../e2e/pages/XiangqiPage.ts) : ajout de `selectLanguage` (changement de langue en direct avec attente de `<html lang>` et de `document.fonts.ready`), `generalSettingsDialog` et `btnCancelEngineSettings`.
 * [`e2e/laboratory.spec.ts`](../../../e2e/laboratory.spec.ts) : suppression du `goto()` systématique dans `beforeEach`, fusion des boucles `settings-analysis-engine` aux largeurs `1280` et `390` (maintien du contrôle des choix de moteur seuls à `320`) et bascule des 8 langues sans rechargement.
 * [`e2e/board-shell-desktop.spec.ts`](../../../e2e/board-shell-desktop.spec.ts), [`e2e/setup.spec.ts`](../../../e2e/setup.spec.ts), [`e2e/pgn-database.spec.ts`](../../../e2e/pgn-database.spec.ts), [`e2e/solo-game.spec.ts`](../../../e2e/solo-game.spec.ts) et [`e2e/mobile-layout.spec.ts`](../../../e2e/mobile-layout.spec.ts) : ouverture directe des écrans utiles sans détour par le plateau d'analyse et changement de langue en mémoire sur les 8 langues.
-* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2, mise à jour du décompte `72` / `92` tests de `chromium-ui`).
+* [`docs/reference/ci-cd-architecture.md`](../../reference/ci-cd-architecture.md) (§2, mise à jour du décompte `72` / `93` tests de `chromium-ui`).
 
 **Tests vérifiés.**
-* Vérification de l'inventaire Playwright (`chromium-ui` : 92 tests dont 72 applicatifs + 20 charte ; `mobile-chrome` : 42 tests ; `mobile-safari` : 17 tests), `bun run typecheck`, `bun run lint`, `bunx prettier --check` et `src/tests/docs-integrity.test.ts` + `src/tests/module-boundaries.test.ts` sans suppression ni affaiblissement d'assertions (`AGENTS.md` §3).
+* Vérification de l'inventaire Playwright (`chromium-ui` : 93 tests dont 72 applicatifs + 21 charte ; `mobile-chrome` : 42 tests ; `mobile-safari` : 17 tests), `bun run typecheck`, `bun run lint`, `bunx prettier --check` et `src/tests/docs-integrity.test.ts` + `src/tests/module-boundaries.test.ts` sans suppression ni affaiblissement d'assertions (`AGENTS.md` §3).
 
 - [x] Code — suppression des `goto()` écrasés, changement de langue sans rechargement complet et fusion des deux boucles `settings-analysis-engine` aux largeurs communes
 - [x] Validation — `bun run typecheck`, `bunx eslint --max-warnings=0`, `bunx prettier --check`, inventaire `playwright test --list` et intégrité documentaire / frontières de modules

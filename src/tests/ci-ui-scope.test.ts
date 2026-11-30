@@ -563,4 +563,10 @@ describe('CI workflow E2E scope wiring', () => {
     expect(step).toContain('PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}');
     expect(step).toContain('PUSH_BEFORE_SHA: ${{ github.event.before }}');
   });
+
+  it('keeps design-system.spec.ts free of e2e/pages or e2e/support imports so appOnlyUiPaths stays isolated', () => {
+    const charterSpec = readFileSync(join(process.cwd(), 'e2e/design-system.spec.ts'), 'utf8');
+    expect(charterSpec).not.toMatch(/from\s+['"][^'"]*(?:pages|support)\//);
+    expect(charterSpec).not.toMatch(/import\s*\(\s*['"][^'"]*(?:pages|support)\//);
+  });
 });

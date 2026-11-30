@@ -13,19 +13,22 @@ describe('visual validation configuration', () => {
   });
 
   it('records Playwright video only on first retry in CI while retaining failures locally', async () => {
-    vi.resetModules();
-    vi.stubEnv('CI', '');
-    const localConfig = (await import('../../playwright.config')).default;
-    expect(localConfig.retries).toBe(0);
-    expect(localConfig.use?.video).toBe('retain-on-failure');
+    try {
+      vi.resetModules();
+      vi.stubEnv('CI', '');
+      const localConfig = (await import('../../playwright.config')).default;
+      expect(localConfig.retries).toBe(0);
+      expect(localConfig.use?.video).toBe('retain-on-failure');
 
-    vi.resetModules();
-    vi.stubEnv('CI', 'true');
-    const ciConfig = (await import('../../playwright.config')).default;
-    expect(ciConfig.retries).toBe(1);
-    expect(ciConfig.use?.video).toBe('on-first-retry');
-
-    vi.unstubAllEnvs();
+      vi.resetModules();
+      vi.stubEnv('CI', 'true');
+      const ciConfig = (await import('../../playwright.config')).default;
+      expect(ciConfig.retries).toBe(1);
+      expect(ciConfig.use?.video).toBe('on-first-retry');
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it('keeps ordinary visual runs separate from intentional baseline replacement', () => {
