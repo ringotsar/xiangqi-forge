@@ -10,13 +10,9 @@
  * appearances and that the CSS variables published in `src/index.css` match
  * these names and values exactly.
  *
- * Values tagged `home-existing` come from `src/modules/app-shell/HomeScreen.tsx`
- * and are not yet published in the charter; they are ratified here so the lot 4
- * migration can drop every arbitrary `bg-[#…]` from the reference screen. The
- * charter keeps its final say: adjust the value together with the charter when
- * it is ratified (lot 5). Opacities currently applied at call sites
- * (`/90`, `/85`, `/80`, …) are intentionally not part of the token: `@theme`
- * stores the opaque colour and components apply the opacity modifier.
+ * Opacities currently applied at call sites (`/90`, `/85`, `/80`, …) are
+ * intentionally not part of the token: `@theme` stores the opaque colour and
+ * components apply the opacity modifier.
  *
  * The cold `slate` surfaces of the app shell (`index.html`, `App.tsx`, setup and
  * board screens) are deliberately out of scope (decision A1): they stay on
@@ -63,7 +59,7 @@ export interface UiInterfaceToken {
   readonly dark: string;
   /** Intended usage, as documented in the charter. */
   readonly usage: string;
-  /** Charter section that publishes the value(s), or `home-existing` for unpublished HomeScreen values. */
+  /** Charter section(s) that publish the value(s). */
   readonly source: string;
 }
 
@@ -121,7 +117,7 @@ export const UI_INTERFACE_TOKENS: readonly UiInterfaceToken[] = [
     '#ef4444',
     '#ef4444',
     'Début du dégradé de l’action principale au survol',
-    'home-existing',
+    '§3.1',
   ),
   defineToken(
     'brand.ink',
@@ -135,7 +131,7 @@ export const UI_INTERFACE_TOKENS: readonly UiInterfaceToken[] = [
     '#f3dfbe',
     '#f5d6a7',
     'Bordure de la pastille d’icône des cartes secondaires',
-    'home-existing',
+    '§3.2 / §3.3',
   ),
   defineToken(
     'border.warm',
@@ -191,7 +187,7 @@ export const UI_INTERFACE_TOKENS: readonly UiInterfaceToken[] = [
     '#e5ddd0',
     '#1b2538',
     'Fond au survol du bouton tertiaire (••• Plus)',
-    'home-existing / §3.3',
+    '§3.2 / §3.3',
   ),
   defineToken(
     'surface.paper',
@@ -226,7 +222,7 @@ export const UI_INTERFACE_TOKENS: readonly UiInterfaceToken[] = [
     '#f4ede0',
     '#1c273b',
     'Fond au survol des éléments de la fenêtre « Plus »',
-    '§3.2 / home-existing',
+    '§3.2 / §3.3',
   ),
   defineToken(
     'text.accroche',

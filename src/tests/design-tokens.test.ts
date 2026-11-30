@@ -97,13 +97,25 @@ describe('Design overlay tokens (C-09)', () => {
 const INDEX_CSS = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf-8');
 const INTERFACE_CSS_VARIABLE = /(--color-[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g;
 
-/** Extracts the bodies of every top-level CSS block opened by `opener` (no nested braces). */
+/** Extracts the bodies of every top-level CSS block opened by `opener`, respecting nested braces and comments. */
 const extractCssBlockBodies = (css: string, opener: RegExp): string[] => {
   const bodies: string[] = [];
   for (const match of css.matchAll(opener)) {
     const start = (match.index ?? 0) + match[0].length;
-    const end = css.indexOf('}', start);
-    if (end !== -1) bodies.push(css.slice(start, end));
+    let depth = 1;
+    let cursor = start;
+    while (cursor < css.length && depth > 0) {
+      if (css.startsWith('/*', cursor)) {
+        const commentEnd = css.indexOf('*/', cursor + 2);
+        cursor = commentEnd === -1 ? css.length : commentEnd + 2;
+        continue;
+      }
+      const ch = css[cursor];
+      if (ch === '{') depth += 1;
+      else if (ch === '}') depth -= 1;
+      cursor += 1;
+    }
+    if (depth === 0) bodies.push(css.slice(start, cursor - 1));
   }
   return bodies;
 };
@@ -143,6 +155,7 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
       expect(token.dark, `${token.name}.dark`).toMatch(HEX_COLOR_RE);
       expect(token.usage.trim().length, `${token.name}.usage`).toBeGreaterThan(0);
       expect(token.source.trim().length, `${token.name}.source`).toBeGreaterThan(0);
+      expect(token.source, `${token.name}.source`).not.toContain('home-existing');
     }
   });
 

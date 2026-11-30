@@ -74,9 +74,11 @@ describe('HomeScreen interface token migration (#207, plan-tokens-design lot 4)'
   });
 
   it('references only published interface tokens from @xiangqi-forge/design/ui-tokens', () => {
-    const candidates = SOURCE.match(/(?:bg|text|border|ring|from|via|to)-[a-z][a-z0-9-]*/g) ?? [];
-    for (const candidate of candidates) {
-      const key = candidate.slice(candidate.indexOf('-') + 1);
+    const utilityPattern =
+      /(?:bg|text|border|ring-offset|ring|from|via|to|fill|stroke|outline|accent|decoration|divide)-([a-z][a-z0-9-]*)/g;
+    for (const match of SOURCE.matchAll(utilityPattern)) {
+      const candidate = match[0];
+      const key = match[1] ?? '';
       if (!/^(surface|text|border|brand)-/.test(key)) continue;
       const variable = `--color-${key}`;
       expect(
