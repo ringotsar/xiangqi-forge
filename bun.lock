@@ -6,6 +6,7 @@
       "name": "xiangqi-forge",
       "dependencies": {
         "@xiangqi-forge/core": "workspace:*",
+        "@xiangqi-forge/design": "workspace:*",
         "lucide-react": "^1.84.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -39,6 +40,10 @@
       "dependencies": {
         "zod": "^4.6.7",
       },
+    },
+    "packages/design": {
+      "name": "@xiangqi-forge/design",
+      "version": "1.0.0",
     },
   },
   "packages": {
@@ -395,6 +400,8 @@
     "@vitest/spy": ["@vitest/spy@5.1.2", "", {}, "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA=="],
 
     "@xiangqi-forge/core": ["@xiangqi-forge/core@workspace:packages/core"],
+
+    "@xiangqi-forge/design": ["@xiangqi-forge/design@workspace:packages/design"],
 
     "abort-controller": ["abort-controller@3.0.0", "", { "dependencies": { "event-target-shim": "^5.0.0" } }, "sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg=="],
 

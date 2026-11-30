@@ -556,4 +556,44 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
         ?.classList.contains('invisible'),
     ).toBe(false);
   });
+
+  it('renders semantic interface token classes across light/dark toggle and More sheet', async () => {
+    act(() => root.render(<App />));
+
+    const rootEl = byTestId('home-screen');
+    expect(rootEl?.className).toContain('from-surface-paper');
+    expect(rootEl?.className).toContain('to-surface-paper-end');
+    expect(rootEl?.className).toContain('text-text-primary');
+
+    const cta = byTestId('home-action-humanVsBot');
+    expect(cta?.className).toContain('from-brand-cinnabar-start');
+    expect(cta?.className).toContain('via-brand-cinnabar');
+    expect(cta?.className).toContain('to-brand-cinnabar-end');
+
+    const secondaryCard = byTestId('home-action-lab');
+    expect(secondaryCard?.className).toContain('bg-surface-card/95');
+    expect(secondaryCard?.className).toContain('dark:bg-surface-card/90');
+    expect(secondaryCard?.className).toContain('border-border-warm');
+
+    const moreBtn = byTestId('home-btn-more');
+    expect(moreBtn?.className).toContain('bg-surface-card-muted/90');
+    expect(moreBtn?.className).toContain('hover:bg-surface-card-muted-hover');
+    expect(moreBtn?.className).not.toContain('dark:hover:bg-surface-card-muted-hover');
+
+    await clickTestId('dark-mode-toggle');
+    await clickTestId('theme-option-dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(byTestId('home-screen')?.className).toContain('from-surface-paper');
+
+    await clickTestId('home-btn-more');
+    const modal = byTestId('home-more-modal');
+    const modalPanel = modal?.firstElementChild;
+    expect(modalPanel?.className).toContain('bg-surface-sheet');
+    expect(modalPanel?.className).toContain('border-border-warm');
+    expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('bg-surface-sheet-item');
+
+    await clickTestId('dark-mode-toggle');
+    await clickTestId('theme-option-light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
 });

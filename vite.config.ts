@@ -177,10 +177,16 @@ export default defineConfig(({ command }) => {
           functions: 81,
           branches: 80,
         },
-        include: ['src/**/*.ts', 'src/**/*.tsx', 'packages/core/src/**/*.ts'],
+        include: [
+          'src/**/*.ts',
+          'src/**/*.tsx',
+          'packages/core/src/**/*.ts',
+          'packages/design/src/**/*.ts',
+        ],
         exclude: [
           'src/**/*.d.ts',
           'packages/core/src/**/*.d.ts',
+          'packages/design/src/**/*.d.ts',
           'src/tests/**',
           'src/main.tsx',
           'packages/core/src/i18n/locales/**',

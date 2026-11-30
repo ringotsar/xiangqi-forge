@@ -1,0 +1,93 @@
+{
+  "chinese": [
+    {
+      "id": "chinese-classic",
+      "name": "Classique Dynastique",
+      "description": "Plateau en bois noble traditionnel et pièces calligraphiées bicolores.",
+      "boardThemeId": "classic-wood",
+      "pieceThemeId": "traditional-wood",
+      "badge": "Populaire"
+    },
+    {
+      "id": "chinese-bamboo",
+      "name": "Bambou & Calligraphie",
+      "description": "Plateau bambou naturel et sinogrammes gravés aux tons doux.",
+      "boardThemeId": "bamboo",
+      "pieceThemeId": "traditional-wood"
+    },
+    {
+      "id": "chinese-ink",
+      "name": "Encre & Parchemin",
+      "description": "Papier de riz sépia antique et calligraphie traditionnelle à l’encre noire et cinnabre.",
+      "boardThemeId": "ink-parchment",
+      "pieceThemeId": "ink-calligraphy",
+      "badge": "Zen"
+    },
+    {
+      "id": "chinese-jade",
+      "name": "Jade Impérial",
+      "description": "Échiquier de jade vert céladon et pièces précieuses rubis et néphrite serties d’or.",
+      "boardThemeId": "imperial-jade",
+      "pieceThemeId": "carved-jade",
+      "badge": "Prestige"
+    },
+    {
+      "id": "chinese-lacquer",
+      "name": "Cité Interdite (Laque & Or)",
+      "description": "Somptueuse laque rouge cinnabre et or royal de la cour impériale.",
+      "boardThemeId": "red-lacquer",
+      "pieceThemeId": "imperial-gold",
+      "badge": "Impérial"
+    }
+  ],
+  "western": [
+    {
+      "id": "western-tournament",
+      "name": "Tournoi WXF International",
+      "description": "Notation officielle WXF bilingue sur échiquier en noyer classique de compétition.",
+      "boardThemeId": "walnut",
+      "pieceThemeId": "western-wood",
+      "badge": "Officiel"
+    },
+    {
+      "id": "western-icons",
+      "name": "Échiquier Graphique Illustré",
+      "description": "Icônes occidentales vectorielles universelles (Couronne, Garde, Cavalier, Tour, Canon, Pion).",
+      "boardThemeId": "classic-wood",
+      "pieceThemeId": "chess-icons",
+      "badge": "Accessible"
+    },
+    {
+      "id": "western-marble",
+      "name": "Marbre & Albâtre",
+      "description": "Échiquier en marbre contemporain épuré avec pièces quartz et albâtre poli.",
+      "boardThemeId": "marble-white",
+      "pieceThemeId": "royal-marble"
+    },
+    {
+      "id": "western-studio",
+      "name": "Studio Ardoise Sombre",
+      "description": "Design moderne haute précision sombre avec lettrage contrasté noir et blanc.",
+      "boardThemeId": "slate-dark",
+      "pieceThemeId": "modern-flat",
+      "badge": "OLED"
+    },
+    {
+      "id": "western-vintage",
+      "name": "Club Cuir Fauve",
+      "description": "Ambiance feutrée en cuir fauve patiné avec lettrage WXF chaleureux.",
+      "boardThemeId": "vintage-leather",
+      "pieceThemeId": "western-wood"
+    }
+  ],
+  "fantasy": [
+    {
+      "id": "child-drawing",
+      "name": "Dessin d'Enfant",
+      "description": "Univers naïf et joyeux aux feutres et crayons de couleur, disques de papier découpé et rivière illustrée.",
+      "boardThemeId": "child-drawing-board",
+      "pieceThemeId": "child-drawing-pieces",
+      "badge": "Nouveau"
+    }
+  ]
+}

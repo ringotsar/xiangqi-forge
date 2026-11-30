@@ -51,7 +51,11 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/**/*.{ts,tsx}', 'packages/core/src/**/*.{ts,tsx}'],
+    files: [
+      'src/**/*.{ts,tsx}',
+      'packages/core/src/**/*.{ts,tsx}',
+      'packages/design/src/**/*.{ts,tsx}',
+    ],
     ignores: [
       'src/tests/**',
       'packages/core/src/i18n/locales/**',

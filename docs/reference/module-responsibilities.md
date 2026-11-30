@@ -11,8 +11,7 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 
 ## 1. Principes de découpage
 
-- **Le domaine pur va dans `packages/core`.** Pas de DOM, React, Node, Worker ni stockage dans
-  `packages/core/src/**`.
+- **Le domaine pur va dans `packages/core` et les jetons visuels purs dans `packages/design`.** Pas de DOM, React, Node, Worker ni stockage dans `packages/core/src/**` ni `packages/design/src/**`.
 - **La couche web va dans `src/modules`.** UI React, hooks navigateur, workers, `localStorage`,
   audio, intégration DOM.
 - **Un fichier = une responsabilité principale.** Les fichiers au-dessus du plafond ESLint
@@ -154,7 +153,7 @@ découpages faits pendant la refonte.
 | Analyse UI | `EvaluationBar.tsx`, `EvaluationGraph.tsx`, `EngineBanner.tsx`, `CompactEvalStrip.tsx` | Affichage des signaux d'analyse moteur. |
 | Contrôles/navigation | `GameControls.tsx`, `MobileBoardActionBar.tsx`, `MobileBoardSheet.tsx`, `MobileMoveStrip.tsx` | Actions de partie, navigation mobile, feuilles/modales de contrôle. |
 | Setup/modales | `SetupScreen.tsx`, `EngineSettingsModal.tsx`, `PgnImportModal.tsx`, `GeneralSettingsDialog.tsx`, `ThemeSelector.tsx` | Écrans de configuration et modales. `SetupScreen.tsx` orchestre `SetupSidePicker.tsx`, `SetupCadencePicker.tsx` (cadence + modale personnalisée), `SetupBotPersonaPicker.tsx` et `SetupLabCards.tsx`. `EngineSettingsModal.tsx` orchestre `EngineModeChoice.tsx`, `EngineAdvancedSettings.tsx`, `EngineEloEstimationCard.tsx` et `EngineSwitchWaitingWindow.tsx` (qui possède `ENGINE_SWITCH_CANCEL_DELAY_MS`). `PgnImportModal.tsx` orchestre `PgnDatabaseBrowser.tsx` (recherche, filtres, détail) et `PgnImportTab.tsx` (coller, glisser-déposer, fichier, échantillons), et centralise la soumission. Les autres restent à découper avec prudence pendant la refonte IHM. |
-| Thème/layout | `themes.ts` (catalogues + résolveurs + stockage), `theme-types.ts`, `theme-presets.ts`, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx` | Thèmes, contexte visuel, disposition. `themes.ts` ré-exporte types et presets : les imports existants restent valides. `Sidebar.tsx` (navigation et panneaux) s'appuie sur `sidebar-modes.ts` (table des modes) et `format-commit-timestamp.ts` (date de version du pied de développement). `ThemeSelector.tsx` (fenêtre d'apparence, onglets) s'appuie sur `ThemePersonalizedPanel.tsx` (sélecteurs indépendants plateau et pièces) et `theme-selector-labels.ts` (libellés). |
+| Thème/layout | `packages/design/src/` (`themes.ts`, `theme-types.ts`, `theme-presets.ts`, `overlay-tokens.ts`, `ui-tokens.ts`) + `board-ui/` (`themes.ts` façade et stockage, `board-theme-context.tsx`, `ThemePreviewMini.tsx`, `DarkModeToggle.tsx`, `Sidebar.tsx`) | Catalogues, types, préréglages, capacités, jetons de surbrillance (`resolveBoardOverlayTokens`) et jetons sémantiques d'interface (`UI_INTERFACE_TOKENS`, Option B2 du plan tokens) et résolveurs purs vivent dans `@xiangqi-forge/design` ; `board-ui/themes.ts` conserve la façade web et la persistance jusqu'à `C-03`. `Sidebar.tsx` (navigation et panneaux) s'appuie sur `sidebar-modes.ts` (table des modes) et `format-commit-timestamp.ts` (date de version du pied de développement). `ThemeSelector.tsx` (fenêtre d'apparence, onglets) s'appuie sur `ThemePersonalizedPanel.tsx` (sélecteurs indépendants plateau et pièces) et `theme-selector-labels.ts` (libellés). |
 | Utilitaires UI | `constants.ts`, `types.ts`, `pv-arrow.ts`, `captured-pieces.ts` | Contrats et helpers de présentation du plateau. |
 
 `ThemeSelectorFooter.tsx` affiche le thème courant et les actions de la fenêtre d'apparence ;
