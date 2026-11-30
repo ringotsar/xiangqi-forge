@@ -1,6 +1,6 @@
 # Plan d'action — Jetons de design et palette d'interface (`C-09` + `#207`)
 
-**État vérifié sur :** `b339f5a` · **Lot 1 :** ✅ livré le 2026-11-30 · **Lots 2 à 5 :** à exécuter dans l'ordre `2 → 3 → 4 → 5`.  
+**État vérifié sur :** `b339f5a` · **Lots 1 à 2 :** ✅ livrés le 2026-11-30 · **Lots 3 à 5 :** à exécuter dans l'ordre `3 → 4 → 5`.  
 **Issue liée :** [#207](https://github.com/ringotsar/xiangqi-forge/issues/207) (symptôme des couleurs réinventées par écran ; à passer en validation / test une fois les 5 lots livrés).  
 **Référence roadmap :** [`multi-platform-roadmap.md`](./multi-platform-roadmap.md) (`C-09`, `§ 2.3`, `§ 4.1`, `§ 4.4`) et [`design-system.html`](../../reference/design-system.html) (`§ 3.1`–`§ 3.5`, `§ 8`).
 
@@ -29,7 +29,7 @@
 
 ---
 
-## Lot 2 — Palette sémantique des surbrillances du plateau (`C-09`, partie 2)
+## Lot 2 — Palette sémantique des surbrillances du plateau (`C-09`, partie 2) — ✅ livré le 2026-11-30
 
 - **Lot préalable :** Lot 1.
 - **Raison de livraison :** remplacer les couleurs hexadécimales codées en dur dans [`BoardHighlights.tsx`](../../../src/modules/board-ui/BoardHighlights.tsx) (`#3b82f6`, `#f59e0b`, `#ef4444`, `#10b981`, `#0284c7`, `#06b6d4`) par une palette sémantique dans `packages/design` afin de garantir la lisibilité sur tous les thèmes de plateau et de préparer les futures annotations sans filtre SVG obligatoire ([`pattern-detection-design.md`](../deferred/pattern-detection-design.md#L613)).
