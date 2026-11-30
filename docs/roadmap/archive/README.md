@@ -6,6 +6,7 @@ chantiers menés à leur terme.
 
 | Document | Date | Remplacé par |
 |---|---|---|
+| [`plan-tokens-design.md`](./plan-tokens-design.md) | 2026-11-30 | — (chantier livré : cinq lots, `C-09` + `#207` ; catalogue `@xiangqi-forge/design`, surbrillances sémantiques, 23 jetons d'interface clair/sombre, `HomeScreen.tsx` migré, synchro mécanique charte ↔ code par test) |
 | [`plan-fiches-composants.md`](./plan-fiches-composants.md) | 2026-11-28 | — (chantier livré : dix lots `DS-01` à `DS-10`, tableau d'états `8 → 13`, fiches composants `18 → 25`, écarts doc/code consignés, validation Chromium CI sur PR) |
 | [`refonte-architecture.md`](./refonte-architecture.md) | 2026-11-26 | — (chantier livré : six lots, accueil 324,7 → 200,76 kB compressés, six cycles de modules ramenés à zéro, 80 Mo de captures sorties du dépôt) |
 | [`plan-cliquet-max-lines.md`](./plan-cliquet-max-lines.md) | 2026-11-26 | — (chantier livré : dix fichiers sous 500 lignes de code, cliquet `max-lines` supprimé) |

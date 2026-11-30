@@ -40,3 +40,10 @@ export {
   type ThemeFeatureCapability,
   type ThemePreset,
 } from './themes';
+
+export {
+  UI_INTERFACE_TOKEN_MAP,
+  UI_INTERFACE_TOKENS,
+  type UiInterfaceToken,
+  type UiInterfaceTokenName,
+} from './ui-tokens';
