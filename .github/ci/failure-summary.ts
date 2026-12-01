@@ -30,7 +30,7 @@ export interface LogEntry {
 
 /** The last `count` lines of a text, without a trailing newline. */
 export function tail(text: string, count: number = TAIL_LINES): string {
-  const lines = text.replace(/\s+$/, '').split('\n');
+  const lines = text.trimEnd().split('\n');
   return lines.slice(Math.max(0, lines.length - count)).join('\n');
 }
 

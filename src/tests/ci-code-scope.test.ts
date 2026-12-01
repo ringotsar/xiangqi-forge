@@ -430,7 +430,7 @@ describe('CI workflow scope wiring', () => {
     const step = workflow.slice(start, end);
 
     expect(step).toContain('PUSH_BEFORE_SHA: ${{ github.event.before }}');
-    expect(step).not.toMatch(/^\s+if:/m);
+    expect(step.split('\n').some((line) => /^\s+if:/.test(line))).toBe(false);
     expect(step).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
   });
 
@@ -445,7 +445,7 @@ describe('CI workflow scope wiring', () => {
     const end = workflow.indexOf('\n  unit-tests:\n', start + 1);
     const buildJob = workflow.slice(start, end);
 
-    expect(buildJob).not.toMatch(/^\s+needs:/m);
+    expect(buildJob.split('\n').some((line) => /^\s+needs:/.test(line))).toBe(false);
     expect(buildJob).toContain('fetch-depth: 0');
     expect(buildJob).toContain('actions: read');
     expect(buildJob).toContain('deployments: read');

@@ -209,9 +209,11 @@ describe('check-list de publication : les clés localStorage sont celles du regi
 
   it('n’annonce pas un total de clés faux', () => {
     const declared = keysInRegistry();
-    const announcements = [...checklist.matchAll(/(\d+)\s+clés?\s+`localStorage`/g)].map((match) =>
-      Number(match[1]),
-    );
+    const announcements = [...checklist.matchAll(/\d+/g)]
+      .filter((match) =>
+        /^\s+clés?\s+`localStorage`/.test(checklist.slice(match.index + match[0].length)),
+      )
+      .map((match) => Number(match[0]));
     for (const count of announcements) {
       expect(
         count,

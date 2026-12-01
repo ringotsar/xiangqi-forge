@@ -5,3 +5,12 @@
 id = "GHSA-fc5q-39xc-vjpf"
 effectiveUntil = 2026-12-17
 reason = "Build, test and lint tooling use only trusted repository glob patterns; no patched picomatch release exists yet."
+
+# GHSA-g3hv-75wg-m249: globparts amplification in minimatch <11.0.1.
+# TypeDoc 0.28 uses minimatch 10 and calls matchOne, which minimatch 11 removed;
+# forcing 11 breaks docs generation. Only trusted repository glob patterns are used.
+# Revisit when TypeDoc supports a patched minimatch or a compatible fix is released.
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+effectiveUntil = 2026-12-17
+reason = "TypeDoc uses trusted repository glob patterns; minimatch 11 breaks its file discovery. Revisit when a compatible fix is available."
