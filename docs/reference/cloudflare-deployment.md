@@ -108,8 +108,8 @@ un `wrangler deploy` nu publie en production, sans avertissement. C'est exacteme
 robot Cloudflare (`bunx wrangler deploy`, sans `--env`) avant sa déconnexion du 21 novembre 2026.
 
 Le chemin de `promote.yml`, pas à pas : choix d'une Bêta vérifiée pour la production, téléchargement
-de l'artefact Alpha d'origine, vérification des empreintes, puis `wrangler deploy --env='' --message
-<sha>`. Le job `Verify Production deployment` vérifie ensuite le site réel. Cloudflare crée une version
+de l'artefact Alpha d'origine, vérification des empreintes, puis
+`wrangler deploy --env='' --message <sha>`. Le job `Verify Production deployment` vérifie ensuite le site réel. Cloudflare crée une version
 et la met en service ; les domaines pointent déjà sur ce Worker, il n'y a rien à faire côté DNS.
 
 ### « Environnement » GitHub et `env` de wrangler : deux choses différentes
@@ -500,3 +500,39 @@ script ne suffit pas.
   que le nom du contrôle et son résultat.
 * **Rendre Alpha public pour faire passer la CI est la seule chose à ne pas faire.** Alpha est un
   environnement de test fermé : la porte machine du §3–§4 est là exactement pour éviter ce choix.
+
+## Documentation développeur : Worker séparé
+
+Le site de documentation est publié indépendamment de l'application : `wrangler.docs.json` décrit
+le Worker `xiangqi-forge-docs` et son domaine `developers.xiangqiforge.com`. Il ne modifie ni le
+Worker public, ni les workflows de publication Alpha/Bêta/Production. Les guides et les commentaires
+TypeScript restent les sources de vérité ; le site doit être régénéré après leurs changements.
+
+1. Installer les dépendances avec `bun install --frozen-lockfile`, puis lancer `bun run docs:build`.
+   Le résultat est `docs-dist/` (non versionné). Pour le consulter, servir ce dossier par HTTP,
+   par exemple avec `bunx vitepress preview .cache/docs-source` après construction : les liens
+   absolus et la recherche locale ne fonctionnent pas correctement en ouvrant le fichier directement.
+2. Contrôler sans publier avec `bun run wrangler deploy --dry-run --config wrangler.docs.json`, puis
+   publier localement avec `bun run docs:deploy`, ou lancer **Actions** → **Publish developer
+   documentation** → **Run workflow** sur `main`. Ce workflow indépendant ne se déclenche jamais
+   automatiquement et construit avant de publier ; les exécutions simultanées sont sérialisées. Un
+   lancement sur une autre branche ne publie pas.
+3. Pour le workflow, configurer l'environnement GitHub `docs` (et ses protections si souhaité) ou
+   les réglages du dépôt : variable `CLOUDFLARE_ACCOUNT_ID` et secret `CLOUDFLARE_API_TOKEN`.
+   Ceux de l'environnement `alpha` ne sont pas automatiquement disponibles dans `docs`. Le jeton
+   doit autoriser le déploiement du Worker et la gestion du domaine. Vérifier ensuite le Worker et
+   son domaine dans **Workers & Pages** → **xiangqi-forge-docs** → **Settings** → **Domains & Routes**.
+4. Avant de diffuser l'adresse, créer une application **Self-hosted** dans **Zero Trust** →
+   **Access controls** → **Applications** pour `developers.xiangqiforge.com`. La configuration
+   Wrangler ne protège pas le site : tant qu'Access n'est pas configuré, il peut être public.
+5. Dans **Access controls** → **Policies**, créer une politique partagée **Allow** pour les
+   courriels autorisés et, si une vérification machine est souhaitée, une politique partagée
+   **Service Auth** pour un jeton créé dans **Service credentials** (par exemple `ci-verify-docs`).
+   Enregistrer immédiatement son secret dans un gestionnaire de mots de passe. Rattacher les politiques
+   à l'application avec **Add existing policy** ; les mêmes politiques peuvent être réutilisées pour
+   `design.xiangqiforge.com`. Ne pas modifier les jetons Alpha/Bêta existants.
+6. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
+   affiche guides, API et recherche. Pour tester le jeton, envoyer les en-têtes
+   `CF-Access-Client-Id` et `CF-Access-Client-Secret` à l'URL du site sans les écrire dans les logs.
+   `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur : il ne convient
+   pas au site de documentation. Vérifier séparément que la production reste publique.
