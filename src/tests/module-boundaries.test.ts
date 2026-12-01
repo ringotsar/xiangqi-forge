@@ -25,17 +25,26 @@ function getSourceFiles(dir: string): string[] {
 }
 
 function extractImportSpecifiers(source: string): string[] {
-  const specifiers: string[] = [];
-  const regex = /(?:import|export)\s+(?:[\s\S]*?from\s+)?['"]([^'"]+)['"]/g;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(source)) !== null) {
-    const spec = match[1];
-    if (spec) {
-      specifiers.push(spec);
-    }
-  }
-  return specifiers;
+  return ts.preProcessFile(source, true, true).importedFiles.map((entry) => entry.fileName);
 }
+
+describe('import specifier extraction', () => {
+  it('handles imports and exports without treating comments as code', () => {
+    const source = `// import 'ignored';
+      import type { Item } from 'types';
+      import 'side-effect';
+      export { Item } from 'reexport';
+      const lazy = import('dynamic');
+      const common = require('required');`;
+    expect(extractImportSpecifiers(source)).toEqual([
+      'types',
+      'side-effect',
+      'reexport',
+      'dynamic',
+      'required',
+    ]);
+  });
+});
 
 const FORBIDDEN_CORE_GLOBALS = new Set([
   'window',

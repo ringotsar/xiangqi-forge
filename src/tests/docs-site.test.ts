@@ -40,6 +40,6 @@ describe('préparation du site développeur', () => {
     const result = md.render('[Charte](./design-system.html#echiquier)', {
       relativePath: 'reference/board-contrast-algorithm.md',
     });
-    expect(result).toMatch(/<a\s+[^>]*href="\.\/design-system\.html#echiquier"[^>]*target="_self"/);
+    expect(result).toContain('href="./design-system.html#echiquier" target="_self"');
   });
 });

@@ -8,6 +8,11 @@ import { TAIL_LINES, buildSummary, readLogs, tail } from '../../.github/ci/failu
 const LOG_RUN_SCRIPT = resolve(process.cwd(), '.github/ci/log-run.sh');
 
 describe('failure summary', () => {
+  it('trims trailing whitespace without rescanning long internal whitespace', () => {
+    expect(tail(`first${' '.repeat(100_000)}last \n`, 1)).toBe(`first${' '.repeat(100_000)}last`);
+    expect(tail('  \t\n')).toBe('');
+  });
+
   it('keeps only the last lines of a command log', () => {
     const lines = Array.from({ length: TAIL_LINES + 10 }, (_, index) => `line ${String(index)}`);
     const kept = tail(lines.join('\n'));

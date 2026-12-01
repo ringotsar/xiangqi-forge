@@ -16,10 +16,14 @@ const sections = [
   ['tutorials', 'Tutoriels'],
 ] as const;
 
+function removeMarkdownExtension(name: string): string {
+  return name.endsWith('.md') ? name.slice(0, -3) : name;
+}
+
 function apiItem(item: NavigationItem): { text: string; link?: string; collapsed?: boolean; items?: ReturnType<typeof apiItem>[] } {
   return {
     text: item.title,
-    ...(item.path ? { link: `/api/${item.path.replace(/\.md$/, '')}` } : {}),
+    ...(item.path ? { link: `/api/${removeMarkdownExtension(item.path)}` } : {}),
     ...(item.children?.length ? { collapsed: true, items: item.children.map(apiItem) } : {}),
   };
 }
@@ -76,7 +80,7 @@ export default defineConfig({
         items: readdirSync(resolve(root, folder))
           .filter((file) => file.endsWith('.md'))
           .sort()
-          .map<{ text: string; link: string; target?: string }>((file) => ({ text: file.replace(/\.md$/, ''), link: `/${folder}/${file.replace(/\.md$/, '')}` }))
+          .map<{ text: string; link: string; target?: string }>((file) => ({ text: removeMarkdownExtension(file), link: `/${folder}/${removeMarkdownExtension(file)}` }))
           .concat(folder === 'reference' ? [{ text: 'Charte graphique', link: '/reference/design-system.html', target: '_self' }] : []),
       })),
       { text: 'API', collapsed: true, items: navigation.map(apiItem) },

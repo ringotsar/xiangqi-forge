@@ -47,12 +47,13 @@ function readWorkflows(): WorkflowSource[] {
 function declaredImages(content: string): string[] {
   const images: string[] = [];
   for (const line of content.split('\n')) {
-    const match = /^\s*runs-on:\s*(.*)$/.exec(line);
-    if (!match) continue;
-    const value = (match[1] ?? '')
-      .replace(/\s+#.*$/, '')
-      .trim()
-      .replace(/^['"]|['"]$/g, '');
+    const trimmed = line.trimStart();
+    if (!trimmed.startsWith('runs-on:')) continue;
+    const raw = trimmed.slice('runs-on:'.length);
+    const comment = raw.indexOf('#');
+    const withoutComment =
+      comment > 0 && /\s/.test(raw[comment - 1]!) ? raw.slice(0, comment) : raw;
+    const value = withoutComment.trim().replace(/^['"]|['"]$/g, '');
     images.push(value);
   }
   return images;
