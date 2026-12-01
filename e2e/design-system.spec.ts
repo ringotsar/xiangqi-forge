@@ -53,7 +53,7 @@ test('previews dark home buttons with gradient border, hover, press, and keyboar
 
 test('applies hover and press feedback on primary red buttons', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  const primary = page.locator('#actions .sample-button.primary');
+  const primary = page.locator('#comp-bouton .sample-button.primary');
   await primary.scrollIntoViewIfNeeded();
 
   await primary.hover();
@@ -78,8 +78,8 @@ test('applies hover and press feedback on light secondary and discreet buttons',
   page,
 }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  const secondary = page.locator('#actions .sample-button:not(.primary):not(.discreet)');
-  const discreet = page.locator('#actions .sample-button.discreet');
+  const secondary = page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)');
+  const discreet = page.locator('#comp-bouton .sample-button.discreet');
   await secondary.scrollIntoViewIfNeeded();
 
   await secondary.hover();
@@ -97,17 +97,18 @@ test('applies hover and press feedback on light secondary and discreet buttons',
   await page.mouse.up();
 });
 
-test('keeps light feedback out of the dark palette preview', async ({ page }) => {
+test('keeps light feedback out of the dark button preview', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-theme="dark"]').click();
+  await page.locator('#comp-bouton [data-button-theme="dark"]').click();
 
-  const preview = page.locator('#palette-preview');
+  const preview = page.locator('#button-theme-preview');
   for (const selector of [
     '.sample-button:not(.primary):not(.discreet)',
     '.sample-button.discreet',
   ]) {
     const button = preview.locator(selector);
     await button.scrollIntoViewIfNeeded();
+    await expect(button).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
     const rest = await button.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
@@ -129,15 +130,20 @@ test('keeps light feedback out of the dark palette preview', async ({ page }) =>
       .toBe('rgba(165, 190, 225, 0.12)');
 
     await page.mouse.down();
-    await expect(button).toHaveCSS('background-image', rest.backgroundImage);
     await expect(button).toHaveCSS('border-color', rest.borderColor);
-    await expect(button).toHaveCSS('box-shadow', rest.boxShadow);
-    await expect(button).toHaveCSS('transform', 'none');
+    await expect(button).toHaveCSS('box-shadow', 'rgba(2, 6, 16, 0.3) 0px 1px 3px 0px');
+    await expect(button).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+    await expect
+      .poll(() => button.evaluate((element) => getComputedStyle(element).backgroundImage))
+      .not.toBe(rest.backgroundImage);
     await expect
       .poll(() =>
         button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor),
       )
-      .toBe('rgba(165, 190, 225, 0.22)');
+      .toBe('rgba(2, 6, 16, 0.28)');
+    await expect
+      .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+      .toContain('inset');
     await page.mouse.up();
     await page.mouse.move(0, 0);
   }
@@ -217,7 +223,7 @@ test('preserves action card feedback in the light and dark charter', async ({ pa
   const darkSelectedHeight = (await card.boundingBox())?.height ?? 0;
   expect(darkSelectedHeight).toBe(darkRestHeight);
 
-  const staticCard = page.locator('#actions .demo-card');
+  const staticCard = page.locator('#comp-carte div.demo-card');
   await staticCard.scrollIntoViewIfNeeded();
   await staticCard.hover();
   await expect
@@ -235,12 +241,22 @@ test('disables press movement when reduced motion is preferred', async ({ page }
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
   for (const locator of [
-    page.locator('#actions .sample-button.primary'),
-    page.locator('#actions .sample-button:not(.primary):not(.discreet)'),
-    page.locator('#actions .sample-button.discreet'),
+    page.locator('#comp-bouton .sample-button.primary'),
+    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator('#comp-bouton .sample-button.discreet'),
     page.locator('#demo-component-card'),
   ]) {
     await locator.scrollIntoViewIfNeeded();
+    await locator.hover();
+    await page.mouse.down();
+    await expect(locator).toHaveCSS('transform', 'none');
+    await page.mouse.up();
+  }
+  await page.locator('#comp-bouton [data-button-theme="dark"]').click();
+  for (const locator of [
+    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator('#comp-bouton .sample-button.discreet'),
+  ]) {
     await locator.hover();
     await page.mouse.down();
     await expect(locator).toHaveCSS('transform', 'none');
@@ -450,12 +466,21 @@ test('shows the chosen last-move and selection layers in the board example', asy
 test('places examples beside their rules and shows the previous comparisons', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
-  await expect(page.locator('#reference .example')).toHaveCount(12);
+  await expect(page.locator('#reference .example')).toHaveCount(9);
   const order = await page.evaluate(() => {
-    const ids = [...document.querySelectorAll('#reference h3[id], #reference .example')].map(
-      (element) => element.id,
-    );
-    return ['actions', 'champs', 'etats', 'fenetres'].every(
+    const ids = [
+      ...document.querySelectorAll(
+        '#reference h3[id], #reference .example, #reference .comp-sheet',
+      ),
+    ].map((element) => element.id);
+    return [
+      'etats',
+      'comp-bouton',
+      'comp-carte',
+      'comp-champ',
+      'comp-liste',
+      'comp-dialogue',
+    ].every(
       (id) =>
         ids.indexOf('65-fiches-usage-composants') < ids.indexOf(id) &&
         ids.indexOf(id) < ids.indexOf('71-espacements-et-composition-choix-valides'),
@@ -537,11 +562,76 @@ test('places examples beside their rules and shows the previous comparisons', as
   await page.locator('button[aria-controls="toc-sub-3"]').click();
   await expect(page.locator('#toc-sub-3')).toBeVisible();
 
-  // Component usage sheets (§6.5) have one example before each description.
+  // Sidebar TOC scrolls inside its rounded card using the charter scrollbar style (light and dark)
+  await page.mouse.move(0, 0);
+  const sidebar = page.locator('.charter-sidebar');
+  const tocCard = page.locator('.charter-sidebar .section-index');
+  await expect(sidebar).toHaveCSS('overflow-y', 'visible');
+  await expect(tocCard).toHaveCSS('overflow-y', 'auto');
+  await expect(tocCard).toHaveCSS('overscroll-behavior-y', 'contain');
+  const lightTocScrollbar = await tocCard.evaluate((element) => ({
+    width: getComputedStyle(element, '::-webkit-scrollbar').width,
+    trackMarginTop: getComputedStyle(element, '::-webkit-scrollbar-track').marginTop,
+    thumbBg: getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+    thumbRadius: getComputedStyle(element, '::-webkit-scrollbar-thumb').borderRadius,
+    buttonDisplay: getComputedStyle(element, '::-webkit-scrollbar-button').display,
+  }));
+  expect(lightTocScrollbar).toEqual({
+    width: '6px',
+    trackMarginTop: '12px',
+    thumbBg: 'rgb(207, 195, 178)',
+    thumbRadius: '999px',
+    buttonDisplay: 'none',
+  });
+  await page.locator('#theme-fab').click();
+  await expect
+    .poll(() =>
+      tocCard.evaluate(
+        (element) => getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+      ),
+    )
+    .toBe('rgb(71, 85, 105)');
+  await page.locator('#theme-fab').click();
+
+  // Component usage sheets (§6.5) are numbered 6.5.1..6.5.25 and have one example before each description.
   await expect(page.locator('[id="65-fiches-usage-composants"]')).toBeVisible();
   const componentSheets = page.locator('#reference .comp-sheet');
   await expect(componentSheets).toHaveCount(25);
   await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(25);
+  const numberedSubsections = await componentSheets.evaluateAll((sheets) =>
+    sheets.every((sheet, index) => {
+      const heading = sheet.querySelector('.comp-sheet-head h4')?.textContent?.trim() ?? '';
+      return heading.startsWith(`6.5.${index + 1} `);
+    }),
+  );
+  expect(numberedSubsections).toBe(true);
+  await expect(page.locator('#toc-sub-6-5')).toBeHidden();
+  await expect(page.locator('#toc-sub-6-5 a')).toHaveCount(25);
+  const brokenTocTargets = await page
+    .locator('#charter-toc a[href^="#"]')
+    .evaluateAll((links) =>
+      links
+        .map((link) => link.getAttribute('href') ?? '')
+        .filter((href) => document.getElementById(href.slice(1)) === null),
+    );
+  expect(brokenTocTargets).toEqual([]);
+  await page.locator('button[aria-controls="toc-sub-6-5"]').click();
+  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
+  await page.locator('#charter-toc a[href="#comp-vide"]').click();
+  await expect(page.locator('#comp-vide')).toBeInViewport();
+  await page
+    .locator('#comp-bouton')
+    .evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await expect(page.locator('#toc-sub-6')).toBeVisible();
+  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
+  await expect(page.locator('#charter-toc a[href="#comp-bouton"]')).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  await expect(page.locator('#charter-toc a[href="#65-fiches-usage-composants"]')).toHaveAttribute(
+    'data-active-branch',
+    'true',
+  );
   const examplesPrecedeDescriptions = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet) => {
       const example = sheet.querySelector('.comp-mini-demo');
@@ -1388,7 +1478,7 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
-  const list = page.locator('#demo-choice');
+  const list = page.locator('#demo-component-choice');
   const trigger = list.locator('summary');
   const clearance = await list.evaluate((element) => {
     const trigger = element.querySelector('summary');
@@ -1407,7 +1497,7 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#demo-choice-value')).toHaveText('Compact');
+  await expect(page.locator('#demo-component-choice-value')).toHaveText('Compact');
   await expect(trigger).toBeFocused();
   await expect(list).not.toHaveAttribute('open', '');
 
@@ -1429,11 +1519,11 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   expect(turningCenter.y).toBeCloseTo(closedCenter.y, 1);
   await page.keyboard.press('Escape');
 
-  await page.locator('#dialog-toggle').click();
+  await page.locator('#demo-component-dialog-open').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(page.locator('#dialog-toggle')).toBeFocused();
+  await expect(page.locator('#demo-component-dialog-open')).toBeFocused();
 
   const sheetTrigger = page.locator('#demo-sheet-open');
   const mobileSheet = page.locator('#demo-mobile-sheet');
@@ -1471,7 +1561,7 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 
 test('exposes accessible reference and example controls', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  await page.locator('#demo-choice summary').click();
+  await page.locator('#demo-component-choice summary').click();
   const { violations: lightViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
