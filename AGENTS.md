@@ -10,6 +10,7 @@ Working rules for AI agents and humans changing this codebase.
 - Delegate only when a separate context materially helps. Keep a continuous investigation together; do not launch agents merely because a task touches several files.
 - The main agent remains responsible for user decisions, edits, and verifying delegated findings.
 - Create worktrees for new branches inside `.worktrees/` (e.g. `git worktree add -b <branch> .worktrees/<name> main`) so multiple agents can work on separate branches in parallel.
+- Commit the resulting changes at the end of every turn (each modification request and its agent actions) in your branch or worktree.
 
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
 
