@@ -589,8 +589,12 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .comp-mini-demo-stack { flex-direction: column; align-items: stretch; }
 .comp-mini-demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 #button-theme-preview { margin: 0; }
-.content-panel-demo { width: min(100%, 360px); padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; color: #0f172a; background: #fffdf9; }
+.content-panel-demo { width: 100%; max-width: 360px; box-sizing: border-box; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; color: #0f172a; background: #fffdf9; }
 .content-panel-demo p { margin: 16px 0 0; }
+.panel-preview-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; width: 100%; }
+.panel-preview-box { margin: 0; padding: 14px; border-radius: 14px; display: grid; gap: 8px; }
+.panel-preview-box.theme-dark { background: #0b111e; border-color: #334155; }
+.panel-preview-box.theme-light { background: #faf6ee; border-color: #e6ddd0; }
 .demo-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: #0f172a; font-size: 14px; font-weight: 600; }
 .demo-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background-color 150ms ease; flex: 0 0 42px; }
 .demo-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
@@ -1010,7 +1014,8 @@ html.dark .demo-tabs button[aria-selected="true"] { border-bottom-color: #f87171
 html.dark .demo-tab-panel { color: #cbd5e1; }
 html.dark .demo-alert { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
 html.dark .comp-sheet-block, html.dark .comp-mini-demo { background: #0f172a; border-color: #334155; color: #f8fafc; }
-html.dark .content-panel-demo {
+.theme-dark .content-panel-demo,
+html.dark .content-panel-demo:not(.theme-light *) {
   border: 1px solid transparent;
   background:
     linear-gradient(180deg, #152033 0%, #111a2b 100%) padding-box,
@@ -1018,7 +1023,12 @@ html.dark .content-panel-demo {
   box-shadow: inset 0 1px 0 rgba(194, 208, 230, 0.08);
   color: #f8fafc;
 }
-html.dark .content-panel-demo p { color: #c2d0e6; }
+.theme-dark .content-panel-demo p,
+html.dark .content-panel-demo:not(.theme-light *) p { color: #c2d0e6; }
+html.dark .theme-light .content-panel-demo { background: #fffdf9; border: 1px solid #e6ddd0; box-shadow: none; color: #0f172a; }
+html.dark .theme-light .content-panel-demo p { color: #0f172a; }
+html.dark .panel-preview-box.theme-light { background: #faf6ee; border-color: #e6ddd0; color: #0f172a; }
+html.dark .panel-preview-box.theme-light .small { color: #475569; }
 html.dark .demo-checkbox { border-color: #94a3b8; background-color: #0f172a; }
 html.dark .demo-checkbox:checked { border-color: #f87171; background-color: #f87171; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%230f172a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 html.dark .demo-checkbox-card { border-color: #334155; background: #1e293b; }
@@ -2664,9 +2674,21 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       <h4>6.5.3 Panneau de contenu</h4>
     </div>
     <div class="comp-mini-demo">
-      <div class="content-panel-demo">
-        <strong>Informations de la partie</strong>
-        <p>Regrouper ici les éléments liés à cette partie.</p>
+      <div class="panel-preview-pair">
+        <div class="preview theme-light panel-preview-box">
+          <span class="small"><strong>Clair</strong></span>
+          <div class="content-panel-demo">
+            <strong>Informations de la partie</strong>
+            <p>Regrouper ici les éléments liés à cette partie.</p>
+          </div>
+        </div>
+        <div class="preview theme-dark panel-preview-box">
+          <span class="small"><strong>Sombre</strong></span>
+          <div class="content-panel-demo">
+            <strong>Informations de la partie</strong>
+            <p>Regrouper ici les éléments liés à cette partie.</p>
+          </div>
+        </div>
       </div>
     </div>
     <div class="comp-sheet-cols">
