@@ -14,7 +14,11 @@ import { describe, expect, it } from 'vitest';
 import { UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 
 const SOURCE_PATH = path.resolve(process.cwd(), 'src/modules/app-shell/HomeScreen.tsx');
-const SOURCE = fs.readFileSync(SOURCE_PATH, 'utf-8');
+const BUTTON_SOURCE_PATH = path.resolve(process.cwd(), 'src/modules/ui-primitives/Button.tsx');
+const SOURCE = [
+  fs.readFileSync(SOURCE_PATH, 'utf-8'),
+  fs.readFileSync(BUTTON_SOURCE_PATH, 'utf-8'),
+].join('\n');
 
 const ARBITRARY_HEX_COLOR_UTILITY =
   /(?:bg|text|border|ring-offset|ring|from|via|to|fill|stroke|selection|decoration|divide|outline|accent)-\[#[0-9a-fA-F]{3,8}\b/g;

@@ -171,10 +171,10 @@ html {
   }
 }
 
-/* Boutons de l'écran d'accueil alignés sur la charte graphique (§6.5.1 / §6.5.2). */
-.home-screen .home-btn-primary,
-.home-screen .home-btn-secondary,
-.home-screen .home-more-btn {
+/* Boutons partagés alignés sur la charte graphique (§6.5.1 / §6.5.2). */
+.ui-btn-primary,
+.ui-btn-secondary,
+.ui-btn-discreet {
   transition:
     background-color 120ms,
     border-color 120ms,
@@ -182,15 +182,15 @@ html {
     transform 120ms;
 }
 
-.home-screen .home-btn-primary {
+.ui-btn-primary {
   background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14);
   border-color: transparent;
   box-shadow: 0 10px 24px -6px rgba(185, 28, 28, 0.38);
 }
 
-.home-screen .home-btn-primary::after,
-.home-screen .home-more-btn::after,
-html.dark .home-screen .home-btn-secondary::after {
+.ui-btn-primary::after,
+.ui-btn-discreet::after,
+html.dark .ui-btn-secondary::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -202,27 +202,27 @@ html.dark .home-screen .home-btn-secondary::after {
     box-shadow 120ms;
 }
 
-.home-screen .home-btn-primary:not(:disabled):hover {
+.ui-btn-primary:not(:disabled):hover {
   background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14);
   box-shadow: 0 12px 28px -6px rgba(185, 28, 28, 0.54);
 }
 
-.home-screen .home-btn-primary:not(:disabled):hover::after {
+.ui-btn-primary:not(:disabled):hover::after {
   background: rgba(0, 0, 0, 0.09);
   box-shadow: inset 0 0 0 1px rgba(255, 226, 226, 0.5);
 }
 
-.home-screen .home-btn-primary:not(:disabled):active {
+.ui-btn-primary:not(:disabled):active {
   box-shadow: 0 4px 12px -4px rgba(185, 28, 28, 0.28);
   transform: translateY(1px);
 }
 
-.home-screen .home-btn-primary:not(:disabled):active::after {
+.ui-btn-primary:not(:disabled):active::after {
   background: rgba(0, 0, 0, 0.22);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-html:not(.dark) .home-screen .home-btn-secondary:not(:disabled):hover {
+html:not(.dark) .ui-btn-secondary:not(:disabled):hover {
   background-color: #f6efe3;
   border-color: #d5c8b5;
   box-shadow:
@@ -230,31 +230,31 @@ html:not(.dark) .home-screen .home-btn-secondary:not(:disabled):hover {
     0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
-html:not(.dark) .home-screen .home-btn-secondary:not(:disabled):active {
+html:not(.dark) .ui-btn-secondary:not(:disabled):active {
   background-color: #ece2d2;
   border-color: #c7b8a1;
   box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.18);
   transform: translateY(1px);
 }
 
-html:not(.dark) .home-screen .home-more-btn {
+html:not(.dark) .ui-btn-discreet {
   box-shadow: none;
 }
 
-html:not(.dark) .home-screen .home-more-btn:not(:disabled):hover {
+html:not(.dark) .ui-btn-discreet:not(:disabled):hover {
   background-color: #e3d9c8;
   border-color: #cbbda7;
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
 }
 
-html:not(.dark) .home-screen .home-more-btn:not(:disabled):active {
+html:not(.dark) .ui-btn-discreet:not(:disabled):active {
   background-color: #d8ccb8;
   border-color: #bca98f;
   box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.2);
   transform: translateY(1px);
 }
 
-html.dark .home-screen .home-btn-secondary {
+html.dark .ui-btn-secondary {
   border-color: transparent;
   background:
     linear-gradient(180deg, #0b1424 0%, #0e1728 100%) padding-box,
@@ -263,18 +263,18 @@ html.dark .home-screen .home-btn-secondary {
   color: #f8fafc;
 }
 
-html.dark .home-screen .home-btn-secondary .home-action-hint,
-html.dark .home-screen .home-btn-secondary .home-action-chevron {
+html.dark .ui-btn-secondary .home-action-hint,
+html.dark .ui-btn-secondary .home-action-chevron {
   color: #c2d0e6;
 }
 
-html.dark .home-screen .home-btn-secondary:not(:disabled):hover::after,
-html.dark .home-screen .home-more-btn:not(:disabled):hover::after {
+html.dark .ui-btn-secondary:not(:disabled):hover::after,
+html.dark .ui-btn-discreet:not(:disabled):hover::after {
   background: rgba(165, 190, 225, 0.12);
   box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
 }
 
-html.dark .home-screen .home-btn-secondary:not(:disabled):active {
+html.dark .ui-btn-secondary:not(:disabled):active {
   transform: translateY(1px);
   box-shadow: 0 1px 3px rgba(2, 6, 16, 0.3);
   background:
@@ -282,7 +282,7 @@ html.dark .home-screen .home-btn-secondary:not(:disabled):active {
     linear-gradient(180deg, #182234 0%, #263752 55%, #3b4d6d 100%) border-box;
 }
 
-html.dark .home-screen .home-more-btn {
+html.dark .ui-btn-discreet {
   border-color: transparent;
   background:
     linear-gradient(180deg, #091322 0%, #0b1525 100%) padding-box,
@@ -291,7 +291,7 @@ html.dark .home-screen .home-more-btn {
   color: #c2d0e6;
 }
 
-html.dark .home-screen .home-more-btn:not(:disabled):active {
+html.dark .ui-btn-discreet:not(:disabled):active {
   transform: translateY(1px);
   box-shadow: 0 1px 3px rgba(2, 6, 16, 0.3);
   background:
@@ -299,25 +299,25 @@ html.dark .home-screen .home-more-btn:not(:disabled):active {
     linear-gradient(180deg, #162030 0%, #202e46 55%, #2f405d 100%) border-box;
 }
 
-html.dark .home-screen .home-btn-secondary:not(:disabled):active::after,
-html.dark .home-screen .home-more-btn:not(:disabled):active::after {
+html.dark .ui-btn-secondary:not(:disabled):active::after,
+html.dark .ui-btn-discreet:not(:disabled):active::after {
   background: rgba(2, 6, 16, 0.28);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-screen .home-btn-primary,
-  .home-screen .home-btn-secondary,
-  .home-screen .home-more-btn,
-  .home-screen .home-btn-primary::after,
-  .home-screen .home-more-btn::after,
-  html.dark .home-screen .home-btn-secondary::after {
+  .ui-btn-primary,
+  .ui-btn-secondary,
+  .ui-btn-discreet,
+  .ui-btn-primary::after,
+  .ui-btn-discreet::after,
+  html.dark .ui-btn-secondary::after {
     transition: none;
   }
 
-  .home-screen .home-btn-primary:not(:disabled):active,
-  .home-screen .home-btn-secondary:not(:disabled):active,
-  .home-screen .home-more-btn:not(:disabled):active {
+  .ui-btn-primary:not(:disabled):active,
+  .ui-btn-secondary:not(:disabled):active,
+  .ui-btn-discreet:not(:disabled):active {
     transform: none;
   }
 }
