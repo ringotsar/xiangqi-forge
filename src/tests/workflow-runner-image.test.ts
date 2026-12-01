@@ -3,8 +3,8 @@
  *
  * The image (`ubuntu-24.04`) is deliberately written in plain text in each workflow rather than
  * read from a repository variable: a variable would move a build input out of the repository,
- * where no diff, review or clone can see it. The price of that choice is 25 occurrences
- * (19 `runs-on:`, 5 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
+ * where no diff, review or clone can see it. The price of that choice is 27 occurrences
+ * (21 `runs-on:`, 5 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
  * when the image changes — a half-updated pipeline restores a browser built for another Ubuntu and
  * fails with `libicudata.so.78: cannot open shared object file`, as observed on PR #86.
  *
@@ -84,6 +84,7 @@ describe('Workflow runner image', () => {
     expect(workflows.map((workflow) => workflow.name)).toEqual(
       expect.arrayContaining([
         '.github/workflows/ci.yml',
+        '.github/workflows/docs.yml',
         '.github/workflows/dependency-watch.yml',
         '.github/workflows/gemini-manual-pr-review.yml',
         '.github/workflows/promote.yml',
@@ -92,7 +93,7 @@ describe('Workflow runner image', () => {
         '.github/actions/apt-archive-cache/action.yml',
       ]),
     );
-    expect(runsOn).toHaveLength(20);
+    expect(runsOn).toHaveLength(21);
   });
 
   it('declares one single runner image across every workflow', () => {

@@ -508,30 +508,34 @@ le Worker `xiangqi-forge-docs` et son domaine `developers.xiangqiforge.com`. Il 
 Worker public, ni les workflows de publication Alpha/Bêta/Production. Les guides et les commentaires
 TypeScript restent les sources de vérité ; le site doit être régénéré après leurs changements.
 
+**Prérequis avant toute publication**, y compris le premier `docs:deploy` : dans **Zero Trust** →
+**Access controls** → **Policies**, créer ou réutiliser une politique partagée **Allow** pour les
+courriels autorisés. Dans **Applications**, créer une application **Self-hosted** pour
+`developers.xiangqiforge.com`, puis rattacher la politique avec **Add existing policy**. Vérifier
+le domaine et la politique enregistrés avant de déployer. La configuration Wrangler ne protège
+pas le site ; la confidentialité de l'adresse ne constitue pas une protection.
+
+Si une vérification machine est souhaitée, créer un jeton dans **Service credentials** (par exemple
+`ci-verify-docs`), conserver immédiatement son secret dans un gestionnaire de mots de passe et
+rattacher une politique partagée **Service Auth** pour ce jeton. Ces deux politiques peuvent être
+réutilisées pour `design.xiangqiforge.com` ; ne pas modifier les jetons Alpha/Bêta existants.
+
 1. Installer les dépendances avec `bun install --frozen-lockfile`, puis lancer `bun run docs:build`.
    Le résultat est `docs-dist/` (non versionné). Pour le consulter, servir ce dossier par HTTP,
    par exemple avec `bunx vitepress preview .cache/docs-source` après construction : les liens
    absolus et la recherche locale ne fonctionnent pas correctement en ouvrant le fichier directement.
-2. Contrôler sans publier avec `bun run wrangler deploy --dry-run --config wrangler.docs.json`, puis
-   publier localement avec `bun run docs:deploy`, ou lancer **Actions** → **Publish developer
-   documentation** → **Run workflow** sur `main`. Ce workflow indépendant ne se déclenche jamais
-   automatiquement et construit avant de publier ; les exécutions simultanées sont sérialisées. Un
-   lancement sur une autre branche ne publie pas.
-3. Pour le workflow, configurer l'environnement GitHub `docs` (et ses protections si souhaité) ou
+2. Pour le workflow, configurer l'environnement GitHub `docs` (et ses protections si souhaité) ou
    les réglages du dépôt : variable `CLOUDFLARE_ACCOUNT_ID` et secret `CLOUDFLARE_API_TOKEN`.
    Ceux de l'environnement `alpha` ne sont pas automatiquement disponibles dans `docs`. Le jeton
-   doit autoriser le déploiement du Worker et la gestion du domaine. Vérifier ensuite le Worker et
-   son domaine dans **Workers & Pages** → **xiangqi-forge-docs** → **Settings** → **Domains & Routes**.
-4. Avant de diffuser l'adresse, créer une application **Self-hosted** dans **Zero Trust** →
-   **Access controls** → **Applications** pour `developers.xiangqiforge.com`. La configuration
-   Wrangler ne protège pas le site : tant qu'Access n'est pas configuré, il peut être public.
-5. Dans **Access controls** → **Policies**, créer une politique partagée **Allow** pour les
-   courriels autorisés et, si une vérification machine est souhaitée, une politique partagée
-   **Service Auth** pour un jeton créé dans **Service credentials** (par exemple `ci-verify-docs`).
-   Enregistrer immédiatement son secret dans un gestionnaire de mots de passe. Rattacher les politiques
-   à l'application avec **Add existing policy** ; les mêmes politiques peuvent être réutilisées pour
-   `design.xiangqiforge.com`. Ne pas modifier les jetons Alpha/Bêta existants.
-6. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
+   doit autoriser le déploiement du Worker et, si nécessaire, la gestion du domaine.
+3. Une fois Access configuré, contrôler sans publier avec
+   `bun run wrangler deploy --dry-run --config wrangler.docs.json`, puis publier localement avec
+   `bun run docs:deploy`, ou lancer **Actions** → **Publish developer documentation** → **Run
+   workflow** sur `main`. Ce workflow indépendant ne se déclenche jamais automatiquement et construit
+   avant de publier ; les exécutions simultanées sont sérialisées. Un lancement sur une autre branche
+   ne publie pas. Vérifier le Worker et son domaine dans **Workers & Pages** → **xiangqi-forge-docs**
+   → **Settings** → **Domains & Routes**, ainsi que la désactivation des adresses alternatives.
+4. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
    affiche guides, API et recherche. Pour tester le jeton, envoyer les en-têtes
    `CF-Access-Client-Id` et `CF-Access-Client-Secret` à l'URL du site sans les écrire dans les logs.
    `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur : il ne convient
