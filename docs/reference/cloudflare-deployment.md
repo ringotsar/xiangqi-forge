@@ -512,7 +512,9 @@ TypeScript restent les sources de vérité ; le site doit être régénéré apr
    Le résultat est `docs-dist/` (non versionné). Pour le consulter, servir ce dossier par HTTP,
    par exemple avec `bunx vitepress preview .cache/docs-source` après construction : les liens
    absolus et la recherche locale ne fonctionnent pas correctement en ouvrant le fichier directement.
-2. Contrôler sans publier avec `bun run wrangler deploy --dry-run --config wrangler.docs.json`, puis
+2. **Avant tout premier déploiement, configurer l’application Access et lui rattacher les politiques
+   décrites aux étapes 4 et 5.** Contrôler sans publier avec
+   `bun run wrangler deploy --dry-run --config wrangler.docs.json`, puis
    publier localement avec `bun run docs:deploy`, ou lancer **Actions** → **Publish developer
    documentation** → **Run workflow** sur `main`. Ce workflow indépendant ne se déclenche jamais
    automatiquement et construit avant de publier ; les exécutions simultanées sont sérialisées. Un
@@ -522,9 +524,9 @@ TypeScript restent les sources de vérité ; le site doit être régénéré apr
    Ceux de l'environnement `alpha` ne sont pas automatiquement disponibles dans `docs`. Le jeton
    doit autoriser le déploiement du Worker et la gestion du domaine. Vérifier ensuite le Worker et
    son domaine dans **Workers & Pages** → **xiangqi-forge-docs** → **Settings** → **Domains & Routes**.
-4. Avant de diffuser l'adresse, créer une application **Self-hosted** dans **Zero Trust** →
-   **Access controls** → **Applications** pour `developers.xiangqiforge.com`. La configuration
-   Wrangler ne protège pas le site : tant qu'Access n'est pas configuré, il peut être public.
+4. **Avant le premier déploiement de l’étape 2**, créer une application **Self-hosted** dans **Zero Trust** →
+   **Access controls** → **Applications** pour `developers.xiangqiforge.com`, puis lui rattacher les
+   politiques de l’étape 5. Wrangler ne protège pas le site : sans Access, il peut être public dès sa publication.
 5. Dans **Access controls** → **Policies**, créer une politique partagée **Allow** pour les
    courriels autorisés et, si une vérification machine est souhaitée, une politique partagée
    **Service Auth** pour un jeton créé dans **Service credentials** (par exemple `ci-verify-docs`).
