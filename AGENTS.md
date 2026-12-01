@@ -9,8 +9,6 @@ Working rules for AI agents and humans changing this codebase.
 - Use `architecture-explorer` for bounded architecture questions, `test-writer` to propose tests, and `reviewer` for diff and test review.
 - Delegate only when a separate context materially helps. Keep a continuous investigation together; do not launch agents merely because a task touches several files.
 - The main agent remains responsible for user decisions, edits, and verifying delegated findings.
-- Create worktrees for new branches inside `.worktrees/` (e.g. `git worktree add -b <branch> .worktrees/<name> main`) so multiple agents can work on separate branches in parallel.
-- Commit the resulting changes at the end of every turn (each modification request and its agent actions) in your branch or worktree.
 
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
 
@@ -70,9 +68,9 @@ A change is **done** only when:
 6. **A roadmap chantier whose last item lands is closed in the same change.** Delivering the final lot means: move the plan from `docs/roadmap/current/` to `docs/roadmap/archive/`, give it its row in `docs/roadmap/archive/README.md`, update the tree and the three roadmap tables of `docs/README.md`, and make the plan's own header state the closure with the delivery commits.
    Closing is the last step of the last item, not a follow-up task someone has to remember later: a finished plan left in `current/` keeps claiming work that no longer exists. `docs-integrity.test.ts` guards the tree; nothing guards the status, which is exactly why this is written here.
 
-### 3.1 The pre-PR gate runs once, before the pull request
+### 3.1 Branches, worktrees, and the pre-PR gate
 
-**`main` is branch-protected:** commits cannot be pushed directly to `main`; always work on a dedicated branch (for parallel agents, create worktrees under `.worktrees/`) and merge via a pull request.
+**`main` is branch-protected:** commits cannot be pushed directly to `main`; always work on a dedicated branch and merge via a pull request. Create worktrees for new branches inside `.worktrees/` (e.g. `git worktree add -b <branch> .worktrees/<name> main`) so multiple agents can work on separate branches in parallel, and commit the resulting changes at the end of every turn (each modification request and its agent actions) in your branch or worktree.
 **Never open, update, or mark ready a pull request without the user's explicit approval; always open pull requests as drafts (`--draft`) unless explicitly asked otherwise.** Run the full gate **once, immediately before opening or updating it**, not after every turn:
 
 ```bash
