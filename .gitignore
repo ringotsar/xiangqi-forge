@@ -81,5 +81,8 @@ $RECYCLE.BIN/
 # CI diagnostics — written by .github/ci/log-run.sh, read by failure-summary.ts
 .ci-logs/
 
+# Site de documentation généré
+/docs-dist/
+
 # Local Git worktrees
 .worktrees/

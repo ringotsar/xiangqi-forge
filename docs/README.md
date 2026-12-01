@@ -9,6 +9,7 @@ assumés hors grille. Un dossier non décrit ici n'existe pas ; le §1 dit pourq
 ```text
 docs/
 ├── README.md            # Ce document : charte et index
+├── .vitepress/          # Configuration du site développeur généré
 ├── reference/           # Diátaxis — Référence : qu'est-ce que c'est ?
 │   ├── ci-cd-architecture.md          # pipeline GitHub Actions
 │   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière

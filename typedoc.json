@@ -1,0 +1,12 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["packages/core/src", "src/modules", "src/App.tsx"],
+  "entryPointStrategy": "expand",
+  "exclude": ["**/*.test.*", "**/*.spec.*", "**/tests/**", "**/*.d.ts"],
+  "plugin": ["typedoc-plugin-markdown"],
+  "out": ".cache/docs-source/api",
+  "navigationJson": ".cache/docs-source/navigation.json",
+  "useHTMLAnchors": true,
+  "readme": "none",
+  "outputFileStrategy": "modules"
+}
