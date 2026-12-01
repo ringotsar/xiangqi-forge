@@ -1662,6 +1662,11 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   // Also verify WCAG 2.1 AA contrast and landmarks in dark mode via the FAB
   await page.locator('#theme-fab').click();
   await expect(choiceMenu).toHaveCSS('visibility', 'hidden');
+  const darkPanel = page.locator('#comp-panneau .content-panel-demo');
+  await expect(darkPanel).toHaveCSS('color', 'rgb(248, 250, 252)');
+  await expect(darkPanel.locator('p')).toHaveCSS('color', 'rgb(194, 208, 230)');
+  await expect(darkPanel).toHaveCSS('background-image', /rgb\(21, 32, 51\).*rgb\(59, 77, 109\)/);
+  await expect(darkPanel).toHaveCSS('box-shadow', /inset/);
   await page.locator('#demo-component-choice .dropdown-trigger').click();
   await expect(choiceMenu).toHaveCSS('opacity', '1');
   const { violations: darkViolations } = await new AxeBuilder({ page })

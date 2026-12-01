@@ -1010,7 +1010,15 @@ html.dark .demo-tabs button[aria-selected="true"] { border-bottom-color: #f87171
 html.dark .demo-tab-panel { color: #cbd5e1; }
 html.dark .demo-alert { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
 html.dark .comp-sheet-block, html.dark .comp-mini-demo { background: #0f172a; border-color: #334155; color: #f8fafc; }
-html.dark .content-panel-demo { border-color: #334155; color: #f8fafc; background: #0f172a; }
+html.dark .content-panel-demo {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, #152033 0%, #111a2b 100%) padding-box,
+    linear-gradient(180deg, #3b4d6d 0%, #283752 55%, #1d283c 100%) border-box;
+  box-shadow: inset 0 1px 0 rgba(194, 208, 230, 0.08);
+  color: #f8fafc;
+}
+html.dark .content-panel-demo p { color: #c2d0e6; }
 html.dark .demo-checkbox { border-color: #94a3b8; background-color: #0f172a; }
 html.dark .demo-checkbox:checked { border-color: #f87171; background-color: #f87171; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%230f172a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 html.dark .demo-checkbox-card { border-color: #334155; background: #1e293b; }
@@ -1595,7 +1603,7 @@ des choix validés restent communs aux deux apparences.</p>
 <li><strong>États et composants :</strong> les couleurs au repos, au survol, à l'appui et à la
   sélection — y compris le format validé des boutons et cartes sombres (bordure dégradée,
   voile de survol et ombre d'appui) — sont précisées dans les
-  <a href="#65-fiches-usage-composants">fiches de §6.5</a> (<a href="#comp-bouton">boutons</a> et <a href="#comp-carte">cartes</a>).
+  <a href="#65-fiches-usage-composants">fiches de §6.5</a> (<a href="#comp-bouton">boutons</a>, <a href="#comp-carte">cartes</a> et <a href="#comp-panneau">panneaux de contenu</a>).
   Un état doit aussi être indiqué par un libellé et, si utile, une icône.</li>
 <li><strong>Lisibilité :</strong> appliquer les seuils et le contour de sélection au clavier
   de <a href="#36-accessibilite-contraste">§3.6</a>. Les rapports calculés sur des fonds
@@ -2668,11 +2676,14 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Fond de surface, bordure secondaire, rayon de <code>16 px</code> et marge intérieure de <code>16 px</code>. Espacer le titre et le contenu de <code>16 px</code>.</p>
+        <p>Rayon de <code>16 px</code> et marge intérieure de <code>16 px</code> ; espacer le titre et le contenu de <code>16 px</code>. En clair : fond de surface et bordure secondaire. En thème sombre : surface bleu-nuit dégradée (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#152033"></span>#152033</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#111A2B"></span>#111A2B</span>), bordure biseautée douce (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#3B4D6D"></span>#3B4D6D</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#283752"></span>#283752</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1D283C"></span>#1D283C</span>), léger reflet intérieur supérieur (<code>inset 0 1 px 0 rgba(194, 208, 230, 0.08)</code>), titre en <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span> et texte en <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>, sans ombre portée extérieure, séparateur ni losange décoratif (afin que les boutons sombres placés dedans se détachent sans donner l'aspect cliquable au panneau).</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
-        <ul><li>Garder une hiérarchie claire entre le titre du panneau et son contenu.</li></ul>
+        <ul>
+          <li>Garder une hiérarchie claire entre le titre du panneau et son contenu.</li>
+          <li>Conserver en sombre un rendu posé à plat (sans ombre portée ni changement au survol) pour préserver le contraste avec les cartes et boutons voisins.</li>
+        </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
         <h5>À ne pas faire</h5>
