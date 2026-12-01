@@ -9,6 +9,7 @@ Working rules for AI agents and humans changing this codebase.
 - Use `architecture-explorer` for bounded architecture questions, `test-writer` to propose tests, and `reviewer` for diff and test review.
 - Delegate only when a separate context materially helps. Keep a continuous investigation together; do not launch agents merely because a task touches several files.
 - The main agent remains responsible for user decisions, edits, and verifying delegated findings.
+- Create worktrees for new branches inside `.worktrees/` (e.g. `git worktree add -b <branch> .worktrees/<name> main`) so multiple agents can work on separate branches in parallel.
 
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
 
@@ -70,6 +71,7 @@ A change is **done** only when:
 
 ### 3.1 The pre-PR gate runs once, before the pull request
 
+**`main` is branch-protected:** commits cannot be pushed directly to `main`; always work on a dedicated branch (for parallel agents, create worktrees under `.worktrees/`) and merge via a pull request.
 **Never open, update, or mark ready a pull request without the user's explicit approval; always open pull requests as drafts (`--draft`) unless explicitly asked otherwise.** Run the full gate **once, immediately before opening or updating it**, not after every turn:
 
 ```bash
@@ -184,22 +186,14 @@ Before changing URL handling, network calls or related validation, read and pres
 ## 8. CODE STYLE
 
 * **TypeScript strictness:** `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Optional props must be omitted, not set to `undefined`; unused parameters are errors (prefix with `_` only when genuinely required).
-
 * Prefer `interface`s and discriminated unions for state/events, `type` imports for types (`import { type Foo }` / `import type`), `as const` for literal tables.
-
 * Use `z.infer` for anything crossing a boundary; derive types from schemas rather than duplicating them.
-
 * Use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline literals).
   Use named exports and per-module barrels; `App.tsx` is the only default export.
-
 * Use **relative paths** (`../modules/...`); do not introduce a path alias.
-
 * Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may remain or be translated, but must not be copied. Language rules for UI text and documentation are in §5.3 and §0.11 bis.
-
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity matters (worker message handlers, effects).
-
 * Don't add `any` or non-null `!`: narrow unknown input with Zod or a type guard instead of asserting.
-
 * **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines` (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and remove it from the ratchet. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check.
 
 ### 8.1 Documentation Conventions (TSDoc)
