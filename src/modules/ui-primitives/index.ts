@@ -12,3 +12,4 @@
  */
 export { ModalShell, type ModalShellProps } from './ModalShell';
 export { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from './player-colors';
+export { useAnimatedPresence } from './useAnimatedPresence';

@@ -10,6 +10,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Laptop, Moon, Sun } from 'lucide-react';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
+import { useAnimatedPresence } from '../ui-primitives';
 
 const THEME_ICONS = { system: Laptop, light: Sun, dark: Moon };
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -27,6 +28,7 @@ export const DarkModeToggle: React.FC<{
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, isShown } = useAnimatedPresence(isOpen);
   const [focusedIndex, setFocusedIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -36,6 +38,11 @@ export const DarkModeToggle: React.FC<{
   useEffect(() => {
     if (isOpen) listRef.current?.focus();
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.getElementById(`${listId}-${focusedIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [isOpen, focusedIndex, listId]);
 
   const open = () => {
     setFocusedIndex(
@@ -149,16 +156,21 @@ export const DarkModeToggle: React.FC<{
             aria-hidden="true"
           />
         </button>
-        {isOpen && (
+        {shouldRender && (
           <ul
             ref={listRef}
             id={listId}
             role="listbox"
+            data-open={isShown ? 'true' : 'false'}
+            data-drop-direction="down"
+            aria-hidden={!isOpen || undefined}
             aria-label={t('header.selectTheme')}
             aria-activedescendant={`${listId}-${focusedIndex}`}
             tabIndex={0}
             onKeyDown={handleListKeyDown}
-            className={`absolute ${showLabel ? 'left-0 w-full' : 'right-0 w-max max-w-[calc(100vw-2rem)]'} mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-1 shadow-xl z-50 focus:outline-none`}
+            className={`dropdown-popover absolute ${showLabel ? 'left-0 w-full' : 'right-0 w-max max-w-[calc(100vw-2rem)]'} mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-1 shadow-xl z-50 focus:outline-none ${
+              isOpen ? '' : 'pointer-events-none'
+            }`.trim()}
           >
             {THEME_OPTIONS.map((option, index) => {
               const OptionIcon = THEME_ICONS[option.mode];

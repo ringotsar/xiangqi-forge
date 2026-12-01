@@ -519,7 +519,7 @@ test('places examples beside their rules and shows the previous comparisons', as
 
   // Dropdown menus overlay content below instead of pushing layout down
   const sourceYBefore = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
-  await page.locator('#board-lab-board-theme > summary').click();
+  await page.locator('#board-lab-board-theme .dropdown-trigger').click();
   await expect(page.locator('#board-lab-board-theme .dropdown-menu')).toHaveCSS(
     'position',
     'absolute',
@@ -529,7 +529,7 @@ test('places examples beside their rules and shows the previous comparisons', as
   await page.locator('#board-lab-board-theme .dropdown-option[data-value="red-lacquer"]').click();
 
   const selectBoardTheme = async (value: string) => {
-    await page.locator('#board-lab-board-theme > summary').click();
+    await page.locator('#board-lab-board-theme .dropdown-trigger').click();
     await page.locator(`#board-lab-board-theme .dropdown-option[data-value="${value}"]`).click();
   };
 
@@ -688,7 +688,7 @@ test('places examples beside their rules and shows the previous comparisons', as
     'aria-describedby',
     'demo-component-readonly-note',
   );
-  const componentChoiceTrigger = page.locator('#demo-component-choice summary');
+  const componentChoiceTrigger = page.locator('#demo-component-choice .dropdown-trigger');
   const choiceBefore = await componentChoiceTrigger.boundingBox();
   if (!choiceBefore) throw new Error('Component dropdown example is not visible');
   await componentChoiceTrigger.click();
@@ -1349,11 +1349,11 @@ test('keeps command state chips aligned with the §6.5 table and drives every st
   }
 
   await page.locator('#etats button[data-state="open"]').click();
-  await expect(page.locator('#state-dropdown')).toHaveAttribute('open', '');
+  await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'true');
   await expect(page.locator('#state-dropdown .dropdown-menu')).toBeVisible();
 
   await page.locator('#etats button[data-state="busy"]').click();
-  await expect(page.locator('#state-dropdown')).not.toHaveAttribute('open');
+  await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'false');
   await expect(page.locator('#state-action')).toHaveAttribute('aria-busy', 'true');
   await expect(page.locator('#state-action')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('.state-action-label-busy')).toBeVisible();
@@ -1479,31 +1479,43 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
   const list = page.locator('#demo-component-choice');
-  const trigger = list.locator('summary');
+  const trigger = list.locator('.dropdown-trigger');
+  const listbox = list.locator('[role="listbox"]');
+  const menu = list.locator('.dropdown-menu');
   const clearance = await list.evaluate((element) => {
-    const trigger = element.querySelector('summary');
+    const triggerEl = element.querySelector('.dropdown-trigger');
     const icon = element.querySelector('svg');
-    if (!trigger || !icon) throw new Error('Missing dropdown trigger or chevron');
+    if (!triggerEl || !icon) throw new Error('Missing dropdown trigger or chevron');
     return (
-      trigger.getBoundingClientRect().right -
-      Number.parseFloat(getComputedStyle(trigger).borderRightWidth) -
+      triggerEl.getBoundingClientRect().right -
+      Number.parseFloat(getComputedStyle(triggerEl).borderRightWidth) -
       icon.getBoundingClientRect().right
     );
   });
   expect(clearance).toBeCloseTo(12, 1);
+  await expect(menu).toHaveCSS('opacity', '0');
+  await expect(menu).toHaveCSS('visibility', 'hidden');
+  await expect(menu).toHaveCSS('transition-duration', '0.28s, 0.168s, 0s');
+  await expect(menu).toHaveCSS('transition-timing-function', /cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
   await trigger.focus();
   await page.keyboard.press('Enter');
-  await expect(list).toHaveAttribute('open', '');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  await expect(list).toHaveAttribute('data-open', 'true');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(listbox).toBeFocused();
+  await expect(menu).toHaveCSS('opacity', '1');
+  await expect(menu).toHaveCSS('visibility', 'visible');
+  await page.keyboard.press('ArrowDown');
+  await expect(listbox).toHaveAttribute('aria-activedescendant', 'demo-component-choice-opt-1');
   await page.keyboard.press('Enter');
   await expect(page.locator('#demo-component-choice-value')).toHaveText('Compact');
   await expect(trigger).toBeFocused();
-  await expect(list).not.toHaveAttribute('open', '');
+  await expect(list).toHaveAttribute('data-open', 'false');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toHaveCSS('opacity', '0');
 
   const iconOffset = () =>
     list.evaluate((element) => {
-      const triggerRect = element.querySelector('summary')?.getBoundingClientRect();
+      const triggerRect = element.querySelector('.dropdown-trigger')?.getBoundingClientRect();
       const iconRect = element.querySelector('svg')?.getBoundingClientRect();
       if (!triggerRect || !iconRect) throw new Error('Missing dropdown trigger or chevron');
       return {
@@ -1549,6 +1561,7 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trigger.click();
   await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '12px');
+  await expect(list.locator('.dropdown-menu')).toHaveCSS('transition-duration', '0s');
   await expect(list.locator('.dropdown-chevron')).toHaveCSS('transition-duration', '0s');
   await expect(list.locator('.dropdown-chevron')).toHaveCSS(
     'transform',
@@ -1561,7 +1574,7 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 
 test('exposes accessible reference and example controls', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  await page.locator('#demo-component-choice summary').click();
+  await page.locator('#demo-component-choice .dropdown-trigger').click();
   const { violations: lightViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

@@ -6,7 +6,16 @@
  * @packageDocumentation
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+async function waitForDropdownSettled(menu: Locator): Promise<void> {
+  await expect(menu).toHaveAttribute('data-open', 'true');
+  await menu.evaluate((element) =>
+    Promise.all(
+      element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
 import {
   ALL_E2E_LANGUAGES,
   REPRESENTATIVE_KEYBOARD_LANGUAGES,
@@ -164,6 +173,9 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(chevron).toHaveCSS('rotate', '180deg');
     const list = page.getByRole('listbox', { name: 'Choisir le thème' });
     await expect(list).toBeFocused();
+    await expect(list).toHaveAttribute('data-open', 'true');
+    await expect(list).toHaveCSS('transition-duration', '0.28s, 0.168s');
+    await expect(list).toHaveCSS('transition-timing-function', /cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
     await expect(list.getByRole('option')).toHaveText(['Système', 'Clair', 'Sombre']);
     await expect(page.getByTestId('theme-option-system')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('End');
@@ -232,6 +244,7 @@ test.describe('Home screen (D11 / W-15)', () => {
       for (const code of ALL_E2E_LANGUAGES) {
         await language.click();
         const menu = page.getByTestId('language-option-fr').locator('..').locator('..');
+        await waitForDropdownSettled(menu);
         const bounds = await menu.boundingBox();
         expect(bounds).not.toBeNull();
         if (!bounds) throw new Error('Language menu has no bounding box');
@@ -268,6 +281,7 @@ test.describe('Home screen (D11 / W-15)', () => {
         for (const mode of themeModes) {
           await theme.click();
           const themeMenu = page.getByTestId('theme-option-system').locator('..');
+          await waitForDropdownSettled(themeMenu);
           const themeBounds = await themeMenu.boundingBox();
           expect(themeBounds).not.toBeNull();
           if (!themeBounds) throw new Error('Theme menu has no bounding box');

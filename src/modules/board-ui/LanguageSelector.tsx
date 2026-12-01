@@ -6,11 +6,12 @@
  *
  * @packageDocumentation
  */
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useId } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { useI18n, SupportedLanguage, LanguageInfo } from '../i18n';
 import { FlagIcon } from '../i18n/flags';
 import { prefetchDictionary } from '../i18n/dictionary-loader';
+import { useAnimatedPresence } from '../ui-primitives';
 
 interface LanguageSelectorProps {
   className?: string | undefined;
@@ -44,9 +45,16 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 }) => {
   const { language, setLanguage, availableLanguages, currentLanguageInfo, t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, isShown } = useAnimatedPresence(isOpen);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const listId = useId();
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
+
+  useEffect(() => {
+    if (isOpen) listRef.current?.focus();
+  }, [isOpen]);
 
   // Group Asian languages at the bottom of the selector
   const flatLanguages = useMemo(() => {
@@ -62,7 +70,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     if (!isOpen || focusedIndex < 0) return;
     const focused = flatLanguages[focusedIndex];
     if (focused) prefetchDictionary(focused.code);
-  }, [isOpen, focusedIndex, flatLanguages]);
+    document.getElementById(`${listId}-${focusedIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [isOpen, focusedIndex, flatLanguages, listId]);
 
   // Close dropdown when clicking outside without triggering any background action (no double action)
   useEffect(() => {
@@ -123,7 +132,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (!isOpen) {
-        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           setIsOpen(true);
           const currentIdx = flatLanguages.findIndex((l) => l.code === language);
@@ -145,6 +154,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         case 'ArrowUp':
           e.preventDefault();
           setFocusedIndex((prev) => (prev <= 0 ? flatLanguages.length - 1 : prev - 1));
+          break;
+        case 'Home':
+          e.preventDefault();
+          setFocusedIndex(0);
+          break;
+        case 'End':
+          e.preventDefault();
+          setFocusedIndex(flatLanguages.length - 1);
           break;
         case 'Enter':
         case ' ':
@@ -196,6 +213,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
     return (
       <li
+        id={`${listId}-${flatIdx}`}
         key={lang.code}
         data-testid={`language-option-${lang.code}`}
         role="option"
@@ -296,13 +314,24 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         </button>
 
         {/* Dropdown Menu */}
-        {isOpen && (
+        {shouldRender && (
           <div
-            className={`absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}
+            data-open={isShown ? 'true' : 'false'}
+            data-drop-direction={dropDirection}
+            aria-hidden={!isOpen || undefined}
+            className={`dropdown-popover absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 overflow-hidden ${
+              isOpen ? '' : 'pointer-events-none'
+            }`.trim()}
           >
             <ul
+              ref={listRef}
+              id={listId}
               role="listbox"
+              tabIndex={-1}
               aria-label={t('header.language')}
+              {...(isOpen && focusedIndex >= 0
+                ? { 'aria-activedescendant': `${listId}-${focusedIndex}` }
+                : {})}
               className="py-1 focus:outline-none max-h-[min(18rem,calc(100dvh-4.5rem))] overflow-y-auto modal-scroll"
               onKeyDown={handleKeyDown}
             >

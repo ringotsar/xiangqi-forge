@@ -430,6 +430,27 @@ html {
 
 :root {
   --slider-track: #e2e8f0;
+  --dropdown-anim-duration: 280ms;
+  --dropdown-anim-easing: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dropdown-popover {
+  transform: translateY(-6px) scale(0.98);
+  transform-origin: top center;
+  opacity: 0;
+  transition:
+    transform var(--dropdown-anim-duration) var(--dropdown-anim-easing),
+    opacity calc(var(--dropdown-anim-duration) * 0.6) ease;
+}
+
+.dropdown-popover[data-drop-direction='up'] {
+  transform: translateY(6px) scale(0.98);
+  transform-origin: bottom center;
+}
+
+.dropdown-popover[data-open='true'] {
+  transform: translateY(0) scale(1);
+  opacity: 1;
 }
 
 .dark {
@@ -522,6 +543,7 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dropdown-popover,
   .app-shell *,
   .app-shell *::before,
   .app-shell *::after {
