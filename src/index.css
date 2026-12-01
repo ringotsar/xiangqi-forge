@@ -42,6 +42,7 @@
   --color-surface-card-hover: #ffffff;
   --color-surface-card-muted: #ede6da;
   --color-surface-card-muted-hover: #e5ddd0;
+  --color-surface-canvas: #faf6ee;
   --color-surface-paper: #faf6ee;
   --color-surface-paper-end: #f4ede0;
   --color-surface-sheet: #fffdf9;
@@ -68,6 +69,7 @@
   --color-surface-card-hover: #1a2436;
   --color-surface-card-muted: #1e293b;
   --color-surface-card-muted-hover: #1b2538;
+  --color-surface-canvas: #1e293b;
   --color-surface-paper: #0b111e;
   --color-surface-paper-end: #070b14;
   --color-surface-sheet: #0f172a;

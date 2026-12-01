@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       
+    :root { --color-surface-canvas: #faf6ee; }
     * { box-sizing: border-box; }
     body { margin: 0; background: #e9e3da; color: #0f172a; font-family: Outfit, sans-serif; line-height: 1.5; }
     button, select, input, textarea { font: inherit; }
@@ -24,7 +25,7 @@
     .index a { background: #fffdf9; color: #334155; border: 1px solid #d8cfc2; border-radius: 999px; padding: 8px 12px; text-decoration: none; font-weight: 600; font-size: 14px; }
     section { scroll-margin-top: 12px; margin: 18px 0; background: #f9f6f1; border: 1px solid #d8cfc2; border-radius: 18px; padding: 20px; }
     .details { color: #475569; margin: 4px 0 16px; }
-    .preview { margin: 16px 0; border: 1px solid #ddd3c3; border-radius: 16px; overflow: hidden; background: #faf6ee; }
+    .preview { margin: 16px 0; border: 1px solid #ddd3c3; border-radius: 16px; overflow: hidden; background: var(--color-surface-canvas); }
     .preview-inner { padding: 20px; }
     .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .swatch { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
@@ -79,7 +80,7 @@
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .buttons button:disabled { background: #ede6da; color: #475569; cursor: not-allowed; box-shadow: none; }
     .demo-card { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; box-shadow: 0 4px 14px rgba(15,23,42,.05); margin: 10px 0; transition: background-color 120ms, border-color 120ms, box-shadow 120ms, transform 120ms; }
-    .dark-home-demo { max-width: 475px; padding: 16px; border-radius: 18px; background: linear-gradient(160deg, #1b2a44 0%, #111d33 55%, #0c1628 100%); }
+    .dark-home-demo { max-width: 475px; padding: 16px; border-radius: 18px; --color-surface-canvas: #1e293b; background: var(--color-surface-canvas); }
     .dark-home-actions { display: grid; gap: 12px; }
     .dark-home-button {
       position: relative;
@@ -315,7 +316,7 @@
     .state-demo[data-state="success"] .state-feedback-success,
     .state-demo[data-state="offline"] .state-feedback-offline,
     .state-demo[data-state="indeterminate"] .state-feedback-indeterminate { visibility: visible; }
-    .theme-dark { background: #141c2b; color: #f8fafc; }
+    .theme-dark { --color-surface-canvas: #1e293b; background: var(--color-surface-canvas); color: #f8fafc; }
     .theme-dark .field { background: #141c2b; border-color: #94a3b8; color: #f8fafc; }
     .theme-dark .sample-button:not(.primary) {
       position: relative;
@@ -364,7 +365,7 @@
     .theme-dark .muted { color: #cbd5e1; }
     .theme-dark .small { color: #cbd5e1; }
     .theme-dark .dark-error { color: #f87171; }
-    .theme-light { background: #fffdf9; color: #0f172a; }
+    .theme-light { --color-surface-canvas: #faf6ee; background: #fffdf9; color: #0f172a; }
     .theme-light .muted { color: #475569; }
     .theme-light .dark-error { color: #b91c1c; }
     .success { color: #166534; }
@@ -593,8 +594,8 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .content-panel-demo p { margin: 16px 0 0; }
 .panel-preview-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; width: 100%; }
 .panel-preview-box { margin: 0; padding: 14px; border-radius: 14px; display: grid; gap: 8px; }
-.panel-preview-box.theme-dark { background: #0b111e; border-color: #334155; }
-.panel-preview-box.theme-light { background: #faf6ee; border-color: #e6ddd0; }
+.panel-preview-box.theme-dark { background: var(--color-surface-canvas); border-color: #334155; }
+.panel-preview-box.theme-light { background: var(--color-surface-canvas); border-color: #e6ddd0; }
 .demo-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: #0f172a; font-size: 14px; font-weight: 600; }
 .demo-switch-track { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background-color 150ms ease; flex: 0 0 42px; }
 .demo-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
@@ -880,11 +881,12 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .theme-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 48px; height: 48px; border-radius: 999px; border: 1px solid #d8cfc2; background: #fffdf9; color: #0f172a; display: grid; place-items: center; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25); transition: background-color 150ms ease, box-shadow 150ms ease; }
 .theme-fab:hover { background: #f4ede0; }
 .theme-fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html.dark { --color-surface-canvas: #1e293b; }
 html.dark body { background: #020617; color: #f8fafc; }
 html.dark a { color: #fca5a5; }
 html.dark .charter-header, html.dark .reference, html.dark .section-index, html.dark .board-lab-card { background: #0f172a; border-color: #334155; color: #f8fafc; }
 html.dark .example, html.dark .comparison-lab, html.dark .reference blockquote { background: #1e293b; border-color: #334155; color: #f8fafc; }
-html.dark .preview:not(.theme-light) { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .preview:not(.theme-light) { background: var(--color-surface-canvas); border-color: #334155; color: #f8fafc; }
 html.dark .small, html.dark .details, html.dark .mini, html.dark .card-detail, html.dark .intro, html.dark .help, html.dark .comparison-lab .explanation, html.dark .comparison-lab .detail { color: #cbd5e1; }
 html.dark .reference th, html.dark .board-lab-table th { background: #1e293b; color: #f8fafc; border-color: #334155; }
 html.dark .reference td, html.dark .board-lab-table td, html.dark .reference hr { border-color: #334155; }
@@ -1013,7 +1015,8 @@ html.dark .demo-tabs button { color: #cbd5e1; }
 html.dark .demo-tabs button[aria-selected="true"] { border-bottom-color: #f87171; color: #fca5a5; }
 html.dark .demo-tab-panel { color: #cbd5e1; }
 html.dark .demo-alert { background: #1e293b; border-color: #475569; border-left-color: #fbbf24; color: #fde68a; }
-html.dark .comp-sheet-block, html.dark .comp-mini-demo { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .comp-sheet-block { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html.dark .comp-mini-demo { background: var(--color-surface-canvas); border-color: #475569; color: #f8fafc; }
 .theme-dark .content-panel-demo,
 html.dark .content-panel-demo:not(.theme-light *) {
   border: 1px solid transparent;
@@ -1027,7 +1030,7 @@ html.dark .content-panel-demo:not(.theme-light *) {
 html.dark .content-panel-demo:not(.theme-light *) p { color: #c2d0e6; }
 html.dark .theme-light .content-panel-demo { background: #fffdf9; border: 1px solid #e6ddd0; box-shadow: none; color: #0f172a; }
 html.dark .theme-light .content-panel-demo p { color: #0f172a; }
-html.dark .panel-preview-box.theme-light { background: #faf6ee; border-color: #e6ddd0; color: #0f172a; }
+html.dark .panel-preview-box.theme-light { background: var(--color-surface-canvas); border-color: #e6ddd0; color: #0f172a; }
 html.dark .panel-preview-box.theme-light .small { color: #475569; }
 html.dark .demo-checkbox { border-color: #94a3b8; background-color: #0f172a; }
 html.dark .demo-checkbox:checked { border-color: #f87171; background-color: #f87171; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%230f172a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
@@ -1464,6 +1467,11 @@ Lorsque le texte précise une transparence, l'échantillon montre la couleur ava
 </thead>
 <tbody>
 <tr>
+<td><code>surface.canvas</code></td>
+<td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FAF6EE"></span>#FAF6EE</span></code></td>
+<td>Fond sur lequel sont dessinés les composants (clair : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FAF6EE"></span>#FAF6EE</span>, sombre : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> ; variable CSS <code>--color-surface-canvas</code>)</td>
+</tr>
+<tr>
 <td><code>surface.paper</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FAF6EE"></span>#FAF6EE</span></code> → <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code></td>
 <td>Fond général parchemin / papier de riz (dégradé subtil)</td>
@@ -1610,6 +1618,7 @@ est autorisé sur les écrans d'entrée, mais pas derrière un plateau ou un for
 (<a href="#52-reutilisation">§5.2</a>). Les polices, dimensions, espacements et animations
 des choix validés restent communs aux deux apparences.</p>
 <ul>
+<li><strong>Fond des composants (<code>surface.canvas</code>) :</strong> en thème sombre, le fond sur lequel sont dessinés les composants vaut <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> (variable CSS <code>--color-surface-canvas</code> ; en clair <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FAF6EE"></span>#FAF6EE</span>).</li>
 <li><strong>États et composants :</strong> les couleurs au repos, au survol, à l'appui et à la
   sélection — y compris le format validé des boutons et cartes sombres (bordure dégradée,
   voile de survol et ombre d'appui) — sont précisées dans les

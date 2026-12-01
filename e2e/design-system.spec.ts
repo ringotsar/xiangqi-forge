@@ -1667,6 +1667,26 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   await expect(darkPanel.locator('p')).toHaveCSS('color', 'rgb(194, 208, 230)');
   await expect(darkPanel).toHaveCSS('background-image', /rgb\(21, 32, 51\).*rgb\(59, 77, 109\)/);
   await expect(darkPanel).toHaveCSS('box-shadow', /inset/);
+  await page.locator('#comp-bouton [data-button-theme="dark"]').click();
+  await page.locator('#couleurs [data-theme="dark"]').click();
+  for (const canvasSelector of [
+    '#comp-panneau .theme-dark',
+    '#button-theme-preview',
+    '#palette-preview',
+    '.dark-home-demo',
+    '#etats .preview',
+    '#comp-bouton .comp-mini-demo',
+  ]) {
+    const stage = page.locator(canvasSelector);
+    await expect(stage).toHaveCSS('background-color', 'rgb(30, 41, 59)');
+    await expect
+      .poll(() =>
+        stage.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue('--color-surface-canvas').trim().toLowerCase(),
+        ),
+      )
+      .toBe('#1e293b');
+  }
   await page.locator('#demo-component-choice .dropdown-trigger').click();
   await expect(choiceMenu).toHaveCSS('opacity', '1');
   const { violations: darkViolations } = await new AxeBuilder({ page })
