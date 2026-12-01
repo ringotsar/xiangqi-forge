@@ -248,9 +248,15 @@ test.describe('Home screen (D11 / W-15)', () => {
         const bounds = await menu.boundingBox();
         expect(bounds).not.toBeNull();
         if (!bounds) throw new Error('Language menu has no bounding box');
-        if (languageMenuWidth === 0) languageMenuWidth = bounds.width;
-        expect(bounds.width).toBeCloseTo(languageMenuWidth, 1);
-        expect(bounds.width).toBeLessThan(160);
+        await expect(menu).toHaveAttribute('data-mobile-drawer', 'true');
+        if (viewport.width < 640) {
+          expect(bounds.width).toBeCloseTo(viewport.width, 1);
+          expect(bounds.y + bounds.height).toBeCloseTo(viewport.height, 1);
+        } else {
+          if (languageMenuWidth === 0) languageMenuWidth = bounds.width;
+          expect(bounds.width).toBeCloseTo(languageMenuWidth, 1);
+          expect(bounds.width).toBeLessThan(160);
+        }
         expect(bounds.x).toBeGreaterThanOrEqual(0);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
         const languageLabelsFit = await menu.evaluate((element) =>
@@ -285,12 +291,18 @@ test.describe('Home screen (D11 / W-15)', () => {
           const themeBounds = await themeMenu.boundingBox();
           expect(themeBounds).not.toBeNull();
           if (!themeBounds) throw new Error('Theme menu has no bounding box');
-          if (themeMenuWidth === 0) {
-            themeMenuWidth = themeBounds.width;
+          await expect(themeMenu).toHaveAttribute('data-mobile-drawer', 'true');
+          if (viewport.width < 640) {
+            expect(themeBounds.width).toBeCloseTo(viewport.width, 1);
+            expect(themeBounds.y + themeBounds.height).toBeCloseTo(viewport.height, 1);
           } else {
-            expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
+            if (themeMenuWidth === 0) {
+              themeMenuWidth = themeBounds.width;
+            } else {
+              expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
+            }
+            if (code === 'fr') expect(themeBounds.width).toBeLessThan(160);
           }
-          if (code === 'fr') expect(themeBounds.width).toBeLessThan(160);
           expect(themeBounds.x).toBeGreaterThanOrEqual(0);
           expect(themeBounds.x + themeBounds.width).toBeLessThanOrEqual(viewport.width);
           const optionsFit = await themeMenu.evaluate((element) =>

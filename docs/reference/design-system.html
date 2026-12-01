@@ -153,6 +153,7 @@
     .dropdown-trigger { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; text-align: left; }
     .dropdown-chevron, .motion-chevron { width: 16px; height: 16px; flex: 0 0 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: center; transition: transform 200ms ease; }
     .dropdown[data-open="true"] .dropdown-chevron, .motion-chevron.open { transform: rotate(180deg); }
+    .dropdown-backdrop { display: none; }
     .dropdown-menu {
       position: absolute;
       top: calc(100% + 4px);
@@ -183,6 +184,66 @@
         transform var(--dropdown-anim-duration) var(--dropdown-anim-easing),
         opacity calc(var(--dropdown-anim-duration) * 0.6) ease,
         visibility 0s linear 0s;
+    }
+    @media (max-width: 639px) {
+      .dropdown[data-mobile-drawer="true"][data-open="true"] {
+        z-index: auto;
+      }
+      #etats .status-tools {
+        position: relative;
+        z-index: 88;
+      }
+      .dropdown[data-mobile-drawer="true"] .dropdown-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 85;
+        background: rgba(15, 23, 42, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity calc(var(--dropdown-anim-duration) * 0.6) ease;
+      }
+      .dropdown[data-mobile-drawer="true"][data-open="true"] .dropdown-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .dropdown[data-mobile-drawer="true"] .dropdown-menu {
+        position: fixed;
+        inset: auto 0 0 0;
+        top: auto;
+        left: 0;
+        right: 0;
+        max-width: none;
+        z-index: 90;
+        border-radius: 1.25rem 1.25rem 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        padding-top: 8px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+        transform: translateY(100%);
+        transform-origin: bottom center;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          transform var(--dropdown-anim-duration) var(--dropdown-anim-easing),
+          opacity calc(var(--dropdown-anim-duration) * 0.6) ease,
+          visibility 0s linear var(--dropdown-anim-duration);
+      }
+      .dropdown[data-mobile-drawer="true"][data-open="true"] .dropdown-menu {
+        transform: translateY(0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition:
+          transform var(--dropdown-anim-duration) var(--dropdown-anim-easing),
+          opacity calc(var(--dropdown-anim-duration) * 0.6) ease,
+          visibility 0s linear 0s;
+      }
+      .dropdown[data-mobile-drawer="true"] .dropdown-list {
+        max-height: min(60dvh, 320px);
+      }
     }
     .dropdown-list { max-height: 264px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
     .dropdown-list::-webkit-scrollbar,
@@ -345,7 +406,7 @@
     .motion-zone.reduced .motion-chevron, .motion-zone.reduced .motion-box, .motion-zone.reduced .sample-button { transition: none; }
     .small { font-size: 13px; color: #475569; }
     @media (max-width: 640px) { .wrap { padding: 18px 12px 50px; } section { padding: 16px; } .split { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-menu, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
   
       body { background: #faf6ee; color: #0f172a; font-family: Outfit, sans-serif; font-size: 16px; line-height: 24px; }
 .charter { max-width: 1072px; margin: auto; padding: 24px; }
@@ -519,6 +580,7 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 #demo-component-dialog .buttons { margin-top: 16px; }
 .comp-sheet-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
 .comp-sheet-block { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 12px; padding: 12px; }
+.comp-sheet-block.comp-full { grid-column: 1 / -1; }
 .comp-sheet-block h5 { margin: 0 0 6px; font-size: 13.5px; line-height: 18px; font-weight: 700; color: #0f172a; }
 .comp-sheet-block p, .comp-sheet-block ul { margin: 0; font-size: 14px; line-height: 20px; }
 .comp-sheet-block ul { padding-left: 18px; }
@@ -905,6 +967,9 @@ html.dark .state-feedback-indeterminate { background: #1e293b; border-color: #33
 html.dark .state-indeterminate-bar { background: #334155; }
 html.dark .state-indeterminate-fill { background: #f87171; }
 html.dark .field, html.dark .dropdown-menu { background: #0f172a; border-color: #94a3b8; color: #f8fafc; }
+@media (max-width: 639px) {
+  html.dark .dropdown[data-mobile-drawer="true"] .dropdown-backdrop { background: rgba(2, 6, 16, 0.65); }
+}
 html.dark .dropdown-list::-webkit-scrollbar-thumb,
 html.dark .charter-sidebar .section-index::-webkit-scrollbar-thumb { background: #475569; }
 html.dark .dropdown-list::-webkit-scrollbar-thumb:hover,
@@ -2699,24 +2764,47 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour un choix unique parmi une liste fermée de 4 options ou plus (langue, rythme de réponse du bot, thème de plateau), lorsqu'afficher toutes les options à plat encombrerait l'écran. Les capsules de langue et de thème de l'accueil font exception : leur déclencheur compact montre un symbole et un chevron, et leur liste ouverte présente un symbole et un libellé pour chaque choix.</p>
+        <p>Pour un choix unique parmi une liste fermée d'options (de <strong>3 à 15 options</strong>, ou au-delà lorsqu'afficher toutes les options à plat encombrerait l'écran : langue, thème, cadence, rythme de réponse du bot, thème de plateau). Hors capsule compacte d'accueil, préférer un sélecteur segmenté ou un interrupteur lorsque la liste compte seulement 2 ou 3 libellés très courts qui tiennent côte à côte. Les capsules de langue et de thème de l'accueil montrent un symbole et un chevron sur le déclencheur, puis un symbole et un libellé pour chaque choix dans la liste ouverte.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Déclencheur de même fond, bordure, hauteur et coins qu'un champ, d'au moins <code>44 px</code> de haut et avec un rayon de <code>12 px</code>. Afficher la valeur à gauche et un chevron de <code>16 px</code> à droite, avec <code>12 px</code> entre le cadre de l'icône et l'intérieur de la bordure. Fixer la largeur du déclencheur selon l'option la plus longue : la valeur ne doit pas le redimensionner. Pour une capsule compacte, conserver aussi une largeur stable et un nom accessible indiquant le choix ; son déclencheur montre un symbole et un chevron, sa liste un symbole et un libellé par choix. La liste s'adapte au plus long libellé, aux symboles, à la coche et à leurs espacements, sans largeur vide excessive ; réserver la place de la coche et garder un poids de texte constant. La limiter à la largeur disponible de l'écran. À l'ouverture et à la fermeture, le menu s'anime sur place en gardant sa forme flottante (<code>280 ms cubic-bezier(0.16, 1, 0.3, 1)</code> sur le déplacement <code>6 px</code> / l'échelle <code>0,98</code>, <code>168 ms ease</code> sur l'opacité, sans animation sous <code>prefers-reduced-motion</code>), se superpose au contenu sans le décaler, montre une coche sur l'option active et se ferme avec <code>Échap</code> ou un clic extérieur ; la navigation clavier parcourt les options (<code>Flèche bas</code> / <code>Flèche haut</code> / <code>Origine</code> / <code>Fin</code>, validation par <code>Entrée</code> ou <code>Espace</code>) et le chevron tourne autour de son centre (§7.3). Le menu a une bordure et un rayon de <code>12 px</code> ; ses lignes font au moins <code>44 px</code> de haut et leur contenu est espacé du bord de <code>12 px</code>.</p>
+        <p>Déclencheur de même fond, bordure, hauteur et coins qu'un champ, d'au moins <code>44 px</code> de haut et avec un rayon de <code>12 px</code>. Afficher la valeur à gauche et un chevron de <code>16 px</code> à droite, avec <code>12 px</code> entre le cadre de l'icône et l'intérieur de la bordure. Fixer la largeur du déclencheur selon l'option la plus longue : la valeur ne doit pas le redimensionner (pour une capsule compacte, garder aussi une largeur stable et un nom accessible indiquant le choix). Sur <strong>écran large (<code>&ge; 640 px</code>)</strong>, la liste s'ouvre en panneau flottant (bordure et rayon de <code>12 px</code>) adapté au plus long libellé sans dépasser l'écran, en réservant la place de la coche active et sans décaler les éléments voisins. Sur <strong>mobile (<code>&lt; 640 px</code>)</strong>, toute liste de <strong>3 à 15 options</strong> bascule en <strong>tiroir adaptatif ancré en bas d'écran</strong> : pleine largeur, coins supérieurs arrondis à <code>20 px</code> (<code>1,25 rem</code>), bord inférieur collé avec marge sûre (<code>env(safe-area-inset-bottom)</code>) et voile d'arrière-plan cliquable. L'animation d'ouverture/fermeture et la navigation clavier complète (<code>Flèche bas</code> / <code>Flèche haut</code> / <code>Origine</code> / <code>Fin</code> / <code>Entrée</code> / <code>Espace</code> / <code>Échap</code>) sont détaillées en <a href="#73-animations-et-mouvement">§7.3</a>. Viser des lignes d'au moins <code>44 px</code> de haut et un espacement horizontal minimal de <code>12 px</code>.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
         <ul>
-          <li>Viser des lignes d'au moins <code>44 px</code> et une barre de défilement discrète si la liste dépasse 6 entrées. Les listes compactes actuelles de l'accueil ont des lignes d'environ <code>31–32 px</code> : elles restent en dessous de cette cible tactile.</li>
-          <li>Rendre le focus clavier au déclencheur lors de la fermeture.</li>
+          <li>Faire basculer en <strong>tiroir adaptatif en bas d'écran</strong> sous <code>640 px</code> toutes les listes déroulantes comportant de <strong>3 à 15 options</strong> (et garder le panneau flottant sur bureau <code>&ge; 640 px</code>).</li>
+          <li>Viser des lignes d'au moins <code>44 px</code> de haut (notamment dans le tiroir mobile) et une barre de défilement discrète au-delà de 6 entrées ou <code>60 dvh</code>.</li>
+          <li>Gérer le clavier (<code>aria-activedescendant</code>, <code>scrollIntoView</code> sur l'option active) et rendre le focus clavier au déclencheur lors de la fermeture.</li>
         </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
         <h5>À ne pas faire</h5>
         <ul>
-          <li>Utiliser une liste déroulante pour seulement 2 ou 3 choix courts hors capsule compacte (préférer un sélecteur segmenté ou un interrupteur).</li>
-          <li>Laisser le menu ouvert repousser les champs situés dessous dans la mise en page.</li>
+          <li>Conserver un étroit panneau flottant sur téléphone (<code>&lt; 640 px</code>) pour une liste de 3 à 15 options, ou laisser un tiroir s'empiler par-dessus un autre tiroir déjà ouvert sans adaptation.</li>
+          <li>Utiliser une liste déroulante pour seulement 2 options (préférer un sélecteur segmenté ou un interrupteur) ou laisser le menu ouvert repousser le contenu adjacent.</li>
+        </ul>
+      </div>
+      <div class="comp-sheet-block comp-full" id="dropdown-migration-backlog">
+        <h5>État d'implémentation et listes restant à migrer (règle 3–15 options)</h5>
+        <p>L'animation unifiée et le tiroir adaptatif en bas d'écran sous <code>640 px</code> s'appuient côté application sur <code>isAdaptiveDrawerOptionCount</code> et <code>useAnimatedPresence</code> (<code>src/modules/ui-primitives/useAnimatedPresence.ts</code>) ainsi que sur les styles <code>.dropdown-popover</code> de <code>src/index.css</code> :</p>
+        <ul>
+          <li><strong>Déjà alignés (tiroir bas &lt; 640 px + animation complète) :</strong>
+            <ul>
+              <li>Sélecteur de thème — 3 options : <code>src/modules/board-ui/DarkModeToggle.tsx</code> ;</li>
+              <li>Sélecteur de langue — 8 options : <code>src/modules/board-ui/LanguageSelector.tsx</code> ;</li>
+              <li>Les 5 listes de démonstration de cette charte (<code>#state-dropdown</code> 3, <code>#demo-component-choice</code> 4, <code>#board-lab-piece-theme</code> 9, <code>#board-lab-board-theme</code> 10, <code>#board-lab-hl-source</code> 14).</li>
+            </ul>
+          </li>
+          <li><strong>Listes natives (<code>&lt;select&gt;</code>) de 3 à 15 options restant à migrer :</strong>
+            <ul>
+              <li>Cadence de partie (<code>#time-control</code>, 6 options : 5 préréglages + personnalisée) : <code>src/modules/board-ui/SetupCadencePicker.tsx</code>, <code>src/modules/time-control/TimeControlPanel.tsx</code>, <code>src/modules/solo-game/SoloGameLobby.tsx</code> et <code>src/modules/game-mode/HumanVsHumanLocalPanel.tsx</code> ;</li>
+              <li>Cadence de simulation (<code>simulation-cadence</code>, 6 options : sans pendule + 5 préréglages) : <code>src/modules/board-ui/SimulationSetupFields.tsx</code> ;</li>
+              <li>Délai de réponse du bot (<code>ResponsePaceSelect</code>, 5 à 7 options) : <code>src/modules/board-ui/ResponsePaceSelect.tsx</code> ;</li>
+              <li>Vitesse de relecture (<code>select-playback-speed</code>, 4 options) : <code>src/modules/board-ui/GameControls.tsx</code> et <code>src/modules/app-shell/MobileBoardSheet.tsx</code> (attention sur ce dernier : déjà hébergé dans la feuille mobile du plateau, éviter un double tiroir empilé sur téléphone).</li>
+            </ul>
+          </li>
+          <li><strong>Hors plage 3–15 (2 options, non concerné par le tiroir mobile) :</strong> sélecteur de moteur par camp (<code>simulation-engine-red</code> et <code>simulation-engine-black</code> dans <code>src/modules/board-ui/SimulationSetupFields.tsx</code>).</li>
         </ul>
       </div>
     </div>
@@ -3815,6 +3903,7 @@ maximale de <code>448 px</code> pour son groupe central.</p>
 <li><strong>Zones sûres (<code>env(safe-area-inset-*)</code>)</strong> : appliquées sur les 4 bords via <code>--safe-top</code>, <code>--safe-right</code>, <code>--safe-bottom</code>, <code>--safe-left</code>.</li>
 <li><strong>Cibles tactiles</strong> : sur les contrôles de l'accueil, minimum <code>44 × 44 px</code>. Pour les nouveaux
   écrans, cette taille minimale est validée pour toutes les commandes interactives.</li>
+<li><strong>Tiroir adaptatif des listes (<code>&lt; 640 px</code>)</strong> : toute liste déroulante comportant de <strong>3 à 15 options</strong> passe automatiquement en tiroir ancré en bas d'écran sur mobile (pleine largeur, coins supérieurs <code>20 px</code>, marge sûre inférieure et voile cliquable), comme précisé en <a href="#comp-liste">§6.5.5</a> et <a href="#73-animations-et-mouvement">§7.3</a>.</li>
 </ul>
 <h3 id="73-animations-et-mouvement">7.3 Animations et mouvement</h3>
 <p>La capture ne montre aucun mouvement. Les valeurs suivantes sont vérifiées dans les fichiers
@@ -3836,7 +3925,7 @@ de l'application cités en §8 ; elles ne définissent pas toutes les animations
 <tr>
 <td>Apparition et fermeture des listes déroulantes</td>
 <td><code>280 ms cubic-bezier(0.16, 1, 0.3, 1)</code> (opacité <code>168 ms ease</code>)</td>
-<td>Glissement sur place de <code>6 px</code> et mise à l'échelle depuis <code>0,98</code> ; neutralisé sous <code>prefers-reduced-motion</code></td>
+<td>Bureau (<code>&ge; 640 px</code>) : glissement <code>6 px</code> et échelle depuis <code>0,98</code> ; Mobile (<code>&lt; 640 px</code>, 3–15 options) : tiroir bas depuis <code>translateY(100%)</code> vers <code>0</code> + voile ; neutralisé sous <code>prefers-reduced-motion</code></td>
 </tr>
 <tr>
 <td>Couleurs de l'accueil</td>
@@ -3870,6 +3959,19 @@ rotation du chevron en <code>200 ms</code> ; apparition ou disparition d'une fen
 variation d'opacité, sans déplacement obligatoire. Si l'utilisateur demande une réduction des
 mouvements, supprimer ces animations : les états finaux restent identiques et immédiatement
 compréhensibles. Ces règles ne décrivent pas une réduction déjà appliquée à tout l'accueil.</p>
+<h4 id="animation-menu-deroulant">Comment est animé un menu déroulant</h4>
+<ol>
+  <li><strong>Rotation du chevron (<code>200 ms ease</code>) :</strong> dès que l'état passe à ouvert, l'icône pivote de <code>180°</code> autour de son centre (<code>transform-origin: center</code>) sans décaler sa position dans le bouton déclencheur ; elle revient à <code>0°</code> à la fermeture.</li>
+  <li><strong>Trajectoire selon le format d'écran :</strong>
+    <ul>
+      <li><strong>Sur écran large (<code>&ge; 640 px</code>) :</strong> le panneau reste flottant au contact du déclencheur et part d'un état compacté (<code>opacity: 0</code>, <code>translateY(-6px) scale(0.98)</code> avec <code>transform-origin: top center</code>, ou <code>+6px</code> depuis <code>bottom center</code> lorsqu'il s'ouvre vers le haut) jusqu'à sa position finale (<code>opacity: 1</code>, <code>translateY(0) scale(1)</code>).</li>
+      <li><strong>Sur mobile (<code>&lt; 640 px</code>) pour les listes de 3 à 15 options :</strong> le panneau bascule en tiroir pleine largeur collé au bord inférieur de la fenêtre (<code>position: fixed; inset: auto 0 0 0</code>, coins supérieurs de <code>20 px</code>), accompagné d'un voile d'arrière-plan fondu, et coulisse verticalement de <code>translateY(100%)</code> vers <code>translateY(0)</code> à l'ouverture (puis redescend vers <code>translateY(100%)</code> à la fermeture).</li>
+    </ul>
+  </li>
+  <li><strong>Découplage temporel entre mouvement et opacité :</strong> le déplacement (et l'échelle) s'exécute sur <code>280 ms</code> avec la courbe <code>cubic-bezier(0.16, 1, 0.3, 1)</code> (démarrage rapide, posé sans rebond), tandis que l'opacité s'exécute plus vite sur <code>60 %</code> de cette durée (<code>168 ms ease</code>). À la fermeture, le texte et le fond disparaissent avant que la translation ne s'achève, évitant un effet de panneau fantôme.</li>
+  <li><strong>Synchronisation de visibilité et cycle DOM :</strong> dans la charte HTML, <code>visibility: visible</code> bascule sans délai (<code>0 s</code>) à l'ouverture, mais attend <code>280 ms</code> (<code>visibility 0s linear 280ms</code>) à la fermeture pour laisser la glissade se terminer avant de masquer le panneau aux lecteurs d'écran et à la tabulation. Dans l'application React, le hook <code>useAnimatedPresence</code> garde le panneau monté <code>280 ms</code> après fermeture (avec <code>pointer-events: none</code> et <code>aria-hidden="true"</code>) avant de le retirer du DOM, et attend deux <code>requestAnimationFrame</code> après montage pour déclencher la transition d'entrée depuis l'état fermé.</li>
+  <li><strong>Réduction des mouvements (<code>prefers-reduced-motion: reduce</code>) :</strong> toutes les durées de transition et délais sont mis à zéro (ou <code>0,01 ms</code> côté application), et le hook React bascule immédiatement les états sans attente de fermeture : l'ouverture et la fermeture restent instantanées et entièrement accessibles au clavier.</li>
+</ol>
 <p><strong>À vérifier sur la maquette corrigée :</strong> le chevron tourne sur lui-même, autour de son centre,
 comme sur l'accueil.</p>
 <section id="mouvement" class="example">
@@ -4030,10 +4132,28 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     if (!root) return null;
     const trigger = root.querySelector('.dropdown-trigger');
     const listbox = root.querySelector('[role="listbox"]');
+    const menuPanel = root.querySelector('.dropdown-menu');
     const valueSpan = document.getElementById(`${root.id}-value`);
     if (!trigger || !listbox) return null;
 
+    if (menuPanel) {
+      menuPanel.setAttribute('aria-hidden', String(root.dataset.open !== 'true'));
+    }
+
+    let backdrop = root.querySelector('.dropdown-backdrop');
+    if (!backdrop && menuPanel) {
+      backdrop = document.createElement('div');
+      backdrop.className = 'dropdown-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      root.insertBefore(backdrop, menuPanel);
+    }
+
     const getOptions = () => [...listbox.querySelectorAll('[role="option"]')];
+    const syncDrawerMode = () => {
+      const count = getOptions().length;
+      root.dataset.mobileDrawer = String(count >= 3 && count <= 15);
+    };
+    syncDrawerMode();
     let activeIndex = 0;
 
     const syncActiveOption = () => {
@@ -4057,8 +4177,10 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     };
 
     const setOpen = (open, { focusList = true, restoreFocus = false } = {}) => {
+      syncDrawerMode();
       root.dataset.open = String(open);
       trigger.setAttribute('aria-expanded', String(open));
+      menuPanel?.setAttribute('aria-hidden', String(!open));
       if (open) {
         const options = getOptions();
         const selectedIdx = options.findIndex((opt) => opt.getAttribute('aria-selected') === 'true');
@@ -4141,6 +4263,12 @@ existante ni une fonctionnalité décidée pour le produit.</p>
           setOpen(false, { restoreFocus: false });
           break;
       }
+    });
+
+    backdrop?.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false, { restoreFocus: true });
     });
 
     document.addEventListener('pointerdown', (event) => {
@@ -4789,6 +4917,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
           btn.innerHTML = `<span>${escapeText(opt.label)}</span><span aria-hidden="true">${selected ? '✓' : ''}</span>`;
           menu.appendChild(btn);
         });
+        root.dataset.mobileDrawer = String(options.length >= 3 && options.length <= 15);
       };
 
       const setValue = (val, notify = false) => {

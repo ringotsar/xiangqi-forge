@@ -10,7 +10,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Laptop, Moon, Sun } from 'lucide-react';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
-import { useAnimatedPresence } from '../ui-primitives';
+import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../ui-primitives';
 
 const THEME_ICONS = { system: Laptop, light: Sun, dark: Moon };
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -34,6 +34,7 @@ export const DarkModeToggle: React.FC<{
   const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
   const Icon = THEME_ICONS[theme];
+  const isMobileDrawer = isAdaptiveDrawerOptionCount(THEME_OPTIONS.length);
 
   useEffect(() => {
     if (isOpen) listRef.current?.focus();
@@ -110,7 +111,9 @@ export const DarkModeToggle: React.FC<{
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-transparent"
+          className={`fixed inset-0 z-50 ${
+            isMobileDrawer ? 'bg-transparent max-sm:bg-slate-950/40' : 'bg-transparent'
+          }`}
           aria-hidden="true"
           onPointerDown={(event) => {
             event.preventDefault();
@@ -124,7 +127,9 @@ export const DarkModeToggle: React.FC<{
           }}
         />
       )}
-      <div className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${isOpen ? 'z-50' : ''}`}>
+      <div
+        className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${shouldRender ? 'z-[60]' : ''}`}
+      >
         <button
           ref={triggerRef}
           type="button"
@@ -163,14 +168,15 @@ export const DarkModeToggle: React.FC<{
             role="listbox"
             data-open={isShown ? 'true' : 'false'}
             data-drop-direction="down"
+            {...(isMobileDrawer ? { 'data-mobile-drawer': 'true' } : {})}
             aria-hidden={!isOpen || undefined}
             aria-label={t('header.selectTheme')}
             aria-activedescendant={`${listId}-${focusedIndex}`}
             tabIndex={0}
             onKeyDown={handleListKeyDown}
             className={`dropdown-popover absolute ${showLabel ? 'left-0 w-full' : 'right-0 w-max max-w-[calc(100vw-2rem)]'} mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-1 shadow-xl z-50 focus:outline-none ${
-              isOpen ? '' : 'pointer-events-none'
-            }`.trim()}
+              isMobileDrawer ? 'max-sm:max-h-[60dvh] max-sm:overflow-y-auto modal-scroll ' : ''
+            }${isOpen ? '' : 'pointer-events-none'}`.trim()}
           >
             {THEME_OPTIONS.map((option, index) => {
               const OptionIcon = THEME_ICONS[option.mode];
@@ -183,7 +189,7 @@ export const DarkModeToggle: React.FC<{
                   data-testid={`theme-option-${option.mode}`}
                   onClick={() => select(option.mode)}
                   onMouseEnter={() => setFocusedIndex(index)}
-                  className={`px-2.5 py-2 text-xs font-medium flex items-center justify-between gap-3 cursor-pointer ${
+                  className={`px-2.5 py-2 ${isMobileDrawer ? 'max-sm:min-h-11 max-sm:px-4 max-sm:py-2.5 max-sm:text-sm ' : ''}text-xs font-medium flex items-center justify-between gap-3 cursor-pointer ${
                     theme === option.mode
                       ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200'
                       : index === focusedIndex

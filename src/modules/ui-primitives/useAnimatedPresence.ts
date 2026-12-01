@@ -1,9 +1,31 @@
 /**
- * Coordinates mount presence and open-state visibility for animated popovers.
+ * Coordinates mount presence, open-state visibility, and mobile adaptive drawer rules
+ * for animated dropdowns and popovers.
  *
  * @packageDocumentation
  */
 import { useEffect, useState } from 'react';
+
+/** Minimum number of options for a dropdown to adapt as a mobile bottom drawer. */
+export const ADAPTIVE_DRAWER_MIN_OPTIONS = 3;
+
+/** Maximum number of options for a dropdown to adapt as a mobile bottom drawer. */
+export const ADAPTIVE_DRAWER_MAX_OPTIONS = 15;
+
+/**
+ * Returns `true` when an option count places the dropdown in the 3–15 option range
+ * that switches to a bottom drawer on viewports narrower than `640 px`.
+ *
+ * @param optionCount - Number of selectable options rendered in the list.
+ * @returns Whether mobile adaptive bottom-drawer presentation applies.
+ */
+export function isAdaptiveDrawerOptionCount(optionCount: number): boolean {
+  return (
+    Number.isInteger(optionCount) &&
+    optionCount >= ADAPTIVE_DRAWER_MIN_OPTIONS &&
+    optionCount <= ADAPTIVE_DRAWER_MAX_OPTIONS
+  );
+}
 
 /**
  * Keeps a popover mounted long enough to play its exit transition before unmounting,

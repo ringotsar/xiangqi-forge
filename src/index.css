@@ -453,6 +453,37 @@ html {
   opacity: 1;
 }
 
+@media (max-width: 639px) {
+  .dropdown-popover[data-mobile-drawer='true'],
+  .dropdown-popover[data-mobile-drawer='true'][data-drop-direction='up'] {
+    position: fixed;
+    inset: auto 0 0 0;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
+    padding-top: 0.5rem;
+    padding-bottom: max(0.75rem, var(--safe-bottom));
+    z-index: 60;
+    transform: translateY(100%);
+    transform-origin: bottom center;
+    opacity: 0;
+  }
+
+  .dropdown-popover[data-mobile-drawer='true'][data-open='true'] {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 .dark {
   --slider-track: #1e293b;
 }

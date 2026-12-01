@@ -1500,10 +1500,21 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await trigger.focus();
   await page.keyboard.press('Enter');
   await expect(list).toHaveAttribute('data-open', 'true');
+  await expect(list).toHaveAttribute('data-mobile-drawer', 'true');
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   await expect(listbox).toBeFocused();
+  await expect(menu).toHaveCSS('position', 'fixed');
+  await expect(menu).toHaveCSS('border-radius', '20px 20px 0px 0px');
   await expect(menu).toHaveCSS('opacity', '1');
   await expect(menu).toHaveCSS('visibility', 'visible');
+  await expect
+    .poll(async () => {
+      const box = await menu.boundingBox();
+      return box
+        ? Math.abs(box.width - 390) <= 1 && Math.abs(box.y + box.height - 844) <= 1
+        : false;
+    })
+    .toBe(true);
   await page.keyboard.press('ArrowDown');
   await expect(listbox).toHaveAttribute('aria-activedescendant', 'demo-component-choice-opt-1');
   await page.keyboard.press('Enter');
@@ -1560,7 +1571,7 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trigger.click();
-  await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '12px');
+  await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '20px 20px 0px 0px');
   await expect(list.locator('.dropdown-menu')).toHaveCSS('transition-duration', '0s');
   await expect(list.locator('.dropdown-chevron')).toHaveCSS('transition-duration', '0s');
   await expect(list.locator('.dropdown-chevron')).toHaveCSS(
@@ -1574,7 +1585,9 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 
 test('exposes accessible reference and example controls', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  const choiceMenu = page.locator('#demo-component-choice .dropdown-menu');
   await page.locator('#demo-component-choice .dropdown-trigger').click();
+  await expect(choiceMenu).toHaveCSS('opacity', '1');
   const { violations: lightViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -1584,6 +1597,9 @@ test('exposes accessible reference and example controls', async ({ page }) => {
 
   // Also verify WCAG 2.1 AA contrast and landmarks in dark mode via the FAB
   await page.locator('#theme-fab').click();
+  await expect(choiceMenu).toHaveCSS('visibility', 'hidden');
+  await page.locator('#demo-component-choice .dropdown-trigger').click();
+  await expect(choiceMenu).toHaveCSS('opacity', '1');
   const { violations: darkViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

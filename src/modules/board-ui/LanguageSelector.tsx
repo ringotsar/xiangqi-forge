@@ -11,7 +11,7 @@ import { ChevronDown, Check } from 'lucide-react';
 import { useI18n, SupportedLanguage, LanguageInfo } from '../i18n';
 import { FlagIcon } from '../i18n/flags';
 import { prefetchDictionary } from '../i18n/dictionary-loader';
-import { useAnimatedPresence } from '../ui-primitives';
+import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../ui-primitives';
 
 interface LanguageSelectorProps {
   className?: string | undefined;
@@ -62,6 +62,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     const asian = availableLanguages.filter((l) => ASIAN_LANGUAGE_CODES.has(l.code));
     return [...western, ...asian];
   }, [availableLanguages]);
+  const isMobileDrawer = isAdaptiveDrawerOptionCount(flatLanguages.length);
 
   // A dictionary is downloaded while the visitor is still choosing, not when they
   // commit: hovering or arrowing onto a language starts the request, so the click
@@ -220,7 +221,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         aria-selected={isSelected}
         onClick={() => handleSelectLanguage(lang.code)}
         onMouseEnter={() => setFocusedIndex(flatIdx)}
-        className={`px-2.5 py-2 text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+        className={`px-2.5 py-2 ${isMobileDrawer ? 'max-sm:min-h-11 max-sm:px-4 max-sm:py-2.5 ' : ''}text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
           isSelected
             ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200'
             : isFocused
@@ -230,7 +231,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <FlagIcon language={lang.code} className="w-4 h-3 shrink-0" />
-          <span className="text-xs font-medium leading-tight truncate">{lang.label}</span>
+          <span
+            className={`text-xs ${isMobileDrawer ? 'max-sm:text-sm ' : ''}font-medium leading-tight truncate`}
+          >
+            {lang.label}
+          </span>
         </div>
 
         <Check
@@ -243,10 +248,12 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   return (
     <>
-      {/* Invisible fixed backdrop layer to intercept outside clicks and prevent double actions */}
+      {/* Invisible fixed backdrop layer on desktop; subtle scrim when mobile bottom drawer is active */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-transparent cursor-default select-none"
+          className={`fixed inset-0 z-50 ${
+            isMobileDrawer ? 'bg-transparent max-sm:bg-slate-950/40' : 'bg-transparent'
+          } cursor-default select-none`}
           aria-hidden="true"
           onPointerDown={(e) => {
             e.preventDefault();
@@ -269,7 +276,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       <div
         ref={containerRef}
         className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className} ${
-          isOpen ? 'z-50' : ''
+          shouldRender ? 'z-[60]' : ''
         }`.trim()}
       >
         {/* Trigger Button */}
@@ -318,6 +325,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           <div
             data-open={isShown ? 'true' : 'false'}
             data-drop-direction={dropDirection}
+            {...(isMobileDrawer ? { 'data-mobile-drawer': 'true' } : {})}
             aria-hidden={!isOpen || undefined}
             className={`dropdown-popover absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 overflow-hidden ${
               isOpen ? '' : 'pointer-events-none'
@@ -332,7 +340,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               {...(isOpen && focusedIndex >= 0
                 ? { 'aria-activedescendant': `${listId}-${focusedIndex}` }
                 : {})}
-              className="py-1 focus:outline-none max-h-[min(18rem,calc(100dvh-4.5rem))] overflow-y-auto modal-scroll"
+              className={`py-1 focus:outline-none overflow-y-auto modal-scroll ${
+                isMobileDrawer
+                  ? 'max-sm:max-h-[60dvh] sm:max-h-[min(18rem,calc(100dvh-4.5rem))]'
+                  : 'max-h-[min(18rem,calc(100dvh-4.5rem))]'
+              }`}
               onKeyDown={handleKeyDown}
             >
               {flatLanguages.map((lang, idx) => renderOption(lang, idx))}

@@ -10,7 +10,7 @@ import { DarkModeToggle } from '../modules/board-ui/DarkModeToggle';
 import { LanguageSelector } from '../modules/board-ui/LanguageSelector';
 import { LanguageProvider } from '../modules/i18n';
 import { ThemeProvider } from '../modules/theme';
-import { useAnimatedPresence } from '../modules/ui-primitives';
+import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../modules/ui-primitives';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -163,6 +163,7 @@ describe('Animated dropdown components (LanguageSelector & DarkModeToggle)', () 
     const listbox = container.querySelector<HTMLElement>('[role="listbox"]');
     expect(popover).not.toBeNull();
     expect(popover?.dataset.dropDirection).toBe('up');
+    expect(popover?.dataset.mobileDrawer).toBe('true');
     expect(listbox?.getAttribute('aria-activedescendant')).toBeTruthy();
 
     act(() => {
@@ -173,7 +174,7 @@ describe('Animated dropdown components (LanguageSelector & DarkModeToggle)', () 
     expect(popover?.dataset.open).toBe('false');
   });
 
-  it('renders DarkModeToggle with dropdown-popover and downward direction', () => {
+  it('renders DarkModeToggle with dropdown-popover, downward direction, and 3-15 mobile drawer flag', () => {
     act(() => {
       root.render(
         <LanguageProvider>
@@ -192,6 +193,18 @@ describe('Animated dropdown components (LanguageSelector & DarkModeToggle)', () 
     const listbox = container.querySelector<HTMLElement>('[role="listbox"]');
     expect(listbox?.className).toContain('dropdown-popover');
     expect(listbox?.dataset.dropDirection).toBe('down');
+    expect(listbox?.dataset.mobileDrawer).toBe('true');
     expect(listbox?.getAttribute('aria-activedescendant')).toBeTruthy();
+  });
+
+  it('enables mobile bottom-drawer adaptation strictly for 3 to 15 options', () => {
+    expect(isAdaptiveDrawerOptionCount(0)).toBe(false);
+    expect(isAdaptiveDrawerOptionCount(2)).toBe(false);
+    expect(isAdaptiveDrawerOptionCount(3)).toBe(true);
+    expect(isAdaptiveDrawerOptionCount(8)).toBe(true);
+    expect(isAdaptiveDrawerOptionCount(15)).toBe(true);
+    expect(isAdaptiveDrawerOptionCount(16)).toBe(false);
+    expect(isAdaptiveDrawerOptionCount(-3)).toBe(false);
+    expect(isAdaptiveDrawerOptionCount(4.5)).toBe(false);
   });
 });
