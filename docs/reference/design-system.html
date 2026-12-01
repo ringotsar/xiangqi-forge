@@ -189,10 +189,6 @@
       .dropdown[data-mobile-drawer="true"][data-open="true"] {
         z-index: auto;
       }
-      #etats .status-tools {
-        position: relative;
-        z-index: 88;
-      }
       .dropdown[data-mobile-drawer="true"] .dropdown-backdrop {
         display: block;
         position: fixed;
@@ -4260,12 +4256,22 @@ existante ni une fonctionnalité décidée pour le produit.</p>
           setOpen(false, { restoreFocus: true });
           break;
         case 'Tab':
-          setOpen(false, { restoreFocus: false });
+          if (root.dataset.mobileDrawer === 'true' && window.innerWidth < 640) {
+            event.preventDefault();
+          } else {
+            setOpen(false, { restoreFocus: false });
+          }
           break;
       }
     });
 
-    backdrop?.addEventListener('pointerdown', (event) => {
+    const swallowBackdropPress = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    backdrop?.addEventListener('pointerdown', swallowBackdropPress);
+    backdrop?.addEventListener('mousedown', swallowBackdropPress);
+    backdrop?.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
       setOpen(false, { restoreFocus: true });

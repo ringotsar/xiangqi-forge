@@ -204,6 +204,45 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(xiangqi.setupScreen).toHaveCount(0);
   });
 
+  test('closes mobile bottom drawers on outside or trigger clicks without reopening or activating background buttons', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const xiangqi = new XiangqiPage(page);
+    await xiangqi.gotoHome();
+
+    const themeTrigger = page.getByTestId('dark-mode-toggle');
+    await themeTrigger.click();
+    const themeMenu = page.getByRole('listbox', { name: 'Choisir le thème' });
+    await waitForDropdownSettled(themeMenu);
+    await page.keyboard.press('Tab');
+    await expect(themeMenu).toBeFocused();
+
+    const themeBox = await themeTrigger.boundingBox();
+    expect(themeBox).not.toBeNull();
+    if (!themeBox) throw new Error('Theme trigger has no bounding box');
+    await page.mouse.move(themeBox.x + themeBox.width / 2, themeBox.y + themeBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    await expect(themeMenu).toHaveCount(0);
+
+    const langTrigger = page.getByTestId('language-selector-trigger');
+    await langTrigger.click();
+    const langPopover = page.getByTestId('language-option-fr').locator('..').locator('..');
+    await waitForDropdownSettled(langPopover);
+    const playBox = await xiangqi.homePlayBotBtn.boundingBox();
+    expect(playBox).not.toBeNull();
+    if (!playBox) throw new Error('Play button has no bounding box');
+    await page.mouse.move(playBox.x + playBox.width / 2, playBox.y + playBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    await expect(langPopover).toHaveCount(0);
+    await expect(xiangqi.homeScreen).toBeVisible();
+    await expect(xiangqi.setupScreen).toHaveCount(0);
+  });
+
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 390, height: 844 },

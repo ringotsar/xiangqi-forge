@@ -96,7 +96,11 @@ export const DarkModeToggle: React.FC<{
         break;
       }
       case 'Tab':
-        setIsOpen(false);
+        if (isMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 640) {
+          event.preventDefault();
+        } else {
+          setIsOpen(false);
+        }
         break;
     }
   };
@@ -111,14 +115,17 @@ export const DarkModeToggle: React.FC<{
     <>
       {isOpen && (
         <div
-          className={`fixed inset-0 z-50 ${
+          className={`fixed inset-0 z-[55] ${
             isMobileDrawer ? 'bg-transparent max-sm:bg-slate-950/40' : 'bg-transparent'
           }`}
           aria-hidden="true"
           onPointerDown={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            close();
+          }}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
           }}
           onClick={(event) => {
             event.preventDefault();
@@ -128,7 +135,9 @@ export const DarkModeToggle: React.FC<{
         />
       )}
       <div
-        className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${shouldRender ? 'z-[60]' : ''}`}
+        className={`relative ${showLabel ? 'w-full' : 'shrink-0'} ${
+          shouldRender ? (isMobileDrawer ? 'sm:z-[60]' : 'z-[60]') : ''
+        }`}
       >
         <button
           ref={triggerRef}

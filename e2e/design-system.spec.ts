@@ -1150,6 +1150,11 @@ for (const width of [1280, 390]) {
     for (const state of [...allStates, 'rest']) {
       await page.locator(`#etats button[data-state="${state}"]`).click();
       expect(await geometry(stateExample)).toEqual(stateGeometry);
+      if (width < 640 && state === 'open') {
+        await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'true');
+        await page.locator('#state-dropdown .dropdown-backdrop').click({ force: true });
+        await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'false');
+      }
     }
 
     const progressStage = '#demo-progress-stage';
@@ -1540,7 +1545,36 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   const turningCenter = await iconOffset();
   expect(turningCenter.x).toBeCloseTo(closedCenter.x, 1);
   expect(turningCenter.y).toBeCloseTo(closedCenter.y, 1);
-  await page.keyboard.press('Escape');
+
+  // While mobile drawer is open, Tab stays inside the drawer and clicking over the covered trigger closes without reopening
+  await expect(listbox).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(listbox).toBeFocused();
+  const triggerBox = await trigger.boundingBox();
+  expect(triggerBox).not.toBeNull();
+  if (!triggerBox) throw new Error('Missing mobile trigger box');
+  await page.mouse.move(triggerBox.x + triggerBox.width / 2, triggerBox.y + triggerBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(60);
+  await page.mouse.up();
+  await expect(list).toHaveAttribute('data-open', 'false');
+  await expect(menu).toHaveCSS('visibility', 'hidden');
+
+  // Re-open drawer and verify clicking over a background button closes the drawer without activating the button
+  await trigger.click();
+  await expect(list).toHaveAttribute('data-open', 'true');
+  const dialogBtnBox = await page.locator('#demo-component-dialog-open').boundingBox();
+  expect(dialogBtnBox).not.toBeNull();
+  if (!dialogBtnBox) throw new Error('Missing background button box');
+  await page.mouse.move(
+    dialogBtnBox.x + dialogBtnBox.width / 2,
+    dialogBtnBox.y + dialogBtnBox.height / 2,
+  );
+  await page.mouse.down();
+  await page.waitForTimeout(60);
+  await page.mouse.up();
+  await expect(list).toHaveAttribute('data-open', 'false');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.locator('#demo-component-dialog-open').click();
   await expect(page.getByRole('dialog')).toBeVisible();

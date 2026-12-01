@@ -177,11 +177,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           triggerRef.current?.focus();
           break;
         case 'Tab':
-          setIsOpen(false);
+          if (isMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 640) {
+            e.preventDefault();
+          } else {
+            setIsOpen(false);
+          }
           break;
       }
     },
-    [isOpen, flatLanguages, focusedIndex, language, setLanguage],
+    [isOpen, isMobileDrawer, flatLanguages, focusedIndex, language, setLanguage],
   );
 
   const handleSelectLanguage = (langCode: SupportedLanguage) => {
@@ -248,27 +252,26 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   return (
     <>
-      {/* Invisible fixed backdrop layer on desktop; subtle scrim when mobile bottom drawer is active */}
+      {/* Backdrop layer: swallows press without unmounting before click completes, blocking trigger & background controls */}
       {isOpen && (
         <div
-          className={`fixed inset-0 z-50 ${
+          className={`fixed inset-0 z-[55] ${
             isMobileDrawer ? 'bg-transparent max-sm:bg-slate-950/40' : 'bg-transparent'
           } cursor-default select-none`}
           aria-hidden="true"
           onPointerDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            setIsOpen(false);
           }}
           onMouseDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            setIsOpen(false);
           }}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             setIsOpen(false);
+            triggerRef.current?.focus();
           }}
         />
       )}
@@ -276,7 +279,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       <div
         ref={containerRef}
         className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className} ${
-          shouldRender ? 'z-[60]' : ''
+          shouldRender ? (isMobileDrawer ? 'sm:z-[60]' : 'z-[60]') : ''
         }`.trim()}
       >
         {/* Trigger Button */}
