@@ -355,4 +355,52 @@ test.describe('Home screen (D11 / W-15)', () => {
       }
     });
   }
+
+  test('applies the design-system button feedback on HomeScreen in light and dark mode', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const primary = page.getByTestId('home-action-humanVsBot');
+    const secondary = page.getByTestId('home-action-lab');
+    const more = page.getByTestId('home-btn-more');
+
+    await primary.hover();
+    await expect
+      .poll(() => primary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(0, 0, 0, 0.09)');
+    await page.mouse.down();
+    await expect
+      .poll(() => primary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(0, 0, 0, 0.22)');
+    await expect(primary).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+
+    await secondary.hover();
+    await expect(secondary).toHaveCSS('background-color', 'rgb(246, 239, 227)');
+    await more.hover();
+    await expect(more).toHaveCSS('background-color', 'rgb(227, 217, 200)');
+
+    await page.getByTestId('dark-mode-toggle').click();
+    await page.getByTestId('theme-option-dark').click();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+    await expect(secondary).toHaveCSS('background-image', /rgb\(11, 20, 36\).*rgb\(67, 84, 119\)/);
+    await secondary.hover();
+    await expect
+      .poll(() => secondary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(165, 190, 225, 0.12)');
+    await page.mouse.down();
+    await expect
+      .poll(() => secondary.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(2, 6, 16, 0.28)');
+    await expect(secondary).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+
+    await more.hover();
+    await expect
+      .poll(() => more.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
+      .toBe('rgba(165, 190, 225, 0.12)');
+  });
 });
