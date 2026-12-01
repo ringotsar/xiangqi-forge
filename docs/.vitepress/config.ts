@@ -42,10 +42,17 @@ export default defineConfig({
           for (const token of block.children ?? []) {
             if (token.type !== 'link_open') continue;
             const href = token.attrGet('href');
-            if (!href || /^(?:[a-z]+:|\/|#)/i.test(href)) continue;
+            if (!href || /^(?:[a-z]+:|\/\/|#)/i.test(href)) continue;
             const [path, fragment] = href.split('#', 2);
             if (!path) continue;
-            const target = resolve(process.cwd(), 'docs', dirname(page), decodeURI(path));
+            const target = path.startsWith('/')
+              ? resolve(process.cwd(), 'docs', `.${decodeURI(path.split('?')[0])}`)
+              : resolve(process.cwd(), 'docs', dirname(page), decodeURI(path.split('?')[0]));
+            if (target === resolve(process.cwd(), 'docs/reference/design-system.html')) {
+              token.attrSet('target', '_self');
+              continue;
+            }
+            if (path.startsWith('/')) continue;
             const repoPath = relative(process.cwd(), target).split(sep).join('/');
             if (repoPath.startsWith('../') || !existsSync(target)) continue;
             if (sections.some(([folder]) => repoPath.startsWith(`docs/${folder}/`))) continue;
@@ -69,8 +76,8 @@ export default defineConfig({
         items: readdirSync(resolve(root, folder))
           .filter((file) => file.endsWith('.md'))
           .sort()
-          .map((file) => ({ text: file.replace(/\.md$/, ''), link: `/${folder}/${file.replace(/\.md$/, '')}` }))
-          .concat(folder === 'reference' ? [{ text: 'Charte graphique', link: '/reference/design-system.html' }] : []),
+          .map<{ text: string; link: string; target?: string }>((file) => ({ text: file.replace(/\.md$/, ''), link: `/${folder}/${file.replace(/\.md$/, '')}` }))
+          .concat(folder === 'reference' ? [{ text: 'Charte graphique', link: '/reference/design-system.html', target: '_self' }] : []),
       })),
       { text: 'API', collapsed: true, items: navigation.map(apiItem) },
     ],
