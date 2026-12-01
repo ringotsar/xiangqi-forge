@@ -402,7 +402,7 @@
     .motion-zone.reduced .motion-chevron, .motion-zone.reduced .motion-box, .motion-zone.reduced .sample-button { transition: none; }
     .small { font-size: 13px; color: #475569; }
     @media (max-width: 640px) { .wrap { padding: 18px 12px 50px; } section { padding: 16px; } .split { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .demo-segmented button, .demo-segmented-thumb, .demo-segmented-thumb-inner, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, .demo-segmented button:active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
   
       body { background: #faf6ee; color: #0f172a; font-family: Outfit, sans-serif; font-size: 16px; line-height: 24px; }
 .charter { max-width: 1072px; margin: auto; padding: 24px; }
@@ -596,9 +596,13 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .demo-switch-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
 .demo-switch[aria-checked="true"] .demo-switch-track { background: #b91c1c; }
 .demo-switch[aria-checked="true"] .demo-switch-thumb { transform: translateX(18px); }
-.demo-segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #e6ddd0; border-radius: 12px; background: #f4ede0; }
-.demo-segmented button { min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #334155; font-size: 13.5px; font-weight: 600; }
+.demo-segmented { position: relative; isolation: isolate; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #e6ddd0; border-radius: 12px; background: #f4ede0; }
+.demo-segmented button { position: relative; z-index: 1; min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #334155; font-size: 13.5px; font-weight: 600; transition: color 160ms ease, transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.demo-segmented button:active { transform: scale(0.96); }
 .demo-segmented button[aria-checked="true"] { background: #fffdf9; border-color: #d8cfc2; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+.demo-segmented[data-animated="true"] button[aria-checked="true"] { background: transparent; border-color: transparent; box-shadow: none; }
+.demo-segmented-thumb { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; will-change: transform, width, height; transition: transform 280ms cubic-bezier(0.22, 1.22, 0.36, 1), width 250ms cubic-bezier(0.16, 1, 0.3, 1), height 250ms cubic-bezier(0.16, 1, 0.3, 1); }
+.demo-segmented-thumb-inner { display: block; box-sizing: border-box; width: 100%; height: 100%; border-radius: 8px; background: #fffdf9; border: 1px solid #d8cfc2; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); transform-origin: center; will-change: transform; }
 .demo-progress-wrap { flex: 1 1 200px; min-width: 160px; }
 .demo-progress-bar { width: 100%; height: 10px; border-radius: 999px; background: #e6ddd0; overflow: hidden; margin-top: 4px; }
 .demo-progress-fill { height: 100%; border-radius: 999px; background: #b91c1c; transition: width 200ms ease; }
@@ -1023,6 +1027,8 @@ html.dark .demo-switch[aria-checked="true"] .demo-switch-track { background: #dc
 html.dark .demo-segmented { background: #1e293b; border-color: #334155; }
 html.dark .demo-segmented button { color: #cbd5e1; }
 html.dark .demo-segmented button[aria-checked="true"] { background: #0f172a; border-color: #475569; color: #f8fafc; }
+html.dark .demo-segmented[data-animated="true"] button[aria-checked="true"] { background: transparent; border-color: transparent; box-shadow: none; }
+html.dark .demo-segmented-thumb-inner { background: #0f172a; border-color: #475569; box-shadow: 0 2px 6px rgba(2, 6, 16, 0.45); }
 html.dark .demo-progress-bar { background: #334155; }
 html.dark .demo-progress-fill { background: #ef4444; }
 html.dark .demo-table-shell { background: #0f172a; border-color: #334155; }
@@ -2825,13 +2831,13 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prévoir un passage à la ligne propre sur petit écran.</p>
+        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prendre en charge la navigation au clavier (<code>Flèche gauche</code> / <code>Flèche droite</code> / <code>Origine</code> / <code>Fin</code>) et prévoir un passage à la ligne propre sur petit écran. Au changement de choix, une pastille partagée glisse vers le nouveau segment avec un léger rebond et une contraction organique en vol (<code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> sur le déplacement, compression intermédiaire <code>scale(0.94, 0.87)</code> vers stabilisation <code>scale(1.018, 1.015)</code> puis <code>1</code>, largeur/hauteur en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>, appui bouton <code>scale(0.96)</code>, neutralisés sous <code>prefers-reduced-motion</code> ; §7.3).</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
         <ul>
-          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option).</li>
-          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie.</li>
+          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option) et garder un poids de texte constant pour éviter tout décalage pendant la glissade.</li>
+          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie (avec bascule instantanée sans animation sous <code>prefers-reduced-motion</code>).</li>
         </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
@@ -3924,6 +3930,11 @@ de l'application cités en §8 ; elles ne définissent pas toutes les animations
 <td>Bureau (<code>&ge; 640 px</code>) : glissement <code>6 px</code> et échelle depuis <code>0,98</code> ; Mobile (<code>&lt; 640 px</code>, 3–15 options) : tiroir bas depuis <code>translateY(100%)</code> vers <code>0</code> + voile ; neutralisé sous <code>prefers-reduced-motion</code></td>
 </tr>
 <tr>
+<td>Changement de choix dans un sélecteur segmenté</td>
+<td><code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> (largeur/hauteur <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>)</td>
+<td>Pastille glissante à léger rebond et contraction organique en vol (<code>scale(0.94, 0.87)</code> → <code>1.018 × 1.015</code> → <code>1</code>, appui bouton <code>scale(0.96)</code>) ; neutralisé sous <code>prefers-reduced-motion</code></td>
+</tr>
+<tr>
 <td>Couleurs de l'accueil</td>
 <td><code>150 ms</code></td>
 <td>Durée déclarée pour les transitions de couleur ; celles-ci sont neutralisées pendant une image lors du changement de thème</td>
@@ -3967,6 +3978,13 @@ compréhensibles. Ces règles ne décrivent pas une réduction déjà appliquée
   <li><strong>Découplage temporel entre mouvement et opacité :</strong> le déplacement (et l'échelle) s'exécute sur <code>280 ms</code> avec la courbe <code>cubic-bezier(0.16, 1, 0.3, 1)</code> (démarrage rapide, posé sans rebond), tandis que l'opacité s'exécute plus vite sur <code>60 %</code> de cette durée (<code>168 ms ease</code>). À la fermeture, le texte et le fond disparaissent avant que la translation ne s'achève, évitant un effet de panneau fantôme.</li>
   <li><strong>Synchronisation de visibilité et cycle DOM :</strong> dans la charte HTML, <code>visibility: visible</code> bascule sans délai (<code>0 s</code>) à l'ouverture, mais attend <code>280 ms</code> (<code>visibility 0s linear 280ms</code>) à la fermeture pour laisser la glissade se terminer avant de masquer le panneau aux lecteurs d'écran et à la tabulation. Dans l'application React, le hook <code>useAnimatedPresence</code> garde le panneau monté <code>280 ms</code> après fermeture (avec <code>pointer-events: none</code> et <code>aria-hidden="true"</code>) avant de le retirer du DOM, et attend deux <code>requestAnimationFrame</code> après montage pour déclencher la transition d'entrée depuis l'état fermé.</li>
   <li><strong>Réduction des mouvements (<code>prefers-reduced-motion: reduce</code>) :</strong> toutes les durées de transition et délais sont mis à zéro (ou <code>0,01 ms</code> côté application), et le hook React bascule immédiatement les états sans attente de fermeture : l'ouverture et la fermeture restent instantanées et entièrement accessibles au clavier.</li>
+</ol>
+<h4 id="animation-selecteur-segmente">Comment est animé un sélecteur segmenté</h4>
+<ol>
+  <li><strong>Pastille partagée à deux couches :</strong> sous les boutons (<code>z-index: 1</code>) glisse un indicateur (<code>.demo-segmented-thumb</code>) dédié à la translation et au redimensionnement, contenant une enveloppe interne (<code>.demo-segmented-thumb-inner</code>) qui porte la surface, la bordure et la déformation de volume. Séparer translation et <code>scale()</code> évite tout conflit de matrice.</li>
+  <li><strong>Glissement et léger rebond :</strong> lors d'un changement d'option, le conteneur de pastille se déplace sur <code>280 ms</code> avec la courbe <code>cubic-bezier(0.22, 1.22, 0.36, 1)</code> (léger dépassement à l'arrivée) tandis que sa largeur et sa hauteur s'ajustent sans rebond en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>.</li>
+  <li><strong>Contraction organique en vol et pression tactile :</strong> pendant la glissade (<code>280 ms</code>), <code>.demo-segmented-thumb-inner</code> passe par une compression intermédiaire à <code>36 %</code> du trajet (<code>scale(0.94, 0.87)</code>), puis un léger relâchement à <code>76 %</code> (<code>scale(1.018, 1.015)</code>) avant de se stabiliser à <code>scale(1, 1)</code> ; les libellés suivent avec un discret appui actif (<code>scale(0.96)</code>) et une transition de couleur de <code>160 ms ease</code>.</li>
+  <li><strong>Recalage sans animation et mouvements réduits :</strong> au chargement initial, au chargement de la police ou au redimensionnement (<code>ResizeObserver</code>), la pastille se repositionne sans transition ; sous <code>prefers-reduced-motion: reduce</code>, toutes les transitions, appuis et contractions sont supprimés et la repli CSS statique reste immédiate même sans JavaScript.</li>
 </ol>
 <p><strong>À vérifier sur la maquette corrigée :</strong> le chevron tourne sur lui-même, autour de son centre,
 comme sur l'accueil.</p>
@@ -5274,12 +5292,84 @@ existante ni une fonctionnalité décidée pour le produit.</p>
   (() => {
     const seg = document.getElementById('demo-segmented');
     if (seg) {
+      const thumb = document.createElement('span');
+      thumb.className = 'demo-segmented-thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      const thumbInner = document.createElement('span');
+      thumbInner.className = 'demo-segmented-thumb-inner';
+      thumb.appendChild(thumbInner);
+      seg.prepend(thumb);
+      seg.dataset.animated = 'true';
+
+      const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const positionSegThumb = (animate) => {
+        const active = seg.querySelector('button[aria-checked="true"]');
+        if (!active) return;
+        const prevTransition = thumb.style.transition;
+        if (!animate) thumb.style.transition = 'none';
+        thumb.style.width = `${active.offsetWidth}px`;
+        thumb.style.height = `${active.offsetHeight}px`;
+        thumb.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+        if (!animate) {
+          thumb.getBoundingClientRect();
+          thumb.style.transition = prevTransition;
+          return;
+        }
+        if (!reducedMotion()) {
+          thumbInner.getAnimations().forEach((anim) => anim.cancel());
+          thumbInner.animate(
+            [
+              { transform: 'scale(1, 1)', offset: 0 },
+              { transform: 'scale(0.94, 0.87)', offset: 0.36 },
+              { transform: 'scale(1.018, 1.015)', offset: 0.76 },
+              { transform: 'scale(1, 1)', offset: 1 },
+            ],
+            {
+              duration: 280,
+              easing: 'cubic-bezier(0.22, 1.22, 0.36, 1)',
+              fill: 'none',
+            },
+          );
+        }
+      };
+
+      const selectSegButton = (targetBtn, focusBtn) => {
+        const prevBtn = seg.querySelector('button[aria-checked="true"]');
+        seg.querySelectorAll('button[role="radio"]').forEach((b) => {
+          b.setAttribute('aria-checked', String(b === targetBtn));
+        });
+        if (focusBtn) targetBtn.focus();
+        positionSegThumb(prevBtn !== targetBtn);
+      };
+
+      positionSegThumb(false);
+      new ResizeObserver(() => positionSegThumb(false)).observe(seg);
+      document.fonts?.ready.then(() => positionSegThumb(false));
+
       seg.addEventListener('click', (e) => {
         const btn = e.target.closest('button[role="radio"]');
-        if (!btn) return;
-        seg.querySelectorAll('button[role="radio"]').forEach((b) => {
-          b.setAttribute('aria-checked', String(b === btn));
-        });
+        if (!btn || !seg.contains(btn)) return;
+        selectSegButton(btn, false);
+      });
+
+      seg.addEventListener('keydown', (e) => {
+        const buttons = [...seg.querySelectorAll('button[role="radio"]')];
+        const idx = buttons.indexOf(document.activeElement);
+        if (idx < 0) return;
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          nextIdx = (idx + 1) % buttons.length;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          nextIdx = (idx - 1 + buttons.length) % buttons.length;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = buttons.length - 1;
+        }
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          selectSegButton(buttons[nextIdx], true);
+        }
       });
     }
     const sw = document.getElementById('demo-switch');

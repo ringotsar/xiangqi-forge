@@ -726,10 +726,36 @@ test('places examples beside their rules and shows the previous comparisons', as
 
   await page.locator('#demo-switch').click();
   await expect(page.locator('#demo-switch')).toHaveAttribute('aria-checked', 'false');
-  await page.locator('#demo-segmented button[role="radio"]', { hasText: 'Noir' }).click();
-  await expect(
-    page.locator('#demo-segmented button[role="radio"]', { hasText: 'Noir' }),
-  ).toHaveAttribute('aria-checked', 'true');
+  const segmented = page.locator('#demo-segmented');
+  const segThumb = segmented.locator('.demo-segmented-thumb');
+  await expect(segmented).toHaveAttribute('data-animated', 'true');
+  await expect(segThumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
+  await expect(segThumb).toHaveCSS(
+    'transition-timing-function',
+    /cubic-bezier\(0\.22, 1\.22, 0\.36, 1\)/,
+  );
+  const noirBtn = segmented.locator('button[role="radio"]', { hasText: 'Noir' });
+  await noirBtn.click();
+  await expect(noirBtn).toHaveAttribute('aria-checked', 'true');
+  await expect
+    .poll(async () => {
+      const box = await noirBtn.boundingBox();
+      const thumbBox = await segThumb.boundingBox();
+      return box && thumbBox
+        ? Math.abs(box.x - thumbBox.x) <= 1 && Math.abs(box.width - thumbBox.width) <= 1
+        : false;
+    })
+    .toBe(true);
+  await noirBtn.focus();
+  await page.keyboard.press('ArrowLeft');
+  const randomBtn = segmented.locator('button[role="radio"]', { hasText: 'Aléatoire' });
+  await expect(randomBtn).toHaveAttribute('aria-checked', 'true');
+  await expect(randomBtn).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(segmented.locator('button[role="radio"]', { hasText: 'Rouge' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await page.locator('#demo-tabs button[role="tab"]', { hasText: 'Analyse' }).click();
   await expect(page.locator('#demo-tab-panel')).toContainText('Multi-PV');
 
@@ -1604,6 +1630,10 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await expect(sheetTrigger).toBeFocused();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('#demo-segmented .demo-segmented-thumb')).toHaveCSS(
+    'transition-duration',
+    '0s',
+  );
   await trigger.click();
   await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '20px 20px 0px 0px');
   await expect(list.locator('.dropdown-menu')).toHaveCSS('transition-duration', '0s');
