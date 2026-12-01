@@ -1670,6 +1670,9 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
   await page.locator('#couleurs [data-theme="dark"]').click();
   for (const canvasSelector of [
+    'body',
+    '.charter-sidebar .section-index',
+    '#reference',
     '#comp-panneau .theme-dark',
     '#button-theme-preview',
     '#palette-preview',
