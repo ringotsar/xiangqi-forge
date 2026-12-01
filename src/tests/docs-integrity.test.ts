@@ -7,7 +7,8 @@
  * contrôle : un badge a annoncé React 18 quand le projet tournait en 19, le README a présenté
  * quatre thèmes de plateau quand `themes.ts` en déclarait dix, et l'inventaire des clés
  * `localStorage` de la check-list de publication listait des clés disparues en oubliant les
- * nouvelles. Les quatre écarts sont corrigés ; ce fichier les empêche de revenir.
+ * nouvelles. Les écarts sont corrigés — et pour les badges, les versions figées ont été retirées
+ * afin que `package.json` reste seul propriétaire ; ce fichier empêche leur retour.
  *
  * Ce fichier ne réécrit aucune documentation : il échoue, en nommant le fichier, la ligne et la
  * valeur attendue. La correction reste un geste humain — soit on met à jour la prose, soit on
@@ -27,20 +28,6 @@ const ROOT = process.cwd();
 
 function read(relativePath: string): string {
   return readFileSync(resolve(ROOT, relativePath), 'utf8');
-}
-
-/** Lit une version dans `package.json`, sans son préfixe de portée (`^`, `~`). */
-function declaredVersion(packageName: string): string {
-  const manifest = JSON.parse(read('package.json')) as {
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-  };
-  const spec =
-    manifest.dependencies?.[packageName] ?? manifest.devDependencies?.[packageName] ?? '';
-  const version = spec.replace(/^[\^~]/, '');
-  if (!version)
-    throw new Error(`${packageName} n'est déclaré ni dans dependencies ni dans devDependencies`);
-  return version;
 }
 
 /** Découpe un fichier en lignes, pour nommer la ligne fautive dans le message d'échec. */
@@ -66,62 +53,43 @@ function markdownFiles(): string[] {
   return documentationFiles().filter((file) => file.endsWith('.md'));
 }
 
-describe('README : les badges annoncent les versions installées', () => {
+describe('README : les badges n’annoncent pas de numéro de version', () => {
   const readme = read('README.md');
 
-  /** Un badge shields.io de version, par exemple `[![React](…/badge/React-18.3.1-…)]`. */
-  const badgeVersionPattern = /badge\/([A-Za-z .]+)-(\d+\.\d+\.\d+)-/g;
+  /**
+   * Les badges technologiques ont cessé de recopier les versions de `package.json`, qui finissaient
+   * par diverger à chaque mise à jour de dépendance. Ce contrôle refuse le retour d'un numéro de
+   * version figé dans un badge shields.io.
+   */
+  const badgeVersionPattern = /img\.shields\.io\/badge\/[^)\s]*-v?\d+\.\d+(?:\.\d+)?/gi;
 
-  const claimed = [...readme.matchAll(badgeVersionPattern)].map((match) => ({
-    label: (match[1] ?? '').trim(),
-    version: match[2] ?? '',
-    line: lineOf(readme, match.index ?? 0),
-  }));
-
-  it('trouve au moins un badge de version à vérifier', () => {
-    expect(claimed.length).toBeGreaterThan(0);
+  it('ne contient aucun badge avec un numéro de version figé', () => {
+    const versioned = [...readme.matchAll(badgeVersionPattern)].map(
+      (match) => `ligne ${lineOf(readme, match.index ?? 0)} : ${match[0]}`,
+    );
+    expect(
+      versioned,
+      'README.md recopie des numéros de version dans ses badges. Les versions appartiennent à ' +
+        'package.json : retirer la version du badge pour que package.json reste seul propriétaire.',
+    ).toEqual([]);
   });
 
-  const packages: Record<string, string> = {
-    TypeScript: 'typescript',
-    React: 'react',
-    Vite: 'vite',
-    TailwindCSS: 'tailwindcss',
-    Vitest: 'vitest',
-    Playwright: '@playwright/test',
-    Zod: 'zod',
-  };
-
-  it.each(Object.entries(packages))(
-    'le badge %s correspond à package.json',
-    (label, packageName) => {
-      const badges = claimed.filter((badge) => badge.label === label);
-      if (badges.length === 0) return; // Un badge retiré n'est pas une erreur.
-      const expected = declaredVersion(packageName);
-      for (const badge of badges) {
-        expect(
-          badge.version,
-          `README.md ligne ${badge.line} : le badge ${label} annonce ${badge.version}, ` +
-            `package.json déclare ${expected}. Corriger le badge, ou le remplacer par un badge ` +
-            'dynamique pour que la version cesse d’être recopiée à la main.',
-        ).toBe(expected);
-      }
-    },
-  );
-
-  it('le badge Bun correspond à packageManager', () => {
-    const manifest = JSON.parse(read('package.json')) as { packageManager?: string };
-    const pinned = /^bun@(\d+\.\d+\.\d+)$/.exec(manifest.packageManager ?? '')?.[1];
-    expect(
-      pinned,
-      'package.json doit épingler une version exacte de Bun dans packageManager',
-    ).toBeDefined();
-    const bunBadges = claimed.filter((badge) => badge.label === 'Bun');
-    for (const badge of bunBadges) {
+  it('conserve les badges technologiques de la pile sans version', () => {
+    const labels = [
+      'TypeScript',
+      'React',
+      'Vite',
+      'TailwindCSS',
+      'Vitest',
+      'Playwright',
+      'Zod',
+      'Bun',
+    ];
+    for (const label of labels) {
       expect(
-        badge.version,
-        `README.md ligne ${badge.line} : le badge Bun contredit packageManager`,
-      ).toBe(pinned);
+        readme,
+        `README.md doit conserver le badge technologique ${label} sans numéro de version`,
+      ).toMatch(new RegExp(`img\\.shields\\.io/badge/${label}-(?!v?\\d+\\.\\d+)`));
     }
   });
 });
