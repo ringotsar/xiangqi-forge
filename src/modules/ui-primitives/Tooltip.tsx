@@ -1,6 +1,6 @@
 /**
  * Accessible tooltip primitive (`comp-infobulle`): visible on hover and keyboard
- * focus, dismissible with `Escape`, and hidden on blur or scroll.
+ * focus, hoverable (WCAG 1.4.13), dismissible with `Escape`, and hidden on blur or scroll.
  *
  * @packageDocumentation
  */
@@ -31,49 +31,63 @@ export const Tooltip: React.FC<TooltipProps> = ({
   placement = 'top',
   className = '',
 }) => {
-  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const open = hovered || focused;
   const tooltipId = useId();
 
   useEffect(() => {
     if (!open) return;
+    const close = () => {
+      setHovered(false);
+      setFocused(false);
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        setOpen(false);
+        close();
       }
     };
-    const onScroll = () => setOpen(false);
     window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('scroll', close, { passive: true, capture: true });
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('scroll', close, true);
     };
   }, [open]);
 
   const positionClass =
     placement === 'bottom'
-      ? 'top-full mt-1.5 left-1/2 -translate-x-1/2'
-      : 'bottom-full mb-1.5 left-1/2 -translate-x-1/2';
+      ? 'top-full pt-1.5 left-1/2 -translate-x-1/2'
+      : 'bottom-full pb-1.5 left-1/2 -translate-x-1/2';
 
-  const trigger = open ? React.cloneElement(children, { 'aria-describedby': tooltipId }) : children;
+  const existingDescribedBy = children.props['aria-describedby'];
+  const describedBy = open
+    ? [existingDescribedBy, tooltipId].filter(Boolean).join(' ')
+    : existingDescribedBy;
+
+  const trigger = describedBy
+    ? React.cloneElement(children, { 'aria-describedby': describedBy })
+    : children;
 
   return (
     <span
       className={`relative inline-flex ${className}`.trim()}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
     >
       {trigger}
       {open && (
-        <span
-          id={tooltipId}
-          role="tooltip"
-          className={`pointer-events-none absolute z-50 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white shadow-md dark:bg-slate-800 motion-reduce:transition-none ${positionClass}`}
-        >
-          {content}
+        <span className={`absolute z-50 left-1/2 -translate-x-1/2 ${positionClass}`}>
+          <span
+            id={tooltipId}
+            role="tooltip"
+            className="block whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white shadow-md dark:bg-slate-800 motion-reduce:transition-none"
+          >
+            {content}
+          </span>
         </span>
       )}
     </span>

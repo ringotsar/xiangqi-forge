@@ -36,9 +36,14 @@ export const Field: React.FC<FieldProps> = ({ label, error, hint, children, clas
   const messageId = useId();
   const hasMessage = Boolean(error || hint);
 
+  const existingDescribedBy = children.props['aria-describedby'];
+  const describedBy = hasMessage
+    ? [existingDescribedBy, messageId].filter(Boolean).join(' ')
+    : existingDescribedBy;
+
   const control = React.cloneElement(children, {
     id: controlId,
-    ...(hasMessage ? { 'aria-describedby': messageId } : {}),
+    ...(describedBy ? { 'aria-describedby': describedBy } : {}),
     ...(error ? { 'aria-invalid': true } : {}),
   });
 
