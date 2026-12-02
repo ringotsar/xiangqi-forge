@@ -38,20 +38,23 @@ export const Tooltip: React.FC<TooltipProps> = ({
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.stopPropagation();
         setOpen(false);
       }
     };
     const onScroll = () => setOpen(false);
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('scroll', onScroll, true);
     };
   }, [open]);
 
   const positionClass =
-    placement === 'bottom' ? 'top-full mt-1.5 left-1/2 -translate-x-1/2' : 'bottom-full mb-1.5 left-1/2 -translate-x-1/2';
+    placement === 'bottom'
+      ? 'top-full mt-1.5 left-1/2 -translate-x-1/2'
+      : 'bottom-full mb-1.5 left-1/2 -translate-x-1/2';
 
   const trigger = open ? React.cloneElement(children, { 'aria-describedby': tooltipId }) : children;
 

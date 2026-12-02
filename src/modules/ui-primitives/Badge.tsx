@@ -23,8 +23,7 @@ export interface BadgeProps {
 const BADGE_TONE_CLASSES: Readonly<Record<BadgeTone, string>> = {
   neutral:
     'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
-  warm:
-    'bg-surface-badge-warm text-text-primary border-border-badge-warm',
+  warm: 'bg-surface-badge-warm text-slate-900 border-border-badge-warm',
   accent:
     'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
   success:

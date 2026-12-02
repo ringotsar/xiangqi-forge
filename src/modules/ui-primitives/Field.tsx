@@ -8,7 +8,7 @@ import React, { useId } from 'react';
 
 /** Props passed to the render-prop or cloned child inside {@link Field}. */
 export interface FieldControlProps {
-  readonly id: string;
+  readonly id?: string;
   readonly 'aria-describedby'?: string;
   readonly 'aria-invalid'?: boolean;
 }
@@ -30,14 +30,9 @@ export interface FieldProps {
 /**
  * Wraps a form control with an associated `<label>` and optional error/hint text.
  */
-export const Field: React.FC<FieldProps> = ({
-  label,
-  error,
-  hint,
-  children,
-  className = '',
-}) => {
-  const controlId = useId();
+export const Field: React.FC<FieldProps> = ({ label, error, hint, children, className = '' }) => {
+  const generatedId = useId();
+  const controlId = children.props.id ?? generatedId;
   const messageId = useId();
   const hasMessage = Boolean(error || hint);
 

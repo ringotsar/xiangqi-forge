@@ -26,7 +26,7 @@ export interface SwitchProps {
 
 /**
  * Toggle switch with a contrasting track, sliding thumb, and uniform
- * `focus-visible` ring.
+ * `focus-visible` ring. The entire row is interactive (≥ 44 px height).
  */
 export const Switch: React.FC<SwitchProps> = ({
   checked,
@@ -41,12 +41,19 @@ export const Switch: React.FC<SwitchProps> = ({
   const descId = useId();
 
   return (
-    <div className={`flex items-center justify-between gap-3 min-h-11 ${className}`.trim()}>
-      <div className="min-w-0">
-        <span
-          id={labelId}
-          className="block text-sm font-medium text-slate-800 dark:text-slate-100"
-        >
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-labelledby={labelId}
+      aria-describedby={description ? descId : undefined}
+      disabled={disabled}
+      data-testid={testId}
+      onClick={() => onCheckedChange(!checked)}
+      className={`flex w-full min-h-11 items-center justify-between gap-3 rounded-xl px-1 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus-ring disabled:opacity-40 disabled:cursor-not-allowed ${className}`.trim()}
+    >
+      <span className="min-w-0">
+        <span id={labelId} className="block text-sm font-medium text-slate-800 dark:text-slate-100">
           {label}
         </span>
         {description && (
@@ -54,27 +61,19 @@ export const Switch: React.FC<SwitchProps> = ({
             {description}
           </span>
         )}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-labelledby={labelId}
-        aria-describedby={description ? descId : undefined}
-        disabled={disabled}
-        data-testid={testId}
-        onClick={() => onCheckedChange(!checked)}
-        className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus-ring disabled:opacity-40 disabled:cursor-not-allowed ${
+      </span>
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-transparent transition-colors motion-reduce:transition-none ${
           checked ? 'bg-red-600 dark:bg-red-500' : 'bg-slate-300 dark:bg-slate-700'
         }`}
       >
         <span
-          aria-hidden="true"
           className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none ${
             checked ? 'translate-x-5' : 'translate-x-0.5'
           }`}
         />
-      </button>
-    </div>
+      </span>
+    </button>
   );
 };

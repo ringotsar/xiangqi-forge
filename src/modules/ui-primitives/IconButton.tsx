@@ -27,8 +27,7 @@ const ICON_VARIANT_CLASSES: Readonly<Record<IconButtonVariant, string>> = {
     'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300',
   danger:
     'bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/70 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900',
-  accent:
-    'bg-amber-500 hover:bg-amber-400 text-slate-950 border border-transparent',
+  accent: 'bg-amber-500 hover:bg-amber-400 text-slate-950 border border-transparent',
 };
 
 /**

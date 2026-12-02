@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Tooltip } from '../modules/ui-primitives';
+import { ModalShell, Tooltip } from '../modules/ui-primitives';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -59,5 +59,41 @@ describe('Tooltip', () => {
       btn.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     });
     expect(host.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
+  it('consumes the first Escape before ModalShell, then lets a second Escape close the dialog', () => {
+    let closed = false;
+    act(() => {
+      root.render(
+        <ModalShell
+          isOpen
+          testId="modal"
+          onClose={() => {
+            closed = true;
+          }}
+        >
+          <Tooltip content="Aide">
+            <button type="button">Aide</button>
+          </Tooltip>
+        </ModalShell>,
+      );
+    });
+
+    const btn = document.body.querySelector('button')!;
+    act(() => {
+      btn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    });
+    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+    expect(closed).toBe(false);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(closed).toBe(true);
   });
 });

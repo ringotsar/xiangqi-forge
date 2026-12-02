@@ -37,21 +37,22 @@ describe('ui-primitives component library rules', () => {
     }
   });
 
-  it('requires a behavioural test file for every primitive component', () => {
-    const expectedTests = [
-      'modal-shell.test.tsx',
-      'button.test.tsx',
-      'icon-button.test.tsx',
-      'tooltip.test.tsx',
-      'switch.test.tsx',
-      'field.test.tsx',
-      'alert.test.tsx',
-      'badge.test.tsx',
-    ];
-    for (const testFile of expectedTests) {
+  it('requires a behavioural test file for every primitive component exported from index.ts', async () => {
+    const barrel = await import('../modules/ui-primitives');
+    const componentNames = Object.keys(barrel).filter(
+      (name) => /^[A-Z][a-z]/.test(name) && !name.startsWith('ADAPTIVE_'),
+    );
+    const toKebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+    const sharedFieldControls = new Set(['Input', 'Select', 'Textarea']);
+
+    expect(componentNames.length).toBeGreaterThan(0);
+    for (const name of componentNames) {
+      const testFile = sharedFieldControls.has(name)
+        ? 'field.test.tsx'
+        : `${toKebab(name)}.test.tsx`;
       expect(
         fs.existsSync(path.join(TESTS_DIR, testFile)),
-        `Missing behavioural test ${testFile}`,
+        `Missing behavioural test ${testFile} for exported primitive ${name}`,
       ).toBe(true);
     }
   });
