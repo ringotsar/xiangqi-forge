@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import type { PieceStyleMode } from './types';
 
 const CHIP =
-  'h-11 min-w-11 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500 aria-[current=step]:bg-red-700 aria-[current=step]:text-white';
+  'h-11 min-w-11 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring aria-[current=step]:bg-red-700 aria-[current=step]:text-white';
 
 function hasRoomForMoveStrip(): boolean {
   const viewport = globalThis.window;

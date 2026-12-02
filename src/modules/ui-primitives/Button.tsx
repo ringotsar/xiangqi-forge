@@ -22,11 +22,11 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
   primary:
-    'ui-btn-primary bg-gradient-to-r from-brand-cinnabar-start via-brand-cinnabar to-brand-cinnabar-end hover:from-brand-highlight hover:to-brand-cinnabar text-white shadow-[0_10px_24px_-6px_rgba(185,28,28,0.38)] dark:shadow-[0_12px_28px_-6px_rgba(185,28,28,0.48)] border border-transparent focus-visible:ring-red-600 dark:focus-visible:ring-offset-surface-paper',
+    'ui-btn-primary bg-gradient-to-r from-brand-cinnabar-start via-brand-cinnabar to-brand-cinnabar-end hover:from-brand-highlight hover:to-brand-cinnabar text-white shadow-[0_10px_24px_-6px_rgba(185,28,28,0.38)] dark:shadow-[0_12px_28px_-6px_rgba(185,28,28,0.48)] border border-transparent focus-visible:ring-focus-ring dark:focus-visible:ring-offset-surface-paper',
   secondary:
-    'ui-btn-secondary bg-surface-card/95 hover:bg-surface-card-hover dark:bg-surface-card/90 text-text-primary border border-border-warm shadow-[0_4px_14px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)] dark:shadow-[0_6px_18px_rgba(0,0,0,0.35)] focus-visible:ring-red-600 dark:focus-visible:ring-offset-surface-paper',
+    'ui-btn-secondary bg-surface-card/95 hover:bg-surface-card-hover dark:bg-surface-card/90 text-text-primary border border-border-warm shadow-[0_4px_14px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)] dark:shadow-[0_6px_18px_rgba(0,0,0,0.35)] focus-visible:ring-focus-ring dark:focus-visible:ring-offset-surface-paper',
   discreet:
-    'ui-btn-discreet bg-surface-card-muted/90 hover:bg-surface-card-muted-hover dark:bg-surface-card/85 text-text-primary border border-border-warm-muted focus-visible:ring-red-600',
+    'ui-btn-discreet bg-surface-card-muted/90 hover:bg-surface-card-muted-hover dark:bg-surface-card/85 text-text-primary border border-border-warm-muted focus-visible:ring-focus-ring',
 };
 
 const SHAPE_CLASSES: Readonly<Record<ButtonShape, string>> = {

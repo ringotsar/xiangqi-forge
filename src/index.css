@@ -51,6 +51,7 @@
   --color-text-accroche: #3f4652;
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
+  --color-focus-ring: #dc2626;
 }
 
 .dark {
@@ -78,6 +79,7 @@
   --color-text-accroche: #cbd5e1;
   --color-text-primary: #f8fafc;
   --color-text-secondary: #cbd5e1;
+  --color-focus-ring: #ef4444;
 }
 
 :root {

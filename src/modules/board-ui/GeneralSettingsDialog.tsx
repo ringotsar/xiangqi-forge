@@ -9,7 +9,7 @@ import { ModalShell } from '../ui-primitives';
 import { useBoardPieceTheme } from './board-theme-context';
 
 const ROW =
-  'w-full min-h-11 px-3 rounded-xl text-left text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-red-600';
+  'w-full min-h-11 px-3 rounded-xl text-left text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-focus-ring';
 
 /** Entry point for application-wide preferences; opens at most one dialog at a time. */
 export function GeneralSettingsDialog({
@@ -46,7 +46,7 @@ export function GeneralSettingsDialog({
           type="button"
           onClick={onClose}
           aria-label={t('ui.common.close')}
-          className="size-11 shrink-0 grid place-items-center rounded-lg text-slate-700 dark:text-slate-200 focus-visible:ring-2 focus-visible:ring-red-600"
+          className="size-11 shrink-0 grid place-items-center rounded-lg text-slate-700 dark:text-slate-200 focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <X className="size-5" aria-hidden="true" />
         </button>

@@ -62,7 +62,7 @@ export const BotPersonaPicker: React.FC<BotPersonaPickerProps> = ({
               data-testid={`solo-difficulty-${preset}`}
               aria-pressed={isSelected}
               onClick={() => onDifficultyChange(preset)}
-              className={`min-h-14 p-2.5 rounded-xl text-left flex items-center gap-2 transition-all min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 ${
+              className={`min-h-14 p-2.5 rounded-xl text-left flex items-center gap-2 transition-all min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                 isSelected
                   ? 'bg-amber-500 text-slate-950 border border-amber-600 dark:border-amber-300 shadow-sm'
                   : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950/70 dark:hover:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800'
