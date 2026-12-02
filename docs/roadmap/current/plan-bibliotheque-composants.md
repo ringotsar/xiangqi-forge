@@ -7,7 +7,7 @@
 **Périmètre.**
 
 - Dans le périmètre : extraction de primitives React dans `src/modules/ui-primitives/` (module feuille, consommable par tout module, n'important aucun module applicatif — `src/tests/module-boundaries.test.ts`), consommation des jetons de `@xiangqi-forge/design` et des classes Tailwind existantes, migration des sites dupliqués mesurés en annexes A/B, test anti-régression, mise à jour des documents de gouvernance (`AGENTS.md`, `module-responsibilities.md`, `docs/README.md`).
-- Hors périmètre : nouveau paquet `@xiangqi-forge/ui` (option B — rouverture décrite au §1.2), Storybook ou tout autre catalogue externe (écarté, voir §1.2), direction visuelle (figée par `ADR-026` — toute évolution validée exige un nouvel ADR), constructions neuves sans contrepartie dans le code (`ProgressBar`, `Pagination`, `Toast`, `EmptyState`) — consignées au §9 comme décisions ultérieures, aucune n'est planifiée ici.
+- Hors périmètre : nouveau paquet `@xiangqi-forge/ui` (option B — rouverture décrite au §1.2), Storybook ou tout autre catalogue externe (écarté, voir §1.2), direction visuelle (figée par `ADR-026` — toute évolution validée exige un nouvel ADR), constructions neuves sans contrepartie dans le code (`ProgressBar`, `Pagination`, `Toast`, `EmptyState`) — consignées au §5 comme décisions ultérieures, aucune n'est planifiée ici.
 - Aucune nouvelle dépendance d'exécution (`AGENTS.md` §2) : pas de `clsx`, `tailwind-merge`, `shadcn/ui` ; les classes se composent par gabarits de chaînes comme aujourd'hui. Pas d'alias de chemin (imports relatifs). Exports nommés, bar'rel `ui-primitives/index.ts`.
 
 **Prérequis de validation.** `bun install`, puis pour chaque lot : `bun run typecheck`, les suites Vitest ciblées (`bunx vitest run <fichier>`) et, si un lot touche le rendu : `bunx vitest run src/tests/modal-shell.test.tsx` ou l'équivalent du composant, ainsi que `e2e/design-system.spec.ts` quand la charte est concernée. Avant toute PR : la séquence complète de `AGENTS.md` §3.1 (typecheck, prettier, lint, test).
@@ -82,7 +82,7 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 
 **Fichiers.** `packages/design/src/data/ui-tokens.json`, `packages/design/src/ui-tokens.ts` (si la table TS le requiert), `src/index.css` (`@theme` + `.dark`), `src/tests/design-tokens.test.ts` (miroir du nouveau jeton), et les sites `focus-visible` existants listés à l'annexe B (~30 occurrences dans 10 fichiers).
 
-**Décision tranchée dans le lot.** Nom et valeur : suivre la convention `--color-*` sémantique (proposition : `--color-focus-ring`, valeur = rouge de marque en clair comme l'existant majoritaire, élévation en sombre). Toute teinte différente de l'existant majoritaire est une **évolution visuelle → validation propriétaire requise** avant fusion (`ADR-026` §3).
+**Décision tranchée dans le lot.** Nom et valeur : suivre la convention `--color-*` sémantique (proposition : `--color-focus-ring`, valeur = rouge de marque en clair comme l'existant majoritaire, élévation en sombre). **Tout site dont le rendu change — y compris un site minoritaire aligné sur la valeur majoritaire — requiert l'accord du propriétaire avant fusion** (`ADR-026` §3 ; verrou §4) : l'alignement sur la teinte majoritaire n'est pas une autorisation, seulement une préférence de valeur.
 
 **Tests à écrire.** Étendre `design-tokens.test.ts` au nouveau jeton (clair/sombre, présence dans `@theme` et `.dark`).
 
@@ -124,7 +124,7 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 
 **Lot qui doit venir avant.** `BC-01`.
 
-**Fichiers.** `src/modules/app-shell/PgnImportModal.tsx`, `src/modules/board-ui/LicenseModal.tsx`, `src/modules/game-review/GameReviewModal.tsx`, `src/modules/board-ui/ThemeSelector.tsx` ; `ModalShell.tsx` uniquement si une option manquante se révèle (ex. variante de placement du sélecteur de thème, actuellement ancré en haut à droite — à arbitrer dans le lot, jamais en contournant `ModalShell`). Les `GameControls.tsx` et `MobileBoardActionBar.tsx` remplacent leur `querySelector('[role="dialog"]')` par l'API d'état existante du composant dialogue (pas de fuite d'implémentation).
+**Fichiers.** `src/modules/app-shell/PgnImportModal.tsx`, `src/modules/board-ui/LicenseModal.tsx`, `src/modules/game-review/GameReviewModal.tsx`, `src/modules/board-ui/ThemeSelector.tsx` ; `ModalShell.tsx` uniquement si une option manquante se révèle (ex. variante de placement du sélecteur de thème, actuellement ancré en haut à droite — à arbitrer dans le lot, jamais en contournant `ModalShell`). Les `GameControls.tsx` et `MobileBoardActionBar.tsx` remplacent leur `document.querySelector('[role="dialog"]')` dupliqué par le garde partagé `isShortcutUnavailable` (`src/modules/keyboard/shortcuts.ts`), qui couvre `hasOpenDialog()` et conserve le blocage des raccourcis lorsqu'un dialogue quelconque est ouvert : `MobileBoardActionBar.tsx` reprend le garde tel quel ; `GameControls.tsx` le complète de son exclusion locale des `BUTTON` (un bouton focalisé garde la barre d'espace). Il n'existe aucune « API d'état globale » des dialogues — `ModalShell` ne reçoit que le `isOpen` de chaque appelant ; le garde partagé est la solution, pas un état global.
 
 **Tests à écrire.** Aucun nouveau ; les comportements attendus (focus, Escape, scroll lock) sont déjà couverts par `modal-shell.test.tsx`.
 
@@ -138,7 +138,7 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 
 **Fichiers.** `src/modules/ui-primitives/Switch.tsx`, barrel, puis `GeneralSettingsDialog.tsx` (×3, constante `ROW` partagée), `MobileBoardSheet.tsx`, `SetupLabCards.tsx`, `ThemeSelectorFooter.tsx`, `LabAnalysisPanel.tsx`. La variante visuelle retenue suit la fiche (piste contrastée, pastille coulissante, animation neutralisée sous `prefers-reduced-motion`).
 
-**Décision tranchée dans le lot.** L'unification en un seul visuel : les occurrences migrées perdent leur style ad hoc. Si la fiche impose un rendu distinct de **celui majoritaire dans l'app**, c'est une **évolution visuelle → validation propriétaire requise** (`ADR-026` §3) ; sinon, reprise à l'identique.
+**Décision tranchée dans le lot.** L'unification en un seul visuel : les occurrences migrées perdent leur style ad hoc. **Dès qu'un rendu existant change — quelle que soit la direction de la convergence (y compris vers la fiche ou vers le style majoritaire) — l'accord du propriétaire est requis avant fusion** (`ADR-026` §3 ; verrou §4) ; la reprise « à l'identique » n'est possible que lorsqu'aucun site ne change de rendu.
 
 **Tests à écrire.** `switch.test.tsx` : `role`/`aria-checked`, bascule clavier et pointeur, libellé associé (`aria-labelledby` ou libellé englobant), cibles ≥ 44 px.
 
@@ -150,7 +150,7 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 
 **Lot qui doit venir avant.** `BC-01`, `BC-02`.
 
-**Fichiers.** `src/modules/ui-primitives/Field.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`, barrel ; puis migration : 19 `<input>` (hors `type="range"` → `BC-07b` non planifié, voir §9), dont les 11 curseurs de `CustomDifficultyModal` (×7) et `EngineAdvancedSettings` (×4) restent hors primitive (fiche `comp-curseur` à traiter dans un lot ultérieur), 9 `<select>` (voir annexe A — `comp-liste` : arbitrer par select entre `Select` natif stylé et listbox existante de `LanguageSelector`/`DarkModeToggle`, qu'on ne migre pas ici), 1 `<textarea>`.
+**Fichiers.** `src/modules/ui-primitives/Field.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`, barrel ; puis migration : 19 `<input>` (hors `type="range"` → `BC-07b` non planifié, voir §5), dont les 11 curseurs de `CustomDifficultyModal` (×7) et `EngineAdvancedSettings` (×4) restent hors primitive (fiche `comp-curseur` à traiter dans un lot ultérieur), 9 `<select>` (voir annexe A — `comp-liste` : arbitrer par select entre `Select` natif stylé et listbox existante de `LanguageSelector`/`DarkModeToggle`, qu'on ne migre pas ici), 1 `<textarea>`.
 
 **Tests à écrire.** `field.test.tsx` : association libellé/contrôle, description d'erreur, `disabled`, focus visible.
 
@@ -158,15 +158,15 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 
 ### `BC-08` — Primitive `Alert` ; migration des 9 sites
 
-**Ce qui change pour l'utilisateur.** Les messages d'erreur/infirmation auront une icône et un texte (jamais la couleur seule), `role="alert"` annoncé, tons `error`/`info`/`success` — fiche `comp-alerte` (sans le volet toast, non planifié, voir §9).
+**Ce qui change pour l'utilisateur.** Les messages d'erreur/infirmation auront une icône et un texte (jamais la couleur seule), et un `role` **porté par le ton** — `error` → `role="alert"` (erreur urgente), `info` et `success` → `role="status"` (poli) — conformément à la fiche `comp-alerte` (« `role="status"` pour une information et `role="alert"` uniquement pour une erreur urgente »), sans le volet toast (non planifié, voir §5). Les 9 sites actuels sont des erreurs urgentes : leur `role="alert"` est conservé tel quel.
 
 **Lot qui doit venir avant.** `BC-01`.
 
 **Fichiers.** `src/modules/ui-primitives/Alert.tsx`, barrel ; migration : `SetupCadencePicker.tsx`, `SetupLabCards.tsx`, `SetupBotPersonaPicker.tsx`, `HumanVsHumanLocalPanel.tsx`, `SoloGameLobby.tsx` (×2), `SoloGamePanel.tsx`, `TimeControlPanel.tsx`, `HomeScreen.tsx`. Aucun nouveau texte visible ; libellés existants repris tels quels.
 
-**Tests à écrire.** `alert.test.tsx` : `role`, présence d'un texte non vide, ton appliqué, icône `aria-hidden`.
+**Tests à écrire.** `alert.test.tsx` : correspondance ton → rôle (`error` → `role="alert"` ; `info` et `success` → `role="status"`), présence d'un texte non vide, ton appliqué, icône `aria-hidden`.
 
-**Tests à réécrire.** Suites des fichiers migrés (mêmes principes que `BC-06`).
+**Tests à réécrire.** Suites des fichiers migrés (mêmes principes que `BC-06`). Toute migration d'un site dont le **rôle change** (ex. bascule `alert` → `status`) est documentée dans la PR et s'accompagne, dans le même changement, de la mise à jour des sélecteurs concernés (suites Vitest, `e2e/pages/XiangqiPage.ts` si applicable) ; aucun rôle n'est modifié « en douce ».
 
 ### `BC-09` — Primitive `Badge` / `Chip` ; migration des pilules candidates
 
@@ -208,7 +208,7 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 |---|---|
 | Régression du contrat E2E (501 `data-testid`, sélecteurs `XiangqiPage`) | Aucun `data-testid` ni rôle n'est renommé sans mise à jour du même changement ; les suites des fichiers migrés et `e2e/` restent vertes avant fusion |
 | Régression visuelle (baselines `e2e:visual`, snapshots) | Reproduction à l'identique des classes existantes ; baselines re-capturées explicitement si un diff survient, jamais en aveugle ; écarts visuels → validation propriétaire |
-| Dérive de direction visuelle par accumulation de « petites » unifications | Toute unification qui change un rendu validé est signalée « validation propriétaire » dans son lot (`BC-02`, `BC-06`) et bloquée sans accord ; la charte et `ADR-026` restent la référence |
+| Dérive de direction visuelle par accumulation de « petites » unifications | Toute unification qui change un rendu existant — quel que soit le sens de la convergence — est signalée « validation propriétaire » dans son lot (`BC-02`, `BC-06`) et bloquée sans accord ; la charte et `ADR-026` restent la référence |
 | `max-lines` 500 dépassé dans les fichiers migrés | Extraction de constantes absorbées dans les primitives ; si un fichier doit être scindé, il sort du cliquet `eslint.config.mjs` dans le même lot, jamais par relèvement de plafond |
 | i18n : libellés d'infobulles ou d'alertes oubliés | Aucun nouveau libellé prévu ; tout oubli se traite par clé dans les 8 dictionnaires dans le même lot |
 | Bibliothèque contournée par les nouveaux écrans | `BC-10` + règle de revue `AGENTS.md` §4 ; contrôle `check:jsx-literals` existant |
