@@ -31,7 +31,7 @@ import { useI18n } from '../i18n';
 import { DarkModeToggle } from '../board-ui/DarkModeToggle';
 import { HomeWordmark } from '../board-ui/HomeWordmark';
 import { LanguageSelector } from '../board-ui/LanguageSelector';
-import { ModalShell } from '../ui-primitives';
+import { Button, ModalShell } from '../ui-primitives';
 
 /** Actions invoked from the landing screen. */
 export interface HomeScreenProps {
@@ -261,16 +261,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {primaryActions.map((action) => {
               const Icon = action.icon;
               return (
-                <button
+                <Button
                   key={action.mode}
-                  type="button"
+                  variant={action.emphasized ? 'primary' : 'secondary'}
+                  shape="card"
                   data-testid={`home-action-${action.mode}`}
                   onClick={() => onSelectMode(action.mode)}
-                  className={`home-action-card group relative overflow-hidden w-full min-h-14 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl flex items-center gap-3 text-left transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-600 dark:focus-visible:ring-offset-surface-paper ${
-                    action.emphasized
-                      ? 'bg-gradient-to-r from-brand-cinnabar-start via-brand-cinnabar to-brand-cinnabar-end hover:from-brand-highlight hover:to-brand-cinnabar text-white shadow-[0_10px_24px_-6px_rgba(185,28,28,0.38)] dark:shadow-[0_12px_28px_-6px_rgba(185,28,28,0.48)] border border-red-700/40 dark:border-red-400/25'
-                      : 'bg-surface-card/95 hover:bg-surface-card-hover dark:bg-surface-card/90 text-text-primary border border-border-warm shadow-[0_4px_14px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)] dark:shadow-[0_6px_18px_rgba(0,0,0,0.35)]'
-                  }`}
+                  className="home-action-card group"
                 >
                   {action.emphasized && (
                     <span
@@ -311,25 +308,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                   <ChevronRight
                     aria-hidden="true"
-                    className={`relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                    className={`home-action-chevron relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
                       action.emphasized ? 'text-white/90' : 'text-text-secondary'
                     }`}
                   />
-                </button>
+                </Button>
               );
             })}
 
-            <button
-              type="button"
+            <Button
+              variant="discreet"
+              shape="pill"
               data-testid="home-btn-more"
               aria-haspopup="dialog"
               aria-expanded={isMoreOpen}
               onClick={() => setIsMoreOpen(true)}
-              className="home-more-btn w-full min-h-11 px-4 py-2.5 rounded-2xl bg-surface-card-muted/90 hover:bg-surface-card-muted-hover dark:bg-surface-card/85 text-text-primary border border-border-warm-muted text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+              className="home-more-btn w-full"
             >
               <Ellipsis className="w-4 h-4 shrink-0" />
               <span>{t('ui.home.more')}</span>
-            </button>
+            </Button>
           </div>
         </div>
       </main>

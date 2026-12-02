@@ -10,5 +10,12 @@
  *
  * @packageDocumentation
  */
+export { Button, type ButtonProps, type ButtonShape, type ButtonVariant } from './Button';
 export { ModalShell, type ModalShellProps } from './ModalShell';
 export { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from './player-colors';
+export {
+  ADAPTIVE_DRAWER_MAX_OPTIONS,
+  ADAPTIVE_DRAWER_MIN_OPTIONS,
+  isAdaptiveDrawerOptionCount,
+  useAnimatedPresence,
+} from './useAnimatedPresence';

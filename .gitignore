@@ -83,3 +83,6 @@ $RECYCLE.BIN/
 
 # Site de documentation généré
 /docs-dist/
+
+# Local Git worktrees
+.worktrees/

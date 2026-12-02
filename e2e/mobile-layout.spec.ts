@@ -356,6 +356,13 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       ]) {
         await page.setViewportSize(viewport);
         await page.getByTestId('dark-mode-toggle').tap();
+        const themeList = page.getByRole('listbox');
+        await expect(themeList).toHaveAttribute('data-open', 'true');
+        await themeList.evaluate((element) =>
+          Promise.all(
+            element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+          ),
+        );
         for (const mode of ['system', 'light', 'dark']) {
           await expectInsideViewport(page, page.getByTestId(`theme-option-${mode}`));
         }

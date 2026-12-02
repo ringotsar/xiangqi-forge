@@ -89,6 +89,12 @@
     "usage": "Fond au survol du bouton tertiaire (••• Plus)",
     "source": "§3.2 / §3.3"
   },
+  "surface.canvas": {
+    "light": "#faf6ee",
+    "dark": "#1e293b",
+    "usage": "Fond sur lequel sont dessinés les composants (aperçus clair et sombre)",
+    "source": "§3.2 / §3.3"
+  },
   "surface.paper": {
     "light": "#faf6ee",
     "dark": "#0b111e",
