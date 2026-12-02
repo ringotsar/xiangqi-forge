@@ -10,7 +10,16 @@
  *
  * @packageDocumentation
  */
+export { Alert, type AlertProps, type AlertTone } from './Alert';
+export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonShape, type ButtonVariant } from './Button';
+export { Field, type FieldControlProps, type FieldProps } from './Field';
+export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
+export { Input, type InputProps } from './Input';
+export { Select, type SelectProps } from './Select';
+export { Textarea, type TextareaProps } from './Textarea';
+export { Switch, type SwitchProps } from './Switch';
+export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip';
 export { ModalShell, type ModalShellProps } from './ModalShell';
 export { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from './player-colors';
 export {

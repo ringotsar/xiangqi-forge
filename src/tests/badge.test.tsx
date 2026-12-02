@@ -1,0 +1,54 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Badge } from '../modules/ui-primitives';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  host.remove();
+});
+
+describe('Badge', () => {
+  it('renders pill with default neutral tone', () => {
+    act(() => {
+      root.render(<Badge testId="status-badge">Actif</Badge>);
+    });
+    const el = host.querySelector('[data-testid="status-badge"]')!;
+    expect(el.textContent).toBe('Actif');
+    expect(el.className).toContain('rounded-full');
+    expect(el.className).toContain('text-[11px]');
+  });
+
+  it('supports warm, accent, success, and danger tones', () => {
+    act(() => {
+      root.render(
+        <div>
+          <Badge tone="warm">Chaud</Badge>
+          <Badge tone="accent">Accent</Badge>
+          <Badge tone="success">OK</Badge>
+          <Badge tone="danger">Erreur</Badge>
+        </div>,
+      );
+    });
+    const badges = host.querySelectorAll('span');
+    expect(badges).toHaveLength(4);
+    expect(badges[0].className).toContain('bg-surface-badge-warm');
+    expect(badges[1].className).toContain('bg-amber-100');
+    expect(badges[2].className).toContain('bg-emerald-50');
+    expect(badges[3].className).toContain('bg-red-50');
+  });
+});

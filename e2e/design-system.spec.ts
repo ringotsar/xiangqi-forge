@@ -7,8 +7,37 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 const charterUrl = pathToFileURL(resolve('docs/reference/design-system.html')).href;
+
+/**
+ * Waits until the colours and shadows declared on `locator` stop changing.
+ *
+ * The charter animates its states over 120 ms, so a `getComputedStyle` read taken
+ * right after a class swap (theme toggle, hover release) captures an interpolated
+ * frame instead of the settled value. Two consecutive animation frames that agree
+ * mean the transition is over — a later comparison against that value is then
+ * deterministic, and cannot fail on an intermediate colour under load.
+ */
+async function waitForSettledStyle(locator: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      locator.evaluate((element) => {
+        const read = () => {
+          const style = getComputedStyle(element);
+          return `${style.backgroundImage}|${style.borderColor}|${style.boxShadow}`;
+        };
+        return new Promise<boolean>((done) => {
+          requestAnimationFrame(() => {
+            const frame = read();
+            requestAnimationFrame(() => done(frame === read()));
+          });
+        });
+      }),
+    )
+    .toBe(true);
+}
 
 test('previews dark home buttons with gradient border, hover, press, and keyboard activation', async ({
   page,
@@ -102,13 +131,18 @@ test('keeps light feedback out of the dark button preview', async ({ page }) => 
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
 
   const preview = page.locator('#button-theme-preview');
+  await expect(preview).toHaveClass(/theme-dark/);
   for (const selector of [
     '.sample-button:not(.primary):not(.discreet)',
     '.sample-button.discreet',
   ]) {
     const button = preview.locator(selector);
     await button.scrollIntoViewIfNeeded();
+    // Rest values are only meaningful with the pointer off the button: a hovered
+    // capture would make the "hover changes nothing" assertions below trivially true.
+    await page.mouse.move(0, 0);
     await expect(button).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
+    await waitForSettledStyle(button);
     const rest = await button.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
@@ -160,6 +194,8 @@ test('keeps light card feedback out of a dark preview', async ({ page }) => {
 
   const card = page.locator('#palette-preview .demo-card');
   await card.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await waitForSettledStyle(card);
   const rest = await card.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
@@ -221,7 +257,9 @@ test('preserves action card feedback in the light and dark charter', async ({ pa
   await expect(card).toHaveCSS('border-top-width', '2px');
   await expect(card).toHaveCSS('border-color', 'rgb(248, 113, 113)');
   const darkSelectedHeight = (await card.boundingBox())?.height ?? 0;
-  expect(darkSelectedHeight).toBe(darkRestHeight);
+  // Sub-pixel layout rounding shifts the box by ~4e-6 px between reads: the
+  // selection must not resize the card, but exact float equality cannot say so.
+  expect(Math.abs(darkSelectedHeight - darkRestHeight)).toBeLessThanOrEqual(0.5);
 
   const staticCard = page.locator('#comp-carte div.demo-card');
   await staticCard.scrollIntoViewIfNeeded();

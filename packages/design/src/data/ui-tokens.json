@@ -142,5 +142,11 @@
     "dark": "#cbd5e1",
     "usage": "Descriptions des cartes secondaires (slate-300 en sombre)",
     "source": "§3.2 / §3.5"
+  },
+  "focus.ring": {
+    "light": "#dc2626",
+    "dark": "#ef4444",
+    "usage": "Anneau de focus clavier uniforme (focus-visible) sur tous les composants interactifs",
+    "source": "BC-02"
   }
 }

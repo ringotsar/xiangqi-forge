@@ -1,6 +1,6 @@
 # Plan d'action — Bibliothèque de composants de l'application (`ui-primitives`)
 
-**Statut :** ouvert le 2026-12-01 — aucun lot exécuté. Issue de la question du propriétaire du 2026-12-01 (« passer du design actuel à une bibliothèque de composants réutilisables ») et de l'inventaire mesuré le même jour (annexes A et B). Décision de cadrage (option A) consignée ici ; l'ADR `BC-01` la formalisera avant toute exécution.
+**Statut :** clos le 2026-12-02 — lots `BC-01` → `BC-11` exécutés. Issue de la question du propriétaire du 2026-12-01 (« passer du design actuel à une bibliothèque de composants réutilisables ») et de l'inventaire mesuré le même jour (annexes A et B). Décision de cadrage (option A) formalisée par `ADR-027`.
 
 **Méthode.** Conformément à `AGENTS.md` §0.13 : les lots s'exécutent dans l'ordre `BC-01` → `BC-11`, chaque lot porte une seule raison de livraison, déclare le lot qui doit venir avant lui (ou « aucun »), et nomme ce qui change pour l'utilisateur, les fichiers touchés, les tests à écrire et ceux à réécrire. Un lot indépendant est positionné par priorité, pas par hasard. Un lot marqué « validation propriétaire » ne se livre pas sans accord explicite.
 

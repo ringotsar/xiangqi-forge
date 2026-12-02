@@ -128,6 +128,24 @@ describe('Workflow runner image', () => {
     expect(reportStep).not.toContain('du -sk');
   });
 
+  it('transfers the ownership of the apt archives instead of deleting them', () => {
+    // `ci.yml` runs `playwright install --with-deps` *before* this action on the browser-cache-miss
+    // branch: those `.deb` files are the only ones such a run will ever hold. Deleting them leaves
+    // the entry saved at the end of the job empty — a cache that hits and restores nothing.
+    const action = workflows.find(
+      (workflow) => workflow.name === '.github/actions/apt-archive-cache/action.yml',
+    );
+    const ownershipStep =
+      action?.content
+        .split("    - name: Hand apt's archives to the runner\n")[1]
+        ?.split('\n    - name: ')[0] ?? '';
+
+    expect(ownershipStep).toContain('install -d -o "$(id -u)"');
+    expect(ownershipStep).toContain('-exec chown "$(id -u):$(id -g)" {} +');
+    expect(ownershipStep).not.toContain('-delete');
+    expect(ownershipStep).not.toContain('rm ');
+  });
+
   it('does not read the image from a repository variable', () => {
     // Decision of 21 November 2026: the image stays in the repository. A `vars.CI_RUNNER_IMAGE`
     // would move it into the GitHub settings, invisible to review — rejected for that reason.

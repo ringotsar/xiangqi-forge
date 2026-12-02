@@ -8,6 +8,7 @@
  * @packageDocumentation
  */
 import React, { useEffect, useState } from 'react';
+import { isShortcutUnavailable } from '../keyboard/shortcuts';
 import {
   ChevronFirst,
   ChevronLast,
@@ -123,14 +124,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       // Never steal a key from a field, a button, a listbox or an open dialog.
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        target?.tagName === 'SELECT' ||
-        target?.tagName === 'BUTTON' ||
-        target?.isContentEditable ||
-        document.querySelector('[role="dialog"]')
-      ) {
+      if (isShortcutUnavailable(e) || target?.tagName === 'BUTTON') {
         return;
       }
 

@@ -54,11 +54,11 @@ docs/
 │   ├── README.md                      # registre des 27 décisions, gabarit, code des identifiants
 │   ├── ADR-022-live-analysis-for-review.md
 │   ├── ADR-024-editorial-catalogue-localisation.md
-│   └── ADR-026-visual-design-reference.md
+│   ├── ADR-026-visual-design-reference.md
+│   └── ADR-027-component-library-home.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plan actif
 │   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
-│   │   ├── plan-bibliotheque-composants.md # plan de la bibliothèque de composants (option A, ui-primitives)
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -70,7 +70,8 @@ docs/
 │   │   ├── pattern-detection-design.md
 │   │   ├── server-features-and-accounts.md
 │   │   └── visual-analysis-aids.md
-│   └── archive/         # Plans clos ou remplacés, conservés pour l'historique
+│   └── archive/
+│       ├── plan-bibliotheque-composants.md # plan de la bibliothèque de composants (clos)         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
 │       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
@@ -262,10 +263,11 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 27 lignes `ADR-000` à `ADR-026`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 28 lignes `ADR-000` à `ADR-027`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
 | [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
 | [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
 | [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : référence graphique interactive locale et direction visuelle validée |
+| [`decisions/ADR-027-component-library-home.md`](./decisions/ADR-027-component-library-home.md) | Fiche complète : hébergement de la bibliothèque de composants dans `ui-primitives` (option A) et conventions |
 
 ### Référence (`reference/`)
 
@@ -316,7 +318,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
-| [`plan-bibliotheque-composants.md`](./roadmap/current/plan-bibliotheque-composants.md) | Plan « bibliothèque de composants de l’application » (option A : `ui-primitives` étendu), ouvert le 2026-12-01 : inventaire mesuré des 25 fiches de la charte face au code (annexes A–C) et onze lots `BC-01` à `BC-11` (ADR-027, jeton de focus, primitives `Button`/`IconButton`/`Tooltip`/`Switch`/`Field`/`Alert`/`Badge`, consolidation des dialogues sur `ModalShell`, anti-régression) |
+| [`plan-bibliotheque-composants.md`](./roadmap/archive/plan-bibliotheque-composants.md) | Plan « bibliothèque de composants de l’application » (option A : `ui-primitives` étendu), clos le 2026-12-02 : inventaire mesuré des 25 fiches de la charte face au code (annexes A–C) et onze lots `BC-01` à `BC-11` (ADR-027, jeton de focus, primitives `Button`/`IconButton`/`Tooltip`/`Switch`/`Field`/`Alert`/`Badge`, consolidation des dialogues sur `ModalShell`, anti-régression) |
 
 ### Ajournée (`roadmap/deferred/`)
 

@@ -155,7 +155,7 @@ export const DarkModeToggle: React.FC<{
               open();
             }
           }}
-          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600`.trim()}
+          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring`.trim()}
         >
           <span className="flex items-center gap-2 min-w-0">
             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />

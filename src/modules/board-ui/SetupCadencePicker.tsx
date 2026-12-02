@@ -93,7 +93,7 @@ export const CadencePicker: React.FC<CadencePickerProps> = ({
             onClick={onOpenCustomModal}
             aria-label={t('ui.setup.editCustomCadence')}
             title={t('ui.setup.editCustomCadence')}
-            className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+            className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>

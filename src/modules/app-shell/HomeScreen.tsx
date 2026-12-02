@@ -372,7 +372,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               data-testid="home-resume-solo"
-              className="min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-focus-ring"
               onClick={() => {
                 if (onResumeSolo()) setIsMoreOpen(false);
                 else setResumeFailed(true);
@@ -390,7 +390,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 data-testid={item.testId}
                 onClick={item.onActivate}
-                className="group w-full min-h-14 px-3.5 py-2.5 rounded-2xl bg-surface-sheet-item hover:bg-surface-sheet-item-hover dark:bg-surface-sheet-item/80 border border-border-warm flex items-center gap-3 text-left transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                className="group w-full min-h-14 px-3.5 py-2.5 rounded-2xl bg-surface-sheet-item hover:bg-surface-sheet-item-hover dark:bg-surface-sheet-item/80 border border-border-warm flex items-center gap-3 text-left transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <span
                   className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${item.iconBadgeClass}`}

@@ -89,7 +89,7 @@ export const SidePicker: React.FC<SidePickerProps> = ({
               data-testid={opt.testId}
               aria-pressed={isActive}
               onClick={() => onSideChange(opt.id)}
-              className={`min-h-11 px-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 ${
+              className={`min-h-11 px-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                 isActive
                   ? opt.activeClass
                   : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700/60'
