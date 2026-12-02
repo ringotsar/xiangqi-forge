@@ -432,5 +432,24 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.keyboard.press('Tab');
     await expect(more).toBeFocused();
     await expect(more).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const control of [primary, secondary, more]) {
+      await control.hover();
+      await page.mouse.down();
+      await expect(control).toHaveCSS('transform', 'none');
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }
+    await page.getByTestId('dark-mode-toggle').click();
+    await page.getByTestId('theme-option-light').click();
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    for (const control of [secondary, more]) {
+      await control.hover();
+      await page.mouse.down();
+      await expect(control).toHaveCSS('transform', 'none');
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }
   });
 });

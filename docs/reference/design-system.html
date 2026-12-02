@@ -4982,6 +4982,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         options.forEach((opt, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
+          btn.tabIndex = -1;
           btn.id = `${dropdownId}-opt-${idx}`;
           btn.className = 'dropdown-option';
           btn.setAttribute('role', 'option');

@@ -329,8 +329,10 @@ html.dark .ui-btn-discreet:not(:disabled):active::after {
   }
 
   .ui-btn-primary:not(:disabled):active,
-  .ui-btn-secondary:not(:disabled):active,
-  .ui-btn-discreet:not(:disabled):active {
+  html:not(.dark) .ui-btn-secondary:not(:disabled):active,
+  html:not(.dark) .ui-btn-discreet:not(:disabled):active,
+  html.dark .ui-btn-secondary:not(:disabled):active,
+  html.dark .ui-btn-discreet:not(:disabled):active {
     transform: none;
   }
 }

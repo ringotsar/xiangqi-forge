@@ -1703,6 +1703,17 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   }
   await page.locator('#demo-component-choice .dropdown-trigger').click();
   await expect(choiceMenu).toHaveCSS('opacity', '1');
+  await page.locator('#board-lab-board-theme .dropdown-trigger').click();
+  await page.locator('#board-lab-board-theme-menu .dropdown-option').nth(1).click();
+  for (const labMenuId of [
+    '#board-lab-board-theme-menu',
+    '#board-lab-piece-theme-menu',
+    '#board-lab-hl-source-menu',
+  ]) {
+    for (const option of await page.locator(`${labMenuId} .dropdown-option`).all()) {
+      await expect(option).toHaveAttribute('tabindex', '-1');
+    }
+  }
   const { violations: darkViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
