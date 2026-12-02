@@ -11,6 +11,7 @@
  * @packageDocumentation
  */
 export { Button, type ButtonProps, type ButtonShape, type ButtonVariant } from './Button';
+export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
 export { ModalShell, type ModalShellProps } from './ModalShell';
 export { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from './player-colors';
 export {
