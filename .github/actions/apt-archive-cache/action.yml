@@ -22,9 +22,9 @@
 # of a UTC day finds the directory empty (cache miss, nothing to extract, no warning) and saves the
 # entry, and every later job of that day fails to restore it. Observed on 2026-12-01 (07:46 clean,
 # 13:00 failing) and 2026-12-02 (08:09 clean, 09:25 failing), on all four browser legs and on none of
-# the jobs that do not use this action. Handing the directory to the runner, and removing the
-# root-owned archives the image ships (tar overwrites in place, so those would fail too), makes the
-# extraction writable. `apt` runs as `root` through `sudo` and does not care who owns the directory.
+# the jobs that do not use this action. Handing the directory *and the archives already inside it* to
+# the runner makes the extraction writable: `tar` overwrites in place, so a file it cannot open for
+# writing fails just as hard as a directory it cannot enter. Nothing is deleted — see the step below.
 name: 'APT archive cache'
 description: 'Restore the downloadable .deb archives so apt skips its slowest transfer'
 
@@ -56,12 +56,18 @@ runs:
     # `install -d` rewrites the owner of an existing directory without touching its mode, and
     # `partial/` is left alone on purpose: APT's download sandbox (`_apt`) writes there, and taking
     # it over would break the transfers this cache exists to shorten.
-    - name: Hand apt's archive directory to the runner
+    #
+    # The archives are *transferred*, never removed. In `ci.yml` the `[browser cache miss]` branch
+    # runs `playwright install --with-deps` *before* this action: those `.deb` files are the only
+    # ones a run where both caches miss will ever have, and deleting them would leave the entry saved
+    # at the end of the job empty — a cache that hits and restores nothing.
+    - name: Hand apt's archives to the runner
       shell: bash
       run: |
         archive_dir=/var/cache/apt/archives
         sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0755 "$archive_dir"
-        sudo find "$archive_dir" -maxdepth 1 -type f -name '*.deb' -delete
+        sudo find "$archive_dir" -maxdepth 1 -type f -name '*.deb' \
+          -exec chown "$(id -u):$(id -g)" {} +
 
     # The image is written in plain text on purpose, exactly like the Playwright keys: a `.deb`
     # built for another Ubuntu release is the failure this repository already paid for on PR #86
@@ -103,5 +109,5 @@ runs:
         fi
         echo "apt archives available before install: ${count} .deb, ${kib} KiB (key day ${{ steps.day.outputs.day }})"
         if [[ "$CACHE_HIT" == "true" && "$count" -eq 0 ]]; then
-          echo "::error title=APT cache restored nothing::actions/cache reported a hit but ${archive_dir} holds no .deb: the extraction failed again. Check that 'Hand apt's archive directory to the runner' still runs before the cache step."
+          echo "::error title=APT cache restored nothing::actions/cache reported a hit but ${archive_dir} holds no .deb. Either the extraction failed again (check that 'Hand apt's archives to the runner' still runs before the cache step) or the entry was saved empty by a job that downloaded nothing."
         fi

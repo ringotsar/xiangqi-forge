@@ -277,9 +277,12 @@ journée UTC trouvait le répertoire vide (cache manqué, rien à extraire, aucu
 sauvegardait l'entrée, puis **tous** les jobs suivants de la même journée échouaient à la restaurer —
 observé les 1er décembre (07:46 propre, 13:00 en échec) et 2 décembre 2026 (08:09 propre, 09:25 en
 échec), sur les quatre legs navigateur et sur aucun des jobs qui n'utilisent pas l'action. L'étape
-`Hand apt's archive directory to the runner` confie désormais le répertoire à `runner` (et supprime
-les `.deb` de l'image, que `tar` écraserait en place), ce qui rend l'extraction possible ; `apt`
-tourne en `root` via `sudo` et se moque du propriétaire. Le suffixe `-v2` de la clé écarte les
+`Hand apt's archives to the runner` confie désormais le répertoire *et les `.deb` déjà présents* à
+`runner` — `tar` écrase en place, donc un fichier qu'il ne peut pas ouvrir en écriture échoue aussi
+sûrement qu'un répertoire où il ne peut pas entrer — ce qui rend l'extraction possible ; `apt` tourne
+en `root` via `sudo` et se moque du propriétaire. Rien n'est supprimé : sur une exécution où le cache
+navigateur est manqué, `playwright install --with-deps` télécharge les paquets **avant** cette
+action, et les effacer viderait l'entrée sauvegardée en fin de job. Le suffixe `-v2` de la clé écarte les
 entrées écrites avant la correction, qu'aucune écriture ne peut remplacer. L'étape `Report the
 restored archives` transforme enfin un `cache-hit` sans aucun `.deb` en annotation `::error::`, pour
 que le silence qui a masqué le défaut ne revienne pas — sans faire échouer le job, `apt` restant
