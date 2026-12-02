@@ -189,7 +189,8 @@ xiangqi-forge/
     │   ├── preferences/           # Preference registry: the only owner of `localStorage` keys
     │   ├── solo-game/             # Solo game panel & game-over modal
     │   ├── theme/                 # DarkModeToggle, ThemeContext
-    │   └── time-control/          # Clock state and time controls
+    │   ├── time-control/          # Clock state and time controls
+    │   └── ui-primitives/         # Shared UI component library (Button, IconButton, ModalShell, Tooltip, Switch, Field, Alert, Badge)
     └── tests/                     # Vitest suites covering all modules
 ```
 

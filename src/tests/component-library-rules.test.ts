@@ -1,0 +1,58 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const PRIMITIVES_DIR = path.resolve(__dirname, '../modules/ui-primitives');
+const TESTS_DIR = path.resolve(__dirname);
+
+describe('ui-primitives component library rules', () => {
+  const files = fs
+    .readdirSync(PRIMITIVES_DIR)
+    .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
+
+  it('forbids literal hex or rgb(a) colours in ui-primitives components', () => {
+    const colorLiteral = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g;
+    for (const file of files) {
+      if (file === 'player-colors.ts' || file === 'Button.tsx') continue;
+      const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
+      const matches = content.match(colorLiteral);
+      expect(matches, `${file} should not contain literal hex/rgb(a) colours`).toBeNull();
+    }
+  });
+
+  it('enforces leaf-module boundary: ui-primitives imports only React, @xiangqi-forge/design, or siblings', () => {
+    const importRe = /from\s+['"]([^'"]+)['"]/g;
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(PRIMITIVES_DIR, file), 'utf8');
+      let match: RegExpExecArray | null;
+      while ((match = importRe.exec(content)) !== null) {
+        const spec = match[1];
+        const allowed =
+          spec === 'react' ||
+          spec === 'react-dom' ||
+          spec.startsWith('@xiangqi-forge/design') ||
+          spec.startsWith('./');
+        expect(allowed, `${file} has disallowed import "${spec}"`).toBe(true);
+      }
+    }
+  });
+
+  it('requires a behavioural test file for every primitive component', () => {
+    const expectedTests = [
+      'modal-shell.test.tsx',
+      'button.test.tsx',
+      'icon-button.test.tsx',
+      'tooltip.test.tsx',
+      'switch.test.tsx',
+      'field.test.tsx',
+      'alert.test.tsx',
+      'badge.test.tsx',
+    ];
+    for (const testFile of expectedTests) {
+      expect(
+        fs.existsSync(path.join(TESTS_DIR, testFile)),
+        `Missing behavioural test ${testFile}`,
+      ).toBe(true);
+    }
+  });
+});
