@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-02
-**Related:** [`ADR-026`](./ADR-026-visual-design-reference.md) (visual design governance), [`AGENTS.md`](../../AGENTS.md) §2, §4, §8, [`plan-bibliotheque-composants.md`](../roadmap/current/plan-bibliotheque-composants.md)
+**Related:** [`ADR-026`](./ADR-026-visual-design-reference.md) (visual design governance), [`AGENTS.md`](../../AGENTS.md) §2, §4, §8, [`plan-bibliotheque-composants.md`](../roadmap/archive/plan-bibliotheque-composants.md)
 
 ## 1. Context
 
