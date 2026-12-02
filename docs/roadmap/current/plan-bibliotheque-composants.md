@@ -84,6 +84,10 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 
 **Décision tranchée dans le lot.** Nom et valeur : suivre la convention `--color-*` sémantique (proposition : `--color-focus-ring`, valeur = rouge de marque en clair comme l'existant majoritaire, élévation en sombre). **Tout site dont le rendu change — y compris un site minoritaire aligné sur la valeur majoritaire — requiert l'accord du propriétaire avant fusion** (`ADR-026` §3 ; verrou §4) : l'alignement sur la teinte majoritaire n'est pas une autorisation, seulement une préférence de valeur.
 
+**Limites d'un offset uniforme à vérifier à l'exécution.**
+- *Conteneurs à défilement horizontal (`overflow-x-auto`)* : un anneau externe avec `ring-offset-2` (4 px) risque d'être rogné en haut et en bas dans les bandeaux serrés comme `MobileMoveStrip.tsx` ; prévoir une marge intérieure verticale suffisante sur le conteneur (ex. `py-1.5`) ou conserver `ring-inset` comme exception documentée.
+- *Boutons pleins rouges* : si `--color-focus-ring` reste rouge, `ring-offset-2` est indispensable sur les surfaces déjà rouges (`SetupScreen.tsx`, `SetupSidePicker.tsx`, pastille active de `MobileMoveStrip.tsx`) pour préserver un liseré de séparation net ; sans offset (ou en `ring-inset`), l'anneau rouge devient quasi invisible.
+
 **Tests à écrire.** Étendre `design-tokens.test.ts` au nouveau jeton (clair/sombre, présence dans `@theme` et `.dark`).
 
 **Tests à réécrire.** Aucun ; les suites des composants migrés en `BC-03`+ vérifieront le ring via classes.
