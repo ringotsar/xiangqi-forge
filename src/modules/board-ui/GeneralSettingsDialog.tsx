@@ -4,7 +4,7 @@ import { useXiangqiAudio } from '../audio';
 import { useI18n } from '../i18n';
 import { DarkModeToggle } from './DarkModeToggle';
 import { LanguageSelector } from './LanguageSelector';
-import { ModalShell } from '../ui-primitives';
+import { ModalShell, Switch } from '../ui-primitives';
 
 import { useBoardPieceTheme } from './board-theme-context';
 
@@ -62,49 +62,28 @@ export function GeneralSettingsDialog({
         >
           {t('ui.home.boardTheme')}
         </button>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={showCoordinates}
-          className={ROW}
-          onClick={toggleCoordinates}
-          data-testid="settings-coordinates"
-        >
-          {t('gameControls.coordinatesLabel')}
-          <span
-            aria-hidden="true"
-            className={`ml-2 inline-block size-2 rounded-full ${showCoordinates ? 'bg-emerald-600' : 'bg-slate-400'}`}
-          />
-        </button>
-        <button
-          type="button"
-          role="switch"
-          aria-label={t('gameControls.soundOn')}
-          aria-checked={soundEnabled}
-          className={ROW}
-          onClick={toggleSound}
-          data-testid="settings-sound"
-        >
-          {soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
-          <kbd
-            aria-hidden="true"
-            data-testid="settings-sound-shortcut"
-            className="ml-2 hidden rounded border border-slate-300 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 [@media(pointer:fine)]:inline-block dark:border-slate-600 dark:text-slate-400"
-          >
-            M
-          </kbd>
-        </button>
+        <Switch
+          checked={showCoordinates}
+          onCheckedChange={toggleCoordinates}
+          label={t('gameControls.coordinatesLabel')}
+          testId="settings-coordinates"
+          className="px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+        />
+        <Switch
+          checked={soundEnabled}
+          onCheckedChange={toggleSound}
+          label={soundEnabled ? t('gameControls.soundOn') : t('gameControls.soundOff')}
+          testId="settings-sound"
+          className="px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+        />
         {analysisBanner && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={analysisBanner.enabled}
-            className={ROW}
-            onClick={() => analysisBanner.onChange(!analysisBanner.enabled)}
-            data-testid="settings-analysis-banner"
-          >
-            {t('ui.lab.aids.engineBanner.label')}
-          </button>
+          <Switch
+            checked={analysisBanner.enabled}
+            onCheckedChange={analysisBanner.onChange}
+            label={t('ui.lab.aids.engineBanner.label')}
+            testId="settings-analysis-banner"
+            className="px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+          />
         )}
         <button
           type="button"
