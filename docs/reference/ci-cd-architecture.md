@@ -251,7 +251,7 @@ navigateurs Playwright et des paquets Debian — rien du moteur.
 | **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<version>` |
 | **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<browser>-<version>` |
 | **Playwright validation visuelle** (Chromium + WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-<version>` |
-| **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-24.04-apt-<prefix>-<date UTC>` (`chromium`, `webkit` ou `chromium-webkit`) |
+| **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-24.04-apt-v2-<prefix>-<date UTC>` (`chromium`, `webkit` ou `chromium-webkit`) |
 
 `<version>` est lu depuis `node_modules/@playwright/test/package.json` après
 `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de
@@ -266,6 +266,24 @@ fois par jour : tous les jobs d'une même journée partagent une entrée, et la 
 24 h. L'étape `Report the restored archives` écrit dans le journal la date retenue, le nombre de
 `.deb` présents et leur taille, pour que la part des exécutions où le cache a servi se lise sans
 ajouter la moindre mesure.
+
+**Le cache `apt` n'a jamais rien restauré avant le 2 décembre 2026, et le journal le disait.** La
+restauration d'`actions/cache` s'exécute sous l'utilisateur `runner`, alors que l'image livre
+`/var/cache/apt/archives` appartenant à `root` : `tar` ne pouvait y créer un seul fichier, sortait en
+code 2, et l'action transformait l'échec en avertissement (`Failed to restore: "/usr/bin/tar" failed
+with error … exit code 2`) en laissant `cache-hit` à `false`. Les jobs retéléchargeaient donc les
+32,1 Mo que l'entrée contenait déjà. La forme du défaut le désignait : le **premier** job d'une
+journée UTC trouvait le répertoire vide (cache manqué, rien à extraire, aucun avertissement) et
+sauvegardait l'entrée, puis **tous** les jobs suivants de la même journée échouaient à la restaurer —
+observé les 1er décembre (07:46 propre, 13:00 en échec) et 2 décembre 2026 (08:09 propre, 09:25 en
+échec), sur les quatre legs navigateur et sur aucun des jobs qui n'utilisent pas l'action. L'étape
+`Hand apt's archive directory to the runner` confie désormais le répertoire à `runner` (et supprime
+les `.deb` de l'image, que `tar` écraserait en place), ce qui rend l'extraction possible ; `apt`
+tourne en `root` via `sudo` et se moque du propriétaire. Le suffixe `-v2` de la clé écarte les
+entrées écrites avant la correction, qu'aucune écriture ne peut remplacer. L'étape `Report the
+restored archives` transforme enfin un `cache-hit` sans aucun `.deb` en annotation `::error::`, pour
+que le silence qui a masqué le défaut ne revienne pas — sans faire échouer le job, `apt` restant
+correct et seulement plus lent.
 
 Aucun cache ne rend `apt` gratuit : le premier job d'une nouvelle journée paie le transfert entier,
 et il le paiera toutes les 24 h. Ce qui est supprimé, c'est la répétition — quatre jobs et une

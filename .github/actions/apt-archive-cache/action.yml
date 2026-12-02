@@ -12,6 +12,19 @@
 # each archive against the checksum of its package index before using it, so a stale entry is
 # re-fetched rather than installed. `/var/lib/apt/lists` is deliberately left out — it saved 2 s of
 # index download against an extra artifact in the key and one more way for the cache to go stale.
+#
+# Ownership is the reason this file has a step of its own before the cache. `actions/cache` restores
+# by running `tar` as the unprivileged `runner` user, and the image ships `/var/cache/apt/archives`
+# owned by `root`: the extraction cannot create a single file there, `tar` exits 2, and the action
+# turns that into a warning — `Failed to restore: "/usr/bin/tar" failed with error … exit code 2` —
+# while leaving `cache-hit` false. The job then silently re-downloads everything the entry held, so
+# the cache looked populated and never worked. The shape of the failure gives it away: the first job
+# of a UTC day finds the directory empty (cache miss, nothing to extract, no warning) and saves the
+# entry, and every later job of that day fails to restore it. Observed on 2026-12-01 (07:46 clean,
+# 13:00 failing) and 2026-12-02 (08:09 clean, 09:25 failing), on all four browser legs and on none of
+# the jobs that do not use this action. Handing the directory to the runner, and removing the
+# root-owned archives the image ships (tar overwrites in place, so those would fail too), makes the
+# extraction writable. `apt` runs as `root` through `sudo` and does not care who owns the directory.
 name: 'APT archive cache'
 description: 'Restore the downloadable .deb archives so apt skips its slowest transfer'
 
@@ -40,21 +53,42 @@ runs:
       shell: bash
       run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
+    # `install -d` rewrites the owner of an existing directory without touching its mode, and
+    # `partial/` is left alone on purpose: APT's download sandbox (`_apt`) writes there, and taking
+    # it over would break the transfers this cache exists to shorten.
+    - name: Hand apt's archive directory to the runner
+      shell: bash
+      run: |
+        archive_dir=/var/cache/apt/archives
+        sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0755 "$archive_dir"
+        sudo find "$archive_dir" -maxdepth 1 -type f -name '*.deb' -delete
+
     # The image is written in plain text on purpose, exactly like the Playwright keys: a `.deb`
     # built for another Ubuntu release is the failure this repository already paid for on PR #86
     # (`libicudata.so.78`). `src/tests/workflow-runner-image.test.ts` reads this file and fails when
     # the literal drifts from the `runs-on:` images.
+    #
+    # `-v2` retires the entries saved before the ownership fix: GitHub never rewrites a key, so the
+    # block written by the 2026-12-02 08:09 job would keep failing every job of that day otherwise.
     - name: Restore apt archives
+      id: apt-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: /var/cache/apt/archives/*.deb
-        key: ${{ runner.os }}-ubuntu-24.04-apt-${{ inputs.prefix }}-${{ steps.day.outputs.day }}
+        key: ${{ runner.os }}-ubuntu-24.04-apt-v2-${{ inputs.prefix }}-${{ steps.day.outputs.day }}
 
     # A cache entry only ever contains archives some run actually fetched, and `apt` still writes
     # `.deb` files the entry does not have. The first job of a new day can be the one that pays the
     # whole transfer, and nothing here pretends otherwise.
+    #
+    # The last line is what kept the defect above invisible for two days: the counts were printed,
+    # but a restore that restored nothing looked exactly like a day with nothing to restore. A hit
+    # with an empty directory is now an annotation. It does not fail the job — `apt` still works,
+    # only slower — because turning a cache miss into a red pipeline costs more than the transfer.
     - name: Report the restored archives
       shell: bash
+      env:
+        CACHE_HIT: ${{ steps.apt-cache.outputs.cache-hit }}
       run: |
         archive_dir=/var/cache/apt/archives
         if [[ -d "$archive_dir" ]]; then
@@ -68,3 +102,6 @@ runs:
           kib=0
         fi
         echo "apt archives available before install: ${count} .deb, ${kib} KiB (key day ${{ steps.day.outputs.day }})"
+        if [[ "$CACHE_HIT" == "true" && "$count" -eq 0 ]]; then
+          echo "::error title=APT cache restored nothing::actions/cache reported a hit but ${archive_dir} holds no .deb: the extraction failed again. Check that 'Hand apt's archive directory to the runner' still runs before the cache step."
+        fi
