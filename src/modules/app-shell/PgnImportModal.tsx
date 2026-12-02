@@ -55,6 +55,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
       onClose={onClose}
       testId="pgn-modal"
       ariaLabel={t('pgnModal.title')}
+      align="center"
       backdropClassName="p-3 sm:p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm animate-fade-in"
       panelClassName="relative w-full max-w-5xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col text-slate-800 dark:text-slate-100 max-h-[92dvh] overflow-hidden transition-colors"
     >

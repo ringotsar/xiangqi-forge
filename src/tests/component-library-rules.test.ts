@@ -3,7 +3,22 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const PRIMITIVES_DIR = path.resolve(__dirname, '../modules/ui-primitives');
+const MODULES_DIR = path.resolve(__dirname, '../modules');
 const TESTS_DIR = path.resolve(__dirname);
+
+function collectSourceFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (full === PRIMITIVES_DIR) continue;
+      results.push(...collectSourceFiles(full));
+    } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
 
 describe('ui-primitives component library rules', () => {
   const files = fs
@@ -54,6 +69,25 @@ describe('ui-primitives component library rules', () => {
         fs.existsSync(path.join(TESTS_DIR, testFile)),
         `Missing behavioural test ${testFile} for exported primitive ${name}`,
       ).toBe(true);
+    }
+  });
+
+  it('forbids reintroducing extracted primitive class patterns outside ui-primitives', () => {
+    const extractedPatterns = [
+      'ui-btn-primary',
+      'ui-btn-secondary',
+      'ui-btn-discreet',
+      'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm',
+    ];
+    const consumerFiles = collectSourceFiles(MODULES_DIR);
+    for (const file of consumerFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      for (const pattern of extractedPatterns) {
+        expect(
+          content.includes(pattern),
+          `${path.relative(MODULES_DIR, file)} should use ui-primitives instead of duplicating "${pattern}"`,
+        ).toBe(false);
+      }
     }
   });
 });
