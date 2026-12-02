@@ -482,7 +482,6 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
   .charter-header { padding: 16px; }
   .comparison-lab .comparison { grid-template-columns: 1fr; }
   .comparison-lab .phone { min-height: 580px; }
-  #demo-component-dialog { margin: auto 16px 0; padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .charter *, .charter *::before, .charter *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
@@ -575,6 +574,9 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 #demo-component-dialog::backdrop { background: rgba(15, 23, 42, .6); }
 #demo-component-dialog h4 { margin: 0 0 8px; }
 #demo-component-dialog .buttons { margin-top: 16px; }
+@media (max-width: 720px) {
+  #demo-component-dialog { margin: auto 16px 0; padding: 16px; }
+}
 .comp-sheet-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
 .comp-sheet-block { background: #fffdf9; border: 1px solid #e6ddd0; border-radius: 12px; padding: 12px; }
 .comp-sheet-block.comp-full { grid-column: 1 / -1; }
@@ -592,7 +594,7 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 #button-theme-preview { margin: 0; }
 .content-panel-demo { width: 100%; max-width: 360px; box-sizing: border-box; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; color: #0f172a; background: #fffdf9; }
 .content-panel-demo p { margin: 16px 0 0; }
-.panel-preview-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; width: 100%; }
+.panel-preview-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; width: 100%; }
 .panel-preview-box { margin: 0; padding: 14px; border-radius: 14px; display: grid; gap: 8px; }
 .panel-preview-box.theme-dark { background: var(--color-surface-canvas); border-color: #334155; }
 .panel-preview-box.theme-light { background: var(--color-surface-canvas); border-color: #e6ddd0; }
@@ -4210,6 +4212,9 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       root.dataset.mobileDrawer = String(count >= 3 && count <= 15);
     };
     syncDrawerMode();
+    getOptions().forEach((opt) => {
+      opt.tabIndex = -1;
+    });
     let activeIndex = 0;
 
     const syncActiveOption = () => {
@@ -4239,6 +4244,9 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       menuPanel?.setAttribute('aria-hidden', String(!open));
       if (open) {
         const options = getOptions();
+        options.forEach((opt) => {
+          opt.tabIndex = -1;
+        });
         const selectedIdx = options.findIndex((opt) => opt.getAttribute('aria-selected') === 'true');
         activeIndex = selectedIdx >= 0 ? selectedIdx : 0;
         syncActiveOption();
@@ -5269,7 +5277,9 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         }
       }
       for (const group of activeGroups) {
-        setGroupExpanded(group, true);
+        if (!lastAutoGroups.has(group)) {
+          setGroupExpanded(group, true);
+        }
       }
       lastAutoGroups = activeGroups;
 

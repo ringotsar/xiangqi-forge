@@ -103,6 +103,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         }, 500);
 
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
 
@@ -114,6 +115,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           event.stopImmediatePropagation();
         }
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
 
@@ -129,15 +131,19 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     };
   }, [isOpen]);
 
+  const openMenu = useCallback(() => {
+    const currentIdx = flatLanguages.findIndex((l) => l.code === language);
+    setFocusedIndex(currentIdx >= 0 ? currentIdx : 0);
+    setIsOpen(true);
+  }, [flatLanguages, language]);
+
   // Handle keyboard navigation
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (!isOpen) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          setIsOpen(true);
-          const currentIdx = flatLanguages.findIndex((l) => l.code === language);
-          setFocusedIndex(currentIdx >= 0 ? currentIdx : 0);
+          openMenu();
         }
         return;
       }
@@ -185,7 +191,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           break;
       }
     },
-    [isOpen, isMobileDrawer, flatLanguages, focusedIndex, language, setLanguage],
+    [isOpen, isMobileDrawer, flatLanguages, focusedIndex, openMenu, setLanguage],
   );
 
   const handleSelectLanguage = (langCode: SupportedLanguage) => {
@@ -287,7 +293,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           ref={triggerRef}
           type="button"
           data-testid="language-selector-trigger"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
           onKeyDown={handleKeyDown}
           aria-haspopup="listbox"
           aria-expanded={isOpen}

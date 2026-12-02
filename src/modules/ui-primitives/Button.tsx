@@ -49,7 +49,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...rest
 }) => {
   const classes = [
-    'ui-btn relative overflow-hidden transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+    'ui-btn relative overflow-hidden transition-all focus-visible:ring-2 focus-visible:ring-offset-2',
     SHAPE_CLASSES[shape],
     VARIANT_CLASSES[variant],
     className,

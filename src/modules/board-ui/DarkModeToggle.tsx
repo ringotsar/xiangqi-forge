@@ -181,7 +181,7 @@ export const DarkModeToggle: React.FC<{
             aria-hidden={!isOpen || undefined}
             aria-label={t('header.selectTheme')}
             aria-activedescendant={`${listId}-${focusedIndex}`}
-            tabIndex={0}
+            tabIndex={-1}
             onKeyDown={handleListKeyDown}
             className={`dropdown-popover absolute ${showLabel ? 'left-0 w-full' : 'right-0 w-max max-w-[calc(100vw-2rem)]'} mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 py-1 shadow-xl z-50 focus:outline-none ${
               isMobileDrawer ? 'max-sm:max-h-[60dvh] max-sm:overflow-y-auto modal-scroll ' : ''

@@ -1534,6 +1534,9 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await expect(list).toHaveAttribute('data-mobile-drawer', 'true');
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   await expect(listbox).toBeFocused();
+  for (const option of await listbox.locator('.dropdown-option').all()) {
+    await expect(option).toHaveAttribute('tabindex', '-1');
+  }
   await expect(menu).toHaveCSS('position', 'fixed');
   await expect(menu).toHaveCSS('border-radius', '20px 20px 0px 0px');
   await expect(menu).toHaveCSS('opacity', '1');
@@ -1604,9 +1607,17 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 
   await page.locator('#demo-component-dialog-open').click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('#demo-component-dialog')).toHaveCSS('padding', '16px');
+  await expect(page.locator('#demo-component-dialog')).toHaveCSS('margin-bottom', '0px');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(page.locator('#demo-component-dialog-open')).toBeFocused();
+
+  expect(
+    await page
+      .locator('#comp-panneau .panel-preview-pair')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
 
   const sheetTrigger = page.locator('#demo-sheet-open');
   const mobileSheet = page.locator('#demo-mobile-sheet');

@@ -172,6 +172,19 @@ html {
 }
 
 /* Boutons partagés alignés sur la charte graphique (§6.5.1 / §6.5.2). */
+.ui-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.ui-btn:focus-visible {
+  outline: 2px solid #b91c1c;
+  outline-offset: 2px;
+}
+
+html.dark .ui-btn:focus-visible {
+  outline-color: #f87171;
+}
+
 .ui-btn-primary,
 .ui-btn-secondary,
 .ui-btn-discreet {

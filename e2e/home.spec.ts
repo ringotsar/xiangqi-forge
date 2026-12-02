@@ -381,6 +381,24 @@ test.describe('Home screen (D11 / W-15)', () => {
     await more.hover();
     await expect(more).toHaveCSS('background-color', 'rgb(227, 217, 200)');
 
+    await page.getByTestId('language-selector-trigger').focus();
+    await page.keyboard.press('Tab');
+    await expect(primary).toBeFocused();
+    await expect(primary).toHaveCSS('outline-width', '2px');
+    await expect(primary).toHaveCSS('outline-style', 'solid');
+    await expect(primary).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
+    await expect(primary).toHaveCSS('outline-offset', '2px');
+
+    await page.keyboard.press('Tab');
+    await expect(secondary).toBeFocused();
+    await expect(secondary).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(more).toBeFocused();
+    await expect(more).toHaveCSS('outline-width', '2px');
+    await expect(more).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
+
     await page.getByTestId('dark-mode-toggle').click();
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
@@ -402,5 +420,17 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect
       .poll(() => more.evaluate((el) => getComputedStyle(el, '::after').backgroundColor))
       .toBe('rgba(165, 190, 225, 0.12)');
+
+    await page.getByTestId('language-selector-trigger').focus();
+    await page.keyboard.press('Tab');
+    await expect(primary).toBeFocused();
+    await expect(primary).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
+    await page.keyboard.press('Tab');
+    await expect(secondary).toBeFocused();
+    await expect(secondary).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(more).toBeFocused();
+    await expect(more).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
   });
 });

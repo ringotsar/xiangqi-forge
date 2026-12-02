@@ -194,7 +194,40 @@ describe('Animated dropdown components (LanguageSelector & DarkModeToggle)', () 
     expect(listbox?.className).toContain('dropdown-popover');
     expect(listbox?.dataset.dropDirection).toBe('down');
     expect(listbox?.dataset.mobileDrawer).toBe('true');
+    expect(listbox?.tabIndex).toBe(-1);
     expect(listbox?.getAttribute('aria-activedescendant')).toBeTruthy();
+  });
+
+  it('initializes active language on click open and restores focus on outside click', () => {
+    localStorage.setItem('xiangqi_language', 'en');
+    act(() => {
+      root.render(
+        <LanguageProvider>
+          <LanguageSelector />
+        </LanguageProvider>,
+      );
+    });
+
+    const trigger = container.querySelector<HTMLButtonElement>(
+      '[data-testid="language-selector-trigger"]',
+    );
+    expect(trigger).not.toBeNull();
+
+    act(() => {
+      trigger?.click();
+    });
+
+    const listbox = container.querySelector<HTMLElement>('[role="listbox"]');
+    const activeId = listbox?.getAttribute('aria-activedescendant');
+    expect(activeId).toBeTruthy();
+    const activeOption = activeId ? document.getElementById(activeId) : null;
+    expect(activeOption?.getAttribute('aria-selected')).toBe('true');
+
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    });
+    expect(trigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('enables mobile bottom-drawer adaptation strictly for 3 to 15 options', () => {
