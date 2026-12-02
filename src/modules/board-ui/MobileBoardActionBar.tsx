@@ -10,6 +10,7 @@
  */
 
 import React, { useEffect } from 'react';
+import { isShortcutUnavailable } from '../keyboard/shortcuts';
 import type { GameMode, MatchStatus } from '@xiangqi-forge/core/game-mode';
 import {
   ChevronFirst,
@@ -115,14 +116,7 @@ export const MobileBoardActionBar: React.FC<MobileBoardActionBarProps> = ({
   // Preserve keyboard shortcuts when a hardware keyboard is paired with a phone/tablet.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.tagName === 'SELECT' ||
-        target?.isContentEditable ||
-        document.querySelector('[role="dialog"]')
-      ) {
+      if (isShortcutUnavailable(event)) {
         return;
       }
 
