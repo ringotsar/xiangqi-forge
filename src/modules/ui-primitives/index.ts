@@ -10,6 +10,7 @@
  *
  * @packageDocumentation
  */
+export { Alert, type AlertProps, type AlertTone } from './Alert';
 export { Button, type ButtonProps, type ButtonShape, type ButtonVariant } from './Button';
 export { Field, type FieldControlProps, type FieldProps } from './Field';
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
