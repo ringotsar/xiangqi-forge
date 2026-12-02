@@ -6,11 +6,12 @@
  *
  * @packageDocumentation
  */
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useId } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { useI18n, SupportedLanguage, LanguageInfo } from '../i18n';
 import { FlagIcon } from '../i18n/flags';
 import { prefetchDictionary } from '../i18n/dictionary-loader';
+import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../ui-primitives';
 
 interface LanguageSelectorProps {
   className?: string | undefined;
@@ -44,9 +45,16 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 }) => {
   const { language, setLanguage, availableLanguages, currentLanguageInfo, t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, isShown } = useAnimatedPresence(isOpen);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const listId = useId();
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
+
+  useEffect(() => {
+    if (isOpen) listRef.current?.focus();
+  }, [isOpen]);
 
   // Group Asian languages at the bottom of the selector
   const flatLanguages = useMemo(() => {
@@ -54,6 +62,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     const asian = availableLanguages.filter((l) => ASIAN_LANGUAGE_CODES.has(l.code));
     return [...western, ...asian];
   }, [availableLanguages]);
+  const isMobileDrawer = isAdaptiveDrawerOptionCount(flatLanguages.length);
 
   // A dictionary is downloaded while the visitor is still choosing, not when they
   // commit: hovering or arrowing onto a language starts the request, so the click
@@ -62,7 +71,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     if (!isOpen || focusedIndex < 0) return;
     const focused = flatLanguages[focusedIndex];
     if (focused) prefetchDictionary(focused.code);
-  }, [isOpen, focusedIndex, flatLanguages]);
+    document.getElementById(`${listId}-${focusedIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [isOpen, focusedIndex, flatLanguages, listId]);
 
   // Close dropdown when clicking outside without triggering any background action (no double action)
   useEffect(() => {
@@ -93,6 +103,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         }, 500);
 
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
 
@@ -104,6 +115,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           event.stopImmediatePropagation();
         }
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
 
@@ -119,15 +131,19 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     };
   }, [isOpen]);
 
+  const openMenu = useCallback(() => {
+    const currentIdx = flatLanguages.findIndex((l) => l.code === language);
+    setFocusedIndex(currentIdx >= 0 ? currentIdx : 0);
+    setIsOpen(true);
+  }, [flatLanguages, language]);
+
   // Handle keyboard navigation
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (!isOpen) {
-        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          setIsOpen(true);
-          const currentIdx = flatLanguages.findIndex((l) => l.code === language);
-          setFocusedIndex(currentIdx >= 0 ? currentIdx : 0);
+          openMenu();
         }
         return;
       }
@@ -146,6 +162,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           e.preventDefault();
           setFocusedIndex((prev) => (prev <= 0 ? flatLanguages.length - 1 : prev - 1));
           break;
+        case 'Home':
+          e.preventDefault();
+          setFocusedIndex(0);
+          break;
+        case 'End':
+          e.preventDefault();
+          setFocusedIndex(flatLanguages.length - 1);
+          break;
         case 'Enter':
         case ' ':
           e.preventDefault();
@@ -159,11 +183,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           triggerRef.current?.focus();
           break;
         case 'Tab':
-          setIsOpen(false);
+          if (isMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 640) {
+            e.preventDefault();
+          } else {
+            setIsOpen(false);
+          }
           break;
       }
     },
-    [isOpen, flatLanguages, focusedIndex, language, setLanguage],
+    [isOpen, isMobileDrawer, flatLanguages, focusedIndex, openMenu, setLanguage],
   );
 
   const handleSelectLanguage = (langCode: SupportedLanguage) => {
@@ -196,13 +224,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
     return (
       <li
+        id={`${listId}-${flatIdx}`}
         key={lang.code}
         data-testid={`language-option-${lang.code}`}
         role="option"
         aria-selected={isSelected}
         onClick={() => handleSelectLanguage(lang.code)}
         onMouseEnter={() => setFocusedIndex(flatIdx)}
-        className={`px-2.5 py-2 text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+        className={`px-2.5 py-2 ${isMobileDrawer ? 'max-sm:min-h-11 max-sm:px-4 max-sm:py-2.5 ' : ''}text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
           isSelected
             ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-200'
             : isFocused
@@ -212,7 +241,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <FlagIcon language={lang.code} className="w-4 h-3 shrink-0" />
-          <span className="text-xs font-medium leading-tight truncate">{lang.label}</span>
+          <span
+            className={`text-xs ${isMobileDrawer ? 'max-sm:text-sm ' : ''}font-medium leading-tight truncate`}
+          >
+            {lang.label}
+          </span>
         </div>
 
         <Check
@@ -225,25 +258,26 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   return (
     <>
-      {/* Invisible fixed backdrop layer to intercept outside clicks and prevent double actions */}
+      {/* Backdrop layer: swallows press without unmounting before click completes, blocking trigger & background controls */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-transparent cursor-default select-none"
+          className={`fixed inset-0 z-[55] ${
+            isMobileDrawer ? 'bg-transparent max-sm:bg-slate-950/40' : 'bg-transparent'
+          } cursor-default select-none`}
           aria-hidden="true"
           onPointerDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            setIsOpen(false);
           }}
           onMouseDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            setIsOpen(false);
           }}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             setIsOpen(false);
+            triggerRef.current?.focus();
           }}
         />
       )}
@@ -251,7 +285,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       <div
         ref={containerRef}
         className={`relative inline-block text-left shrink-0 ${defaultWidth} ${className} ${
-          isOpen ? 'z-50' : ''
+          shouldRender ? (isMobileDrawer ? 'sm:z-[60]' : 'z-[60]') : ''
         }`.trim()}
       >
         {/* Trigger Button */}
@@ -259,7 +293,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           ref={triggerRef}
           type="button"
           data-testid="language-selector-trigger"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
           onKeyDown={handleKeyDown}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
@@ -296,14 +330,30 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         </button>
 
         {/* Dropdown Menu */}
-        {isOpen && (
+        {shouldRender && (
           <div
-            className={`absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}
+            data-open={isShown ? 'true' : 'false'}
+            data-drop-direction={dropDirection}
+            {...(isMobileDrawer ? { 'data-mobile-drawer': 'true' } : {})}
+            aria-hidden={!isOpen || undefined}
+            className={`dropdown-popover absolute ${dropdownPositionClass} ${dropdownWidthClass} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl dark:shadow-2xl py-1 z-50 overflow-hidden ${
+              isOpen ? '' : 'pointer-events-none'
+            }`.trim()}
           >
             <ul
+              ref={listRef}
+              id={listId}
               role="listbox"
+              tabIndex={-1}
               aria-label={t('header.language')}
-              className="py-1 focus:outline-none max-h-[min(18rem,calc(100dvh-4.5rem))] overflow-y-auto modal-scroll"
+              {...(isOpen && focusedIndex >= 0
+                ? { 'aria-activedescendant': `${listId}-${focusedIndex}` }
+                : {})}
+              className={`py-1 focus:outline-none overflow-y-auto modal-scroll ${
+                isMobileDrawer
+                  ? 'max-sm:max-h-[60dvh] sm:max-h-[min(18rem,calc(100dvh-4.5rem))]'
+                  : 'max-h-[min(18rem,calc(100dvh-4.5rem))]'
+              }`}
               onKeyDown={handleKeyDown}
             >
               {flatLanguages.map((lang, idx) => renderOption(lang, idx))}

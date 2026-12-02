@@ -53,7 +53,7 @@ test('previews dark home buttons with gradient border, hover, press, and keyboar
 
 test('applies hover and press feedback on primary red buttons', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  const primary = page.locator('#actions .sample-button.primary');
+  const primary = page.locator('#comp-bouton .sample-button.primary');
   await primary.scrollIntoViewIfNeeded();
 
   await primary.hover();
@@ -78,8 +78,8 @@ test('applies hover and press feedback on light secondary and discreet buttons',
   page,
 }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  const secondary = page.locator('#actions .sample-button:not(.primary):not(.discreet)');
-  const discreet = page.locator('#actions .sample-button.discreet');
+  const secondary = page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)');
+  const discreet = page.locator('#comp-bouton .sample-button.discreet');
   await secondary.scrollIntoViewIfNeeded();
 
   await secondary.hover();
@@ -97,17 +97,18 @@ test('applies hover and press feedback on light secondary and discreet buttons',
   await page.mouse.up();
 });
 
-test('keeps light feedback out of the dark palette preview', async ({ page }) => {
+test('keeps light feedback out of the dark button preview', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-theme="dark"]').click();
+  await page.locator('#comp-bouton [data-button-theme="dark"]').click();
 
-  const preview = page.locator('#palette-preview');
+  const preview = page.locator('#button-theme-preview');
   for (const selector of [
     '.sample-button:not(.primary):not(.discreet)',
     '.sample-button.discreet',
   ]) {
     const button = preview.locator(selector);
     await button.scrollIntoViewIfNeeded();
+    await expect(button).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
     const rest = await button.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
@@ -129,15 +130,20 @@ test('keeps light feedback out of the dark palette preview', async ({ page }) =>
       .toBe('rgba(165, 190, 225, 0.12)');
 
     await page.mouse.down();
-    await expect(button).toHaveCSS('background-image', rest.backgroundImage);
     await expect(button).toHaveCSS('border-color', rest.borderColor);
-    await expect(button).toHaveCSS('box-shadow', rest.boxShadow);
-    await expect(button).toHaveCSS('transform', 'none');
+    await expect(button).toHaveCSS('box-shadow', 'rgba(2, 6, 16, 0.3) 0px 1px 3px 0px');
+    await expect(button).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 1)');
+    await expect
+      .poll(() => button.evaluate((element) => getComputedStyle(element).backgroundImage))
+      .not.toBe(rest.backgroundImage);
     await expect
       .poll(() =>
         button.evaluate((element) => getComputedStyle(element, '::after').backgroundColor),
       )
-      .toBe('rgba(165, 190, 225, 0.22)');
+      .toBe('rgba(2, 6, 16, 0.28)');
+    await expect
+      .poll(() => button.evaluate((element) => getComputedStyle(element, '::after').boxShadow))
+      .toContain('inset');
     await page.mouse.up();
     await page.mouse.move(0, 0);
   }
@@ -217,7 +223,7 @@ test('preserves action card feedback in the light and dark charter', async ({ pa
   const darkSelectedHeight = (await card.boundingBox())?.height ?? 0;
   expect(darkSelectedHeight).toBe(darkRestHeight);
 
-  const staticCard = page.locator('#actions .demo-card');
+  const staticCard = page.locator('#comp-carte div.demo-card');
   await staticCard.scrollIntoViewIfNeeded();
   await staticCard.hover();
   await expect
@@ -235,12 +241,22 @@ test('disables press movement when reduced motion is preferred', async ({ page }
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
   for (const locator of [
-    page.locator('#actions .sample-button.primary'),
-    page.locator('#actions .sample-button:not(.primary):not(.discreet)'),
-    page.locator('#actions .sample-button.discreet'),
+    page.locator('#comp-bouton .sample-button.primary'),
+    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator('#comp-bouton .sample-button.discreet'),
     page.locator('#demo-component-card'),
   ]) {
     await locator.scrollIntoViewIfNeeded();
+    await locator.hover();
+    await page.mouse.down();
+    await expect(locator).toHaveCSS('transform', 'none');
+    await page.mouse.up();
+  }
+  await page.locator('#comp-bouton [data-button-theme="dark"]').click();
+  for (const locator of [
+    page.locator('#comp-bouton .sample-button:not(.primary):not(.discreet)'),
+    page.locator('#comp-bouton .sample-button.discreet'),
+  ]) {
     await locator.hover();
     await page.mouse.down();
     await expect(locator).toHaveCSS('transform', 'none');
@@ -450,12 +466,21 @@ test('shows the chosen last-move and selection layers in the board example', asy
 test('places examples beside their rules and shows the previous comparisons', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
-  await expect(page.locator('#reference .example')).toHaveCount(12);
+  await expect(page.locator('#reference .example')).toHaveCount(9);
   const order = await page.evaluate(() => {
-    const ids = [...document.querySelectorAll('#reference h3[id], #reference .example')].map(
-      (element) => element.id,
-    );
-    return ['actions', 'champs', 'etats', 'fenetres'].every(
+    const ids = [
+      ...document.querySelectorAll(
+        '#reference h3[id], #reference .example, #reference .comp-sheet',
+      ),
+    ].map((element) => element.id);
+    return [
+      'etats',
+      'comp-bouton',
+      'comp-carte',
+      'comp-champ',
+      'comp-liste',
+      'comp-dialogue',
+    ].every(
       (id) =>
         ids.indexOf('65-fiches-usage-composants') < ids.indexOf(id) &&
         ids.indexOf(id) < ids.indexOf('71-espacements-et-composition-choix-valides'),
@@ -494,7 +519,7 @@ test('places examples beside their rules and shows the previous comparisons', as
 
   // Dropdown menus overlay content below instead of pushing layout down
   const sourceYBefore = (await page.locator('#board-lab-hl-source').boundingBox())?.y ?? 0;
-  await page.locator('#board-lab-board-theme > summary').click();
+  await page.locator('#board-lab-board-theme .dropdown-trigger').click();
   await expect(page.locator('#board-lab-board-theme .dropdown-menu')).toHaveCSS(
     'position',
     'absolute',
@@ -504,7 +529,7 @@ test('places examples beside their rules and shows the previous comparisons', as
   await page.locator('#board-lab-board-theme .dropdown-option[data-value="red-lacquer"]').click();
 
   const selectBoardTheme = async (value: string) => {
-    await page.locator('#board-lab-board-theme > summary').click();
+    await page.locator('#board-lab-board-theme .dropdown-trigger').click();
     await page.locator(`#board-lab-board-theme .dropdown-option[data-value="${value}"]`).click();
   };
 
@@ -537,11 +562,76 @@ test('places examples beside their rules and shows the previous comparisons', as
   await page.locator('button[aria-controls="toc-sub-3"]').click();
   await expect(page.locator('#toc-sub-3')).toBeVisible();
 
-  // Component usage sheets (§6.5) have one example before each description.
+  // Sidebar TOC scrolls inside its rounded card using the charter scrollbar style (light and dark)
+  await page.mouse.move(0, 0);
+  const sidebar = page.locator('.charter-sidebar');
+  const tocCard = page.locator('.charter-sidebar .section-index');
+  await expect(sidebar).toHaveCSS('overflow-y', 'visible');
+  await expect(tocCard).toHaveCSS('overflow-y', 'auto');
+  await expect(tocCard).toHaveCSS('overscroll-behavior-y', 'contain');
+  const lightTocScrollbar = await tocCard.evaluate((element) => ({
+    width: getComputedStyle(element, '::-webkit-scrollbar').width,
+    trackMarginTop: getComputedStyle(element, '::-webkit-scrollbar-track').marginTop,
+    thumbBg: getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+    thumbRadius: getComputedStyle(element, '::-webkit-scrollbar-thumb').borderRadius,
+    buttonDisplay: getComputedStyle(element, '::-webkit-scrollbar-button').display,
+  }));
+  expect(lightTocScrollbar).toEqual({
+    width: '6px',
+    trackMarginTop: '12px',
+    thumbBg: 'rgb(207, 195, 178)',
+    thumbRadius: '999px',
+    buttonDisplay: 'none',
+  });
+  await page.locator('#theme-fab').click();
+  await expect
+    .poll(() =>
+      tocCard.evaluate(
+        (element) => getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+      ),
+    )
+    .toBe('rgb(71, 85, 105)');
+  await page.locator('#theme-fab').click();
+
+  // Component usage sheets (§6.5) are numbered 6.5.1..6.5.25 and have one example before each description.
   await expect(page.locator('[id="65-fiches-usage-composants"]')).toBeVisible();
   const componentSheets = page.locator('#reference .comp-sheet');
   await expect(componentSheets).toHaveCount(25);
   await expect(componentSheets.locator('.comp-mini-demo')).toHaveCount(25);
+  const numberedSubsections = await componentSheets.evaluateAll((sheets) =>
+    sheets.every((sheet, index) => {
+      const heading = sheet.querySelector('.comp-sheet-head h4')?.textContent?.trim() ?? '';
+      return heading.startsWith(`6.5.${index + 1} `);
+    }),
+  );
+  expect(numberedSubsections).toBe(true);
+  await expect(page.locator('#toc-sub-6-5')).toBeHidden();
+  await expect(page.locator('#toc-sub-6-5 a')).toHaveCount(25);
+  const brokenTocTargets = await page
+    .locator('#charter-toc a[href^="#"]')
+    .evaluateAll((links) =>
+      links
+        .map((link) => link.getAttribute('href') ?? '')
+        .filter((href) => document.getElementById(href.slice(1)) === null),
+    );
+  expect(brokenTocTargets).toEqual([]);
+  await page.locator('button[aria-controls="toc-sub-6-5"]').click();
+  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
+  await page.locator('#charter-toc a[href="#comp-vide"]').click();
+  await expect(page.locator('#comp-vide')).toBeInViewport();
+  await page
+    .locator('#comp-bouton')
+    .evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await expect(page.locator('#toc-sub-6')).toBeVisible();
+  await expect(page.locator('#toc-sub-6-5')).toBeVisible();
+  await expect(page.locator('#charter-toc a[href="#comp-bouton"]')).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  await expect(page.locator('#charter-toc a[href="#65-fiches-usage-composants"]')).toHaveAttribute(
+    'data-active-branch',
+    'true',
+  );
   const examplesPrecedeDescriptions = await componentSheets.evaluateAll((sheets) =>
     sheets.every((sheet) => {
       const example = sheet.querySelector('.comp-mini-demo');
@@ -598,7 +688,7 @@ test('places examples beside their rules and shows the previous comparisons', as
     'aria-describedby',
     'demo-component-readonly-note',
   );
-  const componentChoiceTrigger = page.locator('#demo-component-choice summary');
+  const componentChoiceTrigger = page.locator('#demo-component-choice .dropdown-trigger');
   const choiceBefore = await componentChoiceTrigger.boundingBox();
   if (!choiceBefore) throw new Error('Component dropdown example is not visible');
   await componentChoiceTrigger.click();
@@ -636,10 +726,36 @@ test('places examples beside their rules and shows the previous comparisons', as
 
   await page.locator('#demo-switch').click();
   await expect(page.locator('#demo-switch')).toHaveAttribute('aria-checked', 'false');
-  await page.locator('#demo-segmented button[role="radio"]', { hasText: 'Noir' }).click();
-  await expect(
-    page.locator('#demo-segmented button[role="radio"]', { hasText: 'Noir' }),
-  ).toHaveAttribute('aria-checked', 'true');
+  const segmented = page.locator('#demo-segmented');
+  const segThumb = segmented.locator('.demo-segmented-thumb');
+  await expect(segmented).toHaveAttribute('data-animated', 'true');
+  await expect(segThumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
+  await expect(segThumb).toHaveCSS(
+    'transition-timing-function',
+    /cubic-bezier\(0\.22, 1\.22, 0\.36, 1\)/,
+  );
+  const noirBtn = segmented.locator('button[role="radio"]', { hasText: 'Noir' });
+  await noirBtn.click();
+  await expect(noirBtn).toHaveAttribute('aria-checked', 'true');
+  await expect
+    .poll(async () => {
+      const box = await noirBtn.boundingBox();
+      const thumbBox = await segThumb.boundingBox();
+      return box && thumbBox
+        ? Math.abs(box.x - thumbBox.x) <= 1 && Math.abs(box.width - thumbBox.width) <= 1
+        : false;
+    })
+    .toBe(true);
+  await noirBtn.focus();
+  await page.keyboard.press('ArrowLeft');
+  const randomBtn = segmented.locator('button[role="radio"]', { hasText: 'Aléatoire' });
+  await expect(randomBtn).toHaveAttribute('aria-checked', 'true');
+  await expect(randomBtn).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(segmented.locator('button[role="radio"]', { hasText: 'Rouge' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await page.locator('#demo-tabs button[role="tab"]', { hasText: 'Analyse' }).click();
   await expect(page.locator('#demo-tab-panel')).toContainText('Multi-PV');
 
@@ -1060,6 +1176,11 @@ for (const width of [1280, 390]) {
     for (const state of [...allStates, 'rest']) {
       await page.locator(`#etats button[data-state="${state}"]`).click();
       expect(await geometry(stateExample)).toEqual(stateGeometry);
+      if (width < 640 && state === 'open') {
+        await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'true');
+        await page.locator('#state-dropdown .dropdown-backdrop').click({ force: true });
+        await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'false');
+      }
     }
 
     const progressStage = '#demo-progress-stage';
@@ -1259,11 +1380,11 @@ test('keeps command state chips aligned with the §6.5 table and drives every st
   }
 
   await page.locator('#etats button[data-state="open"]').click();
-  await expect(page.locator('#state-dropdown')).toHaveAttribute('open', '');
+  await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'true');
   await expect(page.locator('#state-dropdown .dropdown-menu')).toBeVisible();
 
   await page.locator('#etats button[data-state="busy"]').click();
-  await expect(page.locator('#state-dropdown')).not.toHaveAttribute('open');
+  await expect(page.locator('#state-dropdown')).toHaveAttribute('data-open', 'false');
   await expect(page.locator('#state-action')).toHaveAttribute('aria-busy', 'true');
   await expect(page.locator('#state-action')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('.state-action-label-busy')).toBeVisible();
@@ -1388,32 +1509,58 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
 
-  const list = page.locator('#demo-choice');
-  const trigger = list.locator('summary');
+  const list = page.locator('#demo-component-choice');
+  const trigger = list.locator('.dropdown-trigger');
+  const listbox = list.locator('[role="listbox"]');
+  const menu = list.locator('.dropdown-menu');
   const clearance = await list.evaluate((element) => {
-    const trigger = element.querySelector('summary');
+    const triggerEl = element.querySelector('.dropdown-trigger');
     const icon = element.querySelector('svg');
-    if (!trigger || !icon) throw new Error('Missing dropdown trigger or chevron');
+    if (!triggerEl || !icon) throw new Error('Missing dropdown trigger or chevron');
     return (
-      trigger.getBoundingClientRect().right -
-      Number.parseFloat(getComputedStyle(trigger).borderRightWidth) -
+      triggerEl.getBoundingClientRect().right -
+      Number.parseFloat(getComputedStyle(triggerEl).borderRightWidth) -
       icon.getBoundingClientRect().right
     );
   });
   expect(clearance).toBeCloseTo(12, 1);
+  await expect(menu).toHaveCSS('opacity', '0');
+  await expect(menu).toHaveCSS('visibility', 'hidden');
+  await expect(menu).toHaveCSS('transition-duration', '0.28s, 0.168s, 0s');
+  await expect(menu).toHaveCSS('transition-timing-function', /cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
   await trigger.focus();
   await page.keyboard.press('Enter');
-  await expect(list).toHaveAttribute('open', '');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  await expect(list).toHaveAttribute('data-open', 'true');
+  await expect(list).toHaveAttribute('data-mobile-drawer', 'true');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(listbox).toBeFocused();
+  for (const option of await listbox.locator('.dropdown-option').all()) {
+    await expect(option).toHaveAttribute('tabindex', '-1');
+  }
+  await expect(menu).toHaveCSS('position', 'fixed');
+  await expect(menu).toHaveCSS('border-radius', '20px 20px 0px 0px');
+  await expect(menu).toHaveCSS('opacity', '1');
+  await expect(menu).toHaveCSS('visibility', 'visible');
+  await expect
+    .poll(async () => {
+      const box = await menu.boundingBox();
+      return box
+        ? Math.abs(box.width - 390) <= 1 && Math.abs(box.y + box.height - 844) <= 1
+        : false;
+    })
+    .toBe(true);
+  await page.keyboard.press('ArrowDown');
+  await expect(listbox).toHaveAttribute('aria-activedescendant', 'demo-component-choice-opt-1');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#demo-choice-value')).toHaveText('Compact');
+  await expect(page.locator('#demo-component-choice-value')).toHaveText('Compact');
   await expect(trigger).toBeFocused();
-  await expect(list).not.toHaveAttribute('open', '');
+  await expect(list).toHaveAttribute('data-open', 'false');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toHaveCSS('opacity', '0');
 
   const iconOffset = () =>
     list.evaluate((element) => {
-      const triggerRect = element.querySelector('summary')?.getBoundingClientRect();
+      const triggerRect = element.querySelector('.dropdown-trigger')?.getBoundingClientRect();
       const iconRect = element.querySelector('svg')?.getBoundingClientRect();
       if (!triggerRect || !iconRect) throw new Error('Missing dropdown trigger or chevron');
       return {
@@ -1427,13 +1574,50 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   const turningCenter = await iconOffset();
   expect(turningCenter.x).toBeCloseTo(closedCenter.x, 1);
   expect(turningCenter.y).toBeCloseTo(closedCenter.y, 1);
-  await page.keyboard.press('Escape');
 
-  await page.locator('#dialog-toggle').click();
+  // While mobile drawer is open, Tab stays inside the drawer and clicking over the covered trigger closes without reopening
+  await expect(listbox).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(listbox).toBeFocused();
+  const triggerBox = await trigger.boundingBox();
+  expect(triggerBox).not.toBeNull();
+  if (!triggerBox) throw new Error('Missing mobile trigger box');
+  await page.mouse.move(triggerBox.x + triggerBox.width / 2, triggerBox.y + triggerBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(60);
+  await page.mouse.up();
+  await expect(list).toHaveAttribute('data-open', 'false');
+  await expect(menu).toHaveCSS('visibility', 'hidden');
+
+  // Re-open drawer and verify clicking over a background button closes the drawer without activating the button
+  await trigger.click();
+  await expect(list).toHaveAttribute('data-open', 'true');
+  const dialogBtnBox = await page.locator('#demo-component-dialog-open').boundingBox();
+  expect(dialogBtnBox).not.toBeNull();
+  if (!dialogBtnBox) throw new Error('Missing background button box');
+  await page.mouse.move(
+    dialogBtnBox.x + dialogBtnBox.width / 2,
+    dialogBtnBox.y + dialogBtnBox.height / 2,
+  );
+  await page.mouse.down();
+  await page.waitForTimeout(60);
+  await page.mouse.up();
+  await expect(list).toHaveAttribute('data-open', 'false');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.locator('#demo-component-dialog-open').click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('#demo-component-dialog')).toHaveCSS('padding', '16px');
+  await expect(page.locator('#demo-component-dialog')).toHaveCSS('margin-bottom', '0px');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(page.locator('#dialog-toggle')).toBeFocused();
+  await expect(page.locator('#demo-component-dialog-open')).toBeFocused();
+
+  expect(
+    await page
+      .locator('#comp-panneau .panel-preview-pair')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
 
   const sheetTrigger = page.locator('#demo-sheet-open');
   const mobileSheet = page.locator('#demo-mobile-sheet');
@@ -1457,8 +1641,13 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
   await expect(sheetTrigger).toBeFocused();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('#demo-segmented .demo-segmented-thumb')).toHaveCSS(
+    'transition-duration',
+    '0s',
+  );
   await trigger.click();
-  await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '12px');
+  await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '20px 20px 0px 0px');
+  await expect(list.locator('.dropdown-menu')).toHaveCSS('transition-duration', '0s');
   await expect(list.locator('.dropdown-chevron')).toHaveCSS('transition-duration', '0s');
   await expect(list.locator('.dropdown-chevron')).toHaveCSS(
     'transform',
@@ -1471,7 +1660,9 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 
 test('exposes accessible reference and example controls', async ({ page }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
-  await page.locator('#demo-choice summary').click();
+  const choiceMenu = page.locator('#demo-component-choice .dropdown-menu');
+  await page.locator('#demo-component-choice .dropdown-trigger').click();
+  await expect(choiceMenu).toHaveCSS('opacity', '1');
   const { violations: lightViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -1481,6 +1672,48 @@ test('exposes accessible reference and example controls', async ({ page }) => {
 
   // Also verify WCAG 2.1 AA contrast and landmarks in dark mode via the FAB
   await page.locator('#theme-fab').click();
+  await expect(choiceMenu).toHaveCSS('visibility', 'hidden');
+  const darkPanel = page.locator('#comp-panneau .theme-dark .content-panel-demo');
+  await expect(darkPanel).toHaveCSS('color', 'rgb(248, 250, 252)');
+  await expect(darkPanel.locator('p')).toHaveCSS('color', 'rgb(194, 208, 230)');
+  await expect(darkPanel).toHaveCSS('background-image', /rgb\(21, 32, 51\).*rgb\(59, 77, 109\)/);
+  await expect(darkPanel).toHaveCSS('box-shadow', /inset/);
+  await page.locator('#comp-bouton [data-button-theme="dark"]').click();
+  await page.locator('#couleurs [data-theme="dark"]').click();
+  for (const canvasSelector of [
+    'body',
+    '.charter-sidebar .section-index',
+    '#reference',
+    '#comp-panneau .theme-dark',
+    '#button-theme-preview',
+    '#palette-preview',
+    '.dark-home-demo',
+    '#etats .preview',
+    '#comp-bouton .comp-mini-demo',
+  ]) {
+    const stage = page.locator(canvasSelector);
+    await expect(stage).toHaveCSS('background-color', 'rgb(30, 41, 59)');
+    await expect
+      .poll(() =>
+        stage.evaluate((element) =>
+          getComputedStyle(element).getPropertyValue('--color-surface-canvas').trim().toLowerCase(),
+        ),
+      )
+      .toBe('#1e293b');
+  }
+  await page.locator('#demo-component-choice .dropdown-trigger').click();
+  await expect(choiceMenu).toHaveCSS('opacity', '1');
+  await page.locator('#board-lab-board-theme .dropdown-trigger').click();
+  await page.locator('#board-lab-board-theme-menu .dropdown-option').nth(1).click();
+  for (const labMenuId of [
+    '#board-lab-board-theme-menu',
+    '#board-lab-piece-theme-menu',
+    '#board-lab-hl-source-menu',
+  ]) {
+    for (const option of await page.locator(`${labMenuId} .dropdown-option`).all()) {
+      await expect(option).toHaveAttribute('tabindex', '-1');
+    }
+  }
   const { violations: darkViolations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

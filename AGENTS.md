@@ -68,8 +68,9 @@ A change is **done** only when:
 6. **A roadmap chantier whose last item lands is closed in the same change.** Delivering the final lot means: move the plan from `docs/roadmap/current/` to `docs/roadmap/archive/`, give it its row in `docs/roadmap/archive/README.md`, update the tree and the three roadmap tables of `docs/README.md`, and make the plan's own header state the closure with the delivery commits.
    Closing is the last step of the last item, not a follow-up task someone has to remember later: a finished plan left in `current/` keeps claiming work that no longer exists. `docs-integrity.test.ts` guards the tree; nothing guards the status, which is exactly why this is written here.
 
-### 3.1 The pre-PR gate runs once, before the pull request
+### 3.1 Branches, worktrees, and the pre-PR gate
 
+**`main` is branch-protected:** commits cannot be pushed directly to `main`; always work on a dedicated branch and merge via a pull request. Create worktrees for new branches inside `.worktrees/` (e.g. `git worktree add -b <branch> .worktrees/<name> main`) so multiple agents can work on separate branches in parallel, and commit the resulting changes at the end of every turn (each modification request and its agent actions) in your branch or worktree.
 **Never open, update, or mark ready a pull request without the user's explicit approval; always open pull requests as drafts (`--draft`) unless explicitly asked otherwise.** Run the full gate **once, immediately before opening or updating it**, not after every turn:
 
 ```bash
@@ -184,22 +185,14 @@ Before changing URL handling, network calls or related validation, read and pres
 ## 8. CODE STYLE
 
 * **TypeScript strictness:** `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Optional props must be omitted, not set to `undefined`; unused parameters are errors (prefix with `_` only when genuinely required).
-
 * Prefer `interface`s and discriminated unions for state/events, `type` imports for types (`import { type Foo }` / `import type`), `as const` for literal tables.
-
 * Use `z.infer` for anything crossing a boundary; derive types from schemas rather than duplicating them.
-
 * Use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline literals).
   Use named exports and per-module barrels; `App.tsx` is the only default export.
-
 * Use **relative paths** (`../modules/...`); do not introduce a path alias.
-
 * Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may remain or be translated, but must not be copied. Language rules for UI text and documentation are in §5.3 and §0.11 bis.
-
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity matters (worker message handlers, effects).
-
 * Don't add `any` or non-null `!`: narrow unknown input with Zod or a type guard instead of asserting.
-
 * **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines` (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and remove it from the ratchet. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check.
 
 ### 8.1 Documentation Conventions (TSDoc)
