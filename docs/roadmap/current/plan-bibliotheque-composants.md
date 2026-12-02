@@ -186,7 +186,7 @@ La migration longue traîne (les ~150 `<button>` restants, les pilules éparses)
 
 **Lot qui doit venir avant.** `BC-03`…`BC-09`.
 
-**Fichiers.** `src/tests/component-library-rules.test.ts` (échecs nommés et situés) : (1) les chaînes de classes extraites — à figer au moment du lot — ne doivent pas réapparaître hors `ui-primitives` ; (2) aucune couleur hex/`rgb(a)` littérale dans `ui-primitives` hors jetons ; (3) tout fichier de `ui-primitives` importe au plus React, `@xiangqi-forge/design` et ses voisins (recouvrement volontaire avec `module-boundaries`, assumé) ; (4) chaque primitive exportée du bar'rel a un test comportemental associé. Documentation : `module-responsibilities.md` (rôle de `ui-primitives` comme hôte de la bibliothèque), `AGENTS.md` §4 (inventaire des primitives et règle « nouvel écran = primitives »), §6 si la couverture requise change, structure du [`README.md`](../../README.md) à la ligne décrivant `ui-primitives`.
+**Fichiers.** `src/tests/component-library-rules.test.ts` (échecs nommés et situés) : (1) les chaînes de classes extraites — à figer au moment du lot — ne doivent pas réapparaître hors `ui-primitives` ; (2) aucune couleur hex/`rgb(a)` littérale dans `ui-primitives` hors jetons ; (3) tout fichier de `ui-primitives` importe au plus React, `@xiangqi-forge/design` et ses voisins (recouvrement volontaire avec `module-boundaries`, assumé) ; (4) chaque primitive exportée du bar'rel a un test comportemental associé. Documentation : `module-responsibilities.md` (rôle de `ui-primitives` comme hôte de la bibliothèque), `AGENTS.md` §4 (inventaire des primitives et règle « nouvel écran = primitives »), §6 si la couverture requise change, ajout d'une entrée `ui-primitives` dans l'arbre « Project Structure » du [`README.md`](../../../README.md) racine (section `src/modules/`, ~lignes 179–191) — le document ne décrit pas encore ce module : ajouter la ligne, au lieu de modifier une ligne existante.
 
 **Tests à écrire.** Le fichier `component-library-rules.test.ts` ci-dessus.
 
@@ -220,7 +220,7 @@ Chacun de ces points exige une décision du propriétaire et, le cas échéant, 
 
 1. Option B (paquet `@xiangqi-forge/ui`) — réouverture conditionnelle au second consommateur ;
 2. volet **toast** de `comp-alerte` et bandeau d'état `comp-bandeau` (`role="status"`) — la fiche `comp-alerte` marque le toast « cible non implémentée » ; son introduction est un ajout, pas une factorisation ;
-3. `ProgressBar` (`comp-progression`), `EmptyState` (`comp-vide`), `Pagination` (`comp-pagination`), `SegmentedControl` (`comp-segmente`), `Tabs` (`comp-onglets`), tableau/lignes (`comp-tableau`), dropzone générique (`comp-depot`), `curseur` (`comp-curseur`) : constructions neuves ou chantiers propres, à planifier séparément ;
+3. `ProgressBar` (`comp-progression`), `EmptyState` (`comp-vide` — extraction ajournée ; un état vide ad hoc existe déjà côté PGN, voir annexe A), `Pagination` (`comp-pagination`), `SegmentedControl` (`comp-segmente`), `Tabs` (`comp-onglets`), tableau/lignes (`comp-tableau`), dropzone générique (`comp-depot`), `curseur` (`comp-curseur`) : constructions neuves ou chantiers propres, à planifier séparément ;
 4. bascule des CTA ambrées vers le « principal dégradé rouge » de la charte (évolution visuelle, `ADR-026` §3) ;
 5. remplacement des deux listbox maison (`LanguageSelector`, `DarkModeToggle`) par le `Select` de `BC-07` — conservées en l'état ici.
 
@@ -248,7 +248,7 @@ Légende : ✅ partagé · 🟡 existant mais dupliqué/ad hoc · 🔴 absent. C
 | comp-alerte | 🟡 | **9 `role="alert"`** en `<p>` rouges ad hoc : `SetupCadencePicker.tsx`, `SetupLabCards.tsx`, `SetupBotPersonaPicker.tsx`, `HumanVsHumanLocalPanel.tsx`, `SoloGameLobby.tsx` ×2, `SoloGamePanel.tsx`, `TimeControlPanel.tsx`, `HomeScreen.tsx` ; aucun composant ; aucun toast |
 | comp-badge | 🟡 | ~24 pilules `rounded-full` + texte ≤ `text-[11px]` (63 `rounded-full` au total, tous rôles confondus) ; aucun `Badge` |
 | comp-infobulle | 🟡 | **94 `title=`** (1 littéral, 93 expressions) ; concentration : `MobileBoardActionBar.tsx` 18, `GameControls.tsx` 12, `MoveHistoryTable.tsx` 8, `Sidebar.tsx` 7, `CapturedPiecesCompartment.tsx` 6, `SoloGamePanel.tsx` 5, `GameReviewBanner.tsx` 5, `GameOverModal.tsx` 4, `EngineBanner.tsx` 3, `MobileAppHeader.tsx` 3 ; infobulles natives inaccessibles clavier/tactile (écart DS-03 de la charte) ; 1 seule infobulle CSS (`Sidebar.tsx`, motif `group-hover` ×5–6, desktop uniquement) |
-| comp-vide | 🔴 | Aucun état vide dédié (seul `CapturedPiecesCompartment.tsx` contient « empty ») ; historique et liste PGN rendent sans état vide |
+| comp-vide | 🟡 | État vide ad hoc côté PGN : `PgnDatabaseBrowser.tsx:159–162` affiche `t('ui.database.noResults')` quand `filteredGames.length === 0` ; rien de dédié côté `MoveHistoryTable.tsx` ; **aucune primitive partagée** ; extraction ajournée (§5) |
 | comp-pagination | 🔴 | **0** occurrence de pagination comme composant (une mention en commentaire) ; aucune liste paginée |
 | comp-tableau | 🟡 | **0 `<table>`** : `MoveHistoryTable.tsx` et `PgnDatabaseBrowser.tsx` rendent des listes en divs (écart sémantique documenté par la fiche, plan DS-02 clos) |
 | comp-barre-outils | 🟡 | `GameControls.tsx` (11 `<button>`) + `MobileBoardActionBar.tsx` (18) ; **aucun** `role="toolbar"` ; `title=` partout ; `aria-pressed` quasi absent (voir comp-segmente) |
