@@ -1,0 +1,70 @@
+/**
+ * Form field wrapper primitive (`comp-champ`) associating a `<label>` with its
+ * control (`htmlFor` / `id`) and linking any error message via `aria-describedby`.
+ *
+ * @packageDocumentation
+ */
+import React, { useId } from 'react';
+
+/** Props passed to the render-prop or cloned child inside {@link Field}. */
+export interface FieldControlProps {
+  readonly id: string;
+  readonly 'aria-describedby'?: string;
+  readonly 'aria-invalid'?: boolean;
+}
+
+/** Props accepted by {@link Field}. */
+export interface FieldProps {
+  /** Visible label for the form control. */
+  readonly label: string;
+  /** Optional error message displayed below the control. */
+  readonly error?: string;
+  /** Optional helper text displayed when there is no error. */
+  readonly hint?: string;
+  /** Control element (e.g. `Input`, `Select`, `Textarea`). */
+  readonly children: React.ReactElement<FieldControlProps>;
+  /** Optional extra class names for the wrapper. */
+  readonly className?: string;
+}
+
+/**
+ * Wraps a form control with an associated `<label>` and optional error/hint text.
+ */
+export const Field: React.FC<FieldProps> = ({
+  label,
+  error,
+  hint,
+  children,
+  className = '',
+}) => {
+  const controlId = useId();
+  const messageId = useId();
+  const hasMessage = Boolean(error || hint);
+
+  const control = React.cloneElement(children, {
+    id: controlId,
+    ...(hasMessage ? { 'aria-describedby': messageId } : {}),
+    ...(error ? { 'aria-invalid': true } : {}),
+  });
+
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
+      <label
+        htmlFor={controlId}
+        className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+      >
+        {label}
+      </label>
+      {control}
+      {error ? (
+        <p id={messageId} role="alert" className="text-xs text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={messageId} className="text-xs text-slate-500 dark:text-slate-400">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+};
