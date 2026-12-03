@@ -403,7 +403,7 @@
     .motion-zone.reduced .motion-chevron, .motion-zone.reduced .motion-box, .motion-zone.reduced .sample-button { transition: none; }
     .small { font-size: 13px; color: #475569; }
     @media (max-width: 640px) { .wrap { padding: 18px 12px 50px; } section { padding: 16px; } .split { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .demo-segmented button, .demo-segmented-thumb, .demo-segmented-thumb-inner, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, .demo-segmented button:active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .demo-segmented button, .demo-segmented-thumb, .demo-segmented-thumb-inner, .demo-segmented-tip, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, .demo-segmented button:active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
   
       body { background: #faf6ee; color: #0f172a; font-family: Outfit, sans-serif; font-size: 16px; line-height: 24px; }
 .charter { max-width: 1072px; margin: auto; padding: 24px; }
@@ -610,6 +610,13 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .demo-segmented[data-animated="true"] button[aria-checked="true"] { background: transparent; border-color: transparent; box-shadow: none; }
 .demo-segmented-thumb { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; will-change: transform, width, height; transition: transform 280ms cubic-bezier(0.22, 1.22, 0.36, 1), width 250ms cubic-bezier(0.16, 1, 0.3, 1), height 250ms cubic-bezier(0.16, 1, 0.3, 1); }
 .demo-segmented-thumb-inner { display: block; box-sizing: border-box; width: 100%; height: 100%; border-radius: 8px; background: #fffdf9; border: 1px solid #d8cfc2; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); transform-origin: center; will-change: transform; }
+.demo-segmented--pill { border-radius: 9999px; height: 44px; padding: 0 3px; gap: 4px; align-items: center; flex-wrap: nowrap; }
+.demo-segmented--pill .demo-segmented-thumb-inner { border-radius: 9999px; }
+.demo-segmented-slot { position: relative; z-index: 1; display: inline-flex; }
+.demo-segmented--pill button { position: relative; width: 44px; height: 44px; min-height: 44px; margin: -1px 0; padding: 0; border: 0; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; }
+.demo-segmented--pill button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-segmented-tip { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 8px; background: #0f172a; color: #f8fafc; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 120ms ease; z-index: 20; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2); }
+.demo-segmented-slot:hover .demo-segmented-tip, .demo-segmented-slot:focus-within .demo-segmented-tip { opacity: 1; visibility: visible; }
 .demo-progress-wrap { flex: 1 1 200px; min-width: 160px; }
 .demo-progress-bar { width: 100%; height: 10px; border-radius: 999px; background: #e6ddd0; overflow: hidden; margin-top: 4px; }
 .demo-progress-fill { height: 100%; border-radius: 999px; background: #b91c1c; transition: width 200ms ease; }
@@ -1052,6 +1059,7 @@ html.dark .demo-segmented button { color: #cbd5e1; }
 html.dark .demo-segmented button[aria-checked="true"] { background: #0f172a; border-color: #475569; color: #f8fafc; }
 html.dark .demo-segmented[data-animated="true"] button[aria-checked="true"] { background: transparent; border-color: transparent; box-shadow: none; }
 html.dark .demo-segmented-thumb-inner { background: #0f172a; border-color: #475569; box-shadow: 0 2px 6px rgba(2, 6, 16, 0.45); }
+html.dark .demo-segmented-tip { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
 html.dark .demo-progress-bar { background: #334155; }
 html.dark .demo-progress-fill { background: #ef4444; }
 html.dark .demo-table-shell { background: #0f172a; border-color: #334155; }
@@ -1481,7 +1489,7 @@ Lorsque le texte précise une transparence, l'échantillon montre la couleur ava
 <tr>
 <td><code>surface.card</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code> à 95 %</td>
-<td>Cartes d'actions secondaires et capsules d'en-tête ; cartes et capsule de langue en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFFFF"></span>#FFFFFF</span></code> au survol, capsule de thème en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5EFE4"></span>#F5EFE4</span></code></td>
+<td>Cartes d'actions secondaires et capsule de langue d'en-tête ; cartes et capsule de langue en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFFFF"></span>#FFFFFF</span></code> au survol ; pastille active du sélecteur segmenté de thème (sur piste <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code>)</td>
 </tr>
 <tr>
 <td><code>surface.card.muted</code></td>
@@ -1605,7 +1613,7 @@ Un pourcentage indique l'opacité de la couleur : le paysage reste visible au tr
 <tr><td>Action principale</td><td>Texte blanc sur le même dégradé rouge que l'accueil clair : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C81D24"></span>#C81D24</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span> ; l'ombre est renforcée en sombre.</td></tr>
 <tr><td>Cartes secondaires</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 %, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span>, fond au survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1A2436"></span>#1A2436</span> ; titre blanc et description <code>slate-300</code>. La pastille d'icône reste claire, en <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDE6C4"></span>#FDE6C4</span>, avec icône sombre.</td></tr>
 <tr><td>Bouton « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 85 %, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#283449"></span>#283449</span>, fond au survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1B2538"></span>#1B2538</span>.</td></tr>
-<tr><td>Capsules de thème et de langue</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 % et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#2A3548"></span>#2A3548</span> ; les listes ouvertes utilisent des surfaces sombres. Le détail de la commande de thème est dans <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a>.</td></tr>
+<tr><td>Commandes d'en-tête (thème et langue)</td><td>Le sélecteur segmenté de thème utilise une piste <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> bordée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> et une pastille active <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span> avec icônes <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span> / <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span> (<a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a>, variante <code>homeSegmented</code> ; voir <a href="#61-accueil-existant">§6.1</a> et <a href="#comp-segmente">§6.5.6</a>). La capsule de langue conserve le fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 % et la bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#2A3548"></span>#2A3548</span> ; sa liste ouverte utilise des surfaces sombres.</td></tr>
 <tr><td>Fenêtre « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span> ; les éléments ont un fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 80 %.</td></tr>
 <tr><td>Bordure de la pastille (<code>border.badge.warm</code>)</td><td><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5D6A7"></span>#F5D6A7</span> ; la pastille elle-même reste claire (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDE6C4"></span>#FDE6C4</span>) avec icône sombre.</td></tr>
 <tr><td>Survol des éléments de la fenêtre « Plus » (<code>surface.sheet.item.hover</code>)</td><td><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C273B"></span>#1C273B</span>.</td></tr>
@@ -2151,11 +2159,13 @@ d'entrée, mais pas derrière un plateau ou un formulaire.</p>
   </section>
 <h2 id="6-composants-hierarchie-dinterface">6. Composants &amp; Hiérarchie d'interface</h2>
 <h3 id="61-accueil-existant">6.1 Accueil — existant</h3>
-<p>L'en-tête contient <strong>deux capsules séparées alignées à droite</strong>, espacées de <code>8 px</code> : d'abord
-le choix du thème, puis celui de la langue. Chaque capsule mesure au moins <code>44 px</code> de haut et
-de large, contient une icône et un chevron. Le choix du thème propose système, clair et sombre ;
-la langue utilise un drapeau. Les deux listes portent des libellés localisés et leurs chevrons
-tournent à l'ouverture.</p>
+<p>L'en-tête contient <strong>deux commandes en pilule alignées à droite</strong>, espacées de <code>8 px</code> : d'abord
+le sélecteur segmenté de thème (norme §6.5.6 en pilule complète <code>9999 px</code>), puis la capsule de langue.
+Le sélecteur de thème mesure <code>44 px</code> de haut et regroupe trois boutons radio en icônes (Système, Clair,
+Sombre) de cible <code>44 × 44 px</code> avec infobulle localisée, couleurs sobres sans accent rouge (piste
+<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span></code>, pastille active <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span></code>) et pastille
+coulissante de <code>280 ms</code>. La capsule de langue mesure <code>62 × 44 px</code>, affiche un drapeau et
+un chevron qui tourne à l'ouverture de sa liste localisée.</p>
 <p>L'accroche réserve la hauteur de deux lignes pour que le changement de langue ne déplace pas
 les cartes lorsque sa traduction passe sur une deuxième ligne.</p>
 <p>Les trois cartes sont empilées avec un écart de <code>10 px</code> en portrait mobile standard ; il passe
@@ -2174,7 +2184,7 @@ pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables 
 <a href="../../src/modules/board-ui/LanguageSelector.tsx"><code>LanguageSelector.tsx</code></a>.</p>
 <h3 id="62-iconographie-existant-et-choix-valides">6.2 Iconographie — existant et choix validés</h3>
 <p>Les commandes de l'accueil utilisent les icônes de <code>lucide-react</code> : <code>20 px</code> dans les cartes,
-<code>16 px</code> pour l'icône de thème et <code>14 px</code> pour son chevron. Les drapeaux et le médaillon sont
+<code>16 px</code> pour les trois icônes du sélecteur de thème et <code>14 px</code> pour le chevron de langue. Les drapeaux et le médaillon sont
 des dessins distincts ; les pièces du plateau ont leur propre rendu.</p>
 <p><strong>Choix validé :</strong> pour les nouveaux composants, utiliser les mêmes icônes linéaires, à <code>20 px</code>
 dans les actions et <code>16 px</code> pour les chevrons ; ne pas leur donner une cible interactive plus
@@ -2810,7 +2820,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour un choix unique parmi une liste fermée d'options (de <strong>3 à 15 options</strong>, ou au-delà lorsqu'afficher toutes les options à plat encombrerait l'écran : langue, thème, cadence, rythme de réponse du bot, thème de plateau). Hors capsule compacte d'accueil, préférer un sélecteur segmenté ou un interrupteur lorsque la liste compte seulement 2 ou 3 libellés très courts qui tiennent côte à côte. Les capsules de langue et de thème de l'accueil montrent un symbole et un chevron sur le déclencheur, puis un symbole et un libellé pour chaque choix dans la liste ouverte.</p>
+        <p>Pour un choix unique parmi une liste fermée d'options (de <strong>3 à 15 options</strong>, ou au-delà lorsqu'afficher toutes les options à plat encombrerait l'écran : langue, thème dans la fenêtre de paramètres généraux, cadence, rythme de réponse du bot, thème de plateau). Préférer un sélecteur segmenté ou un interrupteur lorsque la liste compte 2 ou 3 choix courts qui tiennent côte à côte (à l'accueil, le thème suit la norme du sélecteur segmenté en pilule de <a href="#comp-segmente">§6.5.6</a>). La capsule de langue de l'accueil montre un drapeau et un chevron sur le déclencheur, puis un drapeau et un libellé pour chaque choix dans la liste ouverte.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
@@ -2837,7 +2847,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <ul>
           <li><strong>Déjà alignés (tiroir bas &lt; 640 px + animation complète) :</strong>
             <ul>
-              <li>Sélecteur de thème — 3 options : <code>src/modules/board-ui/DarkModeToggle.tsx</code> ;</li>
+              <li>Sélecteur de thème des paramètres généraux — 3 options : <code>src/modules/board-ui/DarkModeToggle.tsx</code> (variante par défaut avec libellé ; l'accueil utilise la variante segmentée <code>homeSegmented</code> de <a href="#comp-segmente">§6.5.6</a>) ;</li>
               <li>Sélecteur de langue — 8 options : <code>src/modules/board-ui/LanguageSelector.tsx</code> ;</li>
               <li>Les 5 listes de démonstration de cette charte (<code>#state-dropdown</code> 3, <code>#demo-component-choice</code> 4, <code>#board-lab-piece-theme</code> 9, <code>#board-lab-board-theme</code> 10, <code>#board-lab-hl-source</code> 14).</li>
             </ul>
@@ -2867,21 +2877,42 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <button type="button" role="radio" aria-checked="false">Aléatoire</button>
         <button type="button" role="radio" aria-checked="false">Noir</button>
       </div>
+      <span id="demo-seg-pill-label" class="small" style="margin-left:12px"><strong>Thème d'accueil (pilule) :</strong></span>
+      <div class="demo-segmented demo-segmented--pill" role="radiogroup" aria-labelledby="demo-seg-pill-label" id="demo-segmented-pill">
+        <span class="demo-segmented-slot">
+          <button type="button" role="radio" aria-checked="true" aria-label="Système" aria-describedby="demo-seg-tip-system">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"></path></svg>
+          </button>
+          <span class="demo-segmented-tip" role="tooltip" id="demo-seg-tip-system">Système</span>
+        </span>
+        <span class="demo-segmented-slot">
+          <button type="button" role="radio" aria-checked="false" aria-label="Clair" aria-describedby="demo-seg-tip-light">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+          </button>
+          <span class="demo-segmented-tip" role="tooltip" id="demo-seg-tip-light">Clair</span>
+        </span>
+        <span class="demo-segmented-slot">
+          <button type="button" role="radio" aria-checked="false" aria-label="Sombre" aria-describedby="demo-seg-tip-dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          </button>
+          <span class="demo-segmented-tip" role="tooltip" id="demo-seg-tip-dark">Sombre</span>
+        </span>
+      </div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour un choix exclusif entre 2 et 5 options courtes qui doivent rester visibles simultanément afin d'être comparées d'un coup d'œil (camp Rouge/Noir, difficulté, cadence, moteur).</p>
+        <p>Pour un choix exclusif entre 2 et 5 options courtes qui doivent rester visibles simultanément afin d'être comparées d'un coup d'œil (camp Rouge/Noir, difficulté, cadence, moteur), y compris en version capsule d'en-tête à icônes (thème Système/Clair/Sombre sur la page d'accueil).</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prendre en charge la navigation au clavier (<code>Flèche gauche</code> / <code>Flèche droite</code> / <code>Origine</code> / <code>Fin</code>) et prévoir un passage à la ligne propre sur petit écran. Au changement de choix, une pastille partagée glisse vers le nouveau segment avec un léger rebond et une contraction organique en vol (<code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> sur le déplacement, compression intermédiaire <code>scale(0.94, 0.87)</code> vers stabilisation <code>scale(1.018, 1.015)</code> puis <code>1</code>, largeur/hauteur en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>, appui bouton <code>scale(0.96)</code>, neutralisés sous <code>prefers-reduced-motion</code> ; §7.3).</p>
+        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code> ou <code>aria-label</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prendre en charge la navigation au clavier (<code>Flèche gauche</code> / <code>Flèche droite</code> / <code>Origine</code> / <code>Fin</code>) et prévoir un passage à la ligne propre sur petit écran. Au changement de choix, une pastille partagée glisse vers le nouveau segment avec un léger rebond et une contraction organique en vol (<code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> sur le déplacement, compression intermédiaire <code>scale(0.94, 0.87)</code> vers stabilisation <code>scale(1.018, 1.015)</code> puis <code>1</code>, largeur/hauteur en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>, appui bouton <code>scale(0.96)</code>, neutralisés sous <code>prefers-reduced-motion</code> ; §7.3). <strong>Norme capsule d'en-tête à icônes (accueil) :</strong> lorsque le sélecteur voisine une capsule en pilule (comme la langue), arrondir piste et pastille à <code>9999 px</code> sur <code>44 px</code> de haut avec une cible tactile de <code>44 × 44 px</code> par option, conserver les surfaces sobres sable/ardoise et l'icône active couleur encre sans rouge cinabre, et joindre un <code>aria-label</code> ainsi qu'une infobulle localisée.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
         <ul>
-          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option) et garder un poids de texte constant pour éviter tout décalage pendant la glissade.</li>
-          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie (avec bascule instantanée sans animation sous <code>prefers-reduced-motion</code>).</li>
+          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option) et garder un poids de texte constant pour éviter tout décalage pendant la glissade ; en version icônes seules, afficher une infobulle au survol et au focus clavier.</li>
+          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie (avec bascule instantanée sans animation sous <code>prefers-reduced-motion</code>), et conserver l'arrondi pilule complet uniquement lorsqu'il s'aligne sur les capsules d'en-tête.</li>
         </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
@@ -5343,8 +5374,8 @@ existante ni une fonctionnalité décidée pour le produit.</p>
   })();
 
   (() => {
-    const seg = document.getElementById('demo-segmented');
-    if (seg) {
+    const initSegmentedControl = (seg) => {
+      if (!seg) return;
       const thumb = document.createElement('span');
       thumb.className = 'demo-segmented-thumb';
       thumb.setAttribute('aria-hidden', 'true');
@@ -5355,14 +5386,18 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       seg.dataset.animated = 'true';
 
       const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isPill = seg.classList.contains('demo-segmented--pill');
       const positionSegThumb = (animate) => {
         const active = seg.querySelector('button[aria-checked="true"]');
         if (!active) return;
+        const slot = active.closest('.demo-segmented-slot') ?? active;
         const prevTransition = thumb.style.transition;
         if (!animate) thumb.style.transition = 'none';
-        thumb.style.width = `${active.offsetWidth}px`;
-        thumb.style.height = `${active.offsetHeight}px`;
-        thumb.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+        const thumbHeight = isPill ? Math.max(0, seg.clientHeight - 6) : active.offsetHeight;
+        const thumbY = isPill ? (seg.clientHeight - thumbHeight) / 2 : slot.offsetTop;
+        thumb.style.width = `${slot.offsetWidth}px`;
+        thumb.style.height = `${thumbHeight}px`;
+        thumb.style.transform = `translate(${slot.offsetLeft}px, ${thumbY}px)`;
         if (!animate) {
           thumb.getBoundingClientRect();
           thumb.style.transition = prevTransition;
@@ -5424,7 +5459,10 @@ existante ni une fonctionnalité décidée pour le produit.</p>
           selectSegButton(buttons[nextIdx], true);
         }
       });
-    }
+    };
+
+    initSegmentedControl(document.getElementById('demo-segmented'));
+    initSegmentedControl(document.getElementById('demo-segmented-pill'));
     const sw = document.getElementById('demo-switch');
     const swState = document.getElementById('demo-switch-state');
     if (sw && swState) {

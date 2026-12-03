@@ -146,7 +146,6 @@ test.describe('Home screen (D11 / W-15)', () => {
     await page.getByTestId('language-option-en').click();
     await expect(xiangqi.homePlayBotBtn).toContainText('Play vs Bot');
 
-    await page.getByTestId('dark-mode-toggle').click();
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
 
@@ -164,44 +163,61 @@ test.describe('Home screen (D11 / W-15)', () => {
   }) => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
-    const trigger = page.getByTestId('dark-mode-toggle');
-    const chevron = trigger.getByTestId('theme-selector-chevron');
-    await expect(chevron).toHaveCSS('transition-duration', '0.2s');
-    await expect(chevron).toHaveCSS('rotate', 'none');
-    await trigger.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(chevron).toHaveCSS('rotate', '180deg');
-    const list = page.getByRole('listbox', { name: 'Choisir le thème' });
-    await expect(list).toBeFocused();
-    await expect(list).toHaveAttribute('data-open', 'true');
-    await expect(list).toHaveCSS('transition-duration', '0.28s, 0.168s');
-    await expect(list).toHaveCSS('transition-timing-function', /cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
-    await expect(list.getByRole('option')).toHaveText(['Système', 'Clair', 'Sombre']);
-    await expect(page.getByTestId('theme-option-system')).toHaveAttribute('aria-selected', 'true');
+    const themeGroup = page.getByTestId('dark-mode-toggle');
+    const thumb = themeGroup.locator('.ui-segmented-thumb');
+    const systemBtn = page.getByTestId('theme-option-system');
+    const lightBtn = page.getByTestId('theme-option-light');
+    const darkBtn = page.getByTestId('theme-option-dark');
+
+    await expect(themeGroup).toHaveAttribute('role', 'radiogroup');
+    await expect(themeGroup).toHaveAttribute('aria-label', 'Choisir le thème');
+    await expect(themeGroup).toHaveAttribute('data-animated', 'true');
+    await expect(thumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
+    await expect(thumb).toHaveCSS(
+      'transition-timing-function',
+      /cubic-bezier\(0\.22, 1\.22, 0\.36, 1\)/,
+    );
+    await expect(systemBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(systemBtn).toHaveAttribute('aria-label', 'Système');
+    await expect(lightBtn).toHaveAttribute('aria-label', 'Clair');
+    await expect(darkBtn).toHaveAttribute('aria-label', 'Sombre');
+
+    await systemBtn.focus();
+    await expect(themeGroup.getByRole('tooltip')).toHaveText('Système');
+    await page.keyboard.press('Escape');
+    await expect(themeGroup.getByRole('tooltip')).toHaveCount(0);
+
     await page.keyboard.press('End');
-    await page.keyboard.press('Enter');
-    await expect(chevron).toHaveCSS('rotate', 'none');
-    await expect(trigger).toBeFocused();
+    await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(darkBtn).toBeFocused();
     await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect
+      .poll(async () => {
+        const btnBox = await darkBtn.boundingBox();
+        const thumbBox = await thumb.boundingBox();
+        return btnBox && thumbBox
+          ? Math.abs(btnBox.x - thumbBox.x) <= 1 && Math.abs(btnBox.width - thumbBox.width) <= 1
+          : false;
+      })
+      .toBe(true);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(lightBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(lightBtn).toBeFocused();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+
     await page.reload();
     await expect(page.locator('html')).toHaveClass(/dark/);
-    await trigger.click();
-    await expect(page.getByTestId('theme-option-dark')).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('Escape');
-    await expect(list).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
 
-    await trigger.click();
-    const playButton = await xiangqi.homePlayBotBtn.boundingBox();
-    expect(playButton).not.toBeNull();
-    if (!playButton) throw new Error('Home action has no bounding box');
-    await page.mouse.click(
-      playButton.x + playButton.width / 2,
-      playButton.y + playButton.height / 2,
-    );
-    await expect(list).toHaveCount(0);
-    await expect(xiangqi.homeScreen).toBeVisible();
-    await expect(xiangqi.setupScreen).toHaveCount(0);
+    await darkBtn.focus();
+    await page.keyboard.press('Home');
+    await expect(systemBtn).toHaveAttribute('aria-checked', 'true');
+    await expect(systemBtn).toBeFocused();
   });
 
   test('closes mobile bottom drawers on outside or trigger clicks without reopening or activating background buttons', async ({
@@ -211,25 +227,25 @@ test.describe('Home screen (D11 / W-15)', () => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
 
-    const themeTrigger = page.getByTestId('dark-mode-toggle');
-    await themeTrigger.click();
-    const themeMenu = page.getByRole('listbox', { name: 'Choisir le thème' });
-    await waitForDropdownSettled(themeMenu);
-    await page.keyboard.press('Tab');
-    await expect(themeMenu).toBeFocused();
-
-    const themeBox = await themeTrigger.boundingBox();
-    expect(themeBox).not.toBeNull();
-    if (!themeBox) throw new Error('Theme trigger has no bounding box');
-    await page.mouse.move(themeBox.x + themeBox.width / 2, themeBox.y + themeBox.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(60);
-    await page.mouse.up();
-    await expect(themeMenu).toHaveCount(0);
-
     const langTrigger = page.getByTestId('language-selector-trigger');
     await langTrigger.click();
     const langPopover = page.getByTestId('language-option-fr').locator('..').locator('..');
+    await waitForDropdownSettled(langPopover);
+    await page.keyboard.press('Tab');
+    await expect(langPopover.getByRole('listbox')).toBeFocused();
+
+    const langBox = await langTrigger.boundingBox();
+    expect(langBox).not.toBeNull();
+    if (!langBox) throw new Error('Language trigger has no bounding box');
+    await page.mouse.move(langBox.x + langBox.width / 2, langBox.y + langBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    await expect(langPopover).toHaveCount(0);
+
+    // Wait for LanguageSelector's 500ms outside-click capture guard to clear before reopening.
+    await page.waitForTimeout(550);
+    await langTrigger.click();
     await waitForDropdownSettled(langPopover);
     const playBox = await xiangqi.homePlayBotBtn.boundingBox();
     expect(playBox).not.toBeNull();
@@ -258,10 +274,12 @@ test.describe('Home screen (D11 / W-15)', () => {
       await page.evaluate(() => document.fonts.ready);
 
       const language = page.getByTestId('language-selector-trigger');
-      const theme = page.getByTestId('dark-mode-toggle');
       const controlSelectors = [
         '[data-testid="language-selector-trigger"]',
         '[data-testid="dark-mode-toggle"]',
+        '[data-testid="theme-option-system"]',
+        '[data-testid="theme-option-light"]',
+        '[data-testid="theme-option-dark"]',
         'img[alt="Xiangqi Forge"]',
         '[data-testid="home-action-humanVsBot"]',
         '[data-testid="home-action-lab"]',
@@ -319,38 +337,13 @@ test.describe('Home screen (D11 / W-15)', () => {
         }
         await xiangqi.expectNoViewportScroll();
 
-        let themeMenuWidth = 0;
         const themeModes = REPRESENTATIVE_KEYBOARD_LANGUAGES.has(code)
           ? (['light', 'dark', 'system'] as const)
           : (['system'] as const);
         for (const mode of themeModes) {
-          await theme.click();
-          const themeMenu = page.getByTestId('theme-option-system').locator('..');
-          await waitForDropdownSettled(themeMenu);
-          const themeBounds = await themeMenu.boundingBox();
-          expect(themeBounds).not.toBeNull();
-          if (!themeBounds) throw new Error('Theme menu has no bounding box');
-          await expect(themeMenu).toHaveAttribute('data-mobile-drawer', 'true');
-          if (viewport.width < 640) {
-            expect(themeBounds.width).toBeCloseTo(viewport.width, 1);
-            expect(themeBounds.y + themeBounds.height).toBeCloseTo(viewport.height, 1);
-          } else {
-            if (themeMenuWidth === 0) {
-              themeMenuWidth = themeBounds.width;
-            } else {
-              expect(themeBounds.width).toBeCloseTo(themeMenuWidth, 1);
-            }
-            if (code === 'fr') expect(themeBounds.width).toBeLessThan(160);
-          }
-          expect(themeBounds.x).toBeGreaterThanOrEqual(0);
-          expect(themeBounds.x + themeBounds.width).toBeLessThanOrEqual(viewport.width);
-          const optionsFit = await themeMenu.evaluate((element) =>
-            Array.from(element.querySelectorAll('[role="option"]')).every(
-              (option) => option.scrollWidth <= option.clientWidth,
-            ),
-          );
-          expect(optionsFit).toBe(true);
-          await page.getByTestId(`theme-option-${mode}`).click();
+          const option = page.getByTestId(`theme-option-${mode}`);
+          await option.click();
+          await expect(option).toHaveAttribute('aria-checked', 'true');
         }
       }
     });
@@ -399,7 +392,6 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(more).toHaveCSS('outline-width', '2px');
     await expect(more).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
 
-    await page.getByTestId('dark-mode-toggle').click();
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
 
@@ -441,10 +433,9 @@ test.describe('Home screen (D11 / W-15)', () => {
       await page.mouse.move(0, 0);
       await page.mouse.up();
     }
-    await page.getByTestId('dark-mode-toggle').click();
     await page.getByTestId('theme-option-light').click();
     await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
-    for (const control of [secondary, more]) {
+    for (const control of [secondary, more, page.getByTestId('theme-option-system')]) {
       await control.hover();
       await page.mouse.down();
       await expect(control).toHaveCSS('transform', 'none');

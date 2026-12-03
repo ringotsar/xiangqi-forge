@@ -794,6 +794,41 @@ test('places examples beside their rules and shows the previous comparisons', as
     'aria-checked',
     'true',
   );
+
+  const segmentedPill = page.locator('#demo-segmented-pill');
+  const pillThumb = segmentedPill.locator('.demo-segmented-thumb');
+  await expect(segmentedPill).toHaveAttribute('data-animated', 'true');
+  await expect(segmentedPill).toHaveCSS('border-radius', '9999px');
+  await expect(pillThumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
+  const pillButtons = segmentedPill.locator('button[role="radio"]');
+  await expect(pillButtons).toHaveCount(3);
+  for (const button of await pillButtons.all()) {
+    const box = await button.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44 - 0.5);
+    expect(box?.height).toBeGreaterThanOrEqual(44 - 0.5);
+  }
+  const darkPillBtn = segmentedPill.getByRole('radio', { name: 'Sombre' });
+  await darkPillBtn.click();
+  await expect(darkPillBtn).toHaveAttribute('aria-checked', 'true');
+  await expect
+    .poll(async () => {
+      const box = await darkPillBtn.boundingBox();
+      const thumbBox = await pillThumb.boundingBox();
+      return box && thumbBox
+        ? Math.abs(box.x - thumbBox.x) <= 1 && Math.abs(box.width - thumbBox.width) <= 1
+        : false;
+    })
+    .toBe(true);
+  await darkPillBtn.focus();
+  await page.keyboard.press('ArrowLeft');
+  const lightPillBtn = segmentedPill.getByRole('radio', { name: 'Clair' });
+  await expect(lightPillBtn).toHaveAttribute('aria-checked', 'true');
+  await expect(lightPillBtn).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(segmentedPill.getByRole('radio', { name: 'Système' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await page.locator('#demo-tabs button[role="tab"]', { hasText: 'Analyse' }).click();
   await expect(page.locator('#demo-tab-panel')).toContainText('Multi-PV');
 
@@ -1680,6 +1715,10 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('#demo-segmented .demo-segmented-thumb')).toHaveCSS(
+    'transition-duration',
+    '0s',
+  );
+  await expect(page.locator('#demo-segmented-pill .demo-segmented-thumb')).toHaveCSS(
     'transition-duration',
     '0s',
   );

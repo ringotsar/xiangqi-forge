@@ -203,10 +203,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <HomeBackdrop />
 
       <header className="relative z-20 shrink-0 px-3 sm:px-5 py-2.5 flex items-center justify-end gap-2 max-w-5xl w-full mx-auto">
-        <DarkModeToggle
-          variant="homeSegmented"
-          className="rounded-full border border-border-warm-strong bg-surface-card/95 dark:bg-surface-card/90"
-        />
+        <DarkModeToggle variant="homeSegmented" />
         <LanguageSelector
           compact
           touchTarget

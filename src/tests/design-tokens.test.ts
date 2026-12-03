@@ -282,10 +282,6 @@ const CHARTER_HEX_WITHOUT_TOKEN: ReadonlyMap<string, string> = new Map([
     '§3.5 « Erreur, sur surface » (sombre) : retour d’erreur, volontairement hors des familles surface/text/border/brand',
   ],
   [
-    '#f5efe4',
-    '§3.2 capsule de thème au survol : propre à DarkModeToggle, hors accueil de référence',
-  ],
-  [
     '#020617',
     '§3.3 « Surfaces générales — existant » (dark.surface.base / slate-950) : palette froide hors périmètre (décision A1)',
   ],
