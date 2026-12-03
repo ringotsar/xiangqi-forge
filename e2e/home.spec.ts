@@ -191,6 +191,15 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
     await expect(darkBtn).toBeFocused();
     await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(themeGroup).toHaveCSS('background-color', 'rgb(17, 26, 43)');
+    await expect(themeGroup.locator('.ui-segmented-thumb-inner')).toHaveCSS(
+      'background-color',
+      'rgb(245, 239, 228)',
+    );
+    await expect(darkBtn).toHaveCSS('color', 'rgb(15, 23, 42)');
+    await expect(lightBtn).toHaveCSS('color', 'rgb(148, 163, 184)');
+    await darkBtn.hover();
+    await expect(darkBtn).toHaveCSS('color', 'rgb(15, 23, 42)');
     await expect
       .poll(async () => {
         const btnBox = await darkBtn.boundingBox();

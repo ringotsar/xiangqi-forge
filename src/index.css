@@ -351,8 +351,8 @@ html.dark .ui-btn-discreet:not(:disabled):active::after {
 }
 
 html.dark .ui-segmented {
-  background-color: #1e293b;
-  border-color: #334155;
+  background-color: #111a2b;
+  border-color: #3b4b63;
 }
 
 .ui-segmented-default {
@@ -404,9 +404,9 @@ html.dark .ui-segmented-pill {
 }
 
 html.dark .ui-segmented-thumb-inner {
-  background-color: #0f172a;
-  border-color: #475569;
-  box-shadow: 0 2px 6px rgba(2, 6, 16, 0.45);
+  background-color: #f5efe4;
+  border-color: #fffdf9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .ui-segmented-btn {
@@ -444,7 +444,7 @@ html.dark .ui-segmented-thumb-inner {
 }
 
 html.dark .ui-segmented-btn {
-  color: #cbd5e1;
+  color: #94a3b8;
 }
 
 .ui-segmented-btn:hover,
@@ -452,9 +452,12 @@ html.dark .ui-segmented-btn {
   color: #0f172a;
 }
 
-html.dark .ui-segmented-btn:hover,
-html.dark .ui-segmented-btn[aria-checked='true'] {
+html.dark .ui-segmented-btn:not([aria-checked='true']):hover {
   color: #f8fafc;
+}
+
+html.dark .ui-segmented-btn[aria-checked='true'] {
+  color: #0f172a;
 }
 
 .ui-segmented-btn:not(:disabled):active {
@@ -487,9 +490,9 @@ html.dark .ui-segmented-btn:focus-visible {
 }
 
 html.dark .ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[aria-checked='true'] {
-  background-color: #0f172a;
-  border-color: #475569;
-  box-shadow: 0 2px 6px rgba(2, 6, 16, 0.45);
+  background-color: #f5efe4;
+  border-color: #fffdf9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .ui-segmented-pill:not([data-animated='true']) .ui-segmented-btn[aria-checked='true']::before {
@@ -506,9 +509,9 @@ html.dark .ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[ar
 html.dark
   .ui-segmented-pill:not([data-animated='true'])
   .ui-segmented-btn[aria-checked='true']::before {
-  background-color: #0f172a;
-  border-color: #475569;
-  box-shadow: 0 2px 6px rgba(2, 6, 16, 0.45);
+  background-color: #f5efe4;
+  border-color: #fffdf9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
