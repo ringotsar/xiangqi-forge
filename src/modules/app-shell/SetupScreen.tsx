@@ -168,7 +168,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       type="button"
       onClick={mode === 'botVsBot' ? () => onStartSimulation?.(simulation) : onStartGame}
       aria-describedby={soloSaveNotice ? 'setup-solo-save-notice' : undefined}
-      className={`setup-start-btn w-full min-h-12 px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg active:scale-[0.99] transition-all flex items-center justify-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus-ring dark:focus-visible:ring-offset-slate-950 ${current.startBtnClass}`}
+      className={`setup-start-btn w-full min-h-12 px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg active:scale-[0.99] transition-all flex items-center justify-center gap-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus-ring dark:focus-visible:ring-offset-slate-950 ${current.startBtnClass}`}
     >
       <Play aria-hidden="true" className="w-4 h-4 fill-current shrink-0" />
       <span className="truncate">{current.startLabel}</span>

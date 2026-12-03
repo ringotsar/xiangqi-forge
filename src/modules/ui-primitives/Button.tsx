@@ -31,9 +31,9 @@ const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
 
 const SHAPE_CLASSES: Readonly<Record<ButtonShape, string>> = {
   default:
-    'min-h-11 px-4 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-3',
-  card: 'w-full min-h-14 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl flex items-center gap-3 text-left',
-  pill: 'min-h-11 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-3',
+    'min-h-11 px-4 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-5',
+  card: 'w-full min-h-14 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl flex items-center gap-6 text-left',
+  pill: 'min-h-11 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-5',
 };
 
 /**

@@ -635,6 +635,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(cta?.querySelector('.bg-white\\/25')).toBeNull();
     expect(cta?.querySelectorAll('svg').length).toBe(1);
     expect(cta?.querySelector('.text-lg')).not.toBeNull();
+    expect(cta?.className).toContain('gap-6');
 
     const secondaryCard = byTestId('home-action-lab');
     expect(secondaryCard?.className).toContain('bg-surface-card/95');
@@ -642,10 +643,11 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(secondaryCard?.className).toContain('border-border-warm');
     expect(secondaryCard?.querySelectorAll('svg').length).toBe(1);
     expect(secondaryCard?.querySelector('.text-lg')).not.toBeNull();
+    expect(secondaryCard?.className).toContain('gap-6');
 
     const moreBtn = byTestId('home-btn-more');
     expect(moreBtn?.className).toContain('bg-surface-card-muted/90');
-    expect(moreBtn?.className).toContain('gap-3');
+    expect(moreBtn?.className).toContain('gap-5');
     expect(moreBtn?.className).toContain('hover:bg-surface-card-muted-hover');
     expect(moreBtn?.className).not.toContain('dark:hover:bg-surface-card-muted-hover');
 
@@ -661,6 +663,8 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(modalPanel?.className).toContain('to-surface-paper-end');
     expect(modalPanel?.className).toContain('border-border-warm');
     expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('ui-btn-secondary');
+    expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('gap-6');
+    expect(byTestId('home-more-humanVsHumanLocal')?.querySelector('.text-lg')).not.toBeNull();
     expect(byTestId('home-more-humanVsHumanLocal')?.querySelectorAll('svg').length).toBe(1);
     expect(byTestId('home-more-close')?.className).toContain('min-h-11');
 
