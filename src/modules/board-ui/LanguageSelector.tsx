@@ -306,7 +306,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           className={`${
             triggerClassName ||
             'rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 shadow-sm'
-          } text-xs font-semibold flex items-center transition-all ${FOCUS_OUTLINE_CLASS} ${
+          } text-xs font-semibold flex items-center transition-[color,background-color,border-color,box-shadow] ${FOCUS_OUTLINE_CLASS} ${
             compact
               ? `${compactSizeClass} justify-center`
               : 'h-8 w-full px-2.5 py-1.5 justify-between'

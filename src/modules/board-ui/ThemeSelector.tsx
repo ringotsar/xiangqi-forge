@@ -125,7 +125,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
           aria-expanded={isPopoverOpen}
           aria-label={t('themeModal.selectTheme')}
           title={`${t('gameControls.themeLabel')} : ${currentLabel}`}
-          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-all shadow-sm ${FOCUS_OUTLINE_CLASS} ${
+          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-[color,background-color,border-color,box-shadow] shadow-sm ${FOCUS_OUTLINE_CLASS} ${
             isPopoverOpen
               ? 'bg-red-50 dark:bg-red-950/70 border-red-500 text-red-700 dark:text-red-200 ring-2 ring-red-500/30'
               : 'bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
