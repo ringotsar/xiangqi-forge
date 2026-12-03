@@ -7,8 +7,9 @@
  * entre ses fichiers (`isolate: false`), « dom » garde l'isolation par fichier et
  * le setup du navigateur français. Le partage ne peut rien casser tant que la
  * liste « pure » ne contient que de la logique : ni rendu (`react-dom/server`),
- * ni option `happy-dom`, ni import d'un module d'application dont l'état vit au
- * niveau du module (moteur, audio, préférences, journal UCI, chargement de
+ * ni option `happy-dom`, ni chaîne d'imports — directe ou via les réexports d'un
+ * barrel, que le garde-fou suit — atteignant un module d'application dont l'état
+ * vit au niveau du module (moteur, audio, préférences, journal UCI, chargement de
  * dictionnaire). Ce test échoue, en nommant le fichier, la ligne et la raison,
  * dès que la liste glisse dans l'un de ces cas — ou quand un fichier listé a
  * été renommé ou supprimé sans que la liste suive.
@@ -31,8 +32,8 @@
  * @packageDocumentation
  */
 import { describe, expect, it } from 'vitest';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { PURE_TEST_FILES } from '../../vitest-projects';
 
 const ROOT = process.cwd();
@@ -40,8 +41,8 @@ const ROOT = process.cwd();
 /**
  * Ce fichier-ci est dans la liste « pure » comme les autres, mais son propre
  * source contient littéralement les motifs interdits (les expressions régulières
- * de détection et leur documentation). Les deux analyses de contenu l'écartent
- * donc d'elles-mêmes ; l'analyse d'existence et de forme s'applique quand même.
+ * de détection et leur documentation). Les analyses de contenu l'écartent donc
+ * d'elles-mêmes ; l'analyse d'existence et de forme s'applique quand même.
  */
 const SELF = 'src/tests/test-project-assignment.test.ts';
 
@@ -76,6 +77,71 @@ const FORBIDDEN_IMPORTS: ReadonlyArray<{ readonly pattern: RegExp; readonly why:
     why: 'mémoire de repli au niveau du module : état partagé entre fichiers d’un même worker',
   },
 ];
+
+/**
+ * Modules dont l'état runtime vit au niveau du module. Contrairement à
+ * FORBIDDEN_IMPORTS (qui matche les lignes d'import du fichier de test lui-même),
+ * ces motifs matchent le chemin résolu de tout module atteint par la suite —
+ * l'analyse transitive suit les réexports des barrels, qu'une suite est aussi
+ * chargée d'état que le module le plus profond de sa chaîne d'imports.
+ */
+const FORBIDDEN_MODULE_PATHS: ReadonlyArray<{
+  readonly pattern: RegExp;
+  readonly why: string;
+}> = [
+  {
+    pattern: /preferences\/preference-storage/,
+    why: 'mémoire de repli au niveau du module : état partagé entre fichiers d’un même worker',
+  },
+  {
+    pattern: /modules\/i18n\/dictionary-loader/,
+    why: 'cache de dictionnaires au niveau du module, propre au projet « dom »',
+  },
+  {
+    pattern: /modules\/engine\/(engine-service|settings-storage|opponent-engine|uci-debug-log)/,
+    why: 'singleton d’application : un registre partagé le laisserait fuiter entre fichiers',
+  },
+  {
+    pattern: /modules\/audio\/audio-service/,
+    why: 'singleton d’application : installe un écouteur au niveau du module',
+  },
+];
+
+/** Retire les imports/exports « type » : effacés à l'exécution, ils ne chargent rien. */
+function withoutTypeOnlyImports(content: string): string {
+  return content
+    .replace(/import\s+type\s+[\s\S]*?from\s+['"][^'"]+['"]/g, '')
+    .replace(/export\s+type\s+[\s\S]*?from\s+['"][^'"]+['"]/g, '');
+}
+
+/** Specifiers relatifs qu'un module charge vraiment : statique, réexport, effet de bord, dynamique. */
+function loadedRelativeSpecifiers(file: string): string[] {
+  const content = withoutTypeOnlyImports(readFileSync(file, 'utf8'));
+  const specs: string[] = [];
+  for (const match of content.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) specs.push(match[1]);
+  for (const match of content.matchAll(/import\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
+    specs.push(match[1]);
+  }
+  for (const match of content.matchAll(/^\s*import\s+['"](\.[^'"]+)['"]/gm)) specs.push(match[1]);
+  return specs;
+}
+
+/** Résout './x' ou '../x' vers un fichier source, extensions TypeScript comprises. */
+function resolveLocalModule(importer: string, specifier: string): string | null {
+  const base = resolve(dirname(importer), specifier);
+  const candidates = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}.mts`,
+    resolve(base, 'index.ts'),
+    resolve(base, 'index.tsx'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+  }
+  return null;
+}
 
 describe('liste des suites « pures » : frontière honnête', () => {
   it('ne référence que des fichiers de test existants, sans doublon', () => {
@@ -135,6 +201,55 @@ describe('liste des suites « pures » : frontière honnête', () => {
         'd’un même worker — incompatible avec « pure » (isolate: false). Retirer le ' +
         'fichier de la liste pure (il rejoindra « dom », isolé) ou importer une ' +
         'fonction sans état au niveau du module.',
+    ).toEqual([]);
+  });
+
+  it('n’atteint aucun module à état via un barrel ou un réexport', () => {
+    const offenders: string[] = [];
+    // Une ligne ne compte que dans un véritable import/export : la prose qui
+    // cite un module interdit (docblocks de ce fichier et de `vitest-projects.ts`)
+    // n'est pas un import.
+    const statementContext = /(?:from\s+['"]|import\s*\(\s*['"]|^\s*import\s+['"])/;
+
+    for (const file of PURE_TEST_FILES) {
+      if (file === SELF) continue;
+      const start = resolve(ROOT, file);
+      const queue: string[][] = [[start]];
+      const visited = new Set<string>([start]);
+      while (queue.length > 0) {
+        const chain = queue.shift() ?? [];
+        const current = chain[chain.length - 1] ?? start;
+        const modulePath = relative(ROOT, current);
+        const chainText = chain.map((step) => relative(ROOT, step)).join(' → ');
+
+        const forbidden = FORBIDDEN_MODULE_PATHS.find(({ pattern }) => pattern.test(modulePath));
+        if (forbidden !== undefined) {
+          offenders.push(`${chainText} — ${forbidden.why}`);
+          break; // approfondir un module interdit ne change rien
+        }
+        const renders = readFileSync(current, 'utf8')
+          .split('\n')
+          .some((line) => /react-dom\/server/.test(line) && statementContext.test(line));
+        if (renders) {
+          offenders.push(`${chainText} — importe react-dom/server`);
+          break;
+        }
+        for (const specifier of loadedRelativeSpecifiers(current)) {
+          const target = resolveLocalModule(current, specifier);
+          if (target !== null && !visited.has(target)) {
+            visited.add(target);
+            queue.push([...chain, target]);
+          }
+        }
+      }
+    }
+
+    expect(
+      offenders,
+      'Ces suites « pure » atteignent un module dont l’état runtime est partagé entre ' +
+        'les fichiers d’un même worker — directement ou via un réexport de barrel ' +
+        '(le garde-fou suit le graphe des imports). Retirer le fichier de la liste ' +
+        'pure (il rejoindra « dom », isolé) ou couper la chaîne vers le module à état.',
     ).toEqual([]);
   });
 });

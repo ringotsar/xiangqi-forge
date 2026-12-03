@@ -17,10 +17,13 @@
  *   French dictionary preload.
  *
  * The boundary is enforced by `src/tests/test-project-assignment.test.ts`: a file
- * that renders (`react-dom/server`), opts into `happy-dom`, imports a stateful
- * application module, or asserts UI labels resolved from the browser language
- * belongs to **dom**, never to this list (`error-boundary.test.ts` is the
- * precedent that paid for this rule). The same guard enforces the dictionary
+ * that renders (`react-dom/server`), opts into `happy-dom`, reaches a stateful
+ * application module — directly or through a barrel re-export, which the guard
+ * follows — or asserts UI labels resolved from the browser language belongs to
+ * **dom**, never to this list (`error-boundary.test.ts` is the precedent that
+ * paid for this rule; seven more suites left the list when the guard learned to
+ * follow re-exports and found them reaching the engine, i18n or preference
+ * singletons through their module's barrel). The same guard enforces the dictionary
  * rule on the dom side: the setup declares the suite French and preloads only
  * the French dictionary (English falls back to the statically bundled default
  * table), so a dom suite asserting translated labels in another language must
@@ -56,24 +59,17 @@ export const PURE_TEST_FILES: readonly string[] = [
   'src/tests/elo-estimator.test.ts',
   'src/tests/engine-resources.test.ts',
   'src/tests/format-commit-timestamp.test.ts',
-  'src/tests/game-mode-controller-contract.test.ts',
-  'src/tests/game-mode.test.ts',
-  'src/tests/game-review.test.ts',
   'src/tests/game-termination.test.ts',
   'src/tests/generate-coverage-summary.test.ts',
   'src/tests/home-screen-tokens.test.ts',
   'src/tests/issue-templates.test.ts',
   'src/tests/module-boundaries.test.ts',
-  'src/tests/move-history.test.ts',
   'src/tests/opponent-level.test.ts',
   'src/tests/pgn-parser.test.ts',
-  'src/tests/piece-theme.test.ts',
-  'src/tests/player-display.test.ts',
   'src/tests/pv-arrow.test.ts',
   'src/tests/safe-url.test.ts',
   'src/tests/simulation-setup.test.ts',
   'src/tests/test-project-assignment.test.ts',
-  'src/tests/theme.test.ts',
   'src/tests/time-control.test.ts',
   'src/tests/use-board-geometry.test.ts',
   'src/tests/verify-deployment.test.ts',
