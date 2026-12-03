@@ -351,8 +351,8 @@ html.dark .ui-btn-discreet:not(:disabled):active::after {
 }
 
 html.dark .ui-segmented {
-  background-color: #111a2b;
-  border-color: #3b4b63;
+  background-color: #1d293a;
+  border-color: #475569;
 }
 
 .ui-segmented-default {

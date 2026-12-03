@@ -294,12 +294,8 @@ const CHARTER_HEX_WITHOUT_TOKEN: ReadonlyMap<string, string> = new Map([
     '§3.3 « Surfaces générales — existant » (dark.text.secondary / slate-400) : palette froide hors périmètre (décision A1)',
   ],
   [
-    '#111a2b',
-    '§3.3 « Accueil sombre — existant » : piste creusée sombre du sélecteur segmenté (.ui-segmented)',
-  ],
-  [
-    '#3b4b63',
-    '§3.3 « Accueil sombre — existant » : bordure de la piste sombre du sélecteur segmenté (.ui-segmented)',
+    '#1d293a',
+    '§3.3 « Accueil sombre — existant » : piste ardoise nuit du sélecteur segmenté (.ui-segmented)',
   ],
   [
     '#f5efe4',
