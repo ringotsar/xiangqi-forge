@@ -92,11 +92,15 @@ export function SegmentedControl<T extends string = string>({
     );
   }, []);
 
+  const optionsSignature = options
+    .map((option) => `${String(option.value)}:${option.label}:${Boolean(option.disabled)}`)
+    .join('\0');
+
   useLayoutEffect(() => {
     const shouldAnimate = prevValueRef.current !== null && prevValueRef.current !== value;
     prevValueRef.current = value;
     positionThumb(shouldAnimate);
-  }, [value, positionThumb]);
+  }, [value, shape, optionsSignature, positionThumb]);
 
   useEffect(() => {
     const group = groupRef.current;

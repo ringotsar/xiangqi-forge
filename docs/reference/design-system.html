@@ -715,7 +715,8 @@ a:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visib
 .demo-segmented--pill button:focus-visible::after { border-color: var(--color-focus-ring); }
 .demo-segmented--pill button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .demo-segmented-tip { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 8px; background: #0f172a; color: #f8fafc; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 120ms ease; z-index: 20; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2); }
-.demo-segmented-slot:hover .demo-segmented-tip, .demo-segmented-slot:focus-within .demo-segmented-tip { opacity: 1; visibility: visible; }
+.demo-segmented-tip::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.demo-segmented-slot:not(.tip-dismissed):hover .demo-segmented-tip, .demo-segmented-slot:not(.tip-dismissed):focus-within .demo-segmented-tip { opacity: 1; visibility: visible; pointer-events: auto; }
 .demo-progress-wrap { flex: 1 1 200px; min-width: 160px; }
 .demo-progress-bar { width: 100%; height: 10px; border-radius: 999px; background: #e6ddd0; overflow: hidden; margin-top: 4px; }
 .demo-progress-fill { height: 100%; border-radius: 999px; background: #b91c1c; transition: width 200ms ease; }
@@ -5530,8 +5531,22 @@ existante ni une fonctionnalité décidée pour le produit.</p>
         thumbClassName: 'demo-segmented-thumb',
         thumbInnerClassName: 'demo-segmented-thumb-inner',
       };
+      const segmentedPillEl = document.getElementById('demo-segmented-pill');
       mountSegmented(document.getElementById('demo-segmented'), segmentedOptions);
-      mountSegmented(document.getElementById('demo-segmented-pill'), segmentedOptions);
+      mountSegmented(segmentedPillEl, segmentedOptions);
+      if (segmentedPillEl) {
+        const pillSlots = Array.from(segmentedPillEl.querySelectorAll('.demo-segmented-slot'));
+        pillSlots.forEach((slot) => {
+          slot.addEventListener('pointerenter', () => slot.classList.remove('tip-dismissed'));
+          slot.addEventListener('focusin', () => slot.classList.remove('tip-dismissed'));
+        });
+        window.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape') return;
+          pillSlots.forEach((slot) => {
+            if (slot.matches(':hover, :focus-within')) slot.classList.add('tip-dismissed');
+          });
+        });
+      }
     }
     const sw = document.getElementById('demo-switch');
     const swState = document.getElementById('demo-switch-state');

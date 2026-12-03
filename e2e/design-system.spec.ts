@@ -869,10 +869,27 @@ test('places examples beside their rules and shows the previous comparisons', as
     borderRadius: '9999px',
   });
   await page.keyboard.press('Home');
-  await expect(segmentedPill.getByRole('radio', { name: 'Système' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  const systemPillBtn = segmentedPill.getByRole('radio', { name: 'Système' });
+  const systemPillTip = segmentedPill.locator('.demo-segmented-tip').first();
+  await expect(systemPillBtn).toHaveAttribute('aria-checked', 'true');
+  await expect(systemPillTip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(systemPillTip).toBeHidden();
+  await page.keyboard.press('ArrowRight');
+  await expect(segmentedPill.locator('.demo-segmented-tip').nth(1)).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(systemPillTip).toBeVisible();
+
+  await systemPillBtn.hover();
+  await expect(systemPillTip).toBeVisible();
+  await systemPillTip.hover();
+  await expect(systemPillTip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(systemPillTip).toBeHidden();
+  await page.mouse.move(0, 0);
+  await systemPillBtn.hover();
+  await expect(systemPillTip).toBeVisible();
+  await page.mouse.move(0, 0);
   await page.locator('#demo-tabs button[role="tab"]', { hasText: 'Analyse' }).click();
   await expect(page.locator('#demo-tab-panel')).toContainText('Multi-PV');
 

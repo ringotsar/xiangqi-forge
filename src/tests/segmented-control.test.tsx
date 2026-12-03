@@ -236,6 +236,80 @@ describe('SegmentedControl', () => {
     });
     expect(host.querySelector('[role="tooltip"]')).toBeNull();
   });
+
+  it('repositions the sliding thumb when options reorder without changing value or shape', () => {
+    const initialOptions: readonly SegmentedControlOption<'a' | 'b' | 'c'>[] = [
+      { value: 'a', label: 'Un' },
+      { value: 'b', label: 'Deux' },
+      { value: 'c', label: 'Trois' },
+    ];
+    const reorderedOptions: readonly SegmentedControlOption<'a' | 'b' | 'c'>[] = [
+      { value: 'c', label: 'Trois' },
+      { value: 'b', label: 'Deux' },
+      { value: 'a', label: 'Un' },
+    ];
+
+    const originalWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+    const originalHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+    const originalLeft = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft');
+
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get() {
+        return 60;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get() {
+        return 36;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
+      configurable: true,
+      get(this: HTMLElement) {
+        const parent = this.parentElement;
+        if (!parent) return 0;
+        const buttons = Array.from(parent.querySelectorAll('button[role="radio"]'));
+        const idx = buttons.indexOf(this as HTMLButtonElement);
+        return idx >= 0 ? idx * 64 : 0;
+      },
+    });
+
+    try {
+      act(() => {
+        root.render(
+          <SegmentedControl
+            options={initialOptions}
+            value="a"
+            onValueChange={vi.fn()}
+            ariaLabel="Ordre"
+          />,
+        );
+      });
+
+      const thumb = host.querySelector('.ui-segmented-thumb') as HTMLElement;
+      expect(thumb.style.transform).toBe('translate(0px, 0px)');
+
+      act(() => {
+        root.render(
+          <SegmentedControl
+            options={reorderedOptions}
+            value="a"
+            onValueChange={vi.fn()}
+            ariaLabel="Ordre"
+          />,
+        );
+      });
+
+      expect(thumb.style.transform).toBe('translate(128px, 0px)');
+    } finally {
+      if (originalWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalWidth);
+      if (originalHeight)
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalHeight);
+      if (originalLeft) Object.defineProperty(HTMLElement.prototype, 'offsetLeft', originalLeft);
+    }
+  });
 });
 
 describe('mountSegmentedControl', () => {
