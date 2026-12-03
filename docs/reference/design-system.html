@@ -79,6 +79,36 @@
     }
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .buttons button:disabled { background: #ede6da; color: #475569; cursor: not-allowed; box-shadow: none; }
+    .demo-icon-btn-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 10px; }
+    .demo-icon-item { display: inline-flex; align-items: center; gap: 6px; }
+    .demo-icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 130ms ease;
+    }
+    .demo-icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .demo-icon-btn:not(:disabled):active { transform: scale(0.95); }
+    .demo-icon-btn--neutral { background: #f1f5f9; border-color: #e2e8f0; color: #334155; }
+    .demo-icon-btn--neutral:hover { background: #e2e8f0; }
+    .demo-icon-btn--ghost { background: transparent; color: #475569; }
+    .demo-icon-btn--ghost:hover { background: #f1f5f9; }
+    .demo-icon-btn--danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .demo-icon-btn--danger:hover { background: #fee2e2; }
+    .demo-icon-btn--accent { background: #f59e0b; color: #020617; }
+    .demo-icon-btn--accent:hover { background: #fbbf24; }
+    .theme-dark .demo-icon-btn--neutral { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+    .theme-dark .demo-icon-btn--neutral:hover { background: #334155; }
+    .theme-dark .demo-icon-btn--ghost { background: transparent; color: #cbd5e1; }
+    .theme-dark .demo-icon-btn--ghost:hover { background: #1e293b; }
+    .theme-dark .demo-icon-btn--danger { background: rgba(69, 10, 10, 0.4); border-color: #7f1d1d; color: #fca5a5; }
+    .theme-dark .demo-icon-btn--danger:hover { background: rgba(69, 10, 10, 0.7); }
     .demo-card { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; box-shadow: 0 4px 14px rgba(15,23,42,.05); margin: 10px 0; transition: background-color 120ms, border-color 120ms, box-shadow 120ms, transform 120ms; }
     .dark-home-demo { max-width: 475px; padding: 16px; border-radius: 18px; --color-surface-canvas: #1e293b; background: var(--color-surface-canvas); }
     .dark-home-actions { display: grid; gap: 12px; }
@@ -403,7 +433,7 @@
     .motion-zone.reduced .motion-chevron, .motion-zone.reduced .motion-box, .motion-zone.reduced .sample-button { transition: none; }
     .small { font-size: 13px; color: #475569; }
     @media (max-width: 640px) { .wrap { padding: 18px 12px 50px; } section { padding: 16px; } .split { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .demo-segmented button, .demo-segmented-thumb, .demo-segmented-thumb-inner, .demo-segmented-tip, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, .demo-segmented button:active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .demo-segmented button, .demo-segmented-thumb, .demo-segmented-thumb-inner, .demo-segmented-tip, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-icon-btn, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, .demo-icon-btn:not(:disabled):active, .demo-segmented button:active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
   
       body { background: #faf6ee; color: #0f172a; font-family: Outfit, sans-serif; font-size: 16px; line-height: 24px; }
 .charter { max-width: 1072px; margin: auto; padding: 24px; }
@@ -2557,6 +2587,32 @@ Les aides non encore implémentées sont consignées dans la feuille de route
             <button class="sample-button" type="button">Action secondaire</button>
             <button class="sample-button discreet" type="button">Action discrète</button>
           </div>
+          <div class="demo-icon-btn-row" aria-label="Variantes IconButton">
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--neutral" type="button" data-icon-variant="neutral" aria-label="Options (neutral)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.72 0-1.25.4-1.51 1Z"></path></svg>
+              </button>
+              <span class="small"><code>neutral</code></span>
+            </span>
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--ghost" type="button" data-icon-variant="ghost" aria-label="Fermer (ghost)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+              </button>
+              <span class="small"><code>ghost</code></span>
+            </span>
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--danger" type="button" data-icon-variant="danger" aria-label="Supprimer (danger)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+              </button>
+              <span class="small"><code>danger</code></span>
+            </span>
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--accent" type="button" data-icon-variant="accent" aria-label="Mettre en avant (accent)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.27 5.82.85-4.21 4.1.99 5.79L12 16.27l-5.2 2.74.99-5.79-4.21-4.1 5.82-.85Z"></path></svg>
+              </button>
+              <span class="small"><code>accent</code></span>
+            </span>
+          </div>
           <p class="small" role="status" id="demo-component-button-state">Action prête.</p>
         </div>
       </div>
@@ -2568,7 +2624,15 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>8 px</code> du texte. Le bouton secondaire reprend ces dimensions : en clair, fond de surface et bordure de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span> et ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5 en clair, sans ombre, et en sombre un dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span> avec bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span> (en capsule sur l'accueil pour « Plus »). Un bouton icône seul a une cible d'au moins <code>44 × 44 px</code>, une icône de <code>20 px</code> centrée et un rayon de <code>12 px</code> ou une forme de capsule pour une commande d'en-tête ; lui fournir un <code>aria-label</code> explicite. Le libellé est un verbe court à l'infinitif.</p>
+        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>8 px</code> du texte. Le bouton secondaire reprend ces dimensions : en clair, fond de surface et bordure de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span> et ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5 en clair, sans ombre, et en sombre un dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span> avec bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span> (en capsule sur l'accueil pour « Plus »).</p>
+        <p><strong>Bouton icône seul (<a href="../../src/modules/ui-primitives/IconButton.tsx"><code>IconButton.tsx</code></a>) :</strong> cible minimale de <code>44 × 44 px</code>, icône centrée de <code>20 px</code>, rayon de <code>12 px</code> (ou capsule d'en-tête), retour d'appui <code>active:scale-95</code>, anneau de focus décalé et <code>aria-label</code> obligatoire. Ses quatre variantes sont :</p>
+        <ul>
+          <li><code>neutral</code> <em>(défaut)</em> — actions utilitaires encadrées : clair fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F1F5F9"></span>#F1F5F9</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span>), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> ; sombre fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span>), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span>.</li>
+          <li><code>ghost</code> — fermeture de modale et commandes discrètes sur surface déjà structurée (ex. modale « Plus » en §6.1) : fond transparent (survol clair <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F1F5F9"></span>#F1F5F9</span>, sombre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span>), icône clair <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span>, sombre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span>.</li>
+          <li><code>danger</code> — actions destructives (suppression, réinitialisation) : clair fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FEF2F2"></span>#FEF2F2</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FEE2E2"></span>#FEE2E2</span>), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FECACA"></span>#FECACA</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> ; sombre fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#450A0A"></span>#450A0A</span> à 40 % (70 % au survol), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#7F1D1D"></span>#7F1D1D</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FCA5A5"></span>#FCA5A5</span>.</li>
+          <li><code>accent</code> — mise en avant ponctuelle hors action principale rouge : fond ambre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FBBF24"></span>#FBBF24</span>) et icône sombre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span> dans les deux apparences.</li>
+        </ul>
+        <p>Le libellé d'un bouton textuel reste un verbe court à l'infinitif.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -5461,6 +5525,12 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     const componentButton = document.getElementById('demo-component-button');
     componentButton.addEventListener('click', () => {
       document.getElementById('demo-component-button-state').textContent = 'Exemple : lancement simulé.';
+    });
+    document.querySelectorAll('#button-theme-preview .demo-icon-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('demo-component-button-state').textContent =
+          `Variante IconButton : ${btn.dataset.iconVariant}.`;
+      });
     });
     const componentCard = document.getElementById('demo-component-card');
     componentCard.addEventListener('click', () => {

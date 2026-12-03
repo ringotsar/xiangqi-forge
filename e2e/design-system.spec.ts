@@ -687,6 +687,18 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('#demo-component-button-state')).toHaveText(
     'Exemple : lancement simulé.',
   );
+  const iconVariants = page.locator('#comp-bouton .demo-icon-btn');
+  await expect(iconVariants).toHaveCount(4);
+  for (const variant of ['neutral', 'ghost', 'danger', 'accent']) {
+    const iconBtn = page.locator(`#comp-bouton .demo-icon-btn[data-icon-variant="${variant}"]`);
+    const box = await iconBtn.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44 - 0.5);
+    expect(box?.height).toBeGreaterThanOrEqual(44 - 0.5);
+  }
+  await page.locator('#comp-bouton .demo-icon-btn[data-icon-variant="danger"]').click();
+  await expect(page.locator('#demo-component-button-state')).toHaveText(
+    'Variante IconButton : danger.',
+  );
   await page.locator('#demo-component-card').click();
   await expect(page.locator('#demo-component-card')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#demo-component-field').fill('');
