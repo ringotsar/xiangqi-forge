@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'path';
+import { PURE_TEST_FILES } from './vitest-projects';
 
 /**
  * Parses an explicitly configured comma-separated host allowlist.
@@ -159,9 +160,41 @@ export default defineConfig(({ command }) => {
       },
     },
     test: {
-      exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
-      // The suite runs as a French browser; see the file for why.
-      setupFiles: ['./src/tests/setup.ts'],
+      // Two projects, one membership list (`vitest-projects.ts`), kept honest by
+      // `src/tests/test-project-assignment.test.ts`.
+      //
+      // "pure" — logic-only suites: no DOM, no module-level state, no
+      // dictionaries. Sharing one module registry per worker (`isolate: false`)
+      // removes the per-file re-evaluation of the whole graph; the guard test
+      // keeps rendering suites and stateful application modules out of this list.
+      // "dom" — everything else in `src/tests`: per-file isolation (the suites
+      // touch application singletons) and the French-browser setup. The suite
+      // runs as a French browser; see the setup file for why.
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'pure',
+            include: [...PURE_TEST_FILES],
+            environment: 'node',
+            isolate: false,
+            setupFiles: [],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'dom',
+            include: ['src/tests/**/*.test.ts', 'src/tests/**/*.test.tsx'],
+            exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', ...PURE_TEST_FILES],
+            // No global environment here: the happy-dom suites opt in per file
+            // with `@vitest-environment` docblocks; the ReactDOMServer suites
+            // and the stateful engine/audio suites run in Node, as before.
+            setupFiles: ['./src/tests/setup.ts'],
+            isolate: true,
+          },
+        },
+      ],
       coverage: {
         provider: 'v8',
         reporter: resolveCoverageReporters(process.env),

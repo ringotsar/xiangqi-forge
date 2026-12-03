@@ -95,6 +95,8 @@ Three defects reached CI green-locally-but-red-remotely because this gate was ru
 
 Between gate runs, check only affected tests with `bunx vitest run <file>` (or `npx vitest run <file>` without Bun); do not repeat the full gate after each edit.
 
+**The unit suite is two Vitest projects.** `bun run test` runs `pure` — logic-only suites, `isolate: false`, no setup — and `dom` — everything else, isolated, with the French-browser setup of `src/tests/setup.ts`. A test file added under `src/tests` joins `dom` automatically; moving one to `pure` (the list lives in `vitest-projects.ts`) requires satisfying its boundary rules, which `src/tests/test-project-assignment.test.ts` enforces by naming the offending file and line.
+
 Before pushing, run `bun run lint` and `bun run format:check`. CI also runs `bun run lint:workflows`; actionlint checks each workflow `run:` block with shellcheck, and fails if shellcheck is missing. Run `bun run format` or enable format-on-save in `.vscode/settings.json`.
 
 See [`docs/reference/ci-cd-architecture.md`](./docs/reference/ci-cd-architecture.md) for CI job selection rules.
