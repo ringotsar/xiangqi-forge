@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import {
@@ -35,9 +35,20 @@ import {
   BoardPieceThemeContextValue,
 } from '../modules/board-ui/board-theme-context';
 import { LanguageProvider, saveStoredLanguage, getLanguageStorage } from '../modules/i18n';
+import { loadDictionary } from '../modules/i18n/dictionary-loader';
 import { TRANSLATIONS } from '@xiangqi-forge/core/i18n/dictionaries';
 
 describe('Board & Piece Theme Selector (Chinese, Western, Personalized)', () => {
+  /**
+   * One test stores German as the boot language and reads the German UI back through
+   * the provider. The provider renders the boot language only when its dictionary is
+   * already cached, and `renderToString` runs no effects to retry a pending language.
+   * The dom setup preloads French only; this suite warms exactly the language it
+   * asserts through the provider. (The all-language loop below reads the statically
+   * imported `TRANSLATIONS` table and needs no cache.)
+   */
+  beforeAll(() => loadDictionary('de'));
+
   beforeEach(() => {
     getThemeStorage().clear?.();
     getLanguageStorage().clear?.();

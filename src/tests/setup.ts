@@ -1,5 +1,5 @@
 /**
- * Declares the browser the dom project's suites run in, and preloads dictionaries.
+ * Declares the browser the dom project's suites run in, and preloads the baseline dictionary.
  *
  * @remarks
  * This file is the setup of the `dom` project only — see `vitest-projects.ts` and
@@ -21,12 +21,17 @@
  * never overrides those stubs.
  *
  * Dictionaries are downloaded on demand in the application (`dictionary-loader.ts`).
- * They are preloaded here — once per dom suite, before its first test — so
- * `setLanguage` swaps synchronously. The preload is unconditional: when one config
- * served every suite, this file had to detect at runtime which Node suites had
- * pulled in `dictionary-loader` and skip the others. With two projects the split
- * itself is the filter, and the runtime detection — a peek at the worker's
- * evaluated modules, which is only meaningful while isolation is on — is gone.
+ * Only the French one is preloaded here — once per dom suite, before its first test —
+ * because the suite declares itself French and `dictionaryFor` must answer
+ * synchronously. English never needs a preload: `DEFAULT_DICTIONARY` is the
+ * statically bundled English table, so `dictionaryFor` answers English for any
+ * language that has not arrived yet. A suite that asserts translated text in other
+ * languages manages its own cache — warm exactly what it asserts
+ * (`loadDictionary('de')`, see `board-piece-theme.test.ts`; `preloadAllDictionaries`
+ * when it really renders all eight, see `custom-difficulty-modal.test.tsx`) or reset
+ * and observe the real download (`resetDictionaryCache`, see
+ * `language-loading.test.tsx`); `test-project-assignment.test.ts` names the file and
+ * the line when a suite breaks that rule.
  */
 import { beforeAll } from 'vitest';
 
@@ -45,6 +50,8 @@ if (typeof navigator !== 'undefined') {
 }
 
 beforeAll(async () => {
-  const { preloadAllDictionaries } = await import('../modules/i18n/dictionary-loader');
-  await preloadAllDictionaries();
+  const { loadDictionary } = await import('../modules/i18n/dictionary-loader');
+  // The baseline dictionary of the language declared above; `en` needs no preload
+  // (static default), every other language is a suite-level decision.
+  await loadDictionary('fr');
 });

@@ -14,16 +14,20 @@
  *   this list". Those suites render components or touch application singletons
  *   (engine service, audio service, settings stores), so they keep per-file
  *   isolation and `src/tests/setup.ts` — the French-browser declaration and the
- *   dictionary preload.
+ *   French dictionary preload.
  *
  * The boundary is enforced by `src/tests/test-project-assignment.test.ts`: a file
  * that renders (`react-dom/server`), opts into `happy-dom`, imports a stateful
  * application module, or asserts UI labels resolved from the browser language
- * belongs to **dom**, never to this list — only the dom project's setup declares
- * the suite French, and only it preloads the dictionaries those labels come from
- * (`error-boundary.test.ts` is the precedent that paid for this rule). The game
- * database is deliberately allowed on both sides: its constructor has no side
- * effects and the suites only read `SAMPLE_GAMES` from it.
+ * belongs to **dom**, never to this list (`error-boundary.test.ts` is the
+ * precedent that paid for this rule). The same guard enforces the dictionary
+ * rule on the dom side: the setup declares the suite French and preloads only
+ * the French dictionary (English falls back to the statically bundled default
+ * table), so a dom suite asserting translated labels in another language must
+ * warm that cache itself — the guard names the file and the line when a suite
+ * calls `setLanguage` on another language without doing so. The game database
+ * is deliberately allowed on both sides: its constructor has no side effects
+ * and the suites only read `SAMPLE_GAMES` from it.
  *
  * A test file added to `src/tests` lands in **dom** automatically (the safe,
  * isolated project). Move it into this list only once it satisfies the rules

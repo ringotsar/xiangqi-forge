@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import {
@@ -21,6 +21,7 @@ import {
   saveStoredLanguage,
   useI18n,
 } from '../modules/i18n';
+import { loadDictionary } from '../modules/i18n/dictionary-loader';
 
 /** Renders the provider and reports the language it settled on. */
 function bootLanguage(): SupportedLanguage {
@@ -136,6 +137,17 @@ describe('Startup language — browser hint collection', () => {
 });
 
 describe('Startup language — what the provider displays', () => {
+  /**
+   * The provider shows the boot language only when that language's dictionary is
+   * already in the loader's cache; otherwise the first render falls back to English
+   * and retries the real language from an effect. `renderToString` runs no effects,
+   * so the retry never fires here. The dom setup preloads French only — this suite
+   * asserts boot languages de, vi and es, so it warms exactly those three.
+   */
+  beforeAll(async () => {
+    await Promise.all([loadDictionary('de'), loadDictionary('vi'), loadDictionary('es')]);
+  });
+
   beforeEach(() => {
     getLanguageStorage().clear?.();
   });

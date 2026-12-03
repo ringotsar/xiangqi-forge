@@ -22,10 +22,16 @@
  * isolé et ralenti, jamais partagé par erreur — et ce test la nomme au lieu de
  * la laisser passer.
  *
+ * Le même fichier vérifie l'autre côté de la frontière : le setup « dom » ne
+ * précharge que le dictionnaire français (l'anglais replie sur sa table
+ * statique), donc une suite qui appelle `setLanguage` sur une autre langue doit
+ * gérer son cache elle-même — `preloadAllDictionaries` ou `resetDictionaryCache`
+ * — et le garde-fou nomme le fichier et la ligne quand une suite oublie.
+ *
  * @packageDocumentation
  */
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PURE_TEST_FILES } from '../../vitest-projects';
 
@@ -129,6 +135,70 @@ describe('liste des suites « pures » : frontière honnête', () => {
         'd’un même worker — incompatible avec « pure » (isolate: false). Retirer le ' +
         'fichier de la liste pure (il rejoindra « dom », isolé) ou importer une ' +
         'fonction sans état au niveau du module.',
+    ).toEqual([]);
+  });
+});
+
+describe('setup « dom » : préchargement ciblé', () => {
+  const TESTS_DIR = resolve(ROOT, 'src', 'tests');
+
+  /**
+   * Le setup ne précharge que le français — l'anglais se replie sur la table
+   * statique de `dictionary-loader` — donc une suite « dom » qui appelle
+   * `setLanguage('de')` (littéral) rendrait du texte anglais et échouerait sur un
+   * détail de cache, pas sur le code testé. La suite doit gérer son cache
+   * elle-même : précharger ce qu'elle affirme (`loadDictionary('de')`,
+   * `preloadAllDictionaries()`) ou repartir du cache vide pour observer le
+   * téléchargement réel (`resetDictionaryCache()`).
+   *
+   * Deux limites assumées, documentées plutôt que simulées :
+   * 1. seuls les appels à argument littéral sont vus — `setLanguage(target)` par
+   *    variable échappe au balayage, la suite qui l'écrit reste responsable de
+   *    son cache ;
+   * 2. `saveStoredLanguage('de')` n'est pas signalé : ce n'est qu'une écriture de
+   *    préférence, elle ne devient une dépendance de cache que combinée à un rendu
+   *    de texte traduit — une cooccurrence au niveau du fichier ne permet pas de
+   *    le savoir. Les suites qui combinent les deux (par exemple
+   *    `board-piece-theme.test.ts`, qui affiche l'interface en allemand)
+   *    préchargent la langue et l'écrivent en commentaire.
+   */
+  it('toute suite « dom » qui appelle setLanguage sur une autre langue gère son cache', () => {
+    const offenders: string[] = [];
+    const otherLanguage = '(de|es|ru|vi|zh-CN|zh-TW)';
+    const switchCall = new RegExp(`\\bsetLanguage\\s*\\(\\s*['"\`]${otherLanguage}['"\`]`);
+    const selfManagesCache = /preloadAllDictionaries|resetDictionaryCache|loadDictionary/;
+
+    const files = readdirSync(TESTS_DIR).filter(
+      (name) => name.endsWith('.test.ts') || name.endsWith('.test.tsx'),
+    );
+
+    for (const name of files) {
+      const file = resolve(TESTS_DIR, name);
+      // Les chemins de PURE_TEST_FILES sont relatifs à la racine du dépôt.
+      if (PURE_TEST_FILES.some((p) => resolve(ROOT, p) === file)) continue;
+      if (file.endsWith(SELF)) continue; // le présent fichier ne rend rien
+
+      const lines = readFileSync(file, 'utf8').split('\n');
+      const first = lines.findIndex((l) => switchCall.test(l));
+      if (first === -1) continue;
+      if (lines.some((l) => selfManagesCache.test(l))) continue;
+
+      offenders.push(
+        `${name}:${first + 1} : ${lines[first]?.trim()} — la suite appelle setLanguage ` +
+          'sur une langue que le setup « dom » ne précharge pas (seul « fr » est ' +
+          'préchargé ; « en » est le repli statique). Gérer le cache dans la suite : ' +
+          "loadDictionary('xx')/preloadAllDictionaries() avant le rendu, ou " +
+          'resetDictionaryCache() pour observer le téléchargement réel.',
+      );
+    }
+
+    expect(
+      offenders,
+      'Ces suites « dom » basculent vers une langue hors du préchargement du setup. ' +
+        'Sans cache local, le fournisseur rend l’anglais (repli statique) et les ' +
+        'assertions de textes traduits échouent avec un message qui nie le problème. ' +
+        'Ajouter loadDictionary(...) / preloadAllDictionaries() (avant le rendu) ou ' +
+        'resetDictionaryCache() (pour tester le chargement à la demande).',
     ).toEqual([]);
   });
 });
