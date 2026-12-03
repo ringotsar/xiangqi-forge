@@ -40,7 +40,9 @@ describe('Switch', () => {
     expect(sw).not.toBeNull();
     expect(sw.getAttribute('aria-checked')).toBe('false');
     expect(sw.getAttribute('data-testid')).toBe('sound-switch');
-    expect(sw.className).toContain('focus-visible:ring-focus-ring');
+    expect(sw.className).toContain('focus-visible:outline-focus-ring');
+    expect(sw.className).toContain('focus-visible:outline-2');
+    expect(sw.className).toContain('focus-visible:outline-offset-2');
 
     act(() => {
       sw.click();

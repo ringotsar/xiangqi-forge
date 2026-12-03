@@ -39,7 +39,8 @@ describe('Field + Input / Select / Textarea', () => {
     expect(label.getAttribute('for')).toBe(input.id);
     expect(input.getAttribute('aria-describedby')).toBe(err.id);
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(input.className).toContain('focus-visible:ring-focus-ring');
+    expect(input.className).toContain('focus-visible:outline-focus-ring');
+    expect(input.className).toContain('focus-visible:outline-2');
     expect(err.textContent).toBe('Champ requis');
   });
 
@@ -62,7 +63,7 @@ describe('Field + Input / Select / Textarea', () => {
     const select = host.querySelector('select')!;
     const textarea = host.querySelector('textarea')!;
     expect(select.disabled).toBe(true);
-    expect(select.className).toContain('focus-visible:ring-focus-ring');
-    expect(textarea.className).toContain('focus-visible:ring-focus-ring');
+    expect(select.className).toContain('focus-visible:outline-focus-ring');
+    expect(textarea.className).toContain('focus-visible:outline-focus-ring');
   });
 });

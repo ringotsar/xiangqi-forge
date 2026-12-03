@@ -51,7 +51,7 @@
   --color-text-accroche: #3f4652;
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
-  --color-focus-ring: #dc2626;
+  --color-focus-ring: #b91c1c;
 }
 
 .dark {
@@ -79,7 +79,7 @@
   --color-text-accroche: #cbd5e1;
   --color-text-primary: #f8fafc;
   --color-text-secondary: #cbd5e1;
-  --color-focus-ring: #ef4444;
+  --color-focus-ring: #f87171;
 }
 
 :root {
@@ -98,6 +98,53 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* Contour de focus clavier uniforme (Option B, §3.6 : 2 px, décalage 2 px, couleur unique par thème). */
+@layer base {
+  a,
+  summary,
+  button,
+  input,
+  select,
+  textarea,
+  [role='button'],
+  [role='switch'],
+  [role='radio'],
+  [role='tab'],
+  [tabindex]:not([tabindex='-1']) {
+    outline-color: var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  a:focus:not(:focus-visible),
+  summary:focus:not(:focus-visible),
+  button:focus:not(:focus-visible),
+  input:focus:not(:focus-visible),
+  select:focus:not(:focus-visible),
+  textarea:focus:not(:focus-visible),
+  [role='button']:focus:not(:focus-visible),
+  [role='switch']:focus:not(:focus-visible),
+  [role='radio']:focus:not(:focus-visible),
+  [role='tab']:focus:not(:focus-visible),
+  [tabindex]:not([tabindex='-1']):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  a:focus-visible,
+  summary:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role='button']:focus-visible,
+  [role='switch']:focus-visible,
+  [role='radio']:focus-visible,
+  [role='tab']:focus-visible,
+  [tabindex]:not([tabindex='-1']):focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 /* Écran d'accueil verrouillé sans défilement (D11 / W-15). */
@@ -173,18 +220,25 @@ html {
   }
 }
 
+/* Fenêtre « Plus » en panneau dégradé §6.5 (Solution D : contraste accru pour Button secondary). */
+html.dark .home-more-sheet {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, #152033 0%, #111a2b 100%) padding-box,
+    linear-gradient(180deg, #3b4d6d 0%, #283752 55%, #1d283c 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(194, 208, 230, 0.08),
+    0 25px 50px -12px rgba(0, 0, 0, 0.65);
+}
+
 /* Boutons partagés alignés sur la charte graphique (§6.5.1 / §6.5.2). */
 .ui-btn:focus:not(:focus-visible) {
   outline: none;
 }
 
 .ui-btn:focus-visible {
-  outline: 2px solid #b91c1c;
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
-}
-
-html.dark .ui-btn:focus-visible {
-  outline-color: #f87171;
 }
 
 .ui-btn-primary,
@@ -278,8 +332,7 @@ html.dark .ui-btn-secondary {
   color: #f8fafc;
 }
 
-html.dark .ui-btn-secondary .home-action-hint,
-html.dark .ui-btn-secondary .home-action-chevron {
+html.dark .ui-btn-secondary .home-action-hint {
   color: #c2d0e6;
 }
 
@@ -336,6 +389,211 @@ html.dark .ui-btn-discreet:not(:disabled):active::after {
   html.dark .ui-btn-secondary:not(:disabled):active,
   html.dark .ui-btn-discreet:not(:disabled):active {
     transform: none;
+  }
+}
+
+/* Sélecteur segmenté partagé (ui-primitives/SegmentedControl, §6.1 / §6.5.6 / §7.3). */
+.ui-segmented {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #e6ddd0;
+  background-color: #f4ede0;
+}
+
+html.dark .ui-segmented {
+  background-color: #1d293a;
+  border-color: #475569;
+}
+
+.ui-segmented-default {
+  flex-wrap: wrap;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.ui-segmented-pill {
+  flex-wrap: nowrap;
+  height: 44px;
+  padding: 0 3px;
+  border-radius: 9999px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+html.dark .ui-segmented-pill {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.ui-segmented-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, width, height;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1.22, 0.36, 1),
+    width 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ui-segmented-thumb-inner {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background-color: #fffdf9;
+  border: 1px solid #d8cfc2;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  transform-origin: center;
+  will-change: transform;
+}
+
+.ui-segmented-pill .ui-segmented-thumb-inner {
+  border-radius: 9999px;
+}
+
+html.dark .ui-segmented-thumb-inner {
+  background-color: #f5efe4;
+  border-color: #fffdf9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.ui-segmented-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ui-segmented-default .ui-segmented-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ui-segmented-pill .ui-segmented-btn {
+  width: 44px;
+  height: 44px;
+  margin-top: -1px;
+  margin-bottom: -1px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+}
+
+html.dark .ui-segmented-btn {
+  color: #94a3b8;
+}
+
+.ui-segmented-btn:hover,
+.ui-segmented-btn[aria-checked='true'] {
+  color: #0f172a;
+}
+
+html.dark .ui-segmented-btn:not([aria-checked='true']):hover {
+  color: #f8fafc;
+}
+
+html.dark .ui-segmented-btn[aria-checked='true'] {
+  color: #0f172a;
+}
+
+.ui-segmented-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.ui-segmented-btn:disabled,
+.ui-segmented-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ui-segmented-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.ui-segmented-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-segmented-pill .ui-segmented-btn:focus-visible {
+  z-index: 2;
+  outline: none;
+}
+
+.ui-segmented-pill .ui-segmented-btn::after {
+  box-sizing: border-box;
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 0;
+  bottom: 0;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  pointer-events: none;
+}
+
+.ui-segmented-pill .ui-segmented-btn:focus-visible::after {
+  border-color: var(--color-focus-ring);
+}
+
+.ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[aria-checked='true'] {
+  background-color: #fffdf9;
+  border-color: #d8cfc2;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+html.dark .ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[aria-checked='true'] {
+  background-color: #f5efe4;
+  border-color: #fffdf9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.ui-segmented-pill:not([data-animated='true']) .ui-segmented-btn[aria-checked='true']::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 9999px;
+  background-color: #fffdf9;
+  border: 1px solid #d8cfc2;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  z-index: -1;
+}
+
+html.dark
+  .ui-segmented-pill:not([data-animated='true'])
+  .ui-segmented-btn[aria-checked='true']::before {
+  background-color: #f5efe4;
+  border-color: #fffdf9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-segmented-thumb,
+  .ui-segmented-thumb-inner,
+  .ui-segmented-btn {
+    transition: none !important;
+  }
+
+  .ui-segmented-btn:active {
+    transform: none !important;
   }
 }
 
@@ -484,6 +742,15 @@ html.dark .ui-btn-discreet:not(:disabled):active::after {
 .theme-switching *::before,
 .theme-switching *::after {
   transition: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switching .ui-segmented-thumb[data-sliding='true'] {
+    transition:
+      transform 280ms cubic-bezier(0.22, 1.22, 0.36, 1),
+      width 250ms cubic-bezier(0.16, 1, 0.3, 1),
+      height 250ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
 }
 
 /* Xiangqi piece smooth sliding animation */

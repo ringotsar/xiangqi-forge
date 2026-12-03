@@ -43,6 +43,8 @@ test('previews dark home buttons with gradient border, hover, press, and keyboar
   page,
 }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('#comp-carte [data-card-theme="dark"]').click();
+  await expect(page.locator('#card-theme-preview')).toHaveClass(/theme-dark/);
   const button = page.locator('[data-dark-home-action="Analyse"]');
   await button.scrollIntoViewIfNeeded();
 
@@ -73,11 +75,23 @@ test('previews dark home buttons with gradient border, hover, press, and keyboar
   await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Analyse.');
 
   const more = page.locator('[data-dark-home-action="Plus"]');
-  await more.focus();
+  await page.locator('[data-dark-home-action="Analyse"]').focus();
+  await page.keyboard.press('Tab');
+  await expect(more).toBeFocused();
+  await expect(more).toHaveCSS('outline-width', '2px');
+  await expect(more).toHaveCSS('outline-style', 'solid');
+  await expect(more).toHaveCSS('outline-offset', '2px');
+  await expect(more).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
   await page.keyboard.press('Enter');
   await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Plus.');
   const size = await more.boundingBox();
   expect(size?.height).toBeGreaterThanOrEqual(44);
+
+  await page.locator('#comp-carte [data-card-theme="light"]').click();
+  await page.locator('[data-dark-home-action="Analyse"]').focus();
+  await page.keyboard.press('Tab');
+  await expect(more).toBeFocused();
+  await expect(more).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
 });
 
 test('applies hover and press feedback on primary red buttons', async ({ page }) => {
@@ -687,6 +701,18 @@ test('places examples beside their rules and shows the previous comparisons', as
   await expect(page.locator('#demo-component-button-state')).toHaveText(
     'Exemple : lancement simulé.',
   );
+  const iconVariants = page.locator('#comp-bouton .demo-icon-btn');
+  await expect(iconVariants).toHaveCount(4);
+  for (const variant of ['neutral', 'ghost', 'danger', 'accent']) {
+    const iconBtn = page.locator(`#comp-bouton .demo-icon-btn[data-icon-variant="${variant}"]`);
+    const box = await iconBtn.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44 - 0.5);
+    expect(box?.height).toBeGreaterThanOrEqual(44 - 0.5);
+  }
+  await page.locator('#comp-bouton .demo-icon-btn[data-icon-variant="danger"]').click();
+  await expect(page.locator('#demo-component-button-state')).toHaveText(
+    'Variante IconButton : danger.',
+  );
   await page.locator('#demo-component-card').click();
   await expect(page.locator('#demo-component-card')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#demo-component-field').fill('');
@@ -794,6 +820,76 @@ test('places examples beside their rules and shows the previous comparisons', as
     'aria-checked',
     'true',
   );
+
+  const segmentedPill = page.locator('#demo-segmented-pill');
+  const pillThumb = segmentedPill.locator('.demo-segmented-thumb');
+  await expect(segmentedPill).toHaveAttribute('data-animated', 'true');
+  await expect(segmentedPill).toHaveCSS('border-radius', '9999px');
+  await expect(pillThumb).toHaveCSS('transition-duration', '0.28s, 0.25s, 0.25s');
+  const pillButtons = segmentedPill.locator('button[role="radio"]');
+  await expect(pillButtons).toHaveCount(3);
+  for (const button of await pillButtons.all()) {
+    const box = await button.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44 - 0.5);
+    expect(box?.height).toBeGreaterThanOrEqual(44 - 0.5);
+  }
+  const darkPillBtn = segmentedPill.getByRole('radio', { name: 'Sombre' });
+  await darkPillBtn.click();
+  await expect(darkPillBtn).toHaveAttribute('aria-checked', 'true');
+  await expect
+    .poll(async () => {
+      const box = await darkPillBtn.boundingBox();
+      const thumbBox = await pillThumb.boundingBox();
+      return box && thumbBox
+        ? Math.abs(box.x - thumbBox.x) <= 1 && Math.abs(box.width - thumbBox.width) <= 1
+        : false;
+    })
+    .toBe(true);
+  await darkPillBtn.focus();
+  await page.keyboard.press('ArrowLeft');
+  const lightPillBtn = segmentedPill.getByRole('radio', { name: 'Clair' });
+  await expect(lightPillBtn).toHaveAttribute('aria-checked', 'true');
+  await expect(lightPillBtn).toBeFocused();
+  await expect(lightPillBtn).toHaveCSS('outline-style', 'none');
+  const pillFocusCapsule = await lightPillBtn.evaluate((el) => {
+    const style = getComputedStyle(el, '::after');
+    return {
+      borderColor: style.borderTopColor,
+      borderWidth: style.borderTopWidth,
+      width: style.width,
+      height: style.height,
+      borderRadius: style.borderTopLeftRadius,
+    };
+  });
+  expect(pillFocusCapsule).toEqual({
+    borderColor: 'rgb(185, 28, 28)',
+    borderWidth: '2px',
+    width: '52px',
+    height: '44px',
+    borderRadius: '9999px',
+  });
+  await page.keyboard.press('Home');
+  const systemPillBtn = segmentedPill.getByRole('radio', { name: 'Système' });
+  const systemPillTip = segmentedPill.locator('.demo-segmented-tip').first();
+  await expect(systemPillBtn).toHaveAttribute('aria-checked', 'true');
+  await expect(systemPillTip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(systemPillTip).toBeHidden();
+  await page.keyboard.press('ArrowRight');
+  await expect(segmentedPill.locator('.demo-segmented-tip').nth(1)).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(systemPillTip).toBeVisible();
+
+  await systemPillBtn.hover();
+  await expect(systemPillTip).toBeVisible();
+  await systemPillTip.hover();
+  await expect(systemPillTip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(systemPillTip).toBeHidden();
+  await page.mouse.move(0, 0);
+  await systemPillBtn.hover();
+  await expect(systemPillTip).toBeVisible();
+  await page.mouse.move(0, 0);
   await page.locator('#demo-tabs button[role="tab"]', { hasText: 'Analyse' }).click();
   await expect(page.locator('#demo-tab-panel')).toContainText('Multi-PV');
 
@@ -1683,6 +1779,10 @@ test('supports the list, modal and reduced motion on a phone', async ({ page }) 
     'transition-duration',
     '0s',
   );
+  await expect(page.locator('#demo-segmented-pill .demo-segmented-thumb')).toHaveCSS(
+    'transition-duration',
+    '0s',
+  );
   await trigger.click();
   await expect(list.locator('.dropdown-menu')).toHaveCSS('border-radius', '20px 20px 0px 0px');
   await expect(list.locator('.dropdown-menu')).toHaveCSS('transition-duration', '0s');
@@ -1717,6 +1817,7 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   await expect(darkPanel).toHaveCSS('background-image', /rgb\(21, 32, 51\).*rgb\(59, 77, 109\)/);
   await expect(darkPanel).toHaveCSS('box-shadow', /inset/);
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
+  await page.locator('#comp-carte [data-card-theme="dark"]').click();
   await page.locator('#couleurs [data-theme="dark"]').click();
   for (const canvasSelector of [
     'body',
@@ -1724,6 +1825,7 @@ test('exposes accessible reference and example controls', async ({ page }) => {
     '#reference',
     '#comp-panneau .theme-dark',
     '#button-theme-preview',
+    '#card-theme-preview',
     '#palette-preview',
     '.dark-home-demo',
     '#etats .preview',

@@ -97,7 +97,6 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.gotoHome();
     await page.getByTestId('language-selector-trigger').click();
     await page.getByTestId('language-option-de').click();
-    await page.getByTestId('dark-mode-toggle').click();
     await page.getByTestId('theme-option-dark').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
 

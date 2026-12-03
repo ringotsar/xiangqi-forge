@@ -355,19 +355,12 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
         { width: 844, height: 390 },
       ]) {
         await page.setViewportSize(viewport);
-        await page.getByTestId('dark-mode-toggle').tap();
-        const themeList = page.getByRole('listbox');
-        await expect(themeList).toHaveAttribute('data-open', 'true');
-        await themeList.evaluate((element) =>
-          Promise.all(
-            element.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
-          ),
-        );
         for (const mode of ['system', 'light', 'dark']) {
           await expectInsideViewport(page, page.getByTestId(`theme-option-${mode}`));
         }
         await page.getByTestId('theme-option-dark').tap();
         await expect(page.locator('html')).toHaveClass(/dark/);
+        await expect(page.getByTestId('theme-option-dark')).toHaveAttribute('aria-checked', 'true');
       }
 
       await xiangqi.homeMoreBtn.tap();
@@ -393,6 +386,9 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       xiangqi.homeMoreBtn,
       page.getByTestId('language-selector-trigger'),
       page.getByTestId('dark-mode-toggle'),
+      page.getByTestId('theme-option-system'),
+      page.getByTestId('theme-option-light'),
+      page.getByTestId('theme-option-dark'),
     ]) {
       const box = await control.boundingBox();
       expect(box).not.toBeNull();

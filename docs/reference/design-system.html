@@ -9,12 +9,14 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       
-    :root { --color-surface-canvas: #faf6ee; }
+    :root { --color-surface-canvas: #faf6ee; --color-focus-ring: #b91c1c; }
+    .theme-light, html.dark .theme-light { --color-focus-ring: #b91c1c; }
+    .theme-dark, html.dark, html.dark .theme-dark { --color-focus-ring: #f87171; }
     * { box-sizing: border-box; }
     body { margin: 0; background: #e9e3da; color: #0f172a; font-family: Outfit, sans-serif; line-height: 1.5; }
     button, select, input, textarea { font: inherit; }
     button, select { cursor: pointer; }
-    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #b91c1c; outline-offset: 3px; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
     .wrap { max-width: 1080px; margin: auto; padding: 28px 20px 70px; }
     h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
     h2 { font-size: 22px; line-height: 1.3; margin: 0 0 8px; }
@@ -79,27 +81,83 @@
     }
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .buttons button:disabled { background: #ede6da; color: #475569; cursor: not-allowed; box-shadow: none; }
-    .demo-card { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; box-shadow: 0 4px 14px rgba(15,23,42,.05); margin: 10px 0; transition: background-color 120ms, border-color 120ms, box-shadow 120ms, transform 120ms; }
-    .dark-home-demo { max-width: 475px; padding: 16px; border-radius: 18px; --color-surface-canvas: #1e293b; background: var(--color-surface-canvas); }
+    .demo-icon-btn-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 10px; }
+    .demo-icon-item { display: inline-flex; align-items: center; gap: 6px; }
+    .demo-icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 130ms ease;
+    }
+    .demo-icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .demo-icon-btn:not(:disabled):active { transform: scale(0.95); }
+    .demo-icon-btn--neutral { background: #f1f5f9; border-color: #e2e8f0; color: #334155; }
+    .demo-icon-btn--neutral:hover { background: #e2e8f0; }
+    .demo-icon-btn--ghost { background: transparent; color: #475569; }
+    .demo-icon-btn--ghost:hover { background: #f1f5f9; }
+    .demo-icon-btn--danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .demo-icon-btn--danger:hover { background: #fee2e2; }
+    .demo-icon-btn--accent { background: #f59e0b; color: #020617; }
+    .demo-icon-btn--accent:hover { background: #fbbf24; }
+    .theme-dark .demo-icon-btn--neutral { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+    .theme-dark .demo-icon-btn--neutral:hover { background: #334155; }
+    .theme-dark .demo-icon-btn--ghost { background: transparent; color: #cbd5e1; }
+    .theme-dark .demo-icon-btn--ghost:hover { background: #1e293b; }
+    .theme-dark .demo-icon-btn--danger { background: rgba(69, 10, 10, 0.4); border-color: #7f1d1d; color: #fca5a5; }
+    .theme-dark .demo-icon-btn--danger:hover { background: rgba(69, 10, 10, 0.7); }
+    .demo-card { display: flex; gap: 24px; align-items: center; padding: 12px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; box-shadow: 0 4px 14px rgba(15,23,42,.05); margin: 10px 0; transition: background-color 120ms, border-color 120ms, box-shadow 120ms, transform 120ms; }
+    .dark-home-demo { max-width: 475px; padding: 16px; border-radius: 18px; --color-surface-canvas: #faf6ee; background: linear-gradient(180deg, #faf6ee 0%, #f4ede0 100%); border: 1px solid #e6ddd0; }
+    .theme-dark .dark-home-demo { --color-surface-canvas: #1e293b; background: var(--color-surface-canvas); border-color: #334155; }
     .dark-home-actions { display: grid; gap: 12px; }
     .dark-home-button {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 24px;
       width: 100%;
-      min-height: 65px;
-      padding: 10px 18px;
-      border: 1px solid transparent;
-      border-radius: 20px;
+      min-height: 60px;
+      padding: 10px 16px;
+      border: 1px solid #e6ddd0;
+      border-radius: 16px;
+      background: rgba(255, 253, 249, 0.95);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      color: #0f172a;
+      text-align: left;
+      transition: background-color 120ms, border-color 120ms, box-shadow 120ms, transform 120ms;
+    }
+    .theme-light .dark-home-button:not(.dark-home-primary):not(.dark-home-more):not(:disabled):hover {
+      background: #f6efe3;
+      border-color: #d5c8b5;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .theme-light .dark-home-button:not(.dark-home-primary):not(.dark-home-more):not(:disabled):active {
+      background: #ece2d2;
+      border-color: #c7b8a1;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.18);
+      transform: translateY(1px);
+    }
+    .dark-home-button.dark-home-primary {
+      border-color: transparent;
+      background: linear-gradient(90deg, #dc2626, #c81d24, #b80d14);
+      box-shadow: 0 10px 24px -6px rgba(185, 28, 28, 0.38);
+      color: #ffffff;
+    }
+    .theme-dark .dark-home-button:not(.dark-home-primary) {
+      border-color: transparent;
       background:
         linear-gradient(180deg, #0b1424 0%, #0e1728 100%) padding-box,
         linear-gradient(180deg, #435477 0%, #314360 55%, #1c283d 100%) border-box;
       box-shadow: 0 4px 12px rgba(2, 6, 16, 0.45);
       color: #f8fafc;
-      text-align: left;
     }
-    .dark-home-button::after {
+    .dark-home-button.dark-home-primary::after,
+    .theme-dark .dark-home-button::after {
       content: '';
       position: absolute;
       inset: 0;
@@ -107,36 +165,73 @@
       pointer-events: none;
       transition: background-color 120ms, box-shadow 120ms;
     }
-    .dark-home-button:hover::after {
+    .dark-home-button.dark-home-primary:not(:disabled):hover {
+      box-shadow: 0 12px 28px -6px rgba(185, 28, 28, 0.54);
+    }
+    .dark-home-button.dark-home-primary:not(:disabled):hover::after {
+      background: rgba(0, 0, 0, 0.09);
+      box-shadow: inset 0 0 0 1px rgba(255, 226, 226, 0.5);
+    }
+    .dark-home-button.dark-home-primary:not(:disabled):active {
+      box-shadow: 0 4px 12px -4px rgba(185, 28, 28, 0.28);
+      transform: translateY(1px);
+    }
+    .dark-home-button.dark-home-primary:not(:disabled):active::after {
+      background: rgba(0, 0, 0, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .theme-dark .dark-home-button:not(.dark-home-primary):hover::after {
       background: rgba(165, 190, 225, 0.12);
       box-shadow: inset 0 0 0 1px rgba(175, 198, 231, 0.55);
     }
-    .dark-home-button:active::after {
+    .theme-dark .dark-home-button:not(.dark-home-primary):active::after {
       background: rgba(165, 190, 225, 0.22);
       box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
     }
-    .dark-home-button:focus-visible { outline: 2px solid #f8fafc; outline-offset: 2px; }
-    .dark-home-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fdebd3; color: #0e1929; }
-    .dark-home-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .dark-home-text { flex: 1; min-width: 0; }
-    .dark-home-title { display: block; font-size: 16px; line-height: 22px; font-weight: 700; color: #f8fafc; }
-    .dark-home-detail { display: block; color: #c2d0e6; font-size: 13px; line-height: 18px; }
-    .dark-home-chevron { flex: 0 0 18px; width: 18px; height: 18px; color: #c2d0e6; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .dark-home-button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+    .dark-home-icon { position: relative; z-index: 1; display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #fdf0da; border: 1px solid #f3dfbe; color: #0f172a; }
+    .theme-dark .dark-home-icon { background: #fdebd3; border-color: transparent; color: #0e1929; }
+    .dark-home-button.dark-home-primary .dark-home-icon { background: rgba(0, 0, 0, 0.15); border-color: rgba(255, 255, 255, 0.15); color: #ffffff; }
+    .dark-home-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dark-home-text { position: relative; z-index: 1; flex: 1; min-width: 0; }
+    .dark-home-title { display: block; font-size: 18px; line-height: 24px; font-weight: 700; color: inherit; }
+    .dark-home-detail { display: block; color: #475569; font-size: 12px; line-height: 16px; }
+    .theme-dark .dark-home-detail { color: #c2d0e6; }
+    .dark-home-button.dark-home-primary .dark-home-detail { color: #fef2f2; }
     .dark-home-more {
       min-height: 44px;
-      padding: 8px 18px;
+      padding: 10px 16px;
       justify-content: center;
-      gap: 10px;
-      border-radius: 999px;
+      gap: 20px;
+      border-radius: 9999px;
       font-size: 14px;
       font-weight: 700;
+      background: rgba(237, 230, 218, 0.9);
+      border-color: #ddd3c3;
+      box-shadow: none;
+      color: #0f172a;
+    }
+    .theme-light .dark-home-more:not(:disabled):hover {
+      background: #e3d9c8;
+      border-color: #cbbda7;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.09);
+    }
+    .theme-light .dark-home-more:not(:disabled):active {
+      background: #d8ccb8;
+      border-color: #bca98f;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.2);
+      transform: translateY(1px);
+    }
+    .theme-dark .dark-home-more {
       background:
         linear-gradient(180deg, #091322 0%, #0b1525 100%) padding-box,
         linear-gradient(180deg, #314360 0%, #263752 100%) border-box;
+      border-color: transparent;
+      color: #c2d0e6;
     }
-    .dark-home-dots { display: inline-flex; gap: 4px; align-items: center; }
-    .dark-home-dots span { width: 3px; height: 3px; border-radius: 50%; background: #cbd5e1; }
-    @media (prefers-reduced-motion: reduce) { .dark-home-button::after { transition: none; } }
+    .dark-home-dots { position: relative; z-index: 1; display: inline-flex; gap: 4px; align-items: center; }
+    .dark-home-dots span { width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+    @media (prefers-reduced-motion: reduce) { .dark-home-button, .dark-home-button::after { transition: none; } .dark-home-button:not(:disabled):active { transform: none !important; } }
     .badge { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; border: 1px solid #f3dfbe; background: #fdf0da; }
     .badge svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .card-main { flex: 1; }
@@ -280,7 +375,7 @@
     .state-demo[data-state="hover"] .sample-button.primary::after { background: rgba(0, 0, 0, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 226, 226, 0.5); }
     .state-demo[data-state="pressed"] .sample-button.primary { box-shadow: 0 4px 12px -4px rgba(185,28,28,.28); transform: translateY(1px); color: white; }
     .state-demo[data-state="pressed"] .sample-button.primary::after { background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
-    .state-demo[data-state="keyboard"] .sample-button { outline: 2px solid #b91c1c; outline-offset: 2px; }
+    .state-demo[data-state="keyboard"] .sample-button { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
     .state-demo[data-state="selected"] .selected-example { border: 2px solid #b91c1c; padding: 11px; }
     .selected-example { border: 1px solid #e6ddd0; background: #fffdf9; border-radius: 12px; padding: 12px; }
     .state-demo[data-state="disabled"] .sample-button { background: #ede6da; border-color: #ddd3c3; color: #475569; box-shadow: none; cursor: not-allowed; }
@@ -403,7 +498,7 @@
     .motion-zone.reduced .motion-chevron, .motion-zone.reduced .motion-box, .motion-zone.reduced .sample-button { transition: none; }
     .small { font-size: 13px; color: #475569; }
     @media (max-width: 640px) { .wrap { padding: 18px 12px 50px; } section { padding: 16px; } .split { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .demo-segmented button, .demo-segmented-thumb, .demo-segmented-thumb-inner, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, .demo-segmented button:active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .dropdown-chevron, .dropdown-backdrop, .dropdown-menu, .demo-segmented button, .demo-segmented-thumb, .demo-segmented-thumb-inner, .demo-segmented-tip, .motion-chevron, .motion-box, .motion-zone .sample-button, .sample-button, .sample-button.primary::after, .demo-icon-btn, .demo-card, .demo-row, .demo-move-btn, .demo-toolbar-btn, .demo-banner, .demo-dropzone, .demo-nav-item { transition: none; } .state-busy-spinner, .demo-banner-spinner, .demo-dropzone-spinner { animation: none; } .sample-button:not(:disabled):active, .demo-icon-btn:not(:disabled):active, .demo-segmented button:active, button.demo-card:active, .state-demo[data-state="pressed"] .sample-button.primary { transform: none !important; } }
   
       body { background: #faf6ee; color: #0f172a; font-family: Outfit, sans-serif; font-size: 16px; line-height: 24px; }
 .charter { max-width: 1072px; margin: auto; padding: 24px; }
@@ -415,7 +510,7 @@ h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
 h3, h4 { font-size: 16px; line-height: 22px; font-weight: 700; }
 p { margin: 8px 0; }
 a { color: #991b1b; }
-a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, .table-scroll:focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; }
+a:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visible, [role="radio"]:focus-visible, [role="tab"]:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .charter-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .charter-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #e6ddd0; border-radius: 12px; background: #fffdf9; color: #0f172a; font-size: 14px; line-height: 20px; font-weight: 700; text-decoration: none; }
 .reference, .comparison-lab, .example { margin: 16px 0; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; }
@@ -591,7 +686,7 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .comp-mini-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px dashed #d8cfc2; border-radius: 12px; background: #fffdf9; }
 .comp-mini-demo-stack { flex-direction: column; align-items: stretch; }
 .comp-mini-demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-#button-theme-preview { margin: 0; }
+#button-theme-preview, #card-theme-preview { margin: 0; }
 .content-panel-demo { width: 100%; max-width: 360px; box-sizing: border-box; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; color: #0f172a; background: #fffdf9; }
 .content-panel-demo p { margin: 16px 0 0; }
 .panel-preview-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; width: 100%; }
@@ -610,6 +705,18 @@ a:focus-visible, summary:focus-visible, button:focus-visible, input:focus-visibl
 .demo-segmented[data-animated="true"] button[aria-checked="true"] { background: transparent; border-color: transparent; box-shadow: none; }
 .demo-segmented-thumb { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; will-change: transform, width, height; transition: transform 280ms cubic-bezier(0.22, 1.22, 0.36, 1), width 250ms cubic-bezier(0.16, 1, 0.3, 1), height 250ms cubic-bezier(0.16, 1, 0.3, 1); }
 .demo-segmented-thumb-inner { display: block; box-sizing: border-box; width: 100%; height: 100%; border-radius: 8px; background: #fffdf9; border: 1px solid #d8cfc2; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); transform-origin: center; will-change: transform; }
+.demo-segmented--pill { border-radius: 9999px; height: 44px; padding: 0 3px; gap: 4px; align-items: center; flex-wrap: nowrap; }
+.demo-segmented--pill .demo-segmented-thumb-inner { border-radius: 9999px; }
+.demo-segmented-slot { position: relative; z-index: 1; display: inline-flex; }
+.demo-segmented-slot:hover, .demo-segmented-slot:focus-within { z-index: 20; }
+.demo-segmented--pill button { position: relative; width: 44px; height: 44px; min-height: 44px; margin: -1px 0; padding: 0; border: 0; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; }
+.demo-segmented--pill button:focus-visible { z-index: 2; outline: none; }
+.demo-segmented--pill button::after { box-sizing: border-box; content: ''; position: absolute; left: -4px; right: -4px; top: 0; bottom: 0; border-radius: 9999px; border: 2px solid transparent; pointer-events: none; }
+.demo-segmented--pill button:focus-visible::after { border-color: var(--color-focus-ring); }
+.demo-segmented--pill button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-segmented-tip { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 10px; border-radius: 8px; background: #0f172a; color: #f8fafc; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 120ms ease; z-index: 20; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2); }
+.demo-segmented-tip::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.demo-segmented-slot:not(.tip-dismissed):hover .demo-segmented-tip, .demo-segmented-slot:not(.tip-dismissed):focus-within .demo-segmented-tip { opacity: 1; visibility: visible; pointer-events: auto; }
 .demo-progress-wrap { flex: 1 1 200px; min-width: 160px; }
 .demo-progress-bar { width: 100%; height: 10px; border-radius: 999px; background: #e6ddd0; overflow: hidden; margin-top: 4px; }
 .demo-progress-fill { height: 100%; border-radius: 999px; background: #b91c1c; transition: width 200ms ease; }
@@ -960,7 +1067,7 @@ html.dark button.demo-card:not(.theme-light *):active::after {
 html.dark .buttons button:disabled,
 html.dark .sample-button:disabled { background: #1e293b; border: 1px solid #334155; color: #94a3b8; box-shadow: none; }
 html.dark .example .state-chip[aria-pressed="true"], html.dark .comparison-lab .tab[aria-pressed="true"] { background: #0f172a; border-color: #f87171; color: #f8fafc; }
-html.dark .state-demo[data-state="keyboard"] .sample-button { outline-color: #f87171; }
+html.dark .state-demo[data-state="keyboard"] .sample-button { outline-color: var(--color-focus-ring); }
 html.dark .state-demo[data-state="selected"] .selected-example { border-color: #f87171; }
 html.dark .state-demo[data-state="disabled"] .sample-button { background: #1e293b; border-color: #334155; color: #cbd5e1; box-shadow: none; }
 html.dark .state-demo[data-state="busy"] .sample-button.primary { background: #1e293b; border-color: #475569; color: #f8fafc; box-shadow: none; }
@@ -1047,11 +1154,13 @@ html.dark .comp-dont h5 { color: #fca5a5; }
 html.dark .demo-switch { color: #f8fafc; }
 html.dark .demo-switch-track { background: #475569; }
 html.dark .demo-switch[aria-checked="true"] .demo-switch-track { background: #dc2626; }
-html.dark .demo-segmented { background: #1e293b; border-color: #334155; }
-html.dark .demo-segmented button { color: #cbd5e1; }
-html.dark .demo-segmented button[aria-checked="true"] { background: #0f172a; border-color: #475569; color: #f8fafc; }
-html.dark .demo-segmented[data-animated="true"] button[aria-checked="true"] { background: transparent; border-color: transparent; box-shadow: none; }
-html.dark .demo-segmented-thumb-inner { background: #0f172a; border-color: #475569; box-shadow: 0 2px 6px rgba(2, 6, 16, 0.45); }
+html.dark .demo-segmented { background: #1d293a; border-color: #475569; }
+html.dark .demo-segmented button { color: #94a3b8; }
+html.dark .demo-segmented button:not([aria-checked="true"]):hover { color: #f8fafc; }
+html.dark .demo-segmented button[aria-checked="true"] { background: #f5efe4; border-color: #fffdf9; color: #0f172a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+html.dark .demo-segmented[data-animated="true"] button[aria-checked="true"] { background: transparent; border-color: transparent; box-shadow: none; color: #0f172a; }
+html.dark .demo-segmented-thumb-inner { background: #f5efe4; border-color: #fffdf9; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+html.dark .demo-segmented-tip { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
 html.dark .demo-progress-bar { background: #334155; }
 html.dark .demo-progress-fill { background: #ef4444; }
 html.dark .demo-table-shell { background: #0f172a; border-color: #334155; }
@@ -1481,7 +1590,7 @@ Lorsque le texte précise une transparence, l'échantillon montre la couleur ava
 <tr>
 <td><code>surface.card</code></td>
 <td><code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code> à 95 %</td>
-<td>Cartes d'actions secondaires et capsules d'en-tête ; cartes et capsule de langue en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFFFF"></span>#FFFFFF</span></code> au survol, capsule de thème en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5EFE4"></span>#F5EFE4</span></code></td>
+<td>Cartes d'actions secondaires et capsule de langue d'en-tête ; cartes et capsule de langue en <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFFFF"></span>#FFFFFF</span></code> au survol ; pastille active du sélecteur segmenté de thème (sur piste <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code>)</td>
 </tr>
 <tr>
 <td><code>surface.card.muted</code></td>
@@ -1605,8 +1714,8 @@ Un pourcentage indique l'opacité de la couleur : le paysage reste visible au tr
 <tr><td>Action principale</td><td>Texte blanc sur le même dégradé rouge que l'accueil clair : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#DC2626"></span>#DC2626</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C81D24"></span>#C81D24</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B80D14"></span>#B80D14</span> ; l'ombre est renforcée en sombre.</td></tr>
 <tr><td>Cartes secondaires</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 %, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span>, fond au survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1A2436"></span>#1A2436</span> ; titre blanc et description <code>slate-300</code>. La pastille d'icône reste claire, en <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDE6C4"></span>#FDE6C4</span>, avec icône sombre.</td></tr>
 <tr><td>Bouton « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 85 %, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#283449"></span>#283449</span>, fond au survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1B2538"></span>#1B2538</span>.</td></tr>
-<tr><td>Capsules de thème et de langue</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 % et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#2A3548"></span>#2A3548</span> ; les listes ouvertes utilisent des surfaces sombres. Le détail de la commande de thème est dans <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a>.</td></tr>
-<tr><td>Fenêtre « Plus »</td><td>Fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span> ; les éléments ont un fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 80 %.</td></tr>
+<tr><td>Commandes d'en-tête (thème et langue)</td><td>Le sélecteur segmenté de thème utilise une piste <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1D293A"></span>#1D293A</span> bordée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span> et une pastille active ivoire inversée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5EFE4"></span>#F5EFE4</span> (bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span>) avec icônes <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#94A3B8"></span>#94A3B8</span> / <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span> (<a href="../../src/modules/ui-primitives/SegmentedControl.tsx"><code>SegmentedControl.tsx</code></a>, forme <code>pill</code> ; voir <a href="#61-accueil-existant">§6.1</a> et <a href="#comp-segmente">§6.5.6</a>). La capsule de langue conserve le fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 90 % et la bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#2A3548"></span>#2A3548</span> ; sa liste ouverte utilise des surfaces sombres.</td></tr>
+<tr><td>Fenêtre « Plus »</td><td>Reprend le panneau dégradé <a href="#comp-panneau">§6.5</a> (en clair : <code>surface.paper</code> → <code>surface.paper.end</code> ; en sombre : dégradé bleu-nuit à bordure biseautée), avec des entrées <code>Button</code> (<code>variant="secondary"</code>, <code>shape="card"</code>) et une fermeture <code>IconButton</code> (<code>variant="ghost"</code>). Jetons historiques de modale : <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span>, bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263145"></span>#263145</span>, élément <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#141C2B"></span>#141C2B</span> à 80 %.</td></tr>
 <tr><td>Bordure de la pastille (<code>border.badge.warm</code>)</td><td><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5D6A7"></span>#F5D6A7</span> ; la pastille elle-même reste claire (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDE6C4"></span>#FDE6C4</span>) avec icône sombre.</td></tr>
 <tr><td>Survol des éléments de la fenêtre « Plus » (<code>surface.sheet.item.hover</code>)</td><td><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C273B"></span>#1C273B</span>.</td></tr>
 </tbody>
@@ -1995,10 +2104,10 @@ CSS affichée sur l'appareil.</p>
 <td>Interlignage <code>1,375</code></td>
 </tr>
 <tr>
-<td>Titre de carte d'action</td>
-<td><code>14 px</code>, puis <code>16 px</code> à <code>sm</code></td>
+<td>Titre de carte d'action (accueil et entrées du menu « Plus »)</td>
+<td><code>18 px</code></td>
 <td><code>700</code></td>
-<td>Une ligne, tronquée si nécessaire</td>
+<td>Une ligne, tronquée si nécessaire (<code>leading-snug</code>)</td>
 </tr>
 <tr>
 <td>Description de carte</td>
@@ -2151,39 +2260,46 @@ d'entrée, mais pas derrière un plateau ou un formulaire.</p>
   </section>
 <h2 id="6-composants-hierarchie-dinterface">6. Composants &amp; Hiérarchie d'interface</h2>
 <h3 id="61-accueil-existant">6.1 Accueil — existant</h3>
-<p>L'en-tête contient <strong>deux capsules séparées alignées à droite</strong>, espacées de <code>8 px</code> : d'abord
-le choix du thème, puis celui de la langue. Chaque capsule mesure au moins <code>44 px</code> de haut et
-de large, contient une icône et un chevron. Le choix du thème propose système, clair et sombre ;
-la langue utilise un drapeau. Les deux listes portent des libellés localisés et leurs chevrons
-tournent à l'ouverture.</p>
+<p>L'en-tête contient <strong>deux commandes en pilule alignées à droite</strong>, espacées de <code>8 px</code> : d'abord
+le sélecteur segmenté de thème (norme §6.5.6 en pilule complète <code>9999 px</code>), puis la capsule de langue.
+Le sélecteur de thème mesure <code>44 px</code> de haut et regroupe trois boutons radio en icônes (Système, Clair,
+Sombre) de cible <code>44 × 44 px</code> avec infobulle localisée, couleurs sobres sans accent rouge (piste
+<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F4EDE0"></span>#F4EDE0</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1D293A"></span>#1D293A</span></code>, pastille active <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span></code> / <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5EFE4"></span>#F5EFE4</span></code>) et pastille
+coulissante de <code>280 ms</code>. La capsule de langue mesure <code>62 × 44 px</code>, affiche un drapeau et
+un chevron qui tourne à l'ouverture de sa liste localisée.</p>
 <p>L'accroche réserve la hauteur de deux lignes pour que le changement de langue ne déplace pas
 les cartes lorsque sa traduction passe sur une deuxième ligne.</p>
 <p>Les trois cartes sont empilées avec un écart de <code>10 px</code> en portrait mobile standard ; il passe
 à <code>8 px</code> en portrait compact et à <code>12 px</code> à partir de <code>640 px</code> de largeur CSS. Leurs coins ont un
 rayon de <code>16 px</code> ; elles ont une hauteur minimale de <code>56 px</code> en portrait standard et une pastille d'icône de
-<code>40 × 40 px</code>. L'action « Jouer vs Robot » utilise le dégradé rouge de §3.5, une icône blanche
-et un séparateur vertical. En mode clair, « Laboratoire » et « Analyse » utilisent une surface claire, une
+<code>40 × 40 px</code>. L'action « Jouer vs Robot » utilise le dégradé rouge de §3.5 et une icône blanche
+(sans séparateur vertical ni chevron latéral sur les boutons d'action). En mode clair, « Laboratoire » et « Analyse » utilisent une surface claire, une
 pastille crème <code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDF0DA"></span>#FDF0DA</span></code> et une icône sombre. « Plus » utilise la surface sable, une hauteur
 minimale de <code>44 px</code> et un texte centré. Les couleurs de l'accueil sombre sont détaillées en
 <a href="#33-mode-sombre-dark-mode">§3.3</a>.</p>
 <p>Le menu « Plus » donne accès aux autres modes, aux parties mémorables, à l'importation, aux
-réglages et à la licence ; une reprise de partie peut aussi y apparaître. L'en-tête ne contient
+réglages et à la licence ; une reprise de partie peut aussi y apparaître. Sa fenêtre applique le
+panneau dégradé de <a href="#comp-panneau">§6.5</a> (dégradé papier chaud en clair ; dégradé bleu-nuit à
+bordure biseautée en sombre) afin de détacher les entrées secondaires portées par
+<a href="../../src/modules/ui-primitives/Button.tsx"><code>Button.tsx</code></a> (<code>variant="secondary"</code>, <code>shape="card"</code>) et le bouton fermer porté par
+<a href="../../src/modules/ui-primitives/IconButton.tsx"><code>IconButton.tsx</code></a> (<code>variant="ghost"</code>). L'en-tête ne contient
 pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables dans
 <a href="../../src/modules/app-shell/HomeScreen.tsx"><code>HomeScreen.tsx</code></a>,
+<a href="../../src/modules/ui-primitives/SegmentedControl.tsx"><code>SegmentedControl.tsx</code></a>,
 <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a> et
 <a href="../../src/modules/board-ui/LanguageSelector.tsx"><code>LanguageSelector.tsx</code></a>.</p>
 <h3 id="62-iconographie-existant-et-choix-valides">6.2 Iconographie — existant et choix validés</h3>
 <p>Les commandes de l'accueil utilisent les icônes de <code>lucide-react</code> : <code>20 px</code> dans les cartes,
-<code>16 px</code> pour l'icône de thème et <code>14 px</code> pour son chevron. Les drapeaux et le médaillon sont
+<code>16 px</code> pour les trois icônes du sélecteur de thème et <code>14 px</code> pour le chevron de langue. Les drapeaux et le médaillon sont
 des dessins distincts ; les pièces du plateau ont leur propre rendu.</p>
 <p><strong>Choix validé :</strong> pour les nouveaux composants, utiliser les mêmes icônes linéaires, à <code>20 px</code>
-dans les actions et <code>16 px</code> pour les chevrons ; ne pas leur donner une cible interactive plus
+dans les actions (et <code>16 px</code> pour le chevron des listes déroulantes) ; ne pas leur donner une cible interactive plus
 petite que <code>44 × 44 px</code>. Une icône seule doit avoir un nom accessible ; une icône décorative
 ne doit pas être annoncée comme une commande.</p>
 <section id="icones" class="example">
     <h4>Aperçu : icônes et ombres</h4>
 
-    <div class="preview preview-inner"><div class="buttons"><button type="button" class="sample-button" aria-label="Fermer" style="width:44px;padding:0"><span aria-hidden="true">✕</span></button><button type="button" class="sample-button primary">Action principale</button></div><div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"></path></svg></span><span class="card-main card-title">Carte avec ombre douce</span><span aria-hidden="true">›</span></div></div>
+    <div class="preview preview-inner"><div class="buttons"><button type="button" class="sample-button" aria-label="Fermer" style="width:44px;padding:0"><span aria-hidden="true">✕</span></button><button type="button" class="sample-button primary">Action principale</button></div><div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"></path></svg></span><span class="card-main card-title">Carte avec ombre douce</span></div></div>
     <p class="small">L’ombre de fenêtre est visible au point 8. Une icône décorative ne doit pas être annoncée comme une commande.</p>
   </section>
 <h3 id="63-ombres-choix-valides">6.3 Ombres — choix validés</h3>
@@ -2541,6 +2657,32 @@ Les aides non encore implémentées sont consignées dans la feuille de route
             <button class="sample-button" type="button">Action secondaire</button>
             <button class="sample-button discreet" type="button">Action discrète</button>
           </div>
+          <div class="demo-icon-btn-row" aria-label="Variantes IconButton">
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--neutral" type="button" data-icon-variant="neutral" aria-label="Options (neutral)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.72 0-1.25.4-1.51 1Z"></path></svg>
+              </button>
+              <span class="small"><code>neutral</code></span>
+            </span>
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--ghost" type="button" data-icon-variant="ghost" aria-label="Fermer (ghost)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+              </button>
+              <span class="small"><code>ghost</code></span>
+            </span>
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--danger" type="button" data-icon-variant="danger" aria-label="Supprimer (danger)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+              </button>
+              <span class="small"><code>danger</code></span>
+            </span>
+            <span class="demo-icon-item">
+              <button class="demo-icon-btn demo-icon-btn--accent" type="button" data-icon-variant="accent" aria-label="Mettre en avant (accent)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.27 5.82.85-4.21 4.1.99 5.79L12 16.27l-5.2 2.74.99-5.79-4.21-4.1 5.82-.85Z"></path></svg>
+              </button>
+              <span class="small"><code>accent</code></span>
+            </span>
+          </div>
           <p class="small" role="status" id="demo-component-button-state">Action prête.</p>
         </div>
       </div>
@@ -2552,7 +2694,15 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>8 px</code> du texte. Le bouton secondaire reprend ces dimensions : en clair, fond de surface et bordure de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span> et ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5 en clair, sans ombre, et en sombre un dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span> avec bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span> (en capsule sur l'accueil pour « Plus »). Un bouton icône seul a une cible d'au moins <code>44 × 44 px</code>, une icône de <code>20 px</code> centrée et un rayon de <code>12 px</code> ou une forme de capsule pour une commande d'en-tête ; lui fournir un <code>aria-label</code> explicite. Le libellé est un verbe court à l'infinitif.</p>
+        <p>Un seul bouton principal (dégradé rouge) par groupe d'actions. Hauteur minimale de <code>44 px</code>, marges intérieures horizontales de <code>16 px</code>, rayon de <code>12 px</code> et libellé de commande de §4.3 centré. Une icône éventuelle mesure <code>20 px</code> et se place à <code>20 px</code> du texte (<code>gap-5</code> ; <code>24 px</code> / <code>gap-6</code> sur la forme carte). Le bouton secondaire reprend ces dimensions : en clair, fond de surface et bordure de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span> et ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>). Le bouton discret reprend ces dimensions, utilise le fond discret de §3.5 en clair, sans ombre, et en sombre un dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span> avec bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span> (en capsule sur l'accueil pour « Plus »).</p>
+        <p><strong>Bouton icône seul (<a href="../../src/modules/ui-primitives/IconButton.tsx"><code>IconButton.tsx</code></a>) :</strong> cible minimale de <code>44 × 44 px</code>, icône centrée de <code>20 px</code>, rayon de <code>12 px</code> (ou capsule d'en-tête), retour d'appui <code>active:scale-95</code>, anneau de focus décalé et <code>aria-label</code> obligatoire. Ses quatre variantes sont :</p>
+        <ul>
+          <li><code>neutral</code> <em>(défaut)</em> — actions utilitaires encadrées : clair fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F1F5F9"></span>#F1F5F9</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span>), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span> ; sombre fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span>), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#334155"></span>#334155</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E2E8F0"></span>#E2E8F0</span>.</li>
+          <li><code>ghost</code> — fermeture de modale et commandes discrètes sur surface déjà structurée (ex. modale « Plus » en §6.1) : fond transparent (survol clair <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F1F5F9"></span>#F1F5F9</span>, sombre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1E293B"></span>#1E293B</span>), icône clair <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span>, sombre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#CBD5E1"></span>#CBD5E1</span>.</li>
+          <li><code>danger</code> — actions destructives (suppression, réinitialisation) : clair fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FEF2F2"></span>#FEF2F2</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FEE2E2"></span>#FEE2E2</span>), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FECACA"></span>#FECACA</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> ; sombre fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#450A0A"></span>#450A0A</span> à 40 % (70 % au survol), bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#7F1D1D"></span>#7F1D1D</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FCA5A5"></span>#FCA5A5</span>.</li>
+          <li><code>accent</code> — mise en avant ponctuelle hors action principale rouge : fond ambre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F59E0B"></span>#F59E0B</span> (survol <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FBBF24"></span>#FBBF24</span>) et icône sombre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#020617"></span>#020617</span> dans les deux apparences.</li>
+        </ul>
+        <p>Le libellé d'un bouton textuel reste un verbe court à l'infinitif.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -2576,39 +2726,45 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       <h4>6.5.2 Carte d'action et sélecteur de thème</h4>
     </div>
     <div class="comp-mini-demo comp-mini-demo-stack">
+      <div class="status-tools" aria-label="Apparence des cartes d'accueil">
+        <button class="state-chip card-theme-toggle" type="button" data-card-theme="light" aria-pressed="true">Clair</button>
+        <button class="state-chip card-theme-toggle" type="button" data-card-theme="dark" aria-pressed="false">Sombre</button>
+      </div>
+      <div class="preview theme-light" id="card-theme-preview">
+        <div class="preview-inner">
+          <div class="dark-home-demo">
+            <div class="dark-home-actions">
+              <button type="button" class="dark-home-button dark-home-primary" data-dark-home-action="Jouer vs Robot">
+                <span class="dark-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg></span>
+                <span class="dark-home-text"><span class="dark-home-title">Jouer vs Robot</span><span class="dark-home-detail">Partie solo rapide</span></span>
+              </button>
+              <button type="button" class="dark-home-button" data-dark-home-action="Laboratoire">
+                <span class="dark-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L5.2 18.2A1.5 1.5 0 0 0 6.5 20.5h11a1.5 1.5 0 0 0 1.3-2.3L14 9.5V3M7.5 15.5h9"></path></svg></span>
+                <span class="dark-home-text"><span class="dark-home-title">Laboratoire</span><span class="dark-home-detail">Adversaire réglable</span></span>
+              </button>
+              <button type="button" class="dark-home-button" data-dark-home-action="Analyse">
+                <span class="dark-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="14.5" r="2.2"></circle><path d="M9.5 9.8v1.2M9.5 18v1.2M4.8 14.5H6M13 14.5h1.2M6.2 11.2l.9.9M11.9 16.9l.9.9M12.8 11.2l-.9.9M7.1 16.9l-.9.9"></path><circle cx="9.5" cy="14.5" r="4"></circle><circle cx="16.5" cy="8.5" r="1.4"></circle><path d="M16.5 5.4v.8M16.5 10.8v.8M13.4 8.5h.8M18.8 8.5h.8M14.3 6.3l.6.6M18.1 10.1l.6.6M18.7 6.3l-.6.6M14.9 10.1l-.6.6"></path><circle cx="16.5" cy="8.5" r="2.6"></circle></svg></span>
+                <span class="dark-home-text"><span class="dark-home-title">Analyse</span><span class="dark-home-detail">Explorer librement avec le moteur</span></span>
+              </button>
+              <button type="button" class="dark-home-button dark-home-more" data-dark-home-action="Plus">
+                <span class="dark-home-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span>Plus</span>
+              </button>
+            </div>
+          </div>
+          <p class="small" id="dark-home-status" role="status">Aucun bouton activé.</p>
+        </div>
+      </div>
       <div class="comp-mini-demo-row">
         <button class="demo-card" type="button" aria-pressed="false" id="demo-component-card">
           <span aria-hidden="true">♟</span>
           <span><strong>Analyser une partie</strong><br><span class="small">Importer ou choisir une partie.</span></span>
-          <span aria-hidden="true">›</span>
         </button>
         <span class="small" id="demo-component-card-state">Aucune activité sélectionnée.</span>
       </div>
       <div>
-        <div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 3h6M9 13h.01M15 13h.01"></path></svg></span><span class="card-main"><span class="card-title">Titre de carte</span><br><span class="card-detail">Description de l’action</span></span><span aria-hidden="true">›</span></div>
+        <div class="demo-card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 3v5M9 3h6M9 13h.01M15 13h.01"></path></svg></span><span class="card-main"><span class="card-title">Titre de carte</span><br><span class="card-detail">Description de l’action</span></span></div>
         <p class="mini">Bordure secondaire : 1 px, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> en clair ; en sombre, bordure dégradée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span> sur fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>. Une carte ne devient cliquable que si elle mène à une action.</p>
-      </div>
-      <div>
-        <p class="small"><strong>Boutons et cartes du thème sombre — maquette interactive validée :</strong> cette maquette reproduit en HTML et CSS le format validé des boutons secondaires et de « Plus » en thème sombre (survole ou presse chaque bouton pour tester les retours visuels ; cible de conception).</p>
-        <div class="dark-home-demo">
-          <div class="dark-home-actions">
-            <button type="button" class="dark-home-button" data-dark-home-action="Laboratoire">
-              <span class="dark-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L5.2 18.2A1.5 1.5 0 0 0 6.5 20.5h11a1.5 1.5 0 0 0 1.3-2.3L14 9.5V3M7.5 15.5h9"></path></svg></span>
-              <span class="dark-home-text"><span class="dark-home-title">Laboratoire</span><span class="dark-home-detail">Adversaire réglable</span></span>
-              <svg class="dark-home-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-            </button>
-            <button type="button" class="dark-home-button" data-dark-home-action="Analyse">
-              <span class="dark-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="14.5" r="2.2"></circle><path d="M9.5 9.8v1.2M9.5 18v1.2M4.8 14.5H6M13 14.5h1.2M6.2 11.2l.9.9M11.9 16.9l.9.9M12.8 11.2l-.9.9M7.1 16.9l-.9.9"></path><circle cx="9.5" cy="14.5" r="4"></circle><circle cx="16.5" cy="8.5" r="1.4"></circle><path d="M16.5 5.4v.8M16.5 10.8v.8M13.4 8.5h.8M18.8 8.5h.8M14.3 6.3l.6.6M18.1 10.1l.6.6M18.7 6.3l-.6.6M14.9 10.1l-.6.6"></path><circle cx="16.5" cy="8.5" r="2.6"></circle></svg></span>
-              <span class="dark-home-text"><span class="dark-home-title">Analyse</span><span class="dark-home-detail">Explorer librement avec le moteur</span></span>
-              <svg class="dark-home-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-            </button>
-            <button type="button" class="dark-home-button dark-home-more" data-dark-home-action="Plus">
-              <span class="dark-home-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-              <span>Plus</span>
-            </button>
-          </div>
-        </div>
-        <p class="small" id="dark-home-status" role="status">Aucun bouton activé.</p>
       </div>
       <div class="demo-theme-selector" id="demo-theme-selector">
         <div class="demo-theme-grid" role="radiogroup" aria-label="Sélecteur de thème avec vignette d'aperçu" id="demo-theme-radiogroup">
@@ -2658,10 +2814,10 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> (<code>20 px</code> sur les grandes cartes d'accueil sombre). En clair, fond de surface et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>, ombre portée douce et sous-titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>. L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code> (crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span> avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span> en sombre), à <code>12 px</code> du texte ; le chevron de <code>16 px</code> se place à droite si la carte ouvre un écran. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
+        <p>Largeur du conteneur, hauteur minimale de <code>56 px</code>, marge intérieure de <code>12 px</code>, rayon de <code>16 px</code> (<code>20 px</code> sur les grandes cartes d'accueil sombre). En clair, fond de surface et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> ; en sombre, dégradé <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure dégradée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>, ombre portée douce et sous-titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>. L'icône de <code>20 px</code> se place dans un médaillon de <code>40 px</code> (crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span> avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span> en sombre), à <code>24 px</code> du texte (<code>gap-6</code>) et titre en <code>18 px</code>. Toute la carte est cliquable si elle mène à une action ; employer les couleurs principales ou secondaires selon la hiérarchie.</p>
         <p><strong>Variante sélecteur de thème (« Existant » — <code>ThemeSelector.tsx</code> + <code>ThemePreviewMini.tsx</code>).</strong> Remplace le médaillon par une vignette carrée SVG (<code>44–64 px</code>, <code>aria-hidden="true"</code>) montrant le couple plateau + pièces. La sélection cumule bordure renforcée constante (<code>2 px</code>, sans décalage) et coche réservée dans le coin supérieur droit ; côté sémantique, regrouper les cartes en <code>role="radiogroup"</code> avec <code>role="radio"</code> et <code>aria-checked</code> (ou <code>aria-pressed</code>) afin d'annoncer le thème actif aux lecteurs d'écran (dans <code>ThemeSelector.tsx</code> actuel, l'état sélectionné reste visuel seul sans <code>aria-pressed</code>/<code>aria-checked</code>).</p>
-        <p><strong>Apparence au repos (accueil sombre) :</strong> fond bleu nuit en dégradé vertical <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure de <code>1 px</code> en dégradé vertical plus lumineux en haut et estompé en bas (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>), ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>) et coins de <code>20 px</code>. Titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span>, sous-titre et chevron <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span>, médaillon crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span> avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span>. « Plus » adopte une capsule (cf. <a href="#comp-bouton">6.5.1</a>, hauteur minimale <code>44 px</code>) sur fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span> et bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span>.</p>
-        <p><strong>Comportement interactif (accueil sombre) :</strong> au survol, un voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % éclaircit le bouton et un contour intérieur de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % apparaît. Pendant l'appui, le voile passe à 22 % et une ombre intérieure noire à 45 % (<code>0 2 px 6 px</code>) marque l'enfoncement. Au relâchement, l'état revient à celui du pointeur et l'activation est annoncée. Au clavier, un contour extérieur de <code>2 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span> (décalé de <code>2 px</code>) signale le bouton ciblé ; <code>Entrée</code> ou <code>Espace</code> l'active. La transition dure <code>120 ms</code> et disparaît lorsque la réduction des animations est active.</p>
+        <p><strong>Apparence des cartes d'accueil (clair et sombre via le sélecteur ci-dessus) :</strong> la carte principale « Jouer vs Robot » utilise le dégradé rouge de §3.5 avec icône blanche (sans séparateur vertical). Les cartes secondaires utilisent en clair la surface <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FFFDF9"></span>#FFFDF9</span> bordée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#E6DDD0"></span>#E6DDD0</span> avec médaillon <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDF0DA"></span>#FDF0DA</span> et titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span> ; en sombre, fond bleu nuit en dégradé vertical <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1424"></span>#0B1424</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1728"></span>#0E1728</span>, bordure de <code>1 px</code> en dégradé vertical plus lumineux en haut et estompé en bas (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#435477"></span>#435477</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1C283D"></span>#1C283D</span>), ombre portée douce (<code>0 4 px 12 px rgba(2, 6, 16, 0.45)</code>), titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F8FAFC"></span>#F8FAFC</span> (<code>18 px</code>), sous-titre <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C2D0E6"></span>#C2D0E6</span> et médaillon crème <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#FDEBD3"></span>#FDEBD3</span> avec icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0E1929"></span>#0E1929</span>. « Plus » adopte une capsule (cf. <a href="#comp-bouton">6.5.1</a>, hauteur minimale <code>44 px</code>, écart <code>20 px</code> / <code>gap-5</code>) sur fond <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#EDE6DA"></span>#EDE6DA</span> en clair et <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#091322"></span>#091322</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B1525"></span>#0B1525</span> avec bordure <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#314360"></span>#314360</span> → <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#263752"></span>#263752</span> en sombre.</p>
+        <p><strong>Comportement interactif (accueil sombre) :</strong> au survol, un voile <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#A5BEE1"></span>#A5BEE1</span> à 12 % éclaircit le bouton et un contour intérieur de <code>1 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#AFC6E7"></span>#AFC6E7</span> à 55 % apparaît. Pendant l'appui, le voile passe à 22 % et une ombre intérieure noire à 45 % (<code>0 2 px 6 px</code>) marque l'enfoncement. Au relâchement, l'état revient à celui du pointeur et l'activation est annoncée. Au clavier, un contour extérieur de <code>2 px</code> <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair ou <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre (décalé de <code>2 px</code>, cf. <a href="#36-accessibilite-contraste">§3.6</a>) signale le bouton ciblé ; <code>Entrée</code> ou <code>Espace</code> l'active. La transition dure <code>120 ms</code> et disparaît lorsque la réduction des animations est active.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -2674,7 +2830,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <h5>À ne pas faire</h5>
         <ul>
           <li>Imbriquer d'autres boutons cliquables à l'intérieur d'une carte déjà cliquable.</li>
-          <li>Donner l'apparence d'une carte cliquable (ombre + chevron) à un simple panneau informatif statique.</li>
+          <li>Donner l'apparence d'une carte cliquable (ombre portée et bordure interactive) à un simple panneau informatif statique.</li>
         </ul>
       </div>
     </div>
@@ -2810,7 +2966,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour un choix unique parmi une liste fermée d'options (de <strong>3 à 15 options</strong>, ou au-delà lorsqu'afficher toutes les options à plat encombrerait l'écran : langue, thème, cadence, rythme de réponse du bot, thème de plateau). Hors capsule compacte d'accueil, préférer un sélecteur segmenté ou un interrupteur lorsque la liste compte seulement 2 ou 3 libellés très courts qui tiennent côte à côte. Les capsules de langue et de thème de l'accueil montrent un symbole et un chevron sur le déclencheur, puis un symbole et un libellé pour chaque choix dans la liste ouverte.</p>
+        <p>Pour un choix unique parmi une liste fermée d'options (de <strong>3 à 15 options</strong>, ou au-delà lorsqu'afficher toutes les options à plat encombrerait l'écran : langue, thème dans la fenêtre de paramètres généraux, cadence, rythme de réponse du bot, thème de plateau). Préférer un sélecteur segmenté ou un interrupteur lorsque la liste compte 2 ou 3 choix courts qui tiennent côte à côte (à l'accueil, le thème suit la norme du sélecteur segmenté en pilule de <a href="#comp-segmente">§6.5.6</a>). La capsule de langue de l'accueil montre un drapeau et un chevron sur le déclencheur, puis un drapeau et un libellé pour chaque choix dans la liste ouverte.</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
@@ -2837,7 +2993,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <ul>
           <li><strong>Déjà alignés (tiroir bas &lt; 640 px + animation complète) :</strong>
             <ul>
-              <li>Sélecteur de thème — 3 options : <code>src/modules/board-ui/DarkModeToggle.tsx</code> ;</li>
+              <li>Sélecteur de thème des paramètres généraux — 3 options : <code>src/modules/board-ui/DarkModeToggle.tsx</code> (variante par défaut avec libellé ; l'accueil utilise la variante segmentée <code>homeSegmented</code> de <a href="#comp-segmente">§6.5.6</a>) ;</li>
               <li>Sélecteur de langue — 8 options : <code>src/modules/board-ui/LanguageSelector.tsx</code> ;</li>
               <li>Les 5 listes de démonstration de cette charte (<code>#state-dropdown</code> 3, <code>#demo-component-choice</code> 4, <code>#board-lab-piece-theme</code> 9, <code>#board-lab-board-theme</code> 10, <code>#board-lab-hl-source</code> 14).</li>
             </ul>
@@ -2862,26 +3018,47 @@ Les aides non encore implémentées sont consignées dans la feuille de route
     </div>
     <div class="comp-mini-demo">
       <span id="demo-seg-label" class="small"><strong>Camp choisi :</strong></span>
-      <div class="demo-segmented" role="radiogroup" aria-labelledby="demo-seg-label" id="demo-segmented">
+      <div class="demo-segmented" role="radiogroup" tabindex="-1" aria-labelledby="demo-seg-label" id="demo-segmented">
         <button type="button" role="radio" aria-checked="true">Rouge</button>
         <button type="button" role="radio" aria-checked="false">Aléatoire</button>
         <button type="button" role="radio" aria-checked="false">Noir</button>
+      </div>
+      <span id="demo-seg-pill-label" class="small" style="margin-left:12px"><strong>Thème d'accueil (pilule) :</strong></span>
+      <div class="demo-segmented demo-segmented--pill" role="radiogroup" tabindex="-1" aria-labelledby="demo-seg-pill-label" id="demo-segmented-pill">
+        <span class="demo-segmented-slot">
+          <button type="button" role="radio" aria-checked="true" aria-label="Système" aria-describedby="demo-seg-tip-system">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"></path></svg>
+          </button>
+          <span class="demo-segmented-tip" role="tooltip" id="demo-seg-tip-system">Système</span>
+        </span>
+        <span class="demo-segmented-slot">
+          <button type="button" role="radio" aria-checked="false" aria-label="Clair" aria-describedby="demo-seg-tip-light">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+          </button>
+          <span class="demo-segmented-tip" role="tooltip" id="demo-seg-tip-light">Clair</span>
+        </span>
+        <span class="demo-segmented-slot">
+          <button type="button" role="radio" aria-checked="false" aria-label="Sombre" aria-describedby="demo-seg-tip-dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          </button>
+          <span class="demo-segmented-tip" role="tooltip" id="demo-seg-tip-dark">Sombre</span>
+        </span>
       </div>
     </div>
     <div class="comp-sheet-cols">
       <div class="comp-sheet-block">
         <h5>Quand l'utiliser ?</h5>
-        <p>Pour un choix exclusif entre 2 et 5 options courtes qui doivent rester visibles simultanément afin d'être comparées d'un coup d'œil (camp Rouge/Noir, difficulté, cadence, moteur).</p>
+        <p>Pour un choix exclusif entre 2 et 5 options courtes qui doivent rester visibles simultanément afin d'être comparées d'un coup d'œil (camp Rouge/Noir, difficulté, cadence, moteur), y compris en version capsule d'en-tête à icônes (thème Système/Clair/Sombre sur la page d'accueil).</p>
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prendre en charge la navigation au clavier (<code>Flèche gauche</code> / <code>Flèche droite</code> / <code>Origine</code> / <code>Fin</code>) et prévoir un passage à la ligne propre sur petit écran. Au changement de choix, une pastille partagée glisse vers le nouveau segment avec un léger rebond et une contraction organique en vol (<code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> sur le déplacement, compression intermédiaire <code>scale(0.94, 0.87)</code> vers stabilisation <code>scale(1.018, 1.015)</code> puis <code>1</code>, largeur/hauteur en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>, appui bouton <code>scale(0.96)</code>, neutralisés sous <code>prefers-reduced-motion</code> ; §7.3).</p>
+        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code> ou <code>aria-label</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code> (implémentation partagée : <a href="../../src/modules/ui-primitives/SegmentedControl.tsx"><code>SegmentedControl.tsx</code></a>). Prendre en charge la navigation au clavier (<code>Flèche gauche</code> / <code>Flèche droite</code> / <code>Origine</code> / <code>Fin</code>) et prévoir un passage à la ligne propre sur petit écran. Au changement de choix, une pastille partagée glisse vers le nouveau segment avec un léger rebond et une contraction organique en vol (<code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> sur le déplacement, compression intermédiaire <code>scale(0.94, 0.87)</code> vers stabilisation <code>scale(1.018, 1.015)</code> puis <code>1</code>, largeur/hauteur en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>, appui bouton <code>scale(0.96)</code>, neutralisés sous <code>prefers-reduced-motion</code> ; §7.3). <strong>Norme capsule d'en-tête à icônes (accueil) :</strong> lorsque le sélecteur voisine une capsule en pilule (comme la langue), arrondir piste et pastille à <code>9999 px</code> sur <code>44 px</code> de haut avec une cible tactile de <code>44 × 44 px</code> par option, conserver en clair les surfaces sobres sable/ivoire et l'icône active couleur encre, et en sombre une piste ardoise nuit (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#1D293A"></span>#1D293A</span>, bordée <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#475569"></span>#475569</span>) avec pastille ivoire inversée (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F5EFE4"></span>#F5EFE4</span>, icône <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0F172A"></span>#0F172A</span>) sans rouge cinabre, et joindre un <code>aria-label</code> ainsi qu'une infobulle localisée. Au focus clavier sur une option en pilule, conserver la zone cliquable <code>44 × 44 px</code> mais tracer l'indicateur en capsule oblongue de <code>52 × 44 px</code> (<code>::after</code> décalé de <code>2 px</code> autour du gabarit de la pastille <code>44 × 36 px</code>, à fleur du haut et du bas de la piste pour éviter un cercle qui déborde), avec la couleur de contour de §3.6 (<span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#B91C1C"></span>#B91C1C</span> en clair, <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#F87171"></span>#F87171</span> en sombre).</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
         <ul>
-          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option) et garder un poids de texte constant pour éviter tout décalage pendant la glissade.</li>
-          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie (avec bascule instantanée sans animation sous <code>prefers-reduced-motion</code>).</li>
+          <li>Rédiger des libellés courts et parallèles (1 à 2 mots par option) et garder un poids de texte constant pour éviter tout décalage pendant la glissade ; en version icônes seules, afficher une infobulle au survol et au focus clavier.</li>
+          <li>Combiner surface contrastée, bordure et graisse sur l'option choisie (avec bascule instantanée sans animation sous <code>prefers-reduced-motion</code>), et conserver l'arrondi pilule complet uniquement lorsqu'il s'aligne sur les capsules d'en-tête.</li>
         </ul>
       </div>
       <div class="comp-sheet-block comp-dont">
@@ -4367,6 +4544,11 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     document.getElementById('button-theme-preview').className = `preview theme-${dark ? 'dark' : 'light'}`;
     document.querySelectorAll('.button-theme-toggle').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
   }));
+  document.querySelectorAll('.card-theme-toggle').forEach(button => button.addEventListener('click', () => {
+    const dark = button.dataset.cardTheme === 'dark';
+    document.getElementById('card-theme-preview').className = `preview theme-${dark ? 'dark' : 'light'}`;
+    document.querySelectorAll('.card-theme-toggle').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  }));
   const stateDemo = document.getElementById('state-demo');
   const stateAction = document.getElementById('state-action');
   const stateField = document.getElementById('state-field');
@@ -5343,87 +5525,28 @@ existante ni une fonctionnalité décidée pour le produit.</p>
   })();
 
   (() => {
-    const seg = document.getElementById('demo-segmented');
-    if (seg) {
-      const thumb = document.createElement('span');
-      thumb.className = 'demo-segmented-thumb';
-      thumb.setAttribute('aria-hidden', 'true');
-      const thumbInner = document.createElement('span');
-      thumbInner.className = 'demo-segmented-thumb-inner';
-      thumb.appendChild(thumbInner);
-      seg.prepend(thumb);
-      seg.dataset.animated = 'true';
-
-      const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const positionSegThumb = (animate) => {
-        const active = seg.querySelector('button[aria-checked="true"]');
-        if (!active) return;
-        const prevTransition = thumb.style.transition;
-        if (!animate) thumb.style.transition = 'none';
-        thumb.style.width = `${active.offsetWidth}px`;
-        thumb.style.height = `${active.offsetHeight}px`;
-        thumb.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
-        if (!animate) {
-          thumb.getBoundingClientRect();
-          thumb.style.transition = prevTransition;
-          return;
-        }
-        if (!reducedMotion()) {
-          thumbInner.getAnimations().forEach((anim) => anim.cancel());
-          thumbInner.animate(
-            [
-              { transform: 'scale(1, 1)', offset: 0 },
-              { transform: 'scale(0.94, 0.87)', offset: 0.36 },
-              { transform: 'scale(1.018, 1.015)', offset: 0.76 },
-              { transform: 'scale(1, 1)', offset: 1 },
-            ],
-            {
-              duration: 280,
-              easing: 'cubic-bezier(0.22, 1.22, 0.36, 1)',
-              fill: 'none',
-            },
-          );
-        }
+    const mountSegmented = window.designSystemMountSegmentedControl;
+    if (typeof mountSegmented === 'function') {
+      const segmentedOptions = {
+        thumbClassName: 'demo-segmented-thumb',
+        thumbInnerClassName: 'demo-segmented-thumb-inner',
       };
-
-      const selectSegButton = (targetBtn, focusBtn) => {
-        const prevBtn = seg.querySelector('button[aria-checked="true"]');
-        seg.querySelectorAll('button[role="radio"]').forEach((b) => {
-          b.setAttribute('aria-checked', String(b === targetBtn));
+      const segmentedPillEl = document.getElementById('demo-segmented-pill');
+      mountSegmented(document.getElementById('demo-segmented'), segmentedOptions);
+      mountSegmented(segmentedPillEl, segmentedOptions);
+      if (segmentedPillEl) {
+        const pillSlots = Array.from(segmentedPillEl.querySelectorAll('.demo-segmented-slot'));
+        pillSlots.forEach((slot) => {
+          slot.addEventListener('pointerenter', () => slot.classList.remove('tip-dismissed'));
+          slot.addEventListener('focusin', () => slot.classList.remove('tip-dismissed'));
         });
-        if (focusBtn) targetBtn.focus();
-        positionSegThumb(prevBtn !== targetBtn);
-      };
-
-      positionSegThumb(false);
-      new ResizeObserver(() => positionSegThumb(false)).observe(seg);
-      document.fonts?.ready.then(() => positionSegThumb(false));
-
-      seg.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[role="radio"]');
-        if (!btn || !seg.contains(btn)) return;
-        selectSegButton(btn, false);
-      });
-
-      seg.addEventListener('keydown', (e) => {
-        const buttons = [...seg.querySelectorAll('button[role="radio"]')];
-        const idx = buttons.indexOf(document.activeElement);
-        if (idx < 0) return;
-        let nextIdx = -1;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-          nextIdx = (idx + 1) % buttons.length;
-        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-          nextIdx = (idx - 1 + buttons.length) % buttons.length;
-        } else if (e.key === 'Home') {
-          nextIdx = 0;
-        } else if (e.key === 'End') {
-          nextIdx = buttons.length - 1;
-        }
-        if (nextIdx >= 0) {
-          e.preventDefault();
-          selectSegButton(buttons[nextIdx], true);
-        }
-      });
+        window.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape') return;
+          pillSlots.forEach((slot) => {
+            if (slot.matches(':hover, :focus-within')) slot.classList.add('tip-dismissed');
+          });
+        });
+      }
     }
     const sw = document.getElementById('demo-switch');
     const swState = document.getElementById('demo-switch-state');
@@ -5497,6 +5620,12 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     const componentButton = document.getElementById('demo-component-button');
     componentButton.addEventListener('click', () => {
       document.getElementById('demo-component-button-state').textContent = 'Exemple : lancement simulé.';
+    });
+    document.querySelectorAll('#button-theme-preview .demo-icon-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('demo-component-button-state').textContent =
+          `Variante IconButton : ${btn.dataset.iconVariant}.`;
+      });
     });
     const componentCard = document.getElementById('demo-component-card');
     componentCard.addEventListener('click', () => {
