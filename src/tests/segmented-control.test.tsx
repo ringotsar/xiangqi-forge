@@ -148,6 +148,60 @@ describe('SegmentedControl', () => {
     expect(radios[0]?.getAttribute('aria-checked')).toBe('true');
   });
 
+  it('exposes the group as focusable without adding it to the Tab order', () => {
+    act(() => {
+      root.render(
+        <SegmentedControl
+          options={SIDE_OPTIONS}
+          value="red"
+          onValueChange={vi.fn()}
+          ariaLabel="Camp choisi"
+        />,
+      );
+    });
+
+    const group = host.querySelector('[role="radiogroup"]') as HTMLElement;
+    expect(group.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('falls back to the first enabled option as tab stop when the selected option is disabled', () => {
+    act(() => {
+      root.render(
+        <SegmentedControl
+          options={SIDE_OPTIONS}
+          value="random"
+          onValueChange={vi.fn()}
+          ariaLabel="Camp choisi"
+        />,
+      );
+    });
+
+    const radios = Array.from(host.querySelectorAll('button[role="radio"]')) as HTMLButtonElement[];
+    expect(radios[1]?.disabled).toBe(true);
+    expect(radios[1]?.getAttribute('aria-checked')).toBe('true');
+    expect(radios[0]?.tabIndex).toBe(0);
+    expect(radios[1]?.tabIndex).toBe(-1);
+    expect(radios[2]?.tabIndex).toBe(-1);
+  });
+
+  it('uses the first enabled option as tab stop when no option matches the value', () => {
+    act(() => {
+      root.render(
+        <SegmentedControl
+          options={SIDE_OPTIONS}
+          value={'inconnu' as 'red'}
+          onValueChange={vi.fn()}
+          ariaLabel="Camp choisi"
+        />,
+      );
+    });
+
+    const radios = Array.from(host.querySelectorAll('button[role="radio"]')) as HTMLButtonElement[];
+    expect(radios[0]?.tabIndex).toBe(0);
+    expect(radios[1]?.tabIndex).toBe(-1);
+    expect(radios[2]?.tabIndex).toBe(-1);
+  });
+
   it('renders pill shape with icon-only segments, aria-labels, and tooltip on focus / Escape', () => {
     const onValueChange = vi.fn();
     act(() => {
@@ -221,5 +275,62 @@ describe('mountSegmentedControl', () => {
     cleanup();
     expect(container.dataset.animated).toBeUndefined();
     expect(container.querySelector('.demo-segmented-thumb')).toBeNull();
+  });
+
+  it('makes the container focusable without adding it to the Tab order', () => {
+    const container = document.createElement('div');
+    container.setAttribute('role', 'radiogroup');
+    container.innerHTML = [
+      '<button type="button" role="radio" aria-checked="true">Rouge</button>',
+      '<button type="button" role="radio" aria-checked="false">Noir</button>',
+    ].join('');
+    host.appendChild(container);
+
+    const cleanup = mountSegmentedControl(container);
+    expect(container.tabIndex).toBe(-1);
+    cleanup();
+    expect(container.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('moves the tab stop to the first enabled radio when the checked radio is disabled', () => {
+    const container = document.createElement('div');
+    container.setAttribute('role', 'radiogroup');
+    container.innerHTML = [
+      '<button type="button" role="radio" aria-checked="false">Rouge</button>',
+      '<button type="button" role="radio" aria-checked="true" disabled>Aléatoire</button>',
+      '<button type="button" role="radio" aria-checked="false">Noir</button>',
+    ].join('');
+    host.appendChild(container);
+
+    const cleanup = mountSegmentedControl(container);
+    const buttons = Array.from(
+      container.querySelectorAll('button[role="radio"]'),
+    ) as HTMLButtonElement[];
+    expect(buttons[0]?.tabIndex).toBe(0);
+    expect(buttons[1]?.tabIndex).toBe(-1);
+    expect(buttons[2]?.tabIndex).toBe(-1);
+
+    cleanup();
+  });
+
+  it('moves the tab stop to the first enabled radio when no radio is checked', () => {
+    const container = document.createElement('div');
+    container.setAttribute('role', 'radiogroup');
+    container.innerHTML = [
+      '<button type="button" role="radio" aria-checked="false" disabled>Rouge</button>',
+      '<button type="button" role="radio" aria-checked="false">Aléatoire</button>',
+      '<button type="button" role="radio" aria-checked="false">Noir</button>',
+    ].join('');
+    host.appendChild(container);
+
+    const cleanup = mountSegmentedControl(container);
+    const buttons = Array.from(
+      container.querySelectorAll('button[role="radio"]'),
+    ) as HTMLButtonElement[];
+    expect(buttons[0]?.tabIndex).toBe(-1);
+    expect(buttons[1]?.tabIndex).toBe(0);
+    expect(buttons[2]?.tabIndex).toBe(-1);
+
+    cleanup();
   });
 });

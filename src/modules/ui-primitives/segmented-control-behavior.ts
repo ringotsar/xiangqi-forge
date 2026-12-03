@@ -212,16 +212,30 @@ export function mountSegmentedControl(
   }
 
   root.dataset.animated = 'true';
+  const addedTabIndex = !root.hasAttribute('tabindex');
+  if (addedTabIndex) {
+    root.setAttribute('tabindex', '-1');
+  }
 
   const getButtons = (): HTMLButtonElement[] =>
     Array.from(root.querySelectorAll<HTMLButtonElement>(buttonSelector));
 
+  const isButtonEnabled = (button: HTMLButtonElement): boolean =>
+    !button.disabled && button.getAttribute('aria-disabled') !== 'true';
+
   const syncRovingTabIndex = (buttons: readonly HTMLButtonElement[]): void => {
-    const active = buttons.find((button) => button.getAttribute('aria-checked') === 'true');
+    const active = buttons.find(
+      (button) => button.getAttribute('aria-checked') === 'true' && isButtonEnabled(button),
+    );
+    const tabStop = active ?? buttons.find(isButtonEnabled) ?? null;
     for (const button of buttons) {
-      button.tabIndex = button === active ? 0 : -1;
+      button.tabIndex = button === tabStop ? 0 : -1;
     }
   };
+
+  // Applique immédiatement le tab stop : sans cela, un bouton désactivé coché
+  // resterait atteignable par Tab jusqu'au premier requestAnimationFrame.
+  syncRovingTabIndex(getButtons());
 
   const syncActiveThumb = (animate: boolean): void => {
     const buttons = getButtons();
@@ -324,6 +338,9 @@ export function mountSegmentedControl(
     root.removeEventListener('keydown', handleKeyDown);
     if (createdThumb) {
       thumb.remove();
+    }
+    if (addedTabIndex) {
+      root.removeAttribute('tabindex');
     }
     delete root.dataset.animated;
   };

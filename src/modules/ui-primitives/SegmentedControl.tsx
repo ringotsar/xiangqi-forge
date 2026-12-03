@@ -145,13 +145,16 @@ export function SegmentedControl<T extends string = string>({
     nextButton.focus();
   };
 
-  const hasSelectedOption = options.some((option) => option.value === value && !option.disabled);
+  const hasEnabledSelectedOption = options.some(
+    (option) => option.value === value && !option.disabled,
+  );
   const firstEnabledIndex = options.findIndex((option) => !option.disabled);
 
   return (
     <div
       ref={groupRef}
       role="radiogroup"
+      tabIndex={-1}
       {...(ariaLabel !== undefined ? { 'aria-label': ariaLabel } : {})}
       {...(ariaLabelledBy !== undefined ? { 'aria-labelledby': ariaLabelledBy } : {})}
       {...(testId !== undefined ? { 'data-testid': testId } : {})}
@@ -172,7 +175,9 @@ export function SegmentedControl<T extends string = string>({
       </span>
       {options.map((option, index) => {
         const isSelected = option.value === value;
-        const isTabbable = isSelected || (!hasSelectedOption && index === firstEnabledIndex);
+        const isTabbable =
+          (isSelected && !option.disabled) ||
+          (!hasEnabledSelectedOption && index === firstEnabledIndex);
         const buttonAriaLabel = option.ariaLabel ?? (shape === 'pill' ? option.label : undefined);
 
         const button = (
