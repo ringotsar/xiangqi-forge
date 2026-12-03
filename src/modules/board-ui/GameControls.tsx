@@ -8,6 +8,7 @@
  * @packageDocumentation
  */
 import React, { useEffect, useState } from 'react';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import { isShortcutUnavailable } from '../keyboard/shortcuts';
 import {
   ChevronFirst,
@@ -233,7 +234,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
             setLocalSpeed(val);
             onSpeedChange(val);
           }}
-          className="h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 focus:outline-none focus:ring-1 focus:ring-red-500 font-medium shrink-0 ml-0.5"
+          className={`h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-lg px-2 ${FOCUS_OUTLINE_CLASS} font-medium shrink-0 ml-0.5`}
           title={t('gameControls.speedTooltip')}
         >
           <option value="600">{t('gameControls.speedFast')}</option>

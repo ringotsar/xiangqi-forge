@@ -75,11 +75,23 @@ test('previews dark home buttons with gradient border, hover, press, and keyboar
   await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Analyse.');
 
   const more = page.locator('[data-dark-home-action="Plus"]');
-  await more.focus();
+  await page.locator('[data-dark-home-action="Analyse"]').focus();
+  await page.keyboard.press('Tab');
+  await expect(more).toBeFocused();
+  await expect(more).toHaveCSS('outline-width', '2px');
+  await expect(more).toHaveCSS('outline-style', 'solid');
+  await expect(more).toHaveCSS('outline-offset', '2px');
+  await expect(more).toHaveCSS('outline-color', 'rgb(248, 113, 113)');
   await page.keyboard.press('Enter');
   await expect(page.locator('#dark-home-status')).toHaveText('Bouton activé : Plus.');
   const size = await more.boundingBox();
   expect(size?.height).toBeGreaterThanOrEqual(44);
+
+  await page.locator('#comp-carte [data-card-theme="light"]').click();
+  await page.locator('[data-dark-home-action="Analyse"]').focus();
+  await page.keyboard.press('Tab');
+  await expect(more).toBeFocused();
+  await expect(more).toHaveCSS('outline-color', 'rgb(185, 28, 28)');
 });
 
 test('applies hover and press feedback on primary red buttons', async ({ page }) => {

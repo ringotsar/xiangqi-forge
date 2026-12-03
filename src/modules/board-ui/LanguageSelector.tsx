@@ -11,7 +11,11 @@ import { ChevronDown, Check } from 'lucide-react';
 import { useI18n, SupportedLanguage, LanguageInfo } from '../i18n';
 import { FlagIcon } from '../i18n/flags';
 import { prefetchDictionary } from '../i18n/dictionary-loader';
-import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../ui-primitives';
+import {
+  FOCUS_OUTLINE_CLASS,
+  isAdaptiveDrawerOptionCount,
+  useAnimatedPresence,
+} from '../ui-primitives';
 
 interface LanguageSelectorProps {
   className?: string | undefined;
@@ -302,7 +306,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           className={`${
             triggerClassName ||
             'rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 shadow-sm'
-          } text-xs font-semibold flex items-center transition-all focus:outline-none focus:ring-2 focus:ring-red-500/50 ${
+          } text-xs font-semibold flex items-center transition-all ${FOCUS_OUTLINE_CLASS} ${
             compact
               ? `${compactSizeClass} justify-center`
               : 'h-8 w-full px-2.5 py-1.5 justify-between'

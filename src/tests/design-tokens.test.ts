@@ -227,6 +227,35 @@ describe('Design interface tokens (#207, plan-tokens-design lot 3)', () => {
       expect(published.get(token.cssVariable), token.cssVariable).toBe(token.dark.toLowerCase());
     }
   });
+
+  it('enforces a single Option B focus outline colour per theme across modules', () => {
+    const focusToken = UI_INTERFACE_TOKEN_MAP['focus.ring'];
+    expect(focusToken.light).toBe('#b91c1c');
+    expect(focusToken.dark).toBe('#f87171');
+
+    const modulesDir = path.resolve(process.cwd(), 'src/modules');
+    const stack = [modulesDir];
+    const tsxFiles: string[] = [];
+    while (stack.length > 0) {
+      const dir = stack.pop()!;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) stack.push(fullPath);
+        else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+          tsxFiles.push(fullPath);
+        }
+      }
+    }
+
+    const legacyFocusRing: string[] = [];
+    for (const file of tsxFiles) {
+      const content = fs.readFileSync(file, 'utf-8');
+      if (/\bfocus(?:-visible)?:ring-/.test(content)) {
+        legacyFocusRing.push(path.relative(process.cwd(), file));
+      }
+    }
+    expect(legacyFocusRing).toEqual([]);
+  });
 });
 
 const CHARTER_HTML = fs.readFileSync(
@@ -272,14 +301,6 @@ const CHARTER_HEX_WITHOUT_TOKEN: ReadonlyMap<string, string> = new Map([
   [
     '#166534',
     '§3.5 « Confirmation, sur surface » (clair) : retour positif, volontairement hors des familles surface/text/border/brand',
-  ],
-  [
-    '#b91c1c',
-    '§3.5 « Erreur, sur surface » (clair) : retour d’erreur, volontairement hors des familles surface/text/border/brand',
-  ],
-  [
-    '#f87171',
-    '§3.5 « Erreur, sur surface » (sombre) : retour d’erreur, volontairement hors des familles surface/text/border/brand',
   ],
   [
     '#020617',

@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 import React, { useId } from 'react';
+import { FOCUS_OUTLINE_CLASS } from './focus-outline';
 
 /** Props accepted by {@link Switch}. */
 export interface SwitchProps {
@@ -26,7 +27,7 @@ export interface SwitchProps {
 
 /**
  * Toggle switch with a contrasting track, sliding thumb, and uniform
- * `focus-visible` ring. The entire row is interactive (≥ 44 px height).
+ * `focus-visible` outline. The entire row is interactive (≥ 44 px height).
  */
 export const Switch: React.FC<SwitchProps> = ({
   checked,
@@ -50,7 +51,7 @@ export const Switch: React.FC<SwitchProps> = ({
       disabled={disabled}
       data-testid={testId}
       onClick={() => onCheckedChange(!checked)}
-      className={`flex w-full min-h-11 items-center justify-between gap-3 rounded-xl px-1 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus-ring disabled:opacity-40 disabled:cursor-not-allowed ${className}`.trim()}
+      className={`flex w-full min-h-11 items-center justify-between gap-3 rounded-xl px-1 text-left cursor-pointer ${FOCUS_OUTLINE_CLASS} disabled:opacity-40 disabled:cursor-not-allowed ${className}`.trim()}
     >
       <span className="min-w-0">
         <span id={labelId} className="block text-sm font-medium text-slate-800 dark:text-slate-100">

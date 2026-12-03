@@ -51,7 +51,7 @@
   --color-text-accroche: #3f4652;
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
-  --color-focus-ring: #dc2626;
+  --color-focus-ring: #b91c1c;
 }
 
 .dark {
@@ -79,7 +79,7 @@
   --color-text-accroche: #cbd5e1;
   --color-text-primary: #f8fafc;
   --color-text-secondary: #cbd5e1;
-  --color-focus-ring: #ef4444;
+  --color-focus-ring: #f87171;
 }
 
 :root {
@@ -98,6 +98,38 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* Contour de focus clavier uniforme (Option B, §3.6 : 2 px, décalage 2 px, couleur unique par thème). */
+@layer base {
+  a:focus:not(:focus-visible),
+  summary:focus:not(:focus-visible),
+  button:focus:not(:focus-visible),
+  input:focus:not(:focus-visible),
+  select:focus:not(:focus-visible),
+  textarea:focus:not(:focus-visible),
+  [role='button']:focus:not(:focus-visible),
+  [role='switch']:focus:not(:focus-visible),
+  [role='radio']:focus:not(:focus-visible),
+  [role='tab']:focus:not(:focus-visible),
+  [tabindex]:not([tabindex='-1']):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  a:focus-visible,
+  summary:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role='button']:focus-visible,
+  [role='switch']:focus-visible,
+  [role='radio']:focus-visible,
+  [role='tab']:focus-visible,
+  [tabindex]:not([tabindex='-1']):focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 /* Écran d'accueil verrouillé sans défilement (D11 / W-15). */
@@ -190,12 +222,8 @@ html.dark .home-more-sheet {
 }
 
 .ui-btn:focus-visible {
-  outline: 2px solid #b91c1c;
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
-}
-
-html.dark .ui-btn:focus-visible {
-  outline-color: #f87171;
 }
 
 .ui-btn-primary,
@@ -485,12 +513,8 @@ html.dark .ui-segmented-btn[aria-checked='true'] {
 }
 
 .ui-segmented-btn:focus-visible {
-  outline: 2px solid #b91c1c;
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
-}
-
-html.dark .ui-segmented-btn:focus-visible {
-  outline-color: #f87171;
 }
 
 .ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[aria-checked='true'] {

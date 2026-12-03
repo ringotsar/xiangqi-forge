@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 import React from 'react';
+import { FOCUS_OUTLINE_CLASS } from './focus-outline';
 
 /** Visual variant of an {@link IconButton}. */
 export type IconButtonVariant = 'neutral' | 'ghost' | 'danger' | 'accent';
@@ -32,7 +33,7 @@ const ICON_VARIANT_CLASSES: Readonly<Record<IconButtonVariant, string>> = {
 
 /**
  * Icon-only button with a minimum 44×44 px (`size-11` / `min-h-11 min-w-11`)
- * hit target and uniform `focus-visible` ring.
+ * hit target and uniform `focus-visible` outline.
  */
 export const IconButton: React.FC<IconButtonProps> = ({
   variant = 'neutral',
@@ -42,7 +43,8 @@ export const IconButton: React.FC<IconButtonProps> = ({
   ...rest
 }) => {
   const classes = [
-    'min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl transition-all active:scale-95 disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus-ring',
+    'min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl transition-all active:scale-95 disabled:opacity-40 disabled:pointer-events-none',
+    FOCUS_OUTLINE_CLASS,
     ICON_VARIANT_CLASSES[variant],
     className,
   ]

@@ -13,6 +13,7 @@
 export { Alert, type AlertProps, type AlertTone } from './Alert';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonShape, type ButtonVariant } from './Button';
+export { FOCUS_OUTLINE_CLASS } from './focus-outline';
 export { Field, type FieldControlProps, type FieldProps } from './Field';
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
 export { Input, type InputProps } from './Input';

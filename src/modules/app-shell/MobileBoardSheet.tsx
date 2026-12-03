@@ -10,6 +10,7 @@
  */
 
 import React from 'react';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import type { EngineSettings } from '@xiangqi-forge/core/engine';
 import type {
   AnalysisAid,
@@ -339,7 +340,7 @@ export const MobileBoardSheet: React.FC<MobileBoardSheetProps> = ({
                     value={playbackSpeed}
                     onChange={(event) => onSpeedChange(Number(event.target.value))}
                     aria-label={t('gameControls.speedTooltip')}
-                    className="min-h-11 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                    className={`min-h-11 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS} cursor-pointer`}
                   >
                     {PLAYBACK_SPEEDS.map((speed) => (
                       <option

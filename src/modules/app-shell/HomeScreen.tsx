@@ -33,7 +33,13 @@ import { useI18n } from '../i18n';
 import { HomeWordmark } from '../board-ui/HomeWordmark';
 import { LanguageSelector } from '../board-ui/LanguageSelector';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
-import { Button, IconButton, ModalShell, SegmentedControl } from '../ui-primitives';
+import {
+  Button,
+  FOCUS_OUTLINE_CLASS,
+  IconButton,
+  ModalShell,
+  SegmentedControl,
+} from '../ui-primitives';
 
 const HOME_THEME_ICONS: Record<ThemeMode, LucideIcon> = {
   system: Laptop,
@@ -380,7 +386,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               data-testid="home-resume-solo"
-              className="min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={`min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white ${FOCUS_OUTLINE_CLASS}`}
               onClick={() => {
                 if (onResumeSolo()) setIsMoreOpen(false);
                 else setResumeFailed(true);

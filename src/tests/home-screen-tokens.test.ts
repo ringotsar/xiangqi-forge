@@ -98,6 +98,7 @@ describe('HomeScreen interface token migration (#207, plan-tokens-design lot 4)'
     expect(SOURCE).toContain('dark:bg-surface-card/90');
     expect(SOURCE).toContain('dark:bg-surface-card/85');
     expect(SOURCE).toContain('home-more-sheet');
-    expect(SOURCE).toContain('dark:focus-visible:ring-offset-surface-paper');
+    expect(SOURCE).not.toContain('focus-visible:ring-');
+    expect(SOURCE).toContain('FOCUS_OUTLINE_CLASS');
   });
 });

@@ -12,6 +12,7 @@ import React, { useState } from 'react';
 import { BookOpen, Check, FileText } from 'lucide-react';
 import { SAMPLE_GAMES } from '../game-database';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 
 /** Custom PGN import form shown in the import tab. */
 export function PgnImportTab({
@@ -166,7 +167,7 @@ export function PgnImportTab({
           onChange={(e) => setPgnText(e.target.value)}
           placeholder={t('pgnModal.placeholder')}
           rows={4}
-          className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl p-3 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-red-600 resize-none"
+          className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl p-3 text-xs font-mono text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS} resize-none`}
         />
       </div>
 

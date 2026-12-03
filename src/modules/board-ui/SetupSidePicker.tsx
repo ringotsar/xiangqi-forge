@@ -9,6 +9,7 @@
 import React from 'react';
 import { type PlayerSideChoice } from '@xiangqi-forge/core/solo-game';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 
 interface SidePickerProps {
   readonly playerSide: PlayerSideChoice;
@@ -89,7 +90,7 @@ export const SidePicker: React.FC<SidePickerProps> = ({
               data-testid={opt.testId}
               aria-pressed={isActive}
               onClick={() => onSideChange(opt.id)}
-              className={`min-h-11 px-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+              className={`min-h-11 px-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-w-0 ${FOCUS_OUTLINE_CLASS} ${
                 isActive
                   ? opt.activeClass
                   : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700/60'

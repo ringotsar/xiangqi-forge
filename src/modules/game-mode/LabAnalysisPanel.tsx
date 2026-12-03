@@ -12,6 +12,7 @@
 import React from 'react';
 import { Activity, Settings } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
 import {
   ANALYSIS_AID_DEFINITIONS,
@@ -119,7 +120,7 @@ export const LabAnalysisPanel: React.FC<LabAnalysisPanelProps> = ({
                   aria-labelledby={labelId}
                   aria-describedby={hintId}
                   onClick={() => onAidChange(aid, !on)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${FOCUS_OUTLINE_CLASS} ${
                     on ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-600'
                   }`}
                 >

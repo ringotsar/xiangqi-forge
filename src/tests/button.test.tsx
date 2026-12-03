@@ -30,7 +30,10 @@ describe('Button', () => {
     const btn = host.querySelector('button')!;
     expect(btn.getAttribute('type')).toBe('button');
     expect(btn.className).toContain('ui-btn-secondary');
-    expect(btn.className).toContain('focus-visible:ring-2');
+    expect(btn.className).toContain('focus-visible:outline-2');
+    expect(btn.className).toContain('focus-visible:outline-offset-2');
+    expect(btn.className).toContain('focus-visible:outline-focus-ring');
+    expect(btn.className).not.toContain('focus-visible:ring-');
     expect(btn.className).toContain('min-h-11');
     expect(btn.className).toContain('gap-5');
   });

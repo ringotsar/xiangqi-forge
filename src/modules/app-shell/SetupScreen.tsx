@@ -14,6 +14,7 @@
 import { SimulationSetupFields } from '../board-ui/SimulationSetupFields';
 import { createSimulationSetup, type SimulationSetup } from '@xiangqi-forge/core/game-mode';
 import React, { useState } from 'react';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import { ArrowLeft, Bot, FlaskConical, Play, Users } from 'lucide-react';
 import type { EngineMode } from '@xiangqi-forge/core/engine';
 import {
@@ -168,7 +169,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       type="button"
       onClick={mode === 'botVsBot' ? () => onStartSimulation?.(simulation) : onStartGame}
       aria-describedby={soloSaveNotice ? 'setup-solo-save-notice' : undefined}
-      className={`setup-start-btn w-full min-h-12 px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg active:scale-[0.99] transition-all flex items-center justify-center gap-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus-ring dark:focus-visible:ring-offset-slate-950 ${current.startBtnClass}`}
+      className={`setup-start-btn w-full min-h-12 px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg active:scale-[0.99] transition-all flex items-center justify-center gap-5 ${FOCUS_OUTLINE_CLASS} ${current.startBtnClass}`}
     >
       <Play aria-hidden="true" className="w-4 h-4 fill-current shrink-0" />
       <span className="truncate">{current.startLabel}</span>
@@ -329,7 +330,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           onClick={onGoHome}
           aria-label={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
           title={t(draftingSolo ? 'ui.setup.cancelSoloDraft' : 'ui.home.returnToHome')}
-          className="min-w-11 min-h-11 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className={`min-w-11 min-h-11 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-2xs ${FOCUS_OUTLINE_CLASS}`}
         >
           <ArrowLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
           <span className="hidden min-[400px]:inline truncate max-w-[6rem]">

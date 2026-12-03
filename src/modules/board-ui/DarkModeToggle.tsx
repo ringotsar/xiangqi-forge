@@ -11,6 +11,7 @@ import { Check, ChevronDown, Laptop, Moon, Sun } from 'lucide-react';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
 import {
+  FOCUS_OUTLINE_CLASS,
   SegmentedControl,
   isAdaptiveDrawerOptionCount,
   useAnimatedPresence,
@@ -193,7 +194,7 @@ const DropdownThemeToggle: React.FC<{
               open();
             }
           }}
-          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring`.trim()}
+          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors ${FOCUS_OUTLINE_CLASS}`.trim()}
         >
           <span className="flex items-center gap-2 min-w-0">
             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
