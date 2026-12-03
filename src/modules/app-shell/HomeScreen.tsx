@@ -14,7 +14,6 @@ import React, { useState } from 'react';
 import {
   BookOpen,
   Bot,
-  ChevronRight,
   Ellipsis,
   FlaskConical,
   Laptop,
@@ -309,13 +308,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <Icon className="w-5 h-5" />
                   </span>
 
-                  {action.emphasized && (
-                    <span
-                      aria-hidden="true"
-                      className="relative z-10 w-px h-8 bg-white/25 shrink-0"
-                    />
-                  )}
-
                   <span className="relative z-10 flex-1 min-w-0">
                     <span className="block text-sm sm:text-base font-bold tracking-tight truncate">
                       {action.title}
@@ -328,13 +320,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       {action.hint}
                     </span>
                   </span>
-
-                  <ChevronRight
-                    aria-hidden="true"
-                    className={`home-action-chevron relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
-                      action.emphasized ? 'text-white/90' : 'text-text-secondary'
-                    }`}
-                  />
                 </Button>
               );
             })}
@@ -432,11 +417,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </span>
                   )}
                 </span>
-
-                <ChevronRight
-                  aria-hidden="true"
-                  className="home-action-chevron relative z-10 w-4 h-4 text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5"
-                />
               </Button>
             );
           })}

@@ -632,11 +632,14 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(cta?.className).toContain('from-brand-cinnabar-start');
     expect(cta?.className).toContain('via-brand-cinnabar');
     expect(cta?.className).toContain('to-brand-cinnabar-end');
+    expect(cta?.querySelector('.bg-white\\/25')).toBeNull();
+    expect(cta?.querySelectorAll('svg').length).toBe(1);
 
     const secondaryCard = byTestId('home-action-lab');
     expect(secondaryCard?.className).toContain('bg-surface-card/95');
     expect(secondaryCard?.className).toContain('dark:bg-surface-card/90');
     expect(secondaryCard?.className).toContain('border-border-warm');
+    expect(secondaryCard?.querySelectorAll('svg').length).toBe(1);
 
     const moreBtn = byTestId('home-btn-more');
     expect(moreBtn?.className).toContain('bg-surface-card-muted/90');
@@ -655,6 +658,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(modalPanel?.className).toContain('to-surface-paper-end');
     expect(modalPanel?.className).toContain('border-border-warm');
     expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('ui-btn-secondary');
+    expect(byTestId('home-more-humanVsHumanLocal')?.querySelectorAll('svg').length).toBe(1);
     expect(byTestId('home-more-close')?.className).toContain('min-h-11');
 
     await clickTestId('theme-option-light');

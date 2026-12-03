@@ -289,8 +289,7 @@ html.dark .ui-btn-secondary {
   color: #f8fafc;
 }
 
-html.dark .ui-btn-secondary .home-action-hint,
-html.dark .ui-btn-secondary .home-action-chevron {
+html.dark .ui-btn-secondary .home-action-hint {
   color: #c2d0e6;
 }
 
