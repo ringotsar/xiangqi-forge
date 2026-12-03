@@ -107,23 +107,41 @@ const FORBIDDEN_MODULE_PATHS: ReadonlyArray<{
   },
 ];
 
-/** Retire les imports/exports « type » : effacés à l'exécution, ils ne chargent rien. */
+/**
+ * Formes d'imports/réexports « type » uniquement : effacés à l'exécution, ils ne
+ * chargent rien. Le balisage est volontairement limité aux formes qui portent
+ * réellement `from` — une déclaration locale `export type Flag = boolean;` n'en
+ * porte pas, et une recherche non-gourmande jusqu'au prochain `from '…'` avalerait
+ * un réexport exécuté voisin (revue Copilot du 2026-12-03 : le réexport d'un
+ * singleton devenait invisible au scan).
+ */
+const TYPE_ONLY_STATEMENTS: readonly RegExp[] = [
+  /import\s+type\s+(?:\{[^}]*\}|\*\s+as\s+[\w$]+|[\w$]+(?:\s*,\s*\{[^}]*\})?)\s*from\s+['"][^'"]+['"]/g,
+  /export\s+type\s+(?:\{[^}]*\}|\*\s+as\s+[\w$]+)\s*from\s+['"][^'"]+['"]/g,
+];
+
+/** Retire les instructions « type » du texte source. */
 function withoutTypeOnlyImports(content: string): string {
-  return content
-    .replace(/import\s+type\s+[\s\S]*?from\s+['"][^'"]+['"]/g, '')
-    .replace(/export\s+type\s+[\s\S]*?from\s+['"][^'"]+['"]/g, '');
+  let stripped = content;
+  for (const pattern of TYPE_ONLY_STATEMENTS) stripped = stripped.replace(pattern, '');
+  return stripped;
 }
 
-/** Specifiers relatifs qu'un module charge vraiment : statique, réexport, effet de bord, dynamique. */
-function loadedRelativeSpecifiers(file: string): string[] {
-  const content = withoutTypeOnlyImports(readFileSync(file, 'utf8'));
+/** Specifiers relatifs chargés par ce texte source : statique, réexport, effet de bord, dynamique. */
+function relativeSpecifiersIn(content: string): string[] {
+  const stripped = withoutTypeOnlyImports(content);
   const specs: string[] = [];
-  for (const match of content.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) specs.push(match[1]);
-  for (const match of content.matchAll(/import\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
+  for (const match of stripped.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) specs.push(match[1]);
+  for (const match of stripped.matchAll(/import\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
     specs.push(match[1]);
   }
-  for (const match of content.matchAll(/^\s*import\s+['"](\.[^'"]+)['"]/gm)) specs.push(match[1]);
+  for (const match of stripped.matchAll(/^\s*import\s+['"](\.[^'"]+)['"]/gm)) specs.push(match[1]);
   return specs;
+}
+
+/** Specifiers relatifs qu'un fichier module charge vraiment. */
+function loadedRelativeSpecifiers(file: string): string[] {
+  return relativeSpecifiersIn(readFileSync(file, 'utf8'));
 }
 
 /** Résout './x' ou '../x' vers un fichier source, extensions TypeScript comprises. */
@@ -315,5 +333,29 @@ describe('setup « dom » : préchargement ciblé', () => {
         'Ajouter loadDictionary(...) / preloadAllDictionaries() (avant le rendu) ou ' +
         'resetDictionaryCache() (pour tester le chargement à la demande).',
     ).toEqual([]);
+  });
+});
+
+describe('analyse du garde-fou : instructions « type »', () => {
+  /**
+   * Cas de la revue Copilot du 2026-12-03 : une déclaration de type locale
+   * (`export type Flag = boolean;`, sans `from`) suivie d'un réexport exécuté.
+   * L'ancien effacement — « export type » suivi de n'importe quel texte jusqu'au
+   * prochain `from` — avalait le réexport : une suite réexportant un singleton
+   * passait le contrôle de frontière sans que sa dépendance soit visible.
+   */
+  it('ne prend pas une déclaration de type locale pour un réexport de type', () => {
+    const fixture = [
+      'export type Flag = boolean;',
+      "export { engineService } from '../engine/engine-service';",
+      "export type { View } from './types';",
+      "export type * as Views from './views';",
+      "import type { Raw } from './raw';",
+      "import type Legacy from './legacy';",
+      "import type * as NS from './ns';",
+      "import { live } from './live';",
+    ].join('\n');
+
+    expect(relativeSpecifiersIn(fixture)).toEqual(['../engine/engine-service', './live']);
   });
 });
