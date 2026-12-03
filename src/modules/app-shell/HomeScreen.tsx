@@ -17,9 +17,12 @@ import {
   ChevronRight,
   Ellipsis,
   FlaskConical,
+  Laptop,
+  Moon,
   Scale,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Swords,
   Upload,
   Users,
@@ -28,10 +31,16 @@ import {
 } from 'lucide-react';
 import type { GameMode, HomeMoreMode, HomePrimaryMode } from '@xiangqi-forge/core/game-mode';
 import { useI18n } from '../i18n';
-import { DarkModeToggle } from '../board-ui/DarkModeToggle';
 import { HomeWordmark } from '../board-ui/HomeWordmark';
 import { LanguageSelector } from '../board-ui/LanguageSelector';
-import { Button, ModalShell } from '../ui-primitives';
+import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
+import { Button, ModalShell, SegmentedControl } from '../ui-primitives';
+
+const HOME_THEME_ICONS: Record<ThemeMode, LucideIcon> = {
+  system: Laptop,
+  light: Sun,
+  dark: Moon,
+};
 
 /** Actions invoked from the landing screen. */
 export interface HomeScreenProps {
@@ -103,6 +112,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenLicense,
 }) => {
   const { t } = useI18n();
+  const { theme, setTheme } = useTheme();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [resumeFailed, setResumeFailed] = useState(false);
 
@@ -203,7 +213,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <HomeBackdrop />
 
       <header className="relative z-20 shrink-0 px-3 sm:px-5 py-2.5 flex items-center justify-end gap-2 max-w-5xl w-full mx-auto">
-        <DarkModeToggle variant="homeSegmented" />
+        <SegmentedControl<ThemeMode>
+          shape="pill"
+          testId="dark-mode-toggle"
+          ariaLabel={t('header.selectTheme')}
+          value={theme}
+          onValueChange={setTheme}
+          className="shrink-0"
+          options={THEME_OPTIONS.map((option) => {
+            const OptionIcon = HOME_THEME_ICONS[option.mode];
+            return {
+              value: option.mode,
+              label: t(option.labelKey),
+              testId: `theme-option-${option.mode}`,
+              icon: <OptionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,
+            };
+          })}
+        />
         <LanguageSelector
           compact
           touchTarget

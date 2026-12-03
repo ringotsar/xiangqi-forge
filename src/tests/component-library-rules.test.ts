@@ -77,6 +77,10 @@ describe('ui-primitives component library rules', () => {
       'ui-btn-primary',
       'ui-btn-secondary',
       'ui-btn-discreet',
+      'ui-segmented-default',
+      'ui-segmented-pill',
+      'ui-segmented-thumb',
+      'ui-segmented-btn',
       'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm',
     ];
     const consumerFiles = collectSourceFiles(MODULES_DIR);

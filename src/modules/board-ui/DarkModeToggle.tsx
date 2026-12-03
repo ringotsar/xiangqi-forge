@@ -6,11 +6,15 @@
  *
  * @packageDocumentation
  */
-import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Laptop, Moon, Sun } from 'lucide-react';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
-import { Tooltip, isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../ui-primitives';
+import {
+  SegmentedControl,
+  isAdaptiveDrawerOptionCount,
+  useAnimatedPresence,
+} from '../ui-primitives';
 
 const THEME_ICONS = { system: Laptop, light: Sun, dark: Moon };
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -19,177 +23,28 @@ const THEME_LABELS: Record<ThemeMode, string> = {
   dark: 'header.themeDark',
 };
 
-const SEGMENTED_THUMB_BOUNCE_KEYFRAMES: Keyframe[] = [
-  { transform: 'scale(1, 1)', offset: 0 },
-  { transform: 'scale(0.94, 0.87)', offset: 0.36 },
-  { transform: 'scale(1.018, 1.015)', offset: 0.76 },
-  { transform: 'scale(1, 1)', offset: 1 },
-];
-
-const SEGMENTED_THUMB_BOUNCE_OPTIONS: KeyframeAnimationOptions = {
-  duration: 280,
-  easing: 'cubic-bezier(0.22, 1.22, 0.36, 1)',
-  fill: 'none',
-};
-
 const HomeSegmentedThemeToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
-  const groupRef = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLSpanElement>(null);
-  const thumbInnerRef = useRef<HTMLSpanElement>(null);
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const prevThemeRef = useRef<ThemeMode | null>(null);
-
-  const positionThumb = useCallback((animate: boolean) => {
-    const group = groupRef.current;
-    const thumb = thumbRef.current;
-    const thumbInner = thumbInnerRef.current;
-    if (!group || !thumb || !thumbInner) return;
-
-    const activeButton = group.querySelector<HTMLButtonElement>(
-      'button[role="radio"][aria-checked="true"]',
-    );
-    const slot = activeButton?.parentElement;
-    if (!slot || slot.offsetWidth <= 0 || group.clientHeight <= 0) return;
-
-    group.dataset.animated = 'true';
-    const thumbHeight = Math.max(0, group.clientHeight - 6);
-    const thumbY = (group.clientHeight - thumbHeight) / 2;
-    const thumbX = slot.offsetLeft;
-    const thumbWidth = slot.offsetWidth;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (!animate || prefersReducedMotion) {
-      delete thumb.dataset.sliding;
-      thumb.style.transition = 'none';
-      thumb.style.width = `${thumbWidth}px`;
-      thumb.style.height = `${thumbHeight}px`;
-      thumb.style.transform = `translate(${thumbX}px, ${thumbY}px)`;
-      void thumb.offsetWidth;
-      thumb.style.transition = '';
-      return;
-    }
-
-    thumb.dataset.sliding = 'true';
-    thumb.style.width = `${thumbWidth}px`;
-    thumb.style.height = `${thumbHeight}px`;
-    thumb.style.transform = `translate(${thumbX}px, ${thumbY}px)`;
-
-    if (typeof thumbInner.getAnimations === 'function') {
-      for (const animation of thumbInner.getAnimations()) {
-        animation.cancel();
-      }
-    }
-    if (typeof thumbInner.animate === 'function') {
-      thumbInner.animate(SEGMENTED_THUMB_BOUNCE_KEYFRAMES, SEGMENTED_THUMB_BOUNCE_OPTIONS);
-    }
-  }, []);
-
-  useLayoutEffect(() => {
-    const shouldAnimate = prevThemeRef.current !== null && prevThemeRef.current !== theme;
-    prevThemeRef.current = theme;
-    positionThumb(shouldAnimate);
-  }, [theme, positionThumb]);
-
-  useEffect(() => {
-    const group = groupRef.current;
-    if (!group) return;
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => positionThumb(false));
-      observer.observe(group);
-    }
-    let cancelled = false;
-    void document.fonts?.ready?.then(() => {
-      if (!cancelled) positionThumb(false);
-    });
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-    };
-  }, [positionThumb]);
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const currentIndex = THEME_OPTIONS.findIndex((option) => option.mode === theme);
-    if (currentIndex < 0) return;
-
-    let nextIndex: number;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        nextIndex = (currentIndex + 1) % THEME_OPTIONS.length;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        nextIndex = (currentIndex - 1 + THEME_OPTIONS.length) % THEME_OPTIONS.length;
-        break;
-      case 'Home':
-        nextIndex = 0;
-        break;
-      case 'End':
-        nextIndex = THEME_OPTIONS.length - 1;
-        break;
-      default:
-        return;
-    }
-
-    const nextOption = THEME_OPTIONS[nextIndex];
-    if (!nextOption) return;
-    event.preventDefault();
-    setTheme(nextOption.mode);
-    buttonRefs.current[nextIndex]?.focus();
-  };
 
   return (
-    <div
-      ref={groupRef}
-      role="radiogroup"
-      data-testid="dark-mode-toggle"
-      aria-label={t('header.selectTheme')}
-      onKeyDown={handleKeyDown}
-      className={`ui-segmented-pill shrink-0 ${className}`.trim()}
-    >
-      <span
-        ref={thumbRef}
-        className="ui-segmented-thumb"
-        aria-hidden="true"
-        onTransitionEnd={(event) => {
-          if (event.target === thumbRef.current && event.propertyName === 'transform') {
-            delete thumbRef.current.dataset.sliding;
-          }
-        }}
-      >
-        <span ref={thumbInnerRef} className="ui-segmented-thumb-inner" />
-      </span>
-      {THEME_OPTIONS.map((option, index) => {
+    <SegmentedControl<ThemeMode>
+      shape="pill"
+      testId="dark-mode-toggle"
+      ariaLabel={t('header.selectTheme')}
+      value={theme}
+      onValueChange={setTheme}
+      className={`shrink-0 ${className}`.trim()}
+      options={THEME_OPTIONS.map((option) => {
         const OptionIcon = THEME_ICONS[option.mode];
-        const isSelected = theme === option.mode;
-        const label = t(option.labelKey);
-        return (
-          <Tooltip key={option.mode} content={label} placement="bottom" className="z-[1]">
-            <button
-              ref={(el) => {
-                buttonRefs.current[index] = el;
-              }}
-              type="button"
-              role="radio"
-              data-testid={`theme-option-${option.mode}`}
-              aria-checked={isSelected}
-              aria-label={label}
-              tabIndex={isSelected ? 0 : -1}
-              onClick={() => setTheme(option.mode)}
-              className="ui-segmented-btn"
-            >
-              <OptionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </button>
-          </Tooltip>
-        );
+        return {
+          value: option.mode,
+          label: t(option.labelKey),
+          testId: `theme-option-${option.mode}`,
+          icon: <OptionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,
+        };
       })}
-    </div>
+    />
   );
 };
 

@@ -2180,6 +2180,7 @@ minimale de <code>44 px</code> et un texte centré. Les couleurs de l'accueil so
 réglages et à la licence ; une reprise de partie peut aussi y apparaître. L'en-tête ne contient
 pas de barre groupée pour ces actions. Ces caractéristiques sont vérifiables dans
 <a href="../../src/modules/app-shell/HomeScreen.tsx"><code>HomeScreen.tsx</code></a>,
+<a href="../../src/modules/ui-primitives/SegmentedControl.tsx"><code>SegmentedControl.tsx</code></a>,
 <a href="../../src/modules/board-ui/DarkModeToggle.tsx"><code>DarkModeToggle.tsx</code></a> et
 <a href="../../src/modules/board-ui/LanguageSelector.tsx"><code>LanguageSelector.tsx</code></a>.</p>
 <h3 id="62-iconographie-existant-et-choix-valides">6.2 Iconographie — existant et choix validés</h3>
@@ -2906,7 +2907,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
       </div>
       <div class="comp-sheet-block">
         <h5>Comment l'utiliser ?</h5>
-        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code> ou <code>aria-label</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code>. Prendre en charge la navigation au clavier (<code>Flèche gauche</code> / <code>Flèche droite</code> / <code>Origine</code> / <code>Fin</code>) et prévoir un passage à la ligne propre sur petit écran. Au changement de choix, une pastille partagée glisse vers le nouveau segment avec un léger rebond et une contraction organique en vol (<code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> sur le déplacement, compression intermédiaire <code>scale(0.94, 0.87)</code> vers stabilisation <code>scale(1.018, 1.015)</code> puis <code>1</code>, largeur/hauteur en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>, appui bouton <code>scale(0.96)</code>, neutralisés sous <code>prefers-reduced-motion</code> ; §7.3). <strong>Norme capsule d'en-tête à icônes (accueil) :</strong> lorsque le sélecteur voisine une capsule en pilule (comme la langue), arrondir piste et pastille à <code>9999 px</code> sur <code>44 px</code> de haut avec une cible tactile de <code>44 × 44 px</code> par option, conserver les surfaces sobres sable/ardoise et l'icône active couleur encre sans rouge cinabre, et joindre un <code>aria-label</code> ainsi qu'une infobulle localisée.</p>
+        <p>Regrouper les options dans un conteneur avec <code>role="radiogroup"</code> (et <code>aria-labelledby</code> ou <code>aria-label</code>) et exposer l'option active via <code>role="radio"</code> et <code>aria-checked="true"</code> (implémentation partagée : <a href="../../src/modules/ui-primitives/SegmentedControl.tsx"><code>SegmentedControl.tsx</code></a>). Prendre en charge la navigation au clavier (<code>Flèche gauche</code> / <code>Flèche droite</code> / <code>Origine</code> / <code>Fin</code>) et prévoir un passage à la ligne propre sur petit écran. Au changement de choix, une pastille partagée glisse vers le nouveau segment avec un léger rebond et une contraction organique en vol (<code>280 ms cubic-bezier(0.22, 1.22, 0.36, 1)</code> sur le déplacement, compression intermédiaire <code>scale(0.94, 0.87)</code> vers stabilisation <code>scale(1.018, 1.015)</code> puis <code>1</code>, largeur/hauteur en <code>250 ms cubic-bezier(0.16, 1, 0.3, 1)</code>, appui bouton <code>scale(0.96)</code>, neutralisés sous <code>prefers-reduced-motion</code> ; §7.3). <strong>Norme capsule d'en-tête à icônes (accueil) :</strong> lorsque le sélecteur voisine une capsule en pilule (comme la langue), arrondir piste et pastille à <code>9999 px</code> sur <code>44 px</code> de haut avec une cible tactile de <code>44 × 44 px</code> par option, conserver les surfaces sobres sable/ardoise et l'icône active couleur encre sans rouge cinabre, et joindre un <code>aria-label</code> ainsi qu'une infobulle localisée.</p>
       </div>
       <div class="comp-sheet-block comp-do">
         <h5>À faire</h5>
@@ -5374,95 +5375,15 @@ existante ni une fonctionnalité décidée pour le produit.</p>
   })();
 
   (() => {
-    const initSegmentedControl = (seg) => {
-      if (!seg) return;
-      const thumb = document.createElement('span');
-      thumb.className = 'demo-segmented-thumb';
-      thumb.setAttribute('aria-hidden', 'true');
-      const thumbInner = document.createElement('span');
-      thumbInner.className = 'demo-segmented-thumb-inner';
-      thumb.appendChild(thumbInner);
-      seg.prepend(thumb);
-      seg.dataset.animated = 'true';
-
-      const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isPill = seg.classList.contains('demo-segmented--pill');
-      const positionSegThumb = (animate) => {
-        const active = seg.querySelector('button[aria-checked="true"]');
-        if (!active) return;
-        const slot = active.closest('.demo-segmented-slot') ?? active;
-        const prevTransition = thumb.style.transition;
-        if (!animate) thumb.style.transition = 'none';
-        const thumbHeight = isPill ? Math.max(0, seg.clientHeight - 6) : active.offsetHeight;
-        const thumbY = isPill ? (seg.clientHeight - thumbHeight) / 2 : slot.offsetTop;
-        thumb.style.width = `${slot.offsetWidth}px`;
-        thumb.style.height = `${thumbHeight}px`;
-        thumb.style.transform = `translate(${slot.offsetLeft}px, ${thumbY}px)`;
-        if (!animate) {
-          thumb.getBoundingClientRect();
-          thumb.style.transition = prevTransition;
-          return;
-        }
-        if (!reducedMotion()) {
-          thumbInner.getAnimations().forEach((anim) => anim.cancel());
-          thumbInner.animate(
-            [
-              { transform: 'scale(1, 1)', offset: 0 },
-              { transform: 'scale(0.94, 0.87)', offset: 0.36 },
-              { transform: 'scale(1.018, 1.015)', offset: 0.76 },
-              { transform: 'scale(1, 1)', offset: 1 },
-            ],
-            {
-              duration: 280,
-              easing: 'cubic-bezier(0.22, 1.22, 0.36, 1)',
-              fill: 'none',
-            },
-          );
-        }
+    const mountSegmented = window.designSystemMountSegmentedControl;
+    if (typeof mountSegmented === 'function') {
+      const segmentedOptions = {
+        thumbClassName: 'demo-segmented-thumb',
+        thumbInnerClassName: 'demo-segmented-thumb-inner',
       };
-
-      const selectSegButton = (targetBtn, focusBtn) => {
-        const prevBtn = seg.querySelector('button[aria-checked="true"]');
-        seg.querySelectorAll('button[role="radio"]').forEach((b) => {
-          b.setAttribute('aria-checked', String(b === targetBtn));
-        });
-        if (focusBtn) targetBtn.focus();
-        positionSegThumb(prevBtn !== targetBtn);
-      };
-
-      positionSegThumb(false);
-      new ResizeObserver(() => positionSegThumb(false)).observe(seg);
-      document.fonts?.ready.then(() => positionSegThumb(false));
-
-      seg.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[role="radio"]');
-        if (!btn || !seg.contains(btn)) return;
-        selectSegButton(btn, false);
-      });
-
-      seg.addEventListener('keydown', (e) => {
-        const buttons = [...seg.querySelectorAll('button[role="radio"]')];
-        const idx = buttons.indexOf(document.activeElement);
-        if (idx < 0) return;
-        let nextIdx = -1;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-          nextIdx = (idx + 1) % buttons.length;
-        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-          nextIdx = (idx - 1 + buttons.length) % buttons.length;
-        } else if (e.key === 'Home') {
-          nextIdx = 0;
-        } else if (e.key === 'End') {
-          nextIdx = buttons.length - 1;
-        }
-        if (nextIdx >= 0) {
-          e.preventDefault();
-          selectSegButton(buttons[nextIdx], true);
-        }
-      });
-    };
-
-    initSegmentedControl(document.getElementById('demo-segmented'));
-    initSegmentedControl(document.getElementById('demo-segmented-pill'));
+      mountSegmented(document.getElementById('demo-segmented'), segmentedOptions);
+      mountSegmented(document.getElementById('demo-segmented-pill'), segmentedOptions);
+    }
     const sw = document.getElementById('demo-switch');
     const swState = document.getElementById('demo-switch-state');
     if (sw && swState) {

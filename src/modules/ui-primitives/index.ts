@@ -19,6 +19,21 @@ export { Input, type InputProps } from './Input';
 export { Select, type SelectProps } from './Select';
 export { Textarea, type TextareaProps } from './Textarea';
 export { Switch, type SwitchProps } from './Switch';
+export {
+  SegmentedControl,
+  type SegmentedControlOption,
+  type SegmentedControlProps,
+  type SegmentedControlShape,
+} from './SegmentedControl';
+export {
+  SEGMENTED_THUMB_BOUNCE_KEYFRAMES,
+  SEGMENTED_THUMB_BOUNCE_OPTIONS,
+  isSegmentedReducedMotion,
+  mountSegmentedControl,
+  resolveSegmentedNextIndex,
+  syncSegmentedThumb,
+  type MountSegmentedControlOptions,
+} from './segmented-control-behavior';
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip';
 export { ModalShell, type ModalShellProps } from './ModalShell';
 export { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from './player-colors';

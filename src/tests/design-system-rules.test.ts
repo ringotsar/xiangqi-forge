@@ -14,6 +14,7 @@ test('detects changes to the design reference rules sources', () => {
     'packages/core/src/xiangqi-core/rules.ts',
     'packages/core/src/xiangqi-core/board.ts',
     'packages/core/src/xiangqi-core/constants.ts',
+    'src/modules/ui-primitives/segmented-control-behavior.ts',
   ]) {
     hash.update(readFileSync(source));
   }

@@ -339,24 +339,37 @@ html.dark .ui-btn-discreet:not(:disabled):active::after {
   }
 }
 
-/* Sélecteur segmenté en pilule pour l'en-tête d'accueil (§6.1 / §6.5.6 / §7.3). */
-.ui-segmented-pill {
+/* Sélecteur segmenté partagé (ui-primitives/SegmentedControl, §6.1 / §6.5.6 / §7.3). */
+.ui-segmented {
   position: relative;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  border: 1px solid #e6ddd0;
+  background-color: #f4ede0;
+}
+
+html.dark .ui-segmented {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.ui-segmented-default {
+  flex-wrap: wrap;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.ui-segmented-pill {
+  flex-wrap: nowrap;
   height: 44px;
   padding: 0 3px;
-  border: 1px solid #e6ddd0;
   border-radius: 9999px;
-  background-color: #f4ede0;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
 
 html.dark .ui-segmented-pill {
-  background-color: #1e293b;
-  border-color: #334155;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
@@ -378,12 +391,16 @@ html.dark .ui-segmented-pill {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  border-radius: 9999px;
+  border-radius: 8px;
   background-color: #fffdf9;
   border: 1px solid #d8cfc2;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
   transform-origin: center;
   will-change: transform;
+}
+
+.ui-segmented-pill .ui-segmented-thumb-inner {
+  border-radius: 9999px;
 }
 
 html.dark .ui-segmented-thumb-inner {
@@ -398,6 +415,25 @@ html.dark .ui-segmented-thumb-inner {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ui-segmented-default .ui-segmented-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ui-segmented-pill .ui-segmented-btn {
   width: 44px;
   height: 44px;
   margin-top: -1px;
@@ -405,12 +441,6 @@ html.dark .ui-segmented-thumb-inner {
   padding: 0;
   border: 0;
   border-radius: 9999px;
-  background: transparent;
-  color: #334155;
-  cursor: pointer;
-  transition:
-    color 160ms ease,
-    transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html.dark .ui-segmented-btn {
@@ -427,8 +457,14 @@ html.dark .ui-segmented-btn[aria-checked='true'] {
   color: #f8fafc;
 }
 
-.ui-segmented-btn:active {
+.ui-segmented-btn:not(:disabled):active {
   transform: scale(0.96);
+}
+
+.ui-segmented-btn:disabled,
+.ui-segmented-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .ui-segmented-btn:focus:not(:focus-visible) {
@@ -442,6 +478,18 @@ html.dark .ui-segmented-btn[aria-checked='true'] {
 
 html.dark .ui-segmented-btn:focus-visible {
   outline-color: #f87171;
+}
+
+.ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[aria-checked='true'] {
+  background-color: #fffdf9;
+  border-color: #d8cfc2;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+html.dark .ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[aria-checked='true'] {
+  background-color: #0f172a;
+  border-color: #475569;
+  box-shadow: 0 2px 6px rgba(2, 6, 16, 0.45);
 }
 
 .ui-segmented-pill:not([data-animated='true']) .ui-segmented-btn[aria-checked='true']::before {
