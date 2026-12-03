@@ -145,7 +145,7 @@ export function SegmentedControl<T extends string = string>({
     nextButton.focus();
   };
 
-  const hasSelectedOption = options.some((option) => option.value === value);
+  const hasSelectedOption = options.some((option) => option.value === value && !option.disabled);
   const firstEnabledIndex = options.findIndex((option) => !option.disabled);
 
   return (
