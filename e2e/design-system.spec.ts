@@ -43,6 +43,8 @@ test('previews dark home buttons with gradient border, hover, press, and keyboar
   page,
 }) => {
   await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('#comp-carte [data-card-theme="dark"]').click();
+  await expect(page.locator('#card-theme-preview')).toHaveClass(/theme-dark/);
   const button = page.locator('[data-dark-home-action="Analyse"]');
   await button.scrollIntoViewIfNeeded();
 
@@ -1768,6 +1770,7 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   await expect(darkPanel).toHaveCSS('background-image', /rgb\(21, 32, 51\).*rgb\(59, 77, 109\)/);
   await expect(darkPanel).toHaveCSS('box-shadow', /inset/);
   await page.locator('#comp-bouton [data-button-theme="dark"]').click();
+  await page.locator('#comp-carte [data-card-theme="dark"]').click();
   await page.locator('#couleurs [data-theme="dark"]').click();
   for (const canvasSelector of [
     'body',
@@ -1775,6 +1778,7 @@ test('exposes accessible reference and example controls', async ({ page }) => {
     '#reference',
     '#comp-panneau .theme-dark',
     '#button-theme-preview',
+    '#card-theme-preview',
     '#palette-preview',
     '.dark-home-demo',
     '#etats .preview',
