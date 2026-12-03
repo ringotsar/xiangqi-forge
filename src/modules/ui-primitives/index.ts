@@ -29,6 +29,7 @@ export {
 export {
   SEGMENTED_THUMB_BOUNCE_KEYFRAMES,
   SEGMENTED_THUMB_BOUNCE_OPTIONS,
+  hideSegmentedThumb,
   isSegmentedReducedMotion,
   mountSegmentedControl,
   resolveSegmentedNextIndex,

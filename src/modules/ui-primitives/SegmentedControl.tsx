@@ -6,7 +6,11 @@
  */
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Tooltip } from './Tooltip';
-import { resolveSegmentedNextIndex, syncSegmentedThumb } from './segmented-control-behavior';
+import {
+  hideSegmentedThumb,
+  resolveSegmentedNextIndex,
+  syncSegmentedThumb,
+} from './segmented-control-behavior';
 
 /** Visual shape of the segmented control track and thumb. */
 export type SegmentedControlShape = 'default' | 'pill';
@@ -80,7 +84,10 @@ export function SegmentedControl<T extends string = string>({
     const activeButton = group.querySelector<HTMLButtonElement>(
       'button[role="radio"][aria-checked="true"]',
     );
-    if (!activeButton) return;
+    if (!activeButton) {
+      hideSegmentedThumb(thumb, thumbInner);
+      return;
+    }
 
     syncSegmentedThumb(
       group,

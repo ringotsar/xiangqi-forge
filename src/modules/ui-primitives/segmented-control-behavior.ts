@@ -116,6 +116,26 @@ function resolveSlotElement(
 }
 
 /**
+ * Hides the sliding thumb when no segment is checked so it never points at an unselected option.
+ *
+ * @param thumb - Sliding thumb outer element.
+ * @param thumbInner - Optional inner animated wrapper whose running animations are cancelled.
+ */
+export function hideSegmentedThumb(thumb: HTMLElement, thumbInner?: HTMLElement): void {
+  delete thumb.dataset.sliding;
+  if (thumbInner && typeof thumbInner.getAnimations === 'function') {
+    for (const animation of thumbInner.getAnimations()) {
+      animation.cancel();
+    }
+  }
+  thumb.hidden = true;
+  thumb.style.display = 'none';
+  thumb.style.width = '';
+  thumb.style.height = '';
+  thumb.style.transform = '';
+}
+
+/**
  * Measures the active segment slot and positions the sliding thumb element over it.
  *
  * @param root - Segmented radiogroup container element.
@@ -133,18 +153,28 @@ export function syncSegmentedThumb(
   slotSelector: string,
   animate: boolean,
 ): void {
+  const wasHidden = thumb.hidden || thumb.style.display === 'none';
+  if (wasHidden) {
+    thumb.style.transition = 'none';
+    thumb.hidden = false;
+    thumb.style.display = '';
+  }
+
   const slot = resolveSlotElement(root, activeButton, slotSelector);
   const isPill =
     root.classList.contains('ui-segmented-pill') || root.classList.contains('demo-segmented--pill');
   const thumbWidth = slot.offsetWidth;
   const thumbHeight = isPill ? Math.max(0, root.clientHeight - 6) : activeButton.offsetHeight;
-  if (thumbWidth <= 0 || thumbHeight <= 0) return;
+  if (thumbWidth <= 0 || thumbHeight <= 0) {
+    if (wasHidden) thumb.style.transition = '';
+    return;
+  }
 
   root.dataset.animated = 'true';
   const thumbX = slot.offsetLeft;
   const thumbY = isPill ? (root.clientHeight - thumbHeight) / 2 : slot.offsetTop;
 
-  if (!animate || isSegmentedReducedMotion()) {
+  if (!animate || wasHidden || isSegmentedReducedMotion()) {
     delete thumb.dataset.sliding;
     thumb.style.transition = 'none';
     thumb.style.width = `${thumbWidth}px`;
@@ -234,16 +264,25 @@ export function mountSegmentedControl(
   };
 
   // Applique immédiatement le tab stop : sans cela, un bouton désactivé coché
-  // resterait atteignable par Tab jusqu'au premier requestAnimationFrame.
-  syncRovingTabIndex(getButtons());
+  // resterait atteignable par Tab jusqu'au premier requestAnimationFrame. Et masque
+  // la pastille sans attendre rAF si aucune radio n'est cochée au montage.
+  const initialButtons = getButtons();
+  syncRovingTabIndex(initialButtons);
+  if (!initialButtons.some((button) => button.getAttribute('aria-checked') === 'true')) {
+    hideSegmentedThumb(thumb, thumbInner);
+  }
+
+  let mutationObserver: MutationObserver | null = null;
 
   const syncActiveThumb = (animate: boolean): void => {
+    if (!thumb || !thumbInner) return;
     const buttons = getButtons();
-    if (buttons.length === 0 || !thumb || !thumbInner) return;
     syncRovingTabIndex(buttons);
-    const active =
-      buttons.find((button) => button.getAttribute('aria-checked') === 'true') ?? buttons[0];
-    if (!active) return;
+    const active = buttons.find((button) => button.getAttribute('aria-checked') === 'true');
+    if (!active) {
+      hideSegmentedThumb(thumb, thumbInner);
+      return;
+    }
     syncSegmentedThumb(root, thumb, thumbInner, active, slotSelector, animate);
   };
 
@@ -261,7 +300,8 @@ export function mountSegmentedControl(
         button.setAttribute('aria-checked', String(isTarget));
         button.tabIndex = isTarget ? 0 : -1;
       }
-      syncActiveThumb(prevChecked !== target);
+      mutationObserver?.takeRecords();
+      syncActiveThumb(Boolean(prevChecked) && prevChecked !== target);
     }
 
     options.onSelect?.(target, index);
@@ -310,6 +350,16 @@ export function mountSegmentedControl(
     resizeObserver.observe(root);
   }
 
+  if (typeof MutationObserver === 'function') {
+    mutationObserver = new MutationObserver(() => syncActiveThumb(false));
+    mutationObserver.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-checked', 'disabled', 'aria-disabled'],
+    });
+  }
+
   let disposed = false;
   let rafId = 0;
   if (typeof requestAnimationFrame === 'function') {
@@ -332,6 +382,7 @@ export function mountSegmentedControl(
       cancelAnimationFrame(rafId);
     }
     resizeObserver?.disconnect();
+    mutationObserver?.disconnect();
     window.removeEventListener('resize', handleResize);
     thumb.removeEventListener('transitionend', handleTransitionEnd);
     root.removeEventListener('click', handleClick);

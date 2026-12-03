@@ -26,6 +26,42 @@ afterEach(() => {
   host.remove();
 });
 
+function installMockSegmentGeometry(): () => void {
+  const originalWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+  const originalHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+  const originalLeft = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft');
+
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+    configurable: true,
+    get() {
+      return 60;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get() {
+      return 36;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
+    configurable: true,
+    get(this: HTMLElement) {
+      const parent = this.parentElement;
+      if (!parent) return 0;
+      const buttons = Array.from(parent.querySelectorAll('button[role="radio"]'));
+      const idx = buttons.indexOf(this as HTMLButtonElement);
+      return idx >= 0 ? idx * 64 : 0;
+    },
+  });
+
+  return () => {
+    if (originalWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalWidth);
+    if (originalHeight)
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalHeight);
+    if (originalLeft) Object.defineProperty(HTMLElement.prototype, 'offsetLeft', originalLeft);
+  };
+}
+
 const SIDE_OPTIONS: readonly SegmentedControlOption<'red' | 'random' | 'black'>[] = [
   { value: 'red', label: 'Rouge', testId: 'seg-red' },
   { value: 'random', label: 'Aléatoire', testId: 'seg-random', disabled: true },
@@ -249,33 +285,7 @@ describe('SegmentedControl', () => {
       { value: 'a', label: 'Un' },
     ];
 
-    const originalWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
-    const originalHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
-    const originalLeft = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft');
-
-    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-      configurable: true,
-      get() {
-        return 60;
-      },
-    });
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-      configurable: true,
-      get() {
-        return 36;
-      },
-    });
-    Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
-      configurable: true,
-      get(this: HTMLElement) {
-        const parent = this.parentElement;
-        if (!parent) return 0;
-        const buttons = Array.from(parent.querySelectorAll('button[role="radio"]'));
-        const idx = buttons.indexOf(this as HTMLButtonElement);
-        return idx >= 0 ? idx * 64 : 0;
-      },
-    });
-
+    const restoreGeometry = installMockSegmentGeometry();
     try {
       act(() => {
         root.render(
@@ -304,10 +314,84 @@ describe('SegmentedControl', () => {
 
       expect(thumb.style.transform).toBe('translate(128px, 0px)');
     } finally {
-      if (originalWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalWidth);
-      if (originalHeight)
-        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalHeight);
-      if (originalLeft) Object.defineProperty(HTMLElement.prototype, 'offsetLeft', originalLeft);
+      restoreGeometry();
+    }
+  });
+
+  it('hides the thumb when the selected option disappears or mismatches, and shows it again once restored', () => {
+    const allOptions: readonly SegmentedControlOption<'a' | 'b' | 'c'>[] = [
+      { value: 'a', label: 'Un' },
+      { value: 'b', label: 'Deux' },
+      { value: 'c', label: 'Trois' },
+    ];
+    const withoutA: readonly SegmentedControlOption<'a' | 'b' | 'c'>[] = [
+      { value: 'b', label: 'Deux' },
+      { value: 'c', label: 'Trois' },
+    ];
+
+    const restoreGeometry = installMockSegmentGeometry();
+    try {
+      act(() => {
+        root.render(
+          <SegmentedControl
+            options={allOptions}
+            value="a"
+            onValueChange={vi.fn()}
+            ariaLabel="Sélection"
+          />,
+        );
+      });
+
+      const thumb = host.querySelector('.ui-segmented-thumb') as HTMLElement;
+      expect(thumb.hidden).toBe(false);
+      expect(thumb.style.display).toBe('');
+      expect(thumb.style.transform).toBe('translate(0px, 0px)');
+
+      act(() => {
+        root.render(
+          <SegmentedControl
+            options={withoutA}
+            value="a"
+            onValueChange={vi.fn()}
+            ariaLabel="Sélection"
+          />,
+        );
+      });
+
+      expect(thumb.hidden).toBe(true);
+      expect(thumb.style.display).toBe('none');
+      expect(thumb.style.transform).toBe('');
+
+      act(() => {
+        root.render(
+          <SegmentedControl
+            options={withoutA}
+            value="c"
+            onValueChange={vi.fn()}
+            ariaLabel="Sélection"
+          />,
+        );
+      });
+
+      expect(thumb.hidden).toBe(false);
+      expect(thumb.style.display).toBe('');
+      expect(thumb.style.transform).toBe('translate(64px, 0px)');
+
+      act(() => {
+        root.render(
+          <SegmentedControl
+            options={allOptions}
+            value={'inconnu' as 'a'}
+            onValueChange={vi.fn()}
+            ariaLabel="Sélection"
+          />,
+        );
+      });
+
+      expect(thumb.hidden).toBe(true);
+      expect(thumb.style.display).toBe('none');
+    } finally {
+      restoreGeometry();
     }
   });
 });
@@ -387,7 +471,8 @@ describe('mountSegmentedControl', () => {
     cleanup();
   });
 
-  it('moves the tab stop to the first enabled radio when no radio is checked', () => {
+  it('moves the tab stop to the first enabled radio when no radio is checked and hides the thumb until a selection is made', async () => {
+    const restoreGeometry = installMockSegmentGeometry();
     const container = document.createElement('div');
     container.setAttribute('role', 'radiogroup');
     container.innerHTML = [
@@ -398,13 +483,33 @@ describe('mountSegmentedControl', () => {
     host.appendChild(container);
 
     const cleanup = mountSegmentedControl(container);
-    const buttons = Array.from(
-      container.querySelectorAll('button[role="radio"]'),
-    ) as HTMLButtonElement[];
-    expect(buttons[0]?.tabIndex).toBe(-1);
-    expect(buttons[1]?.tabIndex).toBe(0);
-    expect(buttons[2]?.tabIndex).toBe(-1);
+    try {
+      const thumb = container.querySelector('.ui-segmented-thumb') as HTMLElement;
+      const buttons = Array.from(
+        container.querySelectorAll('button[role="radio"]'),
+      ) as HTMLButtonElement[];
+      expect(buttons[0]?.tabIndex).toBe(-1);
+      expect(buttons[1]?.tabIndex).toBe(0);
+      expect(buttons[2]?.tabIndex).toBe(-1);
+      expect(thumb.hidden).toBe(true);
+      expect(thumb.style.display).toBe('none');
+      expect(thumb.style.transform).toBe('');
 
-    cleanup();
+      buttons[2]?.click();
+      expect(buttons[2]?.getAttribute('aria-checked')).toBe('true');
+      expect(thumb.hidden).toBe(false);
+      expect(thumb.style.display).toBe('');
+      expect(thumb.style.transform).toBe('translate(128px, 0px)');
+
+      buttons[2]?.setAttribute('aria-checked', 'false');
+      await Promise.resolve();
+      expect(buttons[1]?.tabIndex).toBe(0);
+      expect(thumb.hidden).toBe(true);
+      expect(thumb.style.display).toBe('none');
+      expect(thumb.style.transform).toBe('');
+    } finally {
+      cleanup();
+      restoreGeometry();
+    }
   });
 });
