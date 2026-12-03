@@ -634,15 +634,18 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(cta?.className).toContain('to-brand-cinnabar-end');
     expect(cta?.querySelector('.bg-white\\/25')).toBeNull();
     expect(cta?.querySelectorAll('svg').length).toBe(1);
+    expect(cta?.querySelector('.text-lg')).not.toBeNull();
 
     const secondaryCard = byTestId('home-action-lab');
     expect(secondaryCard?.className).toContain('bg-surface-card/95');
     expect(secondaryCard?.className).toContain('dark:bg-surface-card/90');
     expect(secondaryCard?.className).toContain('border-border-warm');
     expect(secondaryCard?.querySelectorAll('svg').length).toBe(1);
+    expect(secondaryCard?.querySelector('.text-lg')).not.toBeNull();
 
     const moreBtn = byTestId('home-btn-more');
     expect(moreBtn?.className).toContain('bg-surface-card-muted/90');
+    expect(moreBtn?.className).toContain('gap-3');
     expect(moreBtn?.className).toContain('hover:bg-surface-card-muted-hover');
     expect(moreBtn?.className).not.toContain('dark:hover:bg-surface-card-muted-hover');
 

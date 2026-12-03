@@ -32,6 +32,7 @@ describe('Button', () => {
     expect(btn.className).toContain('ui-btn-secondary');
     expect(btn.className).toContain('focus-visible:ring-2');
     expect(btn.className).toContain('min-h-11');
+    expect(btn.className).toContain('gap-3');
   });
 
   it('supports primary and discreet variants and card/pill shapes', () => {
@@ -56,6 +57,7 @@ describe('Button', () => {
     btn = host.querySelector('button')!;
     expect(btn.className).toContain('ui-btn-discreet');
     expect(btn.className).toContain('rounded-full');
+    expect(btn.className).toContain('gap-3');
   });
 
   it('handles disabled state and click events', () => {

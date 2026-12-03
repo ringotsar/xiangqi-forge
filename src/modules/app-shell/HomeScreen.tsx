@@ -309,7 +309,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </span>
 
                   <span className="relative z-10 flex-1 min-w-0">
-                    <span className="block text-sm sm:text-base font-bold tracking-tight truncate">
+                    <span className="block text-lg leading-snug font-bold tracking-tight truncate">
                       {action.title}
                     </span>
                     <span
