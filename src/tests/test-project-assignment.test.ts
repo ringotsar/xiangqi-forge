@@ -120,10 +120,17 @@ const TYPE_ONLY_STATEMENTS: readonly RegExp[] = [
   /export\s+type\s+(?:\{[^}]*\}|\*\s+as\s+[\w$]+)\s*from\s+['"][^'"]+['"]/g,
 ];
 
-/** Retire les instructions « type » du texte source. */
+/**
+ * Retire les instructions « type » du texte source, en préservant les sauts de
+ * ligne : un motif supprimé est remplacé par autant de sauts de ligne qu'il en
+ * contenait, pour que les numéros de ligne signalés dans les diagnostics
+ * (`fichier:ligne`) restent exacts.
+ */
 function withoutTypeOnlyImports(content: string): string {
   let stripped = content;
-  for (const pattern of TYPE_ONLY_STATEMENTS) stripped = stripped.replace(pattern, '');
+  for (const pattern of TYPE_ONLY_STATEMENTS) {
+    stripped = stripped.replace(pattern, (match) => '\n'.repeat((match.match(/\n/g) ?? []).length));
+  }
   return stripped;
 }
 
@@ -204,7 +211,11 @@ describe('liste des suites « pures » : frontière honnête', () => {
     const offenders: string[] = [];
     for (const file of PURE_TEST_FILES) {
       if (file === SELF) continue;
-      const lines = readFileSync(resolve(ROOT, file), 'utf8').split('\n');
+      // Contenu après effacement des instructions « type » : un `import type`
+      // est effacé à l'exécution et ne charge aucun singleton — il ne doit pas
+      // rejeter une suite légitimement pure. Les sauts de ligne étant préservés,
+      // les numéros signalés restent exacts.
+      const lines = withoutTypeOnlyImports(readFileSync(resolve(ROOT, file), 'utf8')).split('\n');
       lines.forEach((line, index) => {
         for (const { pattern, why } of FORBIDDEN_IMPORTS) {
           if (pattern.test(line)) {
@@ -245,7 +256,9 @@ describe('liste des suites « pures » : frontière honnête', () => {
           offenders.push(`${chainText} — ${forbidden.why}`);
           break; // approfondir un module interdit ne change rien
         }
-        const renders = readFileSync(current, 'utf8')
+        // Idem qu'au contrôle direct : un `import type … from 'react-dom/server'`
+        // ne charge rien et ne doit pas signaler le module intermédiaire.
+        const renders = withoutTypeOnlyImports(readFileSync(current, 'utf8'))
           .split('\n')
           .some((line) => /react-dom\/server/.test(line) && statementContext.test(line));
         if (renders) {
@@ -357,5 +370,38 @@ describe('analyse du garde-fou : instructions « type »', () => {
     ].join('\n');
 
     expect(relativeSpecifiersIn(fixture)).toEqual(['../engine/engine-service', './live']);
+  });
+
+  /**
+   * Cas du troisième cycle de la revue Copilot (2026-12-03) : les deux contrôles
+   * par lignes (scan direct et détection `react-dom/server`) lisaient le contenu
+   * brut — un `import type` d'un module à état rejetait une suite légitimement
+   * pure, alors qu'il ne charge rien à l'exécution. Les deux contrôles lisent
+   * maintenant le contenu après effacement ; l'effacement préserve les sauts de
+   * ligne pour que les diagnostics `fichier:ligne` restent exacts.
+   */
+  it('rends les imports de type invisibles aux contrôles sans décaler les lignes', () => {
+    const fixture = [
+      "import type { EngineSwitchState } from '../modules/engine/engine-service';",
+      "import type { ServerRenderFunction } from 'react-dom/server';",
+      'import type {',
+      '  DeepType,',
+      "} from '../modules/i18n/dictionary-loader';",
+      "import { live } from './live';",
+    ].join('\n');
+
+    const stripped = withoutTypeOnlyImports(fixture).split('\n');
+
+    // Préservation des sauts de ligne : l'import valeur reste en ligne 6.
+    expect(stripped).toHaveLength(6);
+    expect(stripped[5]).toBe("import { live } from './live';");
+    // Le contrôle direct, appliqué au contenu effacé, ne voit plus rien…
+    for (const line of stripped) {
+      for (const { pattern } of FORBIDDEN_IMPORTS) {
+        expect(pattern.test(line)).toBe(false);
+      }
+    }
+    // …ni le contrôle `react-dom/server`.
+    expect(stripped.join('\n')).not.toContain('react-dom/server');
   });
 });
