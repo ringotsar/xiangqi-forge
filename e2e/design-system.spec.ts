@@ -850,6 +850,24 @@ test('places examples beside their rules and shows the previous comparisons', as
   const lightPillBtn = segmentedPill.getByRole('radio', { name: 'Clair' });
   await expect(lightPillBtn).toHaveAttribute('aria-checked', 'true');
   await expect(lightPillBtn).toBeFocused();
+  await expect(lightPillBtn).toHaveCSS('outline-style', 'none');
+  const pillFocusCapsule = await lightPillBtn.evaluate((el) => {
+    const style = getComputedStyle(el, '::after');
+    return {
+      borderColor: style.borderTopColor,
+      borderWidth: style.borderTopWidth,
+      width: style.width,
+      height: style.height,
+      borderRadius: style.borderTopLeftRadius,
+    };
+  });
+  expect(pillFocusCapsule).toEqual({
+    borderColor: 'rgb(185, 28, 28)',
+    borderWidth: '2px',
+    width: '52px',
+    height: '44px',
+    borderRadius: '9999px',
+  });
   await page.keyboard.press('Home');
   await expect(segmentedPill.getByRole('radio', { name: 'Système' })).toHaveAttribute(
     'aria-checked',

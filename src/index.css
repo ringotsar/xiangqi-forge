@@ -532,6 +532,28 @@ html.dark .ui-segmented-btn[aria-checked='true'] {
   outline-offset: 2px;
 }
 
+.ui-segmented-pill .ui-segmented-btn:focus-visible {
+  z-index: 2;
+  outline: none;
+}
+
+.ui-segmented-pill .ui-segmented-btn::after {
+  box-sizing: border-box;
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 0;
+  bottom: 0;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  pointer-events: none;
+}
+
+.ui-segmented-pill .ui-segmented-btn:focus-visible::after {
+  border-color: var(--color-focus-ring);
+}
+
 .ui-segmented-default:not([data-animated='true']) .ui-segmented-btn[aria-checked='true'] {
   background-color: #fffdf9;
   border-color: #d8cfc2;

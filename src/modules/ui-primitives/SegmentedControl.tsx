@@ -198,7 +198,12 @@ export function SegmentedControl<T extends string = string>({
 
         if (shape === 'pill') {
           return (
-            <Tooltip key={option.value} content={option.label} placement="bottom" className="z-[1]">
+            <Tooltip
+              key={option.value}
+              content={option.label}
+              placement="bottom"
+              className="z-[1] hover:z-20 focus-within:z-20"
+            >
               {button}
             </Tooltip>
           );

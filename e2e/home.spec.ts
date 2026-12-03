@@ -191,6 +191,24 @@ test.describe('Home screen (D11 / W-15)', () => {
     await expect(darkBtn).toHaveAttribute('aria-checked', 'true');
     await expect(darkBtn).toBeFocused();
     await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(darkBtn).toHaveCSS('outline-style', 'none');
+    const darkFocusCapsule = await darkBtn.evaluate((el) => {
+      const style = getComputedStyle(el, '::after');
+      return {
+        borderColor: style.borderTopColor,
+        borderWidth: style.borderTopWidth,
+        width: style.width,
+        height: style.height,
+        borderRadius: style.borderTopLeftRadius,
+      };
+    });
+    expect(darkFocusCapsule).toEqual({
+      borderColor: 'rgb(248, 113, 113)',
+      borderWidth: '2px',
+      width: '52px',
+      height: '44px',
+      borderRadius: '9999px',
+    });
     await expect(themeGroup).toHaveCSS('background-color', 'rgb(29, 41, 58)');
     await expect(themeGroup).toHaveCSS('border-color', 'rgb(71, 85, 105)');
     await expect(themeGroup.locator('.ui-segmented-thumb-inner')).toHaveCSS(
