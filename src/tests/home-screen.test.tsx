@@ -650,9 +650,12 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     await clickTestId('home-btn-more');
     const modal = byTestId('home-more-modal');
     const modalPanel = modal?.firstElementChild;
-    expect(modalPanel?.className).toContain('bg-surface-sheet');
+    expect(modalPanel?.className).toContain('home-more-sheet');
+    expect(modalPanel?.className).toContain('from-surface-paper');
+    expect(modalPanel?.className).toContain('to-surface-paper-end');
     expect(modalPanel?.className).toContain('border-border-warm');
-    expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('bg-surface-sheet-item');
+    expect(byTestId('home-more-humanVsHumanLocal')?.className).toContain('ui-btn-secondary');
+    expect(byTestId('home-more-close')?.className).toContain('min-h-11');
 
     await clickTestId('theme-option-light');
     expect(document.documentElement.classList.contains('dark')).toBe(false);

@@ -173,6 +173,17 @@ html {
   }
 }
 
+/* Fenêtre « Plus » en panneau dégradé §6.5 (Solution D : contraste accru pour Button secondary). */
+html.dark .home-more-sheet {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, #152033 0%, #111a2b 100%) padding-box,
+    linear-gradient(180deg, #3b4d6d 0%, #283752 55%, #1d283c 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(194, 208, 230, 0.08),
+    0 25px 50px -12px rgba(0, 0, 0, 0.65);
+}
+
 /* Boutons partagés alignés sur la charte graphique (§6.5.1 / §6.5.2). */
 .ui-btn:focus:not(:focus-visible) {
   outline: none;

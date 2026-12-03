@@ -34,7 +34,7 @@ import { useI18n } from '../i18n';
 import { HomeWordmark } from '../board-ui/HomeWordmark';
 import { LanguageSelector } from '../board-ui/LanguageSelector';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
-import { Button, ModalShell, SegmentedControl } from '../ui-primitives';
+import { Button, IconButton, ModalShell, SegmentedControl } from '../ui-primitives';
 
 const HOME_THEME_ICONS: Record<ThemeMode, LucideIcon> = {
   system: Laptop,
@@ -363,7 +363,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         labelledBy="home-more-title"
         describedBy="home-more-subtitle"
         align="responsive"
-        panelClassName="bg-surface-sheet border border-border-warm rounded-t-3xl sm:rounded-3xl max-w-md w-full p-4 sm:p-5 pb-[calc(1rem+var(--safe-bottom))] sm:pb-5 shadow-2xl flex flex-col gap-3 text-text-primary max-h-[90dvh] overflow-y-auto modal-scroll"
+        panelClassName="home-more-sheet bg-gradient-to-b from-surface-paper to-surface-paper-end border border-border-warm rounded-t-3xl sm:rounded-3xl max-w-md w-full p-4 sm:p-5 pb-[calc(1rem+var(--safe-bottom))] sm:pb-5 shadow-2xl flex flex-col gap-3 text-text-primary max-h-[90dvh] overflow-y-auto modal-scroll"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -378,16 +378,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </p>
           </div>
 
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
             data-testid="home-more-close"
             onClick={() => setIsMoreOpen(false)}
             aria-label={t('ui.common.close')}
             title={t('ui.common.close')}
-            className="w-11 h-11 -mt-1 -mr-1 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-surface-paper-end dark:hover:bg-slate-800 transition-colors shrink-0"
+            className="-mt-1 -mr-1 shrink-0"
           >
-            <X className="w-5 h-5" />
-          </button>
+            <X className="w-5 h-5" aria-hidden="true" />
+          </IconButton>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -408,33 +408,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {moreItems.map((item) => {
             const Icon = item.icon;
             return (
-              <button
+              <Button
                 key={item.id}
-                type="button"
+                variant="secondary"
+                shape="card"
                 data-testid={item.testId}
                 onClick={item.onActivate}
-                className="group w-full min-h-14 px-3.5 py-2.5 rounded-2xl bg-surface-sheet-item hover:bg-surface-sheet-item-hover dark:bg-surface-sheet-item/80 border border-border-warm flex items-center gap-3 text-left transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="group"
               >
                 <span
-                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${item.iconBadgeClass}`}
+                  className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${item.iconBadgeClass}`}
                 >
                   <Icon className="w-5 h-5" />
                 </span>
 
-                <span className="flex-1 min-w-0">
+                <span className="relative z-10 flex-1 min-w-0">
                   <span className="block text-sm font-bold text-text-primary truncate">
                     {item.title}
                   </span>
                   {item.hint && (
-                    <span className="block text-xs text-text-secondary truncate">{item.hint}</span>
+                    <span className="home-action-hint block text-xs text-text-secondary truncate">
+                      {item.hint}
+                    </span>
                   )}
                 </span>
 
                 <ChevronRight
                   aria-hidden="true"
-                  className="w-4 h-4 text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5"
+                  className="home-action-chevron relative z-10 w-4 h-4 text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5"
                 />
-              </button>
+              </Button>
             );
           })}
         </div>

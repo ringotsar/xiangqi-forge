@@ -62,10 +62,11 @@ describe('HomeScreen interface token migration (#207, plan-tokens-design lot 4)'
       'bg-surface-card-muted/90',
       'hover:bg-surface-card-muted-hover',
       'border-border-warm-muted',
-      // « Plus » sheet: window and items
-      'bg-surface-sheet',
-      'bg-surface-sheet-item',
-      'hover:bg-surface-sheet-item-hover',
+      // « Plus » sheet: gradient panel + secondary Button items
+      'from-surface-paper',
+      'to-surface-paper-end',
+      'bg-surface-card/95',
+      'border-border-warm',
     ];
     for (const cls of expected) {
       expect(SOURCE, cls).toContain(cls);
@@ -96,7 +97,7 @@ describe('HomeScreen interface token migration (#207, plan-tokens-design lot 4)'
     // Opacity asymmetry published by the charter (clair 95 % / 90 %, sombre 90 % / 85 %).
     expect(SOURCE).toContain('dark:bg-surface-card/90');
     expect(SOURCE).toContain('dark:bg-surface-card/85');
-    expect(SOURCE).toContain('dark:bg-surface-sheet-item/80');
+    expect(SOURCE).toContain('home-more-sheet');
     expect(SOURCE).toContain('dark:focus-visible:ring-offset-surface-paper');
   });
 });
