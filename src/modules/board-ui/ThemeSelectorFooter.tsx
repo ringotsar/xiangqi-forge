@@ -8,6 +8,7 @@
  * @packageDocumentation
  */
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import { useBoardPieceTheme } from './board-theme-context';
 import { ThemePreviewMini } from './ThemePreviewMini';
 import { ALL_PRESETS, BOARD_THEMES, PIECE_THEMES, getPreset } from './themes';
@@ -88,7 +89,7 @@ export function ThemeSelectorFooter() {
           role="switch"
           aria-checked={showCoordinates}
           onClick={toggleCoordinates}
-          className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+          className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${FOCUS_OUTLINE_CLASS} ${
             showCoordinates ? 'bg-red-600' : 'bg-slate-300 dark:bg-slate-600'
           }`}
           title={

@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe('IconButton', () => {
-  it('renders with mandatory aria-label, 44x44 min target, and focus-visible ring', () => {
+  it('renders with mandatory aria-label, 44x44 min target, and focus-visible outline', () => {
     act(() => {
       root.render(<IconButton aria-label="Annuler le coup">↩</IconButton>);
     });
@@ -32,8 +32,10 @@ describe('IconButton', () => {
     expect(btn.getAttribute('type')).toBe('button');
     expect(btn.className).toContain('min-h-11');
     expect(btn.className).toContain('min-w-11');
-    expect(btn.className).toContain('focus-visible:ring-2');
-    expect(btn.className).toContain('focus-visible:ring-focus-ring');
+    expect(btn.className).toContain('focus-visible:outline-2');
+    expect(btn.className).toContain('focus-visible:outline-offset-2');
+    expect(btn.className).toContain('focus-visible:outline-focus-ring');
+    expect(btn.className).not.toContain('focus:outline-none');
   });
 
   it('supports variants and disabled state', () => {

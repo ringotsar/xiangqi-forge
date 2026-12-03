@@ -12,6 +12,7 @@ import { useMemo, useState } from 'react';
 import { Calendar, Check, Eye, EyeOff, Info, Search, Sparkles, Tag, Trophy, X } from 'lucide-react';
 import { gameDatabase, type GameEntry, type GameCategory } from '../game-database';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 
 type CategoryFilter = 'all' | 'memorable' | GameCategory;
 
@@ -64,7 +65,7 @@ export function PgnDatabaseBrowser({ onSubmitPgn }: { onSubmitPgn: (pgnContent: 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('ui.database.searchPlaceholder')}
-              className="w-full pl-8 pr-7 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500"
+              className={`w-full pl-8 pr-7 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 ${FOCUS_OUTLINE_CLASS}`}
             />
             {searchQuery && (
               <button

@@ -16,6 +16,7 @@ import {
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import type { PieceColor } from '@xiangqi-forge/core/xiangqi-core';
 import type { MatchStatus } from '@xiangqi-forge/core/game-mode';
 
@@ -156,7 +157,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
             aria-label={t('ui.timeControl.nextGameLabel')}
             value={selectedTimeControlId}
             onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-red-500"
+            className={`w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS}`}
           >
             {TIME_CONTROLS.map((ctrl) => (
               <option key={ctrl.id} value={ctrl.id}>

@@ -9,6 +9,7 @@
  * @packageDocumentation
  */
 import React, { useState } from 'react';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import {
   AlertTriangle,
   Bot,
@@ -363,7 +364,7 @@ export function SoloGameLobby({
           aria-label={t('ui.timeControl.nextGameLabel')}
           value={timeControl.id}
           onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
-          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          className={`w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS}`}
         >
           {TIME_CONTROLS.map((ctrl) => (
             <option key={ctrl.id} value={ctrl.id}>

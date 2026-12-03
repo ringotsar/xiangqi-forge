@@ -11,6 +11,7 @@ import React from 'react';
 import { Brain, Globe } from 'lucide-react';
 import { EngineSettings } from '../engine';
 import { useI18n } from '../i18n';
+import { FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 import { engineChoiceCheck } from './EngineChoiceCheck';
 
 interface EngineModeChoiceProps {
@@ -184,7 +185,7 @@ export const EngineModeChoice: React.FC<EngineModeChoiceProps> = ({ draft, onDra
             value={draft.remoteEndpointUrl ?? ''}
             onChange={(e) => setDraft({ ...draft, remoteEndpointUrl: e.target.value })}
             placeholder={m.modes.endpointPlaceholder}
-            className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
+            className={`w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS}`}
           />
         </div>
       )}

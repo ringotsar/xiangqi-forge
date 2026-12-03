@@ -10,7 +10,12 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Laptop, Moon, Sun } from 'lucide-react';
 import { THEME_OPTIONS, useTheme, type ThemeMode } from '../theme';
 import { useI18n } from '../i18n';
-import { isAdaptiveDrawerOptionCount, useAnimatedPresence } from '../ui-primitives';
+import {
+  FOCUS_OUTLINE_CLASS,
+  SegmentedControl,
+  isAdaptiveDrawerOptionCount,
+  useAnimatedPresence,
+} from '../ui-primitives';
 
 const THEME_ICONS = { system: Laptop, light: Sun, dark: Moon };
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -19,12 +24,48 @@ const THEME_LABELS: Record<ThemeMode, string> = {
   dark: 'header.themeDark',
 };
 
+const HomeSegmentedThemeToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
+
+  return (
+    <SegmentedControl<ThemeMode>
+      shape="pill"
+      testId="dark-mode-toggle"
+      ariaLabel={t('header.selectTheme')}
+      value={theme}
+      onValueChange={setTheme}
+      className={`shrink-0 ${className}`.trim()}
+      options={THEME_OPTIONS.map((option) => {
+        const OptionIcon = THEME_ICONS[option.mode];
+        return {
+          value: option.mode,
+          label: t(option.labelKey),
+          testId: `theme-option-${option.mode}`,
+          icon: <OptionIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,
+        };
+      })}
+    />
+  );
+};
+
 /** Lets the user select the application's system, light, or dark theme. */
 export const DarkModeToggle: React.FC<{
   className?: string;
   showLabel?: boolean;
   variant?: 'default' | 'homeSegmented';
 }> = ({ className = '', showLabel = false, variant = 'default' }) => {
+  if (variant === 'homeSegmented') {
+    return <HomeSegmentedThemeToggle className={className} />;
+  }
+
+  return <DropdownThemeToggle className={className} showLabel={showLabel} />;
+};
+
+const DropdownThemeToggle: React.FC<{
+  className?: string;
+  showLabel?: boolean;
+}> = ({ className = '', showLabel = false }) => {
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
@@ -107,9 +148,7 @@ export const DarkModeToggle: React.FC<{
 
   const triggerClass = showLabel
     ? 'w-full min-h-11 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/70'
-    : variant === 'homeSegmented'
-      ? 'min-w-11 h-11 px-3 rounded-full text-[#C81D24] dark:text-[#EF4444] hover:bg-[#F5EFE4] dark:hover:bg-[#1E293B]'
-      : 'min-w-11 min-h-11 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700';
+    : 'min-w-11 min-h-11 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700';
 
   return (
     <>
@@ -155,7 +194,7 @@ export const DarkModeToggle: React.FC<{
               open();
             }
           }}
-          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring`.trim()}
+          className={`${triggerClass} ${className} flex items-center justify-between gap-2 text-xs font-medium transition-colors ${FOCUS_OUTLINE_CLASS}`.trim()}
         >
           <span className="flex items-center gap-2 min-w-0">
             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />

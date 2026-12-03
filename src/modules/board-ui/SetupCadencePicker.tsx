@@ -16,7 +16,7 @@ import {
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import { ModalShell } from '../ui-primitives';
+import { FOCUS_OUTLINE_CLASS, ModalShell } from '../ui-primitives';
 
 interface CadencePickerProps {
   readonly timeControl: TimeControl;
@@ -76,7 +76,7 @@ export const CadencePicker: React.FC<CadencePickerProps> = ({
           aria-label={t('ui.timeControl.nextGameLabel')}
           value={timeControl.id}
           onChange={(e) => handleSelectChange(e.target.value as TimeControl['id'])}
-          className="flex-1 min-w-0 min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-red-600"
+          className={`flex-1 min-w-0 min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 ${FOCUS_OUTLINE_CLASS}`}
         >
           {TIME_CONTROLS.map((ctrl) => (
             <option key={ctrl.id} value={ctrl.id}>
@@ -93,7 +93,7 @@ export const CadencePicker: React.FC<CadencePickerProps> = ({
             onClick={onOpenCustomModal}
             aria-label={t('ui.setup.editCustomCadence')}
             title={t('ui.setup.editCustomCadence')}
-            className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className={`w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 transition-colors ${FOCUS_OUTLINE_CLASS}`}
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>
@@ -236,7 +236,7 @@ export const CustomCadenceModal: React.FC<CustomCadenceModalProps> = ({
                 required
                 value={field.value}
                 onChange={(e) => field.set(e.target.value)}
-                className="w-full min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-red-600"
+                className={`w-full min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 ${FOCUS_OUTLINE_CLASS}`}
               />
             </label>
           ))}

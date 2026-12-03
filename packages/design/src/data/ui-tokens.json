@@ -144,9 +144,9 @@
     "source": "§3.2 / §3.5"
   },
   "focus.ring": {
-    "light": "#dc2626",
-    "dark": "#ef4444",
-    "usage": "Anneau de focus clavier uniforme (focus-visible) sur tous les composants interactifs",
-    "source": "BC-02"
+    "light": "#b91c1c",
+    "dark": "#f87171",
+    "usage": "Contour de focus clavier uniforme (focus-visible, outline 2 px / décalage 2 px) sur tous les composants interactifs",
+    "source": "§3.6"
   }
 }
