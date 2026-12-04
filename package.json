@@ -46,7 +46,9 @@
     "check:jsx-literals": "node scripts/ci/check-jsx-literals.mjs",
     "screenshots:generate": "node scripts/screenshots/generate-screenshots.mjs",
     "docs:build": "node scripts/docs/prepare.mjs && typedoc && vitepress build .cache/docs-source",
-    "docs:deploy": "wrangler deploy --config wrangler.docs.json"
+    "docs:deploy": "wrangler deploy --config wrangler.docs.json",
+    "docs:design": "node scripts/docs/prepare-design.mjs",
+    "docs:design-deploy": "wrangler deploy --config wrangler.design.json"
   },
   "dependencies": {
     "@xiangqi-forge/core": "workspace:*",
