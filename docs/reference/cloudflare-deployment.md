@@ -74,8 +74,10 @@ le site n'est joignable que par ses vrais domaines.
 
 ### Pourquoi deux Workers visibles pour trois environnements ?
 
-Parce qu'**un Worker n'existe qu'à partir de sa première publication**. Le nom écrit dans
-`wrangler.json` est une intention ; Cloudflare ne crée l'objet qu'au premier déploiement.
+Parce qu'**un Worker n'existe qu'à partir de sa première création** (par un premier déploiement
+avec un jeton large, ou manuellement depuis **Workers & Pages**). Le nom écrit dans
+`wrangler.json` est une intention ; tant que l'objet n'a pas été créé dans Cloudflare, aucun
+jeton restreint à ce Worker précis ne peut y être rattaché.
 
 | Environnement | Worker attendu | Existe au 23 novembre 2026 | Pourquoi |
 | :--- | :--- | :--- | :--- |
@@ -89,7 +91,9 @@ seuls les testeurs doivent y accéder.
 
 Jusqu'au 23 novembre 2026, ce Worker n'existait pas : `wrangler deploy --env beta` ne s'exécute que
 dans `promote.yml`, qui n'avait jamais tourné. La route était déclarée dans `wrangler.json`, mais
-aucun Worker ne la servait. La promotion du 23 novembre a créé le Worker à cet instant.
+aucun Worker ne la servait. La promotion du 23 novembre a créé le Worker à cet instant (avec un
+jeton autorisant la création à l'échelle du compte ; un jeton limité à un Worker précis exige de
+créer d'abord le Worker dans Cloudflare).
 
 ### Comment la production est-elle publiée ?
 
@@ -131,7 +135,7 @@ se contrôlent pas l'un l'autre.
 ## Configuration initiale (administration)
 
 1. **Cloudflare** : activez la zone `xiangqiforge.com` dans le compte cible et vérifiez sa délégation DNS. Wrangler rattache les domaines personnalisés et Cloudflare gère leurs certificats. Si un nom est déjà attaché à Pages, à un autre Worker ou à un enregistrement DNS incompatible, planifiez le basculement avant de détacher l'ancien service, surtout en Production. Ne créez pas de CNAME vers une URL technique.
-2. **GitHub → Settings → Environments** : créez `alpha`, `beta` et `production`. Pour chacun, autorisez uniquement la branche `main`, protégez `main` par revue, et définissez la variable `CLOUDFLARE_ACCOUNT_ID` et le secret `CLOUDFLARE_API_TOKEN` **au niveau de l'environnement**. Utilisez des jetons distincts, limités au compte cible et à la zone `xiangqiforge.com`, avec les droits d'édition Workers Scripts et Workers Routes requis pour publier et rattacher les domaines. Les droits de publication Workers restent à l'échelle du compte : les secrets séparés ne constituent pas une isolation administrative entre Workers d'un même compte.
+2. **GitHub → Settings → Environments** : créez `alpha`, `beta` et `production`. Pour chacun, autorisez uniquement la branche `main`, protégez `main` par revue, et définissez la variable `CLOUDFLARE_ACCOUNT_ID` et le secret `CLOUDFLARE_API_TOKEN` **au niveau de l'environnement**. Dans Cloudflare (**Manage Account → Settings → Account API Tokens** / **My Profile → API Tokens**), utilisez des jetons distincts créés depuis le modèle **Edit Cloudflare Workers** (droits d'édition **Workers Scripts** et **Workers Routes**, lecture des paramètres du compte), limités au compte cible et à la zone `xiangqiforge.com`. Si un jeton doit être restreint à un Worker précis, créez d'abord ce Worker dans **Workers & Pages → Create → Workers** avant de lui attribuer les droits sur le jeton. Les droits de publication Workers restent à l'échelle du compte : les secrets séparés ne constituent pas une isolation administrative entre Workers d'un même compte.
 3. **Approbation** : laissez Alpha sans approbation manuelle. Configurez un approbateur pour Production si votre offre GitHub le permet. Le workflow impose un run de promotion Bêta techniquement vérifié, mais ne prouve pas la recette humaine : l'approbateur doit confirmer qu'elle a été effectuée pour cette version.
 4. **Accès aux sites vérifiés** : si Bêta est protégée par Cloudflare Access, créez un jeton de service autorisé sur cette application et configurez les secrets **du dépôt** `BETA_CF_ACCESS_CLIENT_ID` et `BETA_CF_ACCESS_CLIENT_SECRET`. Pour une Production protégée, utilisez `PRODUCTION_CF_ACCESS_CLIENT_ID` et `PRODUCTION_CF_ACCESS_CLIENT_SECRET`. Ces jobs de vérification n'utilisent pas d'environnement GitHub, afin de ne pas demander une seconde approbation après publication : des secrets limités aux environnements ne leur sont donc pas accessibles. Aucun jeton n'est nécessaire pour un site public.
 5. **Ancien hébergement** : désactivez les builds automatiques Cloudflare (Pages ou Workers Builds), révoquez l'ancien hook Pages et supprimez son secret GitHub s'il existe. Après basculement, désactivez les anciennes routes/URL techniques et retirez l'ancien projet Pages s'il n'a plus d'usage. Vérifiez aussi qu'aucune redirection DNS/HTTP ne pointe vers une adresse technique. Si seuls les testeurs doivent accéder à Bêta, configurez Cloudflare Access sur son domaine personnalisé.
@@ -524,18 +528,24 @@ réutilisées pour `design.xiangqiforge.com` ; ne pas modifier les jetons Alpha/
    Le résultat est `docs-dist/` (non versionné). Pour le consulter, servir ce dossier par HTTP,
    par exemple avec `bunx vitepress preview .cache/docs-source` après construction : les liens
    absolus et la recherche locale ne fonctionnent pas correctement en ouvrant le fichier directement.
-2. Pour le workflow, configurer l'environnement GitHub `docs` (et ses protections si souhaité) ou
-   les réglages du dépôt : variable `CLOUDFLARE_ACCOUNT_ID` et secret `CLOUDFLARE_API_TOKEN`.
-   Ceux de l'environnement `alpha` ne sont pas automatiquement disponibles dans `docs`. Le jeton
-   doit autoriser le déploiement du Worker et, si nécessaire, la gestion du domaine.
-3. Une fois Access configuré, contrôler sans publier avec
+2. **Créer le Worker `xiangqi-forge-docs` avant le jeton** si ce dernier doit être restreint à ce
+   Worker : dans Cloudflare, ouvrir **Workers & Pages** → **Create** → **Workers**, créer le Worker
+   avec le nom déclaré dans `wrangler.docs.json` et le déployer tel quel.
+3. **Créer le jeton API et configurer l'environnement GitHub `docs`** : dans Cloudflare (**Manage
+   Account → Settings → Account API Tokens** ou **My Profile → API Tokens**), créer un jeton dédié
+   avec le modèle **Edit Cloudflare Workers** (droits **Workers Scripts** et **Workers Routes** en
+   édition, lecture du compte), limité au compte cible, à ce Worker le cas échéant et à la zone
+   `xiangqiforge.com`. Dans GitHub (**Settings → Environments → `docs`**), définir la variable
+   `CLOUDFLARE_ACCOUNT_ID` et le secret `CLOUDFLARE_API_TOKEN`. Ceux de l'environnement `alpha` ne
+   sont pas automatiquement disponibles dans `docs`.
+4. Une fois Access et le jeton configurés, contrôler sans publier avec
    `bun run wrangler deploy --dry-run --config wrangler.docs.json`, puis publier localement avec
    `bun run docs:deploy`, ou lancer **Actions** → **Publish developer documentation** → **Run
    workflow** sur `main`. Ce workflow indépendant ne se déclenche jamais automatiquement et construit
    avant de publier ; les exécutions simultanées sont sérialisées. Un lancement sur une autre branche
    ne publie pas. Vérifier le Worker et son domaine dans **Workers & Pages** → **xiangqi-forge-docs**
    → **Settings** → **Domains & Routes**, ainsi que la désactivation des adresses alternatives.
-4. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
+5. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
    affiche guides, API et recherche. Pour tester le jeton, envoyer les en-têtes
    `CF-Access-Client-Id` et `CF-Access-Client-Secret` à l'URL du site sans les écrire dans les logs.
    `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur : il ne convient
@@ -563,10 +573,18 @@ partagée **Service Auth** ou créer un jeton dédié dans **Service credentials
 1. Installer les dépendances avec `bun install --frozen-lockfile`, puis lancer `bun run docs:design`.
    Le script `scripts/docs/prepare-design.mjs` prépare `design-dist/` (`index.html`,
    `design-system-rules.js`, images copiées depuis `public/` et liens vers le dépôt réécrits).
-2. Pour le workflow GitHub, configurer l'environnement `design` (et ses protections si souhaité) ou
-   les réglages du dépôt : variable `CLOUDFLARE_ACCOUNT_ID` et secret `CLOUDFLARE_API_TOKEN`
-   autorisant le déploiement du Worker et la gestion de son domaine.
-3. Une fois Access configuré, contrôler sans publier avec
+2. **Créer le Worker `xiangqi-forge-design` avant le jeton** si ce dernier est restreint à ce
+   Worker : dans Cloudflare, ouvrir **Workers & Pages** → **Create** → **Workers**, créer le Worker
+   avec le nom déclaré dans `wrangler.design.json` et le déployer tel quel. Sans ce Worker existant,
+   un jeton restreint ne peut pas être autorisé sur ce script et `wrangler deploy` échoue sur
+   `/workers/scripts/xiangqi-forge-design/deployments` avec `No access to the specified resource.`.
+3. **Créer le jeton API dédié et configurer l'environnement GitHub `design`** : dans Cloudflare
+   (**Manage Account → Settings → Account API Tokens** ou **My Profile → API Tokens**), créer un
+   jeton depuis le modèle **Edit Cloudflare Workers** (droits **Workers Scripts** et **Workers
+   Routes** en édition, lecture des paramètres du compte) autorisant ce Worker sur le compte cible
+   et la zone `xiangqiforge.com`. Dans GitHub (**Settings → Environments → `design`**), définir la
+   variable `CLOUDFLARE_ACCOUNT_ID` et le secret `CLOUDFLARE_API_TOKEN`.
+4. Une fois Access, le Worker et le jeton configurés, contrôler sans publier avec
    `bun run wrangler deploy --dry-run --config wrangler.design.json`, puis publier localement avec
    `bun run docs:design-deploy`, ou lancer **Actions** → **Publish design system** → **Run
    workflow** sur `main` (`.github/workflows/design.yml`). Ce workflow indépendant ne se déclenche
@@ -574,7 +592,7 @@ partagée **Service Auth** ou créer un jeton dédié dans **Service credentials
    sont sérialisées, et un lancement sur une autre branche ne publie pas. Vérifier le Worker et son
    domaine dans **Workers & Pages** → **xiangqi-forge-design** → **Settings** → **Domains &
    Routes**, ainsi que la désactivation des adresses alternatives.
-4. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
+5. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
    affiche la charte graphique avec son logo et ses images. Comme pour le site de documentation,
    `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur et ne convient pas
    à la charte ; contrôler séparément que `https://xiangqiforge.com/` reste public.
