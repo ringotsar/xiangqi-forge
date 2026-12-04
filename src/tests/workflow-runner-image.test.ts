@@ -85,6 +85,7 @@ describe('Workflow runner image', () => {
     expect(workflows.map((workflow) => workflow.name)).toEqual(
       expect.arrayContaining([
         '.github/workflows/ci.yml',
+        '.github/workflows/design.yml',
         '.github/workflows/docs.yml',
         '.github/workflows/dependency-watch.yml',
         '.github/workflows/gemini-manual-pr-review.yml',
@@ -94,7 +95,7 @@ describe('Workflow runner image', () => {
         '.github/actions/apt-archive-cache/action.yml',
       ]),
     );
-    expect(runsOn).toHaveLength(21);
+    expect(runsOn).toHaveLength(22);
   });
 
   it('declares one single runner image across every workflow', () => {

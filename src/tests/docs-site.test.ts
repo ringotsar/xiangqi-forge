@@ -25,6 +25,22 @@ describe('préparation du site développeur', () => {
     expect(existsSync(resolve(root, 'design-system-rules.js'))).toBe(true);
   });
 
+  it('prépare le site autonome de la charte graphique dans design-dist/', () => {
+    execFileSync('node', ['scripts/docs/prepare-design.mjs']);
+    const root = resolve('design-dist');
+    const html = readFileSync(resolve(root, 'index.html'), 'utf8');
+    expect(html).not.toMatch(/(?:href|src)="\.\.\//);
+    expect(html).not.toMatch(/url\(['"]?\.\.\/\.\.\/public\//);
+    expect(html).toContain('https://github.com/ringotsar/xiangqi-forge/blob/main/src/');
+    const assets = [...html.matchAll(/(?:href|src)="\.\/assets\/([^"]+)"/g)];
+    const backgrounds = [...html.matchAll(/url\(['"]\.\/assets\/([^'"]+)['"]\)/g)];
+    expect(assets.length).toBeGreaterThan(0);
+    expect(backgrounds.length).toBeGreaterThan(0);
+    for (const [, path] of [...assets, ...backgrounds])
+      expect(existsSync(resolve(root, 'assets', path!))).toBe(true);
+    expect(existsSync(resolve(root, 'design-system-rules.js'))).toBe(true);
+  });
+
   it('charge la charte comme page statique depuis le sommaire et les guides', async () => {
     execFileSync('node', ['scripts/docs/prepare.mjs']);
     writeFileSync('.cache/docs-source/navigation.json', '[]');

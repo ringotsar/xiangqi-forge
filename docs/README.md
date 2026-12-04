@@ -51,11 +51,12 @@ docs/
 ├── tutorials/           # Diátaxis — Tutoriel : apprendre en faisant
 │   └── premiere-analyse.md             # analyser sa première partie, de bout en bout
 ├── decisions/           # Hors grille — pourquoi ce choix, et ce qui le rouvrirait
-│   ├── README.md                      # registre des 27 décisions, gabarit, code des identifiants
+│   ├── README.md                      # registre des 29 décisions, gabarit, code des identifiants
 │   ├── ADR-022-live-analysis-for-review.md
 │   ├── ADR-024-editorial-catalogue-localisation.md
 │   ├── ADR-026-visual-design-reference.md
-│   └── ADR-027-component-library-home.md
+│   ├── ADR-027-component-library-home.md
+│   └── ADR-028-design-system-online-publication.md
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plan actif
 │   │   ├── multi-platform-roadmap.md  # plan de référence, web + natif
@@ -263,11 +264,12 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 
 | Document | Contenu |
 |---|---|
-| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 28 lignes `ADR-000` à `ADR-027`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
+| [`decisions/README.md`](./decisions/README.md) | Registre unique des décisions : 29 lignes `ADR-000` à `ADR-028`, statut, date, état de la justification, gabarit de fiche, code des identifiants et table de migration depuis les anciens `D0`–`D23` |
 | [`decisions/ADR-022-live-analysis-for-review.md`](./decisions/ADR-022-live-analysis-for-review.md) | Fiche complète : maintenir l'analyse en direct pour alimenter les évaluations de la revue, options écartées, condition de révision, questions laissées ouvertes |
 | [`decisions/ADR-024-editorial-catalogue-localisation.md`](./decisions/ADR-024-editorial-catalogue-localisation.md) | Fiche complète : localiser les 13 parties historiques et les 6 libellés de catégorie dans les huit langues ; options écartées, condition de révision, chantier bloqué par la provenance |
-| [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : référence graphique interactive locale et direction visuelle validée |
+| [`decisions/ADR-026-visual-design-reference.md`](./decisions/ADR-026-visual-design-reference.md) | Fiche complète : direction visuelle validée (accès local remplacé par `ADR-028`) |
 | [`decisions/ADR-027-component-library-home.md`](./decisions/ADR-027-component-library-home.md) | Fiche complète : hébergement de la bibliothèque de composants dans `ui-primitives` (option A) et conventions |
+| [`decisions/ADR-028-design-system-online-publication.md`](./decisions/ADR-028-design-system-online-publication.md) | Fiche complète : publication en ligne de la charte graphique sur `design.xiangqiforge.com` derrière Cloudflare Access (remplace `ADR-026` §2) |
 
 ### Référence (`reference/`)
 
@@ -276,8 +278,8 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`glossary.md`](./reference/glossary.md) | Terminologie trilingue chinois / anglais / français : règles et issues, pièces, géométrie du plateau, ouvertures et études, motifs tactiques et mats classiques, vocabulaire logiciel. Règle d'usage : un terme chinois est glosé à sa première occurrence |
 | [`guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) | Règles d'échange et de conduite des agents, décisions, langue et exemples de rédaction |
 | [`internationalisation.md`](./reference/internationalisation.md) | Langues, dictionnaires, détection, chargement à la demande et traitement des erreurs |
-| [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
-| [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
+| [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ou consulter la copie publiée derrière Access (`ADR-028`) ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
+| [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements applicatifs, Workers séparés de la documentation et de la charte graphique, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
 | [`provenance.md`](./reference/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |
 | [`securite-url-reseau.md`](./reference/securite-url-reseau.md) | Règles de validation des URL, entrées et requêtes réseau du moteur ; référence au code et aux tests qui font foi |

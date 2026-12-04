@@ -540,3 +540,41 @@ réutilisées pour `design.xiangqiforge.com` ; ne pas modifier les jetons Alpha/
    `CF-Access-Client-Id` et `CF-Access-Client-Secret` à l'URL du site sans les écrire dans les logs.
    `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur : il ne convient
    pas au site de documentation. Vérifier séparément que la production reste publique.
+
+## Charte graphique : Worker séparé
+
+La charte graphique interactive est publiée indépendamment de l'application et de la documentation
+développeur (décision `ADR-028`) : `wrangler.design.json` décrit ce Worker dédié et son domaine
+personnalisé. Il ne modifie ni le Worker public, ni `ci.yml`, ni `promote.yml`. Le fichier
+[`design-system.html`](./design-system.html) reste la source unique de vérité ; le dossier de sortie
+`design-dist/` (hors Git) doit être régénéré après ses changements.
+
+**Prérequis avant toute publication**, y compris le premier `docs:design-deploy` : dans
+**Zero Trust** → **Access controls** → **Policies**, réutiliser la politique partagée **Allow** de
+la documentation (ou en créer une pour les courriels autorisés). Dans **Applications**, créer une
+application **Self-hosted** pour le domaine personnalisé déclaré dans `wrangler.design.json`, puis
+rattacher la politique avec **Add existing policy**. Vérifier le domaine et la politique enregistrés
+avant de déployer : la configuration Wrangler ne protège pas le site.
+
+Si une vérification machine est souhaitée, réutiliser le jeton de la documentation via la politique
+partagée **Service Auth** ou créer un jeton dédié dans **Service credentials** (par exemple
+`ci-verify-design`), sans modifier les jetons Alpha/Bêta/Production existants.
+
+1. Installer les dépendances avec `bun install --frozen-lockfile`, puis lancer `bun run docs:design`.
+   Le script `scripts/docs/prepare-design.mjs` prépare `design-dist/` (`index.html`,
+   `design-system-rules.js`, images copiées depuis `public/` et liens vers le dépôt réécrits).
+2. Pour le workflow GitHub, configurer l'environnement `design` (et ses protections si souhaité) ou
+   les réglages du dépôt : variable `CLOUDFLARE_ACCOUNT_ID` et secret `CLOUDFLARE_API_TOKEN`
+   autorisant le déploiement du Worker et la gestion de son domaine.
+3. Une fois Access configuré, contrôler sans publier avec
+   `bun run wrangler deploy --dry-run --config wrangler.design.json`, puis publier localement avec
+   `bun run docs:design-deploy`, ou lancer **Actions** → **Publish design system** → **Run
+   workflow** sur `main` (`.github/workflows/design.yml`). Ce workflow indépendant ne se déclenche
+   jamais automatiquement et prépare `design-dist/` avant de publier ; les exécutions simultanées
+   sont sérialisées, et un lancement sur une autre branche ne publie pas. Vérifier le Worker et son
+   domaine dans **Workers & Pages** → **xiangqi-forge-design** → **Settings** → **Domains &
+   Routes**, ainsi que la désactivation des adresses alternatives.
+4. Vérifier que la visite sans session affiche la connexion Access, puis que la visite autorisée
+   affiche la charte graphique avec son logo et ses images. Comme pour le site de documentation,
+   `scripts/ci/verify-deployment.ts` vérifie l'application et ses fichiers moteur et ne convient pas
+   à la charte ; contrôler séparément que `https://xiangqiforge.com/` reste public.

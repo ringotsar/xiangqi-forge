@@ -2,6 +2,8 @@
 public/engine/
 dist/
 dist-ssr/
+docs-dist/
+design-dist/
 build/
 out/
 coverage/
