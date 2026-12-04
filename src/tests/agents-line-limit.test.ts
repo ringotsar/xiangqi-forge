@@ -10,8 +10,8 @@ async function lintAgents(text: string) {
 }
 
 describe('AGENTS.md line limit', () => {
-  it('accepts 219 lines including blank lines and Markdown syntax', async () => {
-    const text = `${'# title\n\n'.repeat(109)}last line`;
+  it('accepts 223 lines including blank lines and Markdown syntax', async () => {
+    const text = `${'# title\n\n'.repeat(111)}last line`;
     const withNewline = await lintAgents(`${text}\n`);
     const withoutNewline = await lintAgents(text);
 
@@ -22,27 +22,27 @@ describe('AGENTS.md line limit', () => {
   });
 
   it.each(['\n', '\r\n'])(
-    'rejects 220 lines with %j endings and no final newline',
+    'rejects 224 lines with %j endings and no final newline',
     async (ending) => {
       const report = await lintAgents(
-        Array.from({ length: 220 }, (_, i) => (i === 219 ? 'last' : '')).join(ending),
+        Array.from({ length: 224 }, (_, i) => (i === 223 ? 'last' : '')).join(ending),
       );
 
       expect(report.errorCount).toBe(1);
       expect(report.messages[0]?.ruleId).toBe('max-lines');
       expect(report.messages[0]?.message).toContain(
-        'File has too many lines (220). Maximum allowed is 219',
+        'File has too many lines (224). Maximum allowed is 223',
       );
     },
   );
 
-  it('rejects 220 lines when the last line ends with a newline', async () => {
-    const report = await lintAgents('line\n'.repeat(220));
+  it('rejects 224 lines when the last line ends with a newline', async () => {
+    const report = await lintAgents('line\n'.repeat(224));
 
     expect(report.errorCount).toBe(1);
     expect(report.messages[0]?.ruleId).toBe('max-lines');
     expect(report.messages[0]?.message).toContain(
-      'File has too many lines (220). Maximum allowed is 219',
+      'File has too many lines (224). Maximum allowed is 223',
     );
   });
 });

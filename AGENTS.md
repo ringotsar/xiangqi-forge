@@ -4,10 +4,19 @@ Working rules for AI agents and humans changing this codebase.
 
 > **Keep this file true.** If your change alters a command, a directory's responsibility, a cross-cutting convention, or a security invariant described below, update this file in the same commit. Use §3 to verify changes. Historical verification is recorded in [`docs/explanation/releve-w17-2026-11-18.md`](./docs/explanation/releve-w17-2026-11-18.md); current mobile validation is tracked in the [mobile test plans](./docs/how-to/mobile-test-plan.md).
 
-## Sub-agent Delegation
+## Execution Strategy & Sub-agent Delegation
+
+### Tool Selection & Turn Efficiency
+
+- **Prefer dedicated native tools:** Use the environment's typed tools for file search, code search, reading, and targeted editing; avoid shell workarounds (`cat`, `head`, `tail`, `sed`, `awk`, `grep`, `find`) whenever a native equivalent exists.
+- **Reserve the shell for system operations:** Use terminal commands for builds, tests, static checks (lint, typecheck), Git, and tasks with no native tool equivalent.
+- **Batch independent operations:** Run independent reads, searches, or non-overlapping edits in parallel within a single turn rather than sequentially.
+- **Read before editing:** Inspect the relevant sections of a file first so edits stay targeted and minimal, without rewriting entire files unnecessarily.
+
+### Sub-agent Delegation
 
 - Use `architecture-explorer` for bounded architecture questions, `test-writer` to propose tests, and `reviewer` for diff and test review.
-- Delegate only when a separate context materially helps. Keep a continuous investigation together; do not launch agents merely because a task touches several files.
+- Delegate decoupled sub-tasks (e.g. exploring independent modules or parallel audits) when the environment supports sub-agents and a separate context materially helps, rather than saturating the main context. Keep a continuous investigation together; do not launch agents merely because a task touches several files.
 - The main agent remains responsible for user decisions, edits, and verifying delegated findings.
 
 ## 0. QUESTIONS, REQUESTS, AND UNAUTHORISED CHANGES
@@ -45,7 +54,7 @@ See the [README](./README.md) for the stack and [`package.json`](./package.json)
 **External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus workspace packages `@xiangqi-forge/core` — sole dependency `zod` — and `@xiangqi-forge/design`).
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import or assume them. Class names are composed with template strings. Add a dependency only when the task truly needs it, and explain why in the PR.
 
-Prefer Bun 1.4.4 for dependencies and keep `bun.lock` committed.
+Prefer Bun 1.4.5 for dependencies and keep `bun.lock` committed.
 
 > ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test` (or `npm test` if not available).
 
