@@ -7,7 +7,7 @@ Ce document décrit l'architecture, l'orchestration et les standards de sécurit
 ## 1. Principes Directeurs
 
 1. **Client-Only (v1) & Zero-Secret** : la v1 de Xiangqi Forge est une SPA statique hébergée sur Cloudflare Workers (static assets) ; d'éventuels services serveur ultérieurs sont cadrés dans [`docs/roadmap/deferred/server-features-and-accounts.md`](../roadmap/deferred/server-features-and-accounts.md). Aucun secret ne doit fuiter dans le bundle client Vite ni dans les logs de la CI — invariant qui reste vrai avec un backend.
-2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.4 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
+2. **Reproductibilité Déterministe** : Exécution sous Bun 1.4.5 avec verrouillage strict (`bun install --frozen-lockfile --ignore-scripts`).
 3. **Orchestration par paliers** : `checks` et `build` démarrent en parallèle dès le début ; `checks` vérifie les règles statiques et détermine la portée du changement, tandis que `build` exécute aussi `code-scope.ts` en première étape pour ne compiler qu'une seule fois lorsque le code est touché ; `unit-tests` attend `checks` et les quatre legs navigateur (`e2e-ui`, `e2e-engine`, `e2e-mobile-chrome`, `e2e-mobile-safari`) attendent `checks` et `build`, puis téléchargent ce bundle unique au lieu de recompiler. Un échec des contrôles statiques (ou une PR hors périmètre) évite d'allouer les runners suivants. La qualité de code SonarCloud ne consomme plus de runner : elle est produite par *Automatic Analysis* (§3.C).
 4. **Optimisation des Ressources** : Mise en cache des binaires Playwright Chromium/WebKit selon la version exacte installée, et de `~/.bun/install/cache` sur tous les jobs Bun (y compris `deploy-alpha`). Les tests navigateur ne sont pas lancés si un contrôle statique échoue, si une PR éligible ne modifie que des commentaires, ou si aucun fichier modifié ne peut influencer l'interface (voir §2). Sur `main`, `cancel-in-progress` est désactivé pour ne jamais interrompre un déploiement Alpha en cours. Le bundle de production est compilé une fois puis partagé : les quatre legs navigateur et le déploiement manipulent les mêmes octets, ce qui ferme l'écart entre « testé » et « publié » (§3.A bis).
 
@@ -99,7 +99,7 @@ graph TD
 ## 3. Détail des Jobs
 
 ### A. Job `checks` (Fast Feedback — timeout : 5 min)
-Exécute les contrôles statiques avec Bun 1.4.4 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
+Exécute les contrôles statiques avec Bun 1.4.5 et Node.js 22, sans modifier les fichiers. Le nom du check reste stable pour une règle de protection de `main` (§6).
 
 **Ordre des étapes.** Le job commence par `checkout`, `Setup Bun` puis `code-scope.ts` : le classifieur doit parler avant le reste. Toutes les étapes coûteuses sont ensuite conditionnées à `steps.classify-code.outputs.code-changed != 'false'` — cache des outils externes (`~/.cache/ci-tools`), OSV-Scanner, `Setup Node`, cache Bun, installation, exécution parallèle en quatre voies des contrôles en lecture seule (`tsc`, ESLint + i18n, Prettier, `actionlint` + `shellcheck` + tests de provenance et retour arrière), puis classifieurs navigateur (`comment-only.ts` sur PR, puis `ui-scope.ts` après `tree-guard.ts`). Sur une PR de documentation, il ne reste donc que `checkout`, le classifieur et **Gitleaks**, qui n'est jamais sauté : un secret se colle aussi bien dans un README que dans du code. Le job reste facturé une minute (arrondi par job, §7), mais il dure quelques secondes sur de la documentation et reste sous la minute sur un changement de code.
 
@@ -200,7 +200,7 @@ des quatre jobs de gate existants. Il se lance volontairement sur une référenc
 après sa mise à disposition sur la branche par défaut. Il ne modifie aucune protection de
 branche et ne lance aucun déploiement.
 
-- **Environnement :** Ubuntu 24.04, Node 22, Bun 1.4.4, installation figée (avec cache `~/.bun/install/cache`), build de production,
+- **Environnement :** Ubuntu 24.04, Node 22, Bun 1.4.5, installation figée (avec cache `~/.bun/install/cache`), build de production,
   Chromium et WebKit fournis par la version de Playwright du lockfile (mis en cache sous `~/.cache/ms-playwright`, accompagnés du cache Debian `apt-archive-cache` au préfixe `chromium-webkit` et d'un plafond `timeout-minutes: 6` sur `[browser cache hit]`) ; un worker de test.
 - **`compare` (défaut) :** `test:e2e:visual`, 12 captures et deux contrôles de dimensions.
   `updateSnapshots: 'none'` fait échouer les références manquantes comme les écarts.
