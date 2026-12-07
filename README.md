@@ -254,6 +254,12 @@ Allow automatic folder tasks when VS Code asks, then open the repository in VS C
   `~/Library/Application Support/xiangqi-forge/dev-service` on macOS, or
   `~/.config/xiangqi-forge/dev-service` on Linux).
 
+The detached backend verifies the process identity before stopping it and preserves its tracking
+files if it cannot confirm termination. If an interrupted command leaves a `*.lock` directory,
+first verify that no service command is running, then remove that directory manually. Older
+PID-only tracking files cannot be verified: inspect the process before stopping it and removing
+its PID file manually. Do not delete tracking files while the server is still running.
+
 Vite prints its actual address in the logs if port 5173 is already in use. Remove the service and
 stop any running process with `bun run dev:service:remove`.
 

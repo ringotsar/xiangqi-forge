@@ -1,6 +1,15 @@
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,10 +43,7 @@ const unitPath = path.join(systemdConfigHome, 'systemd', 'user', unit);
 
 function systemdQuote(value, exec = false) {
   if (/[\r\n]/.test(value)) throw new Error('Paths containing newlines are not supported.');
-  const escaped = value
-    .replaceAll('\\', '\\\\')
-    .replaceAll('"', '\\"')
-    .replaceAll('%', '%%');
+  const escaped = value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('%', '%%');
   return `"${exec ? escaped.replaceAll('$', '$$') : escaped}"`;
 }
 
@@ -128,52 +134,155 @@ function readPortableManifest() {
   return parsed;
 }
 
-function isProcessAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
+// A PID alone is not an identity: it can be reused after a crash or reboot.
+// Fail closed if the platform cannot provide a creation time.
+function processIdentity(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return null;
   try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return error?.code === 'EPERM';
-  }
-}
-
-function readRunningPid() {
-  if (!existsSync(portablePidPath)) return null;
-  const pid = Number.parseInt(readFileSync(portablePidPath, 'utf8').trim(), 10);
-  if (isProcessAlive(pid)) return pid;
-  try {
-    unlinkSync(portablePidPath);
+    if (process.platform === 'linux') {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+      if (fields[0] === 'Z') return 'exited';
+      const bootId = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+      return `${bootId}:${fields[19]}`;
+    }
+    if (process.platform === 'darwin') {
+      return (
+        execFileSync('/bin/ps', ['-p', String(pid), '-o', 'lstart='], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim() || null
+      );
+    }
+    if (process.platform === 'win32') {
+      const powershell = path.join(
+        process.env.SystemRoot || 'C:\\Windows',
+        'System32',
+        'WindowsPowerShell',
+        'v1.0',
+        'powershell.exe',
+      );
+      return (
+        execFileSync(
+          powershell,
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').CreationDate.ToUniversalTime().ToString('o')`,
+          ],
+          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+        ).trim() || null
+      );
+    }
   } catch {
-    // Ignore stale PID cleanup failures.
+    return null;
   }
   return null;
 }
 
-function stopPid(pid) {
-  if (process.platform === 'win32') {
+function readRunningProcess() {
+  if (!existsSync(portablePidPath)) return null;
+  let record;
+  try {
+    record = JSON.parse(readFileSync(portablePidPath, 'utf8'));
+  } catch {
+    throw new Error(
+      `Cannot verify legacy or invalid PID file: ${portablePidPath}. Inspect it before removing it manually.`,
+    );
+  }
+  if (
+    !Number.isSafeInteger(record?.pid) ||
+    record.pid <= 0 ||
+    typeof record.identity !== 'string' ||
+    !record.identity
+  ) {
+    throw new Error(`Cannot verify PID file: ${portablePidPath}`);
+  }
+  const identity = processIdentity(record.pid);
+  if (identity === record.identity) return record;
+  if (identity === 'exited') return null;
+  // If a process exists but its identity cannot be determined, do not risk starting
+  // another server or discarding tracking information.
+  if (identity === null) {
     try {
-      execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
-    } catch {
-      // Fallback if taskkill is unavailable or blocked.
+      process.kill(record.pid, 0);
+    } catch (error) {
+      if (error?.code === 'ESRCH') return null;
     }
-    if (isProcessAlive(pid)) {
-      try {
-        process.kill(pid);
-      } catch {
-        // Process may have already exited.
-      }
-    }
-    return;
+    throw new Error(`Cannot verify process ${record.pid}; retaining ${portablePidPath}.`);
+  }
+  return null;
+}
+
+function pause(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function processStopped(record) {
+  const identity = processIdentity(record.pid);
+  if (identity !== null) return identity !== record.identity;
+  try {
+    process.kill(record.pid, 0);
+    return false;
+  } catch (error) {
+    return error?.code === 'ESRCH';
+  }
+}
+
+function stopProcess(record) {
+  if (processIdentity(record.pid) !== record.identity) {
+    throw new Error(`Cannot verify process ${record.pid}; retaining service files.`);
   }
   try {
-    process.kill(-pid, 'SIGTERM');
-  } catch {
-    try {
-      process.kill(pid, 'SIGTERM');
-    } catch {
-      // Process may have already exited.
+    if (process.platform === 'win32') {
+      const taskkill = path.join(
+        process.env.SystemRoot || 'C:\\Windows',
+        'System32',
+        'taskkill.exe',
+      );
+      execFileSync(taskkill, ['/PID', String(record.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      process.kill(-record.pid, 'SIGTERM');
     }
+  } catch (error) {
+    if (!processStopped(record)) {
+      throw new Error(`Failed to stop process ${record.pid}; retaining service files.`, {
+        cause: error,
+      });
+    }
+  }
+  const deadline = Date.now() + 3000;
+  while (Date.now() < deadline) {
+    if (processStopped(record)) return;
+    pause(50);
+  }
+  throw new Error(`Process ${record.pid} did not stop; retaining service files.`);
+}
+
+// Exclusive per-checkout lock. Never steal a potentially live lock; after a crash
+// the user must inspect and remove the lock directory manually.
+function withPortableLock(operation) {
+  mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
+  const lock = path.join(portableStateDir, `${serviceName}.lock`);
+  const deadline = Date.now() + 5000;
+  while (true) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+      if (Date.now() >= deadline)
+        throw new Error(
+          `Service lock is busy: ${lock}. If no command is running, remove it manually.`,
+        );
+      pause(50);
+    }
+  }
+  try {
+    return operation();
+  } finally {
+    rmdirSync(lock);
   }
 }
 
@@ -196,13 +305,15 @@ function startPortable() {
   if (!manifest) {
     throw new Error('Service is not installed. Run: bun run dev:service:install');
   }
-  const runningPid = readRunningPid();
-  if (runningPid !== null) {
-    console.log(`Service ${serviceName} is already running (PID ${runningPid}).`);
+  const runningProcess = readRunningProcess();
+  if (runningProcess !== null) {
+    console.log(`Service ${serviceName} is already running (PID ${runningProcess.pid}).`);
     return;
   }
   const execPath =
-    typeof manifest.execPath === 'string' && manifest.execPath ? manifest.execPath : process.execPath;
+    typeof manifest.execPath === 'string' && manifest.execPath
+      ? manifest.execPath
+      : process.execPath;
   const devArgs = process.env.XIANGQI_DEV_SERVICE_ARGS
     ? JSON.parse(process.env.XIANGQI_DEV_SERVICE_ARGS)
     : ['run', 'dev'];
@@ -215,10 +326,29 @@ function startPortable() {
       windowsHide: true,
       stdio: ['ignore', logFd, logFd],
     });
-    child.unref();
-    if (child.pid) {
-      writeFileSync(portablePidPath, `${child.pid}\n`);
+    if (!child.pid) throw new Error('Failed to start the development server.');
+    const identity = processIdentity(child.pid);
+    if (!identity) {
+      try {
+        child.kill();
+      } catch {
+        /* The child may already have exited. */
+      }
+      throw new Error('Cannot verify the started process identity.');
     }
+    try {
+      writeFileSync(portablePidPath, `${JSON.stringify({ pid: child.pid, identity })}\n`, {
+        mode: 0o600,
+      });
+    } catch (error) {
+      try {
+        child.kill();
+      } catch {
+        /* The child may already have exited. */
+      }
+      throw error;
+    }
+    child.unref();
     console.log(`Started ${serviceName} (PID ${child.pid}). Logs: ${portableLogPath}`);
   } finally {
     closeSync(logFd);
@@ -228,8 +358,8 @@ function startPortable() {
 function removePortable() {
   const manifest = readPortableManifest();
   if (!manifest) throw new Error(`Service is not installed: ${portableServicePath}`);
-  const runningPid = readRunningPid();
-  if (runningPid !== null) stopPid(runningPid);
+  const runningProcess = readRunningProcess();
+  if (runningProcess !== null) stopProcess(runningProcess);
   for (const file of [portablePidPath, portableLogPath, portableServicePath]) {
     if (existsSync(file)) unlinkSync(file);
   }
@@ -247,7 +377,8 @@ const handlers =
     : { install: installPortable, start: startPortable, remove: removePortable };
 
 if (action === 'install' || action === 'start' || action === 'remove') {
-  handlers[action]();
+  if (backend === 'detached') withPortableLock(handlers[action]);
+  else handlers[action]();
 } else {
   throw new Error('Usage: bun scripts/dev/server.mjs <install|start|remove>');
 }
