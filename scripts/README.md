@@ -4,7 +4,7 @@ This folder groups development service, offline maintenance, CI verification, an
 
 ```text
 scripts/
-├── dev/               # Linux user service for automatic development-server startup
+├── dev/               # Cross-platform background service for automatic dev-server startup
 ├── fairy-stockfish/   # Offline WSL/Linux Fairy-Stockfish WASM + NNUE build & GPLv3 source archive
 ├── ci/                # CI checks, Vitest coverage summary & post-deployment live verifier
 └── screenshots/       # Playwright screenshots of the real UI across Desktop, Mobile Chrome & Mobile Safari
@@ -16,7 +16,9 @@ scripts/
 
 ## Development server service
 
-`bun run dev:service:install` installs a per-checkout systemd user service;
+`bun run dev:service:install` installs a per-checkout background service (a `systemd` user
+service on Linux when `systemctl` is available, or a detached background process with PID/log
+files on Windows, macOS, and Linux without `systemd`);
 `bun run dev:service:remove` stops and removes it. The VS Code folder-open task invokes
 `bun scripts/dev/server.mjs start`. See the [development server instructions](../README.md#development-server)
 for prerequisites, diagnostics, and recovery after repeated failures.
