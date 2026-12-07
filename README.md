@@ -252,7 +252,9 @@ Allow automatic folder tasks when VS Code asks, then open the repository in VS C
   background process and records its PID and log file in the user's local application data / config
   directory (`%LOCALAPPDATA%\xiangqi-forge\dev-service` on Windows,
   `~/Library/Application Support/xiangqi-forge/dev-service` on macOS, or
-  `~/.config/xiangqi-forge/dev-service` on Linux).
+  `~/.config/xiangqi-forge/dev-service` on Linux). When `XDG_CONFIG_HOME` is set, it takes
+  precedence on every platform and files are stored under
+  `$XDG_CONFIG_HOME/xiangqi-forge/dev-service`.
 
 The detached backend verifies the process identity before stopping it and preserves its tracking
 files if it cannot confirm termination. If an interrupted command leaves a `*.lock` directory,

@@ -175,6 +175,37 @@ describe('development service', () => {
       await expect.poll(() => isAlive(pid), { timeout: 2000 }).toBe(false);
     });
 
+    it.each(['legacy PID', 'invalid JSON'])(
+      'refuses to remove tracking for a %s file',
+      (format) => {
+        const { stateDir, env, run } = portableFixture();
+        run('install');
+        const manifestFile = readdirSync(stateDir)[0];
+        const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+        writeFileSync(pidPath, format === 'legacy PID' ? String(process.pid) : '{not-json');
+        const result = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('Cannot verify legacy or invalid PID file');
+        expect(existsSync(pidPath)).toBe(true);
+      },
+    );
+
+    it('rejects invalid arguments and does not record an immediately exiting child', () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify({ invalid: true });
+      const invalidArgs = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      expect(invalidArgs.status).not.toBe(0);
+      expect(invalidArgs.stderr).toContain('must be a JSON array of strings');
+      expect(readdirSync(stateDir)).toHaveLength(1);
+
+      env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify(['-e', 'process.exit(1)']);
+      const immediateExit = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      expect(immediateExit.status).not.toBe(0);
+      expect(immediateExit.stderr).toMatch(/exited immediately|Cannot verify the started process identity/);
+      expect(readdirSync(stateDir).some((file) => file.endsWith('.pid'))).toBe(false);
+    });
+
     it('does not signal an unrelated process referenced by a stale PID', () => {
       const { stateDir, run } = portableFixture();
       run('install');
@@ -242,7 +273,7 @@ describe('development service', () => {
       15000,
     );
 
-    it('retains tracking if termination fails', () => {
+    it('retains tracking if termination fails', async () => {
       if (process.platform === 'win32') return;
       const { stateDir, env, run } = portableFixture();
       run('install');
@@ -253,6 +284,7 @@ describe('development service', () => {
       if (process.platform !== 'linux') return;
       const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
       spawnedPids.push(child.pid!);
+      await expect.poll(() => existsSync(`/proc/${child.pid}/stat`), { timeout: 5000 }).toBe(true);
       const stat = readFileSync(`/proc/${child.pid}/stat`, 'utf8');
       const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
       const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
@@ -268,6 +300,9 @@ describe('development service', () => {
       const missing = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
       expect(missing.status).not.toBe(0);
       expect(missing.stderr).toContain('Service is not installed');
+      const missingRemove = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+      expect(missingRemove.status).not.toBe(0);
+      expect(missingRemove.stderr).toContain('Service is not installed');
 
       run('install');
       const manifestFile = readdirSync(stateDir)[0];
