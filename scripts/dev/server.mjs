@@ -1,11 +1,15 @@
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import {
+  accessSync,
+  constants,
   closeSync,
   existsSync,
   mkdirSync,
   openSync,
   readFileSync,
+  readdirSync,
+  statSync,
   rmdirSync,
   unlinkSync,
   writeFileSync,
@@ -23,7 +27,15 @@ function hasExecutableInPath(command) {
   const pathEnv = process.env.PATH || '';
   for (const directory of pathEnv.split(path.delimiter)) {
     if (!directory) continue;
-    if (existsSync(path.join(directory, command))) return true;
+    const candidate = path.join(directory, command);
+    try {
+      if (statSync(candidate).isFile()) {
+        accessSync(candidate, constants.X_OK);
+        return true;
+      }
+    } catch {
+      // Missing or inaccessible candidates do not select systemd.
+    }
   }
   return false;
 }
@@ -201,14 +213,20 @@ function readRunningProcess() {
   }
   const identity = processIdentity(record.pid);
   if (identity === record.identity) return record;
-  if (identity === 'exited') return null;
+  if (identity === 'exited') {
+    assertNoRemainingGroup(record);
+    return null;
+  }
   // If a process exists but its identity cannot be determined, do not risk starting
   // another server or discarding tracking information.
   if (identity === null) {
     try {
       process.kill(record.pid, 0);
     } catch (error) {
-      if (error?.code === 'ESRCH') return null;
+      if (error?.code === 'ESRCH') {
+        assertNoRemainingGroup(record);
+        return null;
+      }
     }
     throw new Error(`Cannot verify process ${record.pid}; retaining ${portablePidPath}.`);
   }
@@ -230,6 +248,38 @@ function processStopped(record) {
   }
 }
 
+// A group can outlive its leader. Never signal it after losing the leader's
+// identity: a reused group ID could belong to an unrelated service.
+function groupAlive(pid) {
+  if (process.platform === 'win32') return false;
+  if (process.platform === 'linux') {
+    for (const entry of readdirSync('/proc')) {
+      if (!/^\d+$/.test(entry)) continue;
+      try {
+        const stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
+        const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+        if (Number(fields[2]) === pid && fields[0] !== 'Z' && fields[0] !== 'X') return true;
+      } catch (error) {
+        if (error?.code !== 'ENOENT' && error?.code !== 'ESRCH') throw error;
+      }
+    }
+    return false;
+  }
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (error) {
+    if (error?.code === 'ESRCH') return false;
+    throw error;
+  }
+}
+
+function assertNoRemainingGroup(record) {
+  if (groupAlive(record.pid)) {
+    throw new Error(`Process group ${record.pid} still exists; retaining service files for inspection.`);
+  }
+}
+
 function stopProcess(record) {
   if (processIdentity(record.pid) !== record.identity) {
     throw new Error(`Cannot verify process ${record.pid}; retaining service files.`);
@@ -246,7 +296,7 @@ function stopProcess(record) {
       process.kill(-record.pid, 'SIGTERM');
     }
   } catch (error) {
-    if (!processStopped(record)) {
+    if (!processStopped(record) || groupAlive(record.pid)) {
       throw new Error(`Failed to stop process ${record.pid}; retaining service files.`, {
         cause: error,
       });
@@ -254,7 +304,7 @@ function stopProcess(record) {
   }
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
-    if (processStopped(record)) return;
+    if (processStopped(record) && !groupAlive(record.pid)) return;
     pause(50);
   }
   throw new Error(`Process ${record.pid} did not stop; retaining service files.`);

@@ -28,12 +28,15 @@ function isAlive(pid: number): boolean {
 
 afterEach(() => {
   for (const pid of spawnedPids.splice(0)) {
-    if (!isAlive(pid)) continue;
     try {
       if (process.platform === 'win32') {
         execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
       } else {
-        process.kill(pid, 'SIGTERM');
+        try {
+          process.kill(-pid, 'SIGKILL');
+        } catch {
+          process.kill(pid, 'SIGKILL');
+        }
       }
     } catch {
       // Process already exited.
@@ -106,6 +109,23 @@ describe('development service', () => {
       ]);
     });
 
+    it.each(['file', 'directory'])('falls back when systemctl is a non-executable %s', (kind) => {
+      const directory = mkdtempSync(path.join(tmpdir(), 'xiangqi-path-'));
+      temporaryDirectories.push(directory);
+      const candidate = path.join(directory, 'systemctl');
+      if (kind === 'file') writeFileSync(candidate, '', { mode: 0o644 });
+      else mkdirSync(candidate);
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        PATH: directory,
+        XDG_CONFIG_HOME: path.join(directory, 'config'),
+      };
+      delete env.XIANGQI_DEV_SERVICE_BACKEND;
+      const bun = execFileSync('which', ['bun'], { encoding: 'utf8' }).trim();
+      execFileSync(bun, [script, 'install'], { env });
+      expect(existsSync(path.join(directory, 'config', 'xiangqi-forge', 'dev-service'))).toBe(true);
+    });
+
     it('reports a missing service and refuses to replace or remove an unmanaged service', () => {
       const { config, env, run } = systemdFixture();
       const missing = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
@@ -139,8 +159,8 @@ describe('development service', () => {
       const startOut = run('start');
       const pidFile = manifestFile.replace(/\.json$/, '.pid');
       const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
-      expect(pid).toBeGreaterThan(0);
       spawnedPids.push(pid);
+      expect(pid).toBeGreaterThan(0);
       expect(startOut).toContain(`PID ${pid}`);
       expect(isAlive(pid)).toBe(true);
 
@@ -185,12 +205,42 @@ describe('development service', () => {
           child.on('close', (code) => resolve({ code, output }));
         });
       const results = await Promise.all([launch(), launch()]);
+      const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'));
+      if (pidFile)
+        spawnedPids.push(JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid);
       expect(results.map((result) => result.code)).toEqual([0, 0]);
       expect(results.filter((result) => result.output.includes('already running'))).toHaveLength(1);
-      const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'))!;
-      spawnedPids.push(JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid);
       run('remove');
     });
+
+    it.skipIf(process.platform !== 'linux')(
+      'retains tracking while a descendant ignores SIGTERM',
+      async () => {
+        const { stateDir, env, run } = portableFixture();
+        const childFile = path.join(stateDir, 'child-ready');
+        env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify([
+          '-e',
+          `
+        const { spawn } = require('node:child_process');
+        spawn(process.execPath, ['-e', ${JSON.stringify(`process.on('SIGTERM', () => {}); require('fs').writeFileSync(${JSON.stringify(childFile)}, String(process.pid)); setInterval(() => {}, 1000)`)}], { stdio: 'ignore' });
+        setInterval(() => {}, 1000);
+      `,
+        ]);
+        run('install');
+        run('start');
+        const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'))!;
+        const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+        spawnedPids.push(pid);
+        await expect.poll(() => existsSync(childFile), { timeout: 5000 }).toBe(true);
+        const result = spawnSync(process.execPath, [script, 'remove'], { env, encoding: 'utf8' });
+        expect(result.status).not.toBe(0);
+        expect(existsSync(path.join(stateDir, pidFile))).toBe(true);
+        const retry = spawnSync(process.execPath, [script, 'remove'], { env, encoding: 'utf8' });
+        expect(retry.status).not.toBe(0);
+        expect(existsSync(path.join(stateDir, pidFile))).toBe(true);
+      },
+      15000,
+    );
 
     it('retains tracking if termination fails', () => {
       if (process.platform === 'win32') return;
@@ -201,13 +251,12 @@ describe('development service', () => {
       // An unrelated process with a valid identity but no matching process group
       // makes the group signal fail, without risking a signal to the test runner.
       if (process.platform !== 'linux') return;
-      const stat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
+      const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+      spawnedPids.push(child.pid!);
+      const stat = readFileSync(`/proc/${child.pid}/stat`, 'utf8');
       const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
       const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
-      writeFileSync(
-        pidPath,
-        JSON.stringify({ pid: process.pid, identity: `${boot}:${fields[19]}` }),
-      );
+      writeFileSync(pidPath, JSON.stringify({ pid: child.pid, identity: `${boot}:${fields[19]}` }));
       const result = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
       expect(result.status).not.toBe(0);
       expect(existsSync(pidPath)).toBe(true);
