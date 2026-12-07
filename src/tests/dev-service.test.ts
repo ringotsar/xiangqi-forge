@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -138,7 +138,7 @@ describe('development service', () => {
 
       const startOut = run('start');
       const pidFile = manifestFile.replace(/\.json$/, '.pid');
-      const pid = Number.parseInt(readFileSync(path.join(stateDir, pidFile), 'utf8').trim(), 10);
+      const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
       expect(pid).toBeGreaterThan(0);
       spawnedPids.push(pid);
       expect(startOut).toContain(`PID ${pid}`);
@@ -153,6 +153,65 @@ describe('development service', () => {
       expect(existsSync(path.join(stateDir, pidFile))).toBe(false);
       expect(readdirSync(stateDir)).toEqual([]);
       await expect.poll(() => isAlive(pid), { timeout: 2000 }).toBe(false);
+    });
+
+    it('does not signal an unrelated process referenced by a stale PID', () => {
+      const { stateDir, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+      writeFileSync(
+        pidPath,
+        JSON.stringify({ pid: process.pid, identity: 'not-the-current-identity' }),
+      );
+      run('remove');
+      expect(isAlive(process.pid)).toBe(true);
+    });
+
+    it('serializes simultaneous starts', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const launch = () =>
+        new Promise<{ code: number | null; output: string }>((resolve, reject) => {
+          const child = spawn('bun', [script, 'start'], { env });
+          let output = '';
+          child.stdout.on('data', (data) => {
+            output += data;
+          });
+          child.stderr.on('data', (data) => {
+            output += data;
+          });
+          child.on('error', reject);
+          child.on('close', (code) => resolve({ code, output }));
+        });
+      const results = await Promise.all([launch(), launch()]);
+      expect(results.map((result) => result.code)).toEqual([0, 0]);
+      expect(results.filter((result) => result.output.includes('already running'))).toHaveLength(1);
+      const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'))!;
+      spawnedPids.push(JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid);
+      run('remove');
+    });
+
+    it('retains tracking if termination fails', () => {
+      if (process.platform === 'win32') return;
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+      // An unrelated process with a valid identity but no matching process group
+      // makes the group signal fail, without risking a signal to the test runner.
+      if (process.platform !== 'linux') return;
+      const stat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
+      const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+      const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+      writeFileSync(
+        pidPath,
+        JSON.stringify({ pid: process.pid, identity: `${boot}:${fields[19]}` }),
+      );
+      const result = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+      expect(result.status).not.toBe(0);
+      expect(existsSync(pidPath)).toBe(true);
+      expect(existsSync(path.join(stateDir, manifestFile))).toBe(true);
     });
 
     it('reports a missing service and refuses to replace or remove an unmanaged service', () => {
