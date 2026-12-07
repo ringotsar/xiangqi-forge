@@ -1862,6 +1862,26 @@ test('exposes accessible reference and example controls', async ({ page }) => {
   ).toEqual([]);
 });
 
+test('offers keyboard scrolling only to the tables that overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(charterUrl, { waitUntil: 'domcontentloaded' });
+
+  const scroller = page.getByRole('group', { name: 'Tableau : 3.1 Couleurs de marque' });
+  await expect(scroller).toBeVisible();
+  await expect(scroller).toHaveAttribute('tabindex', '0');
+  expect(
+    await scroller.evaluate((element) => {
+      element.focus();
+      return document.activeElement === element;
+    }),
+  ).toBe(true);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole('group', { name: 'Tableau : 3.1 Couleurs de marque' })).toHaveCount(
+    0,
+  );
+});
+
 test.describe('reference without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 

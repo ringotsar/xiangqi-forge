@@ -510,7 +510,7 @@ h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
 h3, h4 { font-size: 16px; line-height: 22px; font-weight: 700; }
 p { margin: 8px 0; }
 a { color: #991b1b; }
-a:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visible, [role="radio"]:focus-visible, [role="tab"]:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+a:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visible, [role="radio"]:focus-visible, [role="tab"]:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .charter-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .charter-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #e6ddd0; border-radius: 12px; background: #fffdf9; color: #0f172a; font-size: 14px; line-height: 20px; font-weight: 700; text-decoration: none; }
 .reference, .comparison-lab, .example { margin: 16px 0; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; }
@@ -6212,6 +6212,66 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       );
       applyEvalSide('red');
     }
+  })();
+
+  // Safari does not make an overflow container focusable, so a wide table can only be reached
+  // with a pointer there. A static `tabindex` on a non-interactive wrapper is exactly what Sonar
+  // reports (`Web:S6845`), so the role, the accessible name and the tab stop are only set while a
+  // table overflows, and removed again as soon as it fits.
+  (() => {
+    const containers = [...document.querySelectorAll('.table-scroll')];
+    if (containers.length === 0) return;
+
+    const normalize = (text) => text.replace(/\s+/g, ' ').trim();
+
+    /** Finds the closest heading placed before `container`, across its ancestors. */
+    const headingBefore = (container) => {
+      for (let current = container; current; current = current.parentElement) {
+        let sibling = current.previousElementSibling;
+        while (sibling) {
+          if (/^H[2-6]$/.test(sibling.tagName)) return normalize(sibling.textContent);
+          sibling = sibling.previousElementSibling;
+        }
+        if (current.tagName === 'SECTION') break;
+      }
+      const fallback = container.closest('section')?.querySelector('h2, h3, h4, h5, h6');
+      return fallback ? normalize(fallback.textContent) : '';
+    };
+
+    const sync = () => {
+      for (const container of containers) {
+        const overflows = container.clientWidth > 0 && container.scrollWidth - container.clientWidth > 1;
+        if (!overflows) {
+          container.removeAttribute('tabindex');
+          container.removeAttribute('role');
+          container.removeAttribute('aria-label');
+          continue;
+        }
+        const heading = headingBefore(container);
+        container.setAttribute('tabindex', '0');
+        container.setAttribute('role', 'group');
+        container.setAttribute(
+          'aria-label',
+          heading ? `Tableau : ${heading}` : 'Tableau à faire défiler',
+        );
+      }
+    };
+
+    sync();
+    document.fonts?.ready.then(sync);
+    let pending = false;
+    window.addEventListener(
+      'resize',
+      () => {
+        if (pending) return;
+        pending = true;
+        window.requestAnimationFrame(() => {
+          pending = false;
+          sync();
+        });
+      },
+      { passive: true },
+    );
   })();
 
     </script>
