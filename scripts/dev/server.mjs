@@ -193,13 +193,27 @@ function processIdentity(pid) {
 }
 
 function isZombie(pid) {
-  if (process.platform !== 'linux') return false;
-  try {
-    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
-    return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[0] === 'Z';
-  } catch {
-    return false;
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  if (process.platform === 'linux') {
+    try {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+      return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[0] === 'Z';
+    } catch {
+      return false;
+    }
   }
+  if (process.platform === 'darwin') {
+    try {
+      const state = execFileSync('/bin/ps', ['-p', String(pid), '-o', 'state='], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim();
+      return state.startsWith('Z');
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 function readRunningProcess() {
@@ -463,7 +477,7 @@ function startPortable() {
     } catch (error) {
       if (processIdentity(child.pid) === identity && !isZombie(child.pid)) {
         try {
-          child.kill();
+          killProcessTree(child.pid);
         } catch {
           /* The child may already have exited. */
         }

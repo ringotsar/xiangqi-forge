@@ -276,7 +276,6 @@ describe('development service', () => {
         ).toBe(false);
         if (existsSync(readyFile)) {
           const launchedPid = Number.parseInt(readFileSync(readyFile, 'utf8').trim(), 10);
-          spawnedPids.push(launchedPid);
           await expect.poll(() => isAlive(launchedPid), { timeout: 2000 }).toBe(false);
         }
       },
@@ -290,6 +289,7 @@ describe('development service', () => {
         env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify([
           '-e',
           `
+        process.on('SIGTERM', () => {});
         const { spawn } = require('node:child_process');
         spawn(process.execPath, ['-e', ${JSON.stringify(`process.on('SIGTERM', () => {}); require('fs').writeFileSync(${JSON.stringify(childFile)}, String(process.pid)); setInterval(() => {}, 1000)`)}], { stdio: 'ignore' });
         setInterval(() => {}, 1000);
