@@ -1,5 +1,18 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+/**
+ * Cross-platform tests for `scripts/dev/server.mjs`, covering the Linux
+ * `systemd --user` backend (via a mocked `systemctl`) and the portable
+ * detached-process backend across Windows, macOS, and Linux.
+ */
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,14 +20,39 @@ import { afterEach, describe, expect, it } from 'vitest';
 const root = process.cwd();
 const script = path.join(root, 'scripts/dev/server.mjs');
 const temporaryDirectories: string[] = [];
+const spawnedPids: number[] = [];
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
 
 afterEach(() => {
+  for (const pid of spawnedPids.splice(0)) {
+    try {
+      if (process.platform === 'win32') {
+        execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+      } else {
+        try {
+          process.kill(-pid, 'SIGKILL');
+        } catch {
+          process.kill(pid, 'SIGKILL');
+        }
+      }
+    } catch {
+      // Process already exited.
+    }
+  }
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-function fixture() {
+function systemdFixture() {
   const directory = mkdtempSync(path.join(tmpdir(), 'xiangqi-service-'));
   temporaryDirectories.push(directory);
   const bin = path.join(directory, 'bin');
@@ -34,48 +72,290 @@ function fixture() {
   return { config, env, log, run };
 }
 
-describe('development service', () => {
-  it('installs, starts and removes a per-checkout service with failure recovery', () => {
-    const { config, log, run } = fixture();
-    run('install');
-    const unitDirectory = path.join(config, 'systemd/user');
-    const files = readdirSync(unitDirectory);
-    expect(files).toHaveLength(1);
-    const unit = files[0];
-    expect(unit).toMatch(/^xiangqi-forge-dev-[0-9a-f]{16}\.service$/);
-    const content = readFileSync(path.join(unitDirectory, unit), 'utf8');
-    expect(content).toContain(`WorkingDirectory=${root.replaceAll('%', '%%')}\n`);
-    expect(content).toContain(' run dev\n');
-    expect(content).toContain('Restart=on-failure\n');
-    expect(content).not.toContain('StartLimit');
+function portableFixture() {
+  const directory = mkdtempSync(path.join(tmpdir(), 'xiangqi-portable-service-'));
+  temporaryDirectories.push(directory);
+  const config = path.join(directory, 'config');
+  const stateDir = path.join(config, 'xiangqi-forge', 'dev-service');
+  const env = {
+    ...process.env,
+    XDG_CONFIG_HOME: config,
+    XIANGQI_DEV_SERVICE_BACKEND: 'detached',
+    XIANGQI_DEV_SERVICE_ARGS: JSON.stringify(['-e', 'setInterval(() => {}, 1000)']),
+  };
+  const run = (action: string) => execFileSync('bun', [script, action], { env, encoding: 'utf8' });
+  return { stateDir, env, run };
+}
 
-    run('start');
-    run('remove');
-    expect(readdirSync(unitDirectory)).toEqual([]);
-    expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual([
-      '--user daemon-reload',
-      `--user start ${unit}`,
-      `--user stop ${unit}`,
-      '--user daemon-reload',
-    ]);
+describe('development service', () => {
+  describe.skipIf(process.platform !== 'linux')('systemd backend (Linux)', () => {
+    it('installs, starts and removes a per-checkout service with failure recovery', () => {
+      const { config, log, run } = systemdFixture();
+      run('install');
+      const unitDirectory = path.join(config, 'systemd/user');
+      const files = readdirSync(unitDirectory);
+      expect(files).toHaveLength(1);
+      const unit = files[0];
+      expect(unit).toMatch(/^xiangqi-forge-dev-[0-9a-f]{16}\.service$/);
+      const content = readFileSync(path.join(unitDirectory, unit), 'utf8');
+      expect(content).toContain(`WorkingDirectory=${root.replaceAll('%', '%%')}\n`);
+      expect(content).toContain(' run dev\n');
+      expect(content).toContain('Restart=on-failure\n');
+      expect(content).not.toContain('StartLimit');
+
+      run('start');
+      run('remove');
+      expect(readdirSync(unitDirectory)).toEqual([]);
+      expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual([
+        '--user daemon-reload',
+        `--user start ${unit}`,
+        `--user stop ${unit}`,
+        '--user daemon-reload',
+      ]);
+    });
+
+    it.each(['file', 'directory'])('falls back when systemctl is a non-executable %s', (kind) => {
+      const directory = mkdtempSync(path.join(tmpdir(), 'xiangqi-path-'));
+      temporaryDirectories.push(directory);
+      const candidate = path.join(directory, 'systemctl');
+      if (kind === 'file') writeFileSync(candidate, '', { mode: 0o644 });
+      else mkdirSync(candidate);
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        PATH: directory,
+        XDG_CONFIG_HOME: path.join(directory, 'config'),
+      };
+      delete env.XIANGQI_DEV_SERVICE_BACKEND;
+      const bun = execFileSync('which', ['bun'], { encoding: 'utf8' }).trim();
+      execFileSync(bun, [script, 'install'], { env });
+      expect(existsSync(path.join(directory, 'config', 'xiangqi-forge', 'dev-service'))).toBe(true);
+    });
+
+    it('reports a missing service and refuses to replace or remove an unmanaged service', () => {
+      const { config, env, run } = systemdFixture();
+      const missing = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      expect(missing.status).not.toBe(0);
+      expect(missing.stderr).toContain('Service is not installed');
+
+      run('install');
+      const unitDirectory = path.join(config, 'systemd/user');
+      const unitPath = path.join(unitDirectory, readdirSync(unitDirectory)[0]);
+      writeFileSync(unitPath, 'Unmanaged service\n');
+      for (const action of ['install', 'start', 'remove']) {
+        const result = spawnSync('bun', [script, action], { env, encoding: 'utf8' });
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('unmanaged service');
+        expect(readFileSync(unitPath, 'utf8')).toBe('Unmanaged service\n');
+      }
+    });
   });
 
-  it('reports a missing service and refuses to replace or remove an unmanaged service', () => {
-    const { config, env, run } = fixture();
-    const missing = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
-    expect(missing.status).not.toBe(0);
-    expect(missing.stderr).toContain('Service is not installed');
+  describe('portable detached backend (cross-platform)', () => {
+    it('installs, starts idempotently, and removes a detached process', async () => {
+      const { stateDir, run } = portableFixture();
+      run('install');
+      const files = readdirSync(stateDir);
+      expect(files).toHaveLength(1);
+      const manifestFile = files[0];
+      expect(manifestFile).toMatch(/^xiangqi-forge-dev-[0-9a-f]{16}\.json$/);
+      const manifest = JSON.parse(readFileSync(path.join(stateDir, manifestFile), 'utf8'));
+      expect(manifest.root).toBe(root);
 
-    run('install');
-    const unitDirectory = path.join(config, 'systemd/user');
-    const unitPath = path.join(unitDirectory, readdirSync(unitDirectory)[0]);
-    writeFileSync(unitPath, 'Unmanaged service\n');
-    for (const action of ['install', 'start', 'remove']) {
-      const result = spawnSync('bun', [script, action], { env, encoding: 'utf8' });
+      const startOut = run('start');
+      const pidFile = manifestFile.replace(/\.json$/, '.pid');
+      const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+      spawnedPids.push(pid);
+      expect(pid).toBeGreaterThan(0);
+      expect(startOut).toContain(`PID ${pid}`);
+      expect(isAlive(pid)).toBe(true);
+
+      const secondStartOut = run('start');
+      expect(secondStartOut).toContain('already running');
+      expect(secondStartOut).toContain(String(pid));
+
+      run('remove');
+      expect(existsSync(path.join(stateDir, manifestFile))).toBe(false);
+      expect(existsSync(path.join(stateDir, pidFile))).toBe(false);
+      expect(readdirSync(stateDir)).toEqual([]);
+      await expect.poll(() => isAlive(pid), { timeout: 2000 }).toBe(false);
+    });
+
+    it.each(['legacy PID', 'invalid JSON'])(
+      'refuses to remove tracking for a %s file',
+      (format) => {
+        const { stateDir, env, run } = portableFixture();
+        run('install');
+        const manifestFile = readdirSync(stateDir)[0];
+        const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+        writeFileSync(pidPath, format === 'legacy PID' ? String(process.pid) : '{not-json');
+        const result = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('Cannot verify legacy or invalid PID file');
+        expect(existsSync(pidPath)).toBe(true);
+      },
+    );
+
+    it('rejects invalid arguments and does not record an immediately exiting child', () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify({ invalid: true });
+      const invalidArgs = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      expect(invalidArgs.status).not.toBe(0);
+      expect(invalidArgs.stderr).toContain('must be a JSON array of strings');
+      expect(readdirSync(stateDir)).toHaveLength(1);
+
+      env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify(['-e', 'process.exit(1)']);
+      const immediateExit = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      expect(immediateExit.status).not.toBe(0);
+      expect(immediateExit.stderr).toMatch(
+        /exited immediately|Cannot verify the started process identity/,
+      );
+      expect(readdirSync(stateDir).some((file) => file.endsWith('.pid'))).toBe(false);
+    });
+
+    it('does not signal an unrelated process referenced by a stale PID', () => {
+      const { stateDir, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+      writeFileSync(
+        pidPath,
+        JSON.stringify({ pid: process.pid, identity: 'not-the-current-identity' }),
+      );
+      run('remove');
+      expect(isAlive(process.pid)).toBe(true);
+    });
+
+    it('serializes simultaneous starts', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const launch = () =>
+        new Promise<{ code: number | null; output: string }>((resolve, reject) => {
+          const child = spawn('bun', [script, 'start'], { env });
+          let output = '';
+          child.stdout.on('data', (data) => {
+            output += data;
+          });
+          child.stderr.on('data', (data) => {
+            output += data;
+          });
+          child.on('error', reject);
+          child.on('close', (code) => resolve({ code, output }));
+        });
+      const results = await Promise.all([launch(), launch()]);
+      const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'));
+      if (pidFile)
+        spawnedPids.push(JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid);
+      expect(results.map((result) => result.code)).toEqual([0, 0]);
+      expect(results.filter((result) => result.output.includes('already running'))).toHaveLength(1);
+      run('remove');
+    });
+
+    it.skipIf(process.platform !== 'win32')(
+      'stops the launched process when identity lookup fails',
+      async () => {
+        const { stateDir, env, run } = portableFixture();
+        const readyFile = path.join(stateDir, 'launched.pid');
+        run('install');
+        const brokenEnv = {
+          ...env,
+          SystemRoot: stateDir,
+          SYSTEMROOT: stateDir,
+          XIANGQI_DEV_SERVICE_ARGS: JSON.stringify([
+            '-e',
+            `require('node:fs').writeFileSync(${JSON.stringify(readyFile)}, String(process.pid)); setInterval(() => {}, 1000);`,
+          ]),
+        };
+        const result = spawnSync(process.execPath, [script, 'start'], {
+          env: brokenEnv,
+          encoding: 'utf8',
+        });
+        if (existsSync(readyFile)) {
+          const launchedPid = Number.parseInt(readFileSync(readyFile, 'utf8').trim(), 10);
+          spawnedPids.push(launchedPid);
+        }
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('Cannot verify the started process identity');
+        expect(
+          readdirSync(stateDir).some((file) => file.endsWith('.pid') && file !== 'launched.pid'),
+        ).toBe(false);
+        if (existsSync(readyFile)) {
+          const launchedPid = Number.parseInt(readFileSync(readyFile, 'utf8').trim(), 10);
+          await expect.poll(() => isAlive(launchedPid), { timeout: 2000 }).toBe(false);
+        }
+      },
+    );
+
+    it.skipIf(process.platform !== 'linux')(
+      'retains tracking while a descendant ignores SIGTERM',
+      async () => {
+        const { stateDir, env, run } = portableFixture();
+        const childFile = path.join(stateDir, 'child-ready');
+        env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify([
+          '-e',
+          `
+        process.on('SIGTERM', () => {});
+        const { spawn } = require('node:child_process');
+        spawn(process.execPath, ['-e', ${JSON.stringify(`process.on('SIGTERM', () => {}); require('fs').writeFileSync(${JSON.stringify(childFile)}, String(process.pid)); setInterval(() => {}, 1000)`)}], { stdio: 'ignore' });
+        setInterval(() => {}, 1000);
+      `,
+        ]);
+        run('install');
+        run('start');
+        const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'))!;
+        const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+        spawnedPids.push(pid);
+        await expect.poll(() => existsSync(childFile), { timeout: 5000 }).toBe(true);
+        const result = spawnSync(process.execPath, [script, 'remove'], { env, encoding: 'utf8' });
+        expect(result.status).not.toBe(0);
+        expect(existsSync(path.join(stateDir, pidFile))).toBe(true);
+        const retry = spawnSync(process.execPath, [script, 'remove'], { env, encoding: 'utf8' });
+        expect(retry.status).not.toBe(0);
+        expect(existsSync(path.join(stateDir, pidFile))).toBe(true);
+      },
+      15000,
+    );
+
+    it.skipIf(process.platform !== 'linux')('retains tracking if termination fails', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+      // An unrelated process with a valid identity but no matching process group
+      // makes the group signal fail, without risking a signal to the test runner.
+      const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+      spawnedPids.push(child.pid!);
+      await expect.poll(() => existsSync(`/proc/${child.pid}/stat`), { timeout: 5000 }).toBe(true);
+      const stat = readFileSync(`/proc/${child.pid}/stat`, 'utf8');
+      const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+      const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+      writeFileSync(pidPath, JSON.stringify({ pid: child.pid, identity: `${boot}:${fields[19]}` }));
+      const result = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
       expect(result.status).not.toBe(0);
-      expect(result.stderr).toContain('unmanaged service');
-      expect(readFileSync(unitPath, 'utf8')).toBe('Unmanaged service\n');
-    }
+      expect(existsSync(pidPath)).toBe(true);
+      expect(existsSync(path.join(stateDir, manifestFile))).toBe(true);
+    });
+
+    it('reports a missing service and refuses to replace or remove an unmanaged service', () => {
+      const { stateDir, env, run } = portableFixture();
+      const missing = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
+      expect(missing.status).not.toBe(0);
+      expect(missing.stderr).toContain('Service is not installed');
+      const missingRemove = spawnSync('bun', [script, 'remove'], { env, encoding: 'utf8' });
+      expect(missingRemove.status).not.toBe(0);
+      expect(missingRemove.stderr).toContain('Service is not installed');
+
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const manifestPath = path.join(stateDir, manifestFile);
+      writeFileSync(manifestPath, 'Unmanaged service\n');
+      for (const action of ['install', 'start', 'remove']) {
+        const result = spawnSync('bun', [script, action], { env, encoding: 'utf8' });
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('unmanaged service');
+        expect(readFileSync(manifestPath, 'utf8')).toBe('Unmanaged service\n');
+      }
+    });
   });
 
   it('runs the bounded start command when VS Code opens the folder', () => {
