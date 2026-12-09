@@ -246,6 +246,42 @@ describe('development service', () => {
       run('remove');
     });
 
+    it.skipIf(process.platform !== 'win32')(
+      'stops the launched process when identity lookup fails',
+      async () => {
+        const { stateDir, env, run } = portableFixture();
+        const readyFile = path.join(stateDir, 'launched.pid');
+        run('install');
+        const brokenEnv = {
+          ...env,
+          SystemRoot: stateDir,
+          SYSTEMROOT: stateDir,
+          XIANGQI_DEV_SERVICE_ARGS: JSON.stringify([
+            '-e',
+            `require('node:fs').writeFileSync(${JSON.stringify(readyFile)}, String(process.pid)); setInterval(() => {}, 1000);`,
+          ]),
+        };
+        const result = spawnSync(process.execPath, [script, 'start'], {
+          env: brokenEnv,
+          encoding: 'utf8',
+        });
+        if (existsSync(readyFile)) {
+          const launchedPid = Number.parseInt(readFileSync(readyFile, 'utf8').trim(), 10);
+          spawnedPids.push(launchedPid);
+        }
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('Cannot verify the started process identity');
+        expect(
+          readdirSync(stateDir).some((file) => file.endsWith('.pid') && file !== 'launched.pid'),
+        ).toBe(false);
+        if (existsSync(readyFile)) {
+          const launchedPid = Number.parseInt(readFileSync(readyFile, 'utf8').trim(), 10);
+          spawnedPids.push(launchedPid);
+          await expect.poll(() => isAlive(launchedPid), { timeout: 2000 }).toBe(false);
+        }
+      },
+    );
+
     it.skipIf(process.platform !== 'linux')(
       'retains tracking while a descendant ignores SIGTERM',
       async () => {

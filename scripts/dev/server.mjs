@@ -297,25 +297,61 @@ function assertNoRemainingGroup(record) {
   }
 }
 
+function killProcessTree(pid) {
+  if (process.platform === 'win32') {
+    const taskkill = path.join(
+      process.env.SystemRoot || 'C:\\Windows',
+      'System32',
+      'taskkill.exe',
+    );
+    try {
+      execFileSync(taskkill, ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    } catch {
+      process.kill(pid);
+    }
+    return;
+  }
+  process.kill(-pid, 'SIGTERM');
+}
+
+function isPidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code !== 'ESRCH';
+  }
+}
+
+function terminateUnverifiedLaunch(pid) {
+  try {
+    killProcessTree(pid);
+  } catch {
+    // Confirm actual exit below before deciding whether tracking must be kept.
+  }
+  const deadline = Date.now() + 3000;
+  while (Date.now() < deadline) {
+    if ((!isPidAlive(pid) || isZombie(pid)) && !groupAlive(pid)) return;
+    pause(50);
+  }
+  try {
+    writeFileSync(portablePidPath, `${JSON.stringify({ pid, unverified: true })}\n`, {
+      mode: 0o600,
+    });
+  } catch {
+    // Best effort: still surface the unstopped PID in the error below.
+  }
+  throw new Error(
+    `Cannot verify the started process identity and failed to stop PID ${pid}; inspect ${portablePidPath}.`,
+  );
+}
+
 function stopProcess(record) {
   if (processIdentity(record.pid) !== record.identity) {
     throw new Error(`Cannot verify process ${record.pid}; retaining service files.`);
   }
   try {
-    if (process.platform === 'win32') {
-      const taskkill = path.join(
-        process.env.SystemRoot || 'C:\\Windows',
-        'System32',
-        'taskkill.exe',
-      );
-      try {
-        execFileSync(taskkill, ['/PID', String(record.pid), '/T', '/F'], { stdio: 'ignore' });
-      } catch {
-        process.kill(record.pid);
-      }
-    } else {
-      process.kill(-record.pid, 'SIGTERM');
-    }
+    killProcessTree(record.pid);
   } catch (error) {
     if (!processStopped(record) || groupAlive(record.pid)) {
       throw new Error(`Failed to stop process ${record.pid}; retaining service files.`, {
@@ -411,6 +447,7 @@ function startPortable() {
     if (!child.pid) throw new Error('Failed to start the development server.');
     const identity = processIdentity(child.pid);
     if (!identity || isZombie(child.pid)) {
+      terminateUnverifiedLaunch(child.pid);
       throw new Error('Cannot verify the started process identity.');
     }
     // Catch a command that exits during process creation (for example, an invalid
