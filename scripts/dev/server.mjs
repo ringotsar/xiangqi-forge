@@ -1,3 +1,10 @@
+/**
+ * Cross-platform development server service manager.
+ *
+ * Uses `systemd --user` on Linux when `systemctl` is executable, and falls back
+ * to a detached background process with manifest/PID/log tracking on Windows,
+ * macOS, and Linux environments without systemd.
+ */
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import {
@@ -23,7 +30,11 @@ const id = createHash('sha256').update(root).digest('hex').slice(0, 16);
 const serviceName = `xiangqi-forge-dev-${id}`;
 const marker = '# Managed by Xiangqi Forge scripts/dev/server.mjs';
 
-function hasExecutableInPath(command) {
+/**
+ * Returns the first executable file matching `command` in `PATH`, or `null`.
+ * Using an explicit file path avoids relying on shell PATH resolution when invoking binaries.
+ */
+function resolveExecutableInPath(command) {
   const pathEnv = process.env.PATH || '';
   for (const directory of pathEnv.split(path.delimiter)) {
     if (!directory) continue;
@@ -31,19 +42,20 @@ function hasExecutableInPath(command) {
     try {
       if (statSync(candidate).isFile()) {
         accessSync(candidate, constants.X_OK);
-        return true;
+        return candidate;
       }
     } catch {
       // Missing or inaccessible candidates do not select systemd.
     }
   }
-  return false;
+  return null;
 }
 
+/** Selects `systemd` on Linux when `systemctl` is available, otherwise `detached`. */
 function resolveBackend() {
   const override = process.env.XIANGQI_DEV_SERVICE_BACKEND;
   if (override === 'systemd' || override === 'detached') return override;
-  if (process.platform === 'linux' && hasExecutableInPath('systemctl')) return 'systemd';
+  if (process.platform === 'linux' && resolveExecutableInPath('systemctl')) return 'systemd';
   return 'detached';
 }
 
@@ -55,7 +67,10 @@ const unitPath = path.join(systemdConfigHome, 'systemd', 'user', unit);
 
 function systemdQuote(value, exec = false) {
   if (/[\r\n]/.test(value)) throw new Error('Paths containing newlines are not supported.');
-  const escaped = value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('%', '%%');
+  const escaped = value
+    .replaceAll('\\', String.raw`\\`)
+    .replaceAll('"', String.raw`\"`)
+    .replaceAll('%', '%%');
   return `"${exec ? escaped.replaceAll('$', '$$') : escaped}"`;
 }
 
@@ -65,7 +80,8 @@ function systemdPath(value) {
 }
 
 function systemctl(...args) {
-  execFileSync('systemctl', ['--user', ...args], { stdio: 'inherit' });
+  const systemctlPath = resolveExecutableInPath('systemctl') ?? '/usr/bin/systemctl';
+  execFileSync(systemctlPath, ['--user', ...args], { stdio: 'inherit' });
 }
 
 function assertManagedSystemd() {
@@ -146,8 +162,14 @@ function readPortableManifest() {
   return parsed;
 }
 
-// A PID alone is not an identity: it can be reused after a crash or reboot.
-// Fail closed if the platform cannot provide a creation time.
+function getWindowsRoot() {
+  return process.env.SystemRoot || String.raw`C:\Windows`;
+}
+
+/**
+ * Returns a stable, OS-specific creation identity for `pid`, or `null` if unavailable.
+ * A PID alone can be reused after a crash or reboot; fail closed if creation time is unknown.
+ */
 function processIdentity(pid) {
   if (!Number.isSafeInteger(pid) || pid <= 0) return null;
   try {
@@ -167,7 +189,7 @@ function processIdentity(pid) {
     }
     if (process.platform === 'win32') {
       const powershell = path.join(
-        process.env.SystemRoot || 'C:\\Windows',
+        getWindowsRoot(),
         'System32',
         'WindowsPowerShell',
         'v1.0',
@@ -276,23 +298,33 @@ function processStopped(record) {
   }
 }
 
-// A group can outlive its leader. Never signal it after losing the leader's
-// identity: a reused group ID could belong to an unrelated service.
-function groupAlive(pid) {
-  if (process.platform === 'win32') return false;
-  if (process.platform === 'linux') {
-    for (const entry of readdirSync('/proc')) {
-      if (!/^\d+$/.test(entry)) continue;
-      try {
-        const stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
-        const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-        if (Number(fields[2]) === pid && fields[0] !== 'Z' && fields[0] !== 'X') return true;
-      } catch (error) {
-        if (error?.code !== 'ENOENT' && error?.code !== 'ESRCH') throw error;
-      }
-    }
+function isProcEntryInGroup(entry, pid) {
+  if (!/^\d+$/.test(entry)) return false;
+  try {
+    const stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
+    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    return Number(fields[2]) === pid && fields[0] !== 'Z' && fields[0] !== 'X';
+  } catch (error) {
+    if (error?.code !== 'ENOENT' && error?.code !== 'ESRCH') throw error;
     return false;
   }
+}
+
+function linuxGroupAlive(pid) {
+  for (const entry of readdirSync('/proc')) {
+    if (isProcEntryInGroup(entry, pid)) return true;
+  }
+  return false;
+}
+
+/**
+ * Checks whether any member of the detached process group `pid` is still alive.
+ * Never call this after losing the leader's identity, because a reused PGID could
+ * belong to an unrelated service.
+ */
+function groupAlive(pid) {
+  if (process.platform === 'win32') return false;
+  if (process.platform === 'linux') return linuxGroupAlive(pid);
   try {
     process.kill(-pid, 0);
     return true;
@@ -313,14 +345,11 @@ function assertNoRemainingGroup(record) {
 
 function killProcessTree(pid) {
   if (process.platform === 'win32') {
-    const taskkill = path.join(
-      process.env.SystemRoot || 'C:\\Windows',
-      'System32',
-      'taskkill.exe',
-    );
+    const taskkill = path.join(getWindowsRoot(), 'System32', 'taskkill.exe');
     try {
       execFileSync(taskkill, ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
     } catch {
+      // Fallback for restricted Windows environments where taskkill is unavailable.
       process.kill(pid);
     }
     return;
@@ -423,6 +452,35 @@ function installPortable() {
   console.log('bun scripts/dev/server.mjs start');
 }
 
+function resolveDevArgs() {
+  if (!process.env.XIANGQI_DEV_SERVICE_ARGS) return ['run', 'dev'];
+  let parsed;
+  try {
+    parsed = JSON.parse(process.env.XIANGQI_DEV_SERVICE_ARGS);
+  } catch {
+    throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
+  }
+  if (!Array.isArray(parsed) || !parsed.every((arg) => typeof arg === 'string')) {
+    throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
+  }
+  return parsed;
+}
+
+function writePidRecord(pid, identity) {
+  try {
+    writeFileSync(portablePidPath, `${JSON.stringify({ pid, identity })}\n`, { mode: 0o600 });
+  } catch (error) {
+    if (processIdentity(pid) === identity && !isZombie(pid)) {
+      try {
+        killProcessTree(pid);
+      } catch {
+        // The child may already have exited.
+      }
+    }
+    throw error;
+  }
+}
+
 function startPortable() {
   const manifest = readPortableManifest();
   if (!manifest) {
@@ -437,17 +495,7 @@ function startPortable() {
     typeof manifest.execPath === 'string' && manifest.execPath
       ? manifest.execPath
       : process.execPath;
-  let devArgs = ['run', 'dev'];
-  if (process.env.XIANGQI_DEV_SERVICE_ARGS) {
-    try {
-      devArgs = JSON.parse(process.env.XIANGQI_DEV_SERVICE_ARGS);
-    } catch {
-      throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
-    }
-    if (!Array.isArray(devArgs) || !devArgs.every((arg) => typeof arg === 'string')) {
-      throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
-    }
-  }
+  const devArgs = resolveDevArgs();
   mkdirSync(portableStateDir, { recursive: true });
   // Keep the current run's output without allowing repeated starts to grow the log forever.
   const logFd = openSync(portableLogPath, 'w');
@@ -470,20 +518,7 @@ function startPortable() {
     if (processIdentity(child.pid) !== identity || isZombie(child.pid)) {
       throw new Error('The development server exited immediately after launch.');
     }
-    try {
-      writeFileSync(portablePidPath, `${JSON.stringify({ pid: child.pid, identity })}\n`, {
-        mode: 0o600,
-      });
-    } catch (error) {
-      if (processIdentity(child.pid) === identity && !isZombie(child.pid)) {
-        try {
-          killProcessTree(child.pid);
-        } catch {
-          /* The child may already have exited. */
-        }
-      }
-      throw error;
-    }
+    writePidRecord(child.pid, identity);
     child.unref();
     console.log(`Started ${serviceName} (PID ${child.pid}). Logs: ${portableLogPath}`);
   } finally {

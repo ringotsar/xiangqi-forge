@@ -1,3 +1,8 @@
+/**
+ * Cross-platform tests for `scripts/dev/server.mjs`, covering the Linux
+ * `systemd --user` backend (via a mocked `systemctl`) and the portable
+ * detached-process backend across Windows, macOS, and Linux.
+ */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -311,15 +316,13 @@ describe('development service', () => {
       15000,
     );
 
-    it('retains tracking if termination fails', async () => {
-      if (process.platform === 'win32') return;
+    it.skipIf(process.platform !== 'linux')('retains tracking if termination fails', async () => {
       const { stateDir, env, run } = portableFixture();
       run('install');
       const manifestFile = readdirSync(stateDir)[0];
       const pidPath = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
       // An unrelated process with a valid identity but no matching process group
       // makes the group signal fail, without risking a signal to the test runner.
-      if (process.platform !== 'linux') return;
       const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
       spawnedPids.push(child.pid!);
       await expect.poll(() => existsSync(`/proc/${child.pid}/stat`), { timeout: 5000 }).toBe(true);
