@@ -510,7 +510,7 @@ h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
 h3, h4 { font-size: 16px; line-height: 22px; font-weight: 700; }
 p { margin: 8px 0; }
 a { color: #991b1b; }
-a:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visible, [role="radio"]:focus-visible, [role="tab"]:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+a:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visible, [role="radio"]:focus-visible, [role="tab"]:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .charter-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 .charter-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #e6ddd0; border-radius: 12px; background: #fffdf9; color: #0f172a; font-size: 14px; line-height: 20px; font-weight: 700; text-decoration: none; }
 .reference, .comparison-lab, .example { margin: 16px 0; padding: 16px; border: 1px solid #e6ddd0; border-radius: 16px; background: #fffdf9; }
@@ -1470,7 +1470,7 @@ la lisibilité ; les accents de marque ne doivent pas concurrencer le plateau.</
 <li><strong>Trait cinabre</strong> : arc de cercle calligraphique rouge cinabre (<code><span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#C6020B"></span>#C6020B</span></code>) épousant le flanc droit à l'intérieur du disque.</li>
 </ul>
 <h3 id="23-fichiers-et-declinaisons-public">2.3 Fichiers et déclinaisons (<code>public/</code>)</h3>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Asset</th>
@@ -1521,7 +1521,7 @@ du nom n'est fourni par cette charte. Ne pas remplacer ses points rouges par une
 <p>Chaque code hexadécimal est accompagné d'un échantillon de la couleur opaque correspondante.
 Lorsque le texte précise une transparence, l'échantillon montre la couleur avant cette transparence.</p>
 <h3 id="31-couleurs-de-marque-daccentuation-existant-sur-laccueil">3.1 Couleurs de marque &amp; d'accentuation — existant sur l'accueil</h3>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Token sémantique</th>
@@ -1568,7 +1568,7 @@ Lorsque le texte précise une transparence, l'échantillon montre la couleur ava
 </tbody>
 </table></div>
 <h3 id="32-surfaces-neutres-mode-clair-reference-maquette">3.2 Surfaces &amp; Neutres — Mode Clair (Référence maquette)</h3>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Token sémantique</th>
@@ -1661,7 +1661,7 @@ l'apparence de la charte ; il ne modifie pas la préférence de l'application.</
 <p>Les valeurs suivantes sont des repères utilisés dans l'application, pas une palette
 uniformément appliquée à tous les écrans. Les transparences et les variantes propres aux
 composants restent définies dans leur code.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Token sémantique</th>
@@ -1706,7 +1706,7 @@ composants restent définies dans leur code.</p>
 <p>Ces valeurs proviennent de <a href="../../src/modules/app-shell/HomeScreen.tsx"><code>HomeScreen.tsx</code></a>.
 Un pourcentage indique l'opacité de la couleur : le paysage reste visible au travers. Les
 échantillons montrent la couleur opaque, avant son mélange avec l'arrière-plan.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead><tr><th>Élément</th><th>Apparence en sombre</th></tr></thead>
 <tbody>
 <tr><td>Fond de repli</td><td>Dégradé de <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#0B111E"></span>#0B111E</span> à <span class="hex-value"><span class="hex-swatch" aria-hidden="true" style="background-color:#070B14"></span>#070B14</span>, derrière une image sombre distincte ; voir <a href="#51-accueil-existant">§5.1</a>.</td></tr>
@@ -1750,7 +1750,7 @@ préparation utilise des surfaces <code>slate</code> et non les cartes de l'accu
 sources des composants restent la référence pour leurs variantes actuelles ; aucune nouvelle
 valeur propre au sombre n'est décidée par ce récapitulatif.</p>
 <h3 id="34-palette-du-plateau-par-defaut-srcindexcss-theme">3.4 Palette du plateau par défaut (<code>src/index.css</code> <code>@theme</code>)</h3>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Variable CSS</th>
@@ -1804,7 +1804,7 @@ valeur propre au sombre n'est décidée par ce récapitulatif.</p>
 <h3 id="35-palette-par-usage-pour-une-nouvelle-maquette-choix-valides">3.5 Palette par usage pour une nouvelle maquette — choix validés</h3>
 <p>Ces associations prolongent l'accueil ; elles ne remplacent pas les couleurs
 des écrans existants. Un fond à 100 % évite qu'un paysage modifie le contraste sous le texte.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Usage</th>
@@ -1887,7 +1887,7 @@ effectif et chaque état de la maquette.</p>
 texte à chasse fixe (<code>font-mono</code>), dont les caractères ont la même largeur. Le navigateur choisit
 la première police disponible dans chaque liste ; le résultat peut donc varier selon l'appareil
 et les caractères affichés.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Police ou famille</th>
@@ -1955,7 +1955,7 @@ La source et sa licence figurent dans
 fenêtres ci-dessous, sauf aux éléments explicitement attribués à une autre police dans les
 sections suivantes. Si elle ne contient pas un caractère, le navigateur le dessine avec une
 police de remplacement.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Écran ou fenêtre</th>
@@ -1994,7 +1994,7 @@ police de remplacement.</p>
 </tbody>
 </table></div>
 <h4 id="ou-apparait-jetbrains-mono">Où apparaît <code>JetBrains Mono</code> ?</h4>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Écran ou fenêtre</th>
@@ -2037,7 +2037,7 @@ police de remplacement.</p>
 </tbody>
 </table></div>
 <h4 id="ou-apparaissent-les-autres-polices">Où apparaissent les autres polices ?</h4>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Police</th>
@@ -2081,7 +2081,7 @@ dessins, cette liste n'est pas utilisée pour les afficher.</p>
 <p>Valeurs CSS pour une taille de base de <code>16 px</code> ; <code>sm</code> commence à <code>640 px</code> de largeur CSS.
 La capture est une image : ses pixels ne permettent pas de mesurer avec certitude la taille
 CSS affichée sur l'appareil.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Élément</th>
@@ -2133,7 +2133,7 @@ CSS affichée sur l'appareil.</p>
 <p>Utiliser Outfit, sauf pour les données à chasse fixe détaillées en §4.1. Les tailles ci-dessous
 sont en pixels CSS ; l'interlignage est une hauteur de ligne, pas l'espace ajouté entre deux blocs.
 Ces styles sont destinés aux nouvelles maquettes, non à décrire uniformément les écrans existants.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Style</th>
@@ -2212,7 +2212,7 @@ Le losange rouge entre l'accroche et les cartes est, lui, un élément séparé 
 de côté avant rotation et se trouve entre deux filets.</p>
 <p>Le paysage, le pinceau et les rubans constituent <strong>une seule image</strong>, pas trois éléments
 indépendants. Les images servies sont :</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Écran</th>
@@ -2303,7 +2303,7 @@ ne doit pas être annoncée comme une commande.</p>
     <p class="small">L’ombre de fenêtre est visible au point 8. Une icône décorative ne doit pas être annoncée comme une commande.</p>
   </section>
 <h3 id="63-ombres-choix-valides">6.3 Ombres — choix validés</h3>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Élément</th>
@@ -2337,7 +2337,7 @@ visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.<
 <code>y = 35 px</code> (haut) et <code>y = 611 px</code> (bas).</p>
 
 <h4>Ordre d'empilement des calques — choix validé</h4>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Niveau (bas → haut)</th>
@@ -2393,7 +2393,7 @@ visible. Les deux premières valeurs reprennent celles des cartes de l'accueil.<
 Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du plateau. Les cinq nouveaux choix
 « validé, à appliquer » ne sont pas encore ceux affichés par l'application : son rendu actuel reste dans
 <a href="../../src/modules/board-ui/BoardHighlights.tsx"><code>BoardHighlights.tsx</code></a>.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Calque de jeu</th>
@@ -2458,7 +2458,7 @@ Les choix ci-dessous utilisent des couleurs fixes quel que soit le thème du pla
 <p>Ces repères apparaissent avant de lâcher la pièce. Ils sont dessinés par
 <a href="../../src/modules/board-ui/XiangqiBoard.tsx"><code>XiangqiBoard.tsx</code></a> ; leur destination est
 déterminée par les règles de l'application.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead><tr><th>Situation</th><th>Repère</th></tr></thead>
 <tbody>
 <tr><td>Départ</td><td>Cercle bleu pointillé et pièce d'origine atténuée.</td></tr>
@@ -2518,7 +2518,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
         <h5>Thèmes et lisibilité</h5>
         <div class="board-lab-row">
           <div>
-            <label id="board-lab-board-theme-label">Thème de plateau</label>
+            <span id="board-lab-board-theme-label">Thème de plateau</span>
             <div class="dropdown board-lab-dropdown" id="board-lab-board-theme" data-open="false">
               <button type="button" class="field dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="board-lab-board-theme-menu" aria-labelledby="board-lab-board-theme-label board-lab-board-theme-value">
                 <span id="board-lab-board-theme-value">Bois Classique</span>
@@ -2528,7 +2528,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
             </div>
           </div>
           <div>
-            <label id="board-lab-piece-theme-label">Thème de pièces</label>
+            <span id="board-lab-piece-theme-label">Thème de pièces</span>
             <div class="dropdown board-lab-dropdown" id="board-lab-piece-theme" data-open="false">
               <button type="button" class="field dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="board-lab-piece-theme-menu" aria-labelledby="board-lab-piece-theme-label board-lab-piece-theme-value">
                 <span id="board-lab-piece-theme-value">Bois Traditionnel</span>
@@ -2539,7 +2539,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
           </div>
         </div>
         <div>
-          <label id="board-lab-hl-source-label">Source des calques de jeu</label>
+          <span id="board-lab-hl-source-label">Source des calques de jeu</span>
           <div class="dropdown board-lab-dropdown" id="board-lab-hl-source" data-open="false">
             <button type="button" class="field dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="board-lab-hl-source-menu" aria-labelledby="board-lab-hl-source-label board-lab-hl-source-value">
               <span id="board-lab-hl-source-value">Système de design (couleurs fixes)</span>
@@ -2568,7 +2568,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
       <div class="board-lab-card">
         <h5>Aides visuelles d'analyse (existant + feuille de route)</h5>
-        <div class="table-scroll" tabindex="0">
+        <div class="table-scroll">
           <table class="board-lab-table">
             <thead><tr><th>Actif</th><th>Aide</th><th>Couleur</th><th>Opacité</th><th>Contraste</th></tr></thead>
             <tbody id="board-lab-analysis-layers"></tbody>
@@ -2579,7 +2579,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
       <div class="board-lab-card">
         <h5>Calques de jeu (<code>BoardHighlights.tsx</code>)</h5>
-        <div class="table-scroll" tabindex="0">
+        <div class="table-scroll">
           <table class="board-lab-table">
             <thead><tr><th>Actif</th><th>Calque</th><th>Couleur</th><th>Opacité</th><th>Contraste</th></tr></thead>
             <tbody id="board-lab-game-layers"></tbody>
@@ -2596,7 +2596,7 @@ Les aides non encore implémentées sont consignées dans la feuille de route
 
 <h4>Règles communes des commandes</h4>
 <p><strong>Stabilité :</strong> à largeur d'écran identique, un changement d'état ou de valeur ne doit pas redimensionner une commande ni déplacer ses voisines par accident. Réserver la place des libellés, coches et bordures nécessaires. Les ouvertures et fermetures voulues, comme un accordéon, restent possibles.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead><tr><th>État</th><th>Apparence et comportement</th></tr></thead>
 <tbody id="command-states-table">
 <tr><td>Repos</td><td>Appliquer les couleurs et la composition de la fiche du composant.</td></tr>
@@ -4042,7 +4042,7 @@ larges. Les contenus et commandes restent lisibles et utilisables à chaque tail
 <p><strong>Choix validé — cartes compactes :</strong> <code>12 px</code> à l'intérieur d'une carte, <code>10 px</code> entre les
 cartes et <code>16 px</code> entre les groupes. L'échelle et les règles de composition ci-dessous sont
 également validées pour les nouvelles maquettes.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Espace</th>
@@ -4131,7 +4131,7 @@ maximale de <code>448 px</code> pour son groupe central.</p>
 <h3 id="73-animations-et-mouvement">7.3 Animations et mouvement</h3>
 <p>La capture ne montre aucun mouvement. Les valeurs suivantes sont vérifiées dans les fichiers
 de l'application cités en §8 ; elles ne définissent pas toutes les animations des fenêtres.</p>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Interaction</th>
@@ -4230,7 +4230,7 @@ de §3.5. L'exemple montre comment assembler les règles : il ne décrit ni une 
 existante ni une fonctionnalité décidée pour le produit.</p>
 <hr />
 <h2 id="8-gouvernance-correspondance-avec-le-code">8. Gouvernance &amp; Correspondance avec le code</h2>
-<div class="table-scroll" tabindex="0"><table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Domaine de la charte</th>
@@ -4720,11 +4720,11 @@ existante ni une fonctionnalité décidée pour le produit.</p>
     let drag = null;
 
     const rgba = (hex, a) => {
-      const n = parseInt(hex.slice(1), 16);
+      const n = Number.parseInt(hex.slice(1), 16);
       return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
     };
     const lum = (hex) => {
-      const n = parseInt(hex.slice(1), 16);
+      const n = Number.parseInt(hex.slice(1), 16);
       const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
         v /= 255;
         return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -4736,7 +4736,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
       return (hi + 0.05) / (lo + 0.05);
     };
     const hexToRgb = (hex) => {
-      const n = parseInt(hex.slice(1), 16);
+      const n = Number.parseInt(hex.slice(1), 16);
       return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
     };
     const casingSpec = () =>
@@ -5124,7 +5124,7 @@ existante ni une fonctionnalité décidée pour le produit.</p>
           }
           renderBoardLab();
         });
-        rng.addEventListener('input', () => { s.alpha = parseFloat(rng.value); renderBoardLab(); });
+        rng.addEventListener('input', () => { s.alpha = Number.parseFloat(rng.value); renderBoardLab(); });
       }
     }
 
