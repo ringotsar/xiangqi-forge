@@ -154,7 +154,6 @@ function processIdentity(pid) {
     if (process.platform === 'linux') {
       const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
       const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-      if (fields[0] === 'Z') return 'exited';
       const bootId = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
       return `${bootId}:${fields[19]}`;
     }
@@ -181,7 +180,7 @@ function processIdentity(pid) {
             '-NoProfile',
             '-NonInteractive',
             '-Command',
-            `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').CreationDate.ToUniversalTime().ToString('o')`,
+            `\$p = Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}'; if (\$p) { \$p.CreationDate.ToUniversalTime().ToString('o') }`,
           ],
           { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
         ).trim() || null
@@ -191,6 +190,16 @@ function processIdentity(pid) {
     return null;
   }
   return null;
+}
+
+function isZombie(pid) {
+  if (process.platform !== 'linux') return false;
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[0] === 'Z';
+  } catch {
+    return false;
+  }
 }
 
 function readRunningProcess() {
@@ -209,24 +218,26 @@ function readRunningProcess() {
     typeof record.identity !== 'string' ||
     !record.identity
   ) {
-    throw new Error(`Cannot verify PID file: ${portablePidPath}`);
+    throw new Error(
+      `Cannot verify legacy or invalid PID file: ${portablePidPath}. Inspect it before removing it manually.`,
+    );
   }
   const identity = processIdentity(record.pid);
-  if (identity === record.identity) return record;
-  if (identity === 'exited') {
+  if (identity === record.identity) {
+    if (!isZombie(record.pid)) return record;
+    // On Linux the zombie still reserves its PID and process group, so checking
+    // remaining group members here cannot accidentally target a reused group ID.
     assertNoRemainingGroup(record);
     return null;
   }
-  // If a process exists but its identity cannot be determined, do not risk starting
-  // another server or discarding tracking information.
+  // If the leader has disappeared, do not probe its old process-group ID: that ID
+  // may already have been reused by an unrelated process group.
+  // If a process exists but its identity cannot be determined, fail closed.
   if (identity === null) {
     try {
       process.kill(record.pid, 0);
     } catch (error) {
-      if (error?.code === 'ESRCH') {
-        assertNoRemainingGroup(record);
-        return null;
-      }
+      if (error?.code === 'ESRCH') return null;
     }
     throw new Error(`Cannot verify process ${record.pid}; retaining ${portablePidPath}.`);
   }
@@ -239,7 +250,10 @@ function pause(ms) {
 
 function processStopped(record) {
   const identity = processIdentity(record.pid);
-  if (identity !== null) return identity !== record.identity;
+  if (identity !== null) {
+    if (identity !== record.identity) return true;
+    return isZombie(record.pid);
+  }
   try {
     process.kill(record.pid, 0);
     return false;
@@ -270,6 +284,9 @@ function groupAlive(pid) {
     return true;
   } catch (error) {
     if (error?.code === 'ESRCH') return false;
+    // EPERM means the group exists but is not signalable by this user. Treat it as
+    // alive so remove retains its tracking files rather than claiming success.
+    if (error?.code === 'EPERM') return true;
     throw error;
   }
 }
@@ -305,7 +322,9 @@ function stopProcess(record) {
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
     if (processStopped(record) && !groupAlive(record.pid)) return;
-    pause(50);
+    // Windows identity checks invoke PowerShell; poll less frequently to keep
+    // shutdown bounded without repeatedly spawning PowerShell every 50 ms.
+    pause(250);
   }
   throw new Error(`Process ${record.pid} did not stop; retaining service files.`);
 }
@@ -364,11 +383,20 @@ function startPortable() {
     typeof manifest.execPath === 'string' && manifest.execPath
       ? manifest.execPath
       : process.execPath;
-  const devArgs = process.env.XIANGQI_DEV_SERVICE_ARGS
-    ? JSON.parse(process.env.XIANGQI_DEV_SERVICE_ARGS)
-    : ['run', 'dev'];
+  let devArgs = ['run', 'dev'];
+  if (process.env.XIANGQI_DEV_SERVICE_ARGS) {
+    try {
+      devArgs = JSON.parse(process.env.XIANGQI_DEV_SERVICE_ARGS);
+    } catch {
+      throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
+    }
+    if (!Array.isArray(devArgs) || !devArgs.every((arg) => typeof arg === 'string')) {
+      throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
+    }
+  }
   mkdirSync(portableStateDir, { recursive: true });
-  const logFd = openSync(portableLogPath, 'a');
+  // Keep the current run's output without allowing repeated starts to grow the log forever.
+  const logFd = openSync(portableLogPath, 'w');
   try {
     const child = spawn(execPath, devArgs, {
       cwd: root,
@@ -378,23 +406,26 @@ function startPortable() {
     });
     if (!child.pid) throw new Error('Failed to start the development server.');
     const identity = processIdentity(child.pid);
-    if (!identity) {
-      try {
-        child.kill();
-      } catch {
-        /* The child may already have exited. */
-      }
+    if (!identity || isZombie(child.pid)) {
       throw new Error('Cannot verify the started process identity.');
+    }
+    // Catch a command that exits during process creation (for example, an invalid
+    // executable) before reporting a successful start or writing stale tracking.
+    pause(50);
+    if (processIdentity(child.pid) !== identity || isZombie(child.pid)) {
+      throw new Error('The development server exited immediately after launch.');
     }
     try {
       writeFileSync(portablePidPath, `${JSON.stringify({ pid: child.pid, identity })}\n`, {
         mode: 0o600,
       });
     } catch (error) {
-      try {
-        child.kill();
-      } catch {
-        /* The child may already have exited. */
+      if (processIdentity(child.pid) === identity && !isZombie(child.pid)) {
+        try {
+          child.kill();
+        } catch {
+          /* The child may already have exited. */
+        }
       }
       throw error;
     }
