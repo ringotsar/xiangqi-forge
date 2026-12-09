@@ -202,7 +202,9 @@ describe('development service', () => {
       env.XIANGQI_DEV_SERVICE_ARGS = JSON.stringify(['-e', 'process.exit(1)']);
       const immediateExit = spawnSync('bun', [script, 'start'], { env, encoding: 'utf8' });
       expect(immediateExit.status).not.toBe(0);
-      expect(immediateExit.stderr).toMatch(/exited immediately|Cannot verify the started process identity/);
+      expect(immediateExit.stderr).toMatch(
+        /exited immediately|Cannot verify the started process identity/,
+      );
       expect(readdirSync(stateDir).some((file) => file.endsWith('.pid'))).toBe(false);
     });
 

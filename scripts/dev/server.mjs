@@ -180,7 +180,7 @@ function processIdentity(pid) {
             '-NoProfile',
             '-NonInteractive',
             '-Command',
-            `\$p = Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}'; if (\$p) { \$p.CreationDate.ToUniversalTime().ToString('o') }`,
+            `$p = Get-Process -Id ${pid} -ErrorAction SilentlyContinue; if ($p) { $p.StartTime.ToUniversalTime().ToString('o') }`,
           ],
           { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
         ).trim() || null
@@ -308,7 +308,11 @@ function stopProcess(record) {
         'System32',
         'taskkill.exe',
       );
-      execFileSync(taskkill, ['/PID', String(record.pid), '/T', '/F'], { stdio: 'ignore' });
+      try {
+        execFileSync(taskkill, ['/PID', String(record.pid), '/T', '/F'], { stdio: 'ignore' });
+      } catch {
+        process.kill(record.pid);
+      }
     } else {
       process.kill(-record.pid, 'SIGTERM');
     }
