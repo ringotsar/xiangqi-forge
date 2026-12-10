@@ -367,8 +367,15 @@ function isPidAlive(pid) {
   }
 }
 
+let uniqueSequence = 0;
+
+function nextUniqueSuffix() {
+  uniqueSequence += 1;
+  return `${process.pid}-${Date.now()}-${process.hrtime.bigint()}-${uniqueSequence}`;
+}
+
 function writeFileAtomic(filePath, content, mode = 0o600) {
-  const tempPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2, 8)}.tmp`;
+  const tempPath = `${filePath}.${nextUniqueSuffix()}.tmp`;
   try {
     writeFileSync(tempPath, content, { mode });
     renameSync(tempPath, filePath);
@@ -502,7 +509,7 @@ function isLockOwnerDead(lockDir, ownerPath, now, getSelfIdentity, identityCache
 }
 
 function tryReclaimStaleLock(lockDir) {
-  const stalePath = `${lockDir}.stale.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2, 8)}`;
+  const stalePath = `${lockDir}.stale.${nextUniqueSuffix()}`;
   try {
     // Atomic rename ensures two concurrent waiters cannot delete each other's newly acquired lock.
     renameSync(lockDir, stalePath);
@@ -547,7 +554,7 @@ function withRecoveryLock(recoverDir, now, fn) {
     try {
       const recoverStat = statSync(recoverDir);
       if (now - recoverStat.mtimeMs >= RECOVERY_LOCK_STALE_MS) {
-        const staleRecoverPath = `${recoverDir}.stale.${process.pid}.${now}.${Math.random().toString(16).slice(2, 10)}`;
+        const staleRecoverPath = `${recoverDir}.stale.${nextUniqueSuffix()}`;
         renameSync(recoverDir, staleRecoverPath);
         rmSync(staleRecoverPath, { recursive: true, force: true });
       }
@@ -569,7 +576,7 @@ function withRecoveryLock(recoverDir, now, fn) {
 }
 
 function createLockToken() {
-  return `${process.pid}-${Date.now()}-${process.hrtime.bigint()}-${Math.random().toString(16).slice(2, 10)}`;
+  return nextUniqueSuffix();
 }
 
 // Exclusive per-checkout lock. Never steal a potentially live lock, but reclaim
