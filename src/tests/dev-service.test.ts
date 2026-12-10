@@ -369,6 +369,97 @@ describe('development service', () => {
       expect(existsSync(lockDir)).toBe(true);
     });
 
+    it('refuses to steal an aged control lock held by a live suspended process', () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const controlLockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.control.lock'));
+      const liveHolder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+      spawnedPids.push(liveHolder.pid!);
+      mkdirSync(controlLockDir);
+      const past = new Date(Date.now() - 30000);
+      writeFileSync(
+        path.join(controlLockDir, 'owner.json'),
+        JSON.stringify({
+          pid: liveHolder.pid,
+          token: 'live-control-token',
+          acquiredAt: past.getTime(),
+        }),
+      );
+      utimesSync(controlLockDir, past, past);
+
+      const result = spawnSync('bun', [script, 'start'], {
+        env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '400' },
+        encoding: 'utf8',
+      });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Service lock is busy');
+      expect(existsSync(controlLockDir)).toBe(true);
+      expect(JSON.parse(readFileSync(path.join(controlLockDir, 'owner.json'), 'utf8')).token).toBe(
+        'live-control-token',
+      );
+    });
+
+    it('does not delete a successor active lock acquired while control lock was held', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      const controlLockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.control.lock'));
+
+      // Initially lockDir belongs to a dead owner, while a live holder owns controlLockDir.
+      const exited = spawnSync(process.execPath, ['-e', 'process.exit(0)']);
+      expect(exited.status).toBe(0);
+      mkdirSync(lockDir);
+      writeFileSync(
+        path.join(lockDir, 'owner.json'),
+        JSON.stringify({ pid: exited.pid, identity: 'dead-a', token: 'dead-token', acquiredAt: 1 }),
+      );
+
+      const liveSuccessor = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+      spawnedPids.push(liveSuccessor.pid!);
+      mkdirSync(controlLockDir);
+      writeFileSync(
+        path.join(controlLockDir, 'owner.json'),
+        JSON.stringify({ pid: liveSuccessor.pid, token: 'control-token', acquiredAt: Date.now() }),
+      );
+
+      const waiterPromise = new Promise<{ code: number | null; stderr: string }>(
+        (resolve, reject) => {
+          const child = spawn('bun', [script, 'start'], {
+            env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '1500' },
+          });
+          let stderr = '';
+          child.stderr.on('data', (data) => {
+            stderr += data;
+          });
+          child.on('error', reject);
+          child.on('close', (code) => resolve({ code, stderr }));
+        },
+      );
+
+      // While the waiter is blocked on controlLockDir, simulate successor C replacing lockDir
+      // with a live lock and then releasing controlLockDir.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      writeFileSync(
+        path.join(lockDir, 'owner.json'),
+        JSON.stringify({
+          pid: liveSuccessor.pid,
+          token: 'successor-token',
+          acquiredAt: Date.now(),
+        }),
+      );
+      rmSync(controlLockDir, { recursive: true, force: true });
+
+      const result = await waiterPromise;
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain('Service lock is busy');
+      expect(existsSync(lockDir)).toBe(true);
+      expect(JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8')).token).toBe(
+        'successor-token',
+      );
+    });
+
     it.skipIf(process.platform !== 'win32')(
       'stops the launched process when identity lookup fails',
       async () => {

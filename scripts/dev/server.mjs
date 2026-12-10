@@ -435,7 +435,6 @@ function stopProcess(record) {
 
 const DEFAULT_LOCK_TIMEOUT_MS = 15000;
 const LOCK_MISSING_OWNER_GRACE_MS = 2000;
-const RECOVERY_LOCK_STALE_MS = 10000;
 const IDENTITY_CHECK_INTERVAL_MS = 500;
 
 function resolveLockTimeoutMs() {
@@ -546,32 +545,63 @@ function acquireLockWithOwner(lockDir, ownerPath, token, identity) {
   }
 }
 
-function withRecoveryLock(recoverDir, now, fn) {
+function releaseOwnedLock(lockDir, ownerPath, token) {
   try {
-    mkdirSync(recoverDir);
+    const currentOwner = JSON.parse(readFileSync(ownerPath, 'utf8'));
+    if (currentOwner?.token !== token) return;
+  } catch {
+    return;
+  }
+  try {
+    const releasingPath = `${lockDir}.releasing.${token}`;
+    renameSync(lockDir, releasingPath);
+    rmSync(releasingPath, { recursive: true, force: true });
+  } catch {
+    // Best-effort cleanup; stale-lock reclamation handles leftovers.
+  }
+}
+
+function tryWithControlLock(controlDir, getSelfIdentity, identityCache, fn) {
+  const controlOwnerPath = path.join(controlDir, 'owner.json');
+  const controlToken = createLockToken();
+  try {
+    acquireLockWithOwner(controlDir, controlOwnerPath, controlToken, null);
   } catch (error) {
     if (error?.code !== 'EEXIST') throw error;
-    try {
-      const recoverStat = statSync(recoverDir);
-      if (now - recoverStat.mtimeMs >= RECOVERY_LOCK_STALE_MS) {
-        const staleRecoverPath = `${recoverDir}.stale.${nextUniqueSuffix()}`;
-        renameSync(recoverDir, staleRecoverPath);
-        rmSync(staleRecoverPath, { recursive: true, force: true });
+    if (isLockOwnerDead(controlDir, controlOwnerPath, Date.now(), getSelfIdentity, identityCache)) {
+      if (tryReclaimStaleLock(controlDir)) {
+        try {
+          acquireLockWithOwner(controlDir, controlOwnerPath, controlToken, null);
+        } catch (retryError) {
+          if (retryError?.code !== 'EEXIST') throw retryError;
+          return { acquired: false, value: undefined };
+        }
+      } else {
+        return { acquired: false, value: undefined };
       }
-    } catch {
-      // Another waiter already reclaimed or released the recovery lock.
+    } else {
+      return { acquired: false, value: undefined };
     }
-    return { acquired: false, value: false };
   }
 
   try {
     return { acquired: true, value: fn() };
   } finally {
-    try {
-      rmSync(recoverDir, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup; stale recovery lock is reclaimed after RECOVERY_LOCK_STALE_MS.
+    releaseOwnedLock(controlDir, controlOwnerPath, controlToken);
+  }
+}
+
+function withControlLock(controlDir, timeoutMs, getSelfIdentity, identityCache, fn) {
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    const attempt = tryWithControlLock(controlDir, getSelfIdentity, identityCache, fn);
+    if (attempt.acquired) return attempt.value;
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `Service lock is busy: ${controlDir}. If no command is running, remove it manually.`,
+      );
     }
+    pause(50);
   }
 }
 
@@ -579,12 +609,13 @@ function createLockToken() {
   return nextUniqueSuffix();
 }
 
-// Exclusive per-checkout lock. Never steal a potentially live lock, but reclaim
-// locks whose owner process has exited or whose legacy/empty directory is stale.
+// Exclusive per-checkout lock. Acquisition, stale-lock recovery, and release
+// are serialized under a dedicated control lock whose owner is verified before
+// any reclamation or release.
 function withPortableLock(operation) {
   mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   const lock = path.join(portableStateDir, `${serviceName}.lock`);
-  const recoverLock = path.join(portableStateDir, `${serviceName}.recover.lock`);
+  const controlLock = path.join(portableStateDir, `${serviceName}.control.lock`);
   const ownerPath = path.join(lock, 'owner.json');
   const lockToken = createLockToken();
   let cachedSelfIdentity;
@@ -594,44 +625,40 @@ function withPortableLock(operation) {
     }
     return cachedSelfIdentity;
   };
-  const identityCache = { pid: null, checkedAt: 0, identity: null };
-  const deadline = Date.now() + resolveLockTimeoutMs();
+  const lockIdentityCache = { pid: null, checkedAt: 0, identity: null };
+  const controlIdentityCache = { pid: null, checkedAt: 0, identity: null };
+  const timeoutMs = resolveLockTimeoutMs();
+  const deadline = Date.now() + timeoutMs;
 
   while (true) {
-    try {
-      acquireLockWithOwner(lock, ownerPath, lockToken, null);
-      break;
-    } catch (error) {
-      if (error?.code !== 'EEXIST') throw error;
-      const now = Date.now();
-      const recovery = withRecoveryLock(recoverLock, now, () => {
-        try {
-          acquireLockWithOwner(lock, ownerPath, lockToken, null);
-          return true;
-        } catch (innerError) {
-          if (innerError?.code !== 'EEXIST') throw innerError;
-        }
-        if (!isLockOwnerDead(lock, ownerPath, Date.now(), getSelfIdentity, identityCache)) {
-          return false;
-        }
-        if (!tryReclaimStaleLock(lock)) return false;
-        try {
-          acquireLockWithOwner(lock, ownerPath, lockToken, null);
-          return true;
-        } catch (acquireError) {
-          if (acquireError?.code !== 'EEXIST') throw acquireError;
-          return false;
-        }
-      });
-      if (recovery.acquired && recovery.value) break;
-
-      if (Date.now() >= deadline) {
-        throw new Error(
-          `Service lock is busy: ${lock}. If no command is running, remove it manually.`,
-        );
+    const attempt = tryWithControlLock(controlLock, getSelfIdentity, controlIdentityCache, () => {
+      try {
+        acquireLockWithOwner(lock, ownerPath, lockToken, null);
+        return true;
+      } catch (error) {
+        if (error?.code !== 'EEXIST') throw error;
       }
-      pause(50);
+      if (!isLockOwnerDead(lock, ownerPath, Date.now(), getSelfIdentity, lockIdentityCache)) {
+        return false;
+      }
+      if (!tryReclaimStaleLock(lock)) return false;
+      try {
+        acquireLockWithOwner(lock, ownerPath, lockToken, null);
+        return true;
+      } catch (acquireError) {
+        if (acquireError?.code !== 'EEXIST') throw acquireError;
+        return false;
+      }
+    });
+
+    if (attempt.acquired && attempt.value) break;
+
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `Service lock is busy: ${lock}. If no command is running, remove it manually.`,
+      );
     }
+    pause(50);
   }
 
   // Record the process creation identity after acquiring the lock so waiters
@@ -651,17 +678,11 @@ function withPortableLock(operation) {
 
   const releaseLock = () => {
     try {
-      const currentOwner = JSON.parse(readFileSync(ownerPath, 'utf8'));
-      if (currentOwner?.token !== lockToken) return;
+      withControlLock(controlLock, 5000, getSelfIdentity, controlIdentityCache, () => {
+        releaseOwnedLock(lock, ownerPath, lockToken);
+      });
     } catch {
-      return;
-    }
-    try {
-      const releasingPath = `${lock}.releasing.${lockToken}`;
-      renameSync(lock, releasingPath);
-      rmSync(releasingPath, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup; stale-lock reclamation handles leftovers.
+      releaseOwnedLock(lock, ownerPath, lockToken);
     }
   };
 
