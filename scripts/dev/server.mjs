@@ -16,8 +16,9 @@ import {
   openSync,
   readFileSync,
   readdirSync,
+  renameSync,
+  rmSync,
   statSync,
-  rmdirSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -366,6 +367,21 @@ function isPidAlive(pid) {
   }
 }
 
+function writeFileAtomic(filePath, content, mode = 0o600) {
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2, 8)}.tmp`;
+  try {
+    writeFileSync(tempPath, content, { mode });
+    renameSync(tempPath, filePath);
+  } catch (error) {
+    try {
+      rmSync(tempPath, { force: true });
+    } catch {
+      // Best-effort temp cleanup.
+    }
+    throw error;
+  }
+}
+
 function terminateUnverifiedLaunch(pid) {
   try {
     killProcessTree(pid);
@@ -378,9 +394,7 @@ function terminateUnverifiedLaunch(pid) {
     pause(50);
   }
   try {
-    writeFileSync(portablePidPath, `${JSON.stringify({ pid, unverified: true })}\n`, {
-      mode: 0o600,
-    });
+    writeFileAtomic(portablePidPath, `${JSON.stringify({ pid, unverified: true })}\n`, 0o600);
   } catch {
     // Best effort: still surface the unstopped PID in the error below.
   }
@@ -412,29 +426,178 @@ function stopProcess(record) {
   throw new Error(`Process ${record.pid} did not stop; retaining service files.`);
 }
 
-// Exclusive per-checkout lock. Never steal a potentially live lock; after a crash
-// the user must inspect and remove the lock directory manually.
+const DEFAULT_LOCK_TIMEOUT_MS = 15000;
+const LOCK_MISSING_OWNER_GRACE_MS = 2000;
+const IDENTITY_CHECK_INTERVAL_MS = 500;
+
+function resolveLockTimeoutMs() {
+  const raw = process.env.XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS;
+  if (!raw) return DEFAULT_LOCK_TIMEOUT_MS;
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) return DEFAULT_LOCK_TIMEOUT_MS;
+  return parsed;
+}
+
+function isLockOwnerDead(lockDir, ownerPath, now, getSelfIdentity, identityCache) {
+  let rawOwner;
+  try {
+    rawOwner = readFileSync(ownerPath, 'utf8');
+  } catch (error) {
+    if (error?.code !== 'ENOENT') return false;
+    try {
+      const lockStat = statSync(lockDir);
+      // Allow a brief grace period for a new lock holder to write owner.json;
+      // anything older is either a crash mid-acquire or a legacy empty lock dir.
+      return now - lockStat.mtimeMs >= LOCK_MISSING_OWNER_GRACE_MS;
+    } catch {
+      return false;
+    }
+  }
+
+  let owner;
+  try {
+    owner = JSON.parse(rawOwner);
+  } catch {
+    try {
+      const ownerStat = statSync(ownerPath);
+      return now - ownerStat.mtimeMs >= LOCK_MISSING_OWNER_GRACE_MS;
+    } catch {
+      return false;
+    }
+  }
+
+  if (!Number.isSafeInteger(owner?.pid) || owner.pid <= 0) {
+    try {
+      const ownerStat = statSync(ownerPath);
+      return now - ownerStat.mtimeMs >= LOCK_MISSING_OWNER_GRACE_MS;
+    } catch {
+      return false;
+    }
+  }
+
+  if (owner.pid === process.pid) {
+    // The current process cannot already hold this lock; the PID was reused.
+    const selfIdentity = getSelfIdentity();
+    return typeof owner.identity !== 'string' || !selfIdentity || owner.identity !== selfIdentity;
+  }
+
+  if (!isPidAlive(owner.pid) || isZombie(owner.pid)) return true;
+
+  if (typeof owner.identity === 'string' && owner.identity) {
+    if (
+      identityCache.pid !== owner.pid ||
+      now - identityCache.checkedAt >= IDENTITY_CHECK_INTERVAL_MS
+    ) {
+      identityCache.pid = owner.pid;
+      identityCache.checkedAt = now;
+      identityCache.identity = processIdentity(owner.pid);
+    }
+    if (identityCache.identity !== null && identityCache.identity !== owner.identity) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function tryReclaimStaleLock(lockDir) {
+  const stalePath = `${lockDir}.stale.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2, 8)}`;
+  try {
+    // Atomic rename ensures two concurrent waiters cannot delete each other's newly acquired lock.
+    renameSync(lockDir, stalePath);
+  } catch (error) {
+    if (error?.code === 'ENOENT') return true;
+    if (error?.code === 'EPERM' || error?.code === 'EACCES' || error?.code === 'EBUSY') {
+      return false;
+    }
+    throw error;
+  }
+  try {
+    rmSync(stalePath, { recursive: true, force: true });
+  } catch {
+    // Best-effort cleanup of the renamed stale directory.
+  }
+  return true;
+}
+
+// Exclusive per-checkout lock. Never steal a potentially live lock, but reclaim
+// locks whose owner process has exited or whose legacy/empty directory is stale.
 function withPortableLock(operation) {
   mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   const lock = path.join(portableStateDir, `${serviceName}.lock`);
-  const deadline = Date.now() + 5000;
+  const ownerPath = path.join(lock, 'owner.json');
+  let cachedSelfIdentity;
+  const getSelfIdentity = () => {
+    if (cachedSelfIdentity === undefined) {
+      cachedSelfIdentity = processIdentity(process.pid);
+    }
+    return cachedSelfIdentity;
+  };
+  const identityCache = { pid: null, checkedAt: 0, identity: null };
+  const deadline = Date.now() + resolveLockTimeoutMs();
+
   while (true) {
     try {
       mkdirSync(lock);
       break;
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error;
-      if (Date.now() >= deadline)
+      const now = Date.now();
+      if (isLockOwnerDead(lock, ownerPath, now, getSelfIdentity, identityCache)) {
+        if (tryReclaimStaleLock(lock)) continue;
+      }
+      if (Date.now() >= deadline) {
         throw new Error(
           `Service lock is busy: ${lock}. If no command is running, remove it manually.`,
         );
+      }
       pause(50);
     }
   }
+
+  // Avoid spawning PowerShell on every short-lived Windows CLI invocation just to
+  // record lock ownership; liveness is still checked via process.kill(pid, 0).
+  const ownerIdentity = process.platform === 'win32' ? null : getSelfIdentity();
+  try {
+    writeFileAtomic(
+      ownerPath,
+      `${JSON.stringify({ pid: process.pid, identity: ownerIdentity, acquiredAt: Date.now() })}\n`,
+      0o600,
+    );
+  } catch (error) {
+    try {
+      rmSync(lock, { recursive: true, force: true });
+    } catch {
+      // Best-effort cleanup.
+    }
+    throw error;
+  }
+
+  const releaseLock = () => {
+    try {
+      rmSync(lock, { recursive: true, force: true });
+    } catch {
+      // Best-effort cleanup; stale-lock reclamation handles leftovers.
+    }
+  };
+
+  const signals = process.platform === 'win32' ? ['SIGINT', 'SIGTERM'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  const signalHandlers = signals.map((signal) => {
+    const handler = () => {
+      releaseLock();
+      process.exit(1);
+    };
+    process.on(signal, handler);
+    return [signal, handler];
+  });
+
   try {
     return operation();
   } finally {
-    rmdirSync(lock);
+    for (const [signal, handler] of signalHandlers) {
+      process.off(signal, handler);
+    }
+    releaseLock();
   }
 }
 
@@ -447,7 +610,7 @@ function installPortable() {
     root,
     execPath: process.execPath,
   };
-  writeFileSync(portableServicePath, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileAtomic(portableServicePath, `${JSON.stringify(manifest, null, 2)}\n`, 0o600);
   console.log(`Installed ${serviceName}. Start it by opening the workspace or running:`);
   console.log('bun scripts/dev/server.mjs start');
 }
@@ -468,7 +631,7 @@ function resolveDevArgs() {
 
 function writePidRecord(pid, identity) {
   try {
-    writeFileSync(portablePidPath, `${JSON.stringify({ pid, identity })}\n`, { mode: 0o600 });
+    writeFileAtomic(portablePidPath, `${JSON.stringify({ pid, identity })}\n`, 0o600);
   } catch (error) {
     if (processIdentity(pid) === identity && !isZombie(pid)) {
       try {

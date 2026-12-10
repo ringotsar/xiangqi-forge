@@ -11,6 +11,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -178,7 +179,7 @@ describe('development service', () => {
       expect(existsSync(path.join(stateDir, pidFile))).toBe(false);
       expect(readdirSync(stateDir)).toEqual([]);
       await expect.poll(() => isAlive(pid), { timeout: 2000 }).toBe(false);
-    });
+    }, 20000);
 
     it.each(['legacy PID', 'invalid JSON'])(
       'refuses to remove tracking for a %s file',
@@ -249,6 +250,86 @@ describe('development service', () => {
       expect(results.map((result) => result.code)).toEqual([0, 0]);
       expect(results.filter((result) => result.output.includes('already running'))).toHaveLength(1);
       run('remove');
+    }, 20000);
+
+    it('reclaims a stale lock left by a dead process', () => {
+      const { stateDir, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      const exited = spawnSync(process.execPath, ['-e', 'process.exit(0)']);
+      expect(exited.status).toBe(0);
+      mkdirSync(lockDir);
+      writeFileSync(
+        path.join(lockDir, 'owner.json'),
+        JSON.stringify({ pid: exited.pid, identity: 'dead-process', acquiredAt: Date.now() }),
+      );
+
+      const out = run('start');
+      const pidFile = manifestFile.replace(/\.json$/, '.pid');
+      const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+      spawnedPids.push(pid);
+      expect(out).toContain(`PID ${pid}`);
+      expect(existsSync(lockDir)).toBe(false);
+      run('remove');
+    }, 20000);
+
+    it('reclaims a stale empty lock directory after the grace period', () => {
+      const { stateDir, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      mkdirSync(lockDir);
+      const past = new Date(Date.now() - 5000);
+      utimesSync(lockDir, past, past);
+
+      const out = run('start');
+      const pidFile = manifestFile.replace(/\.json$/, '.pid');
+      const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+      spawnedPids.push(pid);
+      expect(out).toContain(`PID ${pid}`);
+      expect(existsSync(lockDir)).toBe(false);
+      run('remove');
+    }, 20000);
+
+    it('reclaims a lock whose PID was reused with a different identity', () => {
+      const { stateDir, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      mkdirSync(lockDir);
+      writeFileSync(
+        path.join(lockDir, 'owner.json'),
+        JSON.stringify({
+          pid: process.pid,
+          identity: 'stale-previous-identity',
+          acquiredAt: Date.now(),
+        }),
+      );
+
+      const out = run('start');
+      const pidFile = manifestFile.replace(/\.json$/, '.pid');
+      const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+      spawnedPids.push(pid);
+      expect(out).toContain(`PID ${pid}`);
+      expect(existsSync(lockDir)).toBe(false);
+      run('remove');
+    }, 20000);
+
+    it('refuses to steal a fresh lock within the grace period', () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      mkdirSync(lockDir);
+
+      const result = spawnSync('bun', [script, 'start'], {
+        env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '300' },
+        encoding: 'utf8',
+      });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Service lock is busy');
+      expect(existsSync(lockDir)).toBe(true);
     });
 
     it.skipIf(process.platform !== 'win32')(

@@ -257,8 +257,10 @@ Allow automatic folder tasks when VS Code asks, then open the repository in VS C
   `$XDG_CONFIG_HOME/xiangqi-forge/dev-service`.
 
 The detached backend verifies the process identity before stopping it and preserves its tracking
-files if it cannot confirm termination. If an interrupted command leaves a `*.lock` directory,
-first verify that no service command is running, then remove that directory manually. Older
+files if it cannot confirm termination. Stale `*.lock` directories left behind by crashed or
+interrupted commands are reclaimed automatically once the owner process is confirmed dead (or after
+a short grace period for empty lock directories); manual removal is only required if automatic
+recovery cannot verify the lock holder. Older
 PID-only tracking files cannot be verified: inspect the process before stopping it and removing
 its PID file manually. Do not delete tracking files while the server is still running.
 
