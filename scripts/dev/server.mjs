@@ -428,6 +428,7 @@ function stopProcess(record) {
 
 const DEFAULT_LOCK_TIMEOUT_MS = 15000;
 const LOCK_MISSING_OWNER_GRACE_MS = 2000;
+const RECOVERY_LOCK_STALE_MS = 10000;
 const IDENTITY_CHECK_INTERVAL_MS = 500;
 
 function resolveLockTimeoutMs() {
@@ -520,12 +521,65 @@ function tryReclaimStaleLock(lockDir) {
   return true;
 }
 
+function acquireLockWithOwner(lockDir, ownerPath, token, identity) {
+  mkdirSync(lockDir);
+  try {
+    writeFileAtomic(
+      ownerPath,
+      `${JSON.stringify({ pid: process.pid, identity, token, acquiredAt: Date.now() })}\n`,
+      0o600,
+    );
+  } catch (error) {
+    try {
+      rmSync(lockDir, { recursive: true, force: true });
+    } catch {
+      // Best-effort cleanup.
+    }
+    throw error;
+  }
+}
+
+function withRecoveryLock(recoverDir, now, fn) {
+  try {
+    mkdirSync(recoverDir);
+  } catch (error) {
+    if (error?.code !== 'EEXIST') throw error;
+    try {
+      const recoverStat = statSync(recoverDir);
+      if (now - recoverStat.mtimeMs >= RECOVERY_LOCK_STALE_MS) {
+        const staleRecoverPath = `${recoverDir}.stale.${process.pid}.${now}.${Math.random().toString(16).slice(2, 10)}`;
+        renameSync(recoverDir, staleRecoverPath);
+        rmSync(staleRecoverPath, { recursive: true, force: true });
+      }
+    } catch {
+      // Another waiter already reclaimed or released the recovery lock.
+    }
+    return { acquired: false, value: false };
+  }
+
+  try {
+    return { acquired: true, value: fn() };
+  } finally {
+    try {
+      rmSync(recoverDir, { recursive: true, force: true });
+    } catch {
+      // Best-effort cleanup; stale recovery lock is reclaimed after RECOVERY_LOCK_STALE_MS.
+    }
+  }
+}
+
+function createLockToken() {
+  return `${process.pid}-${Date.now()}-${process.hrtime.bigint()}-${Math.random().toString(16).slice(2, 10)}`;
+}
+
 // Exclusive per-checkout lock. Never steal a potentially live lock, but reclaim
 // locks whose owner process has exited or whose legacy/empty directory is stale.
 function withPortableLock(operation) {
   mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   const lock = path.join(portableStateDir, `${serviceName}.lock`);
+  const recoverLock = path.join(portableStateDir, `${serviceName}.recover.lock`);
   const ownerPath = path.join(lock, 'owner.json');
+  const lockToken = createLockToken();
   let cachedSelfIdentity;
   const getSelfIdentity = () => {
     if (cachedSelfIdentity === undefined) {
@@ -538,14 +592,32 @@ function withPortableLock(operation) {
 
   while (true) {
     try {
-      mkdirSync(lock);
+      acquireLockWithOwner(lock, ownerPath, lockToken, null);
       break;
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error;
       const now = Date.now();
-      if (isLockOwnerDead(lock, ownerPath, now, getSelfIdentity, identityCache)) {
-        if (tryReclaimStaleLock(lock)) continue;
-      }
+      const recovery = withRecoveryLock(recoverLock, now, () => {
+        try {
+          acquireLockWithOwner(lock, ownerPath, lockToken, null);
+          return true;
+        } catch (innerError) {
+          if (innerError?.code !== 'EEXIST') throw innerError;
+        }
+        if (!isLockOwnerDead(lock, ownerPath, Date.now(), getSelfIdentity, identityCache)) {
+          return false;
+        }
+        if (!tryReclaimStaleLock(lock)) return false;
+        try {
+          acquireLockWithOwner(lock, ownerPath, lockToken, null);
+          return true;
+        } catch (acquireError) {
+          if (acquireError?.code !== 'EEXIST') throw acquireError;
+          return false;
+        }
+      });
+      if (recovery.acquired && recovery.value) break;
+
       if (Date.now() >= deadline) {
         throw new Error(
           `Service lock is busy: ${lock}. If no command is running, remove it manually.`,
@@ -555,27 +627,32 @@ function withPortableLock(operation) {
     }
   }
 
-  // Avoid spawning PowerShell on every short-lived Windows CLI invocation just to
-  // record lock ownership; liveness is still checked via process.kill(pid, 0).
-  const ownerIdentity = process.platform === 'win32' ? null : getSelfIdentity();
-  try {
-    writeFileAtomic(
-      ownerPath,
-      `${JSON.stringify({ pid: process.pid, identity: ownerIdentity, acquiredAt: Date.now() })}\n`,
-      0o600,
-    );
-  } catch (error) {
+  // Record the process creation identity after acquiring the lock so waiters
+  // can detect PID reuse even on Windows, without delaying initial lock checks.
+  const selfIdentity = getSelfIdentity();
+  if (selfIdentity !== null) {
     try {
-      rmSync(lock, { recursive: true, force: true });
+      writeFileAtomic(
+        ownerPath,
+        `${JSON.stringify({ pid: process.pid, identity: selfIdentity, token: lockToken, acquiredAt: Date.now() })}\n`,
+        0o600,
+      );
     } catch {
-      // Best-effort cleanup.
+      // Keep the already-written PID/token owner record if updating identity fails.
     }
-    throw error;
   }
 
   const releaseLock = () => {
     try {
-      rmSync(lock, { recursive: true, force: true });
+      const currentOwner = JSON.parse(readFileSync(ownerPath, 'utf8'));
+      if (currentOwner?.token !== lockToken) return;
+    } catch {
+      return;
+    }
+    try {
+      const releasingPath = `${lock}.releasing.${lockToken}`;
+      renameSync(lock, releasingPath);
+      rmSync(releasingPath, { recursive: true, force: true });
     } catch {
       // Best-effort cleanup; stale-lock reclamation handles leftovers.
     }

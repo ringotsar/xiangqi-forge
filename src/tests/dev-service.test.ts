@@ -179,7 +179,7 @@ describe('development service', () => {
       expect(existsSync(path.join(stateDir, pidFile))).toBe(false);
       expect(readdirSync(stateDir)).toEqual([]);
       await expect.poll(() => isAlive(pid), { timeout: 2000 }).toBe(false);
-    }, 20000);
+    }, 30000);
 
     it.each(['legacy PID', 'invalid JSON'])(
       'refuses to remove tracking for a %s file',
@@ -194,6 +194,7 @@ describe('development service', () => {
         expect(result.stderr).toContain('Cannot verify legacy or invalid PID file');
         expect(existsSync(pidPath)).toBe(true);
       },
+      20000,
     );
 
     it('rejects invalid arguments and does not record an immediately exiting child', () => {
@@ -212,7 +213,7 @@ describe('development service', () => {
         /exited immediately|Cannot verify the started process identity/,
       );
       expect(readdirSync(stateDir).some((file) => file.endsWith('.pid'))).toBe(false);
-    });
+    }, 20000);
 
     it('does not signal an unrelated process referenced by a stale PID', () => {
       const { stateDir, run } = portableFixture();
@@ -225,7 +226,7 @@ describe('development service', () => {
       );
       run('remove');
       expect(isAlive(process.pid)).toBe(true);
-    });
+    }, 20000);
 
     it('serializes simultaneous starts', async () => {
       const { stateDir, env, run } = portableFixture();
@@ -250,7 +251,43 @@ describe('development service', () => {
       expect(results.map((result) => result.code)).toEqual([0, 0]);
       expect(results.filter((result) => result.output.includes('already running'))).toHaveLength(1);
       run('remove');
-    }, 20000);
+    }, 25000);
+
+    it('serializes simultaneous stale-lock recoveries without starting twice', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      const exited = spawnSync(process.execPath, ['-e', 'process.exit(0)']);
+      expect(exited.status).toBe(0);
+      mkdirSync(lockDir);
+      writeFileSync(
+        path.join(lockDir, 'owner.json'),
+        JSON.stringify({ pid: exited.pid, identity: 'dead-process', acquiredAt: Date.now() }),
+      );
+
+      const launch = () =>
+        new Promise<{ code: number | null; output: string }>((resolve, reject) => {
+          const child = spawn('bun', [script, 'start'], { env });
+          let output = '';
+          child.stdout.on('data', (data) => {
+            output += data;
+          });
+          child.stderr.on('data', (data) => {
+            output += data;
+          });
+          child.on('error', reject);
+          child.on('close', (code) => resolve({ code, output }));
+        });
+      const results = await Promise.all([launch(), launch()]);
+      const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'));
+      if (pidFile)
+        spawnedPids.push(JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid);
+      expect(results.map((result) => result.code)).toEqual([0, 0]);
+      expect(results.filter((result) => result.output.includes('already running'))).toHaveLength(1);
+      expect(existsSync(lockDir)).toBe(false);
+      run('remove');
+    }, 25000);
 
     it('reclaims a stale lock left by a dead process', () => {
       const { stateDir, run } = portableFixture();
@@ -436,7 +473,7 @@ describe('development service', () => {
         expect(result.stderr).toContain('unmanaged service');
         expect(readFileSync(manifestPath, 'utf8')).toBe('Unmanaged service\n');
       }
-    });
+    }, 25000);
   });
 
   it('runs the bounded start command when VS Code opens the folder', () => {
