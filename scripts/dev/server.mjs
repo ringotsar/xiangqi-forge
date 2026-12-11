@@ -293,9 +293,9 @@ function readRunningProcess() {
   return null;
 }
 
-/** Blocks synchronously for `ms` milliseconds during bounded retry loops. */
+/** Waits asynchronously so queued termination signals can run between bounded retries. */
 function pause(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** Checks whether the recorded process has stopped or its PID has been reused. */
@@ -411,7 +411,7 @@ function writeFileAtomic(filePath, content, mode = 0o600) {
 }
 
 /** Stops a launch whose process identity cannot be verified, retaining evidence if needed. */
-function terminateUnverifiedLaunch(pid) {
+async function terminateUnverifiedLaunch(pid) {
   try {
     killProcessTree(pid);
   } catch {
@@ -420,7 +420,7 @@ function terminateUnverifiedLaunch(pid) {
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
     if ((!isPidAlive(pid) || isZombie(pid)) && !groupAlive(pid)) return;
-    pause(50);
+    await pause(50);
   }
   try {
     writeFileAtomic(portablePidPath, `${JSON.stringify({ pid, unverified: true })}\n`, 0o600);
@@ -433,7 +433,7 @@ function terminateUnverifiedLaunch(pid) {
 }
 
 /** Stops the recorded process tree and verifies termination before returning. */
-function stopProcess(record) {
+async function stopProcess(record) {
   if (processIdentity(record.pid) !== record.identity) {
     throw new Error(`Cannot verify process ${record.pid}; retaining service files.`);
   }
@@ -451,7 +451,7 @@ function stopProcess(record) {
     if (processStopped(record) && !groupAlive(record.pid)) return;
     // Windows identity checks invoke PowerShell; poll less frequently to keep
     // shutdown bounded without repeatedly spawning PowerShell every 50 ms.
-    pause(250);
+    await pause(250);
   }
   throw new Error(`Process ${record.pid} did not stop; retaining service files.`);
 }
@@ -612,7 +612,7 @@ function tryWithControlLock(controlDir, identity, fn) {
 }
 
 /** Retries control-lock acquisition until the callback runs or the timeout expires. */
-function withControlLock(controlDir, timeoutMs, identity, fn) {
+async function withControlLock(controlDir, timeoutMs, identity, fn) {
   const deadline = Date.now() + timeoutMs;
   while (true) {
     const attempt = tryWithControlLock(controlDir, identity, fn);
@@ -622,7 +622,7 @@ function withControlLock(controlDir, timeoutMs, identity, fn) {
         `Service lock is busy: ${controlDir}. If no command is running, remove it manually.`,
       );
     }
-    pause(50);
+    await pause(50);
   }
 }
 
@@ -635,62 +635,35 @@ function createLockToken() {
  * Runs a service action under the portable per-checkout lock.
  * Primary-lock transitions are serialized by a control lock that is never auto-reclaimed.
  */
-function withPortableLock(operation) {
+async function withPortableLock(operation) {
   mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   const lock = path.join(portableStateDir, `${serviceName}.lock`);
   const controlLock = path.join(portableStateDir, `${serviceName}.control.lock`);
   const ownerPath = path.join(lock, 'owner.json');
   const lockToken = createLockToken();
-  let cachedSelfIdentity;
-  // Cache this process's start-time identity for lock ownership and PID-reuse checks.
-  const getSelfIdentity = () => {
-    if (cachedSelfIdentity === undefined) {
-      cachedSelfIdentity = processIdentity(process.pid);
-    }
-    return cachedSelfIdentity;
-  };
-  const selfIdentity = getSelfIdentity();
+  const selfIdentity = processIdentity(process.pid);
+  if (!selfIdentity) {
+    throw new Error('Cannot verify the current process identity; refusing to acquire service locks.');
+  }
   const lockIdentityCache = { pid: null, checkedAt: 0, identity: null };
   const timeoutMs = resolveLockTimeoutMs();
   const deadline = Date.now() + timeoutMs;
+  let terminationSignal;
+  const signals = process.platform === 'win32' ? ['SIGINT', 'SIGTERM'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  const signalHandlers = signals.map((signal) => {
+    const handler = () => {
+      // Finish the action's state/tracking writes and lock cleanup before exiting.
+      terminationSignal = signal;
+      process.exitCode = signal === 'SIGINT' ? 130 : signal === 'SIGHUP' ? 129 : 143;
+    };
+    process.on(signal, handler);
+    return [signal, handler];
+  });
 
-  while (true) {
-    // Perform each primary-lock state transition while holding the control lock.
-    const attempt = tryWithControlLock(controlLock, selfIdentity, () => {
-      try {
-        acquireLockWithOwner(lock, ownerPath, lockToken, selfIdentity);
-        return true;
-      } catch (error) {
-        if (error?.code !== 'EEXIST') throw error;
-      }
-      if (!isLockOwnerDead(lock, ownerPath, Date.now(), getSelfIdentity, lockIdentityCache)) {
-        return false;
-      }
-      if (!tryReclaimStaleLock(lock)) return false;
-      try {
-        acquireLockWithOwner(lock, ownerPath, lockToken, selfIdentity);
-        return true;
-      } catch (acquireError) {
-        if (acquireError?.code !== 'EEXIST') throw acquireError;
-        return false;
-      }
-    });
-
-    if (attempt.acquired && attempt.value) break;
-
-    if (Date.now() >= deadline) {
-      throw new Error(
-        `Service lock is busy: ${lock}. If no command is running, remove it manually.`,
-      );
-    }
-    pause(50);
-  }
-
-  // Release this command's primary lock only through the control lock.
-  const releaseLock = () => {
+  const releaseLock = async () => {
     try {
       // Check the token and rename the lock while recovery is excluded.
-      withControlLock(controlLock, 5000, selfIdentity, () => {
+      await withControlLock(controlLock, 5000, selfIdentity, () => {
         releaseOwnedLock(lock, ownerPath, lockToken);
       });
     } catch {
@@ -699,25 +672,53 @@ function withPortableLock(operation) {
     }
   };
 
-  const signals = process.platform === 'win32' ? ['SIGINT', 'SIGTERM'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
-  // Register a cleanup handler for every termination signal supported here.
-  const signalHandlers = signals.map((signal) => {
-    // Release the lock before exiting in response to this signal.
-    const handler = () => {
-      releaseLock();
-      process.exit(1);
-    };
-    process.on(signal, handler);
-    return [signal, handler];
-  });
-
+  let ownsPrimaryLock = false;
   try {
-    return operation();
+    while (true) {
+      if (terminationSignal) return;
+      // Perform each primary-lock state transition while holding the control lock.
+      const attempt = tryWithControlLock(controlLock, selfIdentity, () => {
+        try {
+          acquireLockWithOwner(lock, ownerPath, lockToken, selfIdentity);
+          return true;
+        } catch (error) {
+          if (error?.code !== 'EEXIST') throw error;
+        }
+        if (!isLockOwnerDead(lock, ownerPath, Date.now(), () => selfIdentity, lockIdentityCache)) {
+          return false;
+        }
+        if (!tryReclaimStaleLock(lock)) return false;
+        try {
+          acquireLockWithOwner(lock, ownerPath, lockToken, selfIdentity);
+          return true;
+        } catch (acquireError) {
+          if (acquireError?.code !== 'EEXIST') throw acquireError;
+          return false;
+        }
+      });
+
+      if (attempt.acquired && attempt.value) {
+        ownsPrimaryLock = true;
+        break;
+      }
+
+      if (Date.now() >= deadline) {
+        const blockedLock = attempt.acquired ? lock : controlLock;
+        throw new Error(
+          `Service lock is busy: ${blockedLock}. If no command is running, remove it manually.`,
+        );
+      }
+      await pause(50);
+    }
+
+    await operation();
   } finally {
+    if (ownsPrimaryLock) await releaseLock();
+    // Give queued OS signal callbacks a chance to run before removing handlers.
+    await pause(0);
     for (const [signal, handler] of signalHandlers) {
       process.off(signal, handler);
     }
-    releaseLock();
   }
 }
 
@@ -774,7 +775,7 @@ function writePidRecord(pid, identity) {
 }
 
 /** Starts the detached server unless a verified instance is already running. */
-function startPortable() {
+async function startPortable() {
   const manifest = readPortableManifest();
   if (!manifest) {
     throw new Error('Service is not installed. Run: bun run dev:service:install');
@@ -802,12 +803,12 @@ function startPortable() {
     if (!child.pid) throw new Error('Failed to start the development server.');
     const identity = processIdentity(child.pid);
     if (!identity || isZombie(child.pid)) {
-      terminateUnverifiedLaunch(child.pid);
+      await terminateUnverifiedLaunch(child.pid);
       throw new Error('Cannot verify the started process identity.');
     }
     // Catch a command that exits during process creation (for example, an invalid
     // executable) before reporting a successful start or writing stale tracking.
-    pause(50);
+    await pause(50);
     if (processIdentity(child.pid) !== identity || isZombie(child.pid)) {
       throw new Error('The development server exited immediately after launch.');
     }
@@ -820,11 +821,11 @@ function startPortable() {
 }
 
 /** Stops the verified service and removes its portable state files. */
-function removePortable() {
+async function removePortable() {
   const manifest = readPortableManifest();
   if (!manifest) throw new Error(`Service is not installed: ${portableServicePath}`);
   const runningProcess = readRunningProcess();
-  if (runningProcess !== null) stopProcess(runningProcess);
+  if (runningProcess !== null) await stopProcess(runningProcess);
   for (const file of [portablePidPath, portableLogPath, portableServicePath]) {
     if (existsSync(file)) unlinkSync(file);
   }
@@ -842,7 +843,7 @@ const handlers =
     : { install: installPortable, start: startPortable, remove: removePortable };
 
 if (action === 'install' || action === 'start' || action === 'remove') {
-  if (backend === 'detached') withPortableLock(handlers[action]);
+  if (backend === 'detached') await withPortableLock(handlers[action]);
   else handlers[action]();
 } else {
   throw new Error('Usage: bun scripts/dev/server.mjs <install|start|remove>');
