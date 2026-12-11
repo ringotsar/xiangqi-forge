@@ -66,6 +66,7 @@ const unit = `${serviceName}.service`;
 const systemdConfigHome = process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config');
 const unitPath = path.join(systemdConfigHome, 'systemd', 'user', unit);
 
+/** Quotes and escapes a value for a systemd unit directive. */
 function systemdQuote(value, exec = false) {
   if (/[\r\n]/.test(value)) throw new Error('Paths containing newlines are not supported.');
   const escaped = value
@@ -75,22 +76,26 @@ function systemdQuote(value, exec = false) {
   return `"${exec ? escaped.replaceAll('$', '$$') : escaped}"`;
 }
 
+/** Escapes a path for a non-command systemd unit directive. */
 function systemdPath(value) {
   if (/[\r\n]/.test(value)) throw new Error('Paths containing newlines are not supported.');
   return value.replaceAll('%', '%%');
 }
 
+/** Runs `systemctl --user` with the supplied arguments. */
 function systemctl(...args) {
   const systemctlPath = resolveExecutableInPath('systemctl') ?? '/usr/bin/systemctl';
   execFileSync(systemctlPath, ['--user', ...args], { stdio: 'inherit' });
 }
 
+/** Refuses to modify a systemd unit that this script does not own. */
 function assertManagedSystemd() {
   if (existsSync(unitPath) && !readFileSync(unitPath, 'utf8').startsWith(`${marker}\n`)) {
     throw new Error(`Refusing to overwrite or remove an unmanaged service: ${unitPath}`);
   }
 }
 
+/** Writes the managed systemd user unit and reloads the user daemon. */
 function installSystemd() {
   if (!process.versions.bun) throw new Error('Run the installer with Bun.');
   assertManagedSystemd();
@@ -111,6 +116,7 @@ Restart=on-failure
   console.log('bun scripts/dev/server.mjs start');
 }
 
+/** Stops and removes the managed systemd user unit. */
 function removeSystemd() {
   assertManagedSystemd();
   if (!existsSync(unitPath)) throw new Error(`Service is not installed: ${unitPath}`);
@@ -120,6 +126,7 @@ function removeSystemd() {
   console.log(`Removed ${unit}.`);
 }
 
+/** Starts the previously installed systemd user unit. */
 function startSystemd() {
   if (!existsSync(unitPath)) {
     throw new Error('Service is not installed. Run: bun run dev:service:install');
@@ -130,6 +137,7 @@ function startSystemd() {
 
 // --- Portable detached-process backend (Windows, macOS, Linux fallback) ---
 
+/** Resolves the per-user directory used for portable service state. */
 function getPortableStateDir() {
   if (process.env.XDG_CONFIG_HOME) {
     return path.join(process.env.XDG_CONFIG_HOME, 'xiangqi-forge', 'dev-service');
@@ -149,6 +157,7 @@ const portableServicePath = path.join(portableStateDir, `${serviceName}.json`);
 const portablePidPath = path.join(portableStateDir, `${serviceName}.pid`);
 const portableLogPath = path.join(portableStateDir, `${serviceName}.log`);
 
+/** Reads and validates the portable manifest, returning `null` when absent. */
 function readPortableManifest() {
   if (!existsSync(portableServicePath)) return null;
   let parsed;
@@ -163,6 +172,7 @@ function readPortableManifest() {
   return parsed;
 }
 
+/** Returns the Windows system root used to locate system tools. */
 function getWindowsRoot() {
   return process.env.SystemRoot || String.raw`C:\Windows`;
 }
@@ -215,6 +225,7 @@ function processIdentity(pid) {
   return null;
 }
 
+/** Reports whether `pid` is a zombie on platforms that expose that state. */
 function isZombie(pid) {
   if (!Number.isSafeInteger(pid) || pid <= 0) return false;
   if (process.platform === 'linux') {
@@ -239,6 +250,7 @@ function isZombie(pid) {
   return false;
 }
 
+/** Validates the PID record and returns it only for the recorded process identity. */
 function readRunningProcess() {
   if (!existsSync(portablePidPath)) return null;
   let record;
@@ -281,10 +293,12 @@ function readRunningProcess() {
   return null;
 }
 
+/** Blocks synchronously for `ms` milliseconds during bounded retry loops. */
 function pause(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+/** Checks whether the recorded process has stopped or its PID has been reused. */
 function processStopped(record) {
   const identity = processIdentity(record.pid);
   if (identity !== null) {
@@ -299,6 +313,7 @@ function processStopped(record) {
   }
 }
 
+/** Checks whether a `/proc` entry is a live member of process group `pid`. */
 function isProcEntryInGroup(entry, pid) {
   if (!/^\d+$/.test(entry)) return false;
   try {
@@ -311,6 +326,7 @@ function isProcEntryInGroup(entry, pid) {
   }
 }
 
+/** Scans `/proc` for a live process in the specified process group. */
 function linuxGroupAlive(pid) {
   for (const entry of readdirSync('/proc')) {
     if (isProcEntryInGroup(entry, pid)) return true;
@@ -338,12 +354,14 @@ function groupAlive(pid) {
   }
 }
 
+/** Throws if any live process remains in the recorded process group. */
 function assertNoRemainingGroup(record) {
   if (groupAlive(record.pid)) {
     throw new Error(`Process group ${record.pid} still exists; retaining service files for inspection.`);
   }
 }
 
+/** Sends a termination signal to the process tree rooted at `pid`. */
 function killProcessTree(pid) {
   if (process.platform === 'win32') {
     const taskkill = path.join(getWindowsRoot(), 'System32', 'taskkill.exe');
@@ -358,6 +376,7 @@ function killProcessTree(pid) {
   process.kill(-pid, 'SIGTERM');
 }
 
+/** Uses signal zero to determine whether a process ID currently exists. */
 function isPidAlive(pid) {
   try {
     process.kill(pid, 0);
@@ -369,11 +388,13 @@ function isPidAlive(pid) {
 
 let uniqueSequence = 0;
 
+/** Creates a per-process unique suffix for temporary files and ownership tokens. */
 function nextUniqueSuffix() {
   uniqueSequence += 1;
   return `${process.pid}-${Date.now()}-${process.hrtime.bigint()}-${uniqueSequence}`;
 }
 
+/** Writes a temporary file and renames it into place to avoid partial state files. */
 function writeFileAtomic(filePath, content, mode = 0o600) {
   const tempPath = `${filePath}.${nextUniqueSuffix()}.tmp`;
   try {
@@ -389,6 +410,7 @@ function writeFileAtomic(filePath, content, mode = 0o600) {
   }
 }
 
+/** Stops a launch whose process identity cannot be verified, retaining evidence if needed. */
 function terminateUnverifiedLaunch(pid) {
   try {
     killProcessTree(pid);
@@ -410,6 +432,7 @@ function terminateUnverifiedLaunch(pid) {
   );
 }
 
+/** Stops the recorded process tree and verifies termination before returning. */
 function stopProcess(record) {
   if (processIdentity(record.pid) !== record.identity) {
     throw new Error(`Cannot verify process ${record.pid}; retaining service files.`);
@@ -437,6 +460,7 @@ const DEFAULT_LOCK_TIMEOUT_MS = 15000;
 const LOCK_MISSING_OWNER_GRACE_MS = 2000;
 const IDENTITY_CHECK_INTERVAL_MS = 500;
 
+/** Resolves the positive lock-wait override or falls back to the default timeout. */
 function resolveLockTimeoutMs() {
   const raw = process.env.XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS;
   if (!raw) return DEFAULT_LOCK_TIMEOUT_MS;
@@ -445,6 +469,7 @@ function resolveLockTimeoutMs() {
   return parsed;
 }
 
+/** Determines whether lock metadata identifies an exited, replaced, or aged owner. */
 function isLockOwnerDead(lockDir, ownerPath, now, getSelfIdentity, identityCache) {
   let rawOwner;
   try {
@@ -507,6 +532,7 @@ function isLockOwnerDead(lockDir, ownerPath, now, getSelfIdentity, identityCache
   return false;
 }
 
+/** Renames and best-effort removes a lock directory already identified as stale. */
 function tryReclaimStaleLock(lockDir) {
   const stalePath = `${lockDir}.stale.${nextUniqueSuffix()}`;
   try {
@@ -527,6 +553,7 @@ function tryReclaimStaleLock(lockDir) {
   return true;
 }
 
+/** Creates a lock directory and atomically writes its process ownership record. */
 function acquireLockWithOwner(lockDir, ownerPath, token, identity) {
   mkdirSync(lockDir);
   try {
@@ -545,6 +572,7 @@ function acquireLockWithOwner(lockDir, ownerPath, token, identity) {
   }
 }
 
+/** Removes a lock only when its current owner record contains the given token. */
 function releaseOwnedLock(lockDir, ownerPath, token) {
   try {
     const currentOwner = JSON.parse(readFileSync(ownerPath, 'utf8'));
@@ -562,10 +590,10 @@ function releaseOwnedLock(lockDir, ownerPath, token) {
   }
 }
 
-// Do not reclaim the control lock: checking whether it is stale and then renaming
-// it is not atomic with another waiter's acquisition. Fail closed instead; if a
-// command is interrupted while holding it, its owner metadata helps diagnose the
-// lock, but an operator must remove it after confirming no command is still active.
+/**
+ * Runs `fn` while holding the control lock, or reports contention without changing it.
+ * Abandoned control locks fail closed because reclaiming them is not atomic with acquisition.
+ */
 function tryWithControlLock(controlDir, identity, fn) {
   const controlOwnerPath = path.join(controlDir, 'owner.json');
   const controlToken = createLockToken();
@@ -583,6 +611,7 @@ function tryWithControlLock(controlDir, identity, fn) {
   }
 }
 
+/** Retries control-lock acquisition until the callback runs or the timeout expires. */
 function withControlLock(controlDir, timeoutMs, identity, fn) {
   const deadline = Date.now() + timeoutMs;
   while (true) {
@@ -597,13 +626,15 @@ function withControlLock(controlDir, timeoutMs, identity, fn) {
   }
 }
 
+/** Creates a unique ownership token for a lock directory. */
 function createLockToken() {
   return nextUniqueSuffix();
 }
 
-// The primary per-checkout lock can be reclaimed when its owner is stale. All
-// changes to it are serialized by the control lock, which deliberately fails
-// closed rather than attempting unsafe automatic recovery of its own stale state.
+/**
+ * Runs a service action under the portable per-checkout lock.
+ * Primary-lock transitions are serialized by a control lock that is never auto-reclaimed.
+ */
 function withPortableLock(operation) {
   mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   const lock = path.join(portableStateDir, `${serviceName}.lock`);
@@ -611,6 +642,7 @@ function withPortableLock(operation) {
   const ownerPath = path.join(lock, 'owner.json');
   const lockToken = createLockToken();
   let cachedSelfIdentity;
+  // Cache this process's start-time identity for lock ownership and PID-reuse checks.
   const getSelfIdentity = () => {
     if (cachedSelfIdentity === undefined) {
       cachedSelfIdentity = processIdentity(process.pid);
@@ -623,6 +655,7 @@ function withPortableLock(operation) {
   const deadline = Date.now() + timeoutMs;
 
   while (true) {
+    // Perform each primary-lock state transition while holding the control lock.
     const attempt = tryWithControlLock(controlLock, selfIdentity, () => {
       try {
         acquireLockWithOwner(lock, ownerPath, lockToken, selfIdentity);
@@ -653,8 +686,10 @@ function withPortableLock(operation) {
     pause(50);
   }
 
+  // Release this command's primary lock only through the control lock.
   const releaseLock = () => {
     try {
+      // Check the token and rename the lock while recovery is excluded.
       withControlLock(controlLock, 5000, selfIdentity, () => {
         releaseOwnedLock(lock, ownerPath, lockToken);
       });
@@ -665,7 +700,9 @@ function withPortableLock(operation) {
   };
 
   const signals = process.platform === 'win32' ? ['SIGINT', 'SIGTERM'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  // Register a cleanup handler for every termination signal supported here.
   const signalHandlers = signals.map((signal) => {
+    // Release the lock before exiting in response to this signal.
     const handler = () => {
       releaseLock();
       process.exit(1);
@@ -684,6 +721,7 @@ function withPortableLock(operation) {
   }
 }
 
+/** Writes the managed service manifest for the detached-process backend. */
 function installPortable() {
   if (!process.versions.bun) throw new Error('Run the installer with Bun.');
   readPortableManifest();
@@ -698,6 +736,7 @@ function installPortable() {
   console.log('bun scripts/dev/server.mjs start');
 }
 
+/** Parses optional JSON-array launch arguments, defaulting to `bun run dev`. */
 function resolveDevArgs() {
   if (!process.env.XIANGQI_DEV_SERVICE_ARGS) return ['run', 'dev'];
   let parsed;
@@ -706,12 +745,19 @@ function resolveDevArgs() {
   } catch {
     throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
   }
-  if (!Array.isArray(parsed) || !parsed.every((arg) => typeof arg === 'string')) {
+  if (
+    !Array.isArray(parsed) ||
+    !parsed.every(
+      // Only pass strings to the detached process's argument list.
+      (arg) => typeof arg === 'string',
+    )
+  ) {
     throw new Error('XIANGQI_DEV_SERVICE_ARGS must be a JSON array of strings.');
   }
   return parsed;
 }
 
+/** Atomically records a launched process and terminates it if tracking cannot be saved. */
 function writePidRecord(pid, identity) {
   try {
     writeFileAtomic(portablePidPath, `${JSON.stringify({ pid, identity })}\n`, 0o600);
@@ -727,6 +773,7 @@ function writePidRecord(pid, identity) {
   }
 }
 
+/** Starts the detached server unless a verified instance is already running. */
 function startPortable() {
   const manifest = readPortableManifest();
   if (!manifest) {
@@ -772,6 +819,7 @@ function startPortable() {
   }
 }
 
+/** Stops the verified service and removes its portable state files. */
 function removePortable() {
   const manifest = readPortableManifest();
   if (!manifest) throw new Error(`Service is not installed: ${portableServicePath}`);
