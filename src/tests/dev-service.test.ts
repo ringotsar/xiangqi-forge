@@ -305,7 +305,52 @@ describe('development service', () => {
       run('remove');
     }, 25000);
 
-    it('fails closed when concurrent commands encounter an abandoned control lock', async () => {
+    it('handles SIGTERM during startup and keeps the launched process tracked until cleanup', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      const command = spawn('bun', [script, 'start'], { env });
+      let output = '';
+      command.stdout.on('data', (data) => {
+        output += data;
+      });
+      command.stderr.on('data', (data) => {
+        output += data;
+      });
+      const completed = new Promise<number | null>((resolve, reject) => {
+        command.on('error', reject);
+        command.on('close', resolve);
+      });
+
+      await expect
+        .poll(
+          () => {
+            try {
+              return JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8'));
+            } catch {
+              return null;
+            }
+          },
+          { interval: 1, timeout: 10000 },
+        )
+        .toMatchObject({ pid: command.pid, identity: expect.any(String) });
+      command.kill('SIGTERM');
+
+      const code = await completed;
+      const pidFile = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+      expect(code).not.toBe(0);
+      expect(output).toContain('Started');
+      expect(existsSync(pidFile)).toBe(true);
+      const serverPid = JSON.parse(readFileSync(pidFile, 'utf8')).pid;
+      spawnedPids.push(serverPid);
+      expect(isAlive(serverPid)).toBe(true);
+      expect(existsSync(lockDir)).toBe(false);
+      run('remove');
+      expect(isAlive(serverPid)).toBe(false);
+    }, 25000);
+
+    it('fails closed when concurrent commands encounter an abandoned control lock and names it in the error', async () => {
       const { stateDir, env, run } = portableFixture();
       run('install');
       const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
@@ -341,6 +386,7 @@ describe('development service', () => {
       for (const result of results) {
         expect(result.code).not.toBe(0);
         expect(result.stderr).toContain('Service lock is busy');
+        expect(result.stderr).toContain(controlLockDir);
       }
       expect(existsSync(controlLockDir)).toBe(true);
       expect(JSON.parse(readFileSync(path.join(controlLockDir, 'owner.json'), 'utf8'))).toEqual(
