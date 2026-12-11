@@ -253,6 +253,101 @@ describe('development service', () => {
       run('remove');
     }, 25000);
 
+    it('records process identity and ownership token before running the action', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      const startPromise = new Promise<{ code: number | null; output: string }>(
+        (resolve, reject) => {
+          const child = spawn('bun', [script, 'start'], { env });
+          let output = '';
+          child.stdout.on('data', (data) => {
+            output += data;
+          });
+          child.stderr.on('data', (data) => {
+            output += data;
+          });
+          child.on('error', reject);
+          child.on('close', (code) => resolve({ code, output }));
+        },
+      );
+
+      let observationError: unknown;
+      try {
+        await expect
+          .poll(
+            () => {
+              try {
+                return JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8'));
+              } catch {
+                return null;
+              }
+            },
+            { interval: 1, timeout: 10000 },
+          )
+          .toMatchObject({
+            pid: expect.any(Number),
+            identity: expect.any(String),
+            token: expect.any(String),
+          });
+      } catch (error) {
+        observationError = error;
+      }
+
+      const result = await startPromise;
+      const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'));
+      if (pidFile)
+        spawnedPids.push(JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid);
+      if (observationError) throw observationError;
+      expect(result.code).toBe(0);
+      expect(result.output).toContain('Started');
+      run('remove');
+    }, 25000);
+
+    it('fails closed when concurrent commands encounter an abandoned control lock', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
+      const controlLockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.control.lock'));
+      const exited = spawnSync(process.execPath, ['-e', 'process.exit(0)']);
+      expect(exited.status).toBe(0);
+      const abandonedOwner = {
+        pid: exited.pid,
+        identity: 'dead-control-owner',
+        token: 'abandoned-control-token',
+        acquiredAt: Date.now() - 30000,
+      };
+      mkdirSync(controlLockDir);
+      writeFileSync(path.join(controlLockDir, 'owner.json'), JSON.stringify(abandonedOwner));
+      const past = new Date(Date.now() - 30000);
+      utimesSync(controlLockDir, past, past);
+
+      const launch = () =>
+        new Promise<{ code: number | null; stderr: string }>((resolve, reject) => {
+          const child = spawn('bun', [script, 'start'], {
+            env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '350' },
+          });
+          let stderr = '';
+          child.stderr.on('data', (data) => {
+            stderr += data;
+          });
+          child.on('error', reject);
+          child.on('close', (code) => resolve({ code, stderr }));
+        });
+      const results = await Promise.all([launch(), launch()]);
+
+      expect(results).toHaveLength(2);
+      for (const result of results) {
+        expect(result.code).not.toBe(0);
+        expect(result.stderr).toContain('Service lock is busy');
+      }
+      expect(existsSync(controlLockDir)).toBe(true);
+      expect(JSON.parse(readFileSync(path.join(controlLockDir, 'owner.json'), 'utf8'))).toEqual(
+        abandonedOwner,
+      );
+    }, 15000);
+
     it('serializes simultaneous stale-lock recoveries without starting twice', async () => {
       const { stateDir, env, run } = portableFixture();
       run('install');
