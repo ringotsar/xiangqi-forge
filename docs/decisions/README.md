@@ -97,7 +97,7 @@ argument written down is how this register arrived with a majority of lines carr
 
 A decision explains *why a choice was made between options*. It is not:
 
-* a **task** — `W-15`, `C-03`, `P-12` are work items, owned by the roadmap;
+* a **task** — `W-15`, `C-03`, `P-12` are work items, owned by a roadmap in `docs/roadmap/current/`;
 * a **gate** — `G0`, `G0-Android` are checkpoints, owned by the test plans;
 * a **specification** — what the application does belongs in a product reference document, and none exists yet;
 * a **measurement** — a figure with no choice attached belongs in an analysis under
@@ -106,16 +106,16 @@ A decision explains *why a choice was made between options*. It is not:
 ## 4. Identifier code
 
 The repository uses short prefixes for work items and gates. They are listed here because no other
-document owns them; the roadmap is French and temporary, this register is not.
+document owns them; the roadmaps are French and temporary, this register is not.
 
 | Prefix | Meaning | Example | Owner |
 |---|---|---|---|
 | `ADR-` | Architecture decision record (this folder) | `ADR-019` | this register |
-| `C-` | Phase 1 core extraction task | `C-16` | roadmap |
-| `W-` | Web responsive work item | `W-15` | roadmap |
-| `N-` | Native (Android/iOS) work item | `N-02` | roadmap |
-| `P-` | Platform-wide feature task | `P-12` | roadmap |
-| `R-` | Rust engine task | `R-01` | roadmap |
+| `C-` | Phase 1 core extraction task | `C-16` | multi-platform roadmap |
+| `W-` | Web responsive work item | `W-15` | multi-platform roadmap |
+| `N-` | Native (Android/iOS) work item | `N-02` | multi-platform roadmap |
+| `P-` | Platform-wide feature task | `P-12` | multi-platform roadmap |
+| `R-` | Rust engine task | `R-01` | multi-platform roadmap |
 | `M-` | Manual mobile test case, in `docs/how-to/` | `M-29` | test plans |
 | `G` | Gate: `G0`–`G4`, with `G0-Auto`, `G0-Android`, `G0-Safari` | `G0-Android` | test plans |
 | `F` | Mobile web audit finding (archived plan) | `F1` | archive, frozen |
@@ -198,4 +198,4 @@ the link check and the Vitest assertion becomes redundant.
 * **Where a product reference lives.** `ADR-025` does not create one; the register's §3 notes that no
   specification document exists yet, and `docs/reference/` is where it would go.
 * **The sound gain on touch devices** and the other open items of the settings refactor belong to
-  `PREF-02` and the roadmap, not here.
+  `PREF-02` and the settings-refactor roadmap, not here.

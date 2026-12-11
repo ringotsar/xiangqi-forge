@@ -1,6 +1,6 @@
 # Documents archivés
 
-Ce dossier contient les documents de travail clos : plans remplacés par la feuille de route unique
+Ce dossier contient les documents de travail clos : plans remplacés par la feuille de route multi-plateforme
 [`docs/roadmap/current/multi-platform-roadmap.md`](../current/multi-platform-roadmap.md) et
 chantiers menés à leur terme.
 

@@ -1,8 +1,8 @@
 # Provenance du code et des données embarquées
 
 Ce document précise le §5.11 d'[`AGENTS.md`](../../AGENTS.md) et la tâche `C-00` de la
-[feuille de route multi-plateforme](../roadmap/current/multi-platform-roadmap.md), seule
-référence pour les tâches et jalons. Il ne constitue pas un avis juridique ni une certification
+[feuille de route multi-plateforme](../roadmap/current/multi-platform-roadmap.md), référence des
+tâches et jalons de ce chantier. Il ne constitue pas un avis juridique ni une certification
 de conformité de l'ensemble du dépôt.
 
 ## 1. Périmètre et licences
