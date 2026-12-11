@@ -16,6 +16,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { cachedProcessIdentity } from '../../scripts/dev/process-identity-cache.mjs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const root = process.cwd();
@@ -89,6 +90,27 @@ function portableFixture() {
 }
 
 describe('development service', () => {
+  it('refreshes the cached process identity when the lock owner identity changes', () => {
+    const cache = { pid: null, ownerIdentity: null, checkedAt: 0, identity: null };
+    const identities = ['boot:before-pid-reuse', 'boot:after-pid-reuse'];
+    const lookedUpPids: number[] = [];
+    const readIdentity = (pid: number) => {
+      lookedUpPids.push(pid);
+      return identities.shift() ?? null;
+    };
+
+    expect(
+      cachedProcessIdentity(cache, 4242, 'boot:before-pid-reuse', 1000, 500, readIdentity),
+    ).toBe('boot:before-pid-reuse');
+    expect(
+      cachedProcessIdentity(cache, 4242, 'boot:after-pid-reuse', 1100, 500, readIdentity),
+    ).toBe('boot:after-pid-reuse');
+    expect(
+      cachedProcessIdentity(cache, 4242, 'boot:after-pid-reuse', 1200, 500, readIdentity),
+    ).toBe('boot:after-pid-reuse');
+    expect(lookedUpPids).toEqual([4242, 4242]);
+  });
+
   describe.skipIf(process.platform !== 'linux')('systemd backend (Linux)', () => {
     it('installs, starts and removes a per-checkout service with failure recovery', () => {
       const { config, log, run } = systemdFixture();
@@ -305,50 +327,54 @@ describe('development service', () => {
       run('remove');
     }, 25000);
 
-    it('handles SIGTERM during startup and keeps the launched process tracked until cleanup', async () => {
-      const { stateDir, env, run } = portableFixture();
-      run('install');
-      const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
-      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
-      const command = spawn('bun', [script, 'start'], { env });
-      let output = '';
-      command.stdout.on('data', (data) => {
-        output += data;
-      });
-      command.stderr.on('data', (data) => {
-        output += data;
-      });
-      const completed = new Promise<number | null>((resolve, reject) => {
-        command.on('error', reject);
-        command.on('close', resolve);
-      });
+    it.skipIf(process.platform === 'win32')(
+      'handles SIGTERM during startup and keeps the launched process tracked until cleanup',
+      async () => {
+        const { stateDir, env, run } = portableFixture();
+        run('install');
+        const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
+        const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+        const command = spawn('bun', [script, 'start'], { env });
+        let output = '';
+        command.stdout.on('data', (data) => {
+          output += data;
+        });
+        command.stderr.on('data', (data) => {
+          output += data;
+        });
+        const completed = new Promise<number | null>((resolve, reject) => {
+          command.on('error', reject);
+          command.on('close', resolve);
+        });
 
-      await expect
-        .poll(
-          () => {
-            try {
-              return JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8'));
-            } catch {
-              return null;
-            }
-          },
-          { interval: 1, timeout: 10000 },
-        )
-        .toMatchObject({ pid: command.pid, identity: expect.any(String) });
-      command.kill('SIGTERM');
+        await expect
+          .poll(
+            () => {
+              try {
+                return JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8'));
+              } catch {
+                return null;
+              }
+            },
+            { interval: 1, timeout: 10000 },
+          )
+          .toMatchObject({ pid: command.pid, identity: expect.any(String) });
+        command.kill('SIGTERM');
 
-      const code = await completed;
-      const pidFile = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
-      expect(code).not.toBe(0);
-      expect(output).toContain('Started');
-      expect(existsSync(pidFile)).toBe(true);
-      const serverPid = JSON.parse(readFileSync(pidFile, 'utf8')).pid;
-      spawnedPids.push(serverPid);
-      expect(isAlive(serverPid)).toBe(true);
-      expect(existsSync(lockDir)).toBe(false);
-      run('remove');
-      expect(isAlive(serverPid)).toBe(false);
-    }, 25000);
+        const code = await completed;
+        const pidFile = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+        expect(code).not.toBe(0);
+        expect(output).toContain('Started');
+        expect(existsSync(pidFile)).toBe(true);
+        const serverPid = JSON.parse(readFileSync(pidFile, 'utf8')).pid;
+        spawnedPids.push(serverPid);
+        expect(isAlive(serverPid)).toBe(true);
+        expect(existsSync(lockDir)).toBe(false);
+        run('remove');
+        await expect.poll(() => isAlive(serverPid), { timeout: 2000 }).toBe(false);
+      },
+      25000,
+    );
 
     it('fails closed when concurrent commands encounter an abandoned control lock and names it in the error', async () => {
       const { stateDir, env, run } = portableFixture();
@@ -451,6 +477,45 @@ describe('development service', () => {
       expect(existsSync(lockDir)).toBe(false);
       run('remove');
     }, 20000);
+
+    it.skipIf(process.platform !== 'win32')(
+      'recovers a primary lock after its owner is forcefully terminated',
+      async () => {
+        const { stateDir, run } = portableFixture();
+        run('install');
+        const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
+        const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+        const owner = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+        spawnedPids.push(owner.pid!);
+        await expect.poll(() => isAlive(owner.pid!), { timeout: 5000 }).toBe(true);
+        mkdirSync(lockDir);
+        writeFileSync(
+          path.join(lockDir, 'owner.json'),
+          JSON.stringify({
+            pid: owner.pid,
+            identity: 'identity-before-forced-termination',
+            token: 'force-killed-owner',
+            acquiredAt: Date.now(),
+          }),
+        );
+        const ownerClosed = new Promise<void>((resolve, reject) => {
+          owner.on('error', reject);
+          owner.on('close', () => resolve());
+        });
+
+        execFileSync('taskkill', ['/PID', String(owner.pid), '/T', '/F'], { stdio: 'ignore' });
+        await ownerClosed;
+
+        const output = run('start');
+        const pidFile = manifestFile.replace(/\.json$/, '.pid');
+        const serverPid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+        spawnedPids.push(serverPid);
+        expect(output).toContain(`PID ${serverPid}`);
+        expect(existsSync(lockDir)).toBe(false);
+        run('remove');
+      },
+      25000,
+    );
 
     it('reclaims a stale empty lock directory after the grace period', () => {
       const { stateDir, run } = portableFixture();
@@ -606,18 +671,42 @@ describe('development service', () => {
       async () => {
         const { stateDir, env, run } = portableFixture();
         const readyFile = path.join(stateDir, 'launched.pid');
+        const identityLookupShim = path.join(stateDir, 'fail-child-identity.cjs');
         run('install');
-        const brokenEnv = {
-          ...env,
-          SystemRoot: stateDir,
-          SYSTEMROOT: stateDir,
-          XIANGQI_DEV_SERVICE_ARGS: JSON.stringify([
-            '-e',
-            `require('node:fs').writeFileSync(${JSON.stringify(readyFile)}, String(process.pid)); setInterval(() => {}, 1000);`,
-          ]),
-        };
-        const result = spawnSync(process.execPath, [script, 'start'], {
-          env: brokenEnv,
+        writeFileSync(
+          identityLookupShim,
+          `
+const { syncBuiltinESMExports } = require('node:module');
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const originalExecFileSync = childProcess.execFileSync;
+childProcess.execFileSync = function (file, args, ...rest) {
+  if (typeof file === 'string' && file.toLowerCase().endsWith('powershell.exe')) {
+    const command = args?.find((argument) => typeof argument === 'string' && argument.includes('Get-Process -Id '));
+    const requestedPid = command?.split('Get-Process -Id ')[1]?.split(' ')[0];
+    if (requestedPid && Number(requestedPid) !== process.pid) {
+      const readyFile = process.env.XIANGQI_DEV_SERVICE_IDENTITY_READY_FILE;
+      const deadline = Date.now() + 5000;
+      while (readyFile && !fs.existsSync(readyFile) && Date.now() < deadline) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      }
+      return '';
+    }
+  }
+  return originalExecFileSync.call(this, file, args, ...rest);
+};
+syncBuiltinESMExports();
+`,
+        );
+        const result = spawnSync('node', ['--require', identityLookupShim, script, 'start'], {
+          env: {
+            ...env,
+            XIANGQI_DEV_SERVICE_IDENTITY_READY_FILE: readyFile,
+            XIANGQI_DEV_SERVICE_ARGS: JSON.stringify([
+              '-e',
+              `require('node:fs').writeFileSync(${JSON.stringify(readyFile)}, String(process.pid)); setInterval(() => {}, 1000);`,
+            ]),
+          },
           encoding: 'utf8',
         });
         if (existsSync(readyFile)) {
@@ -626,6 +715,7 @@ describe('development service', () => {
         }
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('Cannot verify the started process identity');
+        expect(existsSync(readyFile)).toBe(true);
         expect(
           readdirSync(stateDir).some((file) => file.endsWith('.pid') && file !== 'launched.pid'),
         ).toBe(false);
