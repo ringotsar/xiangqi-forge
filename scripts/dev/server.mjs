@@ -111,7 +111,7 @@ WorkingDirectory=${systemdPath(root)}
 ExecStart=${systemdQuote(process.execPath, true)} run dev
 Restart=on-failure
 `;
-  writeFileSync(unitPath, content);
+  writeFileAtomic(unitPath, content, 0o644);
   systemctl('daemon-reload');
   console.log(`Installed ${unit}. Start it by opening the workspace or running:`);
   console.log('bun scripts/dev/server.mjs start');
@@ -461,12 +461,20 @@ const DEFAULT_LOCK_TIMEOUT_MS = 15000;
 const LOCK_MISSING_OWNER_GRACE_MS = 2000;
 const IDENTITY_CHECK_INTERVAL_MS = 500;
 
-/** Resolves the positive lock-wait override or falls back to the default timeout. */
+/**
+ * Resolves the positive lock-wait override or falls back to the default timeout.
+ * Invalid values fail explicitly instead of silently falling back, matching how
+ * `resolveDevArgs` reports a malformed `XIANGQI_DEV_SERVICE_ARGS`.
+ */
 function resolveLockTimeoutMs() {
   const raw = process.env.XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS;
   if (!raw) return DEFAULT_LOCK_TIMEOUT_MS;
   const parsed = Number(raw);
-  if (!Number.isSafeInteger(parsed) || parsed <= 0) return DEFAULT_LOCK_TIMEOUT_MS;
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    throw new Error(
+      'XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS must be a positive integer number of milliseconds.',
+    );
+  }
   return parsed;
 }
 
@@ -508,25 +516,36 @@ function isLockOwnerDead(lockDir, ownerPath, now, getSelfIdentity, identityCache
     }
   }
 
+  if (typeof owner.identity !== 'string' || !owner.identity) {
+    // A missing or invalid identity cannot prove the owner is dead or alive,
+    // whether the recorded PID is our own or someone else's. Apply the same
+    // grace period used for an empty lock directory instead of refusing (or
+    // deciding) forever: after the grace period the record is treated as stale.
+    try {
+      const ownerStat = statSync(ownerPath);
+      return now - ownerStat.mtimeMs >= LOCK_MISSING_OWNER_GRACE_MS;
+    } catch {
+      return false;
+    }
+  }
+
   if (owner.pid === process.pid) {
     // The current process cannot already hold this lock; the PID was reused.
     const selfIdentity = getSelfIdentity();
-    return typeof owner.identity !== 'string' || !selfIdentity || owner.identity !== selfIdentity;
+    return !selfIdentity || owner.identity !== selfIdentity;
   }
 
   if (!isPidAlive(owner.pid) || isZombie(owner.pid)) return true;
 
-  if (typeof owner.identity === 'string' && owner.identity) {
-    const identity = cachedProcessIdentity(
-      identityCache,
-      owner.pid,
-      owner.identity,
-      now,
-      IDENTITY_CHECK_INTERVAL_MS,
-      processIdentity,
-    );
-    if (identity !== null && identity !== owner.identity) return true;
-  }
+  const identity = cachedProcessIdentity(
+    identityCache,
+    owner.pid,
+    owner.identity,
+    now,
+    IDENTITY_CHECK_INTERVAL_MS,
+    processIdentity,
+  );
+  if (identity !== null && identity !== owner.identity) return true;
 
   return false;
 }
@@ -579,13 +598,26 @@ function releaseOwnedLock(lockDir, ownerPath, token) {
   } catch {
     return;
   }
+  const releasingPath = `${lockDir}.releasing.${token}`;
   try {
-    const releasingPath = `${lockDir}.releasing.${token}`;
     renameSync(lockDir, releasingPath);
+  } catch (error) {
+    // Common on Windows when a third party briefly reads owner.json (EBUSY/EPERM).
+    // Report it instead of swallowing it: a leftover primary lock is reclaimed
+    // automatically after this process exits, while a leftover control lock
+    // needs manual removal after verifying no command is running.
+    console.warn(
+      `Could not rename ${lockDir} while releasing it: ${error?.message ?? error}. ` +
+        'If the directory persists, verify no command is running before removing it manually.',
+    );
+    return;
+  }
+  try {
     rmSync(releasingPath, { recursive: true, force: true });
   } catch {
-    // Best-effort cleanup. Primary locks can be reclaimed automatically; an
-    // abandoned control lock requires manual removal after verifying no command is active.
+    // Best-effort cleanup; an inert *.releasing.* directory needs no owner check.
+    // Primary locks can be reclaimed automatically; an abandoned control lock
+    // requires manual removal after verifying no command is active.
   }
 }
 
@@ -642,11 +674,16 @@ async function withPortableLock(operation) {
   const lockToken = createLockToken();
   const selfIdentity = processIdentity(process.pid);
   if (!selfIdentity) {
+    // Deliberately fail closed for every portable action, install and remove
+    // included: an owner record without a verifiable identity cannot be told
+    // apart from a reused PID, which would let another command steal a live
+    // lock. On Windows this costs one PowerShell invocation per command.
     throw new Error('Cannot verify the current process identity; refusing to acquire service locks.');
   }
   const lockIdentityCache = { pid: null, ownerIdentity: null, checkedAt: 0, identity: null };
   const timeoutMs = resolveLockTimeoutMs();
   const deadline = Date.now() + timeoutMs;
+
   let terminationSignal;
   const signals = process.platform === 'win32' ? ['SIGINT', 'SIGTERM'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
   const signalHandlers = signals.map((signal) => {
@@ -661,17 +698,26 @@ async function withPortableLock(operation) {
 
   const releaseLock = async () => {
     try {
-      // Check the token and rename the lock while recovery is excluded.
-      await withControlLock(controlLock, 5000, selfIdentity, () => {
+      // Check the token and rename the lock while recovery is excluded. Waiting
+      // uses the same resolved timeout as acquisition so the override applies
+      // consistently to both phases.
+      await withControlLock(controlLock, timeoutMs, selfIdentity, () => {
         releaseOwnedLock(lock, ownerPath, lockToken);
       });
-    } catch {
+    } catch (error) {
       // Releasing the primary lock without the control lock can race with recovery.
-      // Leave it for automatic stale-owner recovery after the control issue is resolved.
+      // Leave it for automatic stale-owner recovery after this process exits, but
+      // never fail silently: an operator should know the lock was not released.
+      console.warn(
+        `Could not release ${lock} under ${controlLock}: ${error?.message ?? error}. ` +
+          'It will be reclaimed automatically after this command exits.',
+      );
     }
   };
 
   let ownsPrimaryLock = false;
+  let primaryBlockedAttempts = 0;
+  let controlBlockedAttempts = 0;
   try {
     while (true) {
       if (terminationSignal) return;
@@ -701,8 +747,14 @@ async function withPortableLock(operation) {
         break;
       }
 
+      // Count every blocked cycle so a timeout is attributed to the lock that
+      // actually held up the command, not merely the state of the final cycle.
+      if (attempt.acquired) primaryBlockedAttempts += 1;
+      else controlBlockedAttempts += 1;
+
       if (Date.now() >= deadline) {
-        const blockedLock = attempt.acquired ? lock : controlLock;
+        const blockedLock =
+          controlBlockedAttempts > primaryBlockedAttempts ? controlLock : lock;
         throw new Error(
           `Service lock is busy: ${blockedLock}. If no command is running, remove it manually.`,
         );
@@ -725,7 +777,7 @@ async function withPortableLock(operation) {
 function installPortable() {
   if (!process.versions.bun) throw new Error('Run the installer with Bun.');
   readPortableManifest();
-  mkdirSync(portableStateDir, { recursive: true });
+  mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   const manifest = {
     managedBy: marker,
     root,
@@ -789,7 +841,7 @@ async function startPortable() {
       ? manifest.execPath
       : process.execPath;
   const devArgs = resolveDevArgs();
-  mkdirSync(portableStateDir, { recursive: true });
+  mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   // Keep the current run's output without allowing repeated starts to grow the log forever.
   const logFd = openSync(portableLogPath, 'w');
   try {

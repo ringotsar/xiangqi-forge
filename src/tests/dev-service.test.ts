@@ -89,6 +89,119 @@ function portableFixture() {
   return { stateDir, env, run };
 }
 
+/**
+ * Mirrors `processIdentity` from `scripts/dev/server.mjs` so fixtures can write
+ * owner records that the server itself accepts as live.
+ */
+function processIdentityOf(pid: number): string | null {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return null;
+  try {
+    if (process.platform === 'linux') {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+      const bootId = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+      return `${bootId}:${fields[19]}`;
+    }
+    if (process.platform === 'darwin') {
+      return (
+        execFileSync('/bin/ps', ['-p', String(pid), '-o', 'lstart='], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim() || null
+      );
+    }
+    if (process.platform === 'win32') {
+      const powershell = path.join(
+        process.env.SystemRoot || 'C:\\Windows',
+        'System32',
+        'WindowsPowerShell',
+        'v1.0',
+        'powershell.exe',
+      );
+      return (
+        execFileSync(
+          powershell,
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            `$p = Get-Process -Id ${pid} -ErrorAction SilentlyContinue; if ($p) { $p.StartTime.ToUniversalTime().ToString('o') }`,
+          ],
+          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+        ).trim() || null
+      );
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+interface LockWatcher {
+  /** Resolves with the first observed `owner.json`, or throws when none appeared. */
+  observe: () => Promise<Record<string, unknown>>;
+}
+
+/**
+ * Watches `lockDir/owner.json` from a dedicated child process.
+ *
+ * The lock directory only exists while an action runs, so polling from the test
+ * process can miss it when CI preempts the test for longer than the action
+ * lasts. The watcher reports readiness first, guaranteeing it is already
+ * polling before the command under test starts.
+ */
+function startLockWatcher(lockDir: string, timeoutMs = 15000): Promise<LockWatcher> {
+  const directory = mkdtempSync(path.join(tmpdir(), 'xiangqi-lock-watcher-'));
+  temporaryDirectories.push(directory);
+  const readyFile = path.join(directory, 'ready');
+  const observationFile = path.join(directory, 'observation.json');
+  const watcherScript = path.join(directory, 'watcher.cjs');
+  writeFileSync(
+    watcherScript,
+    `
+const fs = require('node:fs');
+const path = require('node:path');
+const [lockDir, readyFile, observationFile, timeoutMs] = process.argv.slice(2);
+fs.writeFileSync(readyFile, 'ready');
+const deadline = Date.now() + Number(timeoutMs);
+function attempt() {
+  try {
+    fs.writeFileSync(observationFile, fs.readFileSync(path.join(lockDir, 'owner.json'), 'utf8'));
+    process.exit(0);
+  } catch {
+    if (Date.now() >= deadline) process.exit(1);
+    setTimeout(attempt, 1);
+  }
+}
+attempt();
+`,
+  );
+  const watcher = spawn(
+    process.execPath,
+    [watcherScript, lockDir, readyFile, observationFile, String(timeoutMs)],
+    { stdio: 'ignore' },
+  );
+  if (watcher.pid) spawnedPids.push(watcher.pid);
+  const closed = new Promise<number | null>((resolve, reject) => {
+    watcher.on('error', reject);
+    watcher.on('close', resolve);
+  });
+  return (async () => {
+    await expect.poll(() => existsSync(readyFile), { timeout: 10000 }).toBe(true);
+    return {
+      observe: async () => {
+        const code = await closed;
+        if (code !== 0 || !existsSync(observationFile)) {
+          throw new Error(
+            `Lock watcher did not observe ${path.join(lockDir, 'owner.json')} (exit ${code}).`,
+          );
+        }
+        return JSON.parse(readFileSync(observationFile, 'utf8')) as Record<string, unknown>;
+      },
+    };
+  })();
+}
+
 describe('development service', () => {
   it('refreshes the cached process identity when the lock owner identity changes', () => {
     const cache = { pid: null, ownerIdentity: null, checkedAt: 0, identity: null };
@@ -109,6 +222,41 @@ describe('development service', () => {
       cachedProcessIdentity(cache, 4242, 'boot:after-pid-reuse', 1200, 500, readIdentity),
     ).toBe('boot:after-pid-reuse');
     expect(lookedUpPids).toEqual([4242, 4242]);
+  });
+
+  it('refreshes the cached process identity when the refresh interval expires', () => {
+    const cache = { pid: null, ownerIdentity: null, checkedAt: 0, identity: null };
+    const identities = ['boot:first-check', 'boot:second-check'];
+    const readIdentity = () => identities.shift() ?? null;
+
+    expect(cachedProcessIdentity(cache, 4242, 'owner', 1000, 500, readIdentity)).toBe(
+      'boot:first-check',
+    );
+    // Still within the interval: the cached value is returned without a lookup.
+    expect(cachedProcessIdentity(cache, 4242, 'owner', 1400, 500, readIdentity)).toBe(
+      'boot:first-check',
+    );
+    // The interval has expired: a fresh lookup runs even though nothing else changed.
+    expect(cachedProcessIdentity(cache, 4242, 'owner', 1500, 500, readIdentity)).toBe(
+      'boot:second-check',
+    );
+    expect(identities).toEqual([]);
+  });
+
+  it('refreshes the cached process identity when the PID changes', () => {
+    const cache = { pid: null, ownerIdentity: null, checkedAt: 0, identity: null };
+    const readIdentity = (pid: number) => `boot:pid-${pid}`;
+
+    expect(cachedProcessIdentity(cache, 4242, 'owner', 1000, 500, readIdentity)).toBe(
+      'boot:pid-4242',
+    );
+    // A different PID must not reuse the previous PID's cached identity.
+    expect(cachedProcessIdentity(cache, 4343, 'owner', 1100, 500, readIdentity)).toBe(
+      'boot:pid-4343',
+    );
+    expect(cachedProcessIdentity(cache, 4343, 'owner', 1200, 500, readIdentity)).toBe(
+      'boot:pid-4343',
+    );
   });
 
   describe.skipIf(process.platform !== 'linux')('systemd backend (Linux)', () => {
@@ -237,6 +385,21 @@ describe('development service', () => {
       expect(readdirSync(stateDir).some((file) => file.endsWith('.pid'))).toBe(false);
     }, 20000);
 
+    it('rejects an invalid lock timeout override instead of silently using the default', () => {
+      const { env, run } = portableFixture();
+      run('install');
+      for (const value of ['0', '-5', 'abc']) {
+        const result = spawnSync('bun', [script, 'start'], {
+          env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: value },
+          encoding: 'utf8',
+        });
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+          'XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS must be a positive integer',
+        );
+      }
+    }, 20000);
+
     it('does not signal an unrelated process referenced by a stale PID', () => {
       const { stateDir, run } = portableFixture();
       run('install');
@@ -280,101 +443,86 @@ describe('development service', () => {
       run('install');
       const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
       const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
-      const startPromise = new Promise<{ code: number | null; output: string }>(
-        (resolve, reject) => {
-          const child = spawn('bun', [script, 'start'], { env });
-          let output = '';
-          child.stdout.on('data', (data) => {
-            output += data;
-          });
-          child.stderr.on('data', (data) => {
-            output += data;
-          });
-          child.on('error', reject);
-          child.on('close', (code) => resolve({ code, output }));
-        },
-      );
+      const watcher = await startLockWatcher(lockDir);
+      const startPromise = new Promise<{
+        pid: number | undefined;
+        code: number | null;
+        output: string;
+      }>((resolve, reject) => {
+        const child = spawn('bun', [script, 'start'], { env });
+        let output = '';
+        child.stdout.on('data', (data) => {
+          output += data;
+        });
+        child.stderr.on('data', (data) => {
+          output += data;
+        });
+        child.on('error', reject);
+        child.on('close', (code) => resolve({ pid: child.pid, code, output }));
+      });
 
-      let observationError: unknown;
-      try {
-        await expect
-          .poll(
-            () => {
-              try {
-                return JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8'));
-              } catch {
-                return null;
-              }
-            },
-            { interval: 1, timeout: 10000 },
-          )
-          .toMatchObject({
-            pid: expect.any(Number),
-            identity: expect.any(String),
-            token: expect.any(String),
-          });
-      } catch (error) {
-        observationError = error;
-      }
-
-      const result = await startPromise;
+      const [owner, result] = await Promise.all([watcher.observe(), startPromise]);
+      expect(owner).toMatchObject({
+        pid: expect.any(Number),
+        identity: expect.any(String),
+        token: expect.any(String),
+      });
+      expect(owner.pid).toBe(result.pid);
       const pidFile = readdirSync(stateDir).find((file) => file.endsWith('.pid'));
       if (pidFile)
         spawnedPids.push(JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid);
-      if (observationError) throw observationError;
       expect(result.code).toBe(0);
       expect(result.output).toContain('Started');
       run('remove');
     }, 25000);
 
-    it.skipIf(process.platform === 'win32')(
-      'handles SIGTERM during startup and keeps the launched process tracked until cleanup',
-      async () => {
-        const { stateDir, env, run } = portableFixture();
-        run('install');
-        const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
-        const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
-        const command = spawn('bun', [script, 'start'], { env });
-        let output = '';
-        command.stdout.on('data', (data) => {
-          output += data;
-        });
-        command.stderr.on('data', (data) => {
-          output += data;
-        });
-        const completed = new Promise<number | null>((resolve, reject) => {
-          command.on('error', reject);
-          command.on('close', resolve);
-        });
+    describe.skipIf(process.platform === 'win32')('termination signals during startup', () => {
+      it.each<[NodeJS.Signals, number]>([
+        ['SIGINT', 130],
+        ['SIGTERM', 143],
+        ['SIGHUP', 129],
+      ])(
+        'handles %s during startup and keeps the launched process tracked until cleanup',
+        async (signal, expectedCode) => {
+          const { stateDir, env, run } = portableFixture();
+          run('install');
+          const manifestFile = readdirSync(stateDir).find((file) => file.endsWith('.json'))!;
+          const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+          const watcher = await startLockWatcher(lockDir);
+          const command = spawn('bun', [script, 'start'], { env });
+          let output = '';
+          command.stdout.on('data', (data) => {
+            output += data;
+          });
+          command.stderr.on('data', (data) => {
+            output += data;
+          });
+          const completed = new Promise<number | null>((resolve, reject) => {
+            command.on('error', reject);
+            command.on('close', resolve);
+          });
 
-        await expect
-          .poll(
-            () => {
-              try {
-                return JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8'));
-              } catch {
-                return null;
-              }
-            },
-            { interval: 1, timeout: 10000 },
-          )
-          .toMatchObject({ pid: command.pid, identity: expect.any(String) });
-        command.kill('SIGTERM');
+          // The signal handlers are installed before the lock is taken, so an
+          // observed owner record guarantees the signal is handled, not fatal.
+          const owner = await watcher.observe();
+          expect(owner).toMatchObject({ pid: command.pid, identity: expect.any(String) });
+          command.kill(signal);
 
-        const code = await completed;
-        const pidFile = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
-        expect(code).not.toBe(0);
-        expect(output).toContain('Started');
-        expect(existsSync(pidFile)).toBe(true);
-        const serverPid = JSON.parse(readFileSync(pidFile, 'utf8')).pid;
-        spawnedPids.push(serverPid);
-        expect(isAlive(serverPid)).toBe(true);
-        expect(existsSync(lockDir)).toBe(false);
-        run('remove');
-        await expect.poll(() => isAlive(serverPid), { timeout: 2000 }).toBe(false);
-      },
-      25000,
-    );
+          const code = await completed;
+          const pidFile = path.join(stateDir, manifestFile.replace(/\.json$/, '.pid'));
+          expect(code).toBe(expectedCode);
+          expect(output).toContain('Started');
+          expect(existsSync(pidFile)).toBe(true);
+          const serverPid = JSON.parse(readFileSync(pidFile, 'utf8')).pid;
+          spawnedPids.push(serverPid);
+          expect(isAlive(serverPid)).toBe(true);
+          expect(existsSync(lockDir)).toBe(false);
+          run('remove');
+          await expect.poll(() => isAlive(serverPid), { timeout: 2000 }).toBe(false);
+        },
+        25000,
+      );
+    });
 
     it('fails closed when concurrent commands encounter an abandoned control lock and names it in the error', async () => {
       const { stateDir, env, run } = portableFixture();
@@ -535,6 +683,46 @@ describe('development service', () => {
       run('remove');
     }, 20000);
 
+    it('applies the grace period to a live lock whose owner record has no identity', async () => {
+      const { stateDir, env, run } = portableFixture();
+      run('install');
+      const manifestFile = readdirSync(stateDir)[0];
+      const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
+      const ownerPath = path.join(lockDir, 'owner.json');
+      const liveHolder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+      spawnedPids.push(liveHolder.pid!);
+      await expect.poll(() => isAlive(liveHolder.pid!), { timeout: 5000 }).toBe(true);
+      mkdirSync(lockDir);
+      writeFileSync(
+        ownerPath,
+        JSON.stringify({
+          pid: liveHolder.pid,
+          token: 'identity-less-token',
+          acquiredAt: Date.now(),
+        }),
+      );
+
+      // Fresh record: the live PID cannot be told apart from a reused one, so the
+      // lock survives until the grace period expires instead of forever.
+      const fresh = spawnSync('bun', [script, 'start'], {
+        env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '400' },
+        encoding: 'utf8',
+      });
+      expect(fresh.status).not.toBe(0);
+      expect(fresh.stderr).toContain('Service lock is busy');
+      expect(existsSync(lockDir)).toBe(true);
+
+      const past = new Date(Date.now() - 5000);
+      utimesSync(ownerPath, past, past);
+      const out = run('start');
+      const pidFile = manifestFile.replace(/\.json$/, '.pid');
+      const pid = JSON.parse(readFileSync(path.join(stateDir, pidFile), 'utf8')).pid;
+      spawnedPids.push(pid);
+      expect(out).toContain(`PID ${pid}`);
+      expect(existsSync(lockDir)).toBe(false);
+      run('remove');
+    }, 20000);
+
     it('reclaims a lock whose PID was reused with a different identity', () => {
       const { stateDir, run } = portableFixture();
       run('install');
@@ -572,6 +760,8 @@ describe('development service', () => {
       });
       expect(result.status).not.toBe(0);
       expect(result.stderr).toContain('Service lock is busy');
+      // The primary lock is what blocked every attempt, so it must be named.
+      expect(result.stderr).toContain(lockDir);
       expect(existsSync(lockDir)).toBe(true);
     });
 
@@ -606,65 +796,44 @@ describe('development service', () => {
       );
     });
 
-    it('does not delete a successor active lock acquired while control lock was held', async () => {
+    it('does not delete a successor active lock owned by a live process', async () => {
       const { stateDir, env, run } = portableFixture();
       run('install');
       const manifestFile = readdirSync(stateDir)[0];
       const lockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.lock'));
-      const controlLockDir = path.join(stateDir, manifestFile.replace(/\.json$/, '.control.lock'));
 
-      // Initially lockDir belongs to a dead owner, while a live holder owns controlLockDir.
-      const exited = spawnSync(process.execPath, ['-e', 'process.exit(0)']);
-      expect(exited.status).toBe(0);
-      mkdirSync(lockDir);
-      writeFileSync(
-        path.join(lockDir, 'owner.json'),
-        JSON.stringify({ pid: exited.pid, identity: 'dead-a', token: 'dead-token', acquiredAt: 1 }),
-      );
-
+      // The successor owns the primary lock with its real, verifiable identity.
+      // Waiting for the successor to be alive replaces the previous fixed sleep,
+      // and the recorded identity exercises the successor-identity check rather
+      // than only the PID-liveness probe.
       const liveSuccessor = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
       spawnedPids.push(liveSuccessor.pid!);
-      mkdirSync(controlLockDir);
-      writeFileSync(
-        path.join(controlLockDir, 'owner.json'),
-        JSON.stringify({ pid: liveSuccessor.pid, token: 'control-token', acquiredAt: Date.now() }),
-      );
-
-      const waiterPromise = new Promise<{ code: number | null; stderr: string }>(
-        (resolve, reject) => {
-          const child = spawn('bun', [script, 'start'], {
-            env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '1500' },
-          });
-          let stderr = '';
-          child.stderr.on('data', (data) => {
-            stderr += data;
-          });
-          child.on('error', reject);
-          child.on('close', (code) => resolve({ code, stderr }));
-        },
-      );
-
-      // While the waiter is blocked on controlLockDir, simulate successor C replacing lockDir
-      // with a live lock and then releasing controlLockDir.
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await expect.poll(() => isAlive(liveSuccessor.pid!), { timeout: 5000 }).toBe(true);
+      const identity = processIdentityOf(liveSuccessor.pid!);
+      expect(identity).toBeTruthy();
+      mkdirSync(lockDir);
       writeFileSync(
         path.join(lockDir, 'owner.json'),
         JSON.stringify({
           pid: liveSuccessor.pid,
+          identity,
           token: 'successor-token',
           acquiredAt: Date.now(),
         }),
       );
-      rmSync(controlLockDir, { recursive: true, force: true });
 
-      const result = await waiterPromise;
-      expect(result.code).not.toBe(0);
+      const result = spawnSync('bun', [script, 'start'], {
+        env: { ...env, XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS: '600' },
+        encoding: 'utf8',
+      });
+      expect(result.status).not.toBe(0);
       expect(result.stderr).toContain('Service lock is busy');
+      expect(result.stderr).toContain(lockDir);
       expect(existsSync(lockDir)).toBe(true);
       expect(JSON.parse(readFileSync(path.join(lockDir, 'owner.json'), 'utf8')).token).toBe(
         'successor-token',
       );
-    });
+    }, 15000);
 
     it.skipIf(process.platform !== 'win32')(
       'stops the launched process when identity lookup fails',
