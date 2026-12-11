@@ -557,31 +557,23 @@ function releaseOwnedLock(lockDir, ownerPath, token) {
     renameSync(lockDir, releasingPath);
     rmSync(releasingPath, { recursive: true, force: true });
   } catch {
-    // Best-effort cleanup; stale-lock reclamation handles leftovers.
+    // Best-effort cleanup. Primary locks can be reclaimed automatically; an
+    // abandoned control lock requires manual removal after verifying no command is active.
   }
 }
 
-function tryWithControlLock(controlDir, getSelfIdentity, identityCache, fn) {
+// Do not reclaim the control lock: checking whether it is stale and then renaming
+// it is not atomic with another waiter's acquisition. Fail closed instead; if a
+// command is interrupted while holding it, its owner metadata helps diagnose the
+// lock, but an operator must remove it after confirming no command is still active.
+function tryWithControlLock(controlDir, identity, fn) {
   const controlOwnerPath = path.join(controlDir, 'owner.json');
   const controlToken = createLockToken();
   try {
-    acquireLockWithOwner(controlDir, controlOwnerPath, controlToken, null);
+    acquireLockWithOwner(controlDir, controlOwnerPath, controlToken, identity);
   } catch (error) {
     if (error?.code !== 'EEXIST') throw error;
-    if (isLockOwnerDead(controlDir, controlOwnerPath, Date.now(), getSelfIdentity, identityCache)) {
-      if (tryReclaimStaleLock(controlDir)) {
-        try {
-          acquireLockWithOwner(controlDir, controlOwnerPath, controlToken, null);
-        } catch (retryError) {
-          if (retryError?.code !== 'EEXIST') throw retryError;
-          return { acquired: false, value: undefined };
-        }
-      } else {
-        return { acquired: false, value: undefined };
-      }
-    } else {
-      return { acquired: false, value: undefined };
-    }
+    return { acquired: false, value: undefined };
   }
 
   try {
@@ -591,10 +583,10 @@ function tryWithControlLock(controlDir, getSelfIdentity, identityCache, fn) {
   }
 }
 
-function withControlLock(controlDir, timeoutMs, getSelfIdentity, identityCache, fn) {
+function withControlLock(controlDir, timeoutMs, identity, fn) {
   const deadline = Date.now() + timeoutMs;
   while (true) {
-    const attempt = tryWithControlLock(controlDir, getSelfIdentity, identityCache, fn);
+    const attempt = tryWithControlLock(controlDir, identity, fn);
     if (attempt.acquired) return attempt.value;
     if (Date.now() >= deadline) {
       throw new Error(
@@ -609,9 +601,9 @@ function createLockToken() {
   return nextUniqueSuffix();
 }
 
-// Exclusive per-checkout lock. Acquisition, stale-lock recovery, and release
-// are serialized under a dedicated control lock whose owner is verified before
-// any reclamation or release.
+// The primary per-checkout lock can be reclaimed when its owner is stale. All
+// changes to it are serialized by the control lock, which deliberately fails
+// closed rather than attempting unsafe automatic recovery of its own stale state.
 function withPortableLock(operation) {
   mkdirSync(portableStateDir, { recursive: true, mode: 0o700 });
   const lock = path.join(portableStateDir, `${serviceName}.lock`);
@@ -625,15 +617,15 @@ function withPortableLock(operation) {
     }
     return cachedSelfIdentity;
   };
+  const selfIdentity = getSelfIdentity();
   const lockIdentityCache = { pid: null, checkedAt: 0, identity: null };
-  const controlIdentityCache = { pid: null, checkedAt: 0, identity: null };
   const timeoutMs = resolveLockTimeoutMs();
   const deadline = Date.now() + timeoutMs;
 
   while (true) {
-    const attempt = tryWithControlLock(controlLock, getSelfIdentity, controlIdentityCache, () => {
+    const attempt = tryWithControlLock(controlLock, selfIdentity, () => {
       try {
-        acquireLockWithOwner(lock, ownerPath, lockToken, null);
+        acquireLockWithOwner(lock, ownerPath, lockToken, selfIdentity);
         return true;
       } catch (error) {
         if (error?.code !== 'EEXIST') throw error;
@@ -643,7 +635,7 @@ function withPortableLock(operation) {
       }
       if (!tryReclaimStaleLock(lock)) return false;
       try {
-        acquireLockWithOwner(lock, ownerPath, lockToken, null);
+        acquireLockWithOwner(lock, ownerPath, lockToken, selfIdentity);
         return true;
       } catch (acquireError) {
         if (acquireError?.code !== 'EEXIST') throw acquireError;
@@ -661,28 +653,14 @@ function withPortableLock(operation) {
     pause(50);
   }
 
-  // Record the process creation identity after acquiring the lock so waiters
-  // can detect PID reuse even on Windows, without delaying initial lock checks.
-  const selfIdentity = getSelfIdentity();
-  if (selfIdentity !== null) {
-    try {
-      writeFileAtomic(
-        ownerPath,
-        `${JSON.stringify({ pid: process.pid, identity: selfIdentity, token: lockToken, acquiredAt: Date.now() })}\n`,
-        0o600,
-      );
-    } catch {
-      // Keep the already-written PID/token owner record if updating identity fails.
-    }
-  }
-
   const releaseLock = () => {
     try {
-      withControlLock(controlLock, 5000, getSelfIdentity, controlIdentityCache, () => {
+      withControlLock(controlLock, 5000, selfIdentity, () => {
         releaseOwnedLock(lock, ownerPath, lockToken);
       });
     } catch {
-      releaseOwnedLock(lock, ownerPath, lockToken);
+      // Releasing the primary lock without the control lock can race with recovery.
+      // Leave it for automatic stale-owner recovery after the control issue is resolved.
     }
   };
 

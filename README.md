@@ -257,12 +257,17 @@ Allow automatic folder tasks when VS Code asks, then open the repository in VS C
   `$XDG_CONFIG_HOME/xiangqi-forge/dev-service`.
 
 The detached backend verifies the process identity before stopping it and preserves its tracking
-files if it cannot confirm termination. Stale `*.lock` directories left behind by crashed or
-interrupted commands are reclaimed automatically once the owner process is confirmed dead (or after
-a short grace period for empty lock directories); manual removal is only required if automatic
-recovery cannot verify the lock holder. Older
-PID-only tracking files cannot be verified: inspect the process before stopping it and removing
-its PID file manually. Do not delete tracking files while the server is still running.
+files if it cannot confirm termination. The primary service `.lock` directory left by crashed or
+interrupted commands is reclaimed automatically once the owner process is confirmed dead (or after
+a short grace period for an empty lock directory). The `.control.lock` serializes primary-lock
+acquisition, recovery, and release; it is deliberately **not** reclaimed automatically because
+there is no independent atomic primitive to safely arbitrate recovery of that lock. If a command
+times out on `.control.lock`, first confirm that no service-management command is still running, then
+remove that `.control.lock` directory manually; its `owner.json` records the PID, available process
+identity, and ownership token for diagnosis. Lock waits default to 15 seconds and can be changed with
+`XIANGQI_DEV_SERVICE_LOCK_TIMEOUT_MS`. Older PID-only tracking files cannot be verified: inspect
+the process before stopping it and removing its PID file manually. Do not delete tracking files
+while the server is still running.
 
 Vite prints its actual address in the logs if port 5173 is already in use. Remove the service and
 stop any running process with `bun run dev:service:remove`.
