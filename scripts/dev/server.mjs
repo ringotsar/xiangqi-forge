@@ -25,6 +25,7 @@ import {
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cachedProcessIdentity } from './process-identity-cache.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const id = createHash('sha256').update(root).digest('hex').slice(0, 16);
@@ -516,17 +517,15 @@ function isLockOwnerDead(lockDir, ownerPath, now, getSelfIdentity, identityCache
   if (!isPidAlive(owner.pid) || isZombie(owner.pid)) return true;
 
   if (typeof owner.identity === 'string' && owner.identity) {
-    if (
-      identityCache.pid !== owner.pid ||
-      now - identityCache.checkedAt >= IDENTITY_CHECK_INTERVAL_MS
-    ) {
-      identityCache.pid = owner.pid;
-      identityCache.checkedAt = now;
-      identityCache.identity = processIdentity(owner.pid);
-    }
-    if (identityCache.identity !== null && identityCache.identity !== owner.identity) {
-      return true;
-    }
+    const identity = cachedProcessIdentity(
+      identityCache,
+      owner.pid,
+      owner.identity,
+      now,
+      IDENTITY_CHECK_INTERVAL_MS,
+      processIdentity,
+    );
+    if (identity !== null && identity !== owner.identity) return true;
   }
 
   return false;
@@ -645,7 +644,7 @@ async function withPortableLock(operation) {
   if (!selfIdentity) {
     throw new Error('Cannot verify the current process identity; refusing to acquire service locks.');
   }
-  const lockIdentityCache = { pid: null, checkedAt: 0, identity: null };
+  const lockIdentityCache = { pid: null, ownerIdentity: null, checkedAt: 0, identity: null };
   const timeoutMs = resolveLockTimeoutMs();
   const deadline = Date.now() + timeoutMs;
   let terminationSignal;
