@@ -710,7 +710,7 @@ async function withPortableLock(operation) {
       // never fail silently: an operator should know the lock was not released.
       console.warn(
         `Could not release ${lock} under ${controlLock}: ${error?.message ?? error}. ` +
-          'It will be reclaimed automatically after this command exits.',
+          'If the control lock persists, verify no command is running before removing it manually.',
       );
     }
   };
