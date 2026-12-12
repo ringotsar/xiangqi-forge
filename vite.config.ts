@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'path';
-import { PURE_TEST_FILES } from './vitest-projects';
+import { PURE_TEST_FILES } from './vitest-projects.ts';
 
 /**
  * Parses an explicitly configured comma-separated host allowlist.

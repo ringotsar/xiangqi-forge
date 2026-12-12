@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "vitest-projects.ts",
+    "src/tests/vite-config.test.ts"
+  ],
+  "exclude": []
+}
