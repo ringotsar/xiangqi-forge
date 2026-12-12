@@ -8,5 +8,6 @@
     "playwright.config.ts",
     "vitest-projects.ts",
     "src/tests/vite-config.test.ts"
-  ]
+  ],
+  "exclude": []
 }
