@@ -10,7 +10,7 @@
 
 > Ce plan teste **le site dans Chrome Android**, pas une APK. Il complète le
 > [protocole commun](./mobile-test-plan.md) et la
-> [roadmap de référence](../roadmap/current/multi-platform-roadmap.md).
+> [roadmap multi-plateforme](../roadmap/current/multi-platform-roadmap.md).
 > Aucun résultat Android n’est déduit des tests desktop ou de l’émulation Pixel 7.
 
 ## 1. Périmètre

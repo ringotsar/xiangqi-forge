@@ -1,6 +1,6 @@
 # Feuille de route — Web responsive et applications natives Android / iOS
 
-> **Plan unique de référence.** Dernière mise à jour : 2026-11-18 (base `main` `e8b581a` ;
+> **Feuille de route multi-plateforme (web responsive et applications natives).** Dernière mise à jour : 2026-11-18 (base `main` `e8b581a` ;
 > avancement `ADR-020`, `C-00`, `C-01`, `C-02` et durcissement E2E WebKit `W-12`).
 >
 > Ce document remplace et archive :
@@ -11,7 +11,7 @@
 > mais **ne sont plus la référence d'exécution**. Toute évolution de ce plan se fait ici.
 >
 > Convention de statut : `⬜ Planifié` · `🔄 En cours` · `🟨 Code livré (validation E2E/appareil en attente)` · `✅ Livré`.
-> Les tableaux de phase constituent le backlog de référence : pas de liste parallèle.
+> Les tableaux de phase constituent le backlog de ce chantier : pas de liste parallèle.
 
 ---
 

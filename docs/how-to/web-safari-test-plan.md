@@ -11,7 +11,7 @@
 > Ce plan concerne **Safari dans un onglet sur iPhone/iPad**, pas l’application iOS native.
 > Le WebKit de Playwright et un autre navigateur iOS ne remplacent pas cette validation.
 > Références : [protocole commun](./mobile-test-plan.md) et
-> [roadmap de référence](../roadmap/current/multi-platform-roadmap.md).
+> [roadmap multi-plateforme](../roadmap/current/multi-platform-roadmap.md).
 
 ## 1. Périmètre
 
