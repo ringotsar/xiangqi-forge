@@ -164,6 +164,7 @@ export const zhCN = {
       waiting: '等待中',
       timeRemaining: '{camp}剩余时间',
       presets: {
+        unlimited: '无限时',
         bullet: '超快棋',
         blitz: '快棋',
         rapid: '快速棋',

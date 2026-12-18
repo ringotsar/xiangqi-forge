@@ -27,7 +27,9 @@ import {
 import {
   TIME_CONTROLS,
   TimeControlSchema,
+  UNLIMITED_TIME_CONTROL,
   describeLocalizedControl,
+  isUnlimitedTimeControl,
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
@@ -63,7 +65,6 @@ export function SoloGameLobby({
 
   // Custom cadence form state
   const [customMinutes, setCustomMinutes] = useState<string>('5');
-  const [customSeconds, setCustomSeconds] = useState<string>('0');
   const [customIncrement, setCustomIncrement] = useState<string>('3');
   const [customError, setCustomError] = useState<string>('');
 
@@ -130,23 +131,19 @@ export function SoloGameLobby({
     }
   };
 
-  const handleApplyCustomCadence = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleApplyCustomCadence = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = TimeControlSchema.safeParse({
       id: 'custom',
-      initialSeconds: Number(customMinutes) * 60 + Number(customSeconds),
+      initialSeconds: Number(customMinutes) * 60,
       incrementSeconds: Number(customIncrement),
     });
     if (
       !result.success ||
       customMinutes.trim() === '' ||
-      customSeconds.trim() === '' ||
       customIncrement.trim() === '' ||
       !Number.isInteger(Number(customMinutes)) ||
-      Number(customMinutes) < 0 ||
-      !Number.isInteger(Number(customSeconds)) ||
-      Number(customSeconds) < 0 ||
-      Number(customSeconds) > 59
+      Number(customMinutes) < 1
     ) {
       setCustomError(t('ui.timeControl.validationError'));
       return;
@@ -366,7 +363,10 @@ export function SoloGameLobby({
           onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
           className={`w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS}`}
         >
-          {TIME_CONTROLS.map((ctrl) => (
+          <option value={UNLIMITED_TIME_CONTROL.id}>
+            {describeLocalizedControl(UNLIMITED_TIME_CONTROL, t)}
+          </option>
+          {TIME_CONTROLS.filter((ctrl) => !isUnlimitedTimeControl(ctrl)).map((ctrl) => (
             <option key={ctrl.id} value={ctrl.id}>
               {describeLocalizedControl(ctrl, t)}
             </option>
@@ -376,27 +376,22 @@ export function SoloGameLobby({
 
         {timeControl.id === 'custom' && (
           <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {[
                 {
                   id: 'custom-minutes',
                   label: t('ui.timeControl.minutes'),
                   value: customMinutes,
                   set: setCustomMinutes,
+                  min: 1,
                   max: 180,
-                },
-                {
-                  id: 'custom-seconds',
-                  label: t('ui.timeControl.seconds'),
-                  value: customSeconds,
-                  set: setCustomSeconds,
-                  max: 59,
                 },
                 {
                   id: 'custom-increment',
                   label: t('ui.timeControl.increment'),
                   value: customIncrement,
                   set: setCustomIncrement,
+                  min: 0,
                   max: 600,
                 },
               ].map((field) => (
@@ -409,7 +404,7 @@ export function SoloGameLobby({
                   <input
                     id={field.id}
                     type="number"
-                    min="0"
+                    min={field.min}
                     max={field.max}
                     step="1"
                     required

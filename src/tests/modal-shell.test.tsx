@@ -104,6 +104,24 @@ describe('ModalShell', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('does not close when a pointer press starts inside the panel and releases on the backdrop', () => {
+    const { onClose, dialog } = renderShell();
+    const heading = dialog.querySelector('h2')!;
+
+    act(() => {
+      heading.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    // A subsequent genuine backdrop click still dismisses the dialog.
+    act(() => {
+      dialog.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('can disable backdrop dismissal', () => {
     const { onClose, dialog } = renderShell({ closeOnBackdrop: false });
 

@@ -11,12 +11,10 @@
  * @packageDocumentation
  */
 import { useI18n } from '../i18n';
+import { Field, Select, type SelectOption } from '../ui-primitives';
 
 /** Delays offered by name, in milliseconds; a custom value is added when needed. */
-export const RESPONSE_PACE_CHOICES_MS = [0, 500, 1000, 1500, 2000] as const;
-
-const selectClass =
-  'min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-950';
+export const RESPONSE_PACE_CHOICES_MS = [0, 1000, 2000, 5000] as const;
 
 /** Props of the shared minimum-delay select. */
 export interface ResponsePaceSelectProps {
@@ -29,16 +27,16 @@ export interface ResponsePaceSelectProps {
   /** Reports the chosen delay, `null` for the persona's own. */
   readonly onChange: (ms: number | null) => void;
   /** Delay the persona plays when the value is `null`. */
-  readonly defaultMs?: number | undefined;
+  readonly defaultMs?: number;
   /** Offers the "bot default" entry, which a shared simulation field does not need. */
-  readonly allowDefault?: boolean | undefined;
+  readonly allowDefault?: boolean;
   /** Marks a simulation whose two sides hold different delays. */
-  readonly mixed?: boolean | undefined;
+  readonly mixed?: boolean;
   /** Optional one-line explanation, hidden on very short screens. */
-  readonly hint?: string | undefined;
+  readonly hint?: string;
   /** `data-testid` of the `select`, for end-to-end and component tests. */
-  readonly selectTestId?: string | undefined;
-  readonly className?: string | undefined;
+  readonly selectTestId?: string;
+  readonly className?: string;
 }
 
 /** Renders the minimum response delay of one bot or of both simulated sides. */
@@ -63,43 +61,50 @@ export const ResponsePaceSelect: React.FC<ResponsePaceSelectProps> = ({
       : `${formatDecimal(ms / 1000, { minDecimals: 0, maxDecimals: 1 })} s`;
 
   const offered: number[] = [...RESPONSE_PACE_CHOICES_MS];
-  if (mixed && value !== null) offered.push(value);
-  else if (value !== null && !offered.includes(value)) offered.push(value);
+  if (value !== null && (mixed || !offered.includes(value))) {
+    offered.push(value);
+  }
   offered.sort((left, right) => left - right);
 
+  let selectedValue: string;
+  if (mixed) {
+    selectedValue = '';
+  } else if (value === null) {
+    selectedValue = 'default';
+  } else {
+    selectedValue = String(value);
+  }
+
+  const options: SelectOption[] = [];
+  if (mixed) {
+    options.push({ value: '', label: t('ui.setup.simulationPaceMixed') });
+  }
+  if (allowDefault) {
+    options.push({
+      value: 'default',
+      label:
+        defaultMs === undefined
+          ? t('ui.setup.paceDefault')
+          : `${t('ui.setup.paceDefault')} · ${describe(defaultMs)}`,
+    });
+  }
+  for (const ms of offered) {
+    options.push({ value: String(ms), label: describe(ms) });
+  }
+
   return (
-    <label className={`flex min-w-0 flex-col gap-1 text-xs font-bold ${className}`} htmlFor={id}>
-      {label}
-      <select
+    <Field label={label} {...(hint !== undefined ? { hint } : {})} className={className}>
+      <Select
         id={id}
-        data-testid={selectTestId}
-        className={selectClass}
-        value={mixed ? '' : value === null ? 'default' : String(value)}
-        onChange={(event) => {
-          const chosen = event.target.value;
+        {...(selectTestId !== undefined ? { 'data-testid': selectTestId } : {})}
+        options={options}
+        value={selectedValue}
+        onValueChange={(chosen) => {
           if (chosen === '') return;
           onChange(chosen === 'default' ? null : Number(chosen));
         }}
-      >
-        {mixed && <option value="">{t('ui.setup.simulationPaceMixed')}</option>}
-        {allowDefault && (
-          <option value="default">
-            {defaultMs === undefined
-              ? t('ui.setup.paceDefault')
-              : `${t('ui.setup.paceDefault')} · ${describe(defaultMs)}`}
-          </option>
-        )}
-        {offered.map((ms) => (
-          <option key={ms} value={String(ms)}>
-            {describe(ms)}
-          </option>
-        ))}
-      </select>
-      {hint && (
-        <span className="setup-optional-hint font-normal text-[11px] leading-snug text-slate-600 dark:text-slate-300">
-          {hint}
-        </span>
-      )}
-    </label>
+        className="font-semibold"
+      />
+    </Field>
   );
 };

@@ -161,6 +161,7 @@ export interface UiDictionary {
     waiting: string;
     timeRemaining: string;
     presets: {
+      unlimited: string;
       bullet: string;
       blitz: string;
       rapid: string;

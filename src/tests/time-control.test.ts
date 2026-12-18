@@ -16,7 +16,7 @@ import {
 const bullet = TIME_CONTROLS[0]!;
 
 describe('Fischer time controls', () => {
-  it('defines the five requested cadences in seconds', () => {
+  it('defines the six requested cadences in seconds', () => {
     expect(
       TIME_CONTROLS.map(({ id, initialSeconds, incrementSeconds }) => [
         id,
@@ -27,8 +27,9 @@ describe('Fischer time controls', () => {
       ['bullet', 60, 1],
       ['blitz', 180, 2],
       ['rapid', 600, 5],
-      ['classical', 1200, 5],
-      ['tournament', 2700, 10],
+      ['classical', 1200, 10],
+      ['tournament', 2700, 15],
+      ['unlimited', 0, 0],
     ]);
   });
 

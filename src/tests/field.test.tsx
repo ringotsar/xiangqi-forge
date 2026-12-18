@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Field, Input, Select, Textarea } from '../modules/ui-primitives';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -49,9 +49,12 @@ describe('Field + Input / Select / Textarea', () => {
       root.render(
         <div>
           <Field label="Cadence">
-            <Select disabled>
-              <option value="blitz">Blitz</option>
-            </Select>
+            <Select
+              disabled
+              options={[{ value: 'blitz', label: 'Blitz' }]}
+              value="blitz"
+              onValueChange={vi.fn()}
+            />
           </Field>
           <Field label="Notes" hint="Optionnel">
             <Textarea />
@@ -60,10 +63,71 @@ describe('Field + Input / Select / Textarea', () => {
       );
     });
 
-    const select = host.querySelector('select')!;
+    const select = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
     const textarea = host.querySelector('textarea')!;
     expect(select.disabled).toBe(true);
     expect(select.className).toContain('focus-visible:outline-focus-ring');
     expect(textarea.className).toContain('focus-visible:outline-focus-ring');
+  });
+
+  it('opens the custom Select listbox, rotates its chevron, and selects with click or keyboard', () => {
+    const onValueChange = vi.fn();
+    act(() => {
+      root.render(
+        <Field label="Cadence">
+          <Select
+            options={[
+              { value: 'unlimited', label: 'Temps illimité' },
+              { value: 'blitz', label: 'Blitz' },
+              { value: 'rapid', label: 'Rapide' },
+            ]}
+            value="unlimited"
+            onValueChange={onValueChange}
+          />
+        </Field>,
+      );
+    });
+
+    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    const labelId = trigger.getAttribute('aria-labelledby')!;
+    const label = document.getElementById(labelId)!;
+    expect(label.textContent).toBe('Cadence');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => {
+      label.click();
+    });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => {
+      trigger.click();
+    });
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const chevron = trigger.querySelector('svg');
+    expect(chevron?.getAttribute('class')).toContain('rotate-180');
+
+    const blitzOption = host.querySelector<HTMLLIElement>('li[role="option"][data-value="blitz"]')!;
+    act(() => {
+      blitzOption.click();
+    });
+
+    expect(onValueChange).toHaveBeenCalledWith('blitz');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    // Keyboard navigation: ArrowDown opens, ArrowDown moves focus, Enter commits
+    act(() => {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    expect(onValueChange).toHaveBeenLastCalledWith('blitz');
   });
 });

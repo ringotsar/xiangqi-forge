@@ -76,6 +76,8 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
   act(() => root.render(<Harness />));
+  // Legacy clock-integration assertions verify each persona's own minMoveDelayMs (override 1s UI default).
+  act(() => controller.setSoloResponsePaceMs(null));
 });
 
 afterEach(() => {
@@ -316,7 +318,7 @@ describe('Game clock lifecycle', () => {
 
       expect(controller.actualHumanColor).toBe(color);
       expect(controller.matchStatus).toBe('playing');
-      expect(controller.clock.activeColor).toBe('red');
+      expect(controller.clock.activeColor).toBeNull();
       expect(pgnText).toContain(`[${color === 'red' ? 'RedType' : 'BlackType'} "human"]`);
       expect(opponentEngine.requestMove).toHaveBeenCalledTimes(botRequests);
     },
@@ -367,7 +369,7 @@ describe('Game clock lifecycle', () => {
     expect(controller.gameMode).toBe('lab');
     expect(controller.botDifficulty).toBe('custom');
     expect(controller.matchStatus).toBe('playing');
-    expect(controller.clock.activeColor).toBe('red');
+    expect(controller.clock.activeColor).toBeNull();
     expect(opponentEngine.requestMove).not.toHaveBeenCalled();
   });
 
@@ -438,7 +440,7 @@ describe('Game clock lifecycle', () => {
     });
     expect(controller.gameMode).toBe('humanVsHumanLocal');
     expect(session.totalPlies).toBe(0);
-    expect(controller.clock.activeColor).toBe('red');
+    expect(controller.clock.activeColor).toBeNull();
   });
 
   it('credits the bot increment and hands the clock to the human', async () => {
@@ -496,7 +498,7 @@ describe('Game clock lifecycle', () => {
     });
     expect(session.totalPlies).toBe(0);
     expect(controller.isBotThinking).toBe(true);
-    expect(controller.clock.activeColor).toBe('red');
+    expect(controller.clock.activeColor).toBeNull();
     expect(opponentEngine.requestMove).toHaveBeenCalledTimes(2);
   });
 
@@ -695,7 +697,7 @@ describe('Game clock lifecycle', () => {
     expect(controller.gameResult).toMatchObject({ winner: 'red', reason: 'checkmate' });
     expect(controller.clock.activeColor).toBeNull();
     expect(controller.isGameOverModalOpen).toBe(true);
-    expect(vi.mocked(opponentEngine.cancel).mock.calls.length).toBe(cancelsBefore + 1);
+    expect(vi.mocked(opponentEngine.cancel).mock.calls).toHaveLength(cancelsBefore + 1);
     expect(pgnText).toContain('[Result "1-0"]');
     expect(pgnText).not.toContain('[Result "0-1"]');
   });
@@ -1013,9 +1015,9 @@ describe('pace of the bot', () => {
     expect(session.totalPlies).toBe(1);
   });
 
-  it("never waits longer than the bot's maximum thinking time", async () => {
+  it('honours the minimum delay even when it exceeds the bot maximum search time', async () => {
     const engine = pendingMove();
-    // A minimum of 3 s with a maximum of 1 s: the maximum wins.
+    // Search stops at 1 s, presentation wait still honours the requested 3 s delay.
     act(() =>
       controller.setCustomBotSettings({
         ...DEFAULT_BOT_CUSTOM_SETTINGS,
@@ -1027,7 +1029,7 @@ describe('pace of the bot', () => {
     act(() => controller.startSoloGame('black'));
     await engine.answer('b3e3');
 
-    await advance(999);
+    await advance(2999);
     expect(session.totalPlies).toBe(0);
     await advance(1);
     expect(session.totalPlies).toBe(1);
@@ -1396,7 +1398,7 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
     expect(session.totalPlies).toBe(2);
   });
 
-  it('caps the pace of a simulated side by its allowed thinking time', async () => {
+  it('honours the pace of a simulated side beyond its search movetime', async () => {
     const draft = createSimulationSetup();
     const slowPace = { movetimeMs: 500, minMoveDelayMs: 3_000 };
     vi.mocked(opponentEngine.requestMove).mockResolvedValueOnce({ uci: 'b3e3' });
@@ -1410,7 +1412,7 @@ describe('simulation pause and minimum response delay (PREF-06)', () => {
       }),
     );
 
-    await advance(499);
+    await advance(2999);
     expect(session.totalPlies).toBe(0);
     await advance(1);
     expect(session.totalPlies).toBe(1);

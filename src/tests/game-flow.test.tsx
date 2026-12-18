@@ -28,7 +28,6 @@ import {
   type RecordLabels,
 } from '@xiangqi-forge/core/game-mode';
 import { botMoveHoldMs, resolveBotMove } from '@xiangqi-forge/core/game-mode';
-import { BOT_DIFFICULTY_PRESETS } from '@xiangqi-forge/core/solo-game';
 import {} from '../modules/i18n';
 import type { SupportedLanguage } from '@xiangqi-forge/core/i18n';
 import {
@@ -726,7 +725,7 @@ describe('record of a new game', () => {
       BlackEngine: BOT_ENGINE_NAME,
       BlackTitle: 'Débutant',
       BlackElo: '1200',
-      TimeControl: '600+5',
+      TimeControl: '-',
     });
     expect(record.metadata).toEqual({
       event: labels.eventVsBot.replace('{bot}', 'Novice Li'),
@@ -847,7 +846,7 @@ describe('record of a new game', () => {
       Result: '*',
       RedType: 'human',
       BlackType: 'human',
-      TimeControl: '600+5',
+      TimeControl: '-',
     });
     expect(record.metadata).toEqual({
       event: labels.eventLocal,
@@ -885,7 +884,7 @@ describe('record of a new game', () => {
       BlackTitle: 'Débutant',
       RedElo: '1200',
       BlackElo: '1200',
-      TimeControl: '600+5',
+      TimeControl: '-',
     });
     expect(record.metadata).toMatchObject({
       red: `Novice Li (${labels.sideRed})`,
@@ -1111,7 +1110,7 @@ describe('useGameModeController: a move that ends the game', () => {
    */
   async function botPlays(controller: GameModeController, position: XiangqiGame): Promise<void> {
     const played = controller.triggerBotMove(position, []);
-    await vi.advanceTimersByTimeAsync(BOT_DIFFICULTY_PRESETS.easy.minMoveDelayMs);
+    await vi.advanceTimersByTimeAsync(1_000);
     await played;
   }
 
