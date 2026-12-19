@@ -34,6 +34,7 @@ test.describe('Desktop formats (PREF-07)', () => {
         await xiangqi.gotoHome();
 
         await xiangqi.openModeFromHome(mode.id);
+        await xiangqi.selectTimeControl('blitz');
         await page.getByTestId(mode.startTestId).click();
 
         await expect(xiangqi.boardSvg).toBeVisible();

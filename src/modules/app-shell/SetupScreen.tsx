@@ -236,36 +236,38 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       const card = (
         <div
           data-testid="solo-panel"
-          className="setup-card w-full max-w-lg bg-surface-card border border-border-warm rounded-3xl p-5 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] flex flex-col gap-4"
+          className="setup-card w-full max-w-lg max-h-full bg-surface-card border border-border-warm rounded-3xl p-4 sm:p-6 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.4)] flex flex-col gap-3 sm:gap-4"
         >
-          <div className="setup-col-primary">
-            <BotPersonaPicker
-              difficulty={difficulty}
-              customSettings={customSettings}
-              onDifficultyChange={onDifficultyChange}
-              isFallbackActive={isFallbackActive}
-            />
-          </div>
-
-          <div className="setup-col-secondary flex flex-col gap-3.5">
-            <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
-            <CadencePicker
-              timeControl={timeControl}
-              onTimeControlChange={onTimeControlChange}
-              onOpenCustomModal={openCustomCadenceModal}
-            />
-            {onSoloPaceChange && (
-              <ResponsePaceSelect
-                id="solo-response-pace"
-                selectTestId="solo-response-pace"
-                label={t('ui.setup.paceLabel')}
-                value={soloPaceMs ?? 1000}
-                onChange={onSoloPaceChange}
-                hint={t('ui.setup.paceHint')}
+          <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-visible overscroll-contain flex flex-col gap-3.5 sm:gap-4">
+            <div className="setup-col-primary">
+              <BotPersonaPicker
+                difficulty={difficulty}
+                customSettings={customSettings}
+                onDifficultyChange={onDifficultyChange}
+                isFallbackActive={isFallbackActive}
               />
-            )}
-            {startButton}
+            </div>
+
+            <div className="setup-col-secondary flex flex-col gap-3.5">
+              <SidePicker playerSide={playerSide} onSideChange={onSideChange} />
+              <CadencePicker
+                timeControl={timeControl}
+                onTimeControlChange={onTimeControlChange}
+                onOpenCustomModal={openCustomCadenceModal}
+              />
+              {onSoloPaceChange && (
+                <ResponsePaceSelect
+                  id="solo-response-pace"
+                  selectTestId="solo-response-pace"
+                  label={t('ui.setup.paceLabel')}
+                  value={soloPaceMs ?? 1000}
+                  onChange={onSoloPaceChange}
+                  hint={t('ui.setup.paceHint')}
+                />
+              )}
+            </div>
           </div>
+          <div className="shrink-0">{startButton}</div>
         </div>
       );
 
@@ -377,7 +379,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
       {/* Main setup area: safe centering keeps the top reachable when content overflows short portrait screens */}
       <main className="relative flex-1 min-h-0 flex flex-col px-3 sm:px-6 pb-4 overflow-y-auto">
-        <div className="m-auto w-full flex justify-center">{renderSetupBody()}</div>
+        <div className="m-auto w-full max-h-full min-h-0 flex justify-center">
+          {renderSetupBody()}
+        </div>
       </main>
 
       <CustomCadenceModal

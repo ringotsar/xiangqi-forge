@@ -188,6 +188,7 @@ test.describe('Mobile layout', () => {
         });
         await xiangqi.gotoHome();
         await xiangqi.openModeFromHome(mode);
+        await xiangqi.selectTimeControl('blitz');
         await (
           mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn
         ).tap();
