@@ -490,7 +490,7 @@ describe('Gemini manual PR review recovery', () => {
   });
 
   it.each(['abc', '-1', '1.5'])(
-    'fails closed when the complete write count is %s',
+    'rejects the malformed write count %s with complete telemetry',
     async (writeFileSucceededCount) => {
       const result = await runPublication({
         saved: '### Constat légitime',
@@ -501,7 +501,40 @@ describe('Gemini manual PR review recovery', () => {
 
       expect(result.comments).toEqual([]);
       expect(result.failures).toEqual([
-        'Gemini produced review content without a successful confined draft write.',
+        'Gemini diagnostics did not complete successfully; review publication was blocked.',
+      ]);
+    },
+  );
+
+  it('rejects malformed write counts even when telemetry is incomplete', async () => {
+    for (const writeFileSucceededCount of ['abc', '-1', '1.5']) {
+      const result = await runPublication({
+        saved: '### Constat légitime',
+        outcome: 'success',
+        writeFileSucceededCount,
+        writeFileTelemetryComplete: false,
+      });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini diagnostics did not complete successfully; review publication was blocked.',
+      ]);
+    }
+  });
+
+  it.each(['yes', 'True', '1'])(
+    'rejects the unexpected telemetry completeness value %s',
+    async (writeFileTelemetryComplete) => {
+      const result = await runPublication({
+        saved: '### Constat légitime',
+        outcome: 'success',
+        writeFileSucceededCount: 0,
+        writeFileTelemetryComplete,
+      });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini diagnostics did not complete successfully; review publication was blocked.',
       ]);
     },
   );
@@ -736,6 +769,40 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
   });
 
+  it('does not let an inline HTML comment hide a real block fence', async () => {
+    const result = await runPublication({
+      saved: 'texte <!--\n```ts\n-->\n`src/app.ts:42`',
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
+  });
+
+  it('handles repeated inline comment openers before a block fence', async () => {
+    const result = await runPublication({
+      saved: `${'<!--'.repeat(5000)}\n\`\`\`ts\n-->`,
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
+  });
+
+  it('preserves an escaped HTML comment opener as literal text', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime\n\\<!-- littéral\nTexte visible',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('\\<!-- littéral');
+    expect(result.comments[0]?.body).toContain('Texte visible');
+  });
+
   it('rejects ambiguous comment and fence nesting without publishing a fragment', async () => {
     const result = await runPublication({
       saved: '<!-- comment\n```ts\n-->\n`inline code with <!--`\n```\n### Constat légitime',
@@ -936,7 +1003,7 @@ describe('Gemini manual PR review recovery', () => {
     expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
-  it('does not pair inline code across a blank line during truncation', async () => {
+  it('escapes an inline opener before a blank line during truncation', async () => {
     const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
     const result = await runPublication({
       saved: `### Constat légitime\n\n\`foo\n\n${'a'.repeat(70000)}\``,
@@ -946,7 +1013,7 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
     const body = result.comments[0]?.body ?? '';
-    expect(body).toContain('`foo\n\n');
+    expect(body).toContain('\\`foo\n\n');
     expect(body.endsWith(`aa${suffix}`)).toBe(true);
   });
 
@@ -1423,6 +1490,42 @@ describe('Gemini execution diagnostics', () => {
       'write-file-succeeded-count': '0',
       'write-file-telemetry-complete': 'false',
     });
+  });
+
+  it.each([
+    ['array', '[{"attributes":{"event.name":"gemini_cli.config"}}]'],
+    ['empty array', '[]'],
+    ['object without attributes', '{}'],
+  ])('marks an unrecognized telemetry format as incomplete: %s', async (_name, telemetry) => {
+    const result = await runDiagnostics({ telemetry });
+
+    expect(payload(result.notices)).toMatchObject({
+      telemetry: {
+        records: 1,
+        recognizedRecords: 0,
+        cliEventCount: 0,
+        unrecognizedRecords: 1,
+      },
+    });
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '0',
+      'write-file-telemetry-complete': 'false',
+    });
+  });
+
+  it('marks telemetry with any unrecognized record as incomplete', async () => {
+    const valid = record({ 'event.name': 'gemini_cli.config', model: 'gemini-helium' });
+    const result = await runDiagnostics({ telemetry: `${valid}\n{}` });
+
+    expect(payload(result.notices)).toMatchObject({
+      telemetry: {
+        records: 2,
+        recognizedRecords: 1,
+        cliEventCount: 1,
+        unrecognizedRecords: 1,
+      },
+    });
+    expect(result.outputs['write-file-telemetry-complete']).toBe('false');
   });
 
   it('accepts one leading UTF-8 BOM in telemetry', async () => {

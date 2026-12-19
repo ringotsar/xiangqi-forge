@@ -402,9 +402,17 @@ jobs:
             }
 
             const parsedTelemetry = parseJsonStream(telemetryText);
-            const attributes = parsedTelemetry.records.map((record) =>
-              isObject(record) && isObject(record.attributes) ? record.attributes : {},
+            const recognizedRecords = parsedTelemetry.records.filter(
+              (record) => isObject(record) && isObject(record.attributes),
             );
+            const attributes = recognizedRecords.map((record) => record.attributes);
+            const cliEventCount = attributes.filter(
+              (item) =>
+                typeof item['event.name'] === 'string' &&
+                item['event.name'].startsWith('gemini_cli.'),
+            ).length;
+            const unrecognizedRecords =
+              parsedTelemetry.records.length - recognizedRecords.length;
             const config = attributes.find(
               (item) => item['event.name'] === 'gemini_cli.config',
             );
@@ -462,7 +470,8 @@ jobs:
               (item) => item.success === true,
             ).length;
             const writeFileTelemetryComplete =
-              parsedTelemetry.records.length > 0 &&
+              cliEventCount > 0 &&
+              unrecognizedRecords === 0 &&
               !telemetryReadError &&
               !parsedTelemetry.truncated &&
               parsedTelemetry.invalidRecords === 0;
@@ -534,6 +543,9 @@ jobs:
                 readError: telemetryReadError,
                 cleanupError: telemetryCleanupError,
                 records: parsedTelemetry.records.length,
+                recognizedRecords: recognizedRecords.length,
+                cliEventCount,
+                unrecognizedRecords,
                 invalidRecords: parsedTelemetry.invalidRecords,
                 truncated: parsedTelemetry.truncated,
               },
@@ -564,15 +576,20 @@ jobs:
             const diagnosticsOutcome = process.env.GEMINI_DIAGNOSTICS_OUTCOME || '';
             const writeFileSucceededRaw = process.env.WRITE_FILE_SUCCEEDED_COUNT || '';
             const writeFileTelemetryRaw = process.env.WRITE_FILE_TELEMETRY_COMPLETE || '';
+            const writeFileSucceededCount = Number(writeFileSucceededRaw);
+            const validWriteFileSucceededCount =
+              /^(?:0|[1-9]\d*)$/.test(writeFileSucceededRaw) &&
+              Number.isSafeInteger(writeFileSucceededCount);
+            const validWriteFileTelemetry =
+              writeFileTelemetryRaw === 'true' || writeFileTelemetryRaw === 'false';
             const diagnosticsOutputsComplete =
               diagnosticsOutcome === 'success' &&
-              writeFileSucceededRaw !== '' &&
-              writeFileTelemetryRaw !== '';
-            const writeFileSucceededCount = Number(writeFileSucceededRaw);
+              validWriteFileSucceededCount &&
+              validWriteFileTelemetry;
             const writeFileTelemetryComplete = writeFileTelemetryRaw === 'true';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
             // Valid 0/false outputs describe incomplete telemetry and still allow
-            // recovery; a failed diagnostic or missing outputs must fail closed.
+            // recovery; failed, missing or malformed outputs must fail closed.
             if (!diagnosticsOutputsComplete) {
               core.setFailed(
                 'Gemini diagnostics did not complete successfully; review publication was blocked.',
@@ -689,6 +706,17 @@ jobs:
               if (scanMode === 'fence') {
                 blockRanges.push({ start: scanStart, end: value.length });
               }
+              const blockRangeInside = (start, end) => {
+                let low = 0;
+                let high = blockRanges.length;
+                while (low < high) {
+                  const middle = Math.floor((low + high) / 2);
+                  if (blockRanges[middle].start <= start) low = middle + 1;
+                  else high = middle;
+                }
+                const range = blockRanges[low];
+                return range && range.start < end ? range : null;
+              };
 
               // CommonMark inline code spans cannot cross a blank line. Index
               // blank-line starts once so pairing remains linear overall.
@@ -822,7 +850,19 @@ jobs:
                   continue;
                 }
                 const comment = htmlCommentAt(index);
-                if (comment) {
+                if (comment && !isEscaped(index)) {
+                  const blockComment = htmlCommentAt(index, true);
+                  const nestedBlock = blockComment
+                    ? null
+                    : blockRangeInside(index, comment.end);
+                  if (nestedBlock) {
+                    // A block at a line start interrupts an inline-comment
+                    // paragraph. Keep its literal prefix and jump straight to
+                    // the block instead of rescanning nested comment openers.
+                    append(value.slice(index, nestedBlock.start));
+                    index = nestedBlock.start;
+                    continue;
+                  }
                   // An unclosed comment outside code is discarded through EOF.
                   index = comment.end;
                   continue;
