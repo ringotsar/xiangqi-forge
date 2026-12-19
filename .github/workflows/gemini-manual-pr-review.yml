@@ -26,6 +26,15 @@ jobs:
           # Avoid leaving git credentials on disk during the agentic CLI run.
           persist-credentials: false
 
+      - name: Prepare PR diff for read-only review
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p .gemini-review
+          git diff --stat "origin/${BASE_REF}...HEAD" > .gemini-review/diff.stat
+          git diff "origin/${BASE_REF}...HEAD" > .gemini-review/diff.patch
+
       - name: Run Gemini Code Review
         id: gemini_review
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
@@ -35,18 +44,21 @@ jobs:
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           # Omit `gemini_model` so Gemini CLI uses its built-in auto-router.
-          # Load AGENTS.md as project context without duplicating a GEMINI.md file.
+          # Load AGENTS.md as project context and disable shell/write tools under --yolo.
           settings: |
             {
               "context": {
                 "fileName": ["AGENTS.md"]
+              },
+              "tools": {
+                "exclude": ["run_shell_command", "write_file", "replace"]
               }
             }
           prompt: |
             Effectue une revue de code rigoureuse en français de cette pull request.
-            Commence par exécuter `git diff origin/${{ github.base_ref }}...HEAD --stat` puis
-            inspecte le diff pertinent (`git diff origin/${{ github.base_ref }}...HEAD`).
-            Ne modifie aucun fichier et n'exécute aucune commande destructive.
+            Commence par lire `.gemini-review/diff.stat` puis `.gemini-review/diff.patch`
+            avec les outils de lecture de fichiers, puis lis au besoin les fichiers sources concernés.
+            Tu es en mode lecture seule (aucune commande shell ni modification de fichier autorisée).
 
             Concentre-toi sur :
             1. Les bugs potentiels et cas limites non gérés.
