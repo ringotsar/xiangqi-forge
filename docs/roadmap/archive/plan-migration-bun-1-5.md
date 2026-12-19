@@ -1,7 +1,7 @@
 # Plan de migration — Bun 1.5.0 et outils natifs (Option B)
 
 **Statut :** clos le 2026-12-19 — **Lots 1 (`a8afeae`), 2 (`a5097af`), 3 (`28c6d33`), 4 (`1f21f82`) livrés** ; **Lot 5 classé no-go (Vitest conservé)** : `bun test` ne lit pas `define` de `vite.config.ts` (`__APP_COMMIT__` non défini), ignore la configuration multi-projets (`pure`/`dom` et `./src/tests/setup.ts`) et ne propose que `text`/`lcov` en couverture (pas de `json-summary`).  
-**Gains mesurés localement (Windows, Bun `1.5.0`) :** `format:check` 10 s → < 1 s (`bun fmt`), `typecheck` 23 s → ~0,7 s à chaud (`bun check`), `lint` 21 s → ~0,6 s (`bun lint` + `eslint AGENTS.md`).  
+**Gains mesurés localement (Windows, Bun `1.5.0`) :** `format:check` 10 s → < 1 s (`bun fmt`), `typecheck` 23 s → ~0,7 s à chaud (`bun check`), `lint` 21 s → ~0,09 s (`bun lint` avec `bunfig.toml`, paquets ESLint retirés ; limite 223 lignes d'`AGENTS.md` vérifiée par `src/tests/agents-line-limit.test.ts`).  
 **Périmètre retenu :** Option B — montée de version **Bun `1.4.5` → `1.5.0`** (épinglée) **et** évaluation puis adoption progressive des outils natifs intégrés à Bun 1.5 (`bun fmt`, `bun check`, `bun lint`, `bun test`).  
 **Date de rédaction :** 2026-12-19.
 

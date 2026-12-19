@@ -323,16 +323,17 @@ See the [setup and release guide](./docs/reference/cloudflare-deployment.md).
 ### Local Quality Checks
 
 ```bash
-bun run lint           # Bun lint (+ ESLint on AGENTS.md): TypeScript, React Hooks, and max-lines
+bun run lint           # Bun lint (bunfig.toml): TypeScript, React Hooks, and max-lines
 bun run format         # Bun fmt: write formatted files (.prettierrc.json)
 bun run format:check   # Bun fmt: check only, as in CI
 bun run lint:workflows # Requires actionlint on PATH
 ```
 
 Use [actionlint 1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) to match CI.
-Formatting and linting use Bun's built-in `bun fmt` and `bun lint` (ESLint remains installed for
-`AGENTS.md` and `eslint.config.mjs` rules). VS Code still recommends both extensions and formats
-supported files on save once the Prettier extension is installed (configuré dans `.vscode/settings.json`).
+Formatting and linting use Bun's built-in `bun fmt` and `bun lint` (configured via
+`.prettierrc.json` and `bunfig.toml`; the 223-line limit on `AGENTS.md` is enforced by
+`src/tests/agents-line-limit.test.ts`). VS Code still recommends the Prettier extension and formats
+supported files on save once installed (configuré dans `.vscode/settings.json`).
 Pour éviter tout blocage en CI, pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur) avant de pousser vos commits.
 Keep the vendored `public/engine/` files and generated outputs out of formatting.
 GitHub Actions runs the read-only checks in the existing `checks` job.
