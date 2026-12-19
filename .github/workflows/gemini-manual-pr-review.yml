@@ -35,6 +35,15 @@ jobs:
           git diff --stat "origin/${BASE_REF}...HEAD" > .gemini-review/diff.stat
           git diff "origin/${BASE_REF}...HEAD" > .gemini-review/diff.patch
 
+      - name: Cache npm packages for Gemini CLI
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          # `run-gemini-cli` runs `npm install --prefer-offline --global @google/gemini-cli`.
+          key: ${{ runner.os }}-gemini-cli-npm-v1
+          restore-keys: |
+            ${{ runner.os }}-gemini-cli-npm-
+
       - name: Run Gemini Code Review
         id: gemini_review
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
