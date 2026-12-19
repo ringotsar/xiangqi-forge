@@ -90,6 +90,7 @@ interface ProcessMock {
   env: {
     REVIEW_BODY: string;
     GEMINI_OUTCOME: string;
+    GEMINI_DIAGNOSTICS_OUTCOME: string;
     WRITE_FILE_SUCCEEDED_COUNT: string;
     WRITE_FILE_TELEMETRY_COMPLETE: string;
   };
@@ -137,14 +138,16 @@ async function runPublication({
   saved,
   summary = '',
   outcome,
+  diagnosticsOutcome = 'success',
   writeFileSucceededCount = 1,
   writeFileTelemetryComplete = true,
 }: {
   saved: string | null;
   summary?: string;
   outcome: string;
-  writeFileSucceededCount?: number;
-  writeFileTelemetryComplete?: boolean;
+  diagnosticsOutcome?: string;
+  writeFileSucceededCount?: number | string;
+  writeFileTelemetryComplete?: boolean | string;
 }) {
   const comments: Comment[] = [];
   const failures: string[] = [];
@@ -171,6 +174,7 @@ async function runPublication({
       env: {
         REVIEW_BODY: summary,
         GEMINI_OUTCOME: outcome,
+        GEMINI_DIAGNOSTICS_OUTCOME: diagnosticsOutcome,
         WRITE_FILE_SUCCEEDED_COUNT: String(writeFileSucceededCount),
         WRITE_FILE_TELEMETRY_COMPLETE: String(writeFileTelemetryComplete),
       },
@@ -397,6 +401,40 @@ describe('Gemini manual PR review recovery', () => {
       issue_number: 42,
       body: '## Revue de code Gemini\n\n### Constat du fichier',
     });
+  });
+
+  it.each(['failure', 'cancelled', ''])(
+    'blocks publication when the diagnostics outcome is %s',
+    async (diagnosticsOutcome) => {
+      const result = await runPublication({
+        saved: '### Constat légitime',
+        outcome: 'success',
+        diagnosticsOutcome,
+      });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini diagnostics did not complete successfully; review publication was blocked.',
+      ]);
+    },
+  );
+
+  it('blocks publication when successful diagnostics produced no outputs', async () => {
+    expect(publicationStep).toContain(
+      'GEMINI_DIAGNOSTICS_OUTCOME: ${{ steps.gemini_diagnostics.outcome }}',
+    );
+    const result = await runPublication({
+      saved: '',
+      summary: '### Résumé de secours légitime',
+      outcome: 'success',
+      writeFileSucceededCount: '',
+      writeFileTelemetryComplete: '',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual([
+      'Gemini diagnostics did not complete successfully; review publication was blocked.',
+    ]);
   });
 
   it('fails closed when complete telemetry shows no successful confined write', async () => {
@@ -756,6 +794,19 @@ describe('Gemini manual PR review recovery', () => {
     );
   });
 
+  it('closes a tilde fence left open by comment truncation', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n~~~ts\n${'a'.repeat(70000)}\n~~~`,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('~~~ts');
+    expect(body).toContain('\n~~~\n\n[... résumé tronqué car dépassant la limite GitHub]');
+  });
+
   it('closes an inline code span cut around an HTML comment', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\n\`${'a'.repeat(1000)}<!-- brouillon${'a'.repeat(70000)}\``,
@@ -1060,6 +1111,64 @@ describe('Gemini execution diagnostics', () => {
     });
   });
 
+  it('normalizes and bounds primitive diagnostic values', async () => {
+    const huge = 'x'.repeat(1000);
+    const secret = { secret: 'secret-marker' };
+    const config = record({
+      'event.name': 'gemini_cli.config',
+      model: huge,
+      approval_mode: secret,
+      core_tools_enabled: `${huge},read_file`,
+      debug_mode: 'true',
+      sandbox_enabled: true,
+      auth_type: huge,
+      log_user_prompts_enabled: false,
+    });
+    const generation = record({
+      'event.name': 'gen_ai.client.inference.operation.details',
+      'gen_ai.request.model': huge,
+      'gen_ai.request.temperature': huge,
+      'gen_ai.request.top_p': 0.5,
+      'gen_ai.output.type': secret,
+    });
+    const routing = record({
+      'event.name': 'gemini_cli.model_routing',
+      decision_model: huge,
+      decision_source: secret,
+      failed: 'false',
+    });
+    const tool = record({
+      'event.name': 'gemini_cli.tool_call',
+      function_name: huge,
+      success: true,
+    });
+    const result = await runDiagnostics({
+      settings: JSON.stringify({ policyPaths: [huge] }),
+      telemetry: [config, generation, routing, tool].join('\n'),
+      cliVersion: huge,
+    });
+    const diagnostics = payload(result.notices);
+    const serialized = result.notices.join('\n');
+
+    expect(serialized).not.toContain('secret-marker');
+    expect(serialized).not.toContain('x'.repeat(201));
+    expect(diagnostics.cliVersion).toBe('x'.repeat(200));
+    expect(diagnostics.configuration).toEqual({
+      model: 'x'.repeat(200),
+      coreTools: ['x'.repeat(200), 'read_file'],
+      sandboxEnabled: true,
+      authType: 'x'.repeat(200),
+      logUserPromptsEnabled: false,
+    });
+    expect(diagnostics.observedModels).toEqual(['x'.repeat(200)]);
+    expect(diagnostics.generationParameters).toEqual([{ model: 'x'.repeat(200), topP: 0.5 }]);
+    expect(diagnostics.routingDecisions).toEqual([{ model: 'x'.repeat(200) }]);
+    expect(diagnostics).toMatchObject({
+      toolCalls: { names: ['x'.repeat(200)] },
+      projectSettings: { policyPaths: ['x'.repeat(200)] },
+    });
+  });
+
   it('reports missing telemetry and CLI version failures without throwing', async () => {
     const result = await runDiagnostics({ cliVersionFails: true, outcome: 'cancelled' });
 
@@ -1171,6 +1280,43 @@ describe('Gemini execution diagnostics', () => {
       'write-file-telemetry-complete': 'false',
     });
   });
+
+  it('accepts one leading UTF-8 BOM in telemetry', async () => {
+    const valid = JSON.stringify({
+      attributes: { 'event.name': 'gemini_cli.config', model: 'gemini-helium' },
+    });
+    const result = await runDiagnostics({ telemetry: `\uFEFF${valid}` });
+
+    expect(payload(result.notices)).toMatchObject({
+      configuration: { model: 'gemini-helium' },
+      telemetry: {
+        available: true,
+        records: 1,
+        invalidRecords: 0,
+        truncated: false,
+      },
+    });
+  });
+
+  it.each(['\v', '\f', '\u00a0'])(
+    'marks non-JSON Unicode whitespace as incomplete telemetry: %s',
+    async (prefix) => {
+      const valid = JSON.stringify({
+        attributes: { 'event.name': 'gemini_cli.config', model: 'gemini-helium' },
+      });
+      const result = await runDiagnostics({ telemetry: `${prefix}${valid}` });
+
+      expect(payload(result.notices)).toMatchObject({
+        telemetry: {
+          available: true,
+          records: 0,
+          invalidRecords: 0,
+          truncated: true,
+        },
+      });
+      expect(result.outputs['write-file-telemetry-complete']).toBe('false');
+    },
+  );
 
   it('marks prefixed non-JSON telemetry incomplete while recovering valid records', async () => {
     const complete = record({

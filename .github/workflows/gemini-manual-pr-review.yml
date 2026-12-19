@@ -157,6 +157,12 @@ jobs:
               }
             };
             const parseJsonStream = (text) => {
+              if (text.startsWith('\uFEFF')) text = text.slice(1);
+              const isJsonWhitespace = (character) =>
+                character === ' ' ||
+                character === '\t' ||
+                character === '\n' ||
+                character === '\r';
               const candidates = [];
               const delimiters = [];
               const activeRoots = [];
@@ -186,7 +192,7 @@ jobs:
                     text[index - 1] === '\n' ||
                     rootBoundary ||
                     linePrefixWhitespace);
-                if (rootBoundary && !/\s/.test(character)) rootBoundary = false;
+                if (rootBoundary && !isJsonWhitespace(character)) rootBoundary = false;
                 if (character === '\n') linePrefixWhitespace = true;
                 else if (character !== ' ' && character !== '\t' && character !== '\r') {
                   linePrefixWhitespace = false;
@@ -202,7 +208,7 @@ jobs:
                 if (
                   activeRoots.length === 0 &&
                   !startsRoot &&
-                  !/\s/.test(character)
+                  !isJsonWhitespace(character)
                 ) {
                   // Never treat non-JSON noise or a prefixed record as complete
                   // telemetry, even when other valid records can be recovered.
@@ -288,22 +294,32 @@ jobs:
               }
               return result;
             };
+            const diagnosticString = (value) =>
+              typeof value === 'string' ? value.slice(0, 200) : undefined;
+            const diagnosticNumber = (value) =>
+              typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+            const diagnosticBoolean = (value) =>
+              typeof value === 'boolean' ? value : undefined;
             const stringArray = (value) =>
               Array.isArray(value)
-                ? value.filter((item) => typeof item === 'string').slice(0, 20)
+                ? value
+                    .map((item) => diagnosticString(item))
+                    .filter((item) => item !== undefined)
+                    .slice(0, 20)
                 : undefined;
 
             let cliVersion = '';
             let cliVersionError = false;
             try {
-              cliVersion =
+              cliVersion = (
                 execFileSync('gemini', ['--version'], {
                   encoding: 'utf8',
                   timeout: 5000,
                 })
                   .trim()
                   .split('\n')
-                  .at(-1) || '';
+                  .at(-1) || ''
+              ).slice(0, 200);
             } catch {
               cliVersionError = true;
             }
@@ -370,11 +386,15 @@ jobs:
             };
             const generationParameters = uniqueObjects(
               generationEvents.map((item) => {
-                const parameters = { model: item['gen_ai.request.model'] };
+                const parameters = {
+                  model: diagnosticString(item['gen_ai.request.model']),
+                };
                 for (const [sourceName, targetName] of Object.entries(parameterNames)) {
-                  if (item[sourceName] !== undefined) {
-                    parameters[targetName] = item[sourceName];
-                  }
+                  const value =
+                    targetName === 'outputType'
+                      ? diagnosticString(item[sourceName])
+                      : diagnosticNumber(item[sourceName]);
+                  if (value !== undefined) parameters[targetName] = value;
                 }
                 return parameters;
               }),
@@ -384,9 +404,9 @@ jobs:
             );
             const routingDecisions = uniqueObjects(
               routingEvents.map((item) => ({
-                model: item.decision_model,
-                source: item.decision_source,
-                failed: item.failed,
+                model: diagnosticString(item.decision_model),
+                source: diagnosticString(item.decision_source),
+                failed: diagnosticBoolean(item.failed),
               })),
             );
             const toolCalls = attributes.filter(
@@ -409,22 +429,29 @@ jobs:
               cliVersionError,
               configuration: config
                 ? {
-                    model: config.model,
-                    approvalMode: config.approval_mode,
-                    outputFormat: config.output_format,
+                    model: diagnosticString(config.model),
+                    approvalMode: diagnosticString(config.approval_mode),
+                    outputFormat: diagnosticString(config.output_format),
                     coreTools:
                       typeof config.core_tools_enabled === 'string'
-                        ? config.core_tools_enabled.split(',').filter(Boolean).slice(0, 20)
+                        ? unique(
+                            config.core_tools_enabled
+                              .split(',')
+                              .map(diagnosticString)
+                              .filter(Boolean),
+                          )
                         : [],
-                    debugMode: config.debug_mode,
-                    sandboxEnabled: config.sandbox_enabled,
-                    authType: config.auth_type,
-                    logUserPromptsEnabled: config.log_user_prompts_enabled,
+                    debugMode: diagnosticBoolean(config.debug_mode),
+                    sandboxEnabled: diagnosticBoolean(config.sandbox_enabled),
+                    authType: diagnosticString(config.auth_type),
+                    logUserPromptsEnabled: diagnosticBoolean(config.log_user_prompts_enabled),
                   }
                 : null,
               observedModels: unique([
-                ...generationEvents.map((item) => item['gen_ai.request.model']),
-                ...apiEvents.map((item) => item.model),
+                ...generationEvents.map((item) =>
+                  diagnosticString(item['gen_ai.request.model']),
+                ),
+                ...apiEvents.map((item) => diagnosticString(item.model)),
               ]),
               generationEventCount: generationEvents.length,
               generationParameters,
@@ -432,7 +459,7 @@ jobs:
               routingDecisions,
               toolCalls: {
                 count: toolCalls.length,
-                names: unique(toolCalls.map((item) => item.function_name)),
+                names: unique(toolCalls.map((item) => diagnosticString(item.function_name))),
                 failedCount: toolCalls.filter((item) => item.success === false).length,
                 writeFileCalls: {
                   count: writeFileCalls.length,
@@ -479,6 +506,7 @@ jobs:
         env:
           REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
           GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
+          GEMINI_DIAGNOSTICS_OUTCOME: ${{ steps.gemini_diagnostics.outcome }}
           WRITE_FILE_SUCCEEDED_COUNT: ${{ steps.gemini_diagnostics.outputs.write-file-succeeded-count }}
           WRITE_FILE_TELEMETRY_COMPLETE: ${{ steps.gemini_diagnostics.outputs.write-file-telemetry-complete }}
         with:
@@ -490,12 +518,24 @@ jobs:
               : '';
             const summaryBody = process.env.REVIEW_BODY?.trim() || '';
             const outcome = process.env.GEMINI_OUTCOME || '';
-            const writeFileSucceededCount = Number(
-              process.env.WRITE_FILE_SUCCEEDED_COUNT || 0,
-            );
-            const writeFileTelemetryComplete =
-              process.env.WRITE_FILE_TELEMETRY_COMPLETE === 'true';
+            const diagnosticsOutcome = process.env.GEMINI_DIAGNOSTICS_OUTCOME || '';
+            const writeFileSucceededRaw = process.env.WRITE_FILE_SUCCEEDED_COUNT || '';
+            const writeFileTelemetryRaw = process.env.WRITE_FILE_TELEMETRY_COMPLETE || '';
+            const diagnosticsOutputsComplete =
+              diagnosticsOutcome === 'success' &&
+              writeFileSucceededRaw !== '' &&
+              writeFileTelemetryRaw !== '';
+            const writeFileSucceededCount = Number(writeFileSucceededRaw);
+            const writeFileTelemetryComplete = writeFileTelemetryRaw === 'true';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
+            // Valid 0/false outputs describe incomplete telemetry and still allow
+            // recovery; a failed diagnostic or missing outputs must fail closed.
+            if (!diagnosticsOutputsComplete) {
+              core.setFailed(
+                'Gemini diagnostics did not complete successfully; review publication was blocked.',
+              );
+              return;
+            }
             const sanitizeMarkdown = (value, forTruncation = false, limit = value.length) => {
               const endLimit = Math.min(Math.max(limit, 0), value.length);
               const textParts = [];
@@ -862,6 +902,7 @@ jobs:
             core.notice(
               `Gemini review diagnostics: ${JSON.stringify({
                 outcome,
+                diagnosticsOutcome,
                 fileCharacters: savedBody.length,
                 summaryCharacters: summaryBody.length,
                 fileHasSubstantiveContent,
