@@ -33,12 +33,20 @@ function toMetric(covered, total) {
   return { covered, total, pct };
 }
 
+const NON_NEGATIVE_INTEGER = /^\d+$/;
+
+function parseLcovCounter(rawValue) {
+  if (!NON_NEGATIVE_INTEGER.test(rawValue)) return null;
+  return Number.parseInt(rawValue, 10);
+}
+
 /**
  * Aggregates `LF`/`LH` (lines) and `FNF`/`FNH` (functions) counters across all
  * records in an LCOV report.
  *
  * @param lcovContent - Raw UTF-8 contents of `lcov.info`.
- * @returns Aggregated totals, or `null` when no `SF:` record is found.
+ * @returns Aggregated totals, or `null` when no `SF:` record is found, a counter
+ * is malformed/negative, totals are zero, or covered exceeds total.
  */
 export function parseLcovTotals(lcovContent) {
   let hasRecord = false;
@@ -52,17 +60,33 @@ export function parseLcovTotals(lcovContent) {
     if (line.startsWith('SF:')) {
       hasRecord = true;
     } else if (line.startsWith('LF:')) {
-      linesTotal += Number.parseInt(line.slice(3), 10) || 0;
+      const value = parseLcovCounter(line.slice(3));
+      if (value === null) return null;
+      linesTotal += value;
     } else if (line.startsWith('LH:')) {
-      linesCovered += Number.parseInt(line.slice(3), 10) || 0;
+      const value = parseLcovCounter(line.slice(3));
+      if (value === null) return null;
+      linesCovered += value;
     } else if (line.startsWith('FNF:')) {
-      functionsTotal += Number.parseInt(line.slice(4), 10) || 0;
+      const value = parseLcovCounter(line.slice(4));
+      if (value === null) return null;
+      functionsTotal += value;
     } else if (line.startsWith('FNH:')) {
-      functionsCovered += Number.parseInt(line.slice(4), 10) || 0;
+      const value = parseLcovCounter(line.slice(4));
+      if (value === null) return null;
+      functionsCovered += value;
     }
   }
 
-  if (!hasRecord || linesTotal === 0 || functionsTotal === 0) return null;
+  if (
+    !hasRecord ||
+    linesTotal === 0 ||
+    functionsTotal === 0 ||
+    linesCovered > linesTotal ||
+    functionsCovered > functionsTotal
+  ) {
+    return null;
+  }
 
   return {
     lines: toMetric(linesCovered, linesTotal),

@@ -425,10 +425,10 @@ jobs:
           elif ! changed_files="$(git diff --name-only "$base_sha" HEAD 2>/dev/null)"; then
             echo "Running dev-service tests (fail-safe): git diff failed against $base_sha."
             bun run test:dev-service
-          elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$)'; then
+          elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$|package\.json$|bun\.lock$|bunfig\.toml$|tsconfig\.tests\.json$|\.github/workflows/ci\.yml$)'; then
             bun run test:dev-service
           else
-            echo "Skipping dev-service tests: no changes in scripts/dev/ or src/tests/dev-service.test.ts."
+            echo "Skipping dev-service tests: no relevant changes detected."
           fi
 
       - name: Generate Coverage Summary & Enforce Thresholds

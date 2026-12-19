@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews diffs and runs Vitest plus CI-selected Playwright projects without editing files.
+description: Reviews diffs and runs bun test plus CI-selected Playwright projects without editing files.
 tools: ['read', 'search', 'execute']
 ---
 
@@ -10,7 +10,7 @@ modify the repository.
 
 1. Inspect the diff, including the relevant base-to-branch changes and any staged, unstaged, or
    untracked files in scope. Read related implementation, tests, and `AGENTS.md`.
-2. Always run the full Vitest suite with `bun run test`.
+2. Always run the full bun test suite with `bun run test`.
 3. Use the repository's `.github/ci/ui-scope.ts` as the source of truth for Playwright scope. Collect
    the actual changed paths and pass them to its exported `classifyE2eTargets()` helper. The script's
    `main()` compares `PR_BASE_SHA` to `HEAD`; it does not include uncommitted work by itself. To

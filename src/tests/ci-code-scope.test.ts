@@ -111,7 +111,7 @@ describe('pipeline scope', () => {
   });
 
   it('differs from the rendering scope: a deploy script is not inert here', () => {
-    // scripts/ cannot reach the screen, but it is code covered by Vitest.
+    // scripts/ cannot reach the screen, but it is code covered by bun test.
     expect(changesReachPipeline(['scripts/generate-coverage-summary.mjs'])).toBe(true);
   });
 });

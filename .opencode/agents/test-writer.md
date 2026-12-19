@@ -1,5 +1,5 @@
 ---
-description: Proposes Vitest and Playwright tests for a completed module without editing files.
+description: Proposes bun test and Playwright tests for a completed module without editing files.
 mode: subagent
 permissions:
   - action: edit

@@ -69,6 +69,21 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
       ).toBeNull();
     });
 
+    it('returns null for malformed, negative, or inconsistent counters', () => {
+      expect(
+        parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:12abc\nLH:10\nend_of_record\n'),
+      ).toBeNull();
+      expect(
+        parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:-10\nLH:0\nend_of_record\n'),
+      ).toBeNull();
+      expect(
+        parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLH:11\nend_of_record\n'),
+      ).toBeNull();
+      expect(
+        parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:6\nLF:10\nLH:10\nend_of_record\n'),
+      ).toBeNull();
+    });
+
     it('parses CRLF line endings cleanly', () => {
       const crlf = SAMPLE_LCOV.replaceAll('\n', '\r\n');
       expect(parseLcovTotals(crlf)).toEqual({

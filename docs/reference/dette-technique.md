@@ -41,7 +41,9 @@ ils existent, et la condition exacte qui permet de les retirer.
   - `branches >= 80 %`
 - **Risque / limite :** une baisse de couverture sur les branches conditionnelles (ex. `if`/`else`,
   opérateurs ternaires ou court-circuits non exercés sur une ligne déjà exécutée) n'est plus
-  bloquée automatiquement par la CI.
+  bloquée automatiquement par la CI. De plus, `bun test --coverage` n'émet dans `coverage/lcov.info`
+  que les fichiers effectivement importés pendant les tests (sans option `include` équivalente à
+  Vitest), donc un fichier source jamais importé échappe au dénominateur global.
 - **Condition de retrait :** dès qu'une version de Bun livrant `oven-sh/bun#7100` (colonnes et
   enregistrements LCOV `BRF`/`BRH` et, si disponible, `statements`) est adoptée dans le dépôt :
   1. Ajouter l'agrégation `BRF`/`BRH` (branches) et, si émis, `statements` dans
