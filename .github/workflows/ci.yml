@@ -32,7 +32,7 @@ jobs:
   checks:
     # Keep the existing status check name stable for branch protection.
     name: Fast Checks (Gitleaks, OSV-Scanner, Types, i18n)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       skip-browser-tests: ${{ steps.classify-changes.outputs.skip-browser-tests }}
@@ -272,7 +272,7 @@ jobs:
     # reported as `skipped`, which branch protection counts as a success, so a
     # build failure hidden behind this job would let a pull request merge.
     name: Production Build (shared artifact)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       code-changed: ${{ steps.classify-code.outputs.code-changed }}
@@ -379,7 +379,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       needs.checks.outputs.code-changed != 'false' &&
       needs.checks.outputs.run-heavy == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -427,7 +427,7 @@ jobs:
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-ui != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 13
     steps:
       - name: Checkout repository
@@ -481,7 +481,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.
@@ -526,7 +526,7 @@ jobs:
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-engine != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
       - name: Checkout repository
@@ -576,7 +576,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.
@@ -618,7 +618,7 @@ jobs:
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-chrome != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 9
     steps:
       - name: Checkout repository
@@ -668,7 +668,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-chromium-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.
@@ -707,7 +707,7 @@ jobs:
       needs.build.outputs.code-changed != 'false' &&
       needs.checks.outputs.skip-browser-tests != 'true' &&
       needs.checks.outputs.run-e2e-mobile-safari != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 8
     steps:
       - name: Checkout repository
@@ -757,7 +757,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-webkit-${{ steps.playwright-version.outputs.version }}
 
       # The two branches below split on the *browser* cache only. System packages are installed in
       # both, and no cache holds them unless the step before this one restored one.
@@ -806,7 +806,7 @@ jobs:
       needs.build.outputs.code-changed != 'false' &&
       needs.build.result == 'success' &&
       !cancelled() && !failure()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 6
     environment:
       name: alpha
@@ -883,7 +883,7 @@ jobs:
       github.event_name == 'push' &&
       needs.deploy-alpha.result == 'success' &&
       !cancelled()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     environment:
       name: alpha
@@ -925,7 +925,7 @@ jobs:
     name: Explain proposed Alpha rollback
     needs: [deploy-alpha, verify-alpha]
     if: ${{ !cancelled() && needs.deploy-alpha.result == 'success' && needs.verify-alpha.result == 'failure' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions:
       actions: read
@@ -965,7 +965,7 @@ jobs:
     name: Roll back Alpha after approval
     needs: [deploy-alpha, prepare-alpha-rollback]
     if: ${{ !cancelled() && needs.prepare-alpha-rollback.result == 'success' && needs.prepare-alpha-rollback.outputs.eligible == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 8
     permissions:
       actions: read

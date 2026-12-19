@@ -24,7 +24,7 @@ concurrency:
 jobs:
   visual:
     name: Chromium and WebKit visual evidence
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
       VISUAL_MODE: ${{ inputs.mode }}
@@ -65,13 +65,13 @@ jobs:
           echo "version=${PW_VERSION}" >> "$GITHUB_OUTPUT"
 
       # Bake the runner image into the key so a browser linked on another Ubuntu
-      # release is never restored onto ubuntu-24.04 (guarded by workflow-runner-image.test.ts).
+      # release is never restored onto ubuntu-26.04 (guarded by workflow-runner-image.test.ts).
       - name: Restore Playwright Chromium and WebKit from cache
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-ubuntu-26.04-playwright-chromium-webkit-${{ steps.playwright-version.outputs.version }}
 
       - name: Restore apt archives
         uses: ./.github/actions/apt-archive-cache

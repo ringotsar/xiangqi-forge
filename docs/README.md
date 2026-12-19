@@ -14,6 +14,7 @@ docs/
 │   ├── ci-cd-architecture.md          # pipeline GitHub Actions
 │   ├── cloudflare-deployment.md       # trois environnements, promotion, retour arrière
 │   ├── design-system.html             # charte graphique interactive, palette, typographie
+│   ├── dette-technique.md             # registre des contournements temporaires et conditions de retrait
 │   ├── documentation-code.md          # règles TSDoc et commentaires dans le code
 │   ├── engine-boundary.md             # les deux instances de moteur et leurs règles
 │   ├── guide-style-et-conduite-agent.md # échanges, décisions et modifications par les agents
@@ -280,6 +281,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | [`guide-style-et-conduite-agent.md`](./reference/guide-style-et-conduite-agent.md) | Règles d'échange et de conduite des agents, décisions, langue et exemples de rédaction |
 | [`internationalisation.md`](./reference/internationalisation.md) | Langues, dictionnaires, détection, chargement à la demande et traitement des erreurs |
 | [`design-system.html`](./reference/design-system.html) | Charte graphique interactive : identité visuelle, logotype, palette de couleurs, typographie, motifs *Shan Shui*, hiérarchie des composants et gouvernance. Ouvrir le fichier localement dans un navigateur ou consulter la copie publiée derrière Access (`ADR-028`) ; la consultation des polices Outfit et JetBrains Mono nécessite une connexion. |
+| [`dette-technique.md`](./reference/dette-technique.md) | Registre de la dette technique et des contournements temporaires (cause, risque, condition de retrait) |
 | [`cloudflare-deployment.md`](./reference/cloudflare-deployment.md) | Déploiement sur Cloudflare Workers : les trois environnements applicatifs, Workers séparés de la documentation et de la charte graphique, ce qu'est un Worker, promotion manuelle, retour arrière soumis à approbation, configuration initiale et jeton de service Access |
 | [`ci-cd-architecture.md`](./reference/ci-cd-architecture.md) | Architecture, orchestration par paliers et contrôles de sécurité du pipeline GitHub Actions |
 | [`provenance.md`](./reference/provenance.md) | Règle de provenance du code et des données embarquées, modèle de fiche, inventaire et cas de réécriture *clean-room* (`C-00`) |

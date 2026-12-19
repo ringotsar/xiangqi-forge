@@ -81,7 +81,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: /var/cache/apt/archives/*.deb
-        key: ${{ runner.os }}-ubuntu-24.04-apt-v2-${{ inputs.prefix }}-${{ steps.day.outputs.day }}
+        key: ${{ runner.os }}-ubuntu-26.04-apt-v2-${{ inputs.prefix }}-${{ steps.day.outputs.day }}
 
     # A cache entry only ever contains archives some run actually fetched, and `apt` still writes
     # `.deb` files the entry does not have. The first job of a new day can be the one that pays the

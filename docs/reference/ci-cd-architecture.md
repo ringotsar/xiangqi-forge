@@ -200,7 +200,7 @@ des quatre jobs de gate existants. Il se lance volontairement sur une référenc
 après sa mise à disposition sur la branche par défaut. Il ne modifie aucune protection de
 branche et ne lance aucun déploiement.
 
-- **Environnement :** Ubuntu 24.04, Node 22, Bun 1.5.0, installation figée (avec cache `~/.bun/install/cache`), build de production,
+- **Environnement :** Ubuntu 26.04, Node 22, Bun 1.5.0, installation figée (avec cache `~/.bun/install/cache`), build de production,
   Chromium et WebKit fournis par la version de Playwright du lockfile (mis en cache sous `~/.cache/ms-playwright`, accompagnés du cache Debian `apt-archive-cache` au préfixe `chromium-webkit` et d'un plafond `timeout-minutes: 6` sur `[browser cache hit]`) ; un worker de test.
 - **`compare` (défaut) :** `test:e2e:visual`, 12 captures et deux contrôles de dimensions.
   `updateSnapshots: 'none'` fait échouer les références manquantes comme les écarts.
@@ -248,10 +248,10 @@ navigateurs Playwright et des paquets Debian — rien du moteur.
 | :--- | :--- | :--- |
 | **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
 | **Outils CI externes** (`osv-scanner`, `actionlint`) | `~/.cache/ci-tools` | `${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12` (`ci.yml`) et `${{ runner.os }}-ci-tools-osv-v2.7.1` (`security-audit.yml`), avec contrôle `sha256sum --check` à chaque exécution |
-| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<version>` |
-| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-<browser>-<version>` |
-| **Playwright validation visuelle** (Chromium + WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-24.04-playwright-chromium-webkit-<version>` |
-| **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-24.04-apt-v2-<prefix>-<date UTC>` (`chromium`, `webkit` ou `chromium-webkit`) |
+| **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-<version>` |
+| **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-<browser>-<version>` |
+| **Playwright validation visuelle** (Chromium + WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-chromium-webkit-<version>` |
+| **Paquets Debian** (`apt`) | `/var/cache/apt/archives` | `${{ runner.os }}-ubuntu-26.04-apt-v2-<prefix>-<date UTC>` (`chromium`, `webkit` ou `chromium-webkit`) |
 
 `<version>` est lu depuis `node_modules/@playwright/test/package.json` après
 `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de
@@ -300,7 +300,7 @@ l'image imposée à `runs-on:` impose donc de changer aussi les six clés — c'
 partagé entre versions d'OS.
 
 **Décision du 21 novembre 2026 : littéraux + un contrôle automatique.** L'image reste écrite en
-clair dans les cinq workflows et dans l'action composite — 25 occurrences, soit 19 `runs-on:`,
+clair dans les huit workflows et dans l'action composite — 28 occurrences, soit 22 `runs-on:`,
 5 clés de cache Playwright et 1 clé de cache `apt` — et
 `src/tests/workflow-runner-image.test.ts` échoue dès que deux fichiers, ou un fichier et les clés de
 cache, ne disent plus la même image. Le test lit aussi `.github/actions/**`, sans quoi la clé `apt`
