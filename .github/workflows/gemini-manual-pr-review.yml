@@ -26,12 +26,14 @@ jobs:
           # Avoid leaving git credentials on disk during the agentic CLI run.
           persist-credentials: false
 
-      - name: Prepare PR diff for read-only review
+      - name: Prepare PR diff and incremental review file
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
+          rm -rf .gemini-review
           mkdir -p .gemini-review
+          : > .gemini-review/review.md
           git diff --stat "origin/${BASE_REF}...HEAD" > .gemini-review/diff.stat
           git diff "origin/${BASE_REF}...HEAD" > .gemini-review/diff.patch
 
@@ -46,6 +48,10 @@ jobs:
 
       - name: Run Gemini Code Review
         id: gemini_review
+        # Leave headroom within the 20-minute job to recover and post partial findings.
+        timeout-minutes: 15
+        # A step timeout fails this step, not the job; outcome keeps that failure below.
+        continue-on-error: true
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         env:
           # Required in headless CI so Gemini CLI trusts the checked-out workspace.
@@ -53,14 +59,15 @@ jobs:
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           # Omit `gemini_model` so Gemini CLI uses its built-in auto-router.
-          # Load AGENTS.md as project context and disable shell/write tools under --yolo.
+          # Load AGENTS.md as project context. Enable write_file for the incremental
+          # draft; shell commands and replace edits remain disabled.
           settings: |
             {
               "context": {
                 "fileName": ["AGENTS.md"]
               },
               "tools": {
-                "exclude": ["run_shell_command", "write_file", "replace"]
+                "exclude": ["run_shell_command", "replace"]
               }
             }
           prompt: |
@@ -69,7 +76,13 @@ jobs:
             using the file-reading tools.
             Limit additional file reads to what is strictly necessary: only open a full file
             if the diff alone is insufficient to verify a bug, security issue, or invariant.
-            You are in read-only mode (no shell commands and no file edits are allowed).
+
+            The empty `.gemini-review/review.md` file is the durable review draft.
+            After every confirmed finding, immediately overwrite that file with the complete
+            Markdown review written so far, including all earlier findings. Never wait until
+            the end to save discoveries. When finished, overwrite it with the entire final review.
+            Treat the repository as read-only except for that single file: no shell commands,
+            no replace edits, and never create or modify any other file.
 
             Focus on:
             1. Potential bugs and unhandled edge cases.
@@ -79,21 +92,38 @@ jobs:
             5. Repository invariants from `AGENTS.md` (`packages/core` / `board-ui` / `engineService` vs `opponentEngine` boundaries, 8-language i18n, strict TypeScript with no `any` or `!`).
 
             Be concise and precise, and cite affected files and line numbers.
-            Write the entire final review comment in French, formatted as ready-to-post Markdown.
+            Write the entire final review comment in French, formatted as ready-to-post Markdown,
+            in `.gemini-review/review.md`.
 
-      - name: Post review comment
-        if: steps.gemini_review.outputs.summary != ''
+      - name: Post review comment or recover partial findings
+        # Do not publish a stale draft when an earlier step prevented Gemini from running.
+        if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+          GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
         with:
           script: |
-            const body = process.env.REVIEW_BODY?.trim();
+            const fs = require('node:fs');
+            const reviewPath = '.gemini-review/review.md';
+            const savedBody = fs.existsSync(reviewPath)
+              ? fs.readFileSync(reviewPath, 'utf8').trim()
+              : '';
+            const summaryBody = process.env.REVIEW_BODY?.trim() || '';
+            const outcome = process.env.GEMINI_OUTCOME || '';
+            const interrupted = outcome === 'failure' || outcome === 'cancelled';
+            const body = savedBody || summaryBody;
             if (!body) {
-              core.info('Empty review summary, skipping comment.');
+              if (interrupted) {
+                core.setFailed('Gemini was interrupted before writing any review findings.');
+              } else {
+                core.info('Empty review, skipping comment.');
+              }
               return;
             }
-            const header = '## Revue de code Gemini\n\n';
+            const header = interrupted
+              ? '## Revue de code Gemini — résultats partiels\n\n> **Revue partielle :** Gemini a été interrompu avant de terminer (délai d’attente ou erreur). Les découvertes récupérées sont publiées telles quelles et peuvent être incomplètes.\n\n'
+              : '## Revue de code Gemini\n\n';
             const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
             const maxBodyLength = 65000 - header.length - suffix.length;
             const trimmed =

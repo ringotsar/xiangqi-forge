@@ -60,6 +60,7 @@ export const PURE_TEST_FILES: readonly string[] = [
   'src/tests/engine-resources.test.ts',
   'src/tests/format-commit-timestamp.test.ts',
   'src/tests/game-termination.test.ts',
+  'src/tests/gemini-review-workflow.test.ts',
   'src/tests/generate-coverage-summary.test.ts',
   'src/tests/home-screen-tokens.test.ts',
   'src/tests/issue-templates.test.ts',
