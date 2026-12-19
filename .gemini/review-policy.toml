@@ -1,9 +1,13 @@
 # User-tier policy loaded explicitly through settings.policyPaths. It overrides
 # the default YOLO allow-all rule for write_file in the ephemeral review job.
+# settings.tools.core allowlists only read_file, grep_search and write_file;
+# the CLI denies every other built-in or discovered tool in YOLO mode. Hooks,
+# agents, plan, tracker, todos, skills and auto-memory are disabled in the workflow.
 # The exact stable-JSON argsPattern is deliberately fail-closed: a CLI update
 # that changes serialization denies the draft instead of widening write access.
-# Publication verifies a successful write when telemetry is available; the CLI
-# version remains unpinned by design.
+# Publication fails closed when complete, nonempty telemetry proves zero successful
+# writes, including summary fallback, so CLI drift cannot be hidden; incomplete
+# telemetry permits recovery. The CLI version remains unpinned by design.
 [[rule]]
 toolName = "write_file"
 argsPattern = '\x00"file_path":"\.gemini-review/review\.md"\x00'
