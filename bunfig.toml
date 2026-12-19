@@ -1,0 +1,83 @@
+[lint]
+# Global ignores matching the former eslint.config.mjs
+ignorePatterns = [
+  "public/engine/",
+  "scripts/",
+  "dist/",
+  "dist-ssr/",
+  "build/",
+  "out/",
+  "coverage/",
+  "playwright-report/",
+  "test-results/",
+  ".cache/",
+  ".vite/",
+]
+
+[lint.rules]
+# Core JavaScript recommendations
+"for-direction" = "error"
+"no-async-promise-executor" = "error"
+"no-case-declarations" = "error"
+"no-compare-neg-zero" = "error"
+"no-cond-assign" = "error"
+"no-constant-binary-expression" = "error"
+"no-constant-condition" = "error"
+"no-control-regex" = "error"
+"no-debugger" = "error"
+"no-delete-var" = "error"
+"no-dupe-else-if" = "error"
+"no-duplicate-case" = "error"
+"no-empty" = "error"
+"no-empty-character-class" = "error"
+"no-empty-pattern" = "error"
+"no-empty-static-block" = "error"
+"no-ex-assign" = "error"
+"no-extra-boolean-cast" = "error"
+"no-fallthrough" = "error"
+"no-global-assign" = "error"
+"no-invalid-regexp" = "error"
+"no-irregular-whitespace" = "error"
+"no-loss-of-precision" = "error"
+"no-misleading-character-class" = "error"
+"no-nonoctal-decimal-escape" = "error"
+"no-octal" = "error"
+"no-prototype-builtins" = "error"
+"no-regex-spaces" = "error"
+"no-self-assign" = "error"
+"no-shadow-restricted-names" = "error"
+"no-sparse-arrays" = "error"
+"no-unassigned-vars" = "error"
+"no-unexpected-multiline" = "error"
+"no-unsafe-finally" = "error"
+"no-unsafe-optional-chaining" = "error"
+"no-unused-labels" = "error"
+"no-unused-private-class-members" = "error"
+"no-useless-assignment" = "error"
+"no-useless-backreference" = "error"
+"no-useless-catch" = "error"
+"no-useless-escape" = "error"
+"preserve-caught-error" = "error"
+"require-yield" = "error"
+"use-isnan" = "error"
+"valid-typeof" = "error"
+
+[[lint.overrides]]
+files = ["**/*.{ts,tsx,mts,cts}"]
+# `varsIgnorePattern = ""` cancels Bun's default `^_`: like the former ESLint config, `_`-prefixed
+# variables are not ignored for unused reporting. `reportUsedIgnorePattern` therefore applies to
+# arguments (`argsIgnorePattern = "^_"`) and flags a used `_` parameter as before, while an
+# exhaustive-check `const _x: never = …` or a used `__APP_*__` global stays legal.
+rules = { "no-var" = "error", "prefer-const" = "error", "prefer-rest-params" = "error", "prefer-spread" = "error", "no-unused-vars" = "off", "no-array-constructor" = "off", "no-unused-expressions" = "off", "@typescript-eslint/ban-ts-comment" = "error", "@typescript-eslint/no-array-constructor" = "error", "@typescript-eslint/no-duplicate-enum-values" = "error", "@typescript-eslint/no-empty-object-type" = "error", "@typescript-eslint/no-explicit-any" = "error", "@typescript-eslint/no-extra-non-null-assertion" = "error", "@typescript-eslint/no-misused-new" = "error", "@typescript-eslint/no-namespace" = "error", "@typescript-eslint/no-non-null-asserted-optional-chain" = "error", "@typescript-eslint/no-require-imports" = "error", "@typescript-eslint/no-this-alias" = "error", "@typescript-eslint/no-unnecessary-type-constraint" = "error", "@typescript-eslint/no-unsafe-declaration-merging" = "error", "@typescript-eslint/no-unsafe-function-type" = "error", "@typescript-eslint/no-unused-expressions" = "error", "@typescript-eslint/no-unused-vars" = ["error", { args = "all", argsIgnorePattern = "^_", varsIgnorePattern = "", reportUsedIgnorePattern = true }], "@typescript-eslint/no-wrapper-object-types" = "error", "@typescript-eslint/prefer-as-const" = "error", "@typescript-eslint/prefer-namespace-keyword" = "error", "@typescript-eslint/triple-slash-reference" = "error" }
+
+[[lint.overrides]]
+files = ["src/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"]
+rules = { "react-hooks/rules-of-hooks" = "error", "react-hooks/exhaustive-deps" = "error" }
+
+[[lint.overrides]]
+files = ["src/**/*.{ts,tsx}", "packages/core/src/**/*.{ts,tsx}", "packages/design/src/**/*.{ts,tsx}"]
+rules = { "max-lines" = ["error", { max = 500, skipBlankLines = true, skipComments = true }] }
+
+[[lint.overrides]]
+files = ["src/tests/**", "packages/core/src/i18n/locales/**", "src/modules/game-database/memorable-games-data.ts"]
+rules = { "max-lines" = "off" }

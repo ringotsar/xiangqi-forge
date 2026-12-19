@@ -42,7 +42,7 @@ const inertPaths: readonly RegExp[] = [
   /^\.github\/(?:ISSUE_TEMPLATE|agents)\//,
   /^\.github\/dependabot\.yml$/,
   /^scripts\//, // Node scripts run by CI or by hand
-  /^eslint(?:\.size-warnings)?\.config\.mjs$/, // Lint rules cannot change the rendered application
+  /^bunfig\.toml$/, // Lint rules cannot change the rendered application
   /^\.prettierrc(?:\..+)?$/,
   /^\.prettierignore$/,
   /^osv-scanner\.toml$/,

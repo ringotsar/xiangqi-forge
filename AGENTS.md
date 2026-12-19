@@ -54,7 +54,7 @@ See the [README](./README.md) for the stack and [`package.json`](./package.json)
 **External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus workspace packages `@xiangqi-forge/core` — sole dependency `zod` — and `@xiangqi-forge/design`).
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import or assume them. Class names are composed with template strings. Add a dependency only when the task truly needs it, and explain why in the PR.
 
-Prefer Bun 1.4.5 for dependencies and keep `bun.lock` committed.
+Prefer Bun 1.5.0 for dependencies and keep `bun.lock` committed.
 
 > ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test` (or `npm test` if not available).
 
@@ -64,7 +64,7 @@ Commands live in [`package.json`](./package.json); development in the [README](.
 
 A change is **done** only when:
 
-1. `bun run typecheck` is clean — the root `tsc` and the DOM-free `packages/core` and `packages/design` `tsc` (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.node.json`, `packages/core` and `packages/design`, including the `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` in the root project (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 
@@ -83,16 +83,16 @@ A change is **done** only when:
 **Never open, update, or mark ready a pull request without the user's explicit approval; always open pull requests as drafts (`--draft`) unless explicitly asked otherwise.** Run the full gate **once, immediately before opening or updating it**, not after every turn:
 
 ```bash
-bun run typecheck && bunx prettier --check . && bun run lint && bun run test
+bun run typecheck && bun run format:check && bun run lint && bun run test
 ```
 
 **Bun first, npm only if unavailable.** Dependencies are locked with Bun (`bun.lock`), so prefer `bun run` and `bunx`. Use `npm run`, `npx` or `node_modules/.bin` only when Bun is unavailable; that is never a reason to skip a gate step:
 
 | Preferred | Same result without Bun | Note |
 | :--- | :--- | :--- |
-| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit` | both projects, as the script does |
-| `bunx prettier --check .` | `npx prettier --check .` | |
-| `bun run lint` | `npx eslint . --max-warnings=0` | |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all four projects |
+| `bun run format:check` | — *(Bun required: `bun fmt`)* | `prettier` removed |
+| `bun run lint` | — *(Bun required: `bun lint`)* | `eslint` removed |
 | `bun run test` | `npx vitest run` | never `npx bun test`, and never Bun's own runner |
 | `bunx vitest run <file>` | `npx vitest run <file>` | targeted run between two gate passes |
 
@@ -100,7 +100,7 @@ State in the reply which command column you used.
 
 **Never commit `package-lock.json`.** `bun.lock` is the sole lock file: keep the ignore entry and revert any commit containing `package-lock.json` before pushing.
 
-Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with `npx` and without Prettier; a red pull request costs a review round.
+Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with `npx` and without the format check; a red pull request costs a review round.
 
 Between gate runs, check only affected tests with `bunx vitest run <file>` (or `npx vitest run <file>` without Bun); do not repeat the full gate after each edit.
 
@@ -198,13 +198,13 @@ Before changing URL handling, network calls or related validation, read and pres
 * **TypeScript strictness:** `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Optional props must be omitted, not set to `undefined`; unused parameters are errors (prefix with `_` only when genuinely required).
 * Prefer `interface`s and discriminated unions for state/events, `type` imports for types (`import { type Foo }` / `import type`), `as const` for literal tables.
 * Use `z.infer` for anything crossing a boundary; derive types from schemas rather than duplicating them.
-* Use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline literals).
+* Use `bun run format` (Prettier-compatible style: 2-space indent, single quotes, semicolons, trailing commas in multiline literals).
   Use named exports and per-module barrels; `App.tsx` is the only default export.
 * Use **relative paths** (`../modules/...`); do not introduce a path alias.
 * Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may remain or be translated, but must not be copied. Language rules for UI text and documentation are in §5.3 and §0.11 bis.
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity matters (worker message handlers, effects).
 * Don't add `any` or non-null `!`: narrow unknown input with Zod or a type guard instead of asserting.
-* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines` (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and remove it from the ratchet. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check.
+* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by `bun lint` `max-lines` (500 code lines, skipping blanks/comments) in `bunfig.toml`. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check. The 223-line cap on `AGENTS.md` is enforced by `src/tests/agents-line-limit.test.ts`.
 
 ### 8.1 Documentation Conventions (TSDoc)
 
