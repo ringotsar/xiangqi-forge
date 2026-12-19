@@ -90,9 +90,9 @@ bun run typecheck && bun run format:check && bun run lint && bun run test
 
 | Preferred | Same result without Bun | Note |
 | :--- | :--- | :--- |
-| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit` | both projects, as the script does |
-| `bun run format:check` | `npx prettier --check .` | uses `bun fmt --check .` |
-| `bun run lint` | `npx eslint . --max-warnings=0` | |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all four projects |
+| `bun run format:check` | — *(Bun required: `bun fmt`)* | `prettier` removed |
+| `bun run lint` | — *(Bun required: `bun lint`)* | `eslint` removed |
 | `bun run test` | `npx vitest run` | never `npx bun test`, and never Bun's own runner |
 | `bunx vitest run <file>` | `npx vitest run <file>` | targeted run between two gate passes |
 
@@ -204,7 +204,7 @@ Before changing URL handling, network calls or related validation, read and pres
 * Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may remain or be translated, but must not be copied. Language rules for UI text and documentation are in §5.3 and §0.11 bis.
 * React: function components, hooks at the top, `useCallback`/`useMemo` only where identity matters (worker message handlers, effects).
 * Don't add `any` or non-null `!`: narrow unknown input with Zod or a type guard instead of asserting.
-* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by ESLint `max-lines` (500 code lines, skipping blanks/comments). Legacy files above the cap are ratcheted at their current raw line count in `eslint.config.mjs`; do not raise a ceiling — split the file and remove it from the ratchet. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check.
+* **File size guardrail:** Production source files (`src/`, `packages/core/src/`, `packages/design/src/`, excluding `src/tests/**`, locale dictionaries, and declared data files) are capped by `bun lint` `max-lines` (500 code lines, skipping blanks/comments) in `bunfig.toml`. `bun run lint:size` warns at 300 code lines with the same accounting and exclusions; its warnings do not fail the check. The 223-line cap on `AGENTS.md` is enforced by `src/tests/agents-line-limit.test.ts`.
 
 ### 8.1 Documentation Conventions (TSDoc)
 
