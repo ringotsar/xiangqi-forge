@@ -216,7 +216,9 @@ describe('Gemini manual PR review recovery', () => {
     expect(geminiStep).toContain('        timeout-minutes: 15\n');
     expect(geminiStep).toContain('        continue-on-error: true');
     expect(geminiStep).toContain('gemini_model: gemini-helium');
-    expect(geminiStep).not.toContain('gemini_cli_version:');
+    expect(geminiStep).toContain(
+      'gemini_cli_version: ${{ steps.gemini_cli_version.outputs.version }}',
+    );
     expect(geminiStep).toContain(
       'GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log',
     );
@@ -277,6 +279,25 @@ describe('Gemini manual PR review recovery', () => {
     expect(prompt).toContain('an affected file and line number');
     expect(prompt).toContain('"Analyse en cours"');
     expect(prompt).toContain('.gemini-review/review.md');
+  });
+
+  it('uses one resolved CLI version for the cache and installer without an older-cache fallback', () => {
+    const resolveStep = workflowStep('Resolve Gemini CLI version');
+    const cacheStep = workflowStep('Cache npm packages for Gemini CLI');
+
+    expect(resolveStep).toContain('id: gemini_cli_version');
+    expect(resolveStep).toContain('npm view @google/gemini-cli@latest version');
+    expect(resolveStep).toContain('[[ ! "${version}" =~');
+    expect(resolveStep).toContain('echo "version=${version}" >> "${GITHUB_OUTPUT}"');
+    expect(cacheStep).toContain(
+      'key: ${{ runner.os }}-gemini-cli-npm-${{ steps.gemini_cli_version.outputs.version }}',
+    );
+    expect(cacheStep).not.toContain('restore-keys:');
+    expect(geminiStep).toContain(
+      'gemini_cli_version: ${{ steps.gemini_cli_version.outputs.version }}',
+    );
+    expect(workflow.indexOf(resolveStep)).toBeLessThan(workflow.indexOf(cacheStep));
+    expect(workflow.indexOf(cacheStep)).toBeLessThan(workflow.indexOf(geminiStep));
   });
 
   it('allowlists only read, search and draft tools and disables background writers', () => {
