@@ -379,6 +379,21 @@ describe('Gemini manual PR review recovery', () => {
     expect(diagnostics).toContain('"selectedSource":"none"');
   });
 
+  it('rejects unclosed HTML comments instead of publishing their fragments', async () => {
+    const result = await runPublication({
+      saved: '<!-- review draft',
+      summary: '<!-- another placeholder',
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    const diagnostics = result.notices.join('\n');
+    expect(diagnostics).toContain('"fileHasSubstantiveContent":false');
+    expect(diagnostics).toContain('"summaryHasSubstantiveContent":false');
+    expect(diagnostics).toContain('"selectedSource":"none"');
+  });
+
   it('rejects progress-only Markdown instead of publishing it as partial findings', async () => {
     const result = await runPublication({
       saved:
@@ -566,6 +581,32 @@ describe('Gemini execution diagnostics', () => {
       },
     });
     expect(result.removedPaths).toEqual([result.telemetryPath]);
+  });
+
+  it('recovers valid records after unmatched text and mismatched delimiters', async () => {
+    const first = record({
+      'event.name': 'gen_ai.client.inference.operation.details',
+      'gen_ai.request.model': 'gemini-test-pro',
+    });
+    const second = record({
+      'event.name': 'gen_ai.client.inference.operation.details',
+      'gen_ai.request.model': 'gemini-helium',
+    });
+    const malformed = '{"attributes":{"event.name":"broken","items":[}}';
+    const result = await runDiagnostics({
+      telemetry: `noise {\n${first}\n${malformed}\n${second}`,
+    });
+
+    expect(payload(result.notices)).toMatchObject({
+      observedModels: ['gemini-test-pro', 'gemini-helium'],
+      generationEventCount: 2,
+      telemetry: {
+        available: true,
+        records: 2,
+        invalidRecords: 1,
+        truncated: true,
+      },
+    });
   });
 
   it('keeps complete telemetry records when the final record is truncated', async () => {

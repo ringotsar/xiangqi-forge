@@ -140,18 +140,37 @@ jobs:
             };
             const parseJsonStream = (text) => {
               const records = [];
+              const delimiters = [];
               let invalidRecords = 0;
               let start = -1;
-              let depth = 0;
               let inString = false;
               let escaped = false;
+              let truncated = false;
+              const reset = () => {
+                start = -1;
+                delimiters.length = 0;
+                inString = false;
+                escaped = false;
+              };
               for (let index = 0; index < text.length; index += 1) {
                 const character = text[index];
                 if (start < 0) {
                   if (character === '{' || character === '[') {
                     start = index;
-                    depth = 1;
+                    delimiters.push(character);
                   }
+                  continue;
+                }
+                const startsRecord =
+                  (character === '{' || character === '[') &&
+                  (index === 0 || text[index - 1] === '\n');
+                if (startsRecord) {
+                  // Local exports start each indented root record in column zero.
+                  // A new root here means the previous fragment was not complete.
+                  truncated = true;
+                  reset();
+                  start = index;
+                  delimiters.push(character);
                   continue;
                 }
                 if (inString) {
@@ -163,20 +182,30 @@ jobs:
                 if (character === '"') {
                   inString = true;
                 } else if (character === '{' || character === '[') {
-                  depth += 1;
+                  delimiters.push(character);
                 } else if (character === '}' || character === ']') {
-                  depth -= 1;
-                  if (depth === 0) {
+                  const expected = character === '}' ? '{' : '[';
+                  if (delimiters.at(-1) !== expected) {
+                    invalidRecords += 1;
+                    reset();
+                    continue;
+                  }
+                  delimiters.pop();
+                  if (delimiters.length === 0) {
                     try {
                       records.push(JSON.parse(text.slice(start, index + 1)));
                     } catch {
                       invalidRecords += 1;
                     }
-                    start = -1;
+                    reset();
                   }
                 }
               }
-              return { records, invalidRecords, truncated: start >= 0 };
+              return {
+                records,
+                invalidRecords,
+                truncated: truncated || start >= 0,
+              };
             };
             const unique = (values) => [
               ...new Set(values.filter((value) => value !== undefined && value !== null)),
@@ -370,8 +399,24 @@ jobs:
             const summaryBody = process.env.REVIEW_BODY?.trim() || '';
             const outcome = process.env.GEMINI_OUTCOME || '';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
+            const stripHtmlComments = (value) => {
+              const parts = [];
+              let cursor = 0;
+              while (cursor < value.length) {
+                const start = value.indexOf('<!--', cursor);
+                if (start < 0) {
+                  parts.push(value.slice(cursor));
+                  break;
+                }
+                parts.push(value.slice(cursor, start));
+                const end = value.indexOf('-->', start + 4);
+                if (end < 0) break;
+                cursor = end + 3;
+              }
+              return parts.join('');
+            };
             const hasSubstantiveContent = (value) => {
-              const withoutComments = value.replace(/<!--[\s\S]*?-->/g, '');
+              const withoutComments = stripHtmlComments(value);
               const withoutProgress = withoutComments
                 .replace(
                   /^[ \t]*(?:#{1,6}[ \t]*)?(?:Revue de code PR|Analyse en cours)[ \t]*$/gim,
