@@ -151,7 +151,7 @@ it('restores a linked move record and uses the saved persona, camp and cadence',
 it.each([
   ['hce', 'fairy-stockfish-hce'],
   ['nnue', 'fairy-stockfish-nnue'],
-])('migrates the saved solo engine %s to %s', (legacy, current) => {
+] as const)('migrates the saved solo engine %s to %s', (legacy, current) => {
   const saved = snapshot();
   expect(
     decodeSoloMatchSnapshot({ ...saved, opponent: { ...saved.opponent, engine: legacy } })?.opponent

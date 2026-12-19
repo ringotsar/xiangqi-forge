@@ -22,9 +22,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { posix, relative as relativePathBetween, resolve, sep } from 'node:path';
 
 const ROOT = process.cwd();
+const DOCS_ROOT = resolve(ROOT, 'docs');
+
+function relativePosix(from: string, to: string): string {
+  return relativePathBetween(from, to).split(sep).join(posix.sep);
+}
 
 function read(relativePath: string): string {
   return readFileSync(resolve(ROOT, relativePath), 'utf8');
@@ -243,7 +248,7 @@ describe('documentation : aucun lien relatif mort', () => {
         if (target.startsWith('http') || target.startsWith('mailto')) continue;
         const resolved = resolve(file, '..', target);
         if (!existsSync(resolved)) {
-          const relative = file.replace(`${ROOT}/`, '');
+          const relative = relativePosix(ROOT, file);
           broken.push(`${relative} → ${target} (ligne ${lineOf(content, match.index ?? 0)})`);
         }
       }
@@ -279,7 +284,7 @@ describe('documentation : aucun lien relatif mort', () => {
             readFileSync(resolved, 'utf8').includes(`id="${decodeURIComponent(fragment)}"`));
         if (!exists || !hasFragment) {
           broken.push(
-            `${file.replace(`${ROOT}/`, '')} → ${target} (ligne ${lineOf(content, match.index ?? 0)})`,
+            `${relativePosix(ROOT, file)} → ${target} (ligne ${lineOf(content, match.index ?? 0)})`,
           );
         }
       }
@@ -328,7 +333,7 @@ describe('documentation : chaque fichier figure dans l’arborescence de la char
       if (name.endsWith('.md') || name.endsWith('.html')) declared.add(parents.join('/'));
     }
 
-    const actual = documentationFiles().map((file) => file.replace(`${ROOT}/docs/`, ''));
+    const actual = documentationFiles().map((file) => relativePosix(DOCS_ROOT, file));
     const missing = actual.filter((relative) => !declared.has(relative));
     expect(
       missing,
@@ -355,7 +360,7 @@ describe('documentation : chaque dossier est décrit dans la charte', () => {
       for (const entry of readdirSync(absolute, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
         const child = resolve(absolute, entry.name);
-        folders.push(child.replace(`${ROOT}/docs/`, ''));
+        folders.push(relativePosix(DOCS_ROOT, child));
         walk(child);
       }
     };
@@ -380,7 +385,7 @@ describe('documentation : chaque document est indexé', () => {
   it('cite chaque document Markdown ou HTML de docs/ dans docs/README.md', () => {
     const index = read('docs/README.md');
     const missing = documentationFiles()
-      .map((file) => file.replace(`${ROOT}/docs/`, ''))
+      .map((file) => relativePosix(DOCS_ROOT, file))
       .filter((relative) => relative !== 'README.md')
       .filter((relative) => !index.includes(relative.split('/').pop() ?? relative));
 

@@ -25,3 +25,28 @@ ils existent, et la condition exacte qui permet de les retirer.
      clé de cache `ci-tools` associée).
   2. Supprimer `.github/actionlint.yaml`.
   3. Vérifier que `bun run lint:workflows` passe en CI, puis archiver ou supprimer cette entrée.
+
+### TD-002 — Seuils de couverture `statements` et `branches` suspendus (`oven-sh/bun#7100`)
+
+- **Statut :** actif (introduit le 2026-12-19 lors de la migration de Vitest vers `bun test`).
+- **Fichiers concernés :** [`scripts/ci/generate-coverage-summary.mjs`](../../scripts/ci/generate-coverage-summary.mjs), [`bunfig.toml`](../../bunfig.toml).
+- **Cause :** en Bun `1.5.0`, `bun test --coverage --coverage-reporter=lcov` n'émet que les
+  enregistrements `LF`/`LH` (lignes) et `FNF`/`FNH` (fonctions). Les métriques `statements`
+  (instructions) et `branches` (`BRDA`, `BRF`, `BRH`) ne sont pas encore produites ; le sujet est
+  suivi en amont dans [`oven-sh/bun#7100`](https://github.com/oven-sh/bun/issues/7100).
+- **Contournement :** `scripts/ci/generate-coverage-summary.mjs` parse `coverage/lcov.info` et
+  applique uniquement les deux seuils globaux disponibles (`lines >= 88 %`, `functions >= 81 %`).
+  Les anciens seuils Vitest v8 retirés temporairement sont :
+  - `statements >= 87 %`
+  - `branches >= 80 %`
+- **Risque / limite :** une baisse de couverture sur les branches conditionnelles (ex. `if`/`else`,
+  opérateurs ternaires ou court-circuits non exercés sur une ligne déjà exécutée) n'est plus
+  bloquée automatiquement par la CI.
+- **Condition de retrait :** dès qu'une version de Bun livrant `oven-sh/bun#7100` (colonnes et
+  enregistrements LCOV `BRF`/`BRH` et, si disponible, `statements`) est adoptée dans le dépôt :
+  1. Ajouter l'agrégation `BRF`/`BRH` (branches) et, si émis, `statements` dans
+     `parseLcovTotals` de [`scripts/ci/generate-coverage-summary.mjs`](../../scripts/ci/generate-coverage-summary.mjs).
+  2. Rétablir dans `COVERAGE_THRESHOLDS` les seuils globaux retirés (`branches: 80` et, si
+     disponible, `statements: 87`), ainsi que leurs lignes dans le tableau Markdown CI.
+  3. Mettre à jour [`src/tests/generate-coverage-summary.test.ts`](../../src/tests/generate-coverage-summary.test.ts),
+     vérifier la CI puis archiver ou supprimer cette entrée.

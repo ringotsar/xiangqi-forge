@@ -81,3 +81,13 @@ rules = { "max-lines" = ["error", { max = 500, skipBlankLines = true, skipCommen
 [[lint.overrides]]
 files = ["src/tests/**", "packages/core/src/i18n/locales/**", "src/modules/game-database/memorable-games-data.ts"]
 rules = { "max-lines" = "off" }
+
+[test]
+coverageReporter = ["text", "lcov"]
+coverageDir = "./coverage"
+coverageSkipTestFiles = true
+coveragePathIgnorePatterns = [
+  "src/tests/**",
+  "src/main.tsx",
+  "packages/core/src/i18n/locales/**",
+]

@@ -169,12 +169,15 @@ describe('push base detection', () => {
         ),
       ];
       const requestedUrls: string[] = [];
-      const fetcher: typeof fetch = async (input) => {
-        requestedUrls.push(String(input));
-        const response = responses.shift();
-        if (!response) throw new Error('Unexpected GitHub API request.');
-        return response;
-      };
+      const fetcher: typeof fetch = Object.assign(
+        async (input: URL | RequestInfo) => {
+          requestedUrls.push(String(input));
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected GitHub API request.');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
 
       await runCodeScope(
         {
@@ -246,11 +249,14 @@ describe('push base detection', () => {
           }),
         ),
       ];
-      const fetcher: typeof fetch = async () => {
-        const response = responses.shift();
-        if (!response) throw new Error('Unexpected GitHub API request.');
-        return response;
-      };
+      const fetcher: typeof fetch = Object.assign(
+        async () => {
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected GitHub API request.');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
 
       await runCodeScope(
         {
@@ -319,11 +325,14 @@ describe('push base detection', () => {
           }),
         ),
       ];
-      const fetcher: typeof fetch = async () => {
-        const response = responses.shift();
-        if (!response) throw new Error('Unexpected GitHub API request.');
-        return response;
-      };
+      const fetcher: typeof fetch = Object.assign(
+        async () => {
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected GitHub API request.');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
 
       await runCodeScope(
         {

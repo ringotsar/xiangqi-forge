@@ -469,7 +469,7 @@ describe('outcomeAfterMove', () => {
       terminationCode: 'draw_auto_80',
       totalPlies: 41,
       date: TODAY,
-    };
+    } as const;
 
     expect(
       outcomeAfterMove(

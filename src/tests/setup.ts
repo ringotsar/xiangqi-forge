@@ -34,11 +34,13 @@
  * the line when a suite breaks that rule.
  */
 import { beforeAll } from 'vitest';
+import { execFileSync } from 'node:child_process';
 
 /** The browser language every dom test starts from. */
 const TEST_BROWSER_LANGUAGE = 'fr-FR';
 
-if (typeof navigator !== 'undefined') {
+function declareFrenchBrowser(): void {
+  if (typeof navigator === 'undefined') return;
   Object.defineProperty(navigator, 'languages', {
     value: [TEST_BROWSER_LANGUAGE],
     configurable: true,
@@ -49,7 +51,57 @@ if (typeof navigator !== 'undefined') {
   });
 }
 
+function readGitTestMetadata(): { hash: string; timestamp: string; hasChanges: boolean } {
+  try {
+    const info = execFileSync('git', ['show', '-s', '--format=%h %cI', 'HEAD'], {
+      encoding: 'utf8',
+    }).trim();
+    const sep = info.indexOf(' ');
+    if (sep < 1 || sep === info.length - 1) {
+      return { hash: '', timestamp: '', hasChanges: false };
+    }
+    const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], {
+      encoding: 'utf8',
+    }).trim();
+    return {
+      hash: info.slice(0, sep),
+      timestamp: info.slice(sep + 1),
+      hasChanges: status.length > 0,
+    };
+  } catch {
+    // Fallback matching Vite's build-time defaults when git is unavailable (e.g. sandboxed worktrees).
+    return {
+      hash: '0000000',
+      timestamp: '2026-01-01T00:00:00+00:00',
+      hasChanges: false,
+    };
+  }
+}
+
+// Bun test does not read Vite's `define` block; mirror the serve-time globals used by Sidebar tests.
+if (
+  !Reflect.has(globalThis, '__APP_COMMIT__') ||
+  !Reflect.has(globalThis, '__APP_COMMIT_TIMESTAMP__') ||
+  !Reflect.has(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__')
+) {
+  const metadata = readGitTestMetadata();
+  if (!Reflect.has(globalThis, '__APP_COMMIT__')) {
+    Reflect.set(globalThis, '__APP_COMMIT__', metadata.hash);
+  }
+  if (!Reflect.has(globalThis, '__APP_COMMIT_TIMESTAMP__')) {
+    Reflect.set(globalThis, '__APP_COMMIT_TIMESTAMP__', metadata.timestamp);
+  }
+  if (!Reflect.has(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__')) {
+    Reflect.set(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__', metadata.hasChanges);
+  }
+}
+
+declareFrenchBrowser();
+
 beforeAll(async () => {
+  // Re-apply in case a per-file `@vitest-environment happy-dom` registered
+  // `navigator` after `--preload` executed.
+  declareFrenchBrowser();
   const { loadDictionary } = await import('../modules/i18n/dictionary-loader');
   // The baseline dictionary of the language declared above; `en` needs no preload
   // (static default), every other language is a suite-level decision.

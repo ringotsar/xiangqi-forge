@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Tests engine settings validation, storage recovery, UCI options, workers, and ChessDB parsing.
  *
@@ -356,7 +357,7 @@ describe('ChessDB Cloud Response Parser', () => {
 
     expect(parsed.status).toBe('ok');
     expect(parsed.bestMove).toBe('b2e2');
-    expect(parsed.moves.length).toBe(2);
+    expect(parsed.moves).toHaveLength(2);
     expect(parsed.moves[0].uci).toBe('b2e2');
     expect(parsed.moves[0].scoreCp).toBe(18);
     expect(parsed.moves[0].depth).toBe(35);
@@ -370,7 +371,7 @@ describe('ChessDB Cloud Response Parser', () => {
 
     expect(parsed.status).toBe('ok');
     expect(parsed.bestMove).toBe('h2e2');
-    expect(parsed.moves.length).toBe(1);
+    expect(parsed.moves).toHaveLength(1);
     expect(parsed.moves[0].uci).toBe('h2e2');
     expect(parsed.moves[0].scoreCp).toBe(25);
   });
@@ -385,7 +386,7 @@ describe('ChessDB Cloud Response Parser', () => {
 it.each([
   ['fairy-hce', 'fairy-stockfish-hce'],
   ['fairy-nnue', 'fairy-stockfish-nnue'],
-])('migrates the saved engine mode %s to %s', (legacy, current) => {
+] as const)('migrates the saved engine mode %s to %s', (legacy, current) => {
   expect(
     EngineSettingsSchema.parse({ ...DEFAULT_ENGINE_SETTINGS, engineMode: legacy }).engineMode,
   ).toBe(current);

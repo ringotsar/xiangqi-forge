@@ -46,8 +46,10 @@ it.each([
       marginX: 80,
       marginY: 72,
     },
-    length: 92_766,
-    sha256: '344fec315953cd8bd8ece12c8f026379056088037117a89d1c533afea996f5b2',
+    // Recorded under Bun (JavaScriptCore): `Math.sin((45 * Math.PI) / 180) * 9`
+    // in `ChildDrawingSun` yields 18 chars in JSC vs 17 in V8 (+2 across 2 suns).
+    length: 92_768,
+    sha256: '39ee8c338c481b2d800be78b42207d772a292a41de3fffb48b9810858318c09b',
   },
   {
     name: 'classic without coordinates',
@@ -59,7 +61,7 @@ it.each([
   'keeps $name board markup identical to the pre-extraction baseline',
   ({ options, length, sha256 }) => {
     const html = ReactDOMServer.renderToStaticMarkup(<XiangqiBoard {...shared} {...options} />);
-    expect(html.length).toBe(length);
+    expect(html).toHaveLength(length);
     expect(createHash('sha256').update(html).digest('hex')).toBe(sha256);
   },
 );

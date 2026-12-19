@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Tests UI-to-engine configuration changes and local or remote analysis routing.
  *
@@ -158,7 +159,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
       ok: true,
       text: async () => sampleChessDbResponse,
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = Object.assign(fetchMock, { preconnect: () => {} });
 
     // 1. Switch to ChessDB
     service.updateSettings({
@@ -207,7 +208,7 @@ describe('Engine UI -> Background Engine Calculation Integration', () => {
       ok: true,
       json: async () => sampleApiResponse,
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = Object.assign(fetchMock, { preconnect: () => {} });
 
     // 1. Switch to Custom API
     service.updateSettings({

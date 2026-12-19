@@ -233,7 +233,7 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
 
       // Step 1: Select Cannon at (1, 2)
       let selectedSquare: { col: number; row: number } | null = null;
-      const handleSquareClick = vi.fn((pos) => {
+      const handleSquareClick = vi.fn((pos: { col: number; row: number }) => {
         if (!selectedSquare) {
           selectedSquare = pos;
         } else {
@@ -245,7 +245,7 @@ describe('Xiangqi Board Drag & Drop and Magnetic Preview (Souris & Tactile)', ()
 
       // User clicks Cannon at (1, 2)
       handleSquareClick({ col: 1, row: 2 });
-      expect(selectedSquare).toEqual({ col: 1, row: 2 });
+      expect<{ col: number; row: number } | null>(selectedSquare).toEqual({ col: 1, row: 2 });
 
       // User clicks arrival square (4, 2)
       handleSquareClick({ col: 4, row: 2 });

@@ -43,11 +43,14 @@ describe('Xiangqi repetition', () => {
     play(game, horseCycle);
     const termination = game.getTermination();
 
+    expect(termination).not.toBeNull();
     expect(termination?.reason).toBe(GameTerminationReason.REPETITION);
     expect(termination?.winner).toBeNull();
     expect(termination?.loser).toBeNull();
     expect(termination?.score).toBe('1/2-1/2');
-    expect(game.getGameStatus()).toEqual({ status: 'terminated', termination });
+    if (termination !== null) {
+      expect(game.getGameStatus()).toEqual({ status: 'terminated', termination });
+    }
 
     // Once reached, a repetition remains the game's ending even if a PGN contains
     // stray moves after its result marker.

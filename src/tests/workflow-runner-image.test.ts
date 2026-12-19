@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, posix, resolve, sep } from 'node:path';
 
 const WORKFLOWS_DIR = resolve(process.cwd(), '.github/workflows');
 const ACTIONS_DIR = resolve(process.cwd(), '.github/actions');
@@ -32,7 +32,10 @@ function readYamlFiles(dir: string): WorkflowSource[] {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) return readYamlFiles(path);
       if (!entry.name.endsWith('.yml') && !entry.name.endsWith('.yaml')) return [];
-      const name = path.slice(resolve(process.cwd()).length + 1);
+      const name = path
+        .slice(resolve(process.cwd()).length + 1)
+        .split(sep)
+        .join(posix.sep);
       return [{ name, content: readFileSync(path, 'utf-8') }];
     })
     .sort((a, b) => a.name.localeCompare(b.name));

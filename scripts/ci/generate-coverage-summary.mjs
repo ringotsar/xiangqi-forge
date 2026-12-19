@@ -1,15 +1,26 @@
 #!/usr/bin/env node
 /**
- * Generates a GitHub Actions Step Summary markdown report from Vitest coverage-summary.json.
+ * Generates a GitHub Actions Step Summary markdown report and enforces global
+ * coverage thresholds from Bun's `coverage/lcov.info`.
+ *
+ * Bun 1.5.0 emits `LF`/`LH` (lines) and `FNF`/`FNH` (functions) only; `statements`
+ * and `branches` are tracked under `oven-sh/bun#7100` (see `docs/reference/dette-technique.md`,
+ * TD-002).
  */
 import { existsSync, readFileSync, appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+/** Global coverage floors preserved from the former Vitest v8 configuration. */
+export const COVERAGE_THRESHOLDS = {
+  lines: 88,
+  functions: 81,
+};
+
 /**
  * Formats a percentage value with an indicator badge.
  *
- * @param pct - Coverage percentage between 0 and 100
- * @returns Formatted markdown string with emoji and bold percentage
+ * @param pct - Coverage percentage between 0 and 100.
+ * @returns Formatted markdown string with emoji and bold percentage.
  */
 export function formatPercentageBadge(pct) {
   if (pct >= 80) return `🟢 **${pct}%**`;
@@ -17,56 +28,142 @@ export function formatPercentageBadge(pct) {
   return `🔴 **${pct}%**`;
 }
 
+function toMetric(covered, total) {
+  const pct = total > 0 ? Math.round((covered / total) * 10000) / 100 : 100;
+  return { covered, total, pct };
+}
+
 /**
- * Builds the markdown summary string from raw total coverage data.
+ * Aggregates `LF`/`LH` (lines) and `FNF`/`FNH` (functions) counters across all
+ * records in an LCOV report.
  *
- * @param total - Vitest coverage total object containing lines, statements, functions, branches
- * @returns Formatted markdown table string
+ * @param lcovContent - Raw UTF-8 contents of `lcov.info`.
+ * @returns Aggregated totals, or `null` when no `SF:` record is found.
  */
-export function buildCoverageSummaryMarkdown(total) {
-  return [
-    '## 📊 Couverture des Tests Vitest',
+export function parseLcovTotals(lcovContent) {
+  let hasRecord = false;
+  let linesTotal = 0;
+  let linesCovered = 0;
+  let functionsTotal = 0;
+  let functionsCovered = 0;
+
+  for (const rawLine of lcovContent.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line.startsWith('SF:')) {
+      hasRecord = true;
+    } else if (line.startsWith('LF:')) {
+      linesTotal += Number.parseInt(line.slice(3), 10) || 0;
+    } else if (line.startsWith('LH:')) {
+      linesCovered += Number.parseInt(line.slice(3), 10) || 0;
+    } else if (line.startsWith('FNF:')) {
+      functionsTotal += Number.parseInt(line.slice(4), 10) || 0;
+    } else if (line.startsWith('FNH:')) {
+      functionsCovered += Number.parseInt(line.slice(4), 10) || 0;
+    }
+  }
+
+  if (!hasRecord) return null;
+
+  return {
+    lines: toMetric(linesCovered, linesTotal),
+    functions: toMetric(functionsCovered, functionsTotal),
+  };
+}
+
+/**
+ * Checks aggregated coverage metrics against the configured global floors.
+ *
+ * @param total - Object containing `lines` and `functions` metric objects.
+ * @param thresholds - Minimum percentages required for each metric.
+ * @returns List of human-readable failure messages (empty when passing).
+ */
+export function checkCoverageThresholds(total, thresholds = COVERAGE_THRESHOLDS) {
+  const failures = [];
+  if (total.lines.pct < thresholds.lines) {
+    failures.push(`Lignes : ${total.lines.pct}% < seuil ${thresholds.lines}%`);
+  }
+  if (total.functions.pct < thresholds.functions) {
+    failures.push(`Fonctions : ${total.functions.pct}% < seuil ${thresholds.functions}%`);
+  }
+  return failures;
+}
+
+/**
+ * Builds the markdown summary string from aggregated LCOV coverage totals.
+ *
+ * @param total - Coverage total object containing `lines` and `functions`.
+ * @param failures - Optional list of threshold failures.
+ * @returns Formatted markdown table string.
+ */
+export function buildCoverageSummaryMarkdown(total, failures = []) {
+  const lines = [
+    '## 📊 Couverture des Tests (`bun test`)',
     '',
     '| Métrique | Couvert / Total | Pourcentage |',
     '| :--- | :--- | :--- |',
     `| **Lignes** | ${total.lines.covered} / ${total.lines.total} | ${formatPercentageBadge(total.lines.pct)} |`,
-    `| **Instructions** | ${total.statements.covered} / ${total.statements.total} | ${formatPercentageBadge(total.statements.pct)} |`,
     `| **Fonctions** | ${total.functions.covered} / ${total.functions.total} | ${formatPercentageBadge(total.functions.pct)} |`,
-    `| **Branches** | ${total.branches.covered} / ${total.branches.total} | ${formatPercentageBadge(total.branches.pct)} |`,
     '',
-    '*Rapport généré automatiquement par Vitest v8.*',
+  ];
+
+  if (failures.length > 0) {
+    lines.push('### ❌ Seuils de couverture non atteints', '');
+    for (const failure of failures) {
+      lines.push(`- ${failure}`);
+    }
+    lines.push('');
+  }
+
+  lines.push(
+    '*Rapport généré automatiquement depuis `coverage/lcov.info` (`bun test`). Les métriques `statements` et `branches` sont temporairement absentes (suivi : `oven-sh/bun#7100`).*',
     '',
-  ].join('\n');
+  );
+
+  return lines.join('\n');
 }
 
 /**
- * Main execution function reading the file and writing to GITHUB_STEP_SUMMARY.
+ * Reads `lcov.info`, writes the markdown summary (to `GITHUB_STEP_SUMMARY` or
+ * stdout), and checks global coverage thresholds.
  *
- * @param summaryFilePath - Absolute or relative path to coverage-summary.json
- * @param outputStepSummaryPath - Destination path from process.env.GITHUB_STEP_SUMMARY
- * @returns True if report was generated and written/printed, false otherwise
+ * @param lcovFilePath - Absolute or relative path to `lcov.info`.
+ * @param outputStepSummaryPath - Destination path from `process.env.GITHUB_STEP_SUMMARY`.
+ * @param thresholds - Global minimum percentages to enforce.
+ * @returns `true` if the file was parsed and all thresholds passed, `false` otherwise.
  */
-export function runCoverageSummary(summaryFilePath, outputStepSummaryPath) {
-  if (!existsSync(summaryFilePath)) {
-    console.log(`[coverage-summary] Aucun fichier trouvé à : ${summaryFilePath}`);
+export function runCoverageSummary(
+  lcovFilePath,
+  outputStepSummaryPath,
+  thresholds = COVERAGE_THRESHOLDS,
+) {
+  if (!existsSync(lcovFilePath)) {
+    console.log(`[coverage-summary] Aucun fichier trouvé à : ${lcovFilePath}`);
     return false;
   }
 
   try {
-    const raw = readFileSync(summaryFilePath, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.total) {
-      console.warn('[coverage-summary] Structure JSON de couverture invalide.');
+    const raw = readFileSync(lcovFilePath, 'utf8');
+    const total = parseLcovTotals(raw);
+    if (!total) {
+      console.warn('[coverage-summary] Fichier lcov.info invalide ou vide.');
       return false;
     }
 
-    const markdown = buildCoverageSummaryMarkdown(parsed.total);
+    const failures = checkCoverageThresholds(total, thresholds);
+    const markdown = buildCoverageSummaryMarkdown(total, failures);
 
     if (outputStepSummaryPath) {
       appendFileSync(outputStepSummaryPath, markdown, 'utf8');
       console.log('[coverage-summary] Rapport ajouté avec succès à GITHUB_STEP_SUMMARY.');
     } else {
       console.log(markdown);
+    }
+
+    if (failures.length > 0) {
+      for (const failure of failures) {
+        console.error(`[coverage-summary] Seuil non atteint — ${failure}`);
+      }
+      return false;
     }
 
     return true;
@@ -79,7 +176,8 @@ export function runCoverageSummary(summaryFilePath, outputStepSummaryPath) {
 // Execute when run as CLI
 const isDirectExecution =
   process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
-if (isDirectExecution || process.env.NODE_ENV !== 'test') {
-  const defaultSummaryPath = resolve(process.cwd(), 'coverage/coverage-summary.json');
-  runCoverageSummary(defaultSummaryPath, process.env.GITHUB_STEP_SUMMARY);
+if (isDirectExecution) {
+  const defaultLcovPath = resolve(process.cwd(), 'coverage/lcov.info');
+  const ok = runCoverageSummary(defaultLcovPath, process.env.GITHUB_STEP_SUMMARY);
+  if (!ok) process.exitCode = 1;
 }
