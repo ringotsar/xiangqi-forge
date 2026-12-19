@@ -8,35 +8,71 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: gemini-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   review:
     if: github.event.label.name == 'gemini-review'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          # Full history lets Gemini CLI run `git diff` against the PR base branch.
+          fetch-depth: 0
+          # Avoid leaving git credentials on disk during the agentic CLI run.
+          persist-credentials: false
 
       - name: Run Gemini Code Review
-        uses: sshnaidm/gemini-code-review-action@ecc2434351ef76b0084b788a3d61ec7d3acf44f9 # v2
+        id: gemini_review
+        uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         with:
-          gemini-key: ${{ secrets.GEMINI_API_KEY }}
-          # gemini-4-hydrogen (Gemini 4 Hydrogen, GA le 2026-11-12) remplace le défaut
-          # de l'action (gemini-2.5-pro), dont l'exécution a échoué.
-          model: 'gemini-4-hydrogen'
-          # Hydrogen ignore les paramètres d'échantillonnage : on les vide pour que
-          # l'action ne les envoie pas (chaîne vide = paramètre omis).
-          temperature: ''
-          top-p: ''
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          # Omit `gemini_model` so Gemini CLI uses its built-in auto-router.
+          # Load AGENTS.md as project context without duplicating a GEMINI.md file.
+          settings: |
+            {
+              "context": {
+                "fileName": ["AGENTS.md"]
+              }
+            }
           prompt: |
-            Effectue une revue de code rigoureuse de cette pull request en français.
+            Effectue une revue de code rigoureuse en français de cette pull request.
+            Commence par exécuter `git diff origin/${{ github.base_ref }}...HEAD --stat` puis
+            inspecte le diff pertinent (`git diff origin/${{ github.base_ref }}...HEAD`).
+            Ne modifie aucun fichier et n'exécute aucune commande destructive.
+
             Concentre-toi sur :
             1. Les bugs potentiels et cas limites non gérés.
-            2. Les failles de sécurité et fuites de données.
+            2. Les failles de sécurité et fuites de données (URLs via `safe-url.ts`, validation Zod).
             3. Les régressions fonctionnelles ou de performance.
-            4. La couverture et la pertinence des tests.
+            4. La couverture et la pertinence des tests (Vitest / E2E `XiangqiPage`).
+            5. Les invariants du dépôt décrits dans `AGENTS.md` (frontières `packages/core` / `board-ui` / `engineService` vs `opponentEngine`, i18n 8 langues, TypeScript strict sans `any` ni `!`).
+
             Sois concis, précis et cite les fichiers et lignes concernés.
+            Retourne directement le commentaire Markdown prêt à publier sur la PR.
+
+      - name: Post review comment
+        if: steps.gemini_review.outputs.summary != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
+        with:
+          script: |
+            const body = process.env.REVIEW_BODY?.trim();
+            if (!body) {
+              core.info('Empty review summary, skipping comment.');
+              return;
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `## Revue de code Gemini\n\n${body}`,
+            });
 
       - name: Remove trigger label
         if: always()
@@ -48,8 +84,12 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: context.issue.number,
-                name: 'gemini-review'
+                name: 'gemini-review',
               });
-            } catch (e) {
-              // Ignore si le label a déjà été retiré manuellement
+            } catch (error) {
+              if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
+                core.info("Label 'gemini-review' was already removed.");
+                return;
+              }
+              throw error;
             }
