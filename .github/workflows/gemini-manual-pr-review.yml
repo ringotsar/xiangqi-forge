@@ -71,7 +71,10 @@ jobs:
           settings: |
             {
               "context": {
-                "fileName": ["AGENTS.md"]
+                "fileName": ["AGENTS.md"],
+                "fileFiltering": {
+                  "customIgnoreFilePaths": [".gemini/review-ignore"]
+                }
               },
               "tools": {
                 "exclude": ["run_shell_command", "replace"]
@@ -417,6 +420,10 @@ jobs:
                 contextFileNames: isObject(settings.context)
                   ? settings.context.fileName
                   : undefined,
+                customIgnoreFilePaths:
+                  isObject(settings.context) && isObject(settings.context.fileFiltering)
+                    ? settings.context.fileFiltering.customIgnoreFilePaths
+                    : undefined,
                 tools: isObject(settings.tools)
                   ? pick(settings.tools, ['include', 'exclude'])
                   : undefined,

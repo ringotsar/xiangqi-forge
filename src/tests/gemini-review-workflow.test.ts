@@ -15,6 +15,7 @@ const workflow = readFileSync(
   resolve(process.cwd(), '.github/workflows/gemini-manual-pr-review.yml'),
   'utf8',
 );
+const reviewIgnore = readFileSync(resolve(process.cwd(), '.gemini/review-ignore'), 'utf8');
 
 function workflowStep(name: string): string {
   const marker = `      - name: ${name}\n`;
@@ -248,6 +249,7 @@ describe('Gemini manual PR review recovery', () => {
     );
 
     const settings = JSON.parse(literalBlock(geminiStep, 'settings')) as {
+      context: { fileFiltering: { customIgnoreFilePaths: string[] } };
       tools: { exclude: string[] };
       telemetry: {
         enabled: boolean;
@@ -256,7 +258,20 @@ describe('Gemini manual PR review recovery', () => {
         traces: boolean;
       };
     };
+    expect(settings.context.fileFiltering.customIgnoreFilePaths).toEqual(['.gemini/review-ignore']);
     expect(settings.tools.exclude).toEqual(['run_shell_command', 'replace']);
+    expect(
+      reviewIgnore
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#')),
+    ).toEqual([
+      '!.gemini-review/',
+      '.gemini-review/*',
+      '!.gemini-review/diff.stat',
+      '!.gemini-review/diff.patch',
+      '!.gemini-review/review.md',
+    ]);
     expect(settings.telemetry).toEqual({
       enabled: true,
       target: 'local',
