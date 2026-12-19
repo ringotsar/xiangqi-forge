@@ -159,7 +159,9 @@ describe('Gemini manual PR review recovery', () => {
     };
     expect(settings.tools.exclude).toEqual(['run_shell_command', 'replace']);
     const prompt = literalBlock(geminiStep, 'prompt');
-    expect(prompt).toContain('After every confirmed finding, immediately overwrite');
+    expect(prompt).toContain('For every finding, follow this order strictly');
+    expect(prompt).toContain('Do not wait for final confirmation');
+    expect(prompt).toContain('never write only an HTML comment');
     expect(prompt).toContain('.gemini-review/review.md');
   });
 
@@ -198,6 +200,26 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([]);
   });
 
+  it('uses a substantive summary when the draft contains only an HTML comment', async () => {
+    const result = await runPublication({
+      saved: '<!-- review draft -->',
+      summary: '### Résumé récupéré',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('## Revue de code Gemini — résultats partiels');
+    expect(result.comments[0]?.body).toContain('### Résumé récupéré');
+    expect(result.comments[0]?.body).not.toContain('<!-- review draft -->');
+    const diagnostics = result.infos.join('\n');
+    expect(diagnostics).toContain('"fileHasSubstantiveContent":false');
+    expect(diagnostics).toContain('"summaryHasSubstantiveContent":true');
+    expect(diagnostics).toContain('"selectedSource":"summary"');
+    expect(diagnostics).not.toContain('Résumé récupéré');
+    expect(diagnostics).not.toContain('review draft');
+  });
+
   it.each(['failure', 'cancelled'])(
     'publishes saved findings as partial results after %s',
     async (outcome) => {
@@ -218,11 +240,27 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
   });
 
+  it('rejects HTML-only content from both sources after an interruption', async () => {
+    const result = await runPublication({
+      saved: '<!-- review draft -->',
+      summary: '<!-- another placeholder -->',
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    const diagnostics = result.infos.join('\n');
+    expect(diagnostics).toContain('"fileHasSubstantiveContent":false');
+    expect(diagnostics).toContain('"summaryHasSubstantiveContent":false');
+    expect(diagnostics).toContain('"selectedSource":"none"');
+  });
+
   it('skips an empty successful review without failing the job', async () => {
     const result = await runPublication({ saved: null, outcome: 'success' });
 
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual([]);
-    expect(result.infos).toEqual(['Empty review, skipping comment.']);
+    expect(result.infos).toContain('Empty review, skipping comment.');
+    expect(result.infos.join('\n')).toContain('"selectedSource":"none"');
   });
 });

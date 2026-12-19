@@ -78,9 +78,14 @@ jobs:
             if the diff alone is insufficient to verify a bug, security issue, or invariant.
 
             The empty `.gemini-review/review.md` file is the durable review draft.
-            After every confirmed finding, immediately overwrite that file with the complete
-            Markdown review written so far, including all earlier findings. Never wait until
-            the end to save discoveries. When finished, overwrite it with the entire final review.
+            Every write must contain substantive Markdown; never write only an HTML comment or
+            another placeholder. For every finding, follow this order strictly:
+            1. Immediately overwrite the file with the complete Markdown review written so far,
+               including the new finding and all earlier findings.
+            2. Only after that write, continue reading files or verifying the finding.
+            Do not wait for final confirmation or the end of the review to save a finding. If a
+            detail is still unverified, record that uncertainty in the finding instead of delaying
+            the write. When finished, overwrite it with the entire final review.
             Treat the repository as read-only except for that single file: no shell commands,
             no replace edits, and never create or modify any other file.
 
@@ -112,7 +117,29 @@ jobs:
             const summaryBody = process.env.REVIEW_BODY?.trim() || '';
             const outcome = process.env.GEMINI_OUTCOME || '';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
-            const body = savedBody || summaryBody;
+            const hasSubstantiveContent = (value) =>
+              value.replace(/<!--[\s\S]*?-->/g, '').trim().length > 0;
+            const fileHasSubstantiveContent = hasSubstantiveContent(savedBody);
+            const summaryHasSubstantiveContent = hasSubstantiveContent(summaryBody);
+            let body = '';
+            let selectedSource = 'none';
+            if (fileHasSubstantiveContent) {
+              body = savedBody;
+              selectedSource = 'file';
+            } else if (summaryHasSubstantiveContent) {
+              body = summaryBody;
+              selectedSource = 'summary';
+            }
+            core.info(
+              `Gemini review diagnostics: ${JSON.stringify({
+                outcome,
+                fileCharacters: savedBody.length,
+                summaryCharacters: summaryBody.length,
+                fileHasSubstantiveContent,
+                summaryHasSubstantiveContent,
+                selectedSource,
+              })}`,
+            );
             if (!body) {
               if (interrupted) {
                 core.setFailed('Gemini was interrupted before writing any review findings.');
