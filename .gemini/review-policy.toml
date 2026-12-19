@@ -1,0 +1,13 @@
+# User-tier policy loaded explicitly through settings.policyPaths. It overrides
+# the default YOLO allow-all rule for write_file in the ephemeral review job.
+[[rule]]
+toolName = "write_file"
+argsPattern = '\x00"file_path":"\.gemini-review/review\.md"\x00'
+decision = "allow"
+priority = 999
+
+[[rule]]
+toolName = "write_file"
+decision = "deny"
+priority = 998
+denyMessage = "Only .gemini-review/review.md may be written during this review."

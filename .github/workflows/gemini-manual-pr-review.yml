@@ -68,6 +68,7 @@ jobs:
           # excludes prompts and traces; only allowlisted metadata is annotated later.
           settings: |
             {
+              "policyPaths": [".gemini/review-policy.toml"],
               "context": {
                 "fileName": ["AGENTS.md"],
                 "fileFiltering": {
@@ -92,6 +93,8 @@ jobs:
             if the diff alone is insufficient to verify a bug, security issue, or invariant.
 
             The empty `.gemini-review/review.md` file is the durable review draft.
+            Always pass exactly the relative path `.gemini-review/review.md` as `file_path`;
+            absolute paths and every other destination are denied by the CLI policy.
             Before the final review, every write must contain at least one actual finding with
             an affected file and line number. Never write only an HTML comment, a progress or
             status message such as "Analyse en cours" or "Initialisation", or another placeholder.
@@ -117,6 +120,8 @@ jobs:
             in `.gemini-review/review.md`.
 
       - name: Report Gemini execution diagnostics
+        # A step timeout is 'failure'. Job cancellation intentionally skips stale
+        # publication and cleanup; the ephemeral hosted runner discards its disk.
         if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
         continue-on-error: true
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -139,39 +144,28 @@ jobs:
               }
             };
             const parseJsonStream = (text) => {
-              const records = [];
+              const candidates = [];
               const delimiters = [];
-              let invalidRecords = 0;
-              let start = -1;
+              const activeRoots = [];
               let inString = false;
               let escaped = false;
               let truncated = false;
-              const reset = () => {
-                start = -1;
-                delimiters.length = 0;
-                inString = false;
-                escaped = false;
-              };
+
+              // Index root candidates in one pass. A root starts at column zero,
+              // but a nested brace may also be there in unindented valid JSON.
               for (let index = 0; index < text.length; index += 1) {
                 const character = text[index];
-                if (start < 0) {
-                  if (character === '{' || character === '[') {
-                    start = index;
-                    delimiters.push(character);
-                  }
-                  continue;
-                }
-                const startsRecord =
+                const startsRoot =
                   (character === '{' || character === '[') &&
                   (index === 0 || text[index - 1] === '\n');
-                if (startsRecord) {
-                  // Local exports start each indented root record in column zero.
-                  // A new root here means the previous fragment was not complete.
+                if (startsRoot && inString) {
+                  // Literal newlines are invalid in JSON strings: recover at the
+                  // next apparent root instead of losing the rest of the file.
                   truncated = true;
-                  reset();
-                  start = index;
-                  delimiters.push(character);
-                  continue;
+                  inString = false;
+                  escaped = false;
+                  delimiters.length = 0;
+                  activeRoots.length = 0;
                 }
                 if (inString) {
                   if (escaped) escaped = false;
@@ -182,30 +176,58 @@ jobs:
                 if (character === '"') {
                   inString = true;
                 } else if (character === '{' || character === '[') {
-                  delimiters.push(character);
+                  let candidate = -1;
+                  if (startsRoot) {
+                    candidate = candidates.length;
+                    candidates.push({ start: index, end: -1, invalid: false });
+                    activeRoots.push(candidate);
+                  }
+                  delimiters.push({ character, candidate });
                 } else if (character === '}' || character === ']') {
+                  if (delimiters.length === 0) continue;
                   const expected = character === '}' ? '{' : '[';
-                  if (delimiters.at(-1) !== expected) {
-                    invalidRecords += 1;
-                    reset();
+                  if (delimiters.at(-1).character !== expected) {
+                    truncated = true;
+                    const active = activeRoots.at(-1);
+                    if (active !== undefined) {
+                      candidates[active].invalid = true;
+                      candidates[active].end = index + 1;
+                    }
+                    delimiters.length = 0;
+                    activeRoots.length = 0;
                     continue;
                   }
-                  delimiters.pop();
-                  if (delimiters.length === 0) {
-                    try {
-                      records.push(JSON.parse(text.slice(start, index + 1)));
-                    } catch {
-                      invalidRecords += 1;
-                    }
-                    reset();
+                  const opened = delimiters.pop();
+                  if (opened.candidate >= 0) {
+                    candidates[opened.candidate].end = index + 1;
+                    activeRoots.pop();
                   }
                 }
               }
-              return {
-                records,
-                invalidRecords,
-                truncated: truncated || start >= 0,
-              };
+
+              const records = [];
+              let invalidRecords = 0;
+              let skipUntil = -1;
+              for (const candidate of candidates) {
+                if (candidate.start < skipUntil) continue;
+                if (candidate.end < 0) {
+                  truncated = true;
+                  continue;
+                }
+                if (!candidate.invalid) {
+                  try {
+                    // Prefer the valid outer record; nested candidates at column
+                    // zero are skipped. Bad outer fragments still allow recovery.
+                    records.push(JSON.parse(text.slice(candidate.start, candidate.end)));
+                    skipUntil = candidate.end;
+                    continue;
+                  } catch {
+                    // Count the malformed candidate and try later root candidates.
+                  }
+                }
+                invalidRecords += 1;
+              }
+              return { records, invalidRecords, truncated };
             };
             const unique = (values) => [
               ...new Set(values.filter((value) => value !== undefined && value !== null)),
@@ -309,18 +331,21 @@ jobs:
                 return parameters;
               }),
             );
+            const routingEvents = attributes.filter(
+              (item) => item['event.name'] === 'gemini_cli.model_routing',
+            );
             const routingDecisions = uniqueObjects(
-              attributes
-                .filter((item) => item['event.name'] === 'gemini_cli.model_routing')
-                .map((item) => ({
-                  model: item.decision_model,
-                  source: item.decision_source,
-                  latencyMs: item.routing_latency_ms,
-                  failed: item.failed,
-                })),
+              routingEvents.map((item) => ({
+                model: item.decision_model,
+                source: item.decision_source,
+                failed: item.failed,
+              })),
             );
             const toolCalls = attributes.filter(
               (item) => item['event.name'] === 'gemini_cli.tool_call',
+            );
+            const writeFileCalls = toolCalls.filter(
+              (item) => item.function_name === 'write_file',
             );
             const diagnostics = {
               outcome: process.env.GEMINI_OUTCOME || '',
@@ -347,16 +372,20 @@ jobs:
               ]),
               generationEventCount: generationEvents.length,
               generationParameters,
+              routingEventCount: routingEvents.length,
               routingDecisions,
               toolCalls: {
                 count: toolCalls.length,
                 names: unique(toolCalls.map((item) => item.function_name)),
                 failedCount: toolCalls.filter((item) => item.success === false).length,
+                writeFileCalls: {
+                  count: writeFileCalls.length,
+                  failedCount: writeFileCalls.filter((item) => item.success === false).length,
+                },
               },
               projectSettings: {
-                modelName: isObject(settings.model) ? settings.model.name : undefined,
-                requestTimeoutMs: isObject(settings.model)
-                  ? settings.model.requestTimeoutMs
+                policyPaths: Array.isArray(settings.policyPaths)
+                  ? settings.policyPaths
                   : undefined,
                 contextFileNames: isObject(settings.context)
                   ? settings.context.fileName
@@ -399,49 +428,129 @@ jobs:
             const summaryBody = process.env.REVIEW_BODY?.trim() || '';
             const outcome = process.env.GEMINI_OUTCOME || '';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
-            const stripHtmlComments = (value) => {
-              const parts = [];
-              let cursor = 0;
-              while (cursor < value.length) {
-                const start = value.indexOf('<!--', cursor);
-                if (start < 0) {
-                  parts.push(value.slice(cursor));
-                  break;
+            const sanitizeMarkdown = (value) => {
+              const textParts = [];
+              const contentParts = [];
+              const append = (text, content = text) => {
+                textParts.push(text);
+                if (content) contentParts.push(content);
+              };
+              const fenceAt = (start, closing) => {
+                if (start > 0 && value[start - 1] !== '\n') return null;
+                let cursor = start;
+                let spaces = 0;
+                while (value[cursor] === ' ' && spaces < 3) {
+                  cursor += 1;
+                  spaces += 1;
                 }
-                parts.push(value.slice(cursor, start));
-                const end = value.indexOf('-->', start + 4);
-                if (end < 0) {
-                  // Preserve an unmatched marker cited in Markdown code instead of
-                  // discarding legitimate findings that follow the code delimiter.
-                  if (parts.join('').includes('`')) parts.push(value.slice(start));
-                  break;
+                const marker = value[cursor];
+                if (marker !== '`' && marker !== '~') return null;
+                let end = cursor;
+                while (value[end] === marker) end += 1;
+                const length = end - cursor;
+                if (length < 3) return null;
+                if (closing) {
+                  if (marker !== fenceMarker || length < fenceLength) return null;
+                  while (value[end] === ' ' || value[end] === '\t') end += 1;
+                  if (end < value.length && value[end] !== '\n' && value[end] !== '\r') {
+                    return null;
+                  }
                 }
-                cursor = end + 3;
+                return { end, marker, length };
+              };
+
+              let mode = 'text';
+              let fenceMarker = '';
+              let fenceLength = 0;
+              let inlineLength = 0;
+              let index = 0;
+              while (index < value.length) {
+                if (mode === 'inline') {
+                  if (value[index] === '`') {
+                    let end = index;
+                    while (value[end] === '`') end += 1;
+                    append(value.slice(index, end), '');
+                    if (end - index === inlineLength) mode = 'text';
+                    index = end;
+                  } else {
+                    append(value[index], '');
+                    index += 1;
+                  }
+                  continue;
+                }
+                if (mode === 'fence') {
+                  const closing = fenceAt(index, true);
+                  if (closing) {
+                    append(value.slice(index, closing.end), '');
+                    index = closing.end;
+                    mode = 'text';
+                  } else {
+                    append(value[index], '');
+                    index += 1;
+                  }
+                  continue;
+                }
+
+                const opening = fenceAt(index, false);
+                if (opening) {
+                  append(value.slice(index, opening.end), '');
+                  index = opening.end;
+                  mode = 'fence';
+                  fenceMarker = opening.marker;
+                  fenceLength = opening.length;
+                  continue;
+                }
+                if (value[index] === '`') {
+                  let end = index;
+                  while (value[end] === '`') end += 1;
+                  append(value.slice(index, end), '');
+                  inlineLength = end - index;
+                  index = end;
+                  mode = 'inline';
+                  continue;
+                }
+                if (value.startsWith('<!--', index)) {
+                  const end = value.indexOf('-->', index + 4);
+                  // An unclosed comment outside code is discarded through EOF.
+                  if (end < 0) break;
+                  index = end + 3;
+                  continue;
+                }
+                append(value[index]);
+                index += 1;
               }
-              return parts.join('');
+              return { text: textParts.join(''), content: contentParts.join('') };
             };
-            const hasSubstantiveContent = (value) => {
-              const withoutComments = stripHtmlComments(value);
-              const withoutProgress = withoutComments
-                .replace(
-                  /^[ \t]*(?:#{1,6}[ \t]*)?(?:Revue de code PR|Analyse en cours)[ \t]*$/gim,
-                  '',
-                )
-                .replace(
-                  /\b(?:Initialisation de la revue de code|Analyse des modifications en cours)\.?/gi,
-                  '',
-                );
-              return withoutProgress.trim().length > 0;
+            const isProgressSegment = (segment) => {
+              const normalized = segment
+                .toLowerCase()
+                .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+              return /^(?:revue de code(?: pr)?|analyse(?: \p{L}+){0,6}|initialisation(?: \p{L}+){0,8}|analysis(?: \p{L}+){0,6}|analy[sz](?:ing|e)(?: \p{L}+){0,6}|initiali[sz]ation(?: \p{L}+){0,8}|review(?:ing)?(?: \p{L}+){0,6}|pending|placeholder|todo|brouillon|draft)$/u.test(
+                normalized,
+              );
             };
-            const fileHasSubstantiveContent = hasSubstantiveContent(savedBody);
-            const summaryHasSubstantiveContent = hasSubstantiveContent(summaryBody);
+            const hasSubstantiveContent = (content) =>
+              /[\p{L}\p{N}]/u.test(
+                content
+                  .split(/[\n.!?…]+/)
+                  .filter((segment) => !isProgressSegment(segment))
+                  .join('\n'),
+              );
+            const sanitizedFile = sanitizeMarkdown(savedBody);
+            const sanitizedSummary = sanitizeMarkdown(summaryBody);
+            const fileHasSubstantiveContent = hasSubstantiveContent(sanitizedFile.content);
+            const summaryHasSubstantiveContent = hasSubstantiveContent(
+              sanitizedSummary.content,
+            );
             let body = '';
             let selectedSource = 'none';
             if (fileHasSubstantiveContent) {
-              body = savedBody;
+              body = sanitizedFile.text.trim();
               selectedSource = 'file';
             } else if (summaryHasSubstantiveContent) {
-              body = summaryBody;
+              body = sanitizedSummary.text.trim();
               selectedSource = 'summary';
             }
             core.notice(

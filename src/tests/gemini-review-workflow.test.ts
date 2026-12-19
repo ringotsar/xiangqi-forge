@@ -16,6 +16,7 @@ const workflow = readFileSync(
   'utf8',
 );
 const reviewIgnore = readFileSync(resolve(process.cwd(), '.gemini/review-ignore'), 'utf8');
+const reviewPolicy = readFileSync(resolve(process.cwd(), '.gemini/review-policy.toml'), 'utf8');
 
 function workflowStep(name: string): string {
   const marker = `      - name: ${name}\n`;
@@ -180,12 +181,16 @@ async function runDiagnostics({
   telemetry = '',
   cliVersion = '0.74.1',
   cliVersionFails = false,
+  telemetryReadFails = false,
+  telemetryCleanupFails = false,
   outcome = 'failure',
 }: {
   settings?: string;
   telemetry?: string;
   cliVersion?: string;
   cliVersionFails?: boolean;
+  telemetryReadFails?: boolean;
+  telemetryCleanupFails?: boolean;
   outcome?: string;
 }) {
   const telemetryPath = '/tmp/gemini-review-telemetry.log';
@@ -196,6 +201,9 @@ async function runDiagnostics({
   const fsMock = {
     readFileSync(path: string, encoding: string): string {
       expect(encoding).toBe('utf8');
+      if (path === telemetryPath && telemetryReadFails) {
+        throw new Error('Telemetry read failed');
+      }
       if (!Object.prototype.hasOwnProperty.call(files, path)) {
         throw Object.assign(new Error(`Missing file: ${path}`), { code: 'ENOENT' });
       }
@@ -204,6 +212,7 @@ async function runDiagnostics({
     rmSync(path: string, options: { force: boolean }): void {
       expect(options).toEqual({ force: true });
       removedPaths.push(path);
+      if (telemetryCleanupFails) throw new Error('Telemetry cleanup failed');
     },
   };
 
@@ -238,7 +247,7 @@ describe('Gemini manual PR review recovery', () => {
   it('prepares an empty draft and gives Gemini time-boxed incremental write instructions', () => {
     expect(workflow).toContain('    timeout-minutes: 20');
     expect(preparationStep).toContain(': > .gemini-review/review.md');
-    expect(geminiStep).toMatch(/ {8}timeout-minutes: ([1-9]|1[0-9])\n/);
+    expect(geminiStep).toContain('        timeout-minutes: 15\n');
     expect(geminiStep).toContain('        continue-on-error: true');
     expect(geminiStep).toContain('gemini_model: gemini-helium');
     expect(geminiStep).not.toContain('gemini_cli_version:');
@@ -247,6 +256,7 @@ describe('Gemini manual PR review recovery', () => {
     );
 
     const settings = JSON.parse(literalBlock(geminiStep, 'settings')) as {
+      policyPaths: string[];
       context: { fileFiltering: { customIgnoreFilePaths: string[] } };
       tools: { exclude: string[] };
       telemetry: {
@@ -256,8 +266,15 @@ describe('Gemini manual PR review recovery', () => {
         traces: boolean;
       };
     };
+    expect(settings.policyPaths).toEqual(['.gemini/review-policy.toml']);
     expect(settings.context.fileFiltering.customIgnoreFilePaths).toEqual(['.gemini/review-ignore']);
     expect(settings.tools.exclude).toEqual(['run_shell_command', 'replace']);
+    expect(reviewPolicy).toContain('toolName = "write_file"');
+    expect(reviewPolicy).toContain(
+      'argsPattern = \'\\x00"file_path":"\\.gemini-review/review\\.md"\\x00\'',
+    );
+    expect(reviewPolicy).toContain('decision = "allow"\npriority = 999');
+    expect(reviewPolicy).toContain('decision = "deny"\npriority = 998');
     expect(
       reviewIgnore
         .split('\n')
@@ -289,6 +306,10 @@ describe('Gemini manual PR review recovery', () => {
   });
 
   it('runs recovery after a failed or cancelled Gemini step, but not after an earlier step failure', () => {
+    expect(diagnosticsStep).toContain('if: ${{ !cancelled() &&');
+    expect(diagnosticsStep).toContain("steps.gemini_review.outcome == 'success'");
+    expect(diagnosticsStep).toContain("steps.gemini_review.outcome == 'failure'");
+    expect(diagnosticsStep).toContain("steps.gemini_review.outcome == 'cancelled'");
     expect(publicationStep).toContain('if: ${{ !cancelled() &&');
     expect(publicationStep).toContain("steps.gemini_review.outcome == 'success'");
     expect(publicationStep).toContain("steps.gemini_review.outcome == 'failure'");
@@ -358,7 +379,7 @@ describe('Gemini manual PR review recovery', () => {
   );
 
   it('fails explicitly when an interrupted review saved no findings', async () => {
-    const result = await runPublication({ saved: '', outcome: 'failure' });
+    const result = await runPublication({ saved: null, outcome: 'failure' });
 
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
@@ -406,6 +427,31 @@ describe('Gemini manual PR review recovery', () => {
     }
   });
 
+  it.each([
+    'Initialisation de la revue de code (`diff.patch`) <!-- brouillon',
+    '`<!--`',
+    '```md\n<!--\n```',
+  ])('rejects code or an unclosed comment without a finding: %s', async (saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+  });
+
+  it('removes an unclosed comment after a substantive finding before publication', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime\n\nDétails vérifiables.\n<!-- brouillon',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.comments[0]?.body).toContain('Détails vérifiables.');
+    expect(result.comments[0]?.body).not.toContain('brouillon');
+    expect(result.comments[0]?.body).not.toContain('<!--');
+  });
+
   it('rejects progress-only Markdown instead of publishing it as partial findings', async () => {
     const result = await runPublication({
       saved:
@@ -418,6 +464,32 @@ describe('Gemini manual PR review recovery', () => {
     const diagnostics = result.notices.join('\n');
     expect(diagnostics).toContain('"fileHasSubstantiveContent":false');
     expect(diagnostics).toContain('"selectedSource":"none"');
+  });
+
+  it('rejects progress variants and placeholders in French and English', async () => {
+    const result = await runPublication({
+      saved:
+        '## Analyse en cours…\n### Initialisation\n\nReview in progress...\nAnalyzing the changes\nTODO',
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+  });
+
+  it('bounds published comments to the GitHub body limit', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n${'a'.repeat(70000)}`,
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toHaveLength(65000);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(
+      result.comments[0]?.body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]'),
+    ).toBe(true);
   });
 
   it('skips an empty successful review without failing the job', async () => {
@@ -441,6 +513,7 @@ describe('Gemini execution diagnostics', () => {
 
   it('annotates the installed CLI, observed models and allowlisted request parameters', async () => {
     const settings = JSON.stringify({
+      policyPaths: ['.gemini/review-policy.toml'],
       context: {
         fileName: ['AGENTS.md'],
         fileFiltering: { customIgnoreFilePaths: ['.gemini/review-ignore'] },
@@ -472,6 +545,14 @@ describe('Gemini execution diagnostics', () => {
         reasoning: 'sensitive routing reason',
       }),
       record({
+        'event.name': 'gemini_cli.model_routing',
+        decision_model: 'gemini-test-pro',
+        decision_source: 'auto-router',
+        routing_latency_ms: 456,
+        failed: false,
+        reasoning: 'another sensitive routing reason',
+      }),
+      record({
         'event.name': 'gen_ai.client.inference.operation.details',
         'gen_ai.request.model': 'gemini-test-pro',
         'gen_ai.request.temperature': 0.2,
@@ -493,6 +574,20 @@ describe('Gemini execution diagnostics', () => {
         function_args: '{"path":"secret.txt"}',
         success: true,
         decision: 'auto_accept',
+      }),
+      record({
+        'event.name': 'gemini_cli.tool_call',
+        function_name: 'write_file',
+        function_args: '{"file_path":".gemini-review/review.md","content":"secret draft"}',
+        success: true,
+        decision: 'auto_accept',
+      }),
+      record({
+        'event.name': 'gemini_cli.tool_call',
+        function_name: 'write_file',
+        function_args: '{"file_path":"/private/absolute/path","content":"secret canary"}',
+        success: false,
+        decision: 'reject',
       }),
     ].join('\n');
 
@@ -525,17 +620,22 @@ describe('Gemini execution diagnostics', () => {
           maxTokens: 4096,
         },
       ],
+      routingEventCount: 2,
       routingDecisions: [
         {
           model: 'gemini-test-pro',
           source: 'auto-router',
-          latencyMs: 123,
           failed: false,
         },
       ],
-      toolCalls: { count: 1, names: ['read_file'], failedCount: 0 },
+      toolCalls: {
+        count: 3,
+        names: ['read_file', 'write_file'],
+        failedCount: 1,
+        writeFileCalls: { count: 2, failedCount: 1 },
+      },
       projectSettings: {
-        requestTimeoutMs: 60000,
+        policyPaths: ['.gemini/review-policy.toml'],
         contextFileNames: ['AGENTS.md'],
         customIgnoreFilePaths: ['.gemini/review-ignore'],
         tools: { exclude: ['run_shell_command', 'replace'] },
@@ -546,21 +646,27 @@ describe('Gemini execution diagnostics', () => {
         available: true,
         readError: false,
         cleanupError: false,
-        records: 5,
+        records: 8,
         invalidRecords: 0,
         truncated: false,
       },
     });
     expect(result.removedPaths).toEqual([result.telemetryPath]);
     const serialized = result.notices.join('\n');
+    expect(serialized).not.toContain('latencyMs');
+    expect(serialized).not.toContain('requestTimeoutMs');
     for (const sensitive of [
       'secret-session',
       'private@example.com',
       'sensitive routing reason',
+      'another sensitive routing reason',
       'secret system prompt',
       'secret input',
       'secret request',
       'secret.txt',
+      'secret draft',
+      'secret canary',
+      '/private/absolute/path',
       'secret-header',
     ]) {
       expect(serialized).not.toContain(sensitive);
@@ -578,8 +684,14 @@ describe('Gemini execution diagnostics', () => {
       observedModels: [],
       generationEventCount: 0,
       generationParameters: [],
+      routingEventCount: 0,
       routingDecisions: [],
-      toolCalls: { count: 0, names: [], failedCount: 0 },
+      toolCalls: {
+        count: 0,
+        names: [],
+        failedCount: 0,
+        writeFileCalls: { count: 0, failedCount: 0 },
+      },
       projectSettings: {},
       settingsError: false,
       telemetry: {
@@ -587,6 +699,28 @@ describe('Gemini execution diagnostics', () => {
         available: false,
         readError: false,
         cleanupError: false,
+        records: 0,
+        invalidRecords: 0,
+        truncated: false,
+      },
+    });
+    expect(result.removedPaths).toEqual([result.telemetryPath]);
+  });
+
+  it('reports settings, telemetry read and cleanup errors while attempting removal', async () => {
+    const result = await runDiagnostics({
+      settings: '{invalid',
+      telemetryReadFails: true,
+      telemetryCleanupFails: true,
+    });
+
+    expect(payload(result.notices)).toMatchObject({
+      settingsError: true,
+      telemetry: {
+        pathConfigured: true,
+        available: false,
+        readError: true,
+        cleanupError: true,
         records: 0,
         invalidRecords: 0,
         truncated: false,
@@ -617,6 +751,35 @@ describe('Gemini execution diagnostics', () => {
         records: 2,
         invalidRecords: 1,
         truncated: true,
+      },
+    });
+  });
+
+  it('parses compact and unindented JSON records without treating nested braces as roots', async () => {
+    const compact = JSON.stringify({
+      attributes: {
+        'event.name': 'gen_ai.client.inference.operation.details',
+        'gen_ai.request.model': 'gemini-test-pro',
+      },
+    });
+    const unindented = `{
+"attributes":
+{
+"event.name": "gemini_cli.config",
+"model": "gemini-helium",
+"approval_mode": "yolo"
+}
+}`;
+    const result = await runDiagnostics({ telemetry: `${compact}\n${unindented}` });
+
+    expect(payload(result.notices)).toMatchObject({
+      configuration: { model: 'gemini-helium', approvalMode: 'yolo' },
+      observedModels: ['gemini-test-pro'],
+      telemetry: {
+        available: true,
+        records: 2,
+        invalidRecords: 0,
+        truncated: false,
       },
     });
   });
