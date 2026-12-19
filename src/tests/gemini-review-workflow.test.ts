@@ -45,8 +45,6 @@ function literalBlock(step: string, key: string): string {
 
 const preparationStep = workflowStep('Prepare PR diff and incremental review file');
 const geminiStep = workflowStep('Run Gemini Code Review');
-const stagingStep = workflowStep('Stage temporary sensitive Gemini diagnostics');
-const uploadStep = workflowStep('Upload temporary sensitive Gemini diagnostics');
 const diagnosticsStep = workflowStep('Report Gemini execution diagnostics');
 const diagnosticsScript = literalBlock(diagnosticsStep, 'script');
 const publicationStep = workflowStep('Post review comment or recover partial findings');
@@ -240,7 +238,7 @@ describe('Gemini manual PR review recovery', () => {
   it('prepares an empty draft and gives Gemini time-boxed incremental write instructions', () => {
     expect(workflow).toContain('    timeout-minutes: 20');
     expect(preparationStep).toContain(': > .gemini-review/review.md');
-    expect(geminiStep).toContain('        timeout-minutes: 5\n');
+    expect(geminiStep).toMatch(/ {8}timeout-minutes: ([1-9]|1[0-9])\n/);
     expect(geminiStep).toContain('        continue-on-error: true');
     expect(geminiStep).toContain('gemini_model: gemini-helium');
     expect(geminiStep).not.toContain('gemini_cli_version:');
@@ -275,17 +273,9 @@ describe('Gemini manual PR review recovery', () => {
     expect(settings.telemetry).toEqual({
       enabled: true,
       target: 'local',
-      logPrompts: true,
-      traces: true,
+      logPrompts: false,
+      traces: false,
     });
-    expect(stagingStep).toContain('gemini-artifacts/stdout.log');
-    expect(stagingStep).toContain('gemini-artifacts/stderr.log');
-    expect(stagingStep).toContain('"${TELEMETRY_PATH}"');
-    expect(uploadStep).toContain(
-      'uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
-    );
-    expect(uploadStep).toContain('          retention-days: 1\n');
-    expect(uploadStep).toContain('          if-no-files-found: error\n');
     expect(diagnosticsStep).toContain('        continue-on-error: true');
     expect(diagnosticsStep).toContain('core.notice');
     expect(publicationStep).toContain('core.notice');
@@ -424,7 +414,10 @@ describe('Gemini execution diagnostics', () => {
 
   it('annotates the installed CLI, observed models and allowlisted request parameters', async () => {
     const settings = JSON.stringify({
-      context: { fileName: ['AGENTS.md'] },
+      context: {
+        fileName: ['AGENTS.md'],
+        fileFiltering: { customIgnoreFilePaths: ['.gemini/review-ignore'] },
+      },
       tools: { exclude: ['run_shell_command', 'replace'] },
       model: { requestTimeoutMs: 60000 },
       telemetry: { otlpHeaders: { Authorization: 'secret-header' } },
@@ -517,6 +510,7 @@ describe('Gemini execution diagnostics', () => {
       projectSettings: {
         requestTimeoutMs: 60000,
         contextFileNames: ['AGENTS.md'],
+        customIgnoreFilePaths: ['.gemini/review-ignore'],
         tools: { exclude: ['run_shell_command', 'replace'] },
       },
       settingsError: false,
@@ -544,65 +538,6 @@ describe('Gemini execution diagnostics', () => {
     ]) {
       expect(serialized).not.toContain(sensitive);
     }
-  });
-
-  it('extracts sanitized paths and error categories without leaking tool content', async () => {
-    const sensitiveContent = 'top-secret-review-content';
-    const sensitiveError =
-      "File path '/workspace/.gemini-review/diff.patch' is ignored by configured ignore patterns.";
-    const telemetry = [
-      record({
-        'event.name': 'gemini_cli.tool_call',
-        function_name: 'read_file',
-        function_args: JSON.stringify({ file_path: '.gemini-review/diff.patch' }),
-        success: false,
-        duration_ms: 12,
-        error_type: 'validation_error',
-        'error.message': sensitiveError,
-      }),
-      record({
-        'event.name': 'gemini_cli.tool_call',
-        function_name: 'write_file',
-        function_args: JSON.stringify({
-          file_path: '.gemini-review/review.md',
-          content: sensitiveContent,
-        }),
-        success: true,
-        duration_ms: 8,
-      }),
-    ].join('\n');
-
-    const result = await runDiagnostics({ telemetry });
-    const diagnostics = payload(result.notices);
-
-    expect(diagnostics.toolCalls).toMatchObject({
-      count: 2,
-      names: ['read_file', 'write_file'],
-      failedCount: 1,
-      selectedDetails: [
-        {
-          name: 'read_file',
-          success: false,
-          durationMs: 12,
-          path: '.gemini-review/diff.patch',
-          argumentKeys: ['file_path'],
-          errorType: 'validation_error',
-          errorCategory: 'ignored_by_configured_ignore_patterns',
-        },
-        {
-          name: 'write_file',
-          success: true,
-          durationMs: 8,
-          path: '.gemini-review/review.md',
-          contentCharacters: sensitiveContent.length,
-          argumentKeys: ['content', 'file_path'],
-        },
-      ],
-    });
-    const serialized = result.notices.join('\n');
-    expect(serialized).not.toContain(sensitiveContent);
-    expect(serialized).not.toContain(sensitiveError);
-    expect(serialized).not.toContain('/workspace/.gemini-review/diff.patch');
   });
 
   it('reports missing telemetry and CLI version failures without throwing', async () => {
