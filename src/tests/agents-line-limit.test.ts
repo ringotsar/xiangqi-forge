@@ -15,7 +15,7 @@ function countLines(text: string): number {
 }
 
 describe('AGENTS.md line limit', () => {
-  it('keeps the repository AGENTS.md within 223 lines', () => {
+  it(`keeps the repository AGENTS.md within ${MAX_AGENTS_LINES} lines`, () => {
     const content = readFileSync(resolve(process.cwd(), 'AGENTS.md'), 'utf8');
     const lineCount = countLines(content);
 
@@ -25,24 +25,31 @@ describe('AGENTS.md line limit', () => {
     ).toBeLessThanOrEqual(MAX_AGENTS_LINES);
   });
 
-  it('accepts 223 lines including blank lines and Markdown syntax', () => {
-    const text = `${'# title\n\n'.repeat(111)}last line`;
+  it(`accepts ${MAX_AGENTS_LINES} lines including blank lines and Markdown syntax`, () => {
+    const text = Array.from({ length: MAX_AGENTS_LINES }, (_, i) =>
+      i % 2 === 0 ? '# title' : '',
+    ).join('\n');
 
     expect(countLines(`${text}\n`)).toBe(MAX_AGENTS_LINES);
     expect(countLines(text)).toBe(MAX_AGENTS_LINES);
   });
 
-  it.each(['\n', '\r\n'])('rejects 224 lines with %j endings and no final newline', (ending) => {
-    const text = Array.from({ length: 224 }, (_, i) => (i === 223 ? 'last' : '')).join(ending);
+  it.each(['\n', '\r\n'])(
+    `rejects ${MAX_AGENTS_LINES + 1} lines with %j endings and no final newline`,
+    (ending) => {
+      const text = Array.from({ length: MAX_AGENTS_LINES + 1 }, (_, i) =>
+        i === MAX_AGENTS_LINES ? 'last' : '',
+      ).join(ending);
 
-    expect(countLines(text)).toBe(224);
-    expect(countLines(text)).toBeGreaterThan(MAX_AGENTS_LINES);
-  });
+      expect(countLines(text)).toBe(MAX_AGENTS_LINES + 1);
+      expect(countLines(text)).toBeGreaterThan(MAX_AGENTS_LINES);
+    },
+  );
 
-  it('rejects 224 lines when the last line ends with a newline', () => {
-    const text = 'line\n'.repeat(224);
+  it(`rejects ${MAX_AGENTS_LINES + 1} lines when the last line ends with a newline`, () => {
+    const text = 'line\n'.repeat(MAX_AGENTS_LINES + 1);
 
-    expect(countLines(text)).toBe(224);
+    expect(countLines(text)).toBe(MAX_AGENTS_LINES + 1);
     expect(countLines(text)).toBeGreaterThan(MAX_AGENTS_LINES);
   });
 });
