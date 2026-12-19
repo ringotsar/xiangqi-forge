@@ -547,6 +547,32 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('### Constat légitime');
   });
 
+  it.each([
+    '`\n\n```ts\n`x`\n```\n\n### Constat légitime',
+    '`\n\n```ts\nx\n```\n`\n\n### Constat légitime',
+  ])('does not pair inline backticks across a fenced block: %s', async (saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
+  });
+
+  it('removes an unclosed comment after an unmatched backtick before a fence', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime\n`\n<!-- brouillon\n```ts\n`x`\n```\n\n### Constat masqué',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.comments[0]?.body).not.toContain('brouillon');
+    expect(result.comments[0]?.body).not.toContain('```ts');
+    expect(result.comments[0]?.body).not.toContain('Constat masqué');
+  });
+
   it('treats an unmatched backtick as text and removes a later unclosed comment', async () => {
     const result = await runPublication({
       saved: '### Constat légitime\n\n`foo <!-- brouillon',
@@ -1007,6 +1033,48 @@ describe('Gemini execution diagnostics', () => {
         truncated: true,
       },
     });
+  });
+
+  it('recovers the next record after a literal newline in an unclosed JSON string', async () => {
+    const valid = record({
+      'event.name': 'gemini_cli.config',
+      model: 'gemini-helium',
+    });
+    const result = await runDiagnostics({
+      telemetry: `{"attributes":{"event.name":"broken\n${valid}`,
+    });
+
+    expect(payload(result.notices)).toMatchObject({
+      configuration: { model: 'gemini-helium' },
+      telemetry: {
+        available: true,
+        records: 1,
+        invalidRecords: 1,
+        truncated: true,
+      },
+    });
+    expect(result.outputs['write-file-telemetry-complete']).toBe('false');
+  });
+
+  it('recovers after a mismatched delimiter with nested active roots', async () => {
+    const valid = record({
+      'event.name': 'gemini_cli.config',
+      model: 'gemini-helium',
+    });
+    const result = await runDiagnostics({
+      telemetry: `{"a":\n{"a":]\n${valid}`,
+    });
+
+    expect(payload(result.notices)).toMatchObject({
+      configuration: { model: 'gemini-helium' },
+      telemetry: {
+        available: true,
+        records: 1,
+        invalidRecords: 1,
+        truncated: true,
+      },
+    });
+    expect(result.outputs['write-file-telemetry-complete']).toBe('false');
   });
 
   it('parses compact and unindented JSON records without treating nested braces as roots', async () => {

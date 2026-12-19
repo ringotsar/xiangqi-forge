@@ -163,6 +163,14 @@ jobs:
               let inString = false;
               let escaped = false;
               let truncated = false;
+              const closeActiveCandidates = (end) => {
+                for (const active of activeRoots) {
+                  candidates[active].invalid = true;
+                  candidates[active].end = end;
+                }
+                delimiters.length = 0;
+                activeRoots.length = 0;
+              };
 
               // Index root candidates in one pass. A root starts at column zero,
               // but a nested brace may also be there in unindented valid JSON.
@@ -175,10 +183,9 @@ jobs:
                   // Literal newlines are invalid in JSON strings: recover at the
                   // next apparent root instead of losing the rest of the file.
                   truncated = true;
+                  closeActiveCandidates(index);
                   inString = false;
                   escaped = false;
-                  delimiters.length = 0;
-                  activeRoots.length = 0;
                 }
                 if (
                   activeRoots.length === 0 &&
@@ -210,13 +217,7 @@ jobs:
                   const expected = character === '}' ? '{' : '[';
                   if (delimiters.at(-1).character !== expected) {
                     truncated = true;
-                    const active = activeRoots.at(-1);
-                    if (active !== undefined) {
-                      candidates[active].invalid = true;
-                      candidates[active].end = index + 1;
-                    }
-                    delimiters.length = 0;
-                    activeRoots.length = 0;
+                    closeActiveCandidates(index + 1);
                     continue;
                   }
                   const opened = delimiters.pop();
@@ -482,33 +483,14 @@ jobs:
                 textParts.push(text);
                 if (content) contentParts.push(content);
               };
-              const runsByLength = new Map();
-              for (let start = 0; start < value.length; ) {
-                if (value[start] !== '`') {
-                  start += 1;
-                  continue;
-                }
-                let end = start;
-                while (value[end] === '`') end += 1;
-                const length = end - start;
-                const runs = runsByLength.get(length) || [];
-                runs.push({ start, end });
-                runsByLength.set(length, runs);
-                start = end;
-              }
-              const inlineClosing = (start, length) => {
-                const runs = runsByLength.get(length);
-                if (!runs) return null;
-                let low = 0;
-                let high = runs.length;
-                while (low < high) {
-                  const middle = Math.floor((low + high) / 2);
-                  if (runs[middle].start < start) low = middle + 1;
-                  else high = middle;
-                }
-                return runs[low] || null;
-              };
-              const fenceAt = (start, closing) => {
+              let fenceMarker = '';
+              let fenceLength = 0;
+              const fenceAt = (
+                start,
+                closing,
+                currentMarker = fenceMarker,
+                currentLength = fenceLength,
+              ) => {
                 if (start > 0 && value[start - 1] !== '\n') return null;
                 let cursor = start;
                 let spaces = 0;
@@ -523,7 +505,7 @@ jobs:
                 const length = end - cursor;
                 if (length < 3) return null;
                 if (closing) {
-                  if (marker !== fenceMarker || length < fenceLength) return null;
+                  if (marker !== currentMarker || length < currentLength) return null;
                   while (value[end] === ' ' || value[end] === '\t') end += 1;
                   if (end < value.length && value[end] !== '\n' && value[end] !== '\r') {
                     return null;
@@ -539,9 +521,89 @@ jobs:
                 return { end, marker, length };
               };
 
+              // Block fences take precedence over inline code spans. Index their
+              // ranges first so inline pairs can neither contain nor cross them.
+              const fencedRanges = [];
+              let scanMode = 'text';
+              let scanMarker = '';
+              let scanLength = 0;
+              let scanStart = -1;
+              for (let start = 0; start < value.length; ) {
+                if (scanMode === 'fence') {
+                  const closing = fenceAt(start, true, scanMarker, scanLength);
+                  if (!closing) {
+                    start += 1;
+                    continue;
+                  }
+                  fencedRanges.push({ start: scanStart, end: closing.end });
+                  start = closing.end;
+                  scanMode = 'text';
+                  continue;
+                }
+                const opening = fenceAt(start, false);
+                if (!opening) {
+                  start += 1;
+                  continue;
+                }
+                scanMode = 'fence';
+                scanMarker = opening.marker;
+                scanLength = opening.length;
+                scanStart = start;
+                start = opening.end;
+              }
+              if (scanMode === 'fence') {
+                fencedRanges.push({ start: scanStart, end: value.length });
+              }
+
+              const runsByLength = new Map();
+              let rangeIndex = 0;
+              for (let start = 0; start < value.length; ) {
+                if (value[start] !== '`') {
+                  start += 1;
+                  continue;
+                }
+                let end = start;
+                while (value[end] === '`') end += 1;
+                while (
+                  rangeIndex < fencedRanges.length &&
+                  fencedRanges[rangeIndex].end <= start
+                ) {
+                  rangeIndex += 1;
+                }
+                const range = fencedRanges[rangeIndex];
+                const insideFence = range && range.start <= start && start < range.end;
+                if (!insideFence) {
+                  const length = end - start;
+                  const runs = runsByLength.get(length) || [];
+                  runs.push({ start, end });
+                  runsByLength.set(length, runs);
+                }
+                start = end;
+              }
+              const inlineClosing = (start, length) => {
+                const runs = runsByLength.get(length);
+                if (!runs) return null;
+                let low = 0;
+                let high = runs.length;
+                while (low < high) {
+                  const middle = Math.floor((low + high) / 2);
+                  if (runs[middle].start < start) low = middle + 1;
+                  else high = middle;
+                }
+                const closing = runs[low] || null;
+                if (!closing) return null;
+                low = 0;
+                high = fencedRanges.length;
+                while (low < high) {
+                  const middle = Math.floor((low + high) / 2);
+                  if (fencedRanges[middle].end <= start) low = middle + 1;
+                  else high = middle;
+                }
+                const range = fencedRanges[low];
+                return range && range.start < closing.start ? null : closing;
+              };
+
               let mode = 'text';
-              let fenceMarker = '';
-              let fenceLength = 0;
               let inlineClose = null;
               let index = 0;
               while (index < value.length) {
