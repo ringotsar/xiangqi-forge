@@ -12,7 +12,7 @@ jobs:
   review:
     if: github.event.label.name == 'gemini-review'
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     # Scope concurrency to the filtered job so unrelated PR labels never cancel an active review.
     concurrency:
       group: gemini-review-${{ github.event.pull_request.number }}
