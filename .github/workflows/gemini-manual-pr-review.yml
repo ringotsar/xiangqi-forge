@@ -64,22 +64,22 @@ jobs:
               }
             }
           prompt: |
-            Effectue une revue de code rigoureuse en français de cette pull request.
-            Commence par lire `.gemini-review/diff.stat` puis `.gemini-review/diff.patch`
-            avec les outils de lecture de fichiers.
-            Limite les lectures complémentaires au strict nécessaire : n'ouvre un fichier complet
-            que si le diff ne suffit pas pour vérifier un bug, une sécurité ou un invariant.
-            Tu es en mode lecture seule (aucune commande shell ni modification de fichier autorisée).
+            Perform a thorough code review of this pull request.
+            Start by reading `.gemini-review/diff.stat` and `.gemini-review/diff.patch`
+            using the file-reading tools.
+            Limit additional file reads to what is strictly necessary: only open a full file
+            if the diff alone is insufficient to verify a bug, security issue, or invariant.
+            You are in read-only mode (no shell commands and no file edits are allowed).
 
-            Concentre-toi sur :
-            1. Les bugs potentiels et cas limites non gérés.
-            2. Les failles de sécurité et fuites de données (URLs via `safe-url.ts`, validation Zod).
-            3. Les régressions fonctionnelles ou de performance.
-            4. La couverture et la pertinence des tests (Vitest / E2E `XiangqiPage`).
-            5. Les invariants du dépôt décrits dans `AGENTS.md` (frontières `packages/core` / `board-ui` / `engineService` vs `opponentEngine`, i18n 8 langues, TypeScript strict sans `any` ni `!`).
+            Focus on:
+            1. Potential bugs and unhandled edge cases.
+            2. Security issues and data leaks (URLs via `safe-url.ts`, Zod validation).
+            3. Functional or performance regressions.
+            4. Test coverage and relevance (Vitest / E2E `XiangqiPage`).
+            5. Repository invariants from `AGENTS.md` (`packages/core` / `board-ui` / `engineService` vs `opponentEngine` boundaries, 8-language i18n, strict TypeScript with no `any` or `!`).
 
-            Sois concis, précis et cite les fichiers et lignes concernés.
-            Retourne directement le commentaire Markdown prêt à publier sur la PR.
+            Be concise and precise, and cite affected files and line numbers.
+            Write the entire final review comment in French, formatted as ready-to-post Markdown.
 
       - name: Post review comment
         if: steps.gemini_review.outputs.summary != ''
