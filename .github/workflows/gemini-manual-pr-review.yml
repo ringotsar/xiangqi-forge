@@ -180,7 +180,7 @@ jobs:
             1. Potential bugs and unhandled edge cases.
             2. Security issues and data leaks (URLs via `safe-url.ts`, Zod validation).
             3. Functional or performance regressions.
-            4. Test coverage and relevance (Vitest / E2E `XiangqiPage`).
+            4. Test coverage and relevance (`bun test` / E2E `XiangqiPage`).
             5. Repository invariants from `AGENTS.md` (`packages/core` / `board-ui` / `engineService` vs `opponentEngine` boundaries, 8-language i18n, strict TypeScript with no `any` or `!`).
 
             Be concise and precise, and cite affected files and line numbers.
