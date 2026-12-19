@@ -64,7 +64,7 @@ Commands live in [`package.json`](./package.json); development in the [README](.
 
 A change is **done** only when:
 
-1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.node.json`, `packages/core` and `packages/design` (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.node.json`, `packages/core` and `packages/design`, including the `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` in the root project (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 

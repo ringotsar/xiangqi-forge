@@ -247,6 +247,7 @@ navigateurs Playwright et des paquets Debian — rien du moteur.
 | Cache entre runs | Emplacement | Clé |
 | :--- | :--- | :--- |
 | **Bun Package Store** | `~/.bun/install/cache` | `${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}` (repli sur le préfixe OS/Bun) |
+| **Gemini CLI (revue manuelle)** | `~/.npm` | `${{ runner.os }}-gemini-cli-npm-<version npm résolue>`, sans repli |
 | **Outils CI externes** (`osv-scanner`, `actionlint`) | `~/.cache/ci-tools` | `${{ runner.os }}-ci-tools-osv-v2.7.1+actionlint-v1.7.12` (`ci.yml`) et `${{ runner.os }}-ci-tools-osv-v2.7.1` (`security-audit.yml`), avec contrôle `sha256sum --check` à chaque exécution |
 | **Playwright desktop** (Chromium) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-<version>` |
 | **Playwright mobile** (Chromium ou WebKit) | `~/.cache/ms-playwright` | `${{ runner.os }}-ubuntu-26.04-playwright-<browser>-<version>` |
@@ -257,6 +258,10 @@ navigateurs Playwright et des paquets Debian — rien du moteur.
 `bun install --frozen-lockfile`. Le cache navigateur est donc invalidé dès qu'une mise à jour de
 `bun.lock` change la version résolue, et les étapes d'installation sont conditionnées par
 `cache-hit`.
+
+Le cache Gemini résout `@google/gemini-cli@latest` avant sa restauration. La même version semver
+exacte alimente la clé et `gemini_cli_version`, sans `restore-keys` : une nouvelle version npm
+crée donc une nouvelle entrée de cache sans épingler la version dans le dépôt.
 
 **La clé `apt` tourne au jour, pas à chaque exécution, et c'est une limite assumée.** Un cache
 GitHub est immuable pour une clé donnée : une clé fixe figerait les archives de la première
