@@ -79,7 +79,7 @@ export interface SelectProps<T extends string = string> {
   readonly className?: string;
 }
 
-const TRIGGER_BASE_CLASS = `w-full min-h-11 rounded-xl border border-slate-500 dark:border-slate-400/70 bg-surface-card hover:bg-surface-sheet-item-hover px-3 py-2 text-sm font-medium text-text-primary transition-[color,background-color,border-color,box-shadow] flex items-center justify-between gap-3 text-left ${FOCUS_OUTLINE_CLASS} disabled:opacity-50 disabled:cursor-not-allowed`;
+const TRIGGER_BASE_CLASS = `w-full min-h-11 rounded-xl border border-slate-500 dark:border-slate-400/70 bg-surface-card hover:bg-surface-sheet-item-hover px-3 py-2 text-sm font-medium text-text-primary cursor-pointer transition-[color,background-color,border-color,box-shadow] flex items-center justify-between gap-3 text-left ${FOCUS_OUTLINE_CLASS} disabled:opacity-50 disabled:cursor-not-allowed`;
 
 function getOptionClassName(
   isSelected: boolean,
