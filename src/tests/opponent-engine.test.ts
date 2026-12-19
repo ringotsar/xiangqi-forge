@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { EngineService, EVALUATION_DEBOUNCE_MS } from '../modules/engine/engine-service';
 import {
   OPPONENT_ENGINE_LOAD_TIMEOUT_MS,

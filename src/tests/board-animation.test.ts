@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { INITIAL_XIANGQI_FEN } from '@xiangqi-forge/core/xiangqi-core';

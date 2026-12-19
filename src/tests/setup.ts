@@ -32,7 +32,7 @@
  * `language-loading.test.tsx`); `test-project-assignment.test.ts` names the file and
  * the line when a suite breaks that rule.
  */
-import { beforeAll } from 'vitest';
+import { beforeAll } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';

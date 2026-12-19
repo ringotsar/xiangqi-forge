@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import ReactDOMServer from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   ChildDrawingDoodles,
   ChildDrawingRiver,

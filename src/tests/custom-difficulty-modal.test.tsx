@@ -6,7 +6,7 @@
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { CustomDifficultyModal } from '../modules/solo-game/CustomDifficultyModal';
 import { preloadAllDictionaries } from '../modules/i18n/dictionary-loader';
 import { BOT_NODE_LIMIT_STEPS, DEFAULT_BOT_CUSTOM_SETTINGS } from '@xiangqi-forge/core/solo-game';

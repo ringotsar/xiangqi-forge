@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'bun:test';
 import { parsePgn } from '@xiangqi-forge/core/pgn-parser';
 import { MobileMoveStrip } from '../modules/board-ui/MobileMoveStrip';
 import { LanguageProvider } from '../modules/i18n';

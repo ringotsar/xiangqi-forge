@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import {
   FULL_STRENGTH_LEVEL,
   MAX_CANDIDATE_LINES,

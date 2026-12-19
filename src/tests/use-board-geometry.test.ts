@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { createBoardGeometry } from '../modules/board-ui/use-board-geometry';
 
 describe('createBoardGeometry', () => {

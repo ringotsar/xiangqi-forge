@@ -10,7 +10,7 @@
  *
  * @packageDocumentation
  */
-import { describe, expectTypeOf, it } from 'vitest';
+import { describe, expectTypeOf, it } from 'bun:test';
 import { useGameModeController } from '../modules/game-mode/useGameModeController';
 import type { GameModeController } from '../modules/game-mode/game-mode-controller-types';
 

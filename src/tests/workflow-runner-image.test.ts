@@ -11,7 +11,7 @@
  * This test is the answer to that risk: the literals may be many, but they can no longer
  * disagree. Change the image by editing all of them; this file tells you if you missed one.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix, resolve, sep } from 'node:path';
 

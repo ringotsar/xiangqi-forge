@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'bun:test';
 import ReactDOMServer from 'react-dom/server';
 import { EngineSettingsModal } from '../modules/board-ui/EngineSettingsModal';
 import { LicenseModal } from '../modules/board-ui/LicenseModal';

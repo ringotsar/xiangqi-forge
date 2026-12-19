@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
 import { isFlyingGeneral, isKingInCheck } from '@xiangqi-forge/core/xiangqi-core';
 import { parseFen } from '@xiangqi-forge/core/xiangqi-core';

@@ -10,7 +10,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import {
   ANALYSIS_DISPLAY_MAX_WAIT_MS,
   ANALYSIS_DISPLAY_MIN_DEPTH,

@@ -10,7 +10,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 
 const SOURCE_PATH = path.resolve(process.cwd(), 'src/modules/app-shell/HomeScreen.tsx');

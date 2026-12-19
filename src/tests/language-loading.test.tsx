@@ -8,7 +8,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { DEFAULT_DICTIONARY, DICTIONARY_LOADERS } from '@xiangqi-forge/core/i18n';
 import { LanguageProvider, loadStoredLanguage, saveStoredLanguage, useI18n } from '../modules/i18n';
 import {

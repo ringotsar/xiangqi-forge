@@ -17,7 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cachedProcessIdentity } from '../../scripts/dev/process-identity-cache.mjs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'bun:test';
 
 const root = process.cwd();
 const script = path.join(root, 'scripts/dev/server.mjs');

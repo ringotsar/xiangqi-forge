@@ -17,7 +17,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import App from '../App';
 import { SAMPLE_GAMES } from '../modules/game-database';
 import { audioService } from '../modules/audio';

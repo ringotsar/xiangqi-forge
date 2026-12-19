@@ -10,7 +10,7 @@
  *
  * @packageDocumentation
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { EngineService, EVALUATION_DEBOUNCE_MS } from '../modules/engine/engine-service';

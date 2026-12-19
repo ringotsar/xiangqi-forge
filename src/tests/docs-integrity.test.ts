@@ -20,7 +20,7 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { posix, relative as relativePathBetween, resolve, sep } from 'node:path';
 

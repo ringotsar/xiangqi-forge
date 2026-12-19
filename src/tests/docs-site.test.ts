@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createMarkdownRenderer } from 'vitepress';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 describe('préparation du site développeur', () => {
   it('publie les images de la charte et renvoie ses sources au dépôt', () => {

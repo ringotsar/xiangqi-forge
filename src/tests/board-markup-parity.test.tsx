@@ -12,7 +12,7 @@
  */
 import { createHash } from 'node:crypto';
 import ReactDOMServer from 'react-dom/server';
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { BOARD_THEMES } from '../modules/board-ui/themes';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';

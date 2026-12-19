@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 import { loadSuspendedSoloMatch } from '../modules/solo-game/solo-match-storage';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
