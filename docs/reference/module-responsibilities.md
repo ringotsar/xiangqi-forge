@@ -14,8 +14,8 @@ projet, avec leur responsabilité. Il sert de repère lors des découpages, revu
 - **Le domaine pur va dans `packages/core` et les jetons visuels purs dans `packages/design`.** Pas de DOM, React, Node, Worker ni stockage dans `packages/core/src/**` ni `packages/design/src/**`.
 - **La couche web va dans `src/modules`.** UI React, hooks navigateur, workers, `localStorage`,
   audio, intégration DOM.
-- **Un fichier = une responsabilité principale.** Les fichiers au-dessus du plafond ESLint
-  `max-lines` sont des dettes de découpage suivies par cliquet dans `eslint.config.mjs` ; ne pas
+- **Un fichier = une responsabilité principale.** Les fichiers au-dessus du plafond `max-lines`
+  (règle de `bun lint`) sont des dettes de découpage suivies par cliquet dans `bunfig.toml` ; ne pas
   relever un plafond, découper puis retirer le fichier du cliquet.
 - **Les façades publiques restent stables.** Lors d'un découpage, préserver les exports publics et
   les chemins d'import consommés, ou fournir un réexport compatible.

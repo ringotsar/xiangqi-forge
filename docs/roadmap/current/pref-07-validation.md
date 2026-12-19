@@ -6,9 +6,9 @@
 
 | Volet | Commande / workflow | Résultat |
 | --- | --- | --- |
-| Types | `bun run typecheck` (`tsc --noEmit` sur l'app et `packages/core`) | vert |
-| Lint | `bun run lint` (`eslint . --max-warnings=0`) | vert |
-| Format | `bun run format` (oxlint/oxfmt via `bun`), sans diff résiduel | vert |
+| Types | `bun run typecheck` (`bun check` sur l'app et les paquets) | vert |
+| Lint | `bun run lint` (`bun lint --no-script --max-warnings=0`) | vert |
+| Format | `bun run format` (`bun fmt`, style `.prettierrc.json`), sans diff résiduel | vert |
 | Unitaires & intégration | `bun run test` (Vitest, 86 fichiers) | **1216 tests** verts |
 | Build | `bun run build` | vert |
 | E2E bureau (`chromium-ui`) | workflow *E2E Tests (ui)* | vert, dont `desktop-formats.spec.ts` |
