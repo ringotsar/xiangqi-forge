@@ -97,6 +97,24 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
       expect(parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLH:5\n')).toBeNull();
     });
 
+    it('does not suffer from IEEE-754 downward drift on exact ratios like 57 / 100', () => {
+      expect(
+        parseLcovTotals('SF:src/a.ts\nFNF:100\nFNH:57\nLF:100\nLH:57\nend_of_record\n'),
+      ).toEqual({
+        lines: { covered: 57, total: 100, pct: 57 },
+        functions: { covered: 57, total: 100, pct: 57 },
+      });
+      expect(
+        checkCoverageThresholds(
+          {
+            lines: { covered: 57, total: 100, pct: 57 },
+            functions: { covered: 57, total: 100, pct: 57 },
+          },
+          { lines: 57, functions: 57 },
+        ),
+      ).toEqual([]);
+    });
+
     it('parses CRLF line endings cleanly', () => {
       const crlf = SAMPLE_LCOV.replaceAll('\n', '\r\n');
       expect(parseLcovTotals(crlf)).toEqual({

@@ -29,7 +29,7 @@ export function formatPercentageBadge(pct) {
 }
 
 function toMetric(covered, total) {
-  const pct = Math.floor((covered / total) * 10000) / 100;
+  const pct = Math.floor((covered * 10000) / total) / 100;
   return { covered, total, pct };
 }
 
@@ -143,12 +143,12 @@ export function checkCoverageThresholds(total, thresholds = COVERAGE_THRESHOLDS)
   const linesPct = total.lines.total > 0 ? (total.lines.covered / total.lines.total) * 100 : 0;
   const functionsPct =
     total.functions.total > 0 ? (total.functions.covered / total.functions.total) * 100 : 0;
-  if (linesPct < thresholds.lines) {
+  if (total.lines.covered * 100 < thresholds.lines * total.lines.total) {
     failures.push(
       `Lignes : ${linesPct.toFixed(3)}% (${total.lines.covered} / ${total.lines.total}) < seuil ${thresholds.lines}%`,
     );
   }
-  if (functionsPct < thresholds.functions) {
+  if (total.functions.covered * 100 < thresholds.functions * total.functions.total) {
     failures.push(
       `Fonctions : ${functionsPct.toFixed(3)}% (${total.functions.covered} / ${total.functions.total}) < seuil ${thresholds.functions}%`,
     );
