@@ -24,8 +24,8 @@ import type { MatchStatus } from '@xiangqi-forge/core/game-mode';
 
 /** Player names and actions for a local player-versus-player game. */
 export interface HumanVsHumanLocalPanelProps {
-  readonly matchStatus?: MatchStatus | undefined;
-  readonly isGameStarted?: boolean | undefined;
+  readonly matchStatus?: MatchStatus;
+  readonly isGameStarted?: boolean;
   readonly timeControl: TimeControl;
   readonly onTimeControlChange: (control: TimeControl) => void;
   readonly onStartGame: () => void;
@@ -34,11 +34,11 @@ export interface HumanVsHumanLocalPanelProps {
   readonly onDownloadPgn: () => void;
   readonly currentTurn: PieceColor;
   readonly currentPly: number;
-  readonly hasEndedGame?: boolean | undefined;
+  readonly hasEndedGame?: boolean;
   readonly drawNotification: string | null;
   readonly onConfigureNewGame: () => void;
-  readonly canClaim60MovesDraw?: boolean | undefined;
-  readonly onClaim60MovesDraw?: (() => void) | undefined;
+  readonly canClaim60MovesDraw?: boolean;
+  readonly onClaim60MovesDraw?: () => void;
 }
 
 /** Configures the two local players before starting a game. */
@@ -85,7 +85,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
     }
   };
 
-  const handleApplyCustomCadence = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleApplyCustomCadence = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = TimeControlSchema.safeParse({
       id: 'custom',

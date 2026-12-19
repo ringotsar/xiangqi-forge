@@ -14,7 +14,6 @@ import {
   TimeControlSchema,
   UNLIMITED_TIME_CONTROL,
   formatClockTime,
-  describeControl,
   describeLocalizedControl,
   isUnlimitedTimeControl,
   type ClockSnapshot,
@@ -22,7 +21,7 @@ import {
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
 
-export { describeControl };
+export { describeControl } from '@xiangqi-forge/core/time-control';
 
 interface Props {
   value: TimeControl;
@@ -48,7 +47,7 @@ export function TimeControlPanel({
   const [increment, setIncrement] = useState('3');
   const [error, setError] = useState('');
 
-  const applyCustom = (event: React.FormEvent<HTMLFormElement>) => {
+  const applyCustom = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const result = TimeControlSchema.safeParse({
       id: 'custom',
@@ -88,6 +87,14 @@ export function TimeControlPanel({
               const active = clock.activeColor === color;
               const low = clock.remainingMs[color] <= 10000;
               const camp = color === 'red' ? t('ui.timeControl.red') : t('ui.timeControl.black');
+              let statusLabel = t('ui.timeControl.waiting');
+              if (active) {
+                statusLabel = t('ui.timeControl.toMove');
+              } else if (clock.flaggedColor === color) {
+                statusLabel = t('ui.timeControl.expired');
+              } else if (isFinished) {
+                statusLabel = t('ui.timeControl.finished');
+              }
               return (
                 <div
                   key={color}
@@ -98,15 +105,7 @@ export function TimeControlPanel({
                 >
                   <div className="flex justify-between text-xs">
                     <span>{camp}</span>
-                    <span>
-                      {active
-                        ? t('ui.timeControl.toMove')
-                        : clock.flaggedColor === color
-                          ? t('ui.timeControl.expired')
-                          : isFinished
-                            ? t('ui.timeControl.finished')
-                            : t('ui.timeControl.waiting')}
-                    </span>
+                    <span>{statusLabel}</span>
                   </div>
                   <div
                     role="timer"
