@@ -30,8 +30,7 @@ describe('mobile suite scope', () => {
     'assets-src/home-backdrop/xiangqi_forge_fond_clair_1920x1080.png',
     'LICENSE',
     'src/tests/board-commands.test.tsx',
-    'eslint.config.mjs',
-    'eslint.size-warnings.config.mjs',
+    'bunfig.toml',
     '.prettierrc.json',
     '.prettierignore',
     'osv-scanner.toml',
@@ -235,8 +234,7 @@ describe('per-leg E2E targeting', () => {
 
   it('skips browser suites for non-browser CI files, lint/format configs, OSV config and offline assets', () => {
     for (const path of [
-      'eslint.config.mjs',
-      'eslint.size-warnings.config.mjs',
+      'bunfig.toml',
       '.prettierrc.json',
       '.prettierignore',
       'osv-scanner.toml',

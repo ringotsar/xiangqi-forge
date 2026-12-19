@@ -200,7 +200,7 @@ xiangqi-forge/
 
 ### Prerequisites
 
-CI uses [Bun](https://bun.sh/) 1.4.5 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
+CI uses [Bun](https://bun.sh/) 1.5.0 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
 (22.13 or later) for development tools. See `package.json` for other supported Node majors.
 Use Bun to preserve the committed `bun.lock`; the scripts also work with npm.
 
@@ -315,7 +315,7 @@ See the [setup and release guide](./docs/reference/cloudflare-deployment.md).
 > normally, with the commit badge in the dev footer simply left empty. This does not
 > affect production builds, which never call git.
 >
-> The package declares `packageManager: bun@1.4.5`.
+> The package declares `packageManager: bun@1.5.0`.
 > Production assets are served with `Cross-Origin-Opener-Policy: same-origin` and
 > `Cross-Origin-Embedder-Policy: require-corp` (required for the threaded WASM engine) —
 > set both by `public/_headers` on Cloudflare and by `vite.config.ts` for `dev`/`preview`.
@@ -323,16 +323,18 @@ See the [setup and release guide](./docs/reference/cloudflare-deployment.md).
 ### Local Quality Checks
 
 ```bash
-bun run lint           # ESLint: TypeScript and React Hooks
-bun run format         # Prettier: write formatted files
-bun run format:check   # Prettier: check only, as in CI
+bun run lint           # Bun lint (bunfig.toml): TypeScript, React Hooks, and max-lines
+bun run format         # Bun fmt: write formatted files (.prettierrc.json)
+bun run format:check   # Bun fmt: check only, as in CI
 bun run lint:workflows # Requires actionlint on PATH
 ```
 
 Use [actionlint 1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) to match CI.
-ESLint and Prettier are installed from `bun.lock`. VS Code recommends both extensions and
-formats supported files on save once the Prettier extension is installed (configuré dans `.vscode/settings.json`).
-Pour éviter tout blocage en CI, pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur) avant de pousser vos commits.
+Formatting and linting use Bun's built-in `bun fmt` and `bun lint` (configured via
+`.prettierrc.json` and `bunfig.toml`; the 223-line limit on `AGENTS.md` is enforced by
+`src/tests/agents-line-limit.test.ts`). VS Code still recommends the Prettier extension and formats
+supported files on save once installed (configured in `.vscode/settings.json`).
+To avoid CI failures, run `bun run format` (or enable format-on-save in your editor) before pushing your commits.
 Keep the vendored `public/engine/` files and generated outputs out of formatting.
 GitHub Actions runs the read-only checks in the existing `checks` job.
 
@@ -462,7 +464,7 @@ For the **Custom API** mode, the remote server must adhere to the following inte
 
 - **Protocol & CORS**: HTTP/HTTPS with support for preflight `OPTIONS` requests and CORS headers (`Access-Control-Allow-Origin: *`).
 - **Endpoint**: `POST /evaluate`
-- **Request Payload** :
+- **Request Payload**:
   ```json
   {
     "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
