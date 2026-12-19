@@ -381,7 +381,9 @@ function isUntimedBotTurn(
   simulation: SimulationSetup | null,
   timeControl: TimeControl,
 ): boolean {
-  if (mode === 'botVsBot' && isUntimedSimulation(simulation)) return true;
+  if (mode === 'botVsBot' && simulation !== null) {
+    return isUntimedSimulation(simulation);
+  }
   return isUnlimitedTimeControl(timeControl);
 }
 

@@ -121,6 +121,7 @@ describe('Field + Input / Select / Textarea', () => {
       trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     });
     const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+    expect(listbox.getAttribute('aria-labelledby')).toBe(labelId);
     act(() => {
       listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     });

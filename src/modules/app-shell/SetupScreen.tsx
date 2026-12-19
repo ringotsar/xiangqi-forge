@@ -377,9 +377,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         </div>
       </header>
 
-      {/* Main setup area: full-screen centered card on mobile/narrow tablet, split board+card on desktop for humanVsBot */}
-      <main className="relative z-10 flex-1 min-h-0 flex items-center justify-center px-3 sm:px-6 pb-4 overflow-y-auto">
-        {renderSetupBody()}
+      {/* Main setup area: safe centering keeps the top reachable when content overflows short portrait screens */}
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col px-3 sm:px-6 pb-4 overflow-y-auto">
+        <div className="m-auto w-full flex justify-center">{renderSetupBody()}</div>
       </main>
 
       <CustomCadenceModal

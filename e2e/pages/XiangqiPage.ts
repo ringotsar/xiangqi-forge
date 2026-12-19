@@ -32,6 +32,7 @@ export class XiangqiPage {
   readonly homeSettingsBtn: Locator;
   readonly homeLicenseBtn: Locator;
   readonly setupScreen: Locator;
+  readonly setupBoardPreview: Locator;
   readonly setupBackHomeBtn: Locator;
   readonly customCadenceModal: Locator;
   readonly sidebarGoHomeBtn: Locator;
@@ -109,6 +110,7 @@ export class XiangqiPage {
     this.homeSettingsBtn = page.getByTestId('home-more-settings');
     this.homeLicenseBtn = page.getByTestId('home-more-license');
     this.setupScreen = page.getByTestId('setup-screen');
+    this.setupBoardPreview = page.getByTestId('setup-board-preview');
     this.setupBackHomeBtn = page.getByTestId('setup-back-home');
     this.customCadenceModal = page.getByTestId('custom-cadence-modal');
     this.sidebarGoHomeBtn = page.getByTestId('sidebar-go-home');
@@ -479,5 +481,11 @@ export class XiangqiPage {
         traffic: [...(window.__engineTraffic ?? [])],
       };
     }, testIds);
+  }
+
+  /** Opens the custom cadence combobox on the setup screen and selects an option by value. */
+  async selectTimeControl(value: string): Promise<void> {
+    await this.page.locator('#time-control').click();
+    await this.page.locator(`li[role="option"][data-value="${value}"]`).click();
   }
 }

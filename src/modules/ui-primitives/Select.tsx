@@ -312,6 +312,7 @@ export function Select<T extends string = string>({
       const container = containerRef.current;
       if (container && !container.contains(event.target as Node)) {
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
 
@@ -433,6 +434,7 @@ export function Select<T extends string = string>({
               role="listbox"
               tabIndex={-1}
               {...(ariaLabel !== undefined ? { 'aria-label': ariaLabel } : {})}
+              {...(ariaLabelledBy !== undefined ? { 'aria-labelledby': ariaLabelledBy } : {})}
               {...activeDescendantProps}
               onKeyDown={handleKeyDown}
               className={`py-1 focus:outline-none overflow-y-auto modal-scroll ${listHeightClass}`}

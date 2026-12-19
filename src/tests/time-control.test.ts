@@ -8,6 +8,7 @@ import {
   MatchClock,
   TIME_CONTROLS,
   TimeControlSchema,
+  UNLIMITED_TIME_CONTROL,
   describeLocalizedControl,
   formatClockTime,
   toPgnTimeControl,
@@ -229,5 +230,26 @@ describe('suspended Fischer clocks', () => {
     expect(clock.snapshot(90_000).flaggedColor).toBeNull();
     expect(clock.checkTimeout(90_019)).toBeNull();
     expect(clock.checkTimeout(90_020)).toBe('black');
+  });
+
+  it('supports undo in unlimited games while keeping activeColor null and respecting resume ply', () => {
+    const clock = new MatchClock();
+    clock.start(UNLIMITED_TIME_CONTROL, 0);
+    expect(clock.completeMove('red', 1000)).toBe(true);
+    expect(clock.completeMove('black', 2000)).toBe(true);
+    expect(clock.undoToPly(1, 3000)).toBe(true);
+    expect(clock.snapshot(3000).activeColor).toBeNull();
+    expect(clock.undoToPly(0, 3000)).toBe(true);
+    expect(clock.snapshot(3000).activeColor).toBeNull();
+
+    clock.resume(
+      { control: UNLIMITED_TIME_CONTROL, remainingMs: { red: 0, black: 0 } },
+      'black',
+      3,
+      5000,
+    );
+    expect(clock.undoToPly(2, 6000)).toBe(false);
+    expect(clock.undoToPly(3, 6000)).toBe(true);
+    expect(clock.snapshot(6000).activeColor).toBeNull();
   });
 });

@@ -37,7 +37,12 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     for (const mode of ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const) {
       await xiangqi.openModeFromHome(mode);
       await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode);
-      await expect(xiangqi.boardSvg).toHaveCount(0);
+      await expect(xiangqi.boardArea).toHaveCount(0);
+      if (mode === 'humanVsBot') {
+        await expect(xiangqi.setupBoardPreview).toBeVisible();
+      } else {
+        await expect(xiangqi.boardSvg).toHaveCount(0);
+      }
       await expect(xiangqi.evaluationBar).toHaveCount(0);
       await expect(xiangqi.evaluationGraph).toHaveCount(0);
       await expect(xiangqi.engineStatusBar).toHaveCount(0);
@@ -62,7 +67,7 @@ test.describe('Pre-game setup screens (D11 / W-16)', () => {
     await xiangqi.openModeFromHome('humanVsHumanLocal');
     await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', 'humanVsHumanLocal');
     await expect(xiangqi.boardSvg).toHaveCount(0);
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
+    await xiangqi.selectTimeControl('blitz');
     await xiangqi.humanVsHumanLocalStartBtn.click();
 
     await expect(xiangqi.setupScreen).toHaveCount(0);
@@ -122,7 +127,7 @@ test('saves a solo match on confirmed exit and resumes it after a reload', async
   await xiangqi.openModeFromHome('humanVsBot');
   await page.getByTestId('solo-difficulty-easy').click();
   await page.getByTestId('solo-side-red').click();
-  await page.locator('#time-control').selectOption('bullet');
+  await xiangqi.selectTimeControl('bullet');
   await xiangqi.soloStartBtn.click();
   await expect(xiangqi.boardArea).toHaveAttribute('data-ply', '0');
 

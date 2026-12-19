@@ -224,6 +224,11 @@ export class MatchClock {
 
   /** Restore the clock at the beginning of the undone turn; increments cannot accumulate. */
   undoToPly(ply: number, now: number): boolean {
+    if (isUnlimitedTimeControl(this.control)) {
+      if (!this.unlimitedActive || ply < this.firstHistoryPly) return false;
+      this.activeColor = null;
+      return true;
+    }
     if (this.flaggedColor || this.checkTimeout(now)) return false;
     const index = ply - this.firstHistoryPly;
     const entry = this.history[index];
