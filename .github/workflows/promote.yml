@@ -32,7 +32,7 @@ concurrency:
 jobs:
   promote:
     if: github.ref == 'refs/heads/main' && (inputs.target == 'beta' || inputs.target == 'production')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 6
     environment:
       name: ${{ inputs.target }}
@@ -110,7 +110,7 @@ jobs:
     name: Verify Beta deployment
     needs: [promote]
     if: inputs.target == 'beta'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Checkout verification tools
@@ -167,7 +167,7 @@ jobs:
     name: Verify Production deployment
     needs: [promote]
     if: inputs.target == 'production'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Checkout verification tools
@@ -196,7 +196,7 @@ jobs:
     needs: [promote, verify-beta, verify-production]
     if: >-
       ${{ !cancelled() && needs.promote.result == 'success' && ((inputs.target == 'beta' && needs.verify-beta.result == 'failure') || (inputs.target == 'production' && needs.verify-production.result == 'failure')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions:
       actions: read
@@ -236,7 +236,7 @@ jobs:
     name: Roll back Beta or Production after approval
     needs: [promote, prepare-rollback]
     if: ${{ !cancelled() && needs.prepare-rollback.result == 'success' && needs.prepare-rollback.outputs.eligible == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 8
     permissions:
       actions: read

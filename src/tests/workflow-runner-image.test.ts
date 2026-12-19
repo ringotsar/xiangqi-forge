@@ -1,10 +1,10 @@
 /**
  * Guards the runner image shared by every workflow and every composite action.
  *
- * The image (`ubuntu-24.04`) is deliberately written in plain text in each workflow rather than
+ * The image (`ubuntu-26.04`) is deliberately written in plain text in each workflow rather than
  * read from a repository variable: a variable would move a build input out of the repository,
- * where no diff, review or clone can see it. The price of that choice is 27 occurrences
- * (21 `runs-on:`, 5 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
+ * where no diff, review or clone can see it. The price of that choice is 28 occurrences
+ * (22 `runs-on:`, 5 Playwright cache keys and 1 apt cache key), and the risk is forgetting one
  * when the image changes — a half-updated pipeline restores a browser built for another Ubuntu and
  * fails with `libicudata.so.78: cannot open shared object file`, as observed on PR #86.
  *
@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path';
 const WORKFLOWS_DIR = resolve(process.cwd(), '.github/workflows');
 const ACTIONS_DIR = resolve(process.cwd(), '.github/actions');
 
-/** An image name GitHub accepts for a hosted Ubuntu runner, e.g. `ubuntu-24.04`. */
+/** An image name GitHub accepts for a hosted Ubuntu runner, e.g. `ubuntu-26.04`. */
 const RUNNER_IMAGE = /^ubuntu-\d{2}\.\d{2}$/;
 
 interface WorkflowSource {
