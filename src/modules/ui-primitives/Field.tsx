@@ -5,12 +5,14 @@
  * @packageDocumentation
  */
 import React, { useId } from 'react';
+import { Select } from './Select';
 
 /** Props passed to the render-prop or cloned child inside {@link Field}. */
 export interface FieldControlProps {
   readonly id?: string;
   readonly 'aria-describedby'?: string;
   readonly 'aria-invalid'?: boolean;
+  readonly 'aria-labelledby'?: string;
 }
 
 /** Props accepted by {@link Field}. */
@@ -27,14 +29,25 @@ export interface FieldProps {
   readonly className?: string;
 }
 
+function isCustomSelectElement(element: React.ReactElement<FieldControlProps>): boolean {
+  const elementType: unknown = element.type;
+  if (elementType === Select) return true;
+  if (typeof elementType === 'object' && elementType !== null && 'type' in elementType) {
+    return elementType.type === Select;
+  }
+  return false;
+}
+
 /**
  * Wraps a form control with an associated `<label>` and optional error/hint text.
  */
 export const Field: React.FC<FieldProps> = ({ label, error, hint, children, className = '' }) => {
   const generatedId = useId();
+  const labelId = useId();
   const controlId = children.props.id ?? generatedId;
   const messageId = useId();
   const hasMessage = Boolean(error || hint);
+  const isCustomSelect = isCustomSelectElement(children);
 
   const existingDescribedBy = children.props['aria-describedby'];
   const describedBy = hasMessage
@@ -43,25 +56,33 @@ export const Field: React.FC<FieldProps> = ({ label, error, hint, children, clas
 
   const control = React.cloneElement(children, {
     id: controlId,
+    ...(isCustomSelect ? { 'aria-labelledby': labelId } : {}),
     ...(describedBy ? { 'aria-describedby': describedBy } : {}),
     ...(error ? { 'aria-invalid': true } : {}),
   });
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
-      <label
-        htmlFor={controlId}
-        className="text-xs font-semibold text-slate-700 dark:text-slate-200"
-      >
-        {label}
-      </label>
+      {isCustomSelect ? (
+        <span
+          id={labelId}
+          onClick={() => document.getElementById(controlId)?.focus()}
+          className="text-xs font-bold text-text-primary cursor-default"
+        >
+          {label}
+        </span>
+      ) : (
+        <label htmlFor={controlId} className="text-xs font-bold text-text-primary">
+          {label}
+        </label>
+      )}
       {control}
       {error ? (
-        <p id={messageId} role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <p id={messageId} role="alert" className="text-xs text-red-700 dark:text-red-400">
           {error}
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-xs text-slate-500 dark:text-slate-400">
+        <p id={messageId} className="text-xs text-text-secondary">
           {hint}
         </p>
       ) : null}

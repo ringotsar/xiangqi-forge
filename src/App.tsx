@@ -41,6 +41,7 @@ import { HomeScreen } from './modules/app-shell/HomeScreen';
 import type { PlayerSideChoice } from './modules/solo-game';
 import { usePgnExport } from './modules/pgn-export';
 import { useSoundShortcut, useXiangqiAudio } from './modules/audio';
+import { isUnlimitedTimeControl } from '@xiangqi-forge/core/time-control';
 import {
   isSoloMode,
   usePlayerDisplay,
@@ -263,8 +264,9 @@ const XiangqiForgeAppContent: React.FC = () => {
     currentTurn: gameSession.currentTurn,
     matchStatus: gameModeController.matchStatus,
     clock:
-      gameModeController.gameMode === 'botVsBot' &&
-      gameSession.parsedPgn.headers['TimeControl'] === '-'
+      isUnlimitedTimeControl(gameModeController.clock.control) ||
+      (gameModeController.gameMode === 'botVsBot' &&
+        gameSession.parsedPgn.headers['TimeControl'] === '-')
         ? null
         : gameModeController.clock,
   });

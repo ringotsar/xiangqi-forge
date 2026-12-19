@@ -43,7 +43,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
   ...rest
 }) => {
   const classes = [
-    'min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl transition-[color,background-color,border-color,box-shadow,transform] active:scale-95 disabled:opacity-40 disabled:pointer-events-none',
+    'min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl cursor-pointer transition-[color,background-color,border-color,box-shadow,transform] active:scale-95 disabled:opacity-40 disabled:pointer-events-none disabled:cursor-not-allowed',
     FOCUS_OUTLINE_CLASS,
     ICON_VARIANT_CLASSES[variant],
     className,

@@ -170,6 +170,7 @@ export const ru = {
       waiting: 'Ожидание',
       timeRemaining: 'Оставшееся время у стороны «{camp}»',
       presets: {
+        unlimited: 'Без ограничений',
         bullet: 'Блиц',
         blitz: 'Блиц',
         rapid: 'Быстрая',

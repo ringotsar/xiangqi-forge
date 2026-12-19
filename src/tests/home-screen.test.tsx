@@ -239,7 +239,7 @@ describe('HomeScreen & shell integration (D11 / W-15)', () => {
     expect(byTestId('setup-screen')?.getAttribute('data-mode')).toBe('humanVsBot');
     expect(byTestId('solo-panel')).not.toBeNull();
     expect(byTestId('board-area')).toBeNull();
-    expect(byTestId('xiangqi-board-svg')).toBeNull();
+    expect(byTestId('setup-board-preview')).not.toBeNull();
     expect(initSpy).not.toHaveBeenCalled();
     expect(evaluateSpy).not.toHaveBeenCalled();
 

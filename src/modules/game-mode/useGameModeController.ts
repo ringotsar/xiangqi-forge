@@ -181,8 +181,8 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
   const [customBotSettings, setCustomBotSettings] = useState<BotCustomSettings>(
     () => options.initialCustomSettings ?? { ...DEFAULT_BOT_CUSTOM_SETTINGS },
   );
-  // `null` plays the persona's own delay; this paces a move the bot already found.
-  const soloResponsePace = useMirroredState<number | null>(null);
+  // Default minimum response delay is 1 s; `null` plays the persona's own delay.
+  const soloResponsePace = useMirroredState<number | null>(1000);
   const soloResponsePaceMs = soloResponsePace.value;
   const soloResponsePaceRef = soloResponsePace.ref;
   const setSoloResponsePaceMs = soloResponsePace.set;
@@ -226,6 +226,7 @@ export function useGameModeController(options: UseGameModeControllerOptions): Ga
     customBotSettings,
     humanColorRef,
     simulationRef,
+    timeControlRef,
     soloOpponentRef,
     soloResourcesRef,
     checkClock,

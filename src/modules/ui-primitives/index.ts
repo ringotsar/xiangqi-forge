@@ -17,7 +17,7 @@ export { FOCUS_OUTLINE_CLASS } from './focus-outline';
 export { Field, type FieldControlProps, type FieldProps } from './Field';
 export { IconButton, type IconButtonProps, type IconButtonVariant } from './IconButton';
 export { Input, type InputProps } from './Input';
-export { Select, type SelectProps } from './Select';
+export { Select, type SelectOption, type SelectProps } from './Select';
 export { Textarea, type TextareaProps } from './Textarea';
 export { Switch, type SwitchProps } from './Switch';
 export {

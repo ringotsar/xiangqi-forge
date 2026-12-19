@@ -145,6 +145,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const pointerDownInsideRef = useRef(false);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -221,8 +222,13 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       data-testid={testId}
       {...dataAttributes}
       className={`fixed inset-0 z-50 flex ${alignmentClass} justify-center p-0 sm:p-4 ${backdropClassName}`}
+      onPointerDown={(event) => {
+        pointerDownInsideRef.current = event.target !== event.currentTarget;
+      }}
       onClick={(event) => {
-        if (closeOnBackdrop && event.target === event.currentTarget) {
+        const startedInside = pointerDownInsideRef.current;
+        pointerDownInsideRef.current = false;
+        if (closeOnBackdrop && !startedInside && event.target === event.currentTarget) {
           onClose();
         }
       }}

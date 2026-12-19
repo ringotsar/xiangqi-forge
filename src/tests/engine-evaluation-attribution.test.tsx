@@ -422,6 +422,8 @@ describe('useEngineAnalysis: live game against the bot', () => {
     document.body.append(host);
     root = createRoot(host);
     act(() => root.render(<Harness />));
+    // Verify the persona's own minMoveDelayMs (override 1 s UI default).
+    act(() => controller.setSoloResponsePaceMs(null));
     worker = MockWorker.instances[0]!;
     act(() => worker.becomeReady());
   });

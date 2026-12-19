@@ -169,6 +169,7 @@ export const en = {
       waiting: 'Waiting',
       timeRemaining: 'Time remaining for {camp}',
       presets: {
+        unlimited: 'Unlimited',
         bullet: 'Bullet',
         blitz: 'Blitz',
         rapid: 'Rapid',

@@ -12,11 +12,13 @@ import { Clock3, SlidersHorizontal, X } from 'lucide-react';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
+  UNLIMITED_TIME_CONTROL,
   describeLocalizedControl,
+  isUnlimitedTimeControl,
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
-import { FOCUS_OUTLINE_CLASS, ModalShell } from '../ui-primitives';
+import { IconButton, ModalShell, Select, FOCUS_OUTLINE_CLASS } from '../ui-primitives';
 
 interface CadencePickerProps {
   readonly timeControl: TimeControl;
@@ -47,63 +49,66 @@ export const CadencePicker: React.FC<CadencePickerProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <div
-        className={`flex items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 ${
+        className={`flex min-h-7 items-center justify-between gap-2 text-xs font-bold text-text-primary ${
           compactLabel ? 'setup-compact-label' : ''
         }`}
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <Clock3
             aria-hidden="true"
-            className="w-3.5 h-3.5 text-red-700 dark:text-red-400 shrink-0"
+            className="w-3.5 h-3.5 text-[#b91c1c] dark:text-red-400 shrink-0"
           />
-          <label htmlFor="time-control" className="truncate">
+          <span id="time-control-label" className="truncate cursor-default">
             {t('ui.timeControl.title')}
-          </label>
+          </span>
         </div>
-        <span
-          data-testid="active-time-control"
-          className="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate"
-        >
-          {describeLocalizedControl(timeControl, t)}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-1.5">
-        <select
-          id="time-control"
-          aria-label={t('ui.timeControl.nextGameLabel')}
-          value={timeControl.id}
-          onChange={(e) => handleSelectChange(e.target.value as TimeControl['id'])}
-          className={`flex-1 min-w-0 min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 ${FOCUS_OUTLINE_CLASS}`}
-        >
-          {TIME_CONTROLS.map((ctrl) => (
-            <option key={ctrl.id} value={ctrl.id}>
-              {describeLocalizedControl(ctrl, t)}
-            </option>
-          ))}
-          <option value="custom">{t('ui.timeControl.custom')}</option>
-        </select>
-
-        {timeControl.id === 'custom' && (
-          <button
-            type="button"
-            data-testid="btn-edit-custom-cadence"
-            onClick={onOpenCustomModal}
-            aria-label={t('ui.setup.editCustomCadence')}
-            title={t('ui.setup.editCustomCadence')}
-            className={`w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 transition-colors ${FOCUS_OUTLINE_CLASS}`}
+        <div className="flex items-center gap-1 min-w-0 shrink-0">
+          <span
+            data-testid="active-time-control"
+            className="text-xs text-text-secondary font-mono truncate tabular-nums"
           >
-            <SlidersHorizontal className="w-4 h-4" />
-          </button>
-        )}
+            {describeLocalizedControl(timeControl, t)}
+          </span>
+          {timeControl.id === 'custom' && (
+            <IconButton
+              data-testid="btn-edit-custom-cadence"
+              onClick={onOpenCustomModal}
+              aria-label={t('ui.setup.editCustomCadence')}
+              title={t('ui.setup.editCustomCadence')}
+              variant="ghost"
+              className="-my-2 -mr-2 shrink-0"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+            </IconButton>
+          )}
+        </div>
       </div>
+
+      <Select<TimeControl['id']>
+        id="time-control"
+        aria-labelledby="time-control-label"
+        value={timeControl.id}
+        onValueChange={handleSelectChange}
+        options={[
+          {
+            value: UNLIMITED_TIME_CONTROL.id,
+            label: describeLocalizedControl(UNLIMITED_TIME_CONTROL, t),
+          },
+          ...TIME_CONTROLS.filter((ctrl) => !isUnlimitedTimeControl(ctrl)).map((ctrl) => ({
+            value: ctrl.id,
+            label: describeLocalizedControl(ctrl, t),
+          })),
+          { value: 'custom', label: t('ui.timeControl.custom') },
+        ]}
+        className="w-full min-w-0 font-semibold"
+      />
 
       {showNextHint && (
         <p
           data-testid="next-time-control"
-          className="setup-optional-hint text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2"
+          className="setup-optional-hint text-xs text-text-secondary leading-snug line-clamp-2"
         >
           {t('ui.timeControl.nextGame')} {describeLocalizedControl(timeControl, t)}.
         </p>
@@ -126,33 +131,28 @@ export const CustomCadenceModal: React.FC<CustomCadenceModalProps> = ({
   onApply,
 }) => {
   const { t } = useI18n();
-  const defaultMinutes = String(Math.floor(initialControl.initialSeconds / 60));
-  const defaultSeconds = String(initialControl.initialSeconds % 60);
+  const defaultMinutes = String(Math.max(1, Math.floor(initialControl.initialSeconds / 60)));
   const defaultIncrement = String(initialControl.incrementSeconds);
 
   const [minutes, setMinutes] = useState<string>(defaultMinutes);
-  const [seconds, setSeconds] = useState<string>(defaultSeconds);
   const [increment, setIncrement] = useState<string>(defaultIncrement);
   const [error, setError] = useState<string>('');
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const minVal = Number(minutes);
-    const secVal = Number(seconds);
     const incVal = Number(increment);
     const hasValidDigits =
       minutes.trim() !== '' &&
-      seconds.trim() !== '' &&
       increment.trim() !== '' &&
       Number.isInteger(minVal) &&
-      minVal >= 0 &&
-      Number.isInteger(secVal) &&
-      secVal >= 0 &&
-      secVal <= 59;
+      minVal >= 1 &&
+      Number.isInteger(incVal) &&
+      incVal >= 0;
 
     const parsed = TimeControlSchema.safeParse({
       id: 'custom',
-      initialSeconds: minVal * 60 + secVal,
+      initialSeconds: minVal * 60,
       incrementSeconds: incVal,
     });
 
@@ -172,20 +172,15 @@ export const CustomCadenceModal: React.FC<CustomCadenceModalProps> = ({
       label: t('ui.timeControl.minutes'),
       value: minutes,
       set: setMinutes,
+      min: 1,
       max: 180,
-    },
-    {
-      id: 'custom-seconds',
-      label: t('ui.timeControl.seconds'),
-      value: seconds,
-      set: setSeconds,
-      max: 59,
     },
     {
       id: 'custom-increment',
       label: t('ui.timeControl.increment'),
       value: increment,
       set: setIncrement,
+      min: 0,
       max: 600,
     },
   ];
@@ -218,25 +213,25 @@ export const CustomCadenceModal: React.FC<CustomCadenceModalProps> = ({
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-2">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-2">
           {fields.map((field) => (
             <label
               key={field.id}
               htmlFor={field.id}
-              className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex flex-col gap-1"
+              className="text-xs font-semibold text-text-primary flex flex-col gap-1"
             >
               <span className="truncate">{field.label}</span>
               <input
                 id={field.id}
                 type="number"
-                min="0"
+                min={field.min}
                 max={field.max}
                 step="1"
                 required
                 value={field.value}
                 onChange={(e) => field.set(e.target.value)}
-                className={`w-full min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 ${FOCUS_OUTLINE_CLASS}`}
+                className={`w-full min-h-11 rounded-xl border border-slate-500 dark:border-slate-400/70 bg-surface-card px-2.5 py-2 text-xs font-mono text-text-primary ${FOCUS_OUTLINE_CLASS}`}
               />
             </label>
           ))}

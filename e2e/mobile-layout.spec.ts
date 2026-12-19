@@ -188,6 +188,7 @@ test.describe('Mobile layout', () => {
         });
         await xiangqi.gotoHome();
         await xiangqi.openModeFromHome(mode);
+        await xiangqi.selectTimeControl('blitz');
         await (
           mode === 'humanVsHumanLocal' ? xiangqi.humanVsHumanLocalStartBtn : xiangqi.soloStartBtn
         ).tap();
@@ -495,7 +496,7 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
       xiangqi.soloStartBtn,
     ]);
 
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('custom');
+    await xiangqi.selectTimeControl('custom');
     await expect(xiangqi.customCadenceModal).toBeVisible();
     await expectInsideViewport(page, xiangqi.customCadenceModal);
     await expectTouchTargets([
@@ -586,6 +587,9 @@ test.describe('Refonte — five modes on the three formats (PREF-07)', () => {
             await expect(xiangqi.setupScreen).toHaveAttribute('data-mode', mode.id);
             // A setup screen never shows a board: the board appears on start only.
             await expect(xiangqi.boardSvg).toHaveCount(0);
+            if (mode.hasClocks) {
+              await xiangqi.selectTimeControl('blitz');
+            }
             await page.getByTestId(mode.startTestId).click();
           } else {
             await xiangqi.goto();

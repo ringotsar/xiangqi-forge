@@ -43,7 +43,7 @@ test.describe('Home screen (D11 / W-15)', () => {
       'font-family',
       /^"?JetBrains Mono"?,/,
     );
-    await page.getByLabel('Cadence de la prochaine partie').selectOption('blitz');
+    await xiangqi.selectTimeControl('blitz');
     await xiangqi.humanVsHumanLocalStartBtn.click();
     await expect(xiangqi.boardArea).toHaveCSS('font-family', /^"?Outfit"?,/);
     await expect(xiangqi.clock('red')).toHaveCSS('font-family', /^"?JetBrains Mono"?,/);
@@ -93,11 +93,12 @@ test.describe('Home screen (D11 / W-15)', () => {
     const xiangqi = new XiangqiPage(page);
     await xiangqi.gotoHome();
 
-    // Primary 1: Play vs Bot -> boardless setup -> back home
+    // Primary 1: Play vs Bot -> setup with read-only board preview on desktop -> back home
     await xiangqi.homePlayBotBtn.click();
     await expect(xiangqi.setupScreen).toBeVisible();
     await expect(xiangqi.soloPanel).toBeVisible();
-    await expect(xiangqi.boardSvg).toHaveCount(0);
+    await expect(xiangqi.boardArea).toHaveCount(0);
+    await expect(xiangqi.setupBoardPreview).toBeVisible();
     await xiangqi.setupBackHomeBtn.click();
     await expect(xiangqi.homeScreen).toBeVisible();
 

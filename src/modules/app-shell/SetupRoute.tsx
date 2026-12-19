@@ -9,11 +9,16 @@
  *
  * @packageDocumentation
  */
+import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
+import { XiangqiBoard } from '../board-ui/XiangqiBoard';
+import { useBoardPieceTheme } from '../board-ui/board-theme-context';
 import { SetupScreen } from './SetupScreen';
 import { CustomDifficultyModal, type PlayerSideChoice } from '../solo-game';
 import type { AnalysisAid, AnalysisAidSwitches, SetupMode } from '../game-mode';
 import type { AppSessions, AppWindows, SharedModalsSlot } from './app-shell-types';
 import type { useSoloSuspense } from './useSoloSuspense';
+
+const INITIAL_PREVIEW_BOARD = parseFen().board;
 
 /** Props of {@link SetupRoute}. */
 export interface SetupRouteProps {
@@ -48,18 +53,48 @@ export function SetupRoute({
     suspendCurrentSolo,
   } = solo;
 
-  const startSetupGame = soloDraft
-    ? () => {
-        if (!suspendCurrentSolo()) return;
-        gameModeController.setTimeControl(soloDraft.control);
-        gameModeController.setPlayerSideChoice(soloDraft.side);
-        gameModeController.setBotDifficulty(soloDraft.difficulty);
-        gameModeController.startSoloGame(soloDraft.side, soloDraft.difficulty);
-        setSoloDraft(null);
-      }
-    : gameModeController.gameMode === 'humanVsHumanLocal'
-      ? gameModeController.startHumanVsHumanLocalGame
-      : () => gameModeController.startSoloGame(gameModeController.playerSideChoice);
+  let startSetupGame: () => void;
+  if (soloDraft) {
+    startSetupGame = () => {
+      if (!suspendCurrentSolo()) return;
+      gameModeController.setTimeControl(soloDraft.control);
+      gameModeController.setPlayerSideChoice(soloDraft.side);
+      gameModeController.setBotDifficulty(soloDraft.difficulty);
+      gameModeController.startSoloGame(soloDraft.side, soloDraft.difficulty);
+      setSoloDraft(null);
+    };
+  } else if (gameModeController.gameMode === 'humanVsHumanLocal') {
+    startSetupGame = gameModeController.startHumanVsHumanLocalGame;
+  } else {
+    startSetupGame = () => gameModeController.startSoloGame(gameModeController.playerSideChoice);
+  }
+
+  let soloSaveNotice: 'save' | 'replace' | 'failed' | undefined;
+  if (soloDraft) {
+    if (soloSaveFailed) {
+      soloSaveNotice = 'failed';
+    } else if (suspendedSolo) {
+      soloSaveNotice = 'replace';
+    } else {
+      soloSaveNotice = 'save';
+    }
+  }
+
+  const { styleMode, currentBoardTheme, currentPieceTheme, showCoordinates } = useBoardPieceTheme();
+  const activeSide = soloDraft?.side ?? gameModeController.playerSideChoice;
+  const boardPreview =
+    mode === 'humanVsBot' ? (
+      <XiangqiBoard
+        board={INITIAL_PREVIEW_BOARD}
+        isFlipped={activeSide === 'black'}
+        styleMode={styleMode}
+        boardTheme={currentBoardTheme}
+        pieceTheme={currentPieceTheme}
+        showCoordinates={showCoordinates}
+        showCapturedPieces={false}
+        animated={false}
+      />
+    ) : undefined;
 
   return (
     <>
@@ -72,10 +107,8 @@ export function SetupRoute({
           } else gameModeController.requestGoHome();
         }}
         draftingSolo={soloDraft !== null}
-        soloSaveNotice={
-          soloDraft ? (soloSaveFailed ? 'failed' : suspendedSolo ? 'replace' : 'save') : undefined
-        }
-        playerSide={soloDraft?.side ?? gameModeController.playerSideChoice}
+        {...(soloSaveNotice !== undefined ? { soloSaveNotice } : {})}
+        playerSide={activeSide}
         onSideChange={soloDraft ? (side) => setSoloDraft({ ...soloDraft, side }) : onSoloSideChange}
         difficulty={soloDraft?.difficulty ?? gameModeController.botDifficulty}
         onDifficultyChange={
@@ -100,6 +133,7 @@ export function SetupRoute({
         isFallbackActive={engineAnalysis.isFallbackActive}
         onStartGame={startSetupGame}
         onStartSimulation={gameModeController.startBotVsBotGame}
+        {...(boardPreview !== undefined ? { boardPreview } : {})}
       />
       <CustomDifficultyModal
         isOpen={gameModeController.isCustomDifficultyModalOpen}
