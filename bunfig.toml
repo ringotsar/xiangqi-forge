@@ -92,6 +92,8 @@ coveragePathIgnorePatterns = [
   "packages/core/src/i18n/locales/**",
   "scripts/**",
   ".github/**",
-  "*.config.ts",
+  "docs/**",
+  "e2e/**",
+  "**/*.config.ts",
   "**/*.d.ts",
 ]

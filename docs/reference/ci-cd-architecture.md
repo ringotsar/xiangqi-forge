@@ -51,7 +51,7 @@ graph TD
     Trigger([Push ou PR sur main]) --> Checks[Tier 1: Fast Checks<br/>~1 min 10]
     Trigger --> Build[Tier 1b: Build partagé<br/>~35 s, en parallèle]
 
-    Checks -.->|Succès checks| Unit[Tier 1c: Unit Tests Vitest<br/>~1 min 50]
+    Checks -.->|Succès checks| Unit[Tier 1c: Unit Tests bun test<br/>~30 s]
     Checks & Build -.->|Playwright requis| E2E[Tier 2: E2E Tests<br/>~4-5 min]
     Checks & Build -.->|Interface modifiée| E2EMobile[Tier 2: E2E Mobile<br/>~2 min 30 - 4 min]
     Sonar[SonarCloud Automatic Analysis<br/>côté GitHub, 0 runner]
@@ -73,8 +73,8 @@ graph TD
     end
 
     subgraph "Unit Tests (Tier 1c - Après build)"
-        Unit --> Vitest[Vitest v8 Coverage<br/>seuils bloquants]
-        Vitest --> Summary[Run summary<br/>4 métriques]
+        Unit --> Cov[bun test LCOV Coverage<br/>seuils globaux]
+        Cov --> Summary[Run summary<br/>lines & functions]
     end
 
     subgraph "E2E Tests (Tier 2 - Démarre après build)"
@@ -135,7 +135,7 @@ Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-change
 ### C. Qualité SonarCloud — *Automatic Analysis* (hors workflow, 0 minute de runner)
 L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` utilise **Automatic Analysis** : l'application SonarCloud sur GitHub lit les branches et les PRs directement, sans checkout, sans secret `SONAR_TOKEN`, sans artefact LCOV et **sans consommer de minute GitHub Actions**. L'analyse se relance à chaque push et chaque jour, ce qui rattrape les règles et vulnérabilités nouvellement publiées.
 * **Périmètre déclaré** : les valeurs (exclusions de fichiers, de duplication, de couverture) vivent dans l'interface SonarCloud, en *Administration > General Settings > Analysis scope*, et sont recopiées dans le runbook [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md) pour être relues en revue. `sonar-project.properties` a été **supprimé** : Automatic Analysis l'ignore, et un fichier de configuration qui ne configure rien finit toujours par être modifié par erreur.
-* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV, et sans rapport Sonar compterait toutes les lignes comme non couvertes : la porte de qualité par défaut (lecture seule sur le plan gratuit, qui impose 80 % de couverture sur le nouveau code) échouerait sur chaque PR. La parade est une exclusion de couverture large (`sonar.coverage.exclusions=**/*`) : la mesure vaut « – » et la condition n'est plus évaluée. Le contrôle vit dans Vitest (`test.coverage.thresholds`, §3.B) et les chiffres sont publiés dans le résumé du run. Procédure détaillée : [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md).
+* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV, et sans rapport Sonar compterait toutes les lignes comme non couvertes : la porte de qualité par défaut (lecture seule sur le plan gratuit, qui impose 80 % de couverture sur le nouveau code) échouerait sur chaque PR. La parade est une exclusion de couverture large (`sonar.coverage.exclusions=**/*`) : la mesure vaut « – » et la condition n'est plus évaluée. Le contrôle vit dans `scripts/ci/generate-coverage-summary.mjs` (§3.B) et les chiffres sont publiés dans le résumé du run. Procédure détaillée : [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md).
 * **Deux modes exclusifs** : un scan `sonar-scanner` en CI échoue tant qu'Automatic Analysis est activé. Ne pas rajouter de job `sonar` sans basculer le projet sur l'analyse CI, et ne jamais le rendre obligatoire (§6).
 * **Ce qui n'est plus couvert** : l'analyse des dépendances (SCA, risques CVE) relève du plan payant et disparaît avec l'essai. Le contrôle CVE repose sur **OSV-Scanner** dans `checks` (§3.A), qui lit `bun.lock` en entier, transitives comprises. Dependabot, gratuit, ne le remplace pas : GitHub ne sait pas dériver les dépendances d'un `bun.lock`, donc ses alertes ne voient que les dépendances directes de `package.json`, et les *security updates* du paquet `bun` ne sont pas supportés.
 
@@ -317,7 +317,7 @@ réécrire les jobs en appels, pour centraliser une ligne. Le compromis assumé 
 changement d'image reste 25 remplacements, **mais un oubli devient impossible** — la CI refuse le
 run avant qu'un navigateur incompatible n'arrive sur le runner.
 
-Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié :
+Il n'y a pas de cache de tests partagé entre runs, et plus aucun artefact de couverture n'est publié :
 le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
 
 ### Les artefacts actuels
@@ -510,7 +510,7 @@ Rien à corriger dans le dépôt : aucun code n'est en cause, aucun journal n'ex
 | TypeScript 7 hors du groupe Dependabot ([`dependabot.yml`](../../.github/dependabot.yml)) | 0 min, et supprime les runs rouges qu'une montée majeure provoquait sur tout le groupe | nul : un bloc `ignore` commenté dans `dependabot.yml` (`typescript` n'est plus conservé que par `typedoc`) |
 | Classifieurs de portée (§2) | −0 à −250 min/mois selon la part de PRs inertes ; à mesurer sur les runs suivants | ~150 lignes testées, deux classifieurs à relire |
 | Remplacement de `paths-ignore` par `code-scope.ts` | **+~2 min par PR de documentation** (`checks` + `build`, qui exécutent chacun `code-scope.ts` en parallèle) — plancher incompressible : GitHub arrondit chaque job à la minute supérieure, donc sauter des étapes ne réduit pas la facture, seulement la durée. En échange, tous les statuts sont publiés | nul côté maintenance, un classifieur de plus |
-| Seuils de couverture Vitest | 0 min : ils s'exécutent dans `unit-tests` | nul |
+| Seuils de couverture (`bun test`) | 0 min : ils s'exécutent dans `unit-tests` | nul |
 | OSV-Scanner au lieu du SCA Sonar | 0 min : ~5 s dans `checks` | nul |
 | Dependabot | 0 min pour les alertes (calcul côté GitHub) ; ~2–5 min/mois pour les PR mensuelles groupées (`bun` + `github-actions`) | [`dependabot.yml`](../../.github/dependabot.yml) en place |
 | Audit OSV planifié | ~4 min/mois (1 min chaque lundi) | [`security-audit.yml`](../../.github/workflows/security-audit.yml) |

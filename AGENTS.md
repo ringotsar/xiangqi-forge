@@ -62,7 +62,7 @@ Commands live in [`package.json`](./package.json); development in the [README](.
 
 A change is **done** only when:
 
-1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.node.json`, `packages/core` and `packages/design`, including the `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` in the root project (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.tests.json`, `tsconfig.node.json`, `packages/core` and `packages/design`, including the `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` in the root project (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 
@@ -88,7 +88,7 @@ bun run typecheck && bun run format:check && bun run lint && bun run test
 
 | Preferred | Same result without Bun | Note |
 | :--- | :--- | :--- |
-| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all four projects |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.tests.json --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all five projects |
 | `bun run format:check` | — *(Bun required: `bun fmt`)* | `prettier` removed |
 | `bun run lint` | — *(Bun required: `bun lint`)* | `eslint` removed |
 | `bun run test` | — *(Bun required: `bun test`)* | skips `dev-service.test.ts`; run `bun run test:dev-service` when changing `scripts/dev/` |

@@ -80,16 +80,7 @@ describe('README : les badges n’annoncent pas de numéro de version', () => {
   });
 
   it('conserve les badges technologiques de la pile sans version', () => {
-    const labels = [
-      'TypeScript',
-      'React',
-      'Vite',
-      'TailwindCSS',
-      'Vitest',
-      'Playwright',
-      'Zod',
-      'Bun',
-    ];
+    const labels = ['TypeScript', 'React', 'Vite', 'TailwindCSS', 'Playwright', 'Zod', 'Bun'];
     for (const label of labels) {
       expect(
         readme,

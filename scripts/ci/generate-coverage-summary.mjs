@@ -29,7 +29,7 @@ export function formatPercentageBadge(pct) {
 }
 
 function toMetric(covered, total) {
-  const pct = Math.round((covered / total) * 10000) / 100;
+  const pct = Math.floor((covered / total) * 10000) / 100;
   return { covered, total, pct };
 }
 
