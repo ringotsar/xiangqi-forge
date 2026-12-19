@@ -5,7 +5,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { UI_INTERFACE_TOKEN_MAP, UI_INTERFACE_TOKENS } from '@xiangqi-forge/design/ui-tokens';
 import {
   BOARD_THEMES,

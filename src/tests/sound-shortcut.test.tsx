@@ -6,7 +6,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { useSoundShortcut } from '../modules/audio/useSoundShortcut';
 import { useXiangqiAudio } from '../modules/audio/useXiangqiAudio';
 import { audioService } from '../modules/audio/audio-service';

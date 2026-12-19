@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { parseUciInfoLine, parseBestmoveLine, formatEngineScore } from '@xiangqi-forge/core/engine';
 import { EngineService } from '../modules/engine/engine-service';
 import { runFallbackSearch } from '@xiangqi-forge/core/engine';

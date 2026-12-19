@@ -1,5 +1,5 @@
 ---
-description: Reviews diffs and runs Vitest plus CI-selected Playwright projects without editing files.
+description: Reviews diffs and runs bun test plus CI-selected Playwright projects without editing files.
 mode: subagent
 permissions:
   - action: edit

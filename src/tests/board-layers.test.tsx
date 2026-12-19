@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import ReactDOMServer from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { BoardGrid } from '../modules/board-ui/BoardGrid';
 import { BoardHighlights } from '../modules/board-ui/BoardHighlights';
 import { BoardCoordinates } from '../modules/board-ui/BoardCoordinates';

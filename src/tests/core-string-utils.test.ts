@@ -5,7 +5,7 @@
  * and the deployment verifier), so its edge cases deserve their own cases:
  * nothing to strip, only slashes, and a long hostile run of slashes.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { trimTrailingSlashes } from '../../packages/core/src/utils';
 
 describe('trimTrailingSlashes', () => {

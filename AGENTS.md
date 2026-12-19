@@ -54,9 +54,7 @@ See the [README](./README.md) for the stack and [`package.json`](./package.json)
 **External runtime dependencies are exactly:** `react`, `react-dom`, `zod`, `lucide-react` (plus workspace packages `@xiangqi-forge/core` — sole dependency `zod` — and `@xiangqi-forge/design`).
 There is **no** `clsx`, `tailwind-merge`, `shadcn/ui`, router, or state library — do not import or assume them. Class names are composed with template strings. Add a dependency only when the task truly needs it, and explain why in the PR.
 
-Prefer Bun 1.5.0 for dependencies and keep `bun.lock` committed.
-
-> ⚠️ **`bun test` is wrong here.** That runs Bun's built-in runner, not Vitest. Use `bun run test` (or `npm test` if not available).
+Prefer Bun 1.5.0 for dependencies, scripts and unit tests (`bun run test`), and keep `bun.lock` committed.
 
 ## 3. COMMANDS & DEFINITION OF DONE
 
@@ -64,11 +62,11 @@ Commands live in [`package.json`](./package.json); development in the [README](.
 
 A change is **done** only when:
 
-1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.node.json`, `packages/core` and `packages/design`, including the `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` in the root project (no `any`-casting your way out; see §8).
+1. `bun run typecheck` is clean — `bun check` over root, `tsconfig.tests.json`, `tsconfig.node.json`, `packages/core` and `packages/design`, including the `@ts-check` modules matched by `.github/ci/gemini-review-*.mjs` in the root project (no `any`-casting your way out; see §8).
 
 2. `bun run test` is green — no pre-existing test may be deleted or weakened to make a new one pass.
 
-3. Behaviour added or changed in the UI has a Vitest test, and a critical user flow has an E2E assertion. Rules/board/engine changes without tests are not accepted.
+3. Behaviour added or changed in the UI has a unit test (`bun test`), and a critical user flow has an E2E assertion. Rules/board/engine changes without tests are not accepted.
 
 4. New user-facing text exists in **all 8** language dictionaries (§5.3).
 
@@ -86,15 +84,15 @@ A change is **done** only when:
 bun run typecheck && bun run format:check && bun run lint && bun run test
 ```
 
-**Bun first, npm only if unavailable.** Dependencies are locked with Bun (`bun.lock`), so prefer `bun run` and `bunx`. Use `npm run`, `npx` or `node_modules/.bin` only when Bun is unavailable; that is never a reason to skip a gate step:
+**Bun first, npm only if unavailable.** Dependencies are locked with Bun (`bun.lock`), so prefer `bun run` and `bun test`. Use `npm run`, `npx` or `node_modules/.bin` only when Bun is unavailable; that is never a reason to skip a gate step:
 
 | Preferred | Same result without Bun | Note |
 | :--- | :--- | :--- |
-| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all four projects |
+| `bun run typecheck` | `npx tsc --noEmit && npx tsc -p tsconfig.tests.json --noEmit && npx tsc -p tsconfig.node.json --noEmit && npx tsc -p packages/core/tsconfig.json --noEmit && npx tsc -p packages/design/tsconfig.json --noEmit` | all five projects |
 | `bun run format:check` | — *(Bun required: `bun fmt`)* | `prettier` removed |
 | `bun run lint` | — *(Bun required: `bun lint`)* | `eslint` removed |
-| `bun run test` | `npx vitest run` | never `npx bun test`, and never Bun's own runner |
-| `bunx vitest run <file>` | `npx vitest run <file>` | targeted run between two gate passes |
+| `bun run test` | — *(Bun required: `bun test`)* | skips `dev-service.test.ts`; run `bun run test:dev-service` when changing `scripts/dev/` |
+| `bun test --isolate=global --environment=happy-dom --preload ./src/tests/setup.ts <file>` | — *(Bun required)* | targeted run between two gate passes |
 
 State in the reply which command column you used.
 
@@ -102,9 +100,9 @@ State in the reply which command column you used.
 
 Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with `npx` and without the format check; a red pull request costs a review round.
 
-Between gate runs, check only affected tests with `bunx vitest run <file>` (or `npx vitest run <file>` without Bun); do not repeat the full gate after each edit.
+Between gate runs, check only affected tests with `bun test --isolate=global --environment=happy-dom --preload ./src/tests/setup.ts <file>`; run `bun run test:dev-service` locally only when modifying `scripts/dev/` or `src/tests/dev-service.test.ts` (matching CI).
 
-**The unit suite is two Vitest projects.** `bun run test` runs `pure` — logic-only suites, `isolate: false`, no setup — and `dom` — everything else, isolated, with the French-browser setup of `src/tests/setup.ts`. A test file added under `src/tests` joins `dom` automatically; moving one to `pure` (the list lives in `vitest-projects.ts`) requires satisfying its boundary rules, which `src/tests/test-project-assignment.test.ts` enforces by naming the offending file and line.
+**Unit tests run with `bun test --parallel --isolate=global`.** Per-file overrides use `// @vitest-environment node` or `happy-dom`; `src/tests/test-project-assignment.test.ts` guards non-default dictionary preloading.
 
 Before pushing, run `bun run lint` and `bun run format:check`. CI also runs `bun run lint:workflows`; actionlint checks each workflow `run:` block with shellcheck, and fails if shellcheck is missing. Run `bun run format` or enable format-on-save in `.vscode/settings.json`.
 
@@ -185,7 +183,7 @@ Every board surface uses `boardCommandsFor`; never re-derive when a command is a
 
 ## 6. TESTING CONVENTIONS
 
-Put behavior-based Vitest suites in `src/tests/` (Node by default); mock only browser/network boundaries. Use `XiangqiPage`, no CSS selectors, and independent E2E tests. Update visual baselines explicitly; emulation is not real-device evidence. Read [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md) before changing tests.
+Put behavior-based `bun test` suites in `src/tests/`; mock only browser/network boundaries. Use `XiangqiPage`, no CSS selectors, and independent E2E tests. Update visual baselines explicitly; emulation is not real-device evidence. Read [`docs/how-to/tests-automatises.md`](./docs/how-to/tests-automatises.md) before changing tests.
 
 ## 7. SECURITY INVARIANTS (URLS, FETCH, REGEX)
 

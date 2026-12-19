@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { computePvArrow } from '../modules/board-ui/pv-arrow';
 import { Piece } from '@xiangqi-forge/core/xiangqi-core';
 

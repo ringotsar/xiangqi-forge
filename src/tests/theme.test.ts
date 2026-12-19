@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import {
   DEFAULT_THEME,
   THEME_STORAGE_KEY,

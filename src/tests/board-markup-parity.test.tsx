@@ -12,7 +12,7 @@
  */
 import { createHash } from 'node:crypto';
 import ReactDOMServer from 'react-dom/server';
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { XiangqiBoard } from '../modules/board-ui/XiangqiBoard';
 import { BOARD_THEMES } from '../modules/board-ui/themes';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
@@ -46,8 +46,10 @@ it.each([
       marginX: 80,
       marginY: 72,
     },
-    length: 92_766,
-    sha256: '344fec315953cd8bd8ece12c8f026379056088037117a89d1c533afea996f5b2',
+    // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
+    // rendered SVG is identical across V8 and JavaScriptCore.
+    length: 92_198,
+    sha256: 'd7250091f280666ffdfbc2aef8560a1dd836a5ae624baef09e6abf7e00833d20',
   },
   {
     name: 'classic without coordinates',
@@ -59,7 +61,7 @@ it.each([
   'keeps $name board markup identical to the pre-extraction baseline',
   ({ options, length, sha256 }) => {
     const html = ReactDOMServer.renderToStaticMarkup(<XiangqiBoard {...shared} {...options} />);
-    expect(html.length).toBe(length);
+    expect(html).toHaveLength(length);
     expect(createHash('sha256').update(html).digest('hex')).toBe(sha256);
   },
 );

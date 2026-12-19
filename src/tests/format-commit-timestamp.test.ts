@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { formatCommitTimestamp } from '../modules/board-ui/format-commit-timestamp';
 
 const pad = (value: number): string => String(value).padStart(2, '0');

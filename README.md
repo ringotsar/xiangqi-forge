@@ -4,7 +4,6 @@
 [![React](https://img.shields.io/badge/React-61dafb?logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-38bdf8?logo=tailwindcss&logoColor=black)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-yellow?logo=vitest&logoColor=black)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![Zod](https://img.shields.io/badge/Zod-3068b7?logo=zod&logoColor=white)](https://zod.dev/)
 [![Bun](https://img.shields.io/badge/Bun-fbf0df?logo=bun&logoColor=black)](https://bun.sh/)
@@ -126,7 +125,7 @@ xiangqi-forge/
 │   │   ├── i18n/              # Language provider, flags, core re-exports
 │   │   ├── theme/             # Dark/light mode & custom palette contexts
 │   │   └── keyboard/          # Keyboard shortcuts
-│   └── tests/                 # Vitest suites (unit & integration tests)
+│   └── tests/                 # Bun test suites (unit & integration tests)
 ├── e2e/                        # Playwright specs + Page Object
 └── public/
     └── engine/                # Fairy-Stockfish WASM (HCE + NNUE) & Web Worker scripts
@@ -142,7 +141,7 @@ listens to the window belongs in `src/modules`. Some domains exist on both sides
 - **Build Tool**: [Vite 8](https://vitejs.dev/) with lightning-fast HMR and ESM bundling
 - **CSS & UI**: [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) icons
 - **Schema Validation**: [Zod](https://zod.dev/) for validating engine parameters and application configs
-- **Testing**: [Vitest 5](https://vitest.dev/) (v5.1.1)
+- **Testing**: [Bun test](https://bun.com/docs/cli/test) (unit & integration) & [Playwright](https://playwright.dev/) (E2E)
 - **Chess Engine**: [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) compiled to WebAssembly with NNUE neural network support
 
 ---
@@ -191,7 +190,7 @@ xiangqi-forge/
     │   ├── theme/                 # DarkModeToggle, ThemeContext
     │   ├── time-control/          # Clock state and time controls
     │   └── ui-primitives/         # Shared UI component library (Button, IconButton, ModalShell, SegmentedControl, Tooltip, Switch, Field, Alert, Badge)
-    └── tests/                     # Vitest suites covering all modules
+    └── tests/                     # Bun test suites covering all modules
 ```
 
 ---
@@ -342,23 +341,19 @@ GitHub Actions runs the read-only checks in the existing `checks` job.
 
 ### Running Tests
 
-Run the test suite using Vitest:
+Run the unit test suite using `bun test`:
 
 ```bash
-# Run all tests once
+# Run all tests once (requires Bun)
 bun run test
-# or
-npm test
 
-# Run tests in watch mode
+# Run tests in watch mode (requires Bun)
 bun run test:watch
-# or
-npm run test:watch
 ```
 
-> `bun test` invokes Bun's own test runner, not Vitest — always use `bun run test`.
+> Use `bun run test` for the full parallel suite (skips `dev-service.test.ts`; run `bun run test:dev-service` when changing `scripts/dev/`).
 
-The Vitest unit and integration suites verify:
+The unit and integration suites verify:
 - Move legality (palace constraints, horse legs, elephant blocks, cannons, flying generals)
 - PGN parsing accuracy
 - Board theme and piece styling permutations

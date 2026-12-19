@@ -178,10 +178,11 @@ const ChildDrawingSun: FC<{ x: number; rayKeyPrefix: string }> = ({ x, rayKeyPre
       return (
         <line
           key={`${rayKeyPrefix}_${angle}`}
-          x1={Math.cos(rad) * 9}
-          y1={Math.sin(rad) * 9}
-          x2={Math.cos(rad) * 14}
-          y2={Math.sin(rad) * 14}
+          // Fixed precision avoids V8 vs JavaScriptCore rounding drift on Math.sin/cos.
+          x1={(Math.cos(rad) * 9).toFixed(2)}
+          y1={(Math.sin(rad) * 9).toFixed(2)}
+          x2={(Math.cos(rad) * 14).toFixed(2)}
+          y2={(Math.sin(rad) * 14).toFixed(2)}
           stroke="#f59e0b"
           strokeWidth="1.8"
           strokeLinecap="round"

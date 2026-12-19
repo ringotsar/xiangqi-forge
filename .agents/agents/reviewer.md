@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews diffs and runs Vitest plus CI-selected Playwright projects without editing files.
+description: Reviews diffs and runs bun test plus CI-selected Playwright projects without editing files.
 tools: [view_file, grep_search, run_command]
 mainAgent: false
 subagent: true

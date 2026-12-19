@@ -1,9 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import {
-  parseAllowedHosts,
-  resolveAllowedHosts,
-  resolveCoverageReporters,
-} from '../../vite.config';
+import { describe, expect, it } from 'bun:test';
+import { parseAllowedHosts, resolveAllowedHosts } from '../../vite.config';
 
 describe('Vite allowed-host configuration', () => {
   it('returns no hosts when the variable is absent', () => {
@@ -30,14 +26,5 @@ describe('Vite allowed-host configuration', () => {
       dev: ['dev.example.test'],
       preview: [],
     });
-  });
-
-  it('omits lcov coverage output in CI while preserving it locally', () => {
-    expect(resolveCoverageReporters({})).toEqual(['text', 'lcov', 'json-summary']);
-    expect(resolveCoverageReporters({ CI: '' })).toEqual(['text', 'lcov', 'json-summary']);
-    expect(resolveCoverageReporters({ CI: 'false' })).toEqual(['text', 'lcov', 'json-summary']);
-    expect(resolveCoverageReporters({ CI: '0' })).toEqual(['text', 'lcov', 'json-summary']);
-    expect(resolveCoverageReporters({ CI: 'true' })).toEqual(['text', 'json-summary']);
-    expect(resolveCoverageReporters({ CI: '1' })).toEqual(['text', 'json-summary']);
   });
 });

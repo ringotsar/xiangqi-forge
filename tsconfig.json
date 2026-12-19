@@ -17,8 +17,9 @@
     "exactOptionalPropertyTypes": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node"]
   },
   "include": ["src", "packages/core/src", "packages/design/src", ".github/ci/gemini-review-*.mjs"],
-  "exclude": ["src/tests/vite-config.test.ts"]
+  "exclude": ["src/tests"]
 }

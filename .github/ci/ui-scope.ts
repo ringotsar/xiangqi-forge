@@ -50,7 +50,7 @@ const inertPaths: readonly RegExp[] = [
   /\.md$/,
   /^assets-src\//, // Offline source artwork, never imported by the bundle
   /^LICENSE$/,
-  /^src\/tests\//, // Vitest suites are never bundled
+  /^src\/tests\//, // Unit test suites are never bundled
   /^\.vscode\//,
   /^\.agents\//,
   /^\.opencode\//,

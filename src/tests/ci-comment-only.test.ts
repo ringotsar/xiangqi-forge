@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { isCommentOnlyPrDiff, isCommentOnlyTypeScript } from '../../.github/ci/comment-only';
 
 describe('TypeScript comment-only edits', () => {

@@ -6,7 +6,7 @@
  */
 import { act, createElement, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach } from 'bun:test';
 import {
   computeAndApplyBoardStageFit,
   DESKTOP_MIN_WIDTH_PX,

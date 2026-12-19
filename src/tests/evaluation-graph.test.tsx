@@ -6,7 +6,7 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { EvaluationGraph } from '../modules/board-ui/EvaluationGraph';
 import { BLACK_PLAYER_COLOR, RED_PLAYER_COLOR } from '../modules/ui-primitives';
 import { EVALUATION_GRAPH_GRADIENT } from '../modules/board-ui/constants';

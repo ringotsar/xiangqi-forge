@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { captureIndex } from '../../.github/ci/capture-index';
 import { sha256Hex } from '../../scripts/ci/verify-deployment';
 
@@ -10,9 +10,10 @@ function fakeResponse(status: number, url: string, body: string): Response {
 
 describe('rollback: capture previous index', () => {
   it('records the exact index and sends a configured Access token', async () => {
-    const get = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(fakeResponse(200, 'https://example.test/', html));
+    const get = Object.assign(
+      vi.fn<typeof fetch>().mockResolvedValue(fakeResponse(200, 'https://example.test/', html)),
+      { preconnect: () => {} },
+    );
     const digest = await captureIndex('https://example.test/', get, {
       CF_ACCESS_CLIENT_ID: 'id',
       CF_ACCESS_CLIENT_SECRET: 'secret',
@@ -33,9 +34,17 @@ describe('rollback: capture previous index', () => {
       fakeResponse(200, 'https://example.test/', '<html>not the app</html>'),
     ];
     for (const response of responses) {
-      const get = vi.fn<typeof fetch>().mockResolvedValue(response);
+      const get = Object.assign(vi.fn<typeof fetch>().mockResolvedValue(response), {
+        preconnect: () => {},
+      });
       await expect(captureIndex('https://example.test/', get, {})).rejects.toThrow();
     }
-    await expect(captureIndex('http://example.test/', vi.fn<typeof fetch>(), {})).rejects.toThrow();
+    await expect(
+      captureIndex(
+        'http://example.test/',
+        Object.assign(vi.fn<typeof fetch>(), { preconnect: () => {} }),
+        {},
+      ),
+    ).rejects.toThrow();
   });
 });

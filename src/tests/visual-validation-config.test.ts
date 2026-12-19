@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import config from '../../playwright.config';
 import packageJson from '../../package.json';
 
@@ -39,7 +39,7 @@ describe('visual validation configuration', () => {
   it.each([
     ['mobile-chrome-visual', 'chromium'],
     ['mobile-safari-visual', 'webkit'],
-  ])('keeps %s on its own browser and the visual spec only', (projectName, browser) => {
+  ] as const)('keeps %s on its own browser and the visual spec only', (projectName, browser) => {
     const project = config.projects?.find(({ name }) => name === projectName);
     expect(project).toBeDefined();
     expect(project?.use?.defaultBrowserType).toBe(browser);

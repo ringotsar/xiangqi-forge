@@ -11,7 +11,7 @@
 | Job | Dépendance | Vérification ou action | Durée |
 |---|---|---|---:|
 | `checks` | Aucune | Gitleaks, OSV sur `bun.lock`, `bun lint`, `bun fmt`, `bun check`, signal i18n informatif et actionlint | 38 s |
-| `unit-tests` | Aucune | Vitest avec couverture V8, résumé sur le run et artefact LCOV | 1 min 42 s |
+| `unit-tests` | Aucune | `bun test` avec couverture LCOV et résumé sur le run | 1 min 42 s |
 | `e2e` / `ui` | `checks` | `chromium-ui`, 2 workers ; 28 tests dont deux audits axe | 1 min 46 s |
 | `e2e` / `engine` | `checks` | `chromium-engine`, 1 worker sur un runner distinct ; 14 tests comparant l’affichage au [trafic des vrais moteurs WASM](../../e2e/support/engine-traffic.ts) | 3 min 11 s |
 | `e2e-mobile` | `checks` | 7 scénarios sur chacun des projets `mobile-chrome` (Pixel 7) et `mobile-safari` (iPhone 14/WebKit), en émulation | 2 min 29 s |
@@ -35,7 +35,7 @@ gh api repos/{owner}/{repo}/actions/runs/44322258999/jobs \
 
 Deux distinctions comptent pour interpréter un résultat vert :
 
-- Sur PR, le [classificateur](../../.github/ci/comment-only.ts) examine le **diff cumulé** du commit de fusion par rapport à son parent côté `main`. Seuls des commentaires ordinaires modifiés dans des fichiers existants `src/modules/**/*.ts` (hors `.d.ts`) **et deux bundles identiques** autorisent à sauter Playwright : Tailwind peut tirer une classe CSS d’un commentaire. Les deux checks desktop restent nommés (étapes sautées), le job mobile est ignoré ; `checks` et Vitest s’exécutent. Doute, directive ou erreur de comparaison : tests normaux. Sur un push `main` déclenchant la CI, tous les tests habituels restent requis pour déployer.
+- Sur PR, le [classificateur](../../.github/ci/comment-only.ts) examine le **diff cumulé** du commit de fusion par rapport à son parent côté `main`. Seuls des commentaires ordinaires modifiés dans des fichiers existants `src/modules/**/*.ts` (hors `.d.ts`) **et deux bundles identiques** autorisent à sauter Playwright : Tailwind peut tirer une classe CSS d’un commentaire. Les deux checks desktop restent nommés (étapes sautées), le job mobile est ignoré ; `checks` et `bun test` s’exécutent. Doute, directive ou erreur de comparaison : tests normaux. Sur un push `main` déclenchant la CI, tous les tests habituels restent requis pour déployer.
 - Le [workflow visuel](../../.github/workflows/visual-validation.yml) est **manuel**, en lecture seule et sans déploiement. Sous Ubuntu 24.04, `propose` fournit 12 images candidates ; après revue et commit des références, `compare` échoue sur référence manquante ou écart hors tolérance (`updateSnapshots: 'none'`). Aucune référence PNG n’est suivie au SHA audité. La CI standard verte ci-dessus est distincte du [relevé local avec Chromium de substitution](../how-to/g0-prevalidation-report.md). Ni l’une ni l’autre ne valide les appareils réels ou le jalon G0 : suivre le [protocole mobile, §8.1](../how-to/mobile-test-plan.md) pour les preuves visuelles.
 
 ## Changements proposés, par ordre de priorité

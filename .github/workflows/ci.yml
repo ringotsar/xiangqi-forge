@@ -74,13 +74,11 @@ jobs:
       # A documentation-only change is inert for the build, but not unguarded:
       # `docs-integrity.test.ts` reads the Markdown, the badges and the preference registry, and a
       # broken link or a stale version is precisely what such a change produces. This step keeps
-      # the guards alive in the one case the classifier classifies as inert. It needs neither an
-      # install nor Bun — Node and a checkout are enough, so it runs before `Setup Node.js`.
-      # vitest@5.1.1 breaks npm 10's dependency resolution (« edgesOut » crash) before a single
-      # test runs; the pin matches the vitest version the repository itself runs.
+      # the guards alive in the one case the classifier classifies as inert. It needs no workspace
+      # install because Bun runs these text-only test files directly.
       - name: Documentation guards (docs-only change)
         if: steps.classify-code.outputs['code-changed'] == 'false' && steps.classify-code.outputs['docs-changed'] == 'true'
-        run: npx --yes vitest@5.1.2 run --config .github/ci/vitest.docs.config.mjs
+        run: bun test src/tests/docs-integrity.test.ts src/tests/issue-templates.test.ts
 
       # Not conditional: a secret can be pasted into a README just as easily as into code.
       - name: Secret Scanning (Gitleaks)
@@ -370,6 +368,7 @@ jobs:
           retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
   unit-tests:
+    # Keep the historical check name until GitHub ruleset 27398878 is updated.
     name: Unit & Integration Tests (Vitest)
     needs: [checks]
     # Paid once per pull request, when it becomes ready for review, on the diff that will merge; and
@@ -408,11 +407,33 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Unit Tests with Coverage (Vitest)
+      - name: Unit Tests with Coverage (bun test)
+        id: coverage
         run: bun run test:coverage
 
-      - name: Generate Coverage Summary
-        if: always()
+      - name: Dev-service Tests (only when scripts/dev or its test changed)
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base_sha="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
+          if [ -z "$base_sha" ] || [ "$base_sha" = "0000000000000000000000000000000000000000" ]; then
+            echo "Running dev-service tests: no base SHA available."
+            bun run test:dev-service
+          elif ! git fetch --no-tags --depth=1 origin "$base_sha"; then
+            echo "Running dev-service tests (fail-safe): git fetch failed for $base_sha."
+            bun run test:dev-service
+          elif ! changed_files="$(git diff --name-only "$base_sha" HEAD 2>/dev/null)"; then
+            echo "Running dev-service tests (fail-safe): git diff failed against $base_sha."
+            bun run test:dev-service
+          elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$|package\.json$|bun\.lock$|bunfig\.toml$|tsconfig\.json$|tsconfig\.tests\.json$|\.github/workflows/ci\.yml$)'; then
+            bun run test:dev-service
+          else
+            echo "Skipping dev-service tests: no relevant changes detected."
+          fi
+
+      - name: Generate Coverage Summary & Enforce Thresholds
+        if: always() && steps.coverage.outcome == 'success'
         run: bun run coverage:summary
 
   e2e-ui:

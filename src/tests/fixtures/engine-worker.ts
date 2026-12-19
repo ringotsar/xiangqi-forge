@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 
 /** Supplies a Worker-shaped fixture for engine tests that skip the UCI handshake. */
 export function createReadyWorkerMock(): Worker {

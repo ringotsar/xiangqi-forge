@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import {
   changesReachPipeline,
   changesTouchDocumentation,
@@ -111,8 +111,8 @@ describe('pipeline scope', () => {
   });
 
   it('differs from the rendering scope: a deploy script is not inert here', () => {
-    // scripts/ cannot reach the screen, but it is code covered by Vitest.
-    expect(changesReachPipeline(['scripts/generate-coverage-summary.mjs'])).toBe(true);
+    // scripts/ cannot reach the screen, but it is code covered by bun test.
+    expect(changesReachPipeline(['scripts/ci/generate-coverage-summary.mjs'])).toBe(true);
   });
 });
 
@@ -169,12 +169,15 @@ describe('push base detection', () => {
         ),
       ];
       const requestedUrls: string[] = [];
-      const fetcher: typeof fetch = async (input) => {
-        requestedUrls.push(String(input));
-        const response = responses.shift();
-        if (!response) throw new Error('Unexpected GitHub API request.');
-        return response;
-      };
+      const fetcher: typeof fetch = Object.assign(
+        async (input: URL | RequestInfo) => {
+          requestedUrls.push(String(input));
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected GitHub API request.');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
 
       await runCodeScope(
         {
@@ -246,11 +249,14 @@ describe('push base detection', () => {
           }),
         ),
       ];
-      const fetcher: typeof fetch = async () => {
-        const response = responses.shift();
-        if (!response) throw new Error('Unexpected GitHub API request.');
-        return response;
-      };
+      const fetcher: typeof fetch = Object.assign(
+        async () => {
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected GitHub API request.');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
 
       await runCodeScope(
         {
@@ -319,11 +325,14 @@ describe('push base detection', () => {
           }),
         ),
       ];
-      const fetcher: typeof fetch = async () => {
-        const response = responses.shift();
-        if (!response) throw new Error('Unexpected GitHub API request.');
-        return response;
-      };
+      const fetcher: typeof fetch = Object.assign(
+        async () => {
+          const response = responses.shift();
+          if (!response) throw new Error('Unexpected GitHub API request.');
+          return response;
+        },
+        { preconnect: () => {} },
+      );
 
       await runCodeScope(
         {

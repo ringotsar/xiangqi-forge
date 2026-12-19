@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import {
   agreedDrawResult,
   claimedDrawResult,
@@ -468,7 +468,7 @@ describe('outcomeAfterMove', () => {
       terminationCode: 'draw_auto_80',
       totalPlies: 41,
       date: TODAY,
-    };
+    } as const;
 
     expect(
       outcomeAfterMove(

@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import {
   FULL_STRENGTH_LEVEL,
   MAX_CANDIDATE_LINES,
@@ -380,7 +380,10 @@ describe("choice of the bot opponent's move", () => {
       }
       expect(moves.size).toBeGreaterThan(1);
       for (const move of moves) {
-        expect(candidates.map((candidate) => candidate.uci)).toContain(move);
+        expect(move).not.toBeNull();
+        if (move !== null) {
+          expect(candidates.map((candidate) => candidate.uci)).toContain(move);
+        }
       }
     });
   });

@@ -51,7 +51,7 @@ graph TD
     Trigger([Push ou PR sur main]) --> Checks[Tier 1: Fast Checks<br/>~1 min 10]
     Trigger --> Build[Tier 1b: Build partagé<br/>~35 s, en parallèle]
 
-    Checks -.->|Succès checks| Unit[Tier 1c: Unit Tests Vitest<br/>~1 min 50]
+    Checks -.->|Succès checks| Unit[Tier 1c: Unit Tests bun test<br/>~30 s]
     Checks & Build -.->|Playwright requis| E2E[Tier 2: E2E Tests<br/>~4-5 min]
     Checks & Build -.->|Interface modifiée| E2EMobile[Tier 2: E2E Mobile<br/>~2 min 30 - 4 min]
     Sonar[SonarCloud Automatic Analysis<br/>côté GitHub, 0 runner]
@@ -73,8 +73,8 @@ graph TD
     end
 
     subgraph "Unit Tests (Tier 1c - Après build)"
-        Unit --> Vitest[Vitest v8 Coverage<br/>seuils bloquants]
-        Vitest --> Summary[Run summary<br/>4 métriques]
+        Unit --> Cov[bun test LCOV Coverage<br/>seuils globaux]
+        Cov --> Summary[Run summary<br/>lines & functions]
     end
 
     subgraph "E2E Tests (Tier 2 - Démarre après build)"
@@ -128,15 +128,14 @@ Démarre à `t = 0` en parallèle de `checks`, exécute `code-scope.ts` en premi
 
 ### B. Job `unit-tests` (Tests Unitaires & Couverture — ~1 min 30, timeout: 5 min)
 Démarre après `checks` (`needs: [checks]`) et ne tourne pas quand `code-changed` vaut `false`. Valide la logique métier, mesure la couverture et **la fait respecter** :
-* **Tests unitaires & couverture (`bun run test:coverage`)** : Exécute l'intégralité de la suite Vitest (règles Xiangqi, protocole moteur UCI, sessions, notation PGN) et génère `coverage/coverage-summary.json` ainsi que le tableau console (`text`). La suite est séparée en deux projets Vitest, dont [`vitest-projects.ts`](../../vitest-projects.ts) est la liste de référence et [`src/tests/test-project-assignment.test.ts`](../../src/tests/test-project-assignment.test.ts) le garde-fou : « pure » — les suites de logique seule (règles, PGN, UCI, classifieurs CI), sans DOM ni setup — tourne avec `isolate: false`, un registre de modules partagé par worker au lieu d'une réévaluation complète du graph pour chaque fichier ; « dom » — tout le reste (suites de composants, suites `ReactDOMServer`, suites moteur/audio à singletons) — garde l'isolation par fichier, et [`src/tests/setup.ts`](../../src/tests/setup.ts) y déclare la suite française et ne précharge que le dictionnaire français : l'anglais replie sur sa table embarquée statiquement, et une suite qui affiche du texte dans une autre langue précharge elle-même ce qu'elle affirme. Un fichier de test ajouté rejoint « dom » automatiquement (le projet sûr, isolé) ; le déplacer vers « pure » exige de satisfaire les règles de la frontière — atteinte directe ou via réexport de barrel comprise — que le garde-fou énonce et vérifie.
-* **Résumé de couverture CI (`$GITHUB_STEP_SUMMARY`)** : Exécute `scripts/ci/generate-coverage-summary.mjs` pour injecter automatiquement un tableau markdown récapitulatif des taux de couverture (lignes, branches, fonctions, instructions) directement visible sur la page du run GitHub Actions.
-* **Seuil bloquant** : `vite.config.ts` fixe un plancher global (`lines` 88, `statements` 87, `functions` 81, `branches` 80), calé juste sous les valeurs mesurées sur `main`. Un dépassement à la baisse fait échouer `bun run test:coverage` avec un message du type `ERROR: Coverage for lines (88.8%) does not meet global threshold (99%)`, donc le job `unit-tests` échoue aussi. Pour relever le plancher après avoir ajouté des tests, lancer en local `bun run test:coverage --coverage.thresholds.autoUpdate` et committer `vite.config.ts`. Ne pas viser 100 % : les dernières lignes sont des garde-fous défensifs et des branches de plateforme.
-* **Aucun artefact ni rendu LCOV en CI** : `coverage/lcov.info` et l'arborescence HTML `coverage/lcov-report/` restent produits en local (`CI` absent ou faux) pour les éditeurs et SonarLint, mais `resolveCoverageReporters` les omet en CI où plus aucun job ne les consomme depuis la suppression de `sonar`.
+* **Tests unitaires & couverture (`bun run test:coverage`)** : Exécute la suite `bun test` en parallèle (`--parallel --isolate=global --environment=happy-dom --preload ./src/tests/setup.ts --path-ignore-patterns='**/dev-service.test.ts'`) et génère `coverage/lcov.info` ainsi que le tableau console (`text`). [`src/tests/setup.ts`](../../src/tests/setup.ts) déclare la suite française et ne précharge que le dictionnaire français : l'anglais replie sur sa table embarquée statiquement, et [`src/tests/test-project-assignment.test.ts`](../../src/tests/test-project-assignment.test.ts) vérifie qu'une suite qui affiche du texte dans une autre langue précharge elle-même ce qu'elle affirme. Les tests `src/tests/dev-service.test.ts` sont exécutés par l'étape conditionnelle `Dev-service Tests` uniquement lorsque `scripts/dev/` ou `src/tests/dev-service.test.ts` est modifié (avec repli *fail-safe* si `git fetch`/`git diff` échoue).
+* **Résumé de couverture CI & seuil bloquant (`$GITHUB_STEP_SUMMARY`)** : Exécute `bun scripts/ci/generate-coverage-summary.mjs` sur `coverage/lcov.info` pour publier un tableau markdown des taux (`lines`, `functions`) et faire respecter les planchers globaux (`lines >= 88 %`, `functions >= 81 %`), avec un code de sortie non nul en cas de régression. Les seuils `statements` (`87 %`) et `branches` (`80 %`) sont temporairement suspendus en attente d'`oven-sh/bun#7100` (voir [`TD-002`](./dette-technique.md)).
+* **Aucun artefact HTML en CI** : `coverage/lcov.info` est produit par `bun test` pour `generate-coverage-summary.mjs` en CI et pour les éditeurs en local (extension *Coverage Gutters*, SonarLint).
 
 ### C. Qualité SonarCloud — *Automatic Analysis* (hors workflow, 0 minute de runner)
 L'analyse SonarCloud n'est plus un job. Le projet `ringotsar_xiangqi-forge` utilise **Automatic Analysis** : l'application SonarCloud sur GitHub lit les branches et les PRs directement, sans checkout, sans secret `SONAR_TOKEN`, sans artefact LCOV et **sans consommer de minute GitHub Actions**. L'analyse se relance à chaque push et chaque jour, ce qui rattrape les règles et vulnérabilités nouvellement publiées.
 * **Périmètre déclaré** : les valeurs (exclusions de fichiers, de duplication, de couverture) vivent dans l'interface SonarCloud, en *Administration > General Settings > Analysis scope*, et sont recopiées dans le runbook [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md) pour être relues en revue. `sonar-project.properties` a été **supprimé** : Automatic Analysis l'ignore, et un fichier de configuration qui ne configure rien finit toujours par être modifié par erreur.
-* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV, et sans rapport Sonar compterait toutes les lignes comme non couvertes : la porte de qualité par défaut (lecture seule sur le plan gratuit, qui impose 80 % de couverture sur le nouveau code) échouerait sur chaque PR. La parade est une exclusion de couverture large (`sonar.coverage.exclusions=**/*`) : la mesure vaut « – » et la condition n'est plus évaluée. Le contrôle vit dans Vitest (`test.coverage.thresholds`, §3.B) et les chiffres sont publiés dans le résumé du run. Procédure détaillée : [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md).
+* **Couverture : non mesurée par Sonar.** Automatic Analysis ne sait pas importer un rapport LCOV, et sans rapport Sonar compterait toutes les lignes comme non couvertes : la porte de qualité par défaut (lecture seule sur le plan gratuit, qui impose 80 % de couverture sur le nouveau code) échouerait sur chaque PR. La parade est une exclusion de couverture large (`sonar.coverage.exclusions=**/*`) : la mesure vaut « – » et la condition n'est plus évaluée. Le contrôle vit dans `scripts/ci/generate-coverage-summary.mjs` (§3.B) et les chiffres sont publiés dans le résumé du run. Procédure détaillée : [`sonarcloud-automatic-analysis.md`](./sonarcloud-automatic-analysis.md).
 * **Deux modes exclusifs** : un scan `sonar-scanner` en CI échoue tant qu'Automatic Analysis est activé. Ne pas rajouter de job `sonar` sans basculer le projet sur l'analyse CI, et ne jamais le rendre obligatoire (§6).
 * **Ce qui n'est plus couvert** : l'analyse des dépendances (SCA, risques CVE) relève du plan payant et disparaît avec l'essai. Le contrôle CVE repose sur **OSV-Scanner** dans `checks` (§3.A), qui lit `bun.lock` en entier, transitives comprises. Dependabot, gratuit, ne le remplace pas : GitHub ne sait pas dériver les dépendances d'un `bun.lock`, donc ses alertes ne voient que les dépendances directes de `package.json`, et les *security updates* du paquet `bun` ne sont pas supportés.
 
@@ -318,7 +317,7 @@ réécrire les jobs en appels, pour centraliser une ligne. Le compromis assumé 
 changement d'image reste 25 remplacements, **mais un oubli devient impossible** — la CI refuse le
 run avant qu'un navigateur incompatible n'arrive sur le runner.
 
-Il n'y a pas de cache Vitest partagé entre runs, et plus aucun artefact de couverture n'est publié :
+Il n'y a pas de cache de tests partagé entre runs, et plus aucun artefact de couverture n'est publié :
 le rapport LCOV ne sert qu'en local, puisqu'Automatic Analysis ne peut pas l'importer (§3.C).
 
 ### Les artefacts actuels
@@ -511,7 +510,7 @@ Rien à corriger dans le dépôt : aucun code n'est en cause, aucun journal n'ex
 | TypeScript 7 hors du groupe Dependabot ([`dependabot.yml`](../../.github/dependabot.yml)) | 0 min, et supprime les runs rouges qu'une montée majeure provoquait sur tout le groupe | nul : un bloc `ignore` commenté dans `dependabot.yml` (`typescript` n'est plus conservé que par `typedoc`) |
 | Classifieurs de portée (§2) | −0 à −250 min/mois selon la part de PRs inertes ; à mesurer sur les runs suivants | ~150 lignes testées, deux classifieurs à relire |
 | Remplacement de `paths-ignore` par `code-scope.ts` | **+~2 min par PR de documentation** (`checks` + `build`, qui exécutent chacun `code-scope.ts` en parallèle) — plancher incompressible : GitHub arrondit chaque job à la minute supérieure, donc sauter des étapes ne réduit pas la facture, seulement la durée. En échange, tous les statuts sont publiés | nul côté maintenance, un classifieur de plus |
-| Seuils de couverture Vitest | 0 min : ils s'exécutent dans `unit-tests` | nul |
+| Seuils de couverture (`bun test`) | 0 min : ils s'exécutent dans `unit-tests` | nul |
 | OSV-Scanner au lieu du SCA Sonar | 0 min : ~5 s dans `checks` | nul |
 | Dependabot | 0 min pour les alertes (calcul côté GitHub) ; ~2–5 min/mois pour les PR mensuelles groupées (`bun` + `github-actions`) | [`dependabot.yml`](../../.github/dependabot.yml) en place |
 | Audit OSV planifié | ~4 min/mois (1 min chaque lundi) | [`security-audit.yml`](../../.github/workflows/security-audit.yml) |

@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Proposes Vitest and Playwright tests for a completed module without editing files.
+description: Proposes bun test and Playwright tests for a completed module without editing files.
 tools: [view_file, grep_search]
 mainAgent: false
 subagent: true

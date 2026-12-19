@@ -1,13 +1,9 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
   },
-  "include": [
-    "vite.config.ts",
-    "playwright.config.ts",
-    "vitest-projects.ts",
-    "src/tests/vite-config.test.ts"
-  ],
+  "include": ["vite.config.ts", "playwright.config.ts"],
   "exclude": []
 }
