@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { describe, it, expect, vi } from 'bun:test';
+import { afterEach, describe, it, expect, vi } from 'bun:test';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { XiangqiGame } from '@xiangqi-forge/core/xiangqi-core';
@@ -33,6 +33,10 @@ const mockOwnJudgement = (scoreRed: number) =>
   vi.spyOn(opponentEngine, 'evaluate').mockResolvedValue(scoreRed);
 
 describe('useGameModeController Hook', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   interface HarnessResult {
     controller: GameModeController;
     flippedStates: boolean[];
