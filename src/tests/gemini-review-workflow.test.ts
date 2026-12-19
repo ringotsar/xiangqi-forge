@@ -239,7 +239,7 @@ describe('Gemini manual PR review recovery', () => {
     expect(preparationStep).toContain(': > .gemini-review/review.md');
     expect(geminiStep).toMatch(/ {8}timeout-minutes: ([1-9]|1[0-9])\n/);
     expect(geminiStep).toContain('        continue-on-error: true');
-    expect(geminiStep).not.toContain('gemini_model:');
+    expect(geminiStep).toContain('gemini_model: gemini-helium');
     expect(geminiStep).not.toContain('gemini_cli_version:');
     expect(geminiStep).toContain(
       'GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log',

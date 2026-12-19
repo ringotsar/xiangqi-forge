@@ -60,7 +60,8 @@ jobs:
           GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          # Omit `gemini_model` and `gemini_cli_version`: report what is actually used instead.
+          gemini_model: gemini-helium
+          # Omit `gemini_cli_version`; diagnostics report the installed CLI and observed models.
           # Load AGENTS.md as project context. Enable write_file for the incremental
           # draft; shell commands and replace edits remain disabled. Local telemetry
           # excludes prompts and traces; only allowlisted metadata is annotated later.
