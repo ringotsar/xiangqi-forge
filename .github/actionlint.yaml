@@ -1,0 +1,6 @@
+# Temporary workaround until rhysd/actionlint publishes a release after v1.7.12
+# that recognizes the GitHub-hosted `ubuntu-26.04` runner label.
+# See docs/reference/dette-technique.md (TD-001).
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
