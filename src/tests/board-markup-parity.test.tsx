@@ -46,10 +46,10 @@ it.each([
       marginX: 80,
       marginY: 72,
     },
-    // Recorded under Bun (JavaScriptCore): `Math.sin((45 * Math.PI) / 180) * 9`
-    // in `ChildDrawingSun` yields 18 chars in JSC vs 17 in V8 (+2 across 2 suns).
-    length: 92_768,
-    sha256: '39ee8c338c481b2d800be78b42207d772a292a41de3fffb48b9810858318c09b',
+    // Coordinates in `ChildDrawingSun` are formatted with `toFixed(2)` so the
+    // rendered SVG is identical across V8 and JavaScriptCore.
+    length: 92_198,
+    sha256: 'd7250091f280666ffdfbc2aef8560a1dd836a5ae624baef09e6abf7e00833d20',
   },
   {
     name: 'classic without coordinates',
