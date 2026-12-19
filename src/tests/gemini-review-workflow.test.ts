@@ -161,7 +161,9 @@ describe('Gemini manual PR review recovery', () => {
     const prompt = literalBlock(geminiStep, 'prompt');
     expect(prompt).toContain('For every finding, follow this order strictly');
     expect(prompt).toContain('Do not wait for final confirmation');
-    expect(prompt).toContain('never write only an HTML comment');
+    expect(prompt).toContain('Never write only an HTML comment');
+    expect(prompt).toContain('an affected file and line number');
+    expect(prompt).toContain('"Analyse en cours"');
     expect(prompt).toContain('.gemini-review/review.md');
   });
 
@@ -201,11 +203,9 @@ describe('Gemini manual PR review recovery', () => {
   });
 
   it('uses a substantive summary when the draft contains only an HTML comment', async () => {
-    const result = await runPublication({
-      saved: '<!-- review draft -->',
-      summary: '### Résumé récupéré',
-      outcome: 'failure',
-    });
+    const saved = '<!-- review draft -->';
+    const summary = '### Résumé récupéré';
+    const result = await runPublication({ saved, summary, outcome: 'failure' });
 
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
@@ -213,6 +213,9 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('### Résumé récupéré');
     expect(result.comments[0]?.body).not.toContain('<!-- review draft -->');
     const diagnostics = result.infos.join('\n');
+    expect(diagnostics).toContain('"outcome":"failure"');
+    expect(diagnostics).toContain(`"fileCharacters":${saved.length}`);
+    expect(diagnostics).toContain(`"summaryCharacters":${summary.length}`);
     expect(diagnostics).toContain('"fileHasSubstantiveContent":false');
     expect(diagnostics).toContain('"summaryHasSubstantiveContent":true');
     expect(diagnostics).toContain('"selectedSource":"summary"');
@@ -252,6 +255,20 @@ describe('Gemini manual PR review recovery', () => {
     const diagnostics = result.infos.join('\n');
     expect(diagnostics).toContain('"fileHasSubstantiveContent":false');
     expect(diagnostics).toContain('"summaryHasSubstantiveContent":false');
+    expect(diagnostics).toContain('"selectedSource":"none"');
+  });
+
+  it('rejects progress-only Markdown instead of publishing it as partial findings', async () => {
+    const result = await runPublication({
+      saved:
+        '# Revue de code PR\n\n## Analyse en cours\n\nInitialisation de la revue de code. Analyse des modifications en cours.',
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    const diagnostics = result.infos.join('\n');
+    expect(diagnostics).toContain('"fileHasSubstantiveContent":false');
     expect(diagnostics).toContain('"selectedSource":"none"');
   });
 

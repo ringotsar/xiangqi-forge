@@ -78,8 +78,10 @@ jobs:
             if the diff alone is insufficient to verify a bug, security issue, or invariant.
 
             The empty `.gemini-review/review.md` file is the durable review draft.
-            Every write must contain substantive Markdown; never write only an HTML comment or
-            another placeholder. For every finding, follow this order strictly:
+            Before the final review, every write must contain at least one actual finding with
+            an affected file and line number. Never write only an HTML comment, a progress or
+            status message such as "Analyse en cours" or "Initialisation", or another placeholder.
+            For every finding, follow this order strictly:
             1. Immediately overwrite the file with the complete Markdown review written so far,
                including the new finding and all earlier findings.
             2. Only after that write, continue reading files or verifying the finding.
@@ -117,8 +119,19 @@ jobs:
             const summaryBody = process.env.REVIEW_BODY?.trim() || '';
             const outcome = process.env.GEMINI_OUTCOME || '';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
-            const hasSubstantiveContent = (value) =>
-              value.replace(/<!--[\s\S]*?-->/g, '').trim().length > 0;
+            const hasSubstantiveContent = (value) => {
+              const withoutComments = value.replace(/<!--[\s\S]*?-->/g, '');
+              const withoutProgress = withoutComments
+                .replace(
+                  /^[ \t]*(?:#{1,6}[ \t]*)?(?:Revue de code PR|Analyse en cours)[ \t]*$/gim,
+                  '',
+                )
+                .replace(
+                  /\b(?:Initialisation de la revue de code|Analyse des modifications en cours)\.?/gi,
+                  '',
+                );
+              return withoutProgress.trim().length > 0;
+            };
             const fileHasSubstantiveContent = hasSubstantiveContent(savedBody);
             const summaryHasSubstantiveContent = hasSubstantiveContent(summaryBody);
             let body = '';
