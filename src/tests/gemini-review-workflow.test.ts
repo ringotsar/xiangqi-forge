@@ -15,9 +15,6 @@ const workflow = readFileSync(
   resolve(process.cwd(), '.github/workflows/gemini-manual-pr-review.yml'),
   'utf8',
 );
-const reviewIgnore = readFileSync(resolve(process.cwd(), '.gemini/review-ignore'), 'utf8');
-const reviewPolicy = readFileSync(resolve(process.cwd(), '.gemini/review-policy.toml'), 'utf8');
-
 function workflowStep(name: string): string {
   const marker = `      - name: ${name}\n`;
   const start = workflow.indexOf(marker);
@@ -44,7 +41,26 @@ function literalBlock(step: string, key: string): string {
   return body.join('\n');
 }
 
+/** Reads a trusted here-document embedded in the preparation step. */
+function heredocBlock(step: string, delimiter: string): string {
+  const lines = step.split('\n');
+  const start = lines.findIndex((line) => line.endsWith(`<<'${delimiter}'`));
+  if (start < 0) throw new Error(`Here-document not found: ${delimiter}`);
+  const end = lines.indexOf(`          ${delimiter}`, start + 1);
+  if (end < 0) throw new Error(`Here-document terminator not found: ${delimiter}`);
+  const body = lines.slice(start + 1, end).map((line) => {
+    if (line.trim() === '') return '';
+    if (!line.startsWith('          ')) {
+      throw new Error(`Unexpected here-document indentation: ${delimiter}`);
+    }
+    return line.slice(10);
+  });
+  return `${body.join('\n')}\n`;
+}
+
 const preparationStep = workflowStep('Prepare PR diff and incremental review file');
+const reviewPolicy = heredocBlock(preparationStep, 'POLICY');
+const reviewIgnore = heredocBlock(preparationStep, 'IGNORE');
 const geminiStep = workflowStep('Run Gemini Code Review');
 const diagnosticsStep = workflowStep('Report Gemini execution diagnostics');
 const diagnosticsScript = literalBlock(diagnosticsStep, 'script');
@@ -304,8 +320,14 @@ describe('Gemini manual PR review recovery', () => {
         traces: boolean;
       };
     };
-    expect(settings.policyPaths).toEqual(['.gemini/review-policy.toml']);
-    expect(settings.context.fileFiltering.customIgnoreFilePaths).toEqual(['.gemini/review-ignore']);
+    expect(settings.policyPaths).toEqual(['${{ steps.prepare_review.outputs.policy-path }}']);
+    expect(settings.context.fileFiltering.customIgnoreFilePaths).toEqual([
+      '${{ steps.prepare_review.outputs.ignore-path }}',
+    ]);
+    expect(preparationStep).toContain('policy_dir="${RUNNER_TEMP}/gemini-review-config"');
+    expect(preparationStep).toContain('realpath --relative-to="${PWD}"');
+    expect(preparationStep).toContain('test -s "${policy_dir}/review-policy.toml"');
+    expect(preparationStep).toContain('test -s "${policy_dir}/review-ignore"');
     expect(settings.tools.exclude).toEqual(['run_shell_command', 'replace']);
     expect(reviewPolicy).toContain('toolName = "write_file"');
     expect(reviewPolicy).toContain(
@@ -464,6 +486,38 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([
       'Gemini produced review content without a successful confined draft write.',
     ]);
+    expect(result.notices.join('\n')).toContain('"selectedSource":"summary"');
+  });
+
+  it.each(['abc', '-1', '1.5'])(
+    'fails closed when the complete write count is %s',
+    async (writeFileSucceededCount) => {
+      const result = await runPublication({
+        saved: '### Constat légitime',
+        outcome: 'success',
+        writeFileSucceededCount,
+        writeFileTelemetryComplete: true,
+      });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini produced review content without a successful confined draft write.',
+      ]);
+    },
+  );
+
+  it('allows a substantive summary fallback when write telemetry is incomplete', async () => {
+    const result = await runPublication({
+      saved: '',
+      summary: '### Résumé de secours légitime',
+      outcome: 'success',
+      writeFileSucceededCount: 0,
+      writeFileTelemetryComplete: false,
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Résumé de secours légitime');
     expect(result.notices.join('\n')).toContain('"selectedSource":"summary"');
   });
 
@@ -626,6 +680,62 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).not.toContain('Constat masqué');
   });
 
+  it('does not pair inline code across a fence cited inside an HTML comment', async () => {
+    const saved = '<!--\n```ts\n-->\n`\n```ts\n// example src/app.ts:42\n```\n`';
+    const result = await runPublication({ saved, outcome: 'failure' });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
+  });
+
+  it('does not treat an escaped backtick as an inline code opener', async () => {
+    const result = await runPublication({
+      saved: '\\` littéral\nTexte visible `',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('Texte visible');
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
+  });
+
+  it('removes an unclosed comment after an escaped backtick opener', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime\n\\` littéral\n<!-- brouillon\n`',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.comments[0]?.body).not.toContain('brouillon');
+    expect(result.comments[0]?.body).not.toContain('<!--');
+  });
+
+  it('does not absorb a block HTML comment into an inline code span', async () => {
+    const result = await runPublication({
+      saved: '`foo\n<!-- comment -->\nbar`\n\n### Constat légitime',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.comments[0]?.body).not.toContain('<!-- comment -->');
+  });
+
+  it('still recognizes an escaped backtick as a closer inside an open code span', async () => {
+    const saved = '`' + 'src/app.ts:42' + '\\' + '`';
+    const result = await runPublication({ saved, outcome: 'failure' });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('src/app.ts:42');
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
+  });
+
   it('rejects ambiguous comment and fence nesting without publishing a fragment', async () => {
     const result = await runPublication({
       saved: '<!-- comment\n```ts\n-->\n`inline code with <!--`\n```\n### Constat légitime',
@@ -779,7 +889,7 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).not.toContain('😀');
   });
 
-  it('closes a code fence left open by comment truncation', async () => {
+  it('escapes a code fence instead of repairing it during truncation', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\n\`\`\`ts\n${'a'.repeat(70000)}\n\`\`\``,
       outcome: 'success',
@@ -787,14 +897,15 @@ describe('Gemini manual PR review recovery', () => {
 
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
-    expect(result.comments[0]?.body).toContain('### Constat légitime');
-    expect(result.comments[0]?.body).toContain('```ts');
-    expect(result.comments[0]?.body).toContain(
-      '\n```\n\n[... résumé tronqué car dépassant la limite GitHub]',
-    );
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('### Constat légitime');
+    expect(body).toContain('\\');
+    expect(body).not.toContain('```');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
-  it('closes a tilde fence left open by comment truncation', async () => {
+  it('escapes a tilde fence instead of repairing it during truncation', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\n~~~ts\n${'a'.repeat(70000)}\n~~~`,
       outcome: 'success',
@@ -803,11 +914,13 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
     const body = result.comments[0]?.body ?? '';
-    expect(body).toContain('~~~ts');
-    expect(body).toContain('\n~~~\n\n[... résumé tronqué car dépassant la limite GitHub]');
+    expect(body).toContain('\\');
+    expect(body).not.toContain('~~~');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
-  it('closes an inline code span cut around an HTML comment', async () => {
+  it('escapes inline code and HTML comments cut by truncation', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\n\`${'a'.repeat(1000)}<!-- brouillon${'a'.repeat(70000)}\``,
       outcome: 'success',
@@ -816,9 +929,11 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
     const body = result.comments[0]?.body ?? '';
-    expect(body).toContain('<!-- brouillon');
-    expect(body).toContain('`\n\n[... résumé tronqué car dépassant la limite GitHub]');
-    expect(body.indexOf('<!-- brouillon')).toBeLessThan(body.lastIndexOf('`'));
+    expect(body).toContain('&lt;!-- brouillon');
+    expect(body).not.toContain('<!--');
+    expect(body).toContain('\\`');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
   it('does not pair inline code across a blank line during truncation', async () => {
@@ -835,7 +950,7 @@ describe('Gemini manual PR review recovery', () => {
     expect(body.endsWith(`aa${suffix}`)).toBe(true);
   });
 
-  it('does not let an earlier unmatched backtick hide a truncated fence', async () => {
+  it('escapes every backtick when an earlier unmatched delimiter precedes truncation', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\nUn backtick isolé \` ici.\n\n\`\`\`ts\n${'a'.repeat(70000)}\n\`\`\``,
       outcome: 'success',
@@ -844,12 +959,13 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
     const body = result.comments[0]?.body ?? '';
-    expect(body).toContain('Un backtick isolé ` ici.');
-    expect(body).toContain('```ts');
-    expect(body).toContain('\n```\n\n[... résumé tronqué car dépassant la limite GitHub]');
+    expect(body).toContain('Un backtick isolé \\` ici.');
+    expect(body).not.toContain('```');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
-  it('preserves a multi-backtick delimiter when truncating inline code', async () => {
+  it('escapes multi-backtick delimiters and comments during truncation', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\n\`\`foo \`bar\` <!--${'a'.repeat(70000)}\`\``,
       outcome: 'success',
@@ -858,11 +974,13 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
     const body = result.comments[0]?.body ?? '';
-    expect(body).toContain('``foo `bar` <!--');
-    expect(body).toContain('``\n\n[... résumé tronqué car dépassant la limite GitHub]');
+    expect(body).toContain('\\`\\`foo \\`bar\\` &lt;!--');
+    expect(body).not.toContain('<!--');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
-  it('does not let truncation closing consume an inline opener', async () => {
+  it('bounds truncation at an inline opener without structural closing', async () => {
     const header = '## Revue de code Gemini\n\n';
     const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
     const maxBodyLength = 65000 - header.length - suffix.length;
@@ -875,7 +993,26 @@ describe('Gemini manual PR review recovery', () => {
     const body = result.comments[0]?.body ?? '';
     expect(body).toContain('### Constat légitime');
     expect(body).not.toContain('``');
-    expect(body).toContain(`aa\n\n[... résumé tronqué car dépassant la limite GitHub]`);
+    expect(body).toContain('\\`');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
+  });
+
+  it('keeps a bounded prefix when truncation input contains only escapable characters', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n${'\\`~'.repeat(30000)}`,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    const prefix = body.slice('## Revue de code Gemini\n\n'.length);
+    expect(prefix.length).toBeGreaterThan(60000);
+    expect(prefix).toContain('\\`');
+    expect(prefix).toContain('\\~');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
   it('skips an empty successful review without failing the job', async () => {
@@ -899,10 +1036,12 @@ describe('Gemini execution diagnostics', () => {
 
   it('annotates the installed CLI, observed models and allowlisted request parameters', async () => {
     const settings = JSON.stringify({
-      policyPaths: ['.gemini/review-policy.toml'],
+      policyPaths: ['/tmp/gemini-review-config/review-policy.toml'],
       context: {
         fileName: ['AGENTS.md'],
-        fileFiltering: { customIgnoreFilePaths: ['.gemini/review-ignore'] },
+        fileFiltering: {
+          customIgnoreFilePaths: ['../../_temp/gemini-review-config/review-ignore'],
+        },
       },
       tools: { exclude: ['run_shell_command', 'replace'] },
       model: { requestTimeoutMs: 60000 },
@@ -1021,9 +1160,9 @@ describe('Gemini execution diagnostics', () => {
         writeFileCalls: { count: 2, succeededCount: 1, failedCount: 1 },
       },
       projectSettings: {
-        policyPaths: ['.gemini/review-policy.toml'],
+        policyPaths: ['/tmp/gemini-review-config/review-policy.toml'],
         contextFileNames: ['AGENTS.md'],
-        customIgnoreFilePaths: ['.gemini/review-ignore'],
+        customIgnoreFilePaths: ['../../_temp/gemini-review-config/review-ignore'],
         tools: { exclude: ['run_shell_command', 'replace'] },
       },
       settingsError: false,
@@ -1236,7 +1375,12 @@ describe('Gemini execution diagnostics', () => {
       context: {
         fileName: { unexpected: 'not-array' },
         fileFiltering: {
-          customIgnoreFilePaths: ['.gemini/review-ignore', null, 42, 'AGENTS.md'],
+          customIgnoreFilePaths: [
+            '../../_temp/gemini-review-config/review-ignore',
+            null,
+            42,
+            'AGENTS.md',
+          ],
         },
       },
       tools: {
@@ -1251,7 +1395,7 @@ describe('Gemini execution diagnostics', () => {
     expect(diagnostics).toMatchObject({
       projectSettings: {
         policyPaths: policyPaths.slice(0, 20),
-        customIgnoreFilePaths: ['.gemini/review-ignore', 'AGENTS.md'],
+        customIgnoreFilePaths: ['../../_temp/gemini-review-config/review-ignore', 'AGENTS.md'],
         tools: {
           core: policyPaths.slice(0, 20),
           include: policyPaths.slice(0, 20),

@@ -1,6 +1,0 @@
-# Override the root .gitignore only for the generated Gemini review inputs/draft.
-!.gemini-review/
-.gemini-review/*
-!.gemini-review/diff.stat
-!.gemini-review/diff.patch
-!.gemini-review/review.md
