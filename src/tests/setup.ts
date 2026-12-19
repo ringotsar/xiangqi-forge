@@ -1,5 +1,5 @@
 /**
- * Declares the browser the dom project's suites run in, and preloads the baseline dictionary.
+ * Declares the browser the suite runs in, injects test build-time globals, and preloads the baseline dictionary.
  *
  * @remarks
  * This file is loaded via `--preload ./src/tests/setup.ts` by the `test`,
@@ -12,35 +12,20 @@
  * French label would now render English and fail — for a reason that says nothing
  * about the code under test.
  *
- * The dom suites therefore declare themselves French, once, instead of every test
- * doing it: `playwright.config.ts` declares `locale: 'fr-FR'` for the browser suite
- * and `scripts/screenshots/generate-screenshots.mjs` captures with the same locale.
- * A test that needs another language stubs `navigator` itself
- * (`language-detection.test.ts`, `engine-resources.test.ts`), and this declaration
- * never overrides those stubs.
- *
  * Dictionaries are downloaded on demand in the application (`dictionary-loader.ts`).
- * Only the French one is preloaded here — once per dom suite, before its first test —
+ * Only the French one is preloaded here — once per suite, before its first test —
  * because the suite declares itself French and `dictionaryFor` must answer
  * synchronously. English never needs a preload: `DEFAULT_DICTIONARY` is the
- * statically bundled English table, so `dictionaryFor` answers English for any
- * language that has not arrived yet. A suite that asserts translated text in other
- * languages manages its own cache — warm exactly what it asserts
- * (`loadDictionary('de')`, see `board-piece-theme.test.ts`; `preloadAllDictionaries`
- * when it really renders all eight, see `custom-difficulty-modal.test.tsx`) or reset
- * and observe the real download (`resetDictionaryCache`, see
- * `language-loading.test.tsx`); `test-project-assignment.test.ts` names the file and
- * the line when a suite breaks that rule.
+ * statically bundled English table. A suite that asserts translated text in other
+ * languages manages its own cache; `test-project-assignment.test.ts` names the file
+ * and the line when a suite breaks that rule.
  */
 import { beforeAll } from 'bun:test';
-import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { delimiter, resolve } from 'node:path';
 
-/** The browser language every dom test starts from. */
+/** The browser language every test starts from. */
 const TEST_BROWSER_LANGUAGE = 'fr-FR';
 
-/** Synthetic commit metadata satisfying Sidebar's format assertions when git is unavailable. */
+/** Synthetic commit metadata satisfying Sidebar's format assertions without spawning git per file. */
 const FALLBACK_TEST_METADATA = {
   hash: '0000000',
   timestamp: '2026-01-01T00:00:00+00:00',
@@ -59,61 +44,15 @@ function declareFrenchBrowser(): void {
   });
 }
 
-function getGitExecutablePath(): string | null {
-  const executableName = process.platform === 'win32' ? 'git.exe' : 'git';
-  return (
-    (process.env.PATH ?? '')
-      .split(delimiter)
-      .filter(Boolean)
-      .map((directory) => resolve(directory, executableName))
-      .find(existsSync) ?? null
-  );
-}
-
-function readGitTestMetadata(): { hash: string; timestamp: string; hasChanges: boolean } {
-  try {
-    const gitExecutablePath = getGitExecutablePath();
-    if (!gitExecutablePath) return FALLBACK_TEST_METADATA;
-    const info = execFileSync(gitExecutablePath, ['show', '-s', '--format=%h %cI', 'HEAD'], {
-      encoding: 'utf8',
-    }).trim();
-    const sep = info.indexOf(' ');
-    if (sep < 1 || sep === info.length - 1) {
-      return FALLBACK_TEST_METADATA;
-    }
-    const status = execFileSync(
-      gitExecutablePath,
-      ['status', '--porcelain', '--untracked-files=normal'],
-      {
-        encoding: 'utf8',
-      },
-    ).trim();
-    return {
-      hash: info.slice(0, sep),
-      timestamp: info.slice(sep + 1),
-      hasChanges: status.length > 0,
-    };
-  } catch {
-    return FALLBACK_TEST_METADATA;
-  }
-}
-
 // Bun test does not read Vite's `define` block; mirror the serve-time globals used by Sidebar tests.
-if (
-  !Reflect.has(globalThis, '__APP_COMMIT__') ||
-  !Reflect.has(globalThis, '__APP_COMMIT_TIMESTAMP__') ||
-  !Reflect.has(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__')
-) {
-  const metadata = readGitTestMetadata();
-  if (!Reflect.has(globalThis, '__APP_COMMIT__')) {
-    Reflect.set(globalThis, '__APP_COMMIT__', metadata.hash);
-  }
-  if (!Reflect.has(globalThis, '__APP_COMMIT_TIMESTAMP__')) {
-    Reflect.set(globalThis, '__APP_COMMIT_TIMESTAMP__', metadata.timestamp);
-  }
-  if (!Reflect.has(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__')) {
-    Reflect.set(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__', metadata.hasChanges);
-  }
+if (!Reflect.has(globalThis, '__APP_COMMIT__')) {
+  Reflect.set(globalThis, '__APP_COMMIT__', FALLBACK_TEST_METADATA.hash);
+}
+if (!Reflect.has(globalThis, '__APP_COMMIT_TIMESTAMP__')) {
+  Reflect.set(globalThis, '__APP_COMMIT_TIMESTAMP__', FALLBACK_TEST_METADATA.timestamp);
+}
+if (!Reflect.has(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__')) {
+  Reflect.set(globalThis, '__APP_HAS_UNCOMMITTED_CHANGES__', FALLBACK_TEST_METADATA.hasChanges);
 }
 
 declareFrenchBrowser();
