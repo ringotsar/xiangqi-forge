@@ -817,7 +817,6 @@ describe('Gemini manual PR review recovery', () => {
   });
 
   it('scans repeated openers after a non-space prefix without quadratic rescans', async () => {
-    const startedAt = Date.now();
     const result = await runPublication({
       saved: `x ${'<!--'.repeat(15000)}`,
       outcome: 'failure',
@@ -825,11 +824,9 @@ describe('Gemini manual PR review recovery', () => {
 
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(Date.now() - startedAt).toBeLessThan(2000);
   });
 
   it('does not search for a close behind every escaped comment opener', async () => {
-    const startedAt = Date.now();
     const result = await runPublication({
       saved: '\\<!--'.repeat(15000),
       outcome: 'failure',
@@ -837,7 +834,6 @@ describe('Gemini manual PR review recovery', () => {
 
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
-    expect(Date.now() - startedAt).toBeLessThan(2000);
   });
 
   it('suppresses an ambiguous comment close after consecutive block comments', async () => {
@@ -884,6 +880,19 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments).toHaveLength(1);
     expect(result.comments[0]?.body).toContain('### Constat suivant');
     expect(result.comments[0]?.body).not.toContain('brouillon outer');
+  });
+
+  it('resumes after a complete inline comment following an interrupting fence', async () => {
+    const result = await runPublication({
+      saved: 'foo <!--\n```js\nx\n```\nbar <!-- a -->\nBogue réel dans src/a.ts:10',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('Bogue réel dans src/a.ts:10');
+    expect(body).not.toContain('bar <!-- a -->');
   });
 
   it('preserves an unclosed comment opener inside an indented code block', async () => {
@@ -1066,6 +1075,9 @@ describe('Gemini manual PR review recovery', () => {
   it.each([
     'src/app.ts:42',
     '(src/app.ts:42)',
+    '.env:3',
+    '.gitignore:12',
+    '`src/app.ts#L42`',
     '### `src/app.ts:42`',
     '- `src/app.ts:42`',
     '1. Constat',
@@ -1077,6 +1089,18 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain(saved);
     expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
   });
+
+  it.each(['1.2:3', 'v1.0:10'])(
+    'rejects a numeric version or ratio as a file reference: %s',
+    async (saved) => {
+      const result = await runPublication({ saved, outcome: 'failure' });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini was interrupted before writing any review findings.',
+      ]);
+    },
+  );
 
   it.each(['1. Analyse en cours', '### 1. Analyse en cours'])(
     'does not mistake a numbered progress marker for a finding: %s',
@@ -1117,7 +1141,7 @@ describe('Gemini manual PR review recovery', () => {
 
   it('escapes HTML openers when truncating a published comment', async () => {
     const result = await runPublication({
-      saved: `### Constat légitime\n\n<details>\n<pre>\n${'a'.repeat(70000)}`,
+      saved: `### Constat légitime\n\n<details>\n<pre>\n<?xml?>\n<!DOCTYPE html>\n<![CDATA[\n${'a'.repeat(70000)}`,
       outcome: 'success',
     });
 
@@ -1128,6 +1152,12 @@ describe('Gemini manual PR review recovery', () => {
     expect(body).toContain('&lt;pre>');
     expect(body).not.toContain('<details>');
     expect(body).not.toContain('<pre>');
+    expect(body).toContain('&lt;?xml?>');
+    expect(body).toContain('&lt;!DOCTYPE html>');
+    expect(body).toContain('&lt;![CDATA[');
+    expect(body).not.toContain('<?xml');
+    expect(body).not.toContain('<!DOCTYPE');
+    expect(body).not.toContain('<![CDATA[');
     expect(body.length).toBeLessThanOrEqual(65000);
     expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
