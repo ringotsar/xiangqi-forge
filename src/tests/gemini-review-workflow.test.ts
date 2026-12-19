@@ -895,6 +895,37 @@ describe('Gemini manual PR review recovery', () => {
     expect(body).not.toContain('bar <!-- a -->');
   });
 
+  it('does not pair a fence backtick with a later inline code span', async () => {
+    const result = await runPublication({
+      saved:
+        'prefix <!--\n~~~\n`unclosed in fence\n~~~\nHIDDEN PLACEHOLDER\n--> `after`\nBogue réel dans src/a.ts:10',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('Bogue réel dans src/a.ts:10');
+    expect(body).not.toContain('HIDDEN PLACEHOLDER');
+    expect(body).not.toContain('-->');
+    expect(body).toContain('`after`');
+  });
+
+  it.each([
+    'prefix <!--\n```\n``` `unclosed in fence\n```\nHIDDEN\n--> `after`\nBogue réel dans src/a.ts:10',
+    'prefix <!--\n<!-- `unclosed in block -->\nHIDDEN\n--> `after`\nBogue réel dans src/a.ts:10',
+    '### Titre\nprefix <!--\n    `unclosed indented\nHIDDEN\n--> `after`\nBogue réel dans src/a.ts:10',
+  ])('keeps code block backticks out of the inline close index %#', async (saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('Bogue réel dans src/a.ts:10');
+    expect(body).not.toContain('HIDDEN');
+    expect(body).not.toContain('-->');
+  });
+
   it('preserves an unclosed comment opener inside an indented code block', async () => {
     const result = await runPublication({
       saved:

@@ -945,6 +945,11 @@ jobs:
                 if (outsideCommentClosePositions === null) {
                   const inlineCodeRanges = [];
                   for (let cursor = 0; cursor < value.length; ) {
+                    const block = blockRangeAt(cursor);
+                    if (block) {
+                      cursor = block.end;
+                      continue;
+                    }
                     if (value[cursor] !== '`') {
                       cursor += 1;
                       continue;
