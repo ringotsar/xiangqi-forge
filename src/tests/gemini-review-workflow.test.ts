@@ -210,6 +210,27 @@ async function runDiagnostics({
 }
 
 describe('Gemini manual PR review recovery', () => {
+  it('keeps the pull request trigger and least-privilege token permissions', () => {
+    const header = workflow.slice(0, workflow.indexOf('\njobs:'));
+
+    expect(header).toContain('on:\n  pull_request:\n    types: [labeled]');
+    expect(header).not.toMatch(/^\s*pull_request_target:/m);
+    expect(header).toContain('permissions:\n  contents: read\n  pull-requests: write\n');
+    expect(header.match(/^ {2}[a-z-]+: (?:read|write|none)$/gm)).toEqual([
+      '  contents: read',
+      '  pull-requests: write',
+    ]);
+  });
+
+  it('exposes the Gemini API secret only to the CLI step', () => {
+    const secret = 'secrets.GEMINI_API_KEY';
+
+    expect(workflow.split(secret)).toHaveLength(2);
+    expect(geminiStep).toContain('gemini_api_key: ${{ secrets.GEMINI_API_KEY }}');
+    expect(diagnosticsStep).not.toContain(secret);
+    expect(publicationStep).not.toContain(secret);
+  });
+
   it('prepares an empty draft and gives Gemini time-boxed incremental write instructions', () => {
     expect(workflow).toContain('    timeout-minutes: 20');
     expect(preparationStep).toContain(': > .gemini-review/review.md');
