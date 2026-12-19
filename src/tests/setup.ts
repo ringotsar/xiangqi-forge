@@ -2,10 +2,9 @@
  * Declares the browser the dom project's suites run in, and preloads the baseline dictionary.
  *
  * @remarks
- * This file is the setup of the `dom` project only — see `vitest-projects.ts` and
- * the `projects` block of `vite.config.ts`. The `pure` project (logic-only
- * suites, no UI, no module-level state) runs no setup at all, and
- * `src/tests/test-project-assignment.test.ts` keeps that membership honest.
+ * This file is loaded via `--preload ./src/tests/setup.ts` by the `test`,
+ * `test:watch`, and `test:coverage` scripts in `package.json`. It is deliberately
+ * omitted from `test:dev-service`, which exercises only the CLI service scripts.
  *
  * The interface language is resolved at startup from the visitor's saved choice and
  * the browser's declared languages (`src/modules/i18n/boot-language.ts`). Without a

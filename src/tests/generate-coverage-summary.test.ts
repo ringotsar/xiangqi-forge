@@ -100,7 +100,7 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
         COVERAGE_THRESHOLDS,
       );
       expect(failures).toHaveLength(1);
-      expect(failures[0]).toContain('Lignes');
+      expect(failures[0]).toContain('87.995% (17599 / 20000) < seuil 88%');
     });
 
     it('reports metrics below their global floors', () => {

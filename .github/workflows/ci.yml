@@ -421,7 +421,7 @@ jobs:
           elif ! git fetch --no-tags --depth=1 origin "$base_sha"; then
             echo "Running dev-service tests (fail-safe): git fetch failed for $base_sha."
             bun run test:dev-service
-          elif ! changed_files="$(git diff --name-only "$base_sha"...HEAD 2>/dev/null)"; then
+          elif ! changed_files="$(git diff --name-only "$base_sha" HEAD 2>/dev/null)"; then
             echo "Running dev-service tests (fail-safe): git diff failed against $base_sha."
             bun run test:dev-service
           elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$)'; then

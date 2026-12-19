@@ -86,10 +86,14 @@ export function checkCoverageThresholds(total, thresholds = COVERAGE_THRESHOLDS)
   const functionsPct =
     total.functions.total > 0 ? (total.functions.covered / total.functions.total) * 100 : 0;
   if (linesPct < thresholds.lines) {
-    failures.push(`Lignes : ${total.lines.pct}% < seuil ${thresholds.lines}%`);
+    failures.push(
+      `Lignes : ${linesPct.toFixed(3)}% (${total.lines.covered} / ${total.lines.total}) < seuil ${thresholds.lines}%`,
+    );
   }
   if (functionsPct < thresholds.functions) {
-    failures.push(`Fonctions : ${total.functions.pct}% < seuil ${thresholds.functions}%`);
+    failures.push(
+      `Fonctions : ${functionsPct.toFixed(3)}% (${total.functions.covered} / ${total.functions.total}) < seuil ${thresholds.functions}%`,
+    );
   }
   return failures;
 }
@@ -180,9 +184,7 @@ export function runCoverageSummary(
 }
 
 // Execute when run as CLI
-const isDirectExecution =
-  process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
-if (isDirectExecution) {
+if (import.meta.main) {
   const defaultLcovPath = resolve(process.cwd(), 'coverage/lcov.info');
   const ok = runCoverageSummary(defaultLcovPath, process.env.GITHUB_STEP_SUMMARY);
   if (!ok) process.exitCode = 1;

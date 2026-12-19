@@ -180,7 +180,7 @@ decision file: what was rejected, what would reopen it, and what it leaves open.
 * **Letting a documentation-only pull request skip every check.** The classifier that keeps a
   Markdown edit from building the bundle would also have skipped the one suite that reads Markdown,
   so a broken link would have gone green. The suite now runs on its own, without installing the
-  workspace, through `.github/ci/vitest.docs.config.mjs`.
+  workspace, directly via `bun test src/tests/docs-integrity.test.ts src/tests/issue-templates.test.ts`.
 
 ### Revision condition
 

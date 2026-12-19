@@ -29,11 +29,10 @@ d'analyse et adversaire pour comparer l'affichage aux annonces du moteur réel.
 
 ## Tests unitaires et intégrité
 
-Placer les suites par comportement dans `src/tests/<area>.test.ts(x)`. L'environnement par
-défaut est Node ; les composants peuvent généralement être rendus avec
-`ReactDOMServer.renderToString`, comme dans `sidebar.test.tsx`. Utiliser
-`// @vitest-environment happy-dom` en première ligne seulement si les API DOM sont nécessaires,
-comme dans `game-clock-integration.test.tsx`.
+Placer les suites par comportement dans `src/tests/<area>.test.ts(x)`. `bun run test` lance
+`bun test` avec `--environment=happy-dom` par défaut ; les suites sans DOM qui ne doivent pas
+exposer `window` ou `Worker` (comme `engine-settings.test.ts` ou `engine-ui-integration.test.tsx`)
+optent pour `// @vitest-environment node` en première ligne.
 
 Tester les fonctions pures directement, sans simuler `xiangqi-core`, `pgn-parser` ni
 `fallback-evaluator` ; ne simuler que les frontières navigateur et réseau (`Worker`, `fetch`,

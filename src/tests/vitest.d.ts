@@ -1,4 +1,3 @@
-/// <reference types="bun" />
 declare module 'vitest' {
   import type * as BunTest from 'bun:test';
 
