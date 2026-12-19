@@ -755,6 +755,35 @@ describe('Gemini manual PR review recovery', () => {
     expect(body.indexOf('<!-- brouillon')).toBeLessThan(body.lastIndexOf('`'));
   });
 
+  it('preserves a multi-backtick delimiter when truncating inline code', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n\`\`foo \`bar\` <!--${'a'.repeat(70000)}\`\``,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('``foo `bar` <!--');
+    expect(body).toContain('``\n\n[... résumé tronqué car dépassant la limite GitHub]');
+  });
+
+  it('does not let truncation closing consume an inline opener', async () => {
+    const header = '## Revue de code Gemini\n\n';
+    const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
+    const maxBodyLength = 65000 - header.length - suffix.length;
+    const prefix = '### Constat légitime\n\n';
+    const saved = `${prefix}${'a'.repeat(maxBodyLength - prefix.length - 2)}\`\`${'tail'.repeat(100)}\`\``;
+    const result = await runPublication({ saved, outcome: 'success' });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('### Constat légitime');
+    expect(body).not.toContain('``');
+    expect(body).toContain(`aa\n\n[... résumé tronqué car dépassant la limite GitHub]`);
+  });
+
   it('skips an empty successful review without failing the job', async () => {
     const result = await runPublication({ saved: null, outcome: 'success' });
 
