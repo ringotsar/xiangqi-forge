@@ -634,7 +634,11 @@ export async function runPublication({ fs, env, core, github, context }) {
           extensionHasLetter = false;
         }
         if (/[\p{L}]/u.test(character)) candidateHasLetter = true;
-        if (character === '.') {
+        if (character === '/') {
+          lastDot = -1;
+          extensionState = 0;
+          extensionHasLetter = false;
+        } else if (character === '.') {
           lastDot = index;
           extensionState = 0;
           extensionHasLetter = false;
@@ -740,12 +744,14 @@ export async function runPublication({ fs, env, core, github, context }) {
     }
     return;
   }
-  // Apply the guard to either source: a summary fallback must not hide
-  // a CLI or policy change that prevented every confined draft write.
-  if (
+  // Batched telemetry can omit the final write after an interruption. Only a
+  // substantive durable draft may bypass that proof then; summary fallback and
+  // non-interrupted outcomes remain fail-closed.
+  const completeZeroWriteProof =
     writeFileTelemetryComplete &&
-    (!Number.isInteger(writeFileSucceededCount) || writeFileSucceededCount < 1)
-  ) {
+    (!Number.isInteger(writeFileSucceededCount) || writeFileSucceededCount < 1);
+  const recoversInterruptedDraft = interrupted && selectedSource === 'file';
+  if (completeZeroWriteProof && !recoversInterruptedDraft) {
     core.setFailed('Gemini produced review content without a successful confined draft write.');
     return;
   }

@@ -502,6 +502,43 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('### Découverte partielle');
   });
 
+  it.each(['failure', 'cancelled'])(
+    'recovers a substantive draft after %s when batched telemetry missed its write',
+    async (outcome) => {
+      const result = await runPublication({
+        saved: '### Découverte partielle',
+        outcome,
+        writeFileSucceededCount: 0,
+        writeFileTelemetryComplete: true,
+      });
+
+      expect(result.failures).toEqual([]);
+      expect(result.comments).toHaveLength(1);
+      expect(result.comments[0]?.body).toContain('## Revue de code Gemini — résultats partiels');
+      expect(result.comments[0]?.body).toContain('### Découverte partielle');
+      expect(result.notices.join('\n')).toContain('"selectedSource":"file"');
+    },
+  );
+
+  it.each(['failure', 'cancelled'])(
+    'keeps blocking a summary-only fallback after %s with complete zero-write telemetry',
+    async (outcome) => {
+      const result = await runPublication({
+        saved: '',
+        summary: '### Résumé de secours légitime',
+        outcome,
+        writeFileSucceededCount: 0,
+        writeFileTelemetryComplete: true,
+      });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini produced review content without a successful confined draft write.',
+      ]);
+      expect(result.notices.join('\n')).toContain('"selectedSource":"summary"');
+    },
+  );
+
   it('falls back to the action summary when the draft is empty', async () => {
     const result = await runPublication({
       saved: '',
@@ -1063,6 +1100,8 @@ describe('Gemini manual PR review recovery', () => {
     '.gitignore:12',
     'Makefile:42',
     'Dockerfile:10',
+    '.github/CODEOWNERS:12',
+    'v1.0/Makefile:10',
     '`src/app.ts#L42`',
     '### `src/app.ts:42`',
     '- `src/app.ts:42`',

@@ -51,8 +51,10 @@ jobs:
           # The exact stable-JSON argsPattern is deliberately fail-closed: a CLI update
           # that changes serialization denies the draft instead of widening write access.
           # Publication fails closed when complete, nonempty telemetry proves zero successful
-          # writes, including summary fallback, so CLI drift cannot be hidden; incomplete
-          # telemetry permits recovery. The CLI version is resolved from npm on every run
+          # writes, so CLI drift cannot be hidden. After an interruption, only a substantive
+          # durable draft may bypass that proof because batched telemetry can omit its final
+          # write; summary fallback remains blocked. Incomplete telemetry permits recovery.
+          # The CLI version is resolved from npm on every run
           # and shared by the cache key and installer.
           [[rule]]
           toolName = "write_file"
