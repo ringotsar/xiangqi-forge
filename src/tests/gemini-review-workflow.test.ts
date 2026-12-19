@@ -659,17 +659,20 @@ describe('Gemini manual PR review recovery', () => {
     },
   );
 
-  it.each(['src/app.ts:42', '(src/app.ts:42)', '1. Constat'])(
-    'recognizes a structured finding before splitting sentence punctuation: %s',
-    async (saved) => {
-      const result = await runPublication({ saved, outcome: 'failure' });
+  it.each([
+    'src/app.ts:42',
+    '(src/app.ts:42)',
+    '### `src/app.ts:42`',
+    '- `src/app.ts:42`',
+    '1. Constat',
+  ])('recognizes a structured finding before splitting sentence punctuation: %s', async (saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
 
-      expect(result.failures).toEqual([]);
-      expect(result.comments).toHaveLength(1);
-      expect(result.comments[0]?.body).toContain(saved);
-      expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
-    },
-  );
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain(saved);
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
+  });
 
   it.each(['1. Analyse en cours', '### 1. Analyse en cours'])(
     'does not mistake a numbered progress marker for a finding: %s',
@@ -723,7 +726,7 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).not.toContain('😀');
   });
 
-  it('drops a code fence left open by comment truncation', async () => {
+  it('closes a code fence left open by comment truncation', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\n\`\`\`ts\n${'a'.repeat(70000)}\n\`\`\``,
       outcome: 'success',
@@ -732,10 +735,24 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.failures).toEqual([]);
     expect(result.comments).toHaveLength(1);
     expect(result.comments[0]?.body).toContain('### Constat légitime');
-    expect(result.comments[0]?.body).not.toContain('```ts');
-    expect(
-      result.comments[0]?.body.endsWith('[... résumé tronqué car dépassant la limite GitHub]'),
-    ).toBe(true);
+    expect(result.comments[0]?.body).toContain('```ts');
+    expect(result.comments[0]?.body).toContain(
+      '\n```\n\n[... résumé tronqué car dépassant la limite GitHub]',
+    );
+  });
+
+  it('closes an inline code span cut around an HTML comment', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n\`${'a'.repeat(1000)}<!-- brouillon${'a'.repeat(70000)}\``,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('<!-- brouillon');
+    expect(body).toContain('`\n\n[... résumé tronqué car dépassant la limite GitHub]');
+    expect(body.indexOf('<!-- brouillon')).toBeLessThan(body.lastIndexOf('`'));
   });
 
   it('skips an empty successful review without failing the job', async () => {

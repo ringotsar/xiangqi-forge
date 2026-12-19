@@ -482,7 +482,7 @@ jobs:
             const writeFileTelemetryComplete =
               process.env.WRITE_FILE_TELEMETRY_COMPLETE === 'true';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
-            const sanitizeMarkdown = (value) => {
+            const sanitizeMarkdown = (value, forTruncation = false) => {
               const textParts = [];
               const contentParts = [];
               const append = (text, content = text) => {
@@ -529,6 +529,8 @@ jobs:
 
               // Block fences take precedence over inline code spans. Index their
               // ranges so an inline pair cannot cross a fence that opens later.
+              // Closed inline code is retained only as a file:line reference for
+              // substantive-content detection; its text is never republished.
               const fencedRanges = [];
               let scanMode = 'text';
               let scanMarker = '';
@@ -600,14 +602,21 @@ jobs:
 
               let mode = 'text';
               let fenceStart = -1;
+              let inlineStart = -1;
+              let unclosedInlineStart = -1;
+              let unclosedInlineLength = 0;
               let inlineClose = null;
               let index = 0;
               while (index < value.length) {
                 if (mode === 'inline') {
                   if (index === inlineClose.start) {
                     append(value.slice(index, inlineClose.end), '');
+                    const inline = value.slice(inlineStart, inlineClose.end);
+                    if (hasFileLineReference(inline)) contentParts.push(inline);
                     index = inlineClose.end;
                     inlineClose = null;
+                    inlineStart = -1;
+                    unclosedInlineStart = -1;
                     mode = 'text';
                   } else {
                     append(value[index], '');
@@ -633,6 +642,7 @@ jobs:
                 if (opening) {
                   append(value.slice(index, opening.end), '');
                   fenceStart = index;
+                  unclosedInlineStart = -1;
                   index = opening.end;
                   mode = 'fence';
                   fenceMarker = opening.marker;
@@ -646,12 +656,21 @@ jobs:
                   if (!closing) {
                     // An unmatched backtick run is ordinary text, not a code
                     // span that hides all later findings and HTML comments.
+                    // While truncating, remember it so the publisher can close
+                    // a span cut by the GitHub body limit instead of exposing
+                    // an HTML comment from its former inline-code content.
+                    if (forTruncation) {
+                      unclosedInlineStart = index;
+                      unclosedInlineLength = end - index;
+                    }
                     append(value.slice(index, end));
                     index = end;
                     continue;
                   }
+                  unclosedInlineStart = -1;
                   append(value.slice(index, end), '');
                   inlineClose = closing;
+                  inlineStart = index;
                   index = end;
                   mode = 'inline';
                   continue;
@@ -670,6 +689,10 @@ jobs:
                 text: textParts.join(''),
                 content: contentParts.join(''),
                 openFenceStart: mode === 'fence' ? fenceStart : -1,
+                openFenceMarker: mode === 'fence' ? fenceMarker : '',
+                openFenceLength: mode === 'fence' ? fenceLength : 0,
+                openInlineStart: forTruncation ? unclosedInlineStart : -1,
+                openInlineLength: unclosedInlineLength,
               };
             };
             const isProgressSegment = (segment) => {
@@ -803,12 +826,17 @@ jobs:
             let trimmed = body;
             if (body.length > 65000 - header.length) {
               let slice = body.slice(0, maxBodyLength);
-              const openFenceStart = sanitizeMarkdown(slice).openFenceStart;
-              if (openFenceStart >= 0) slice = slice.slice(0, openFenceStart);
-              slice = sanitizeMarkdown(slice).text;
+              const state = sanitizeMarkdown(slice, true);
+              let closing = '';
+              if (state.openFenceStart >= 0) {
+                closing = `\n${state.openFenceMarker.repeat(state.openFenceLength)}`;
+              } else if (state.openInlineStart >= 0) {
+                closing = '`'.repeat(state.openInlineLength);
+              }
+              if (closing) slice = slice.slice(0, slice.length - closing.length);
               const last = slice.charCodeAt(slice.length - 1);
               if (last >= 0xd800 && last <= 0xdbff) slice = slice.slice(0, -1);
-              trimmed = `${slice}${suffix}`;
+              trimmed = `${slice}${closing}${suffix}`;
             }
             await github.rest.issues.createComment({
               owner: context.repo.owner,
