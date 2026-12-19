@@ -48,19 +48,23 @@ jobs:
 
       - name: Run Gemini Code Review
         id: gemini_review
+        # Temporary five-minute diagnostic run; restore to 15 minutes after validation.
         # Leave headroom within the 20-minute job to recover and post partial findings.
-        timeout-minutes: 15
+        timeout-minutes: 5
         # A step timeout fails this step, not the job; outcome keeps that failure below.
         continue-on-error: true
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         env:
           # Required in headless CI so Gemini CLI trusts the checked-out workspace.
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          # Keep raw telemetry outside the workspace; the diagnostics step removes it after parsing.
+          GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          # Omit `gemini_model` so Gemini CLI uses its built-in auto-router.
+          # Omit `gemini_model` and `gemini_cli_version`: report what is actually used instead.
           # Load AGENTS.md as project context. Enable write_file for the incremental
-          # draft; shell commands and replace edits remain disabled.
+          # draft; shell commands and replace edits remain disabled. Local telemetry
+          # excludes prompts and traces; only allowlisted metadata is annotated later.
           settings: |
             {
               "context": {
@@ -68,6 +72,12 @@ jobs:
               },
               "tools": {
                 "exclude": ["run_shell_command", "replace"]
+              },
+              "telemetry": {
+                "enabled": true,
+                "target": "local",
+                "logPrompts": false,
+                "traces": false
               }
             }
           prompt: |
@@ -101,6 +111,239 @@ jobs:
             Be concise and precise, and cite affected files and line numbers.
             Write the entire final review comment in French, formatted as ready-to-post Markdown,
             in `.gemini-review/review.md`.
+
+      - name: Report Gemini execution diagnostics
+        if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
+        continue-on-error: true
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
+          TELEMETRY_PATH: ${{ runner.temp }}/gemini-review-telemetry.log
+        with:
+          script: |
+            const fs = require('node:fs');
+            const { execFileSync } = require('node:child_process');
+
+            const isObject = (value) =>
+              value !== null && typeof value === 'object' && !Array.isArray(value);
+            const readText = (path) => {
+              try {
+                return fs.readFileSync(path, 'utf8');
+              } catch (error) {
+                if (isObject(error) && error.code === 'ENOENT') return '';
+                throw error;
+              }
+            };
+            const parseJsonStream = (text) => {
+              const records = [];
+              let invalidRecords = 0;
+              let start = -1;
+              let depth = 0;
+              let inString = false;
+              let escaped = false;
+              for (let index = 0; index < text.length; index += 1) {
+                const character = text[index];
+                if (start < 0) {
+                  if (character === '{' || character === '[') {
+                    start = index;
+                    depth = 1;
+                  }
+                  continue;
+                }
+                if (inString) {
+                  if (escaped) escaped = false;
+                  else if (character === '\\') escaped = true;
+                  else if (character === '"') inString = false;
+                  continue;
+                }
+                if (character === '"') {
+                  inString = true;
+                } else if (character === '{' || character === '[') {
+                  depth += 1;
+                } else if (character === '}' || character === ']') {
+                  depth -= 1;
+                  if (depth === 0) {
+                    try {
+                      records.push(JSON.parse(text.slice(start, index + 1)));
+                    } catch {
+                      invalidRecords += 1;
+                    }
+                    start = -1;
+                  }
+                }
+              }
+              return { records, invalidRecords, truncated: start >= 0 };
+            };
+            const unique = (values) => [
+              ...new Set(values.filter((value) => value !== undefined && value !== null)),
+            ];
+            const uniqueObjects = (values) => {
+              const seen = new Set();
+              return values.filter((value) => {
+                const key = JSON.stringify(value);
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+              });
+            };
+            const pick = (source, keys) =>
+              Object.fromEntries(
+                keys
+                  .filter((key) => source[key] !== undefined)
+                  .map((key) => [key, source[key]]),
+              );
+
+            let cliVersion = '';
+            let cliVersionError = false;
+            try {
+              cliVersion =
+                execFileSync('gemini', ['--version'], {
+                  encoding: 'utf8',
+                  timeout: 5000,
+                })
+                  .trim()
+                  .split('\n')
+                  .at(-1) || '';
+            } catch {
+              cliVersionError = true;
+            }
+
+            let settings = {};
+            let settingsError = false;
+            try {
+              const settingsText = readText('.gemini/settings.json');
+              if (settingsText) {
+                const parsedSettings = JSON.parse(settingsText);
+                if (!isObject(parsedSettings)) throw new Error('Invalid settings');
+                settings = parsedSettings;
+              }
+            } catch {
+              settingsError = true;
+            }
+
+            const telemetryPath = process.env.TELEMETRY_PATH || '';
+            let telemetryText = '';
+            let telemetryReadError = false;
+            let telemetryCleanupError = false;
+            if (telemetryPath) {
+              try {
+                telemetryText = readText(telemetryPath);
+              } catch {
+                telemetryReadError = true;
+              } finally {
+                try {
+                  fs.rmSync(telemetryPath, { force: true });
+                } catch {
+                  telemetryCleanupError = true;
+                }
+              }
+            }
+
+            const parsedTelemetry = parseJsonStream(telemetryText);
+            const attributes = parsedTelemetry.records.map((record) =>
+              isObject(record) && isObject(record.attributes) ? record.attributes : {},
+            );
+            const config = attributes.find(
+              (item) => item['event.name'] === 'gemini_cli.config',
+            );
+            const generationEvents = attributes.filter(
+              (item) => typeof item['gen_ai.request.model'] === 'string',
+            );
+            const apiEvents = attributes.filter(
+              (item) =>
+                item['event.name'] === 'gemini_cli.api_request' ||
+                item['event.name'] === 'gemini_cli.api_response',
+            );
+            const parameterNames = {
+              'gen_ai.request.temperature': 'temperature',
+              'gen_ai.request.top_p': 'topP',
+              'gen_ai.request.top_k': 'topK',
+              'gen_ai.request.choice.count': 'candidateCount',
+              'gen_ai.request.seed': 'seed',
+              'gen_ai.request.frequency_penalty': 'frequencyPenalty',
+              'gen_ai.request.presence_penalty': 'presencePenalty',
+              'gen_ai.request.max_tokens': 'maxTokens',
+              'gen_ai.output.type': 'outputType',
+            };
+            const generationParameters = uniqueObjects(
+              generationEvents.map((item) => {
+                const parameters = { model: item['gen_ai.request.model'] };
+                for (const [sourceName, targetName] of Object.entries(parameterNames)) {
+                  if (item[sourceName] !== undefined) {
+                    parameters[targetName] = item[sourceName];
+                  }
+                }
+                return parameters;
+              }),
+            );
+            const routingDecisions = uniqueObjects(
+              attributes
+                .filter((item) => item['event.name'] === 'gemini_cli.model_routing')
+                .map((item) => ({
+                  model: item.decision_model,
+                  source: item.decision_source,
+                  latencyMs: item.routing_latency_ms,
+                  failed: item.failed,
+                })),
+            );
+            const toolCalls = attributes.filter(
+              (item) => item['event.name'] === 'gemini_cli.tool_call',
+            );
+            const diagnostics = {
+              outcome: process.env.GEMINI_OUTCOME || '',
+              cliVersion,
+              cliVersionError,
+              configuration: config
+                ? {
+                    model: config.model,
+                    approvalMode: config.approval_mode,
+                    outputFormat: config.output_format,
+                    coreTools:
+                      typeof config.core_tools_enabled === 'string'
+                        ? config.core_tools_enabled.split(',').filter(Boolean)
+                        : [],
+                    debugMode: config.debug_mode,
+                    sandboxEnabled: config.sandbox_enabled,
+                    authType: config.auth_type,
+                    logUserPromptsEnabled: config.log_user_prompts_enabled,
+                  }
+                : null,
+              observedModels: unique([
+                ...generationEvents.map((item) => item['gen_ai.request.model']),
+                ...apiEvents.map((item) => item.model),
+              ]),
+              generationEventCount: generationEvents.length,
+              generationParameters,
+              routingDecisions,
+              toolCalls: {
+                count: toolCalls.length,
+                names: unique(toolCalls.map((item) => item.function_name)),
+                failedCount: toolCalls.filter((item) => item.success === false).length,
+              },
+              projectSettings: {
+                modelName: isObject(settings.model) ? settings.model.name : undefined,
+                requestTimeoutMs: isObject(settings.model)
+                  ? settings.model.requestTimeoutMs
+                  : undefined,
+                contextFileNames: isObject(settings.context)
+                  ? settings.context.fileName
+                  : undefined,
+                tools: isObject(settings.tools)
+                  ? pick(settings.tools, ['include', 'exclude'])
+                  : undefined,
+              },
+              settingsError,
+              telemetry: {
+                pathConfigured: Boolean(telemetryPath),
+                available: telemetryText.length > 0,
+                readError: telemetryReadError,
+                cleanupError: telemetryCleanupError,
+                records: parsedTelemetry.records.length,
+                invalidRecords: parsedTelemetry.invalidRecords,
+                truncated: parsedTelemetry.truncated,
+              },
+            };
+            core.notice(`Gemini execution diagnostics: ${JSON.stringify(diagnostics)}`);
 
       - name: Post review comment or recover partial findings
         # Do not publish a stale draft when an earlier step prevented Gemini from running.
@@ -143,7 +386,7 @@ jobs:
               body = summaryBody;
               selectedSource = 'summary';
             }
-            core.info(
+            core.notice(
               `Gemini review diagnostics: ${JSON.stringify({
                 outcome,
                 fileCharacters: savedBody.length,
