@@ -163,6 +163,7 @@ jobs:
               let inString = false;
               let escaped = false;
               let truncated = false;
+              let adjacentRoot = -1;
               const closeActiveCandidates = (end) => {
                 for (const active of activeRoots) {
                   candidates[active].invalid = true;
@@ -170,15 +171,17 @@ jobs:
                 }
                 delimiters.length = 0;
                 activeRoots.length = 0;
+                adjacentRoot = -1;
               };
 
-              // Index root candidates in one pass. A root starts at column zero,
-              // but a nested brace may also be there in unindented valid JSON.
+              // Index roots at column zero or immediately after a compact root.
+              // A nested brace may also start a candidate in unindented JSON.
               for (let index = 0; index < text.length; index += 1) {
+                if (adjacentRoot >= 0 && adjacentRoot < index) adjacentRoot = -1;
                 const character = text[index];
                 const startsRoot =
                   (character === '{' || character === '[') &&
-                  (index === 0 || text[index - 1] === '\n');
+                  (index === 0 || text[index - 1] === '\n' || index === adjacentRoot);
                 if (startsRoot && inString) {
                   // Literal newlines are invalid in JSON strings: recover at the
                   // next apparent root instead of losing the rest of the file.
@@ -224,6 +227,9 @@ jobs:
                   if (opened.candidate >= 0) {
                     candidates[opened.candidate].end = index + 1;
                     activeRoots.pop();
+                    if (activeRoots.length === 0 && delimiters.length === 0) {
+                      adjacentRoot = index + 1;
+                    }
                   }
                 }
               }
@@ -522,7 +528,7 @@ jobs:
               };
 
               // Block fences take precedence over inline code spans. Index their
-              // ranges first so inline pairs can neither contain nor cross them.
+              // ranges so an inline pair cannot cross a fence that opens later.
               const fencedRanges = [];
               let scanMode = 'text';
               let scanMarker = '';
@@ -556,7 +562,6 @@ jobs:
               }
 
               const runsByLength = new Map();
-              let rangeIndex = 0;
               for (let start = 0; start < value.length; ) {
                 if (value[start] !== '`') {
                   start += 1;
@@ -564,20 +569,10 @@ jobs:
                 }
                 let end = start;
                 while (value[end] === '`') end += 1;
-                while (
-                  rangeIndex < fencedRanges.length &&
-                  fencedRanges[rangeIndex].end <= start
-                ) {
-                  rangeIndex += 1;
-                }
-                const range = fencedRanges[rangeIndex];
-                const insideFence = range && range.start <= start && start < range.end;
-                if (!insideFence) {
-                  const length = end - start;
-                  const runs = runsByLength.get(length) || [];
-                  runs.push({ start, end });
-                  runsByLength.set(length, runs);
-                }
+                const length = end - start;
+                const runs = runsByLength.get(length) || [];
+                runs.push({ start, end });
+                runsByLength.set(length, runs);
                 start = end;
               }
               const inlineClosing = (start, length) => {
@@ -596,14 +591,15 @@ jobs:
                 high = fencedRanges.length;
                 while (low < high) {
                   const middle = Math.floor((low + high) / 2);
-                  if (fencedRanges[middle].end <= start) low = middle + 1;
+                  if (fencedRanges[middle].start < start) low = middle + 1;
                   else high = middle;
                 }
                 const range = fencedRanges[low];
-                return range && range.start < closing.start ? null : closing;
+                return range && range.start <= closing.start ? null : closing;
               };
 
               let mode = 'text';
+              let fenceStart = -1;
               let inlineClose = null;
               let index = 0;
               while (index < value.length) {
@@ -625,6 +621,7 @@ jobs:
                     append(value.slice(index, closing.end), '');
                     index = closing.end;
                     mode = 'text';
+                    fenceStart = -1;
                   } else {
                     append(value[index], '');
                     index += 1;
@@ -635,6 +632,7 @@ jobs:
                 const opening = fenceAt(index, false);
                 if (opening) {
                   append(value.slice(index, opening.end), '');
+                  fenceStart = index;
                   index = opening.end;
                   mode = 'fence';
                   fenceMarker = opening.marker;
@@ -668,7 +666,11 @@ jobs:
                 append(value[index]);
                 index += 1;
               }
-              return { text: textParts.join(''), content: contentParts.join('') };
+              return {
+                text: textParts.join(''),
+                content: contentParts.join(''),
+                openFenceStart: mode === 'fence' ? fenceStart : -1,
+              };
             };
             const isProgressSegment = (segment) => {
               const normalized = segment
@@ -680,6 +682,52 @@ jobs:
                 normalized,
               );
             };
+            const hasFileLineReference = (line) => {
+              let candidateStart = -1;
+              let lastDot = -1;
+              let extensionState = 0;
+              for (let index = 0; index < line.length; ) {
+                const character = String.fromCodePoint(line.codePointAt(index));
+                if (/[\p{L}\p{N}_./-]/u.test(character)) {
+                  if (candidateStart < 0) candidateStart = index;
+                  if (character === '.') {
+                    lastDot = index;
+                    extensionState = 0;
+                  } else if (lastDot > candidateStart && extensionState >= 0) {
+                    if (/[\p{L}\p{N}]/u.test(character)) {
+                      if (extensionState === 0) extensionState = 1;
+                    } else {
+                      extensionState = -1;
+                    }
+                  }
+                  index += character.length;
+                  continue;
+                }
+                if (
+                  character === ':' &&
+                  candidateStart >= 0 &&
+                  lastDot > candidateStart &&
+                  extensionState === 1
+                ) {
+                  let cursor = index + 1;
+                  let digits = 0;
+                  while (
+                    cursor < line.length &&
+                    line[cursor] >= '0' &&
+                    line[cursor] <= '9'
+                  ) {
+                    digits += 1;
+                    cursor += 1;
+                  }
+                  if (digits > 0) return true;
+                }
+                candidateStart = -1;
+                lastDot = -1;
+                extensionState = 0;
+                index += character.length;
+              }
+              return false;
+            };
             const hasSubstantiveContent = (content) => {
               // Check complete lines before sentence punctuation splits file
               // extensions and numbered-list markers into misleading fragments.
@@ -689,14 +737,10 @@ jobs:
                   /^(?:#{1,6}[ \t]+|[-+*][ \t]+|\d+[.)][ \t]+)(.*)$/,
                 );
                 if (marker) {
-                  return (
-                    /[\p{L}\p{N}]/u.test(marker[1]) && !isProgressSegment(marker[1])
-                  );
+                  const finding = marker[1].replace(/^\d+[.)][ \t]+/, '');
+                  return /[\p{L}\p{N}]/u.test(finding) && !isProgressSegment(finding);
                 }
-                return (
-                  /[\p{L}\p{N}_./-]+\.[\p{L}\p{N}]+:\d+/u.test(trimmed) &&
-                  !isProgressSegment(trimmed)
-                );
+                return hasFileLineReference(trimmed) && !isProgressSegment(trimmed);
               });
               if (hasFindingLine) return true;
               return content.split(/[\n.!?…]+/).some((segment) => {
@@ -756,10 +800,16 @@ jobs:
               : '## Revue de code Gemini\n\n';
             const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
             const maxBodyLength = 65000 - header.length - suffix.length;
-            const trimmed =
-              body.length > 65000 - header.length
-                ? `${body.slice(0, maxBodyLength)}${suffix}`
-                : body;
+            let trimmed = body;
+            if (body.length > 65000 - header.length) {
+              let slice = body.slice(0, maxBodyLength);
+              const openFenceStart = sanitizeMarkdown(slice).openFenceStart;
+              if (openFenceStart >= 0) slice = slice.slice(0, openFenceStart);
+              slice = sanitizeMarkdown(slice).text;
+              const last = slice.charCodeAt(slice.length - 1);
+              if (last >= 0xd800 && last <= 0xdbff) slice = slice.slice(0, -1);
+              trimmed = `${slice}${suffix}`;
+            }
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,

@@ -573,6 +573,17 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).not.toContain('Constat masqué');
   });
 
+  it('rejects ambiguous comment and fence nesting without publishing a fragment', async () => {
+    const result = await runPublication({
+      saved: '<!-- comment\n```ts\n-->\n`inline code with <!--`\n```\n### Constat légitime',
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
+  });
+
   it('treats an unmatched backtick as text and removes a later unclosed comment', async () => {
     const result = await runPublication({
       saved: '### Constat légitime\n\n`foo <!-- brouillon',
@@ -648,7 +659,7 @@ describe('Gemini manual PR review recovery', () => {
     },
   );
 
-  it.each(['src/app.ts:42', '1. Constat'])(
+  it.each(['src/app.ts:42', '(src/app.ts:42)', '1. Constat'])(
     'recognizes a structured finding before splitting sentence punctuation: %s',
     async (saved) => {
       const result = await runPublication({ saved, outcome: 'failure' });
@@ -660,9 +671,21 @@ describe('Gemini manual PR review recovery', () => {
     },
   );
 
-  it('does not mistake a numbered progress marker for a finding', async () => {
+  it.each(['1. Analyse en cours', '### 1. Analyse en cours'])(
+    'does not mistake a numbered progress marker for a finding: %s',
+    async (saved) => {
+      const result = await runPublication({ saved, outcome: 'failure' });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini was interrupted before writing any review findings.',
+      ]);
+    },
+  );
+
+  it('rejects a long punctuation line without quadratic backtracking', async () => {
     const result = await runPublication({
-      saved: '1. Analyse en cours',
+      saved: 'a.'.repeat(25000),
       outcome: 'failure',
     });
 
@@ -682,6 +705,36 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments[0]?.body).toContain('### Constat légitime');
     expect(
       result.comments[0]?.body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]'),
+    ).toBe(true);
+  });
+
+  it('does not split a surrogate pair when bounding a published comment', async () => {
+    const header = '## Revue de code Gemini\n\n';
+    const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
+    const maxBodyLength = 65000 - header.length - suffix.length;
+    const prefix = '### Constat légitime\n';
+    const saved = `${prefix}${'a'.repeat(maxBodyLength - prefix.length - 1)}😀${'tail'.repeat(100)}`;
+    const result = await runPublication({ saved, outcome: 'success' });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toHaveLength(64999);
+    expect(result.comments[0]?.body.endsWith(suffix)).toBe(true);
+    expect(result.comments[0]?.body).not.toContain('😀');
+  });
+
+  it('drops a code fence left open by comment truncation', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n\`\`\`ts\n${'a'.repeat(70000)}\n\`\`\``,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.comments[0]?.body).not.toContain('```ts');
+    expect(
+      result.comments[0]?.body.endsWith('[... résumé tronqué car dépassant la limite GitHub]'),
     ).toBe(true);
   });
 
@@ -1103,6 +1156,35 @@ describe('Gemini execution diagnostics', () => {
         invalidRecords: 0,
         truncated: false,
       },
+    });
+  });
+
+  it('parses compact records concatenated on the same line', async () => {
+    const first = JSON.stringify({
+      attributes: { 'event.name': 'gemini_cli.config', model: 'gemini-helium' },
+    });
+    const second = JSON.stringify({
+      attributes: {
+        'event.name': 'gemini_cli.tool_call',
+        function_name: 'write_file',
+        success: true,
+      },
+    });
+    const result = await runDiagnostics({ telemetry: `${first}${second}` });
+
+    expect(payload(result.notices)).toMatchObject({
+      configuration: { model: 'gemini-helium' },
+      toolCalls: { writeFileCalls: { count: 1, succeededCount: 1, failedCount: 0 } },
+      telemetry: {
+        available: true,
+        records: 2,
+        invalidRecords: 0,
+        truncated: false,
+      },
+    });
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '1',
+      'write-file-telemetry-complete': 'true',
     });
   });
 
