@@ -247,7 +247,7 @@ describe('Gemini manual PR review recovery', () => {
   it('prepares an empty draft and gives Gemini time-boxed incremental write instructions', () => {
     expect(workflow).toContain('    timeout-minutes: 20');
     expect(preparationStep).toContain(': > .gemini-review/review.md');
-    expect(geminiStep).toContain('        timeout-minutes: 15\n');
+    expect(geminiStep).toContain('        timeout-minutes: 2\n');
     expect(geminiStep).toContain('        continue-on-error: true');
     expect(geminiStep).toContain('gemini_model: gemini-helium');
     expect(geminiStep).not.toContain('gemini_cli_version:');
