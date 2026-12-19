@@ -48,9 +48,8 @@ jobs:
 
       - name: Run Gemini Code Review
         id: gemini_review
-        # Temporary five-minute diagnostic run; restore to 15 minutes after validation.
         # Leave headroom within the 20-minute job to recover and post partial findings.
-        timeout-minutes: 5
+        timeout-minutes: 15
         # A step timeout fails this step, not the job; outcome keeps that failure below.
         continue-on-error: true
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
