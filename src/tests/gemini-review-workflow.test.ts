@@ -1,15 +1,17 @@
 /**
  * Guards the incremental Gemini review draft and its timeout recovery path.
  *
- * The publication JavaScript is extracted from the workflow itself and run with
- * small GitHub mocks, so these tests exercise the deployed script rather than a
- * second implementation of its decision logic.
+ * The diagnostics and publication modules are imported directly and run with
+ * small GitHub mocks, so these tests exercise the deployed files rather than a
+ * second implementation extracted from YAML.
  *
  * @packageDocumentation
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runDiagnostics as runDiagnosticsModule } from '../../.github/ci/gemini-review-diagnostics.mjs';
+import { runPublication as runPublicationModule } from '../../.github/ci/gemini-review-publication.mjs';
 
 const workflow = readFileSync(
   resolve(process.cwd(), '.github/workflows/gemini-manual-pr-review.yml'),
@@ -63,9 +65,7 @@ const reviewPolicy = heredocBlock(preparationStep, 'POLICY');
 const reviewIgnore = heredocBlock(preparationStep, 'IGNORE');
 const geminiStep = workflowStep('Run Gemini Code Review');
 const diagnosticsStep = workflowStep('Report Gemini execution diagnostics');
-const diagnosticsScript = literalBlock(diagnosticsStep, 'script');
 const publicationStep = workflowStep('Post review comment or recover partial findings');
-const publicationScript = literalBlock(publicationStep, 'script');
 
 interface Comment {
   owner: string;
@@ -73,82 +73,6 @@ interface Comment {
   issue_number: number;
   body: string;
 }
-
-interface CoreMock {
-  info(message: string): void;
-  notice(message: string): void;
-  setFailed(message: string): void;
-}
-
-interface DiagnosticsCoreMock {
-  notice(message: string): void;
-  setOutput(name: string, value: string): void;
-}
-
-interface DiagnosticsProcessMock {
-  env: { GEMINI_OUTCOME: string; TELEMETRY_PATH: string };
-}
-
-interface GithubMock {
-  rest: {
-    issues: {
-      createComment(comment: Comment): Promise<void>;
-    };
-  };
-}
-
-interface ContextMock {
-  repo: { owner: string; repo: string };
-  issue: { number: number };
-}
-
-interface ProcessMock {
-  env: {
-    REVIEW_BODY: string;
-    GEMINI_OUTCOME: string;
-    GEMINI_DIAGNOSTICS_OUTCOME: string;
-    WRITE_FILE_SUCCEEDED_COUNT: string;
-    WRITE_FILE_TELEMETRY_COMPLETE: string;
-  };
-}
-
-type RequireMock = (id: string) => unknown;
-type PublicationScript = (
-  require: RequireMock,
-  process: ProcessMock,
-  core: CoreMock,
-  github: GithubMock,
-  context: ContextMock,
-) => Promise<void>;
-type AsyncFunctionConstructor = new (...args: string[]) => PublicationScript;
-type DiagnosticsScript = (
-  require: RequireMock,
-  process: DiagnosticsProcessMock,
-  core: DiagnosticsCoreMock,
-  json: Pick<JSON, 'parse' | 'stringify'>,
-) => Promise<void>;
-type DiagnosticsAsyncFunctionConstructor = new (...args: string[]) => DiagnosticsScript;
-
-// actions/github-script wraps its input in an async function, including top-level return.
-const AsyncFunction = Object.getPrototypeOf(async function () {})
-  .constructor as AsyncFunctionConstructor;
-const runPublicationScript = new AsyncFunction(
-  'require',
-  'process',
-  'core',
-  'github',
-  'context',
-  publicationScript,
-);
-const DiagnosticsAsyncFunction = Object.getPrototypeOf(async function () {})
-  .constructor as DiagnosticsAsyncFunctionConstructor;
-const runDiagnosticsScript = new DiagnosticsAsyncFunction(
-  'require',
-  'process',
-  'core',
-  'JSON',
-  diagnosticsScript,
-);
 
 async function runPublication({
   saved,
@@ -181,36 +105,31 @@ async function runPublication({
     },
   };
 
-  await runPublicationScript(
-    (id) => {
-      if (id === 'node:fs') return fsMock;
-      throw new Error(`Unexpected module requested by publication script: ${id}`);
+  await runPublicationModule({
+    fs: fsMock,
+    env: {
+      REVIEW_BODY: summary,
+      GEMINI_OUTCOME: outcome,
+      GEMINI_DIAGNOSTICS_OUTCOME: diagnosticsOutcome,
+      WRITE_FILE_SUCCEEDED_COUNT: String(writeFileSucceededCount),
+      WRITE_FILE_TELEMETRY_COMPLETE: String(writeFileTelemetryComplete),
     },
-    {
-      env: {
-        REVIEW_BODY: summary,
-        GEMINI_OUTCOME: outcome,
-        GEMINI_DIAGNOSTICS_OUTCOME: diagnosticsOutcome,
-        WRITE_FILE_SUCCEEDED_COUNT: String(writeFileSucceededCount),
-        WRITE_FILE_TELEMETRY_COMPLETE: String(writeFileTelemetryComplete),
-      },
+    core: {
+      info: (message: string) => infos.push(message),
+      notice: (message: string) => notices.push(message),
+      setFailed: (message: string) => failures.push(message),
     },
-    {
-      info: (message) => infos.push(message),
-      notice: (message) => notices.push(message),
-      setFailed: (message) => failures.push(message),
-    },
-    {
+    github: {
       rest: {
         issues: {
-          createComment: async (comment) => {
+          createComment: async (comment: Comment) => {
             comments.push(comment);
           },
         },
       },
     },
-    { repo: { owner: 'owner', repo: 'repo' }, issue: { number: 42 } },
-  );
+    context: { repo: { owner: 'owner', repo: 'repo' }, issue: { number: 42 } },
+  });
 
   return { comments, failures, infos, notices };
 }
@@ -258,41 +177,34 @@ async function runDiagnostics({
     },
   };
 
-  await runDiagnosticsScript(
-    (id) => {
-      if (id === 'node:fs') return fsMock;
-      if (id === 'node:child_process') {
-        return {
-          execFileSync: (
-            file: string,
-            args: string[],
-            options: { encoding: string; timeout: number },
-          ) => {
-            expect(file).toBe('gemini');
-            expect(args).toEqual(['--version']);
-            expect(options).toEqual({ encoding: 'utf8', timeout: 5000 });
-            if (cliVersionFails) throw new Error('Version unavailable');
-            return cliVersion;
-          },
-        };
-      }
-      throw new Error(`Unexpected module requested by diagnostics script: ${id}`);
+  await runDiagnosticsModule({
+    fs: fsMock,
+    execFileSync: (
+      file: string,
+      args: string[],
+      options: { encoding: string; timeout: number },
+    ): string => {
+      expect(file).toBe('gemini');
+      expect(args).toEqual(['--version']);
+      expect(options).toEqual({ encoding: 'utf8', timeout: 5000 });
+      if (cliVersionFails) throw new Error('Version unavailable');
+      return cliVersion;
     },
-    { env: { GEMINI_OUTCOME: outcome, TELEMETRY_PATH: telemetryPath } },
-    {
-      notice: (message) => notices.push(message),
-      setOutput: (name, value) => {
+    env: { GEMINI_OUTCOME: outcome, TELEMETRY_PATH: telemetryPath },
+    core: {
+      notice: (message: string) => notices.push(message),
+      setOutput: (name: string, value: string) => {
         outputs[name] = value;
       },
     },
-    {
+    json: {
       parse: (text: string) => {
         onJsonParse?.(text);
         return JSON.parse(text) as unknown;
       },
       stringify: JSON.stringify,
     },
-  );
+  });
 
   return { notices, removedPaths, telemetryPath, outputs };
 }
@@ -354,8 +266,10 @@ describe('Gemini manual PR review recovery', () => {
       traces: false,
     });
     expect(diagnosticsStep).toContain('        continue-on-error: true');
-    expect(diagnosticsStep).toContain('core.notice');
-    expect(publicationStep).toContain('core.notice');
+    expect(diagnosticsStep).toContain('.github/ci/gemini-review-diagnostics.mjs');
+    expect(publicationStep).toContain('.github/ci/gemini-review-publication.mjs');
+    expect(diagnosticsStep).not.toContain('const parseJsonStream');
+    expect(publicationStep).not.toContain('const sanitizeMarkdown');
     const prompt = literalBlock(geminiStep, 'prompt');
     expect(prompt).toContain('For every finding, follow this order strictly');
     expect(prompt).toContain('Do not wait for final confirmation');
