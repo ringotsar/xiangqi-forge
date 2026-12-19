@@ -780,6 +780,31 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
   });
 
+  it('does not publish words from an inline comment before a nested block comment', async () => {
+    const result = await runPublication({
+      saved: 'Initialisation <!-- brouillon secret\n<!-- inner -->\n-->',
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
+  });
+
+  it('removes an inline comment prefix before a nested block comment', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime\nInitialisation <!-- brouillon secret\n<!-- inner -->\n-->',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.comments[0]?.body).not.toContain('<!--');
+    expect(result.comments[0]?.body).not.toContain('-->');
+    expect(result.comments[0]?.body).not.toContain('brouillon secret');
+  });
+
   it('handles repeated inline comment openers before a block fence', async () => {
     const result = await runPublication({
       saved: `${'<!--'.repeat(5000)}\n\`\`\`ts\n-->`,
@@ -789,6 +814,30 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
     expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":false');
+  });
+
+  it('scans repeated openers after a non-space prefix without quadratic rescans', async () => {
+    const startedAt = Date.now();
+    const result = await runPublication({
+      saved: `x ${'<!--'.repeat(15000)}`,
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    expect(Date.now() - startedAt).toBeLessThan(2000);
+  });
+
+  it('does not search for a close behind every escaped comment opener', async () => {
+    const startedAt = Date.now();
+    const result = await runPublication({
+      saved: '\\<!--'.repeat(15000),
+      outcome: 'failure',
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+    expect(Date.now() - startedAt).toBeLessThan(2000);
   });
 
   it('preserves an escaped HTML comment opener as literal text', async () => {
@@ -1492,10 +1541,108 @@ describe('Gemini execution diagnostics', () => {
     });
   });
 
+  it('recognizes native metric envelopes separately from log records', async () => {
+    const config = record({ 'event.name': 'gemini_cli.config', model: 'gemini-helium' });
+    const write = record({
+      'event.name': 'gemini_cli.tool_call',
+      function_name: 'write_file',
+      success: true,
+    });
+    const metric = JSON.stringify(
+      {
+        resource: { attributes: { 'service.name': 'gemini-cli' } },
+        scopeMetrics: [
+          {
+            scope: { name: 'gemini-sdk' },
+            metrics: [
+              {
+                descriptor: { name: 'gemini_cli.duration' },
+                dataPointType: 0,
+                dataPoints: [{ value: 1 }],
+              },
+            ],
+          },
+        ],
+      },
+      null,
+      2,
+    );
+    const result = await runDiagnostics({
+      telemetry: `${config}\n${write}\n${metric}`,
+    });
+
+    expect(payload(result.notices)).toMatchObject({
+      telemetry: {
+        records: 3,
+        recognizedRecords: 3,
+        logRecords: 2,
+        spanRecords: 0,
+        metricRecords: 1,
+        cliEventCount: 2,
+        unrecognizedRecords: 0,
+      },
+    });
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '1',
+      'write-file-telemetry-complete': 'true',
+    });
+  });
+
+  it('does not count span attributes as CLI log events or write proofs', async () => {
+    const config = record({ 'event.name': 'gemini_cli.config', model: 'gemini-helium' });
+    const span = JSON.stringify(
+      {
+        name: 'gemini_cli.tool_call',
+        kind: 0,
+        _spanContext: { traceId: 'trace-id', spanId: 'span-id', traceFlags: 1 },
+        parentSpanContext: { spanId: 'parent-span-id' },
+        startTime: [1, 0],
+        endTime: [1, 1],
+        status: { code: 0 },
+        attributes: {
+          'event.name': 'gemini_cli.tool_call',
+          function_name: 'write_file',
+          success: true,
+        },
+        links: [],
+        events: [],
+        _duration: [0, 1],
+        _ended: true,
+        resource: { attributes: {} },
+        instrumentationScope: { name: 'gemini-sdk' },
+      },
+      null,
+      2,
+    );
+    const result = await runDiagnostics({ telemetry: `${config}\n${span}` });
+
+    expect(payload(result.notices)).toMatchObject({
+      toolCalls: { count: 0, writeFileCalls: { count: 0, succeededCount: 0 } },
+      telemetry: {
+        records: 2,
+        recognizedRecords: 2,
+        logRecords: 1,
+        spanRecords: 1,
+        metricRecords: 0,
+        cliEventCount: 1,
+        unrecognizedRecords: 0,
+      },
+    });
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '0',
+      'write-file-telemetry-complete': 'true',
+    });
+  });
+
   it.each([
     ['array', '[{"attributes":{"event.name":"gemini_cli.config"}}]'],
     ['empty array', '[]'],
     ['object without attributes', '{}'],
+    ['malformed metric envelope', '{"resource":{},"scopeMetrics":[{}]}'],
+    [
+      'malformed span with attributes',
+      '{"attributes":{"event.name":"gemini_cli.tool_call"},"startTime":[1,0]}',
+    ],
   ])('marks an unrecognized telemetry format as incomplete: %s', async (_name, telemetry) => {
     const result = await runDiagnostics({ telemetry });
 

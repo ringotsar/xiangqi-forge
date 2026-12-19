@@ -402,17 +402,78 @@ jobs:
             }
 
             const parsedTelemetry = parseJsonStream(telemetryText);
-            const recognizedRecords = parsedTelemetry.records.filter(
-              (record) => isObject(record) && isObject(record.attributes),
+            const hasOwn = (value, key) =>
+              isObject(value) && Object.prototype.hasOwnProperty.call(value, key);
+            const isHrTime = (value) =>
+              Array.isArray(value) &&
+              value.length === 2 &&
+              value.every((part) => typeof part === 'number' && Number.isFinite(part));
+            // FileSpanExporter writes SpanImpl's own fields, including
+            // _spanContext/_ended. Logs can also have _spanContext, so use the
+            // complete span shape rather than that field alone.
+            const looksLikeSpan = (record) =>
+              ['startTime', 'endTime', 'parentSpanContext', '_ended', 'ended', '_duration', 'duration', 'status', 'kind', 'links', 'events'].some(
+                (key) => hasOwn(record, key),
+              );
+            const isSpanRecord = (record) => {
+              const spanContext = isObject(record) ? record._spanContext || record.spanContext : null;
+              return (
+                isObject(record) &&
+                isObject(record.attributes) &&
+                typeof record.name === 'string' &&
+                typeof record.kind === 'number' &&
+                isObject(spanContext) &&
+                typeof spanContext.traceId === 'string' &&
+                typeof spanContext.spanId === 'string' &&
+                isHrTime(record.startTime) &&
+                isHrTime(record.endTime) &&
+                isObject(record.status) &&
+                (typeof record._ended === 'boolean' || typeof record.ended === 'boolean')
+              );
+            };
+            // FileMetricExporter writes { resource, scopeMetrics }, unlike the
+            // log and span objects which have a root attributes field.
+            const isMetricRecord = (record) =>
+              isObject(record) &&
+              isObject(record.resource) &&
+              Array.isArray(record.scopeMetrics) &&
+              record.scopeMetrics.every(
+                (scope) =>
+                  isObject(scope) &&
+                  isObject(scope.scope) &&
+                  typeof scope.scope.name === 'string' &&
+                  Array.isArray(scope.metrics) &&
+                  scope.metrics.every(
+                    (metric) =>
+                      isObject(metric) &&
+                      isObject(metric.descriptor) &&
+                      typeof metric.descriptor.name === 'string' &&
+                      typeof metric.dataPointType === 'number' &&
+                      Array.isArray(metric.dataPoints),
+                  ),
+              );
+            const logRecords = parsedTelemetry.records.filter(
+              (record) =>
+                isObject(record) &&
+                isObject(record.attributes) &&
+                !looksLikeSpan(record) &&
+                !hasOwn(record, 'scopeMetrics'),
             );
-            const attributes = recognizedRecords.map((record) => record.attributes);
+            const spanRecords = parsedTelemetry.records.filter(isSpanRecord);
+            const metricRecords = parsedTelemetry.records.filter(isMetricRecord);
+            const recognizedRecordCount = new Set([
+              ...logRecords,
+              ...spanRecords,
+              ...metricRecords,
+            ]).size;
+            const attributes = logRecords.map((record) => record.attributes);
             const cliEventCount = attributes.filter(
               (item) =>
                 typeof item['event.name'] === 'string' &&
                 item['event.name'].startsWith('gemini_cli.'),
             ).length;
             const unrecognizedRecords =
-              parsedTelemetry.records.length - recognizedRecords.length;
+              parsedTelemetry.records.length - recognizedRecordCount;
             const config = attributes.find(
               (item) => item['event.name'] === 'gemini_cli.config',
             );
@@ -543,7 +604,10 @@ jobs:
                 readError: telemetryReadError,
                 cleanupError: telemetryCleanupError,
                 records: parsedTelemetry.records.length,
-                recognizedRecords: recognizedRecords.length,
+                recognizedRecords: recognizedRecordCount,
+                logRecords: logRecords.length,
+                spanRecords: spanRecords.length,
+                metricRecords: metricRecords.length,
                 cliEventCount,
                 unrecognizedRecords,
                 invalidRecords: parsedTelemetry.invalidRecords,
@@ -644,9 +708,18 @@ jobs:
               const htmlCommentAt = (start, blockOnly = false) => {
                 if (!value.startsWith('<!--', start)) return null;
                 if (blockOnly) {
-                  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
-                  const prefix = value.slice(lineStart, start);
-                  if (prefix.length > 3 || /[^ ]/.test(prefix)) return null;
+                  // Only up to three spaces may precede a block comment. Check
+                  // that bounded prefix directly: lastIndexOf + slice would
+                  // rescan a long line for every repeated comment opener.
+                  let prefixStart = start;
+                  while (
+                    prefixStart > 0 &&
+                    start - prefixStart < 3 &&
+                    value[prefixStart - 1] === ' '
+                  ) {
+                    prefixStart -= 1;
+                  }
+                  if (prefixStart > 0 && value[prefixStart - 1] !== '\n') return null;
                 }
                 if (value[start + 4] === '>') return { start, end: start + 5 };
                 if (value.startsWith('->', start + 4)) {
@@ -785,8 +858,24 @@ jobs:
               let mode = 'text';
               let inlineStart = -1;
               let inlineClose = null;
+              let commentCloseAfterBlock = -1;
               let index = 0;
               while (index < value.length) {
+                if (commentCloseAfterBlock >= 0 && index >= commentCloseAfterBlock && mode === 'text') {
+                  if (value.startsWith('-->', index)) {
+                    // The opener before an interrupting block is ambiguous;
+                    // do not leave its apparent closing marker in the post.
+                    index += 3;
+                    commentCloseAfterBlock = -1;
+                    continue;
+                  }
+                  if (value[index] === ' ' || value[index] === '\t' || value[index] === '\r' || value[index] === '\n') {
+                    append(value[index]);
+                    index += 1;
+                    continue;
+                  }
+                  commentCloseAfterBlock = -1;
+                }
                 if (mode === 'inline') {
                   if (inlineClose && index === inlineClose.start) {
                     append(value.slice(index, inlineClose.end), '');
@@ -849,23 +938,25 @@ jobs:
                   mode = 'inline';
                   continue;
                 }
-                const comment = htmlCommentAt(index);
-                if (comment && !isEscaped(index)) {
-                  const blockComment = htmlCommentAt(index, true);
-                  const nestedBlock = blockComment
-                    ? null
-                    : blockRangeInside(index, comment.end);
-                  if (nestedBlock) {
-                    // A block at a line start interrupts an inline-comment
-                    // paragraph. Keep its literal prefix and jump straight to
-                    // the block instead of rescanning nested comment openers.
-                    append(value.slice(index, nestedBlock.start));
-                    index = nestedBlock.start;
+                if (value.startsWith('<!--', index) && !isEscaped(index)) {
+                  const comment = htmlCommentAt(index);
+                  if (comment) {
+                    const blockComment = htmlCommentAt(index, true);
+                    const nestedBlock = blockComment
+                      ? null
+                      : blockRangeInside(index, comment.end);
+                    if (nestedBlock) {
+                      // A block at a line start interrupts an inline-comment
+                      // paragraph. Do not publish the ambiguous comment prefix;
+                      // jump straight to the block instead of rescanning openers.
+                      commentCloseAfterBlock = nestedBlock.end;
+                      index = nestedBlock.start;
+                      continue;
+                    }
+                    // An unclosed comment outside code is discarded through EOF.
+                    index = comment.end;
                     continue;
                   }
-                  // An unclosed comment outside code is discarded through EOF.
-                  index = comment.end;
-                  continue;
                 }
                 append(value[index]);
                 index += 1;
