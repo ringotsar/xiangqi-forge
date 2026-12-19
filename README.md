@@ -202,7 +202,10 @@ xiangqi-forge/
 
 CI uses [Bun](https://bun.sh/) 1.5.0 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
 (22.13 or later) for development tools. See `package.json` for other supported Node majors.
-Use Bun to preserve the committed `bun.lock`; the scripts also work with npm.
+Use Bun to preserve the committed `bun.lock`. Bun 1.5 or later is **required** for the quality
+gates and the build: `typecheck`, `lint`, `format` and `build` run Bun's native tools
+(`bun check`, `bun lint`, `bun fmt`) and fail without it. `install`, `dev`, `preview` and `test`
+still run with npm.
 
 ### Installation
 
@@ -284,12 +287,11 @@ stop any running process with `bun run dev:service:remove`.
 Compile TypeScript and build the optimized production assets:
 
 ```bash
-# With Bun
 bun run build
-
-# Or with npm
-npm run build
 ```
+
+> The build starts with `bun check` (four TypeScript projects), so Bun is required —
+> `npm run build` fails without it.
 
 To preview the built app locally:
 
@@ -562,7 +564,7 @@ not itself transfer copyright. The following workflow is for authorized contribu
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
 3. Ensure all tests pass (`bun run test` or `npm test`)
-4. Verify build succeeds (`bun run build` or `npm run build`)
+4. Verify build succeeds (`bun run build`)
 5. Follow the conventions in [`AGENTS.md`](./AGENTS.md) (module boundaries, i18n, test placement)
 6. Commit your changes (`git commit -m 'feat: add amazing feature'`)
 7. Push to the branch (`git push origin feature/amazing-feature`)

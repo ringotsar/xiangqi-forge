@@ -66,7 +66,7 @@
 | Analytics / traceurs / cookies | ✅ (par absence) | Aucun script tiers de mesure ; 0 cookie ; les clés `localStorage` fonctionnelles sont celles de [`preferences/registry.ts`](../../src/modules/preferences/registry.ts) (voir la note sous ce tableau) |
 | Requêtes tierces | ❌ | Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`) dans `index.html` |
 | Backend / base de données | ✅ (par absence) | 100 % client, aucune donnée utilisateur transmise |
-| CI sécurité | ✅ | `.github/workflows/ci.yml` : Gitleaks, OSV-Scanner, ESLint, `tsc`, Vitest, E2E, deploy |
+| CI sécurité | ✅ | `.github/workflows/ci.yml` : Gitleaks, OSV-Scanner, `bun lint`, `bun check`, Vitest, E2E, deploy |
 | Déploiement | ✅ | [Workers static assets](../reference/cloudflare-deployment.md) : workflows configurés, activation et recette à effectuer |
 | Sourcemaps / `console` en prod | ✅ | `vite.config.ts` : `sourcemap: false`, `dropConsole`/`dropDebugger` |
 | Version visible | ✅ (partiel) | Hash de commit en pied de sidebar ; pas de version sémantique ni de changelog |
