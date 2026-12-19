@@ -840,6 +840,70 @@ describe('Gemini manual PR review recovery', () => {
     expect(Date.now() - startedAt).toBeLessThan(2000);
   });
 
+  it('preserves an unclosed comment opener inside an indented code block', async () => {
+    const result = await runPublication({
+      saved:
+        '### Constat légitime\n\n    <!-- literal <tag>\n    Texte du snippet\n\n### Constat suivant',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('    <!-- literal <tag>');
+    expect(result.comments[0]?.body).toContain('    Texte du snippet');
+    expect(result.comments[0]?.body).toContain('### Constat suivant');
+  });
+
+  it('preserves leading indented code instead of trimming it into an HTML comment', async () => {
+    const result = await runPublication({
+      saved: '    <!-- literal\n\n### Constat légitime\n',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('    <!-- literal');
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+  });
+
+  it('preserves a closed comment inside a tab-indented code block', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime\n\n\t<!-- literal -->\n\tTexte du snippet',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('\t<!-- literal -->');
+    expect(result.comments[0]?.body).toContain('\tTexte du snippet');
+  });
+
+  it('does not let an earlier inline comment skip an indented code block', async () => {
+    const result = await runPublication({
+      saved: 'Texte <!-- outer\n\n    <!-- inner\n\n### Constat suivant',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('    <!-- inner');
+    expect(result.comments[0]?.body).toContain('### Constat suivant');
+    expect(result.comments[0]?.body).not.toContain('Texte <!-- outer');
+  });
+
+  it('does not mistake a four-space paragraph continuation for indented code', async () => {
+    const result = await runPublication({
+      saved: 'Texte du paragraphe\n    <!-- literal -->\nSuite visible',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('Texte du paragraphe');
+    expect(result.comments[0]?.body).toContain('Suite visible');
+    expect(result.comments[0]?.body).not.toContain('<!-- literal -->');
+  });
+
   it('preserves an escaped HTML comment opener as literal text', async () => {
     const result = await runPublication({
       saved: '### Constat légitime\n\\<!-- littéral\nTexte visible',
@@ -919,7 +983,7 @@ describe('Gemini manual PR review recovery', () => {
   it('rejects progress variants and placeholders in French and English', async () => {
     const result = await runPublication({
       saved:
-        '## Analyse en cours…\n### Initialisation\n\nReview in progress...\nAnalyzing the changes\nTODO',
+        '## Analyse en cours…\n### Initialisation\n\nReview in progress...\nAnalyzing the changes\nTODO\nRevue en cours\nInitialisation en cours\nRevue partielle\nRevue de la PR en cours',
       outcome: 'failure',
     });
 
@@ -988,6 +1052,23 @@ describe('Gemini manual PR review recovery', () => {
     expect(
       result.comments[0]?.body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]'),
     ).toBe(true);
+  });
+
+  it('escapes HTML openers when truncating a published comment', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n<details>\n<pre>\n${'a'.repeat(70000)}`,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('&lt;details>');
+    expect(body).toContain('&lt;pre>');
+    expect(body).not.toContain('<details>');
+    expect(body).not.toContain('<pre>');
+    expect(body.length).toBeLessThanOrEqual(65000);
+    expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
 
   it('does not split a surrogate pair when bounding a published comment', async () => {

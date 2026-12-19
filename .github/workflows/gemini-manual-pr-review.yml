@@ -633,9 +633,9 @@ jobs:
             const fs = require('node:fs');
             const reviewPath = '.gemini-review/review.md';
             const savedBody = fs.existsSync(reviewPath)
-              ? fs.readFileSync(reviewPath, 'utf8').trim()
+              ? fs.readFileSync(reviewPath, 'utf8').trimEnd()
               : '';
-            const summaryBody = process.env.REVIEW_BODY?.trim() || '';
+            const summaryBody = process.env.REVIEW_BODY?.trimEnd() || '';
             const outcome = process.env.GEMINI_OUTCOME || '';
             const diagnosticsOutcome = process.env.GEMINI_DIAGNOSTICS_OUTCOME || '';
             const writeFileSucceededRaw = process.env.WRITE_FILE_SUCCEEDED_COUNT || '';
@@ -779,15 +779,98 @@ jobs:
               if (scanMode === 'fence') {
                 blockRanges.push({ start: scanStart, end: value.length });
               }
-              const blockRangeInside = (start, end) => {
+
+              // Indented code is literal too, but unlike a fence it cannot
+              // interrupt an open paragraph. Index only lines which can start
+              // a block; this keeps a four-space continuation in a paragraph
+              // on the normal inline-comment path.
+              const sourceLines = [];
+              for (let start = 0; start < value.length; ) {
+                let end = value.indexOf('\n', start);
+                if (end < 0) end = value.length;
+                else end += 1;
+                let contentEnd = end;
+                if (contentEnd > start && value[contentEnd - 1] === '\n') contentEnd -= 1;
+                if (contentEnd > start && value[contentEnd - 1] === '\r') contentEnd -= 1;
+                let cursor = start;
+                let indentation = 0;
+                while (cursor < contentEnd) {
+                  if (value[cursor] === ' ') indentation += 1;
+                  else if (value[cursor] === '\t') indentation += 4 - (indentation % 4);
+                  else break;
+                  cursor += 1;
+                }
+                sourceLines.push({
+                  start,
+                  end,
+                  contentEnd,
+                  indentation,
+                  blank: cursor === contentEnd,
+                });
+                start = end;
+              }
+              const indentedRanges = [];
+              let indentedStart = -1;
+              let canStartIndented = true;
+              let existingRangeIndex = 0;
+              const closeIndented = (end) => {
+                if (indentedStart < 0) return;
+                indentedRanges.push({ start: indentedStart, end, kind: 'indented' });
+                indentedStart = -1;
+              };
+              for (const line of sourceLines) {
+                while (
+                  existingRangeIndex < blockRanges.length &&
+                  blockRanges[existingRangeIndex].end <= line.start
+                ) {
+                  existingRangeIndex += 1;
+                }
+                const existing = blockRanges[existingRangeIndex];
+                if (existing && existing.start < line.end && existing.end > line.start) {
+                  closeIndented(line.start);
+                  canStartIndented = true;
+                  continue;
+                }
+                if (indentedStart >= 0) {
+                  if (line.blank || line.indentation >= 4) continue;
+                  closeIndented(line.start);
+                  canStartIndented = false;
+                }
+                if (line.blank) {
+                  canStartIndented = true;
+                  continue;
+                }
+                if (line.indentation >= 4 && canStartIndented) {
+                  indentedStart = line.start;
+                  continue;
+                }
+                const lineText = value.slice(line.start, line.contentEnd);
+                canStartIndented = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|>)/.test(lineText);
+              }
+              closeIndented(value.length);
+              const inlineBlockRanges = [...blockRanges, ...indentedRanges].sort(
+                (left, right) => left.start - right.start,
+              );
+              const indentedRangeAt = (start) => {
                 let low = 0;
-                let high = blockRanges.length;
+                let high = indentedRanges.length;
                 while (low < high) {
                   const middle = Math.floor((low + high) / 2);
-                  if (blockRanges[middle].start <= start) low = middle + 1;
+                  if (indentedRanges[middle].start <= start) low = middle + 1;
                   else high = middle;
                 }
-                const range = blockRanges[low];
+                const range = indentedRanges[low - 1];
+                return range && range.start <= start && start < range.end ? range : null;
+              };
+              const blockRangeInside = (start, end) => {
+                let low = 0;
+                let high = inlineBlockRanges.length;
+                while (low < high) {
+                  const middle = Math.floor((low + high) / 2);
+                  if (inlineBlockRanges[middle].start <= start) low = middle + 1;
+                  else high = middle;
+                }
+                const range = inlineBlockRanges[low];
                 return range && range.start < end ? range : null;
               };
 
@@ -835,13 +918,13 @@ jobs:
                 const closing = runs[low] || null;
                 if (!closing) return null;
                 low = 0;
-                high = blockRanges.length;
+                high = inlineBlockRanges.length;
                 while (low < high) {
                   const middle = Math.floor((low + high) / 2);
-                  if (blockRanges[middle].start < start) low = middle + 1;
+                  if (inlineBlockRanges[middle].start < start) low = middle + 1;
                   else high = middle;
                 }
-                const range = blockRanges[low];
+                const range = inlineBlockRanges[low];
                 if (range && range.start <= closing.start) return null;
                 low = 0;
                 high = paragraphBreaks.length;
@@ -861,6 +944,14 @@ jobs:
               let commentCloseAfterBlock = -1;
               let index = 0;
               while (index < value.length) {
+                if (mode === 'text' && (index === 0 || value[index - 1] === '\n')) {
+                  const indented = indentedRangeAt(index);
+                  if (indented) {
+                    append(value.slice(index, indented.end), '');
+                    index = indented.end;
+                    continue;
+                  }
+                }
                 if (commentCloseAfterBlock >= 0 && index >= commentCloseAfterBlock && mode === 'text') {
                   if (value.startsWith('-->', index)) {
                     // The opener before an interrupting block is ambiguous;
@@ -969,7 +1060,7 @@ jobs:
                 .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
                 .replace(/\s+/g, ' ')
                 .trim();
-              return /^(?:revue de code(?: pr)?|code review|analyse(?: en cours| des modifications(?: en cours)?| du diff| du code| de la pr| de la pull request)?|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)?|analysis(?: in progress| of (?:the )?(?:diff|code|changes|pr|pull request))?(?: in progress)?|analy[sz](?:ing|e)(?: the)?(?: changes| diff| code| pr| pull request)(?: in progress)?|initiali[sz]ation(?: of (?:the )?(?:review|code review|pr|pull request))?|review(?: in progress)?|reviewing(?: the)?(?: diff| code| changes| pr| pull request)|pending|placeholder|todo|brouillon|draft)$/u.test(
+              return /^(?:revue(?: de code(?: pr)?| de la pr| de la pull request)? en cours|revue partielle|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)? en cours|revue de code(?: pr)?|code review|analyse(?: en cours| des modifications(?: en cours)?| du diff| du code| de la pr| de la pull request)?|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)?|analysis(?: in progress| of (?:the )?(?:diff|code|changes|pr|pull request))?(?: in progress)?|analy[sz](?:ing|e)(?: the)?(?: changes| diff| code| pr| pull request)(?: in progress)?|initiali[sz]ation(?: of (?:the )?(?:review|code review|pr|pull request))?|review(?: in progress)?|reviewing(?: the)?(?: diff| code| changes| pr| pull request)|pending|placeholder|todo|brouillon|draft)$/u.test(
                 normalized,
               );
             };
@@ -1049,10 +1140,10 @@ jobs:
             let body = '';
             let selectedSource = 'none';
             if (fileHasSubstantiveContent) {
-              body = sanitizedFile.text.trim();
+              body = sanitizedFile.text.trimEnd();
               selectedSource = 'file';
             } else if (summaryHasSubstantiveContent) {
-              body = sanitizedSummary.text.trim();
+              body = sanitizedSummary.text.trimEnd();
               selectedSource = 'summary';
             }
             core.notice(
@@ -1097,7 +1188,8 @@ jobs:
                 .replace(/\\/g, '\\\\')
                 .replace(/`/g, '\\`')
                 .replace(/~/g, '\\~')
-                .replace(/<!--/g, '&lt;!--');
+                .replace(/<!--/g, '&lt;!--')
+                .replace(/<([A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)/g, '&lt;$1');
             let trimmed = body;
             if (body.length > 65000 - header.length) {
               // Do not try to repair arbitrary CommonMark at an arbitrary cut.
