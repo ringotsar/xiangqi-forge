@@ -122,6 +122,7 @@ interface SelectMenuKeyContext<T extends string> {
   readonly options: readonly SelectOption<T>[];
   readonly focusedIndex: number;
   readonly isMobileDrawer: boolean;
+  readonly triggerRef: React.RefObject<HTMLButtonElement | null>;
   readonly setFocusedIndex: React.Dispatch<React.SetStateAction<number>>;
   readonly commitOption: (option: SelectOption<T> | undefined) => void;
   readonly closeMenu: (returnFocus?: boolean) => void;
@@ -132,6 +133,7 @@ function handleOpenSelectKey<T extends string>({
   options,
   focusedIndex,
   isMobileDrawer,
+  triggerRef,
   setFocusedIndex,
   commitOption,
   closeMenu,
@@ -166,6 +168,10 @@ function handleOpenSelectKey<T extends string>({
       if (isMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 640) {
         event.preventDefault();
       } else {
+        if (event.shiftKey) {
+          // Move focus back to the trigger before default Shift+Tab leaves the control.
+          triggerRef.current?.focus();
+        }
         closeMenu(false);
       }
       break;
@@ -310,6 +316,9 @@ export function Select<T extends string = string>({
     setIsOpen(false);
     if (returnFocus) {
       triggerRef.current?.focus();
+    } else if (document.activeElement === listRef.current) {
+      // Avoid aria-hidden warning when closing while the listbox still holds focus.
+      listRef.current?.blur();
     }
   }, []);
 
@@ -352,6 +361,7 @@ export function Select<T extends string = string>({
         options,
         focusedIndex,
         isMobileDrawer,
+        triggerRef,
         setFocusedIndex,
         commitOption,
         closeMenu,

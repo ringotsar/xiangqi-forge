@@ -132,7 +132,6 @@ export const CustomCadenceModal: React.FC<CustomCadenceModalProps> = ({
 }) => {
   const { t } = useI18n();
   const defaultMinutes = String(Math.max(1, Math.floor(initialControl.initialSeconds / 60)));
-  const preservedSeconds = initialControl.initialSeconds % 60;
   const defaultIncrement = String(initialControl.incrementSeconds);
 
   const [minutes, setMinutes] = useState<string>(defaultMinutes);
@@ -151,11 +150,9 @@ export const CustomCadenceModal: React.FC<CustomCadenceModalProps> = ({
       Number.isInteger(incVal) &&
       incVal >= 0;
 
-    // Preserve legacy sub-minute seconds when only the increment is edited.
-    const extraSeconds = minutes.trim() === defaultMinutes ? preservedSeconds : 0;
     const parsed = TimeControlSchema.safeParse({
       id: 'custom',
-      initialSeconds: minVal * 60 + extraSeconds,
+      initialSeconds: minVal * 60,
       incrementSeconds: incVal,
     });
 

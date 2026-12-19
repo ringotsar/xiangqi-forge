@@ -56,7 +56,7 @@ export interface SetupScreenProps {
   readonly onDifficultyChange: (difficulty: BotPresetDifficulty) => void;
   /** Current custom-bot search settings (`lab`). */
   readonly customSettings: BotCustomSettings;
-  /** Minimum response delay of the next solo game; `null` keeps the persona's own. */
+  /** Minimum response delay of the next solo game in milliseconds (`1000` by default). */
   readonly soloPaceMs?: number | null;
   /** Sets the minimum response delay of the next solo game. */
   readonly onSoloPaceChange?: (ms: number | null) => void;
@@ -376,7 +376,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       </header>
 
       {/* Main setup area: safe centering keeps the top reachable when content overflows short portrait screens */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col px-3 sm:px-6 pb-4 overflow-y-auto">
+      <main className="relative flex-1 min-h-0 flex flex-col px-3 sm:px-6 pb-4 overflow-y-auto">
         <div className="m-auto w-full flex justify-center">{renderSetupBody()}</div>
       </main>
 

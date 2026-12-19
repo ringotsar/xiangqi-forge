@@ -13,12 +13,12 @@ import { parseFen } from '@xiangqi-forge/core/xiangqi-core';
 import { XiangqiBoard } from '../board-ui/XiangqiBoard';
 import { useBoardPieceTheme } from '../board-ui/board-theme-context';
 import { SetupScreen } from './SetupScreen';
-
-const INITIAL_PREVIEW_BOARD = parseFen().board;
 import { CustomDifficultyModal, type PlayerSideChoice } from '../solo-game';
 import type { AnalysisAid, AnalysisAidSwitches, SetupMode } from '../game-mode';
 import type { AppSessions, AppWindows, SharedModalsSlot } from './app-shell-types';
 import type { useSoloSuspense } from './useSoloSuspense';
+
+const INITIAL_PREVIEW_BOARD = parseFen().board;
 
 /** Props of {@link SetupRoute}. */
 export interface SetupRouteProps {

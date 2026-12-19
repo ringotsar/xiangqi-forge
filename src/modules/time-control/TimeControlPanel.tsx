@@ -12,9 +12,11 @@ import { Clock3 } from 'lucide-react';
 import {
   TIME_CONTROLS,
   TimeControlSchema,
+  UNLIMITED_TIME_CONTROL,
   formatClockTime,
   describeControl,
   describeLocalizedControl,
+  isUnlimitedTimeControl,
   type ClockSnapshot,
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
@@ -147,7 +149,10 @@ export function TimeControlPanel({
           }}
           className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-sm"
         >
-          {TIME_CONTROLS.map((control) => (
+          <option value={UNLIMITED_TIME_CONTROL.id}>
+            {describeLocalizedControl(UNLIMITED_TIME_CONTROL, t)}
+          </option>
+          {TIME_CONTROLS.filter((control) => !isUnlimitedTimeControl(control)).map((control) => (
             <option key={control.id} value={control.id}>
               {describeLocalizedControl(control, t)}
             </option>

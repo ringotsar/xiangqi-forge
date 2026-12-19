@@ -12,7 +12,9 @@ import { Users, Clock3, Download, Flag, Handshake, RefreshCw, Scale } from 'luci
 import {
   TIME_CONTROLS,
   TimeControlSchema,
+  UNLIMITED_TIME_CONTROL,
   describeLocalizedControl,
+  isUnlimitedTimeControl,
   type TimeControl,
 } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
@@ -159,7 +161,10 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
             onChange={(e) => handleCadenceChange(e.target.value as TimeControl['id'])}
             className={`w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-xs font-medium text-slate-800 dark:text-slate-200 ${FOCUS_OUTLINE_CLASS}`}
           >
-            {TIME_CONTROLS.map((ctrl) => (
+            <option value={UNLIMITED_TIME_CONTROL.id}>
+              {describeLocalizedControl(UNLIMITED_TIME_CONTROL, t)}
+            </option>
+            {TIME_CONTROLS.filter((ctrl) => !isUnlimitedTimeControl(ctrl)).map((ctrl) => (
               <option key={ctrl.id} value={ctrl.id}>
                 {describeLocalizedControl(ctrl, t)}
               </option>
