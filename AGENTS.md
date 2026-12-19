@@ -102,7 +102,7 @@ Three defects reached CI green-locally-but-red-remotely because this gate was ru
 
 Between gate runs, check only affected tests with `bun test --isolate=global --environment=happy-dom --preload ./src/tests/setup.ts <file>`; run `bun run test:dev-service` locally only when modifying `scripts/dev/` or `src/tests/dev-service.test.ts` (matching CI).
 
-**Unit tests run with `bun test --parallel --isolate=global`.** Per-file overrides use `// @vitest-environment node` or `happy-dom`. `vitest-projects.ts` and `src/tests/test-project-assignment.test.ts` currently guard the `pure`/`dom` boundary rules.
+**Unit tests run with `bun test --parallel --isolate=global`.** Per-file overrides use `// @vitest-environment node` or `happy-dom`; `src/tests/test-project-assignment.test.ts` guards non-default dictionary preloading.
 
 Before pushing, run `bun run lint` and `bun run format:check`. CI also runs `bun run lint:workflows`; actionlint checks each workflow `run:` block with shellcheck, and fails if shellcheck is missing. Run `bun run format` or enable format-on-save in `.vscode/settings.json`.
 

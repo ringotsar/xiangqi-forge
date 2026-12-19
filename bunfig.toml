@@ -93,6 +93,5 @@ coveragePathIgnorePatterns = [
   "scripts/**",
   ".github/**",
   "*.config.ts",
-  "vitest-projects.ts",
   "**/*.d.ts",
 ]
