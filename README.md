@@ -344,15 +344,11 @@ GitHub Actions runs the read-only checks in the existing `checks` job.
 Run the unit test suite using `bun test`:
 
 ```bash
-# Run all tests once
+# Run all tests once (requires Bun)
 bun run test
-# or
-npm test
 
-# Run tests in watch mode
+# Run tests in watch mode (requires Bun)
 bun run test:watch
-# or
-npm run test:watch
 ```
 
 > Use `bun run test` for the full parallel suite (skips `dev-service.test.ts`; run `bun run test:dev-service` when changing `scripts/dev/`).

@@ -37,54 +37,82 @@ const NON_NEGATIVE_INTEGER = /^\d+$/;
 
 function parseLcovCounter(rawValue) {
   if (!NON_NEGATIVE_INTEGER.test(rawValue)) return null;
-  return Number.parseInt(rawValue, 10);
+  const value = Number.parseInt(rawValue, 10);
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+function emptyRecord() {
+  return {
+    linesTotal: null,
+    linesCovered: null,
+    functionsTotal: null,
+    functionsCovered: null,
+  };
 }
 
 /**
  * Aggregates `LF`/`LH` (lines) and `FNF`/`FNH` (functions) counters across all
- * records in an LCOV report.
+ * records in an LCOV report, validating each `SF:` → `end_of_record` block.
  *
  * @param lcovContent - Raw UTF-8 contents of `lcov.info`.
  * @returns Aggregated totals, or `null` when no `SF:` record is found, a counter
- * is malformed/negative, totals are zero, or covered exceeds total.
+ * is malformed/negative/non-safe/duplicated, a record is unclosed, totals are
+ * zero, or covered exceeds total in any record.
  */
 export function parseLcovTotals(lcovContent) {
   let hasRecord = false;
+  let current = null;
   let linesTotal = 0;
   let linesCovered = 0;
   let functionsTotal = 0;
   let functionsCovered = 0;
 
+  const counterFields = [
+    ['LF:', 'linesTotal'],
+    ['LH:', 'linesCovered'],
+    ['FNF:', 'functionsTotal'],
+    ['FNH:', 'functionsCovered'],
+  ];
+
   for (const rawLine of lcovContent.split(/\r?\n/)) {
     const line = rawLine.trim();
+    if (line.length === 0) continue;
+
     if (line.startsWith('SF:')) {
+      if (current !== null) return null;
       hasRecord = true;
-    } else if (line.startsWith('LF:')) {
-      const value = parseLcovCounter(line.slice(3));
+      current = emptyRecord();
+      continue;
+    }
+
+    if (line === 'end_of_record') {
+      if (current === null) return null;
+      const recLinesTotal = current.linesTotal ?? 0;
+      const recLinesCovered = current.linesCovered ?? 0;
+      const recFunctionsTotal = current.functionsTotal ?? 0;
+      const recFunctionsCovered = current.functionsCovered ?? 0;
+      if (recLinesCovered > recLinesTotal || recFunctionsCovered > recFunctionsTotal) {
+        return null;
+      }
+      linesTotal += recLinesTotal;
+      linesCovered += recLinesCovered;
+      functionsTotal += recFunctionsTotal;
+      functionsCovered += recFunctionsCovered;
+      current = null;
+      continue;
+    }
+
+    for (const [prefix, field] of counterFields) {
+      if (!line.startsWith(prefix)) continue;
+      if (current === null || current[field] !== null) return null;
+      const value = parseLcovCounter(line.slice(prefix.length));
       if (value === null) return null;
-      linesTotal += value;
-    } else if (line.startsWith('LH:')) {
-      const value = parseLcovCounter(line.slice(3));
-      if (value === null) return null;
-      linesCovered += value;
-    } else if (line.startsWith('FNF:')) {
-      const value = parseLcovCounter(line.slice(4));
-      if (value === null) return null;
-      functionsTotal += value;
-    } else if (line.startsWith('FNH:')) {
-      const value = parseLcovCounter(line.slice(4));
-      if (value === null) return null;
-      functionsCovered += value;
+      current[field] = value;
+      break;
     }
   }
 
-  if (
-    !hasRecord ||
-    linesTotal === 0 ||
-    functionsTotal === 0 ||
-    linesCovered > linesTotal ||
-    functionsCovered > functionsTotal
-  ) {
+  if (current !== null || !hasRecord || linesTotal === 0 || functionsTotal === 0) {
     return null;
   }
 

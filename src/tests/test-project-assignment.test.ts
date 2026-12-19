@@ -33,7 +33,7 @@ describe('setup : préchargement ciblé des dictionnaires', () => {
 
     for (const name of files) {
       const file = resolve(TESTS_DIR, name);
-      if (file.endsWith(SELF)) continue;
+      if (file === resolve(ROOT, SELF)) continue;
 
       const lines = readFileSync(file, 'utf8').split('\n');
       const first = lines.findIndex((l) => switchCall.test(l));

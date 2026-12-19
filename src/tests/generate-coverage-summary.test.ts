@@ -2,8 +2,8 @@
  * Unit tests for scripts/ci/generate-coverage-summary.mjs.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'bun:test';
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   COVERAGE_THRESHOLDS,
@@ -82,6 +82,17 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
       expect(
         parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:6\nLF:10\nLH:10\nend_of_record\n'),
       ).toBeNull();
+      // Compensating records must not hide an invalid record.
+      expect(
+        parseLcovTotals(
+          'SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLH:15\nend_of_record\nSF:src/b.ts\nFNF:5\nFNH:5\nLF:10\nLH:0\nend_of_record\n',
+        ),
+      ).toBeNull();
+      // Duplicate counters inside one record and unclosed records must be rejected.
+      expect(
+        parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLF:20\nLH:10\nend_of_record\n'),
+      ).toBeNull();
+      expect(parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLH:5\n')).toBeNull();
     });
 
     it('parses CRLF line endings cleanly', () => {
@@ -147,18 +158,21 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
   });
 
   describe('runCoverageSummary', () => {
-    const tempLcovPath = resolve(tmpdir(), `test-coverage-${Date.now()}.info`);
-    const tempOutputPath = resolve(tmpdir(), `test-step-summary-${Date.now()}.md`);
+    let tempDir = '';
+    let tempLcovPath = '';
+    let tempOutputPath = '';
 
     beforeEach(() => {
+      tempDir = mkdtempSync(join(tmpdir(), 'xiangqi-cov-summary-'));
+      tempLcovPath = resolve(tempDir, 'lcov.info');
+      tempOutputPath = resolve(tempDir, 'step-summary.md');
       vi.spyOn(console, 'log').mockImplementation(() => {});
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       vi.spyOn(console, 'error').mockImplementation(() => {});
     });
 
     afterEach(() => {
-      if (existsSync(tempLcovPath)) unlinkSync(tempLcovPath);
-      if (existsSync(tempOutputPath)) unlinkSync(tempOutputPath);
+      if (tempDir) rmSync(tempDir, { recursive: true, force: true });
       vi.restoreAllMocks();
     });
 
