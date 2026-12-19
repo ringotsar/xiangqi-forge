@@ -50,7 +50,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...rest
 }) => {
   const classes = [
-    'ui-btn relative overflow-hidden transition-[color,background-color,border-color,box-shadow,transform]',
+    'ui-btn relative overflow-hidden cursor-pointer disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform]',
     FOCUS_OUTLINE_CLASS,
     SHAPE_CLASSES[shape],
     VARIANT_CLASSES[variant],

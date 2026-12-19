@@ -11,31 +11,60 @@ import { z } from 'zod';
 import type { PieceColor } from '../xiangqi-core/types';
 
 /** Validates the initial time and per-move increment of a match clock. */
-export const TimeControlSchema = z.object({
-  id: z.enum(['bullet', 'blitz', 'rapid', 'classical', 'tournament', 'custom']),
-  initialSeconds: z.number().int().min(1).max(10800),
-  incrementSeconds: z.number().int().min(0).max(600),
-});
+export const TimeControlSchema = z
+  .object({
+    id: z.enum(['unlimited', 'bullet', 'blitz', 'rapid', 'classical', 'tournament', 'custom']),
+    initialSeconds: z.number().int().min(0).max(10800),
+    incrementSeconds: z.number().int().min(0).max(600),
+  })
+  .refine(
+    (control) =>
+      control.id === 'unlimited'
+        ? control.initialSeconds === 0 && control.incrementSeconds === 0
+        : control.initialSeconds >= 1,
+    { message: 'Timed controls require at least 1 initial second; unlimited requires 0/0.' },
+  );
 /** Validated time-control preset shape. */
 export type TimeControl = z.infer<typeof TimeControlSchema>;
 
+/** Returns whether the given time control represents an untimed (unlimited) game. */
+export function isUnlimitedTimeControl(control: TimeControl): boolean {
+  return control.id === 'unlimited';
+}
+
 /** Frozen values for an active match; no wall-clock timestamp is persisted. */
-export const ResumableClockSchema = z.object({
-  control: TimeControlSchema,
-  remainingMs: z.object({ red: z.number().positive(), black: z.number().positive() }),
-});
+export const ResumableClockSchema = z
+  .object({
+    control: TimeControlSchema,
+    remainingMs: z.object({ red: z.number().min(0), black: z.number().min(0) }),
+  })
+  .refine(
+    (saved) =>
+      saved.control.id === 'unlimited'
+        ? saved.remainingMs.red === 0 && saved.remainingMs.black === 0
+        : saved.remainingMs.red > 0 && saved.remainingMs.black > 0,
+    { message: 'Timed resumable clocks require positive remainingMs; unlimited requires 0/0.' },
+  );
 export type ResumableClock = z.infer<typeof ResumableClockSchema>;
 
-/** Built-in time-control presets, from untimed to rapid play. */
+/** Untimed preset (no clock limit, no increment). */
+export const UNLIMITED_TIME_CONTROL: TimeControl = {
+  id: 'unlimited',
+  initialSeconds: 0,
+  incrementSeconds: 0,
+};
+
+/** Built-in time-control presets (indices 0..4 keep historical timed order; index 5 is unlimited). */
 export const TIME_CONTROLS: readonly TimeControl[] = [
   { id: 'bullet', initialSeconds: 60, incrementSeconds: 1 },
   { id: 'blitz', initialSeconds: 180, incrementSeconds: 2 },
   { id: 'rapid', initialSeconds: 600, incrementSeconds: 5 },
-  { id: 'classical', initialSeconds: 1200, incrementSeconds: 5 },
-  { id: 'tournament', initialSeconds: 2700, incrementSeconds: 10 },
+  { id: 'classical', initialSeconds: 1200, incrementSeconds: 10 },
+  { id: 'tournament', initialSeconds: 2700, incrementSeconds: 15 },
+  UNLIMITED_TIME_CONTROL,
 ];
 /** Default clock preset used when a game has no explicit time control. */
-export const DEFAULT_TIME_CONTROL: TimeControl = TIME_CONTROLS[2]!;
+export const DEFAULT_TIME_CONTROL: TimeControl = UNLIMITED_TIME_CONTROL;
 
 /** Read-only snapshot of both clocks and their running state. */
 export interface ClockSnapshot {
@@ -63,6 +92,7 @@ export class MatchClock {
   private control: TimeControl;
   private remainingMs: Record<PieceColor, number>;
   private activeColor: PieceColor | null = null;
+  private unlimitedActive = false;
   private flaggedColor: PieceColor | null = null;
   private startedAt = 0;
   private firstHistoryPly = 0;
@@ -76,7 +106,13 @@ export class MatchClock {
   start(control: TimeControl, now: number): void {
     this.control = TimeControlSchema.parse(control);
     this.remainingMs = { red: control.initialSeconds * 1000, black: control.initialSeconds * 1000 };
-    this.activeColor = 'red';
+    if (isUnlimitedTimeControl(this.control)) {
+      this.activeColor = null;
+      this.unlimitedActive = true;
+    } else {
+      this.activeColor = 'red';
+      this.unlimitedActive = false;
+    }
     this.flaggedColor = null;
     this.startedAt = now;
     this.firstHistoryPly = 0;
@@ -88,7 +124,13 @@ export class MatchClock {
     const { control, remainingMs } = ResumableClockSchema.parse(saved);
     this.control = control;
     this.remainingMs = remainingMs;
-    this.activeColor = turn;
+    if (isUnlimitedTimeControl(control)) {
+      this.activeColor = null;
+      this.unlimitedActive = true;
+    } else {
+      this.activeColor = turn;
+      this.unlimitedActive = false;
+    }
     this.flaggedColor = null;
     this.startedAt = now;
     this.firstHistoryPly = ply;
@@ -98,13 +140,20 @@ export class MatchClock {
   /** Reads a fresh frozen state without altering the active clock. */
   capture(now: number): ResumableClock | null {
     const { activeColor, flaggedColor, control, remainingMs } = this.snapshot(now);
-    if (!activeColor || flaggedColor || remainingMs.red <= 0 || remainingMs.black <= 0) return null;
+    if (isUnlimitedTimeControl(control)) {
+      return this.unlimitedActive && !flaggedColor
+        ? { control, remainingMs: { red: 0, black: 0 } }
+        : null;
+    }
+    if (!activeColor || flaggedColor || remainingMs.red <= 0 || remainingMs.black <= 0) {
+      return null;
+    }
     return { control, remainingMs };
   }
 
   snapshot(now: number): ClockSnapshot {
     const remainingMs = { ...this.remainingMs };
-    if (this.activeColor) {
+    if (this.activeColor && !isUnlimitedTimeControl(this.control)) {
       remainingMs[this.activeColor] = Math.max(
         0,
         remainingMs[this.activeColor] - Math.max(0, now - this.startedAt),
@@ -120,6 +169,9 @@ export class MatchClock {
 
   /** Settles the deadline before accepting a move, including when browser timers were suspended. */
   checkTimeout(now: number): PieceColor | null {
+    if (isUnlimitedTimeControl(this.control)) {
+      return null;
+    }
     if (this.activeColor && this.snapshot(now).remainingMs[this.activeColor] <= 0) {
       this.flaggedColor = this.activeColor;
       this.remainingMs[this.activeColor] = 0;
@@ -129,6 +181,9 @@ export class MatchClock {
   }
 
   completeMove(color: PieceColor, now: number): boolean {
+    if (isUnlimitedTimeControl(this.control)) {
+      return this.unlimitedActive;
+    }
     if (this.checkTimeout(now) || this.activeColor !== color) return false;
     this.remainingMs = this.snapshot(now).remainingMs;
     this.remainingMs[color] += this.control.incrementSeconds * 1000;
@@ -141,6 +196,7 @@ export class MatchClock {
   stop(now: number): void {
     this.remainingMs = this.snapshot(now).remainingMs;
     this.activeColor = null;
+    this.unlimitedActive = false;
   }
 
   /**
@@ -159,6 +215,7 @@ export class MatchClock {
       black: this.control.initialSeconds * 1000,
     };
     this.activeColor = null;
+    this.unlimitedActive = false;
     this.flaggedColor = null;
     this.startedAt = 0;
     this.firstHistoryPly = 0;
@@ -167,6 +224,11 @@ export class MatchClock {
 
   /** Restore the clock at the beginning of the undone turn; increments cannot accumulate. */
   undoToPly(ply: number, now: number): boolean {
+    if (isUnlimitedTimeControl(this.control)) {
+      if (!this.unlimitedActive || ply < this.firstHistoryPly) return false;
+      this.activeColor = null;
+      return true;
+    }
     if (this.flaggedColor || this.checkTimeout(now)) return false;
     const index = ply - this.firstHistoryPly;
     const entry = this.history[index];
@@ -181,11 +243,15 @@ export class MatchClock {
 
 /** Converts a time-control preset to the PGN `TimeControl` header format. */
 export function toPgnTimeControl(control: TimeControl): string {
+  if (isUnlimitedTimeControl(control)) {
+    return '-';
+  }
   return `${control.initialSeconds}+${control.incrementSeconds}`;
 }
 
 /** Translation keys for the built-in time-control presets. */
 export const TIME_CONTROL_LABELS: Record<TimeControl['id'], string> = {
+  unlimited: 'Temps illimité',
   bullet: 'Bullet',
   blitz: 'Blitz',
   rapid: 'Rapide',
@@ -194,11 +260,22 @@ export const TIME_CONTROL_LABELS: Record<TimeControl['id'], string> = {
   custom: 'Personnalisé',
 };
 
-/** Returns a compact, language-independent description of a time control. */
-export function describeControl(control: TimeControl): string {
+function formatControlDuration(control: TimeControl): string {
   const minutes = Math.floor(control.initialSeconds / 60);
   const seconds = control.initialSeconds % 60;
-  return `${TIME_CONTROL_LABELS[control.id]} · ${minutes ? `${minutes} min` : ''}${seconds ? ` ${seconds} s` : ''} + ${control.incrementSeconds} s`;
+  const parts: string[] = [];
+  if (minutes > 0) parts.push(`${minutes} min`);
+  if (seconds > 0) parts.push(`${seconds} s`);
+  const base = parts.length > 0 ? `${parts.join(' ')} ` : '';
+  return `${base}+ ${control.incrementSeconds} s`;
+}
+
+/** Returns a compact, language-independent description of a time control. */
+export function describeControl(control: TimeControl): string {
+  if (isUnlimitedTimeControl(control)) {
+    return TIME_CONTROL_LABELS.unlimited;
+  }
+  return `${TIME_CONTROL_LABELS[control.id]} · ${formatControlDuration(control)}`;
 }
 
 /** Formats a time-control description using the supplied translation callback. */
@@ -207,7 +284,8 @@ export function describeLocalizedControl(
   translate: (path: string) => string,
 ): string {
   const label = translate(`ui.timeControl.presets.${control.id}`);
-  const minutes = Math.floor(control.initialSeconds / 60);
-  const seconds = control.initialSeconds % 60;
-  return `${label} · ${minutes ? `${minutes} min` : ''}${seconds ? ` ${seconds} s` : ''} + ${control.incrementSeconds} s`;
+  if (isUnlimitedTimeControl(control)) {
+    return label;
+  }
+  return `${label} · ${formatControlDuration(control)}`;
 }

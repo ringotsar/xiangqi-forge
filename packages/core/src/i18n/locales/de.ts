@@ -171,6 +171,7 @@ export const de = {
       waiting: 'Wartet',
       timeRemaining: 'Verbleibende Zeit für {camp}',
       presets: {
+        unlimited: 'Unbegrenzt',
         bullet: 'Bullet',
         blitz: 'Blitz',
         rapid: 'Schnellschach',
