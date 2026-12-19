@@ -131,4 +131,85 @@ describe('Field + Input / Select / Textarea', () => {
 
     expect(onValueChange).toHaveBeenLastCalledWith('blitz');
   });
+
+  it('closes on backdrop click without leaking click, restores focus, and supports Escape, Home, End, disabled options, and mobile drawer', () => {
+    const onValueChange = vi.fn();
+    const onOutsideClick = vi.fn();
+    act(() => {
+      root.render(
+        <div>
+          <Field label="Cadence">
+            <Select
+              options={[
+                { value: 'a', label: 'A', disabled: true },
+                { value: 'b', label: 'B' },
+                { value: 'c', label: 'C' },
+                { value: 'd', label: 'D' },
+                { value: 'e', label: 'E' },
+                { value: 'f', label: 'F', disabled: true },
+              ]}
+              value="b"
+              onValueChange={onValueChange}
+            />
+          </Field>
+          <button type="button" onClick={onOutsideClick}>
+            Outside
+          </button>
+        </div>,
+      );
+    });
+
+    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    act(() => {
+      trigger.click();
+    });
+
+    const listbox = host.querySelector<HTMLUListElement>('ul[role="listbox"]')!;
+    expect(listbox.parentElement?.getAttribute('data-mobile-drawer')).toBe('true');
+
+    // Clicking disabled option does not commit or close.
+    const disabledOpt = host.querySelector<HTMLLIElement>('li[role="option"][data-value="a"]')!;
+    act(() => {
+      disabledOpt.click();
+    });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Home/End skip disabled options.
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    });
+    const endActive = listbox.querySelector('li[data-active="true"]');
+    expect(endActive?.getAttribute('data-value')).toBe('e');
+
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    });
+    const homeActive = listbox.querySelector('li[data-active="true"]');
+    expect(homeActive?.getAttribute('data-value')).toBe('b');
+
+    // Escape closes and returns focus to the trigger.
+    act(() => {
+      listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+
+    // Reopen and click backdrop: closes, restores focus, does not trigger underlying button.
+    act(() => {
+      trigger.click();
+    });
+    const backdrop = host.querySelector<HTMLDivElement>('[data-select-backdrop="true"]')!;
+    expect(backdrop).not.toBeNull();
+    act(() => {
+      backdrop.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    act(() => {
+      backdrop.click();
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    expect(onOutsideClick).not.toHaveBeenCalled();
+  });
 });

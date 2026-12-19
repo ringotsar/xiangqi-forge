@@ -234,6 +234,7 @@ function SelectBackdrop({ isMobileDrawer, onClose }: SelectBackdropProps): React
   return (
     <div
       aria-hidden="true"
+      data-select-backdrop="true"
       className={`fixed inset-0 z-40 ${backdropTone} cursor-default select-none`}
       onClick={(event) => {
         event.preventDefault();
@@ -304,23 +305,6 @@ export function Select<T extends string = string>({
     if (!isOpen || focusedIndex < 0) return;
     document.getElementById(`${listId}-${focusedIndex}`)?.scrollIntoView?.({ block: 'nearest' });
   }, [isOpen, focusedIndex, listId]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleOutsidePointer = (event: PointerEvent | MouseEvent) => {
-      const container = containerRef.current;
-      if (container && !container.contains(event.target as Node)) {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener('pointerdown', handleOutsidePointer, true);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutsidePointer, true);
-    };
-  }, [isOpen]);
 
   const closeMenu = useCallback((returnFocus = false) => {
     setIsOpen(false);

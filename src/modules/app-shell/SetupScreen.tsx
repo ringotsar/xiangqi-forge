@@ -23,12 +23,11 @@ import {
   type SetupMode,
   type SimulationSetup,
 } from '@xiangqi-forge/core/game-mode';
-import {
-  getDifficultyConfig,
-  type BotCustomSettings,
-  type BotDifficulty,
-  type BotPresetDifficulty,
-  type PlayerSideChoice,
+import type {
+  BotCustomSettings,
+  BotDifficulty,
+  BotPresetDifficulty,
+  PlayerSideChoice,
 } from '@xiangqi-forge/core/solo-game';
 import { type TimeControl } from '@xiangqi-forge/core/time-control';
 import { useI18n } from '../i18n';
@@ -152,7 +151,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       startTestId: 'human-vs-human-local-start-btn',
       startLabel: t('humanVsHumanLocal.startGame'),
       startBtnClass:
-        'bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 text-white shadow-red-950/20',
+        'bg-none bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 text-white shadow-red-950/20',
     },
     botVsBot: {
       title: t('ui.sidebar.modeBotVsBot'),
@@ -160,7 +159,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       badgeClass: 'bg-teal-500 text-slate-950',
       startTestId: 'simulation-start',
       startLabel: t('ui.setup.startSimulation'),
-      startBtnClass: 'bg-emerald-700 hover:bg-emerald-800 text-white',
+      startBtnClass: 'bg-none bg-emerald-700 hover:bg-emerald-800 text-white',
     },
     lab: {
       title: t('ui.lab.title'),
@@ -169,7 +168,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       startTestId: 'solo-start-btn',
       startLabel: t('soloGame.startGame'),
       startBtnClass:
-        'bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white shadow-emerald-950/20',
+        'bg-none bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white shadow-emerald-950/20',
     },
   };
 
@@ -260,8 +259,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 id="solo-response-pace"
                 selectTestId="solo-response-pace"
                 label={t('ui.setup.paceLabel')}
-                value={soloPaceMs}
-                defaultMs={getDifficultyConfig(difficulty, customSettings).minMoveDelayMs}
+                value={soloPaceMs ?? 1000}
                 onChange={onSoloPaceChange}
                 hint={t('ui.setup.paceHint')}
               />
@@ -333,7 +331,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       data-testid="setup-screen"
       data-screen="setup"
       data-mode={mode}
-      className="setup-screen relative w-full min-h-dvh flex flex-col bg-surface-canvas text-text-primary font-sans selection:bg-red-800 selection:text-white pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] select-none transition-colors duration-150"
+      className="setup-screen relative w-full h-dvh flex flex-col bg-surface-canvas text-text-primary font-sans selection:bg-red-800 selection:text-white pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)] select-none transition-colors duration-150"
     >
       {/* Subtle decorative radial accent */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">

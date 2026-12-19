@@ -252,4 +252,23 @@ describe('suspended Fischer clocks', () => {
     expect(clock.undoToPly(3, 6000)).toBe(true);
     expect(clock.snapshot(6000).activeColor).toBeNull();
   });
+
+  it('captures and resumes an unlimited game end-to-end without activating a timed clock', () => {
+    const clock = new MatchClock();
+    clock.start(UNLIMITED_TIME_CONTROL, 0);
+    expect(clock.completeMove('red', 1500)).toBe(true);
+    const saved = clock.capture(2500);
+    expect(saved).toEqual({
+      control: UNLIMITED_TIME_CONTROL,
+      remainingMs: { red: 0, black: 0 },
+    });
+
+    const restored = new MatchClock();
+    restored.resume(saved!, 'black', 1, 90_000);
+    expect(restored.snapshot(90_000).activeColor).toBeNull();
+    expect(restored.checkTimeout(999_999)).toBeNull();
+    expect(restored.completeMove('black', 91_000)).toBe(true);
+    expect(restored.undoToPly(1, 92_000)).toBe(true);
+    expect(restored.snapshot(92_000).activeColor).toBeNull();
+  });
 });

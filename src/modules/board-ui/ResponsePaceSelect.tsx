@@ -70,7 +70,7 @@ export const ResponsePaceSelect: React.FC<ResponsePaceSelectProps> = ({
   if (mixed) {
     selectedValue = '';
   } else if (value === null) {
-    selectedValue = 'default';
+    selectedValue = allowDefault ? 'default' : String(RESPONSE_PACE_CHOICES_MS[0]);
   } else {
     selectedValue = String(value);
   }

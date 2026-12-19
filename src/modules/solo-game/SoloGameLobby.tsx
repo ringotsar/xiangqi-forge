@@ -125,6 +125,12 @@ export function SoloGameLobby({
 
   const handleCadenceChange = (id: TimeControl['id']) => {
     setCustomError('');
+    if (id === 'custom') {
+      const initialSeconds = Math.max(1, Number(customMinutes) || 5) * 60;
+      const incrementSeconds = Math.max(0, Number(customIncrement) || 0);
+      onTimeControlChange({ id: 'custom', initialSeconds, incrementSeconds });
+      return;
+    }
     const preset = TIME_CONTROLS.find((c) => c.id === id);
     if (preset) {
       onTimeControlChange(preset);

@@ -29,6 +29,15 @@ export interface FieldProps {
   readonly className?: string;
 }
 
+function isCustomSelectElement(element: React.ReactElement<FieldControlProps>): boolean {
+  const elementType: unknown = element.type;
+  if (elementType === Select) return true;
+  if (typeof elementType === 'object' && elementType !== null && 'type' in elementType) {
+    return elementType.type === Select;
+  }
+  return false;
+}
+
 /**
  * Wraps a form control with an associated `<label>` and optional error/hint text.
  */
@@ -38,7 +47,7 @@ export const Field: React.FC<FieldProps> = ({ label, error, hint, children, clas
   const controlId = children.props.id ?? generatedId;
   const messageId = useId();
   const hasMessage = Boolean(error || hint);
-  const isCustomSelect = children.type === Select;
+  const isCustomSelect = isCustomSelectElement(children);
 
   const existingDescribedBy = children.props['aria-describedby'];
   const describedBy = hasMessage
