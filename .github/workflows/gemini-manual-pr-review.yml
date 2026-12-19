@@ -705,6 +705,14 @@ jobs:
                 return { end, marker, length };
               };
 
+              const abruptHtmlCommentAt = (start) => {
+                if (!value.startsWith('<!--', start)) return null;
+                if (value[start + 4] === '>') return { start, end: start + 5 };
+                if (value.startsWith('->', start + 4)) {
+                  return { start, end: start + 6 };
+                }
+                return null;
+              };
               const htmlCommentAt = (start, blockOnly = false) => {
                 if (!value.startsWith('<!--', start)) return null;
                 if (blockOnly) {
@@ -721,10 +729,8 @@ jobs:
                   }
                   if (prefixStart > 0 && value[prefixStart - 1] !== '\n') return null;
                 }
-                if (value[start + 4] === '>') return { start, end: start + 5 };
-                if (value.startsWith('->', start + 4)) {
-                  return { start, end: start + 6 };
-                }
+                const abrupt = abruptHtmlCommentAt(start);
+                if (abrupt) return abrupt;
                 const close = value.indexOf('-->', start + 4);
                 return { start, end: close < 0 ? value.length : close + 3 };
               };
@@ -944,10 +950,17 @@ jobs:
               const hasCommentCloseOutsideCode = (start) => {
                 if (outsideCommentClosePositions === null) {
                   const inlineCodeRanges = [];
+                  const abruptCommentRanges = [];
                   for (let cursor = 0; cursor < value.length; ) {
                     const block = blockRangeAt(cursor);
                     if (block) {
                       cursor = block.end;
+                      continue;
+                    }
+                    const abruptComment = abruptHtmlCommentAt(cursor);
+                    if (abruptComment && !isEscaped(cursor)) {
+                      abruptCommentRanges.push(abruptComment);
+                      cursor = abruptComment.end;
                       continue;
                     }
                     if (value[cursor] !== '`') {
@@ -972,7 +985,8 @@ jobs:
                     if (close < 0) break;
                     if (
                       !rangeAt(inlineBlockRanges, close) &&
-                      !rangeAt(inlineCodeRanges, close)
+                      !rangeAt(inlineCodeRanges, close) &&
+                      !rangeAt(abruptCommentRanges, close)
                     ) {
                       positions.push(close);
                     }
@@ -1007,6 +1021,11 @@ jobs:
                       append(value.slice(index, block.end), '');
                       index = block.end;
                     }
+                    continue;
+                  }
+                  const abruptComment = abruptHtmlCommentAt(index);
+                  if (abruptComment && !isEscaped(index)) {
+                    index = abruptComment.end;
                     continue;
                   }
                   if (value.startsWith('-->', index)) {
@@ -1283,13 +1302,14 @@ jobs:
                 .replace(/\\/g, '\\\\')
                 .replace(/`/g, '\\`')
                 .replace(/~/g, '\\~')
+                .replace(/\$/g, '\\$')
                 .replace(/<!--/g, '&lt;!--')
                 .replace(/<([!?])/g, '&lt;$1')
                 .replace(/<([A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)/g, '&lt;$1');
             let trimmed = body;
             if (body.length > 65000 - header.length) {
               // Do not try to repair arbitrary CommonMark at an arbitrary cut.
-              // A literal-text prefix keeps the suffix outside code and comments.
+              // A literal-text prefix keeps the suffix outside code, comments and math.
               let low = 0;
               let high = Math.min(body.length, maxBodyLength);
               while (low < high) {

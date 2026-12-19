@@ -926,6 +926,24 @@ describe('Gemini manual PR review recovery', () => {
     expect(body).not.toContain('-->');
   });
 
+  it.each(['<!-->', '<!--->'])(
+    'does not let an inline abrupt empty comment close an outer draft: %s',
+    async (marker) => {
+      const result = await runPublication({
+        saved: `préfixe <!-- brouillon\n\`\`\`ts\nconst a = 1;\n\`\`\`\nfoo ${marker} suite brouillon -->\nBogue réel dans src/a.ts:10`,
+        outcome: 'failure',
+      });
+
+      expect(result.failures).toEqual([]);
+      expect(result.comments).toHaveLength(1);
+      const body = result.comments[0]?.body ?? '';
+      expect(body).toContain('Bogue réel dans src/a.ts:10');
+      expect(body).not.toContain('suite brouillon');
+      expect(body).not.toContain(marker);
+      expect(body).not.toContain('-->');
+    },
+  );
+
   it('preserves an unclosed comment opener inside an indented code block', async () => {
     const result = await runPublication({
       saved:
@@ -1170,9 +1188,9 @@ describe('Gemini manual PR review recovery', () => {
     ).toBe(true);
   });
 
-  it('escapes HTML openers when truncating a published comment', async () => {
+  it('escapes active Markdown when truncating a published comment', async () => {
     const result = await runPublication({
-      saved: `### Constat légitime\n\n<details>\n<pre>\n<?xml?>\n<!DOCTYPE html>\n<![CDATA[\n${'a'.repeat(70000)}`,
+      saved: `### Constat légitime\n\n<details>\n<pre>\n<?xml?>\n<!DOCTYPE html>\n<![CDATA[\n$$\n\\sum_{i=1}^{n} i\n${'a'.repeat(70000)}`,
       outcome: 'success',
     });
 
@@ -1189,6 +1207,9 @@ describe('Gemini manual PR review recovery', () => {
     expect(body).not.toContain('<?xml');
     expect(body).not.toContain('<!DOCTYPE');
     expect(body).not.toContain('<![CDATA[');
+    expect(body).toContain('\\$\\$');
+    expect(body).toContain('sum_{i=1}^{n} i');
+    expect(body).not.toContain('$$');
     expect(body.length).toBeLessThanOrEqual(65000);
     expect(body.endsWith('\n\n[... résumé tronqué car dépassant la limite GitHub]')).toBe(true);
   });
