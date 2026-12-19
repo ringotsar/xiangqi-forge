@@ -45,7 +45,6 @@ export function TimeControlPanel({
   const { t } = useI18n();
   const [choice, setChoice] = useState<TimeControl['id']>(value.id);
   const [minutes, setMinutes] = useState('5');
-  const [seconds, setSeconds] = useState('0');
   const [increment, setIncrement] = useState('3');
   const [error, setError] = useState('');
 
@@ -53,19 +52,15 @@ export function TimeControlPanel({
     event.preventDefault();
     const result = TimeControlSchema.safeParse({
       id: 'custom',
-      initialSeconds: Number(minutes) * 60 + Number(seconds),
+      initialSeconds: Number(minutes) * 60,
       incrementSeconds: Number(increment),
     });
     if (
       !result.success ||
       minutes.trim() === '' ||
-      seconds.trim() === '' ||
       increment.trim() === '' ||
       !Number.isInteger(Number(minutes)) ||
-      Number(minutes) < 0 ||
-      !Number.isInteger(Number(seconds)) ||
-      Number(seconds) < 0 ||
-      Number(seconds) > 59
+      Number(minutes) < 1
     ) {
       setError(t('ui.timeControl.validationError'));
       return;
@@ -162,27 +157,22 @@ export function TimeControlPanel({
       </div>
       {choice === 'custom' && (
         <form onSubmit={applyCustom} className="flex flex-col gap-2">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {[
               {
                 id: 'custom-minutes',
                 label: t('ui.timeControl.minutes'),
                 value: minutes,
                 set: setMinutes,
+                min: 1,
                 max: 180,
-              },
-              {
-                id: 'custom-seconds',
-                label: t('ui.timeControl.seconds'),
-                value: seconds,
-                set: setSeconds,
-                max: 59,
               },
               {
                 id: 'custom-increment',
                 label: t('ui.timeControl.increment'),
                 value: increment,
                 set: setIncrement,
+                min: 0,
                 max: 600,
               },
             ].map((field) => (
@@ -191,7 +181,7 @@ export function TimeControlPanel({
                 <input
                   id={field.id}
                   type="number"
-                  min="0"
+                  min={field.min}
                   max={field.max}
                   step="1"
                   required

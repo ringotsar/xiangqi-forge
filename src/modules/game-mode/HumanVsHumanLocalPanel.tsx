@@ -73,7 +73,6 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
 
   // Custom cadence form inputs state
   const [customMinutes, setCustomMinutes] = useState<string>('5');
-  const [customSeconds, setCustomSeconds] = useState<string>('0');
   const [customIncrement, setCustomIncrement] = useState<string>('3');
   const [customError, setCustomError] = useState<string>('');
 
@@ -90,20 +89,16 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
     e.preventDefault();
     const result = TimeControlSchema.safeParse({
       id: 'custom',
-      initialSeconds: Number(customMinutes) * 60 + Number(customSeconds),
+      initialSeconds: Number(customMinutes) * 60,
       incrementSeconds: Number(customIncrement),
     });
 
     if (
       !result.success ||
       customMinutes.trim() === '' ||
-      customSeconds.trim() === '' ||
       customIncrement.trim() === '' ||
       !Number.isInteger(Number(customMinutes)) ||
-      Number(customMinutes) < 0 ||
-      !Number.isInteger(Number(customSeconds)) ||
-      Number(customSeconds) < 0 ||
-      Number(customSeconds) > 59
+      Number(customMinutes) < 1
     ) {
       setCustomError(t('humanVsHumanLocal.customError'));
       return;
@@ -174,27 +169,22 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
 
           {selectedTimeControlId === 'custom' && (
             <form onSubmit={handleApplyCustomCadence} className="flex flex-col gap-2 pt-1">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {[
                   {
                     id: 'custom-minutes',
                     label: t('humanVsHumanLocal.customMinutes'),
                     value: customMinutes,
                     set: setCustomMinutes,
+                    min: 1,
                     max: 180,
-                  },
-                  {
-                    id: 'custom-seconds',
-                    label: t('humanVsHumanLocal.customSeconds'),
-                    value: customSeconds,
-                    set: setCustomSeconds,
-                    max: 59,
                   },
                   {
                     id: 'custom-increment',
                     label: t('humanVsHumanLocal.customIncrement'),
                     value: customIncrement,
                     set: setCustomIncrement,
+                    min: 0,
                     max: 600,
                   },
                 ].map((field) => (
@@ -207,7 +197,7 @@ export const HumanVsHumanLocalPanel: React.FC<HumanVsHumanLocalPanelProps> = ({
                     <input
                       id={field.id}
                       type="number"
-                      min="0"
+                      min={field.min}
                       max={field.max}
                       step="1"
                       required
