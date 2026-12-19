@@ -60,7 +60,7 @@ jobs:
           # Keep raw telemetry outside the workspace; upload it before diagnostics removes it.
           GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log
           GEMINI_TELEMETRY_LOG_PROMPTS: 'true'
-          GEMINI_TELEMETRY_LOG_TRACES: 'true'
+          GEMINI_TELEMETRY_TRACES_ENABLED: 'true'
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           gemini_model: gemini-helium
@@ -228,6 +228,32 @@ jobs:
                   .filter((key) => source[key] !== undefined)
                   .map((key) => [key, source[key]]),
               );
+            const parseToolArguments = (value) => {
+              if (isObject(value)) return value;
+              if (typeof value !== 'string' || !value) return {};
+              try {
+                const parsed = JSON.parse(value);
+                return isObject(parsed) ? parsed : {};
+              } catch {
+                return {};
+              }
+            };
+            const classifyToolError = (item) => {
+              const message =
+                typeof item['error.message'] === 'string'
+                  ? item['error.message']
+                  : typeof item.error === 'string'
+                    ? item.error
+                    : '';
+              if (!message) return undefined;
+              if (message.includes('is ignored by configured ignore patterns')) {
+                return 'ignored_by_configured_ignore_patterns';
+              }
+              if (/not found|does not exist|ENOENT/i.test(message)) return 'not_found';
+              if (/permission|denied|EACCES/i.test(message)) return 'permission_denied';
+              if (/timed? ?out/i.test(message)) return 'timeout';
+              return 'unclassified';
+            };
 
             let cliVersion = '';
             let cliVersionError = false;
@@ -325,6 +351,32 @@ jobs:
             const toolCalls = attributes.filter(
               (item) => item['event.name'] === 'gemini_cli.tool_call',
             );
+            const toolCallDetails = toolCalls
+              .filter((item) => item.function_name === 'write_file' || item.success === false)
+              .map((item) => {
+                const args = parseToolArguments(item.function_args);
+                const filteringOptions = isObject(args.file_filtering_options)
+                  ? args.file_filtering_options
+                  : {};
+                return {
+                  name: item.function_name,
+                  success: item.success,
+                  durationMs: item.duration_ms,
+                  decision: item.decision,
+                  path: [args.file_path, args.dir_path, args.path].find(
+                    (value) => typeof value === 'string',
+                  ),
+                  contentCharacters:
+                    typeof args.content === 'string' ? args.content.length : undefined,
+                  argumentKeys: Object.keys(args).sort(),
+                  respectGitIgnore:
+                    typeof args.respect_git_ignore === 'boolean'
+                      ? args.respect_git_ignore
+                      : filteringOptions.respect_git_ignore,
+                  errorType: item.error_type || item['error.type'],
+                  errorCategory: classifyToolError(item),
+                };
+              });
             const diagnostics = {
               outcome: process.env.GEMINI_OUTCOME || '',
               cliVersion,
@@ -355,6 +407,7 @@ jobs:
                 count: toolCalls.length,
                 names: unique(toolCalls.map((item) => item.function_name)),
                 failedCount: toolCalls.filter((item) => item.success === false).length,
+                selectedDetails: toolCallDetails,
               },
               projectSettings: {
                 modelName: isObject(settings.model) ? settings.model.name : undefined,

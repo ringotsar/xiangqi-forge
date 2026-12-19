@@ -531,6 +531,65 @@ describe('Gemini execution diagnostics', () => {
     }
   });
 
+  it('extracts sanitized paths and error categories without leaking tool content', async () => {
+    const sensitiveContent = 'top-secret-review-content';
+    const sensitiveError =
+      "File path '/workspace/.gemini-review/diff.patch' is ignored by configured ignore patterns.";
+    const telemetry = [
+      record({
+        'event.name': 'gemini_cli.tool_call',
+        function_name: 'read_file',
+        function_args: JSON.stringify({ file_path: '.gemini-review/diff.patch' }),
+        success: false,
+        duration_ms: 12,
+        error_type: 'validation_error',
+        'error.message': sensitiveError,
+      }),
+      record({
+        'event.name': 'gemini_cli.tool_call',
+        function_name: 'write_file',
+        function_args: JSON.stringify({
+          file_path: '.gemini-review/review.md',
+          content: sensitiveContent,
+        }),
+        success: true,
+        duration_ms: 8,
+      }),
+    ].join('\n');
+
+    const result = await runDiagnostics({ telemetry });
+    const diagnostics = payload(result.notices);
+
+    expect(diagnostics.toolCalls).toMatchObject({
+      count: 2,
+      names: ['read_file', 'write_file'],
+      failedCount: 1,
+      selectedDetails: [
+        {
+          name: 'read_file',
+          success: false,
+          durationMs: 12,
+          path: '.gemini-review/diff.patch',
+          argumentKeys: ['file_path'],
+          errorType: 'validation_error',
+          errorCategory: 'ignored_by_configured_ignore_patterns',
+        },
+        {
+          name: 'write_file',
+          success: true,
+          durationMs: 8,
+          path: '.gemini-review/review.md',
+          contentCharacters: sensitiveContent.length,
+          argumentKeys: ['content', 'file_path'],
+        },
+      ],
+    });
+    const serialized = result.notices.join('\n');
+    expect(serialized).not.toContain(sensitiveContent);
+    expect(serialized).not.toContain(sensitiveError);
+    expect(serialized).not.toContain('/workspace/.gemini-review/diff.patch');
+  });
+
   it('reports missing telemetry and CLI version failures without throwing', async () => {
     const result = await runDiagnostics({ cliVersionFails: true, outcome: 'cancelled' });
 
