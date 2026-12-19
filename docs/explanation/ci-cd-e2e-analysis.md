@@ -6,11 +6,11 @@
 
 ## Ce que valide la chaîne aujourd’hui
 
-`ci.yml` s’exécute pour les PR visant `main` et les pushs sur cette branche, sauf si tous les chemins sont ignorés (documentation, configuration d’éditeur, `.gitignore`). Les jobs de test utilisent Node 22, Bun 1.4.4 et `bun install --frozen-lockfile --ignore-scripts`. Les actions sont épinglées par SHA ; les runs obsolètes sont annulés par référence. Les durées ci-dessous sont celles des **jobs** du run `44322258999` (push, première tentative), pas des objectifs de service.
+`ci.yml` s’exécute pour les PR visant `main` et les pushs sur cette branche, sauf si tous les chemins sont ignorés (documentation, configuration d’éditeur, `.gitignore`). Les jobs de test utilisent Node 22, Bun 1.5.0 et `bun install --frozen-lockfile --ignore-scripts`. Les actions sont épinglées par SHA ; les runs obsolètes sont annulés par référence. Les durées ci-dessous sont celles des **jobs** du run `44322258999` (push, première tentative), pas des objectifs de service.
 
 | Job | Dépendance | Vérification ou action | Durée |
 |---|---|---|---:|
-| `checks` | Aucune | Gitleaks, OSV sur `bun.lock`, ESLint, Prettier, TypeScript, signal i18n informatif et actionlint | 38 s |
+| `checks` | Aucune | Gitleaks, OSV sur `bun.lock`, `bun lint`, `bun fmt`, `bun check`, signal i18n informatif et actionlint | 38 s |
 | `unit-tests` | Aucune | Vitest avec couverture V8, résumé sur le run et artefact LCOV | 1 min 42 s |
 | `e2e` / `ui` | `checks` | `chromium-ui`, 2 workers ; 28 tests dont deux audits axe | 1 min 46 s |
 | `e2e` / `engine` | `checks` | `chromium-engine`, 1 worker sur un runner distinct ; 14 tests comparant l’affichage au [trafic des vrais moteurs WASM](../../e2e/support/engine-traffic.ts) | 3 min 11 s |
@@ -29,7 +29,7 @@ gh api repos/{owner}/{repo}/actions/runs/44322258999/jobs \
 
 ### Suivi des trois points de l’audit E2E des 16–17 novembre
 
-1. **Tester le build de production : fait.** Chacun des trois runners navigateur construit `dist/` avec `bun run build:vite`, sans répéter `tsc`. La CI sert ce dossier via `vite preview --strictPort`, avec les en-têtes COOP/COEP nécessaires à `SharedArrayBuffer`. En local, Playwright démarre par défaut le serveur de développement ; le test en preview ne vérifie pas les en-têtes de l’hébergeur.
+1. **Tester le build de production : fait.** Chacun des trois runners navigateur construit `dist/` avec `bun run build:vite`, sans répéter la vérification de types. La CI sert ce dossier via `vite preview --strictPort`, avec les en-têtes COOP/COEP nécessaires à `SharedArrayBuffer`. En local, Playwright démarre par défaut le serveur de développement ; le test en preview ne vérifie pas les en-têtes de l’hébergeur.
 2. **Isoler le moteur et mettre les navigateurs en cache : fait, clé de cache à corriger.** Les deux entrées de la matrice desktop tournent en parallèle (`fail-fast: false`). Le script `test:e2e:chromium-engine` utilise `--no-deps` pour ne pas rejouer `chromium-ui`. Les caches Chromium et Chromium/WebKit existent déjà.
 3. **Éviter les clics forcés et tester le glisser-déposer : partiel.** [Le test desktop](../../e2e/board-gameplay.spec.ts) déplace réellement un canon à la souris, vérifie la cible magnétique, puis que l’historique avance d’un seul demi-coup. [Le test mobile](../../e2e/mobile-layout.spec.ts) sélectionne et désélectionne une pièce avec `tapIntersection()`, sans forcer le tap sur le cercle SVG. En revanche, `playMove()` dans [XiangqiPage](../../e2e/pages/XiangqiPage.ts) utilise encore `clickIntersection()`, qui exécute `.click({ force: true })` sur le cercle sous la pièce. Il ne vérifie pas que la cible reçoit normalement le clic ; le navigateur peut toucher l’élément qui la recouvre. Un tap n’est pas non plus un drag tactile de bout en bout.
 
@@ -78,4 +78,4 @@ Ces deux corrections peuvent être livrées sans accès aux réglages de product
 ### 5. Fermer deux angles morts des tests navigateur
 
 - **Interaction du plateau (ancien point 3).** Faire cibler à `playMove()` la pièce peinte ou l’intersection libre sans `force`, en conservant les `data-testid`. Tester qu’un plateau recouvert ne change ni de FEN ni de demi-coup, puis que le même geste après fermeture de la modale joue exactement un coup. Compléter le tap par un drag tactile avec cible légale et annulation ; distinguer les [tests d’événements du composant](../../src/tests/board-drag-interaction.test.tsx) de la vérification du geste sur vrai téléphone.
-- **Typage des tests eux-mêmes.** [`tsconfig.json`](../../tsconfig.json) inclut `src`, Vite et la configuration Playwright, mais pas les specs et le Page Object sous `e2e/`. Les ajouter au contrôle `tsc --noEmit` de `checks` (ou à une configuration de test dérivée), sans répéter ce travail dans les jobs navigateur. Une erreur de type introduite temporairement dans un appel au Page Object doit alors être détectée *avant* l’allocation des runners E2E.
+- **Typage des tests eux-mêmes.** [`tsconfig.json`](../../tsconfig.json) inclut `src`, Vite et la configuration Playwright, mais pas les specs et le Page Object sous `e2e/`. Les ajouter au contrôle `bun run typecheck` de `checks` (ou à une configuration de test dérivée), sans répéter ce travail dans les jobs navigateur. Une erreur de type introduite temporairement dans un appel au Page Object doit alors être détectée *avant* l’allocation des runners E2E.
