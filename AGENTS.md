@@ -100,7 +100,7 @@ State in the reply which command column you used.
 
 **Never commit `package-lock.json`.** `bun.lock` is the sole lock file: keep the ignore entry and revert any commit containing `package-lock.json` before pushing.
 
-Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with `npx` and without Prettier; a red pull request costs a review round.
+Three defects reached CI green-locally-but-red-remotely because this gate was run piecemeal with `npx` and without the format check; a red pull request costs a review round.
 
 Between gate runs, check only affected tests with `bunx vitest run <file>` (or `npx vitest run <file>` without Bun); do not repeat the full gate after each edit.
 
@@ -198,7 +198,7 @@ Before changing URL handling, network calls or related validation, read and pres
 * **TypeScript strictness:** `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Optional props must be omitted, not set to `undefined`; unused parameters are errors (prefix with `_` only when genuinely required).
 * Prefer `interface`s and discriminated unions for state/events, `type` imports for types (`import { type Foo }` / `import type`), `as const` for literal tables.
 * Use `z.infer` for anything crossing a boundary; derive types from schemas rather than duplicating them.
-* Use Prettier (2-space indent, single quotes, semicolons, trailing commas in multiline literals).
+* Use `bun run format` (Prettier-compatible style: 2-space indent, single quotes, semicolons, trailing commas in multiline literals).
   Use named exports and per-module barrels; `App.tsx` is the only default export.
 * Use **relative paths** (`../modules/...`); do not introduce a path alias.
 * Identifiers, keys, API/type names, comments and JSDoc are in English. Legacy French comments may remain or be translated, but must not be copied. Language rules for UI text and documentation are in §5.3 and §0.11 bis.

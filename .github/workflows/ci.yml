@@ -253,7 +253,7 @@ jobs:
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: bun .github/ci/ui-scope.ts
 
-      # A real failure (lint, Prettier, tsc, i18n) prints nothing readable on the run page: the
+      # A real failure (lint, fmt, check, i18n) prints nothing readable on the run page: the
       # reason sits in a log archive, one step down. Formatting the logs the commands above left
       # costs nothing — the job already pays a whole minute for less than one of work.
       - name: Summarise the failing command
@@ -320,7 +320,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       # Type-checking already ran in `checks` (a merge gate): this job proves the
-      # bundle compiles, which `tsc` alone does not.
+      # bundle compiles, which a type check alone does not.
       - name: Compile the production bundle
         if: steps.classify-code.outputs.code-changed != 'false'
         run: bun run build:vite
