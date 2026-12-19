@@ -163,7 +163,8 @@ jobs:
               let inString = false;
               let escaped = false;
               let truncated = false;
-              let adjacentRoot = -1;
+              let rootBoundary = false;
+              let linePrefixWhitespace = true;
               const closeActiveCandidates = (end) => {
                 for (const active of activeRoots) {
                   candidates[active].invalid = true;
@@ -171,17 +172,25 @@ jobs:
                 }
                 delimiters.length = 0;
                 activeRoots.length = 0;
-                adjacentRoot = -1;
+                rootBoundary = false;
               };
 
-              // Index roots at column zero or immediately after a compact root.
-              // A nested brace may also start a candidate in unindented JSON.
+              // Index roots at line starts (including indentation) or after a
+              // complete root and its whitespace. Nested braces may also start
+              // candidates; their parent slice deduplicates them later.
               for (let index = 0; index < text.length; index += 1) {
-                if (adjacentRoot >= 0 && adjacentRoot < index) adjacentRoot = -1;
                 const character = text[index];
                 const startsRoot =
                   (character === '{' || character === '[') &&
-                  (index === 0 || text[index - 1] === '\n' || index === adjacentRoot);
+                  (index === 0 ||
+                    text[index - 1] === '\n' ||
+                    rootBoundary ||
+                    linePrefixWhitespace);
+                if (rootBoundary && !/\s/.test(character)) rootBoundary = false;
+                if (character === '\n') linePrefixWhitespace = true;
+                else if (character !== ' ' && character !== '\t' && character !== '\r') {
+                  linePrefixWhitespace = false;
+                }
                 if (startsRoot && inString) {
                   // Literal newlines are invalid in JSON strings: recover at the
                   // next apparent root instead of losing the rest of the file.
@@ -228,7 +237,7 @@ jobs:
                     candidates[opened.candidate].end = index + 1;
                     activeRoots.pop();
                     if (activeRoots.length === 0 && delimiters.length === 0) {
-                      adjacentRoot = index + 1;
+                      rootBoundary = true;
                     }
                   }
                 }
@@ -262,17 +271,22 @@ jobs:
               }
               return { records, invalidRecords, truncated };
             };
-            const unique = (values) => [
-              ...new Set(values.filter((value) => value !== undefined && value !== null)),
-            ];
+            const unique = (values) =>
+              [...new Set(values.filter((value) => value !== undefined && value !== null))].slice(
+                0,
+                20,
+              );
             const uniqueObjects = (values) => {
               const seen = new Set();
-              return values.filter((value) => {
+              const result = [];
+              for (const value of values) {
                 const key = JSON.stringify(value);
-                if (seen.has(key)) return false;
+                if (seen.has(key)) continue;
                 seen.add(key);
-                return true;
-              });
+                result.push(value);
+                if (result.length === 20) break;
+              }
+              return result;
             };
             const stringArray = (value) =>
               Array.isArray(value)
@@ -400,7 +414,7 @@ jobs:
                     outputFormat: config.output_format,
                     coreTools:
                       typeof config.core_tools_enabled === 'string'
-                        ? config.core_tools_enabled.split(',').filter(Boolean)
+                        ? config.core_tools_enabled.split(',').filter(Boolean).slice(0, 20)
                         : [],
                     debugMode: config.debug_mode,
                     sandboxEnabled: config.sandbox_enabled,
@@ -482,7 +496,8 @@ jobs:
             const writeFileTelemetryComplete =
               process.env.WRITE_FILE_TELEMETRY_COMPLETE === 'true';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
-            const sanitizeMarkdown = (value, forTruncation = false) => {
+            const sanitizeMarkdown = (value, forTruncation = false, limit = value.length) => {
+              const endLimit = Math.min(Math.max(limit, 0), value.length);
               const textParts = [];
               const contentParts = [];
               const append = (text, content = text) => {
@@ -563,6 +578,23 @@ jobs:
                 fencedRanges.push({ start: scanStart, end: value.length });
               }
 
+              // CommonMark inline code spans cannot cross a blank line. Index
+              // blank-line starts once so pairing remains linear overall.
+              const paragraphBreaks = [];
+              let lineStart = 0;
+              for (let index = 0; index <= value.length; index += 1) {
+                if (index < value.length && value[index] !== '\n') continue;
+                let cursor = lineStart;
+                while (
+                  cursor < index &&
+                  (value[cursor] === ' ' || value[cursor] === '\t' || value[cursor] === '\r')
+                ) {
+                  cursor += 1;
+                }
+                if (cursor === index && lineStart > 0) paragraphBreaks.push(lineStart);
+                lineStart = index + 1;
+              }
+
               const runsByLength = new Map();
               for (let start = 0; start < value.length; ) {
                 if (value[start] !== '`') {
@@ -597,7 +629,17 @@ jobs:
                   else high = middle;
                 }
                 const range = fencedRanges[low];
-                return range && range.start <= closing.start ? null : closing;
+                if (range && range.start <= closing.start) return null;
+                low = 0;
+                high = paragraphBreaks.length;
+                while (low < high) {
+                  const middle = Math.floor((low + high) / 2);
+                  if (paragraphBreaks[middle] < start) low = middle + 1;
+                  else high = middle;
+                }
+                return low < paragraphBreaks.length && paragraphBreaks[low] <= closing.start
+                  ? null
+                  : closing;
               };
 
               let mode = 'text';
@@ -607,9 +649,11 @@ jobs:
               let inlineLength = 0;
               let inlineClose = null;
               let index = 0;
-              while (index < value.length) {
+              while (index < endLimit) {
                 if (mode === 'inline') {
                   if (inlineClose && index === inlineClose.start) {
+                    // Never consume a delimiter beyond the requested limit.
+                    if (inlineClose.end > endLimit) break;
                     append(value.slice(index, inlineClose.end), '');
                     const inline = value.slice(inlineStart, inlineClose.end);
                     if (hasFileLineReference(inline)) contentParts.push(inline);
@@ -627,6 +671,7 @@ jobs:
                 if (mode === 'fence') {
                   const closing = fenceAt(index, true);
                   if (closing) {
+                    if (closing.end > endLimit) break;
                     append(value.slice(index, closing.end), '');
                     index = closing.end;
                     mode = 'text';
@@ -641,6 +686,14 @@ jobs:
 
                 const opening = fenceAt(index, false);
                 if (opening) {
+                  if (opening.end > endLimit) {
+                    fenceStart = index;
+                    fenceOpeningEnd = opening.end;
+                    fenceMarker = opening.marker;
+                    fenceLength = opening.length;
+                    mode = 'fence';
+                    break;
+                  }
                   append(value.slice(index, opening.end), '');
                   fenceStart = index;
                   fenceOpeningEnd = opening.end;
@@ -654,20 +707,18 @@ jobs:
                   let end = index;
                   while (value[end] === '`') end += 1;
                   const closing = inlineClosing(end, end - index);
+                  if (end > endLimit) {
+                    // The cut splits this run. Report the complete run without
+                    // appending its partial delimiter to the truncated text.
+                    inlineStart = index;
+                    inlineLength = end - index;
+                    inlineClose = closing;
+                    mode = 'inline';
+                    break;
+                  }
                   if (!closing) {
-                    // An unmatched backtick run is ordinary text during normal
-                    // sanitizing. During truncation, conservatively treat the
-                    // first unmatched run as an interrupted span: later runs
-                    // may be content (notably in multi-backtick spans).
-                    if (forTruncation) {
-                      append(value.slice(index, end), '');
-                      inlineStart = index;
-                      inlineLength = end - index;
-                      inlineClose = null;
-                      index = end;
-                      mode = 'inline';
-                      continue;
-                    }
+                    // With the complete body indexed, a genuinely unmatched
+                    // run is ordinary text and cannot hide a later fence.
                     append(value.slice(index, end));
                     index = end;
                     continue;
@@ -681,15 +732,29 @@ jobs:
                   continue;
                 }
                 if (value.startsWith('<!--', index)) {
+                  if (value[index + 4] === '>') {
+                    index += 5;
+                    continue;
+                  }
+                  if (value.startsWith('->', index + 4)) {
+                    index += 6;
+                    continue;
+                  }
                   const end = value.indexOf('-->', index + 4);
                   // An unclosed comment outside code is discarded through EOF.
-                  if (end < 0) break;
+                  if (end < 0 || end + 3 > endLimit) break;
                   index = end + 3;
                   continue;
                 }
                 append(value[index]);
                 index += 1;
               }
+              const openInline =
+                forTruncation &&
+                mode === 'inline' &&
+                (inlineClose === null ||
+                  inlineClose.start >= endLimit ||
+                  inlineClose.end > endLimit);
               return {
                 text: textParts.join(''),
                 content: contentParts.join(''),
@@ -697,14 +762,9 @@ jobs:
                 openFenceEnd: mode === 'fence' ? fenceOpeningEnd : -1,
                 openFenceMarker: mode === 'fence' ? fenceMarker : '',
                 openFenceLength: mode === 'fence' ? fenceLength : 0,
-                openInlineStart:
-                  forTruncation && mode === 'inline' && !inlineClose ? inlineStart : -1,
-                openInlineEnd:
-                  forTruncation && mode === 'inline' && !inlineClose
-                    ? inlineStart + inlineLength
-                    : -1,
-                openInlineLength:
-                  forTruncation && mode === 'inline' && !inlineClose ? inlineLength : 0,
+                openInlineStart: openInline ? inlineStart : -1,
+                openInlineEnd: openInline ? inlineStart + inlineLength : -1,
+                openInlineLength: openInline ? inlineLength : 0,
               };
             };
             const isProgressSegment = (segment) => {
@@ -837,8 +897,8 @@ jobs:
             const maxBodyLength = 65000 - header.length - suffix.length;
             let trimmed = body;
             if (body.length > 65000 - header.length) {
-              let slice = body.slice(0, maxBodyLength);
-              const state = sanitizeMarkdown(slice, true);
+              const state = sanitizeMarkdown(body, true, maxBodyLength);
+              let slice = state.text;
               let closing = '';
               let constructStart = -1;
               let constructEnd = -1;

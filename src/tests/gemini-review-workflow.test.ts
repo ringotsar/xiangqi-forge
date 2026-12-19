@@ -536,6 +536,21 @@ describe('Gemini manual PR review recovery', () => {
     }
   });
 
+  it.each(['<!-->', '<!--->'])(
+    'recovers a finding after an empty HTML comment: %s',
+    async (marker) => {
+      const result = await runPublication({
+        saved: `${marker}\n### Constat légitime`,
+        outcome: 'failure',
+      });
+
+      expect(result.failures).toEqual([]);
+      expect(result.comments).toHaveLength(1);
+      expect(result.comments[0]?.body).toContain('### Constat légitime');
+      expect(result.comments[0]?.body).not.toContain(marker);
+    },
+  );
+
   it('recovers findings after a backtick fence-like inline span', async () => {
     const result = await runPublication({
       saved: '```inline```\n\n### Constat légitime',
@@ -755,6 +770,34 @@ describe('Gemini manual PR review recovery', () => {
     expect(body.indexOf('<!-- brouillon')).toBeLessThan(body.lastIndexOf('`'));
   });
 
+  it('does not pair inline code across a blank line during truncation', async () => {
+    const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
+    const result = await runPublication({
+      saved: `### Constat légitime\n\n\`foo\n\n${'a'.repeat(70000)}\``,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('`foo\n\n');
+    expect(body.endsWith(`aa${suffix}`)).toBe(true);
+  });
+
+  it('does not let an earlier unmatched backtick hide a truncated fence', async () => {
+    const result = await runPublication({
+      saved: `### Constat légitime\n\nUn backtick isolé \` ici.\n\n\`\`\`ts\n${'a'.repeat(70000)}\n\`\`\``,
+      outcome: 'success',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('Un backtick isolé ` ici.');
+    expect(body).toContain('```ts');
+    expect(body).toContain('\n```\n\n[... résumé tronqué car dépassant la limite GitHub]');
+  });
+
   it('preserves a multi-backtick delimiter when truncating inline code', async () => {
     const result = await runPublication({
       saved: `### Constat légitime\n\n\`\`foo \`bar\` <!--${'a'.repeat(70000)}\`\``,
@@ -967,6 +1010,54 @@ describe('Gemini execution diagnostics', () => {
     ]) {
       expect(serialized).not.toContain(sensitive);
     }
+  });
+
+  it('bounds annotated collections while preserving total event counts', async () => {
+    const config = record({
+      'event.name': 'gemini_cli.config',
+      core_tools_enabled: Array.from({ length: 25 }, (_, index) => `tool-${index}`).join(','),
+    });
+    const generations = Array.from({ length: 25 }, (_, index) =>
+      record({
+        'event.name': 'gen_ai.client.inference.operation.details',
+        'gen_ai.request.model': `model-${index}`,
+      }),
+    );
+    const routings = Array.from({ length: 25 }, (_, index) =>
+      record({
+        'event.name': 'gemini_cli.model_routing',
+        decision_model: `route-${index}`,
+        decision_source: 'test',
+      }),
+    );
+    const tools = Array.from({ length: 25 }, (_, index) =>
+      record({
+        'event.name': 'gemini_cli.tool_call',
+        function_name: `tool-${index}`,
+        success: true,
+      }),
+    );
+    const result = await runDiagnostics({
+      telemetry: [config, ...generations, ...routings, ...tools].join('\n'),
+    });
+    const diagnostics = payload(result.notices);
+
+    expect(diagnostics).toMatchObject({
+      configuration: {
+        coreTools: Array.from({ length: 20 }, (_, index) => `tool-${index}`),
+      },
+    });
+    expect(diagnostics.observedModels).toHaveLength(20);
+    expect(diagnostics.generationEventCount).toBe(25);
+    expect(diagnostics.generationParameters).toHaveLength(20);
+    expect(diagnostics.routingEventCount).toBe(25);
+    expect(diagnostics.routingDecisions).toHaveLength(20);
+    expect(diagnostics).toMatchObject({
+      toolCalls: {
+        count: 25,
+        names: Array.from({ length: 20 }, (_, index) => `tool-${index}`),
+      },
+    });
   });
 
   it('reports missing telemetry and CLI version failures without throwing', async () => {
@@ -1230,6 +1321,37 @@ describe('Gemini execution diagnostics', () => {
     });
     expect(result.outputs).toEqual({
       'write-file-succeeded-count': '1',
+      'write-file-telemetry-complete': 'true',
+    });
+  });
+
+  it('parses JSON roots separated by whitespace and indented at line starts', async () => {
+    const config = JSON.stringify({
+      attributes: { 'event.name': 'gemini_cli.config', model: 'gemini-helium' },
+    });
+    const write = JSON.stringify({
+      attributes: {
+        'event.name': 'gemini_cli.tool_call',
+        function_name: 'write_file',
+        success: true,
+      },
+    });
+    const result = await runDiagnostics({
+      telemetry: `${config} \t${write}\n  ${config}\n\t${write}`,
+    });
+
+    expect(payload(result.notices)).toMatchObject({
+      configuration: { model: 'gemini-helium' },
+      toolCalls: { writeFileCalls: { count: 2, succeededCount: 2, failedCount: 0 } },
+      telemetry: {
+        available: true,
+        records: 4,
+        invalidRecords: 0,
+        truncated: false,
+      },
+    });
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '2',
       'write-file-telemetry-complete': 'true',
     });
   });
