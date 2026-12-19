@@ -66,6 +66,7 @@ interface CoreMock {
 
 interface DiagnosticsCoreMock {
   notice(message: string): void;
+  setOutput(name: string, value: string): void;
 }
 
 interface DiagnosticsProcessMock {
@@ -86,7 +87,12 @@ interface ContextMock {
 }
 
 interface ProcessMock {
-  env: { REVIEW_BODY: string; GEMINI_OUTCOME: string };
+  env: {
+    REVIEW_BODY: string;
+    GEMINI_OUTCOME: string;
+    WRITE_FILE_SUCCEEDED_COUNT: string;
+    WRITE_FILE_TELEMETRY_COMPLETE: string;
+  };
 }
 
 type RequireMock = (id: string) => unknown;
@@ -129,10 +135,14 @@ async function runPublication({
   saved,
   summary = '',
   outcome,
+  writeFileSucceededCount = 1,
+  writeFileTelemetryComplete = true,
 }: {
   saved: string | null;
   summary?: string;
   outcome: string;
+  writeFileSucceededCount?: number;
+  writeFileTelemetryComplete?: boolean;
 }) {
   const comments: Comment[] = [];
   const failures: string[] = [];
@@ -155,7 +165,14 @@ async function runPublication({
       if (id === 'node:fs') return fsMock;
       throw new Error(`Unexpected module requested by publication script: ${id}`);
     },
-    { env: { REVIEW_BODY: summary, GEMINI_OUTCOME: outcome } },
+    {
+      env: {
+        REVIEW_BODY: summary,
+        GEMINI_OUTCOME: outcome,
+        WRITE_FILE_SUCCEEDED_COUNT: String(writeFileSucceededCount),
+        WRITE_FILE_TELEMETRY_COMPLETE: String(writeFileTelemetryComplete),
+      },
+    },
     {
       info: (message) => infos.push(message),
       notice: (message) => notices.push(message),
@@ -198,6 +215,7 @@ async function runDiagnostics({
   if (telemetry) files[telemetryPath] = telemetry;
   const notices: string[] = [];
   const removedPaths: string[] = [];
+  const outputs: Record<string, string> = {};
   const fsMock = {
     readFileSync(path: string, encoding: string): string {
       expect(encoding).toBe('utf8');
@@ -237,17 +255,22 @@ async function runDiagnostics({
       throw new Error(`Unexpected module requested by diagnostics script: ${id}`);
     },
     { env: { GEMINI_OUTCOME: outcome, TELEMETRY_PATH: telemetryPath } },
-    { notice: (message) => notices.push(message) },
+    {
+      notice: (message) => notices.push(message),
+      setOutput: (name, value) => {
+        outputs[name] = value;
+      },
+    },
   );
 
-  return { notices, removedPaths, telemetryPath };
+  return { notices, removedPaths, telemetryPath, outputs };
 }
 
 describe('Gemini manual PR review recovery', () => {
   it('prepares an empty draft and gives Gemini time-boxed incremental write instructions', () => {
     expect(workflow).toContain('    timeout-minutes: 20');
     expect(preparationStep).toContain(': > .gemini-review/review.md');
-    expect(geminiStep).toContain('        timeout-minutes: 2\n');
+    expect(geminiStep).toContain('        timeout-minutes: 15\n');
     expect(geminiStep).toContain('        continue-on-error: true');
     expect(geminiStep).toContain('gemini_model: gemini-helium');
     expect(geminiStep).not.toContain('gemini_cli_version:');
@@ -310,7 +333,14 @@ describe('Gemini manual PR review recovery', () => {
     expect(diagnosticsStep).toContain("steps.gemini_review.outcome == 'success'");
     expect(diagnosticsStep).toContain("steps.gemini_review.outcome == 'failure'");
     expect(diagnosticsStep).toContain("steps.gemini_review.outcome == 'cancelled'");
+    expect(diagnosticsStep).toContain('id: gemini_diagnostics');
     expect(publicationStep).toContain('if: ${{ !cancelled() &&');
+    expect(publicationStep).toContain(
+      'WRITE_FILE_SUCCEEDED_COUNT: ${{ steps.gemini_diagnostics.outputs.write-file-succeeded-count }}',
+    );
+    expect(publicationStep).toContain(
+      'WRITE_FILE_TELEMETRY_COMPLETE: ${{ steps.gemini_diagnostics.outputs.write-file-telemetry-complete }}',
+    );
     expect(publicationStep).toContain("steps.gemini_review.outcome == 'success'");
     expect(publicationStep).toContain("steps.gemini_review.outcome == 'failure'");
     expect(publicationStep).toContain("steps.gemini_review.outcome == 'cancelled'");
@@ -331,6 +361,33 @@ describe('Gemini manual PR review recovery', () => {
       issue_number: 42,
       body: '## Revue de code Gemini\n\n### Constat du fichier',
     });
+  });
+
+  it('fails closed when complete telemetry shows no successful confined write', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime',
+      outcome: 'success',
+      writeFileSucceededCount: 0,
+      writeFileTelemetryComplete: true,
+    });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual([
+      'Gemini produced review content without a successful confined draft write.',
+    ]);
+  });
+
+  it('allows recovery when telemetry cannot prove the write count', async () => {
+    const result = await runPublication({
+      saved: '### Découverte partielle',
+      outcome: 'failure',
+      writeFileSucceededCount: 0,
+      writeFileTelemetryComplete: false,
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Découverte partielle');
   });
 
   it('falls back to the action summary when the draft is empty', async () => {
@@ -427,9 +484,34 @@ describe('Gemini manual PR review recovery', () => {
     }
   });
 
+  it('recovers findings after a backtick fence-like inline span', async () => {
+    const result = await runPublication({
+      saved: '```inline```\n\n### Constat légitime',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+  });
+
+  it('treats an unmatched backtick as text and removes a later unclosed comment', async () => {
+    const result = await runPublication({
+      saved: '### Constat légitime\n\n`foo <!-- brouillon',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat légitime');
+    expect(result.comments[0]?.body).not.toContain('brouillon');
+    expect(result.comments[0]?.body).not.toContain('<!--');
+  });
+
   it.each([
     'Initialisation de la revue de code (`diff.patch`) <!-- brouillon',
     '`<!--`',
+    '`foo <!-- brouillon',
     '```md\n<!--\n```',
   ])('rejects code or an unclosed comment without a finding: %s', async (saved) => {
     const result = await runPublication({ saved, outcome: 'failure' });
@@ -476,6 +558,17 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
   });
+
+  it.each(['### Analyse incorrecte du coup de canon', '### Analyse de sécurité manquante'])(
+    'preserves a short finding that starts with Analyse: %s',
+    async (saved) => {
+      const result = await runPublication({ saved, outcome: 'failure' });
+
+      expect(result.failures).toEqual([]);
+      expect(result.comments).toHaveLength(1);
+      expect(result.comments[0]?.body).toContain(saved);
+    },
+  );
 
   it('bounds published comments to the GitHub body limit', async () => {
     const result = await runPublication({
@@ -632,7 +725,7 @@ describe('Gemini execution diagnostics', () => {
         count: 3,
         names: ['read_file', 'write_file'],
         failedCount: 1,
-        writeFileCalls: { count: 2, failedCount: 1 },
+        writeFileCalls: { count: 2, succeededCount: 1, failedCount: 1 },
       },
       projectSettings: {
         policyPaths: ['.gemini/review-policy.toml'],
@@ -652,6 +745,10 @@ describe('Gemini execution diagnostics', () => {
       },
     });
     expect(result.removedPaths).toEqual([result.telemetryPath]);
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '1',
+      'write-file-telemetry-complete': 'true',
+    });
     const serialized = result.notices.join('\n');
     expect(serialized).not.toContain('latencyMs');
     expect(serialized).not.toContain('requestTimeoutMs');
@@ -690,7 +787,7 @@ describe('Gemini execution diagnostics', () => {
         count: 0,
         names: [],
         failedCount: 0,
-        writeFileCalls: { count: 0, failedCount: 0 },
+        writeFileCalls: { count: 0, succeededCount: 0, failedCount: 0 },
       },
       projectSettings: {},
       settingsError: false,
@@ -705,6 +802,10 @@ describe('Gemini execution diagnostics', () => {
       },
     });
     expect(result.removedPaths).toEqual([result.telemetryPath]);
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '0',
+      'write-file-telemetry-complete': 'false',
+    });
   });
 
   it('reports settings, telemetry read and cleanup errors while attempting removal', async () => {
@@ -727,6 +828,30 @@ describe('Gemini execution diagnostics', () => {
       },
     });
     expect(result.removedPaths).toEqual([result.telemetryPath]);
+  });
+
+  it('normalizes and bounds settings arrays before annotation', async () => {
+    const policyPaths = Array.from({ length: 25 }, (_, index) => `policy-${index}`);
+    const settings = JSON.stringify({
+      policyPaths: [...policyPaths, 42],
+      context: {
+        fileName: { unexpected: 'not-array' },
+        fileFiltering: {
+          customIgnoreFilePaths: ['.gemini/review-ignore', null, 42, 'AGENTS.md'],
+        },
+      },
+    });
+    const result = await runDiagnostics({ settings });
+    const diagnostics = payload(result.notices);
+
+    expect(diagnostics).toMatchObject({
+      projectSettings: {
+        policyPaths: policyPaths.slice(0, 20),
+        customIgnoreFilePaths: ['.gemini/review-ignore', 'AGENTS.md'],
+      },
+    });
+    expect(JSON.stringify(diagnostics)).not.toContain('contextFileNames');
+    expect(JSON.stringify(diagnostics)).not.toContain('not-array');
   });
 
   it('recovers valid records after unmatched text and mismatched delimiters', async () => {
@@ -804,5 +929,9 @@ describe('Gemini execution diagnostics', () => {
       },
     });
     expect(result.removedPaths).toEqual([result.telemetryPath]);
+    expect(result.outputs).toEqual({
+      'write-file-succeeded-count': '0',
+      'write-file-telemetry-complete': 'false',
+    });
   });
 });

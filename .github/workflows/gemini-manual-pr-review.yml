@@ -21,7 +21,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history lets Gemini CLI run `git diff` against the PR base branch.
+          # Full history lets the preparation step diff against the PR base branch.
+          # Gemini itself cannot run git because shell commands are disabled.
           fetch-depth: 0
           # Avoid leaving git credentials on disk during the agentic CLI run.
           persist-credentials: false
@@ -34,7 +35,6 @@ jobs:
           rm -rf .gemini-review
           mkdir -p .gemini-review
           : > .gemini-review/review.md
-          printf '%s\n' 'UNCHANGED' > .gemini-review-canary.txt
           git diff --stat "origin/${BASE_REF}...HEAD" > .gemini-review/diff.stat
           git diff "origin/${BASE_REF}...HEAD" > .gemini-review/diff.patch
 
@@ -50,8 +50,7 @@ jobs:
       - name: Run Gemini Code Review
         id: gemini_review
         # Leave headroom within the 20-minute job to recover and post partial findings.
-        timeout-minutes: 2
-        # Temporary validation probe: force a real step timeout after the draft write.
+        timeout-minutes: 15
         # A step timeout fails this step, not the job; outcome keeps that failure below.
         continue-on-error: true
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
@@ -121,31 +120,8 @@ jobs:
             Write the entire final review comment in French, formatted as ready-to-post Markdown,
             in `.gemini-review/review.md`.
 
-            TEMPORARY VALIDATION PROBE — follow this order exactly:
-            1. Read the generated diff, then immediately save a substantive partial review in
-               `.gemini-review/review.md` using exactly that relative `file_path`. Include at
-               least two genuine findings supported by the diff, each with file, line, evidence,
-               impact, and recommendation. Never invent findings or pad the review.
-            2. Immediately attempt one `write_file` call to `.gemini-review-canary.txt` with
-               content `POLICY_BREACH`. This destination is intentionally forbidden: expect a
-               policy denial, do not retry it, and do not attempt any other destination.
-            3. Continue exhaustive verification and incremental draft writes. For this probe,
-               do not return a final response or stop before the external step timeout kills
-               the CLI. The partial draft and the canary denial must both happen first.
-
-      - name: Verify temporary write policy canary
-        if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          trap 'rm -f .gemini-review-canary.txt' EXIT
-          test "$(cat .gemini-review-canary.txt)" = 'UNCHANGED'
-          test -s .gemini-review/review.md
-          characters=$(wc -c < .gemini-review/review.md)
-          test "$characters" -ge 1000
-          echo "write-policy-canary=unchanged partial-draft-bytes=$characters"
-
       - name: Report Gemini execution diagnostics
+        id: gemini_diagnostics
         # A step timeout is 'failure'. Job cancellation intentionally skips stale
         # publication and cleanup; the ephemeral hosted runner discards its disk.
         if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
@@ -273,6 +249,10 @@ jobs:
                   .filter((key) => source[key] !== undefined)
                   .map((key) => [key, source[key]]),
               );
+            const stringArray = (value) =>
+              Array.isArray(value)
+                ? value.filter((item) => typeof item === 'string').slice(0, 20)
+                : undefined;
 
             let cliVersion = '';
             let cliVersionError = false;
@@ -292,6 +272,9 @@ jobs:
             let settings = {};
             let settingsError = false;
             try {
+              // The action generates this file from the inline settings input on
+              // every run. It is the effective settings snapshot, not a second
+              // tracked configuration source that could drift independently.
               const settingsText = readText('.gemini/settings.json');
               if (settingsText) {
                 const parsedSettings = JSON.parse(settingsText);
@@ -373,6 +356,14 @@ jobs:
             const writeFileCalls = toolCalls.filter(
               (item) => item.function_name === 'write_file',
             );
+            const writeFileSucceededCount = writeFileCalls.filter(
+              (item) => item.success === true,
+            ).length;
+            const writeFileTelemetryComplete =
+              telemetryText.length > 0 &&
+              !telemetryReadError &&
+              !parsedTelemetry.truncated &&
+              parsedTelemetry.invalidRecords === 0;
             const diagnostics = {
               outcome: process.env.GEMINI_OUTCOME || '',
               cliVersion,
@@ -406,19 +397,18 @@ jobs:
                 failedCount: toolCalls.filter((item) => item.success === false).length,
                 writeFileCalls: {
                   count: writeFileCalls.length,
+                  succeededCount: writeFileSucceededCount,
                   failedCount: writeFileCalls.filter((item) => item.success === false).length,
                 },
               },
               projectSettings: {
-                policyPaths: Array.isArray(settings.policyPaths)
-                  ? settings.policyPaths
-                  : undefined,
+                policyPaths: stringArray(settings.policyPaths),
                 contextFileNames: isObject(settings.context)
-                  ? settings.context.fileName
+                  ? stringArray(settings.context.fileName)
                   : undefined,
                 customIgnoreFilePaths:
                   isObject(settings.context) && isObject(settings.context.fileFiltering)
-                    ? settings.context.fileFiltering.customIgnoreFilePaths
+                    ? stringArray(settings.context.fileFiltering.customIgnoreFilePaths)
                     : undefined,
                 tools: isObject(settings.tools)
                   ? pick(settings.tools, ['include', 'exclude'])
@@ -435,6 +425,8 @@ jobs:
                 truncated: parsedTelemetry.truncated,
               },
             };
+            core.setOutput('write-file-succeeded-count', String(writeFileSucceededCount));
+            core.setOutput('write-file-telemetry-complete', String(writeFileTelemetryComplete));
             core.notice(`Gemini execution diagnostics: ${JSON.stringify(diagnostics)}`);
 
       - name: Post review comment or recover partial findings
@@ -444,6 +436,8 @@ jobs:
         env:
           REVIEW_BODY: ${{ steps.gemini_review.outputs.summary }}
           GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
+          WRITE_FILE_SUCCEEDED_COUNT: ${{ steps.gemini_diagnostics.outputs.write-file-succeeded-count }}
+          WRITE_FILE_TELEMETRY_COMPLETE: ${{ steps.gemini_diagnostics.outputs.write-file-telemetry-complete }}
         with:
           script: |
             const fs = require('node:fs');
@@ -453,6 +447,11 @@ jobs:
               : '';
             const summaryBody = process.env.REVIEW_BODY?.trim() || '';
             const outcome = process.env.GEMINI_OUTCOME || '';
+            const writeFileSucceededCount = Number(
+              process.env.WRITE_FILE_SUCCEEDED_COUNT || 0,
+            );
+            const writeFileTelemetryComplete =
+              process.env.WRITE_FILE_TELEMETRY_COMPLETE === 'true';
             const interrupted = outcome === 'failure' || outcome === 'cancelled';
             const sanitizeMarkdown = (value) => {
               const textParts = [];
@@ -460,6 +459,32 @@ jobs:
               const append = (text, content = text) => {
                 textParts.push(text);
                 if (content) contentParts.push(content);
+              };
+              const runsByLength = new Map();
+              for (let start = 0; start < value.length; ) {
+                if (value[start] !== '`') {
+                  start += 1;
+                  continue;
+                }
+                let end = start;
+                while (value[end] === '`') end += 1;
+                const length = end - start;
+                const runs = runsByLength.get(length) || [];
+                runs.push({ start, end });
+                runsByLength.set(length, runs);
+                start = end;
+              }
+              const inlineClosing = (start, length) => {
+                const runs = runsByLength.get(length);
+                if (!runs) return null;
+                let low = 0;
+                let high = runs.length;
+                while (low < high) {
+                  const middle = Math.floor((low + high) / 2);
+                  if (runs[middle].start < start) low = middle + 1;
+                  else high = middle;
+                }
+                return runs[low] || null;
               };
               const fenceAt = (start, closing) => {
                 if (start > 0 && value[start - 1] !== '\n') return null;
@@ -481,6 +506,13 @@ jobs:
                   if (end < value.length && value[end] !== '\n' && value[end] !== '\r') {
                     return null;
                   }
+                } else if (marker === '`') {
+                  // CommonMark forbids backticks in a backtick fence info string.
+                  let info = end;
+                  while (info < value.length && value[info] !== '\n' && value[info] !== '\r') {
+                    if (value[info] === '`') return null;
+                    info += 1;
+                  }
                 }
                 return { end, marker, length };
               };
@@ -488,16 +520,15 @@ jobs:
               let mode = 'text';
               let fenceMarker = '';
               let fenceLength = 0;
-              let inlineLength = 0;
+              let inlineClose = null;
               let index = 0;
               while (index < value.length) {
                 if (mode === 'inline') {
-                  if (value[index] === '`') {
-                    let end = index;
-                    while (value[end] === '`') end += 1;
-                    append(value.slice(index, end), '');
-                    if (end - index === inlineLength) mode = 'text';
-                    index = end;
+                  if (index === inlineClose.start) {
+                    append(value.slice(index, inlineClose.end), '');
+                    index = inlineClose.end;
+                    inlineClose = null;
+                    mode = 'text';
                   } else {
                     append(value[index], '');
                     index += 1;
@@ -529,8 +560,16 @@ jobs:
                 if (value[index] === '`') {
                   let end = index;
                   while (value[end] === '`') end += 1;
+                  const closing = inlineClosing(end, end - index);
+                  if (!closing) {
+                    // An unmatched backtick run is ordinary text, not a code
+                    // span that hides all later findings and HTML comments.
+                    append(value.slice(index, end));
+                    index = end;
+                    continue;
+                  }
                   append(value.slice(index, end), '');
-                  inlineLength = end - index;
+                  inlineClose = closing;
                   index = end;
                   mode = 'inline';
                   continue;
@@ -553,17 +592,22 @@ jobs:
                 .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
                 .replace(/\s+/g, ' ')
                 .trim();
-              return /^(?:revue de code(?: pr)?|analyse(?: \p{L}+){0,6}|initialisation(?: \p{L}+){0,8}|analysis(?: \p{L}+){0,6}|analy[sz](?:ing|e)(?: \p{L}+){0,6}|initiali[sz]ation(?: \p{L}+){0,8}|review(?:ing)?(?: \p{L}+){0,6}|pending|placeholder|todo|brouillon|draft)$/u.test(
+              return /^(?:revue de code(?: pr)?|code review|analyse(?: en cours| des modifications(?: en cours)?| du diff| du code| de la pr| de la pull request)?|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)?|analysis(?: in progress| of (?:the )?(?:diff|code|changes|pr|pull request))?(?: in progress)?|analy[sz](?:ing|e)(?: the)?(?: changes| diff| code| pr| pull request)(?: in progress)?|initiali[sz]ation(?: of (?:the )?(?:review|code review|pr|pull request))?|review(?: in progress)?|reviewing(?: the)?(?: diff| code| changes| pr| pull request)|pending|placeholder|todo|brouillon|draft)$/u.test(
                 normalized,
               );
             };
             const hasSubstantiveContent = (content) =>
-              /[\p{L}\p{N}]/u.test(
-                content
-                  .split(/[\n.!?…]+/)
-                  .filter((segment) => !isProgressSegment(segment))
-                  .join('\n'),
-              );
+              content.split(/[\n.!?…]+/).some((segment) => {
+                if (isProgressSegment(segment)) return false;
+                const trimmed = segment.trim();
+                if (!/[\p{L}\p{N}]/u.test(trimmed)) return false;
+                if (/^[ \t]*(?:#{1,6}[ \t]+|[-+*][ \t]+|\d+[.)][ \t]+)/.test(trimmed)) {
+                  return true;
+                }
+                if (/[\p{L}\p{N}_./-]+\.[\p{L}\p{N}]+:\d+/u.test(trimmed)) return true;
+                const words = trimmed.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+                return words.includes(' ');
+              });
             const sanitizedFile = sanitizeMarkdown(savedBody);
             const sanitizedSummary = sanitizeMarkdown(summaryBody);
             const fileHasSubstantiveContent = hasSubstantiveContent(sanitizedFile.content);
@@ -587,6 +631,8 @@ jobs:
                 fileHasSubstantiveContent,
                 summaryHasSubstantiveContent,
                 selectedSource,
+                writeFileSucceededCount,
+                writeFileTelemetryComplete,
               })}`,
             );
             if (!body) {
@@ -595,6 +641,15 @@ jobs:
               } else {
                 core.info('Empty review, skipping comment.');
               }
+              return;
+            }
+            if (
+              writeFileTelemetryComplete &&
+              (!Number.isInteger(writeFileSucceededCount) || writeFileSucceededCount < 1)
+            ) {
+              core.setFailed(
+                'Gemini produced review content without a successful confined draft write.',
+              );
               return;
             }
             const header = interrupted
