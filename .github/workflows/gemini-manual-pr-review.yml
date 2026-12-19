@@ -8,15 +8,15 @@ permissions:
   contents: read
   pull-requests: write
 
-concurrency:
-  group: gemini-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     if: github.event.label.name == 'gemini-review'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # Scope concurrency to the filtered job so unrelated PR labels never cancel an active review.
+    concurrency:
+      group: gemini-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,11 +70,18 @@ jobs:
               core.info('Empty review summary, skipping comment.');
               return;
             }
+            const header = '## Revue de code Gemini\n\n';
+            const suffix = '\n\n[... résumé tronqué car dépassant la limite GitHub]';
+            const maxBodyLength = 65000 - header.length - suffix.length;
+            const trimmed =
+              body.length > 65000 - header.length
+                ? `${body.slice(0, maxBodyLength)}${suffix}`
+                : body;
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: `## Revue de code Gemini\n\n${body}`,
+              body: `${header}${trimmed}`,
             });
 
       - name: Remove trigger label
