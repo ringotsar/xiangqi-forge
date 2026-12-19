@@ -48,23 +48,26 @@ jobs:
 
       - name: Run Gemini Code Review
         id: gemini_review
+        # Temporary five-minute sensitive-diagnostic run; restore to 15 minutes after analysis.
         # Leave headroom within the 20-minute job to recover and post partial findings.
-        timeout-minutes: 15
+        timeout-minutes: 5
         # A step timeout fails this step, not the job; outcome keeps that failure below.
         continue-on-error: true
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         env:
           # Required in headless CI so Gemini CLI trusts the checked-out workspace.
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
-          # Keep raw telemetry outside the workspace; the diagnostics step removes it after parsing.
+          # Keep raw telemetry outside the workspace; upload it before diagnostics removes it.
           GEMINI_TELEMETRY_OUTFILE: ${{ runner.temp }}/gemini-review-telemetry.log
+          GEMINI_TELEMETRY_LOG_PROMPTS: 'true'
+          GEMINI_TELEMETRY_LOG_TRACES: 'true'
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           gemini_model: gemini-helium
           # Omit `gemini_cli_version`; diagnostics report the installed CLI and observed models.
           # Load AGENTS.md as project context. Enable write_file for the incremental
-          # draft; shell commands and replace edits remain disabled. Local telemetry
-          # excludes prompts and traces; only allowlisted metadata is annotated later.
+          # draft; shell commands and replace edits remain disabled. Temporary sensitive
+          # logging captures prompts and traces in a one-day artifact, never in annotations.
           settings: |
             {
               "context": {
@@ -76,8 +79,8 @@ jobs:
               "telemetry": {
                 "enabled": true,
                 "target": "local",
-                "logPrompts": false,
-                "traces": false
+                "logPrompts": true,
+                "traces": true
               }
             }
           prompt: |
@@ -111,6 +114,39 @@ jobs:
             Be concise and precise, and cite affected files and line numbers.
             Write the entire final review comment in French, formatted as ready-to-post Markdown,
             in `.gemini-review/review.md`.
+
+      - name: Stage temporary sensitive Gemini diagnostics
+        if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          GEMINI_OUTCOME: ${{ steps.gemini_review.outcome }}
+          TELEMETRY_PATH: ${{ runner.temp }}/gemini-review-telemetry.log
+          ARTIFACT_DIR: ${{ runner.temp }}/gemini-sensitive-diagnostics
+        run: |
+          set -euo pipefail
+          mkdir -p "${ARTIFACT_DIR}"
+          for source in \
+            "${TELEMETRY_PATH}" \
+            .gemini/settings.json \
+            gemini-artifacts/stdout.log \
+            gemini-artifacts/stderr.log; do
+            if [[ -f "${source}" ]]; then
+              cp "${source}" "${ARTIFACT_DIR}/$(basename "${source}")"
+            fi
+          done
+          printf 'geminiOutcome=%s\n' "${GEMINI_OUTCOME}" > "${ARTIFACT_DIR}/manifest.txt"
+
+      - name: Upload temporary sensitive Gemini diagnostics
+        if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gemini-sensitive-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gemini-sensitive-diagnostics/
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Report Gemini execution diagnostics
         if: ${{ !cancelled() && (steps.gemini_review.outcome == 'success' || steps.gemini_review.outcome == 'failure' || steps.gemini_review.outcome == 'cancelled') }}

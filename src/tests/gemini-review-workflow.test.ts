@@ -44,6 +44,8 @@ function literalBlock(step: string, key: string): string {
 
 const preparationStep = workflowStep('Prepare PR diff and incremental review file');
 const geminiStep = workflowStep('Run Gemini Code Review');
+const stagingStep = workflowStep('Stage temporary sensitive Gemini diagnostics');
+const uploadStep = workflowStep('Upload temporary sensitive Gemini diagnostics');
 const diagnosticsStep = workflowStep('Report Gemini execution diagnostics');
 const diagnosticsScript = literalBlock(diagnosticsStep, 'script');
 const publicationStep = workflowStep('Post review comment or recover partial findings');
@@ -237,7 +239,7 @@ describe('Gemini manual PR review recovery', () => {
   it('prepares an empty draft and gives Gemini time-boxed incremental write instructions', () => {
     expect(workflow).toContain('    timeout-minutes: 20');
     expect(preparationStep).toContain(': > .gemini-review/review.md');
-    expect(geminiStep).toMatch(/ {8}timeout-minutes: ([1-9]|1[0-9])\n/);
+    expect(geminiStep).toContain('        timeout-minutes: 5\n');
     expect(geminiStep).toContain('        continue-on-error: true');
     expect(geminiStep).toContain('gemini_model: gemini-helium');
     expect(geminiStep).not.toContain('gemini_cli_version:');
@@ -258,9 +260,17 @@ describe('Gemini manual PR review recovery', () => {
     expect(settings.telemetry).toEqual({
       enabled: true,
       target: 'local',
-      logPrompts: false,
-      traces: false,
+      logPrompts: true,
+      traces: true,
     });
+    expect(stagingStep).toContain('gemini-artifacts/stdout.log');
+    expect(stagingStep).toContain('gemini-artifacts/stderr.log');
+    expect(stagingStep).toContain('"${TELEMETRY_PATH}"');
+    expect(uploadStep).toContain(
+      'uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
+    );
+    expect(uploadStep).toContain('          retention-days: 1\n');
+    expect(uploadStep).toContain('          if-no-files-found: error\n');
     expect(diagnosticsStep).toContain('        continue-on-error: true');
     expect(diagnosticsStep).toContain('core.notice');
     expect(publicationStep).toContain('core.notice');
