@@ -1126,6 +1126,8 @@ describe('Gemini manual PR review recovery', () => {
     '(src/app.ts:42)',
     '.env:3',
     '.gitignore:12',
+    'Makefile:42',
+    'Dockerfile:10',
     '`src/app.ts#L42`',
     '### `src/app.ts:42`',
     '- `src/app.ts:42`',
@@ -1139,8 +1141,8 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
   });
 
-  it.each(['1.2:3', 'v1.0:10'])(
-    'rejects a numeric version or ratio as a file reference: %s',
+  it.each(['1.2:3', 'v1.0:10', '1. 2.', '- 1', '### 42', '### v1.0:10'])(
+    'rejects a numeric version, ratio or marker as a finding: %s',
     async (saved) => {
       const result = await runPublication({ saved, outcome: 'failure' });
 
@@ -1150,6 +1152,28 @@ describe('Gemini manual PR review recovery', () => {
       ]);
     },
   );
+
+  it.each([
+    'https://example.com:8080',
+    '- https://example.com:8080',
+    '### https://example.com:8080',
+  ])('rejects a URL without a finding as substantive content: %s', async (saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
+
+    expect(result.comments).toEqual([]);
+    expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
+  });
+
+  it('preserves a finding that mentions a URL', async () => {
+    const result = await runPublication({
+      saved: 'Constat sur https://example.com:8080',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('Constat sur https://example.com:8080');
+  });
 
   it.each(['1. Analyse en cours', '### 1. Analyse en cours'])(
     'does not mistake a numbered progress marker for a finding: %s',

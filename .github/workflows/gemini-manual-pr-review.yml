@@ -1162,9 +1162,53 @@ jobs:
                 normalized,
               );
             };
+            const withoutUrls = (value) => {
+              const isLetter = (character) =>
+                (character >= 'A' && character <= 'Z') ||
+                (character >= 'a' && character <= 'z');
+              const isSchemeCharacter = (character) =>
+                isLetter(character) ||
+                (character >= '0' && character <= '9') ||
+                character === '+' ||
+                character === '-' ||
+                character === '.';
+              const parts = [];
+              let copied = 0;
+              let cursor = 0;
+              while (cursor < value.length) {
+                if (
+                  !isLetter(value[cursor]) ||
+                  (cursor > 0 && isSchemeCharacter(value[cursor - 1]))
+                ) {
+                  cursor += 1;
+                  continue;
+                }
+                let schemeEnd = cursor + 1;
+                while (
+                  schemeEnd < value.length &&
+                  isSchemeCharacter(value[schemeEnd])
+                ) {
+                  schemeEnd += 1;
+                }
+                if (!value.startsWith('://', schemeEnd)) {
+                  cursor = schemeEnd;
+                  continue;
+                }
+                let urlEnd = schemeEnd + 3;
+                while (urlEnd < value.length && !/\s/u.test(value[urlEnd])) {
+                  urlEnd += 1;
+                }
+                parts.push(value.slice(copied, cursor), ' ');
+                copied = urlEnd;
+                cursor = urlEnd;
+              }
+              parts.push(value.slice(copied));
+              return parts.join('');
+            };
             const hasFileLineReference = (line) => {
-              const normalizedLine = line.replace(/#L(?=\d)/g, ':');
+              const normalizedLine = withoutUrls(line).replace(/#L(?=\d)/g, ':');
               let candidateStart = -1;
+              let candidateHasLetter = false;
               let lastDot = -1;
               let extensionState = 0;
               let extensionHasLetter = false;
@@ -1173,8 +1217,10 @@ jobs:
                 if (/[\p{L}\p{N}_./-]/u.test(character)) {
                   if (candidateStart < 0) {
                     candidateStart = index;
+                    candidateHasLetter = false;
                     extensionHasLetter = false;
                   }
+                  if (/[\p{L}]/u.test(character)) candidateHasLetter = true;
                   if (character === '.') {
                     lastDot = index;
                     extensionState = 0;
@@ -1192,12 +1238,13 @@ jobs:
                   index += character.length;
                   continue;
                 }
+                const hasExtension =
+                  lastDot >= candidateStart && extensionState === 1 && extensionHasLetter;
+                const hasExtensionlessName = lastDot < candidateStart && candidateHasLetter;
                 if (
                   character === ':' &&
                   candidateStart >= 0 &&
-                  lastDot >= candidateStart &&
-                  extensionState === 1 &&
-                  extensionHasLetter
+                  (hasExtension || hasExtensionlessName)
                 ) {
                   let cursor = index + 1;
                   let digits = 0;
@@ -1212,6 +1259,7 @@ jobs:
                   if (digits > 0) return true;
                 }
                 candidateStart = -1;
+                candidateHasLetter = false;
                 lastDot = -1;
                 extensionState = 0;
                 extensionHasLetter = false;
@@ -1219,29 +1267,38 @@ jobs:
               }
               return false;
             };
+            const hasAlphabeticWord = (value) =>
+              value
+                .split(/[^\p{L}\p{N}]+/u)
+                .some((word) => /^\p{L}+$/u.test(word));
             const hasSubstantiveContent = (content) => {
+              // URLs are not findings by themselves. Mask them only for this
+              // decision; the original sanitized Markdown remains publishable.
+              const contentWithoutUrls = withoutUrls(content);
               // Check complete lines before sentence punctuation splits file
               // extensions and numbered-list markers into misleading fragments.
-              const hasFindingLine = content.split('\n').some((line) => {
+              const hasFindingLine = contentWithoutUrls.split('\n').some((line) => {
                 const trimmed = line.trim();
                 const marker = trimmed.match(
                   /^(?:#{1,6}[ \t]+|[-+*][ \t]+|\d+[.)][ \t]+)(.*)$/,
                 );
                 if (marker) {
                   const finding = marker[1].replace(/^\d+[.)][ \t]+/, '');
-                  return /[\p{L}\p{N}]/u.test(finding) && !isProgressSegment(finding);
+                  return (
+                    !isProgressSegment(finding) &&
+                    (hasFileLineReference(finding) || hasAlphabeticWord(finding))
+                  );
                 }
                 return hasFileLineReference(trimmed) && !isProgressSegment(trimmed);
               });
               if (hasFindingLine) return true;
-              return content.split(/[\n.!?…]+/).some((segment) => {
+              return contentWithoutUrls.split(/[\n.!?…]+/).some((segment) => {
                 if (isProgressSegment(segment)) return false;
                 const words = segment.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
                 const wordList = words.split(' ').filter(Boolean);
                 const letterWords = wordList.filter((word) => /[\p{L}]/u.test(word)).length;
                 return (
-                  letterWords >= 2 ||
-                  (letterWords >= 1 && wordList.length >= 2 && /\s/u.test(segment.trim()))
+                  letterWords >= 1 && wordList.length >= 2 && /\s/u.test(segment.trim())
                 );
               });
             };
