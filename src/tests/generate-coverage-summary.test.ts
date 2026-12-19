@@ -60,6 +60,22 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
     it('returns null when no SF record is present', () => {
       expect(parseLcovTotals('TN:\n')).toBeNull();
     });
+
+    it('returns null when LF or FNF totals are zero', () => {
+      expect(parseLcovTotals('SF:src/a.ts\nFNF:0\nFNH:0\nLF:0\nLH:0\nend_of_record\n')).toBeNull();
+      expect(parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:0\nLH:0\nend_of_record\n')).toBeNull();
+      expect(
+        parseLcovTotals('SF:src/a.ts\nFNF:0\nFNH:0\nLF:10\nLH:10\nend_of_record\n'),
+      ).toBeNull();
+    });
+
+    it('parses CRLF line endings cleanly', () => {
+      const crlf = SAMPLE_LCOV.replaceAll('\n', '\r\n');
+      expect(parseLcovTotals(crlf)).toEqual({
+        lines: { covered: 178, total: 200, pct: 89 },
+        functions: { covered: 17, total: 20, pct: 85 },
+      });
+    });
   });
 
   describe('checkCoverageThresholds', () => {
@@ -73,6 +89,18 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
           COVERAGE_THRESHOLDS,
         ),
       ).toEqual([]);
+    });
+
+    it('does not round a value just below the floor up to passing', () => {
+      const failures = checkCoverageThresholds(
+        {
+          lines: { covered: 17599, total: 20000, pct: 88 },
+          functions: { covered: 81, total: 100, pct: 81 },
+        },
+        COVERAGE_THRESHOLDS,
+      );
+      expect(failures).toHaveLength(1);
+      expect(failures[0]).toContain('Lignes');
     });
 
     it('reports metrics below their global floors', () => {
@@ -156,6 +184,12 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
       expect(result).toBe(false);
       expect(console.error).toHaveBeenCalled();
       expect(readFileSync(tempOutputPath, 'utf8')).toContain('Seuils de couverture non atteints');
+    });
+
+    it('respects custom thresholds passed to runCoverageSummary', () => {
+      writeFileSync(tempLcovPath, SAMPLE_LCOV, 'utf8');
+      expect(runCoverageSummary(tempLcovPath, undefined, { lines: 95, functions: 80 })).toBe(false);
+      expect(runCoverageSummary(tempLcovPath, undefined, { lines: 80, functions: 80 })).toBe(true);
     });
   });
 });

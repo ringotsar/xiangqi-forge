@@ -90,4 +90,9 @@ coveragePathIgnorePatterns = [
   "src/tests/**",
   "src/main.tsx",
   "packages/core/src/i18n/locales/**",
+  "scripts/**",
+  ".github/**",
+  "*.config.ts",
+  "vitest-projects.ts",
+  "**/*.d.ts",
 ]

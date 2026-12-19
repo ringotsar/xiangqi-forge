@@ -416,8 +416,15 @@ jobs:
         run: |
           base_sha="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
           if [ -z "$base_sha" ] || [ "$base_sha" = "0000000000000000000000000000000000000000" ]; then
+            echo "Running dev-service tests: no base SHA available."
             bun run test:dev-service
-          elif git fetch --no-tags --depth=1 origin "$base_sha" && git diff --name-only "$base_sha" HEAD | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$)'; then
+          elif ! git fetch --no-tags --depth=1 origin "$base_sha"; then
+            echo "Running dev-service tests (fail-safe): git fetch failed for $base_sha."
+            bun run test:dev-service
+          elif ! changed_files="$(git diff --name-only "$base_sha"...HEAD 2>/dev/null)"; then
+            echo "Running dev-service tests (fail-safe): git diff failed against $base_sha."
+            bun run test:dev-service
+          elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$)'; then
             bun run test:dev-service
           else
             echo "Skipping dev-service tests: no changes in scripts/dev/ or src/tests/dev-service.test.ts."

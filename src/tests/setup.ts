@@ -35,9 +35,18 @@
  */
 import { beforeAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { delimiter, resolve } from 'node:path';
 
 /** The browser language every dom test starts from. */
 const TEST_BROWSER_LANGUAGE = 'fr-FR';
+
+/** Synthetic commit metadata satisfying Sidebar's format assertions when git is unavailable. */
+const FALLBACK_TEST_METADATA = {
+  hash: '0000000',
+  timestamp: '2026-01-01T00:00:00+00:00',
+  hasChanges: false,
+} as const;
 
 function declareFrenchBrowser(): void {
   if (typeof navigator === 'undefined') return;
@@ -51,30 +60,42 @@ function declareFrenchBrowser(): void {
   });
 }
 
+function getGitExecutablePath(): string | null {
+  const executableName = process.platform === 'win32' ? 'git.exe' : 'git';
+  return (
+    (process.env.PATH ?? '')
+      .split(delimiter)
+      .filter(Boolean)
+      .map((directory) => resolve(directory, executableName))
+      .find(existsSync) ?? null
+  );
+}
+
 function readGitTestMetadata(): { hash: string; timestamp: string; hasChanges: boolean } {
   try {
-    const info = execFileSync('git', ['show', '-s', '--format=%h %cI', 'HEAD'], {
+    const gitExecutablePath = getGitExecutablePath();
+    if (!gitExecutablePath) return FALLBACK_TEST_METADATA;
+    const info = execFileSync(gitExecutablePath, ['show', '-s', '--format=%h %cI', 'HEAD'], {
       encoding: 'utf8',
     }).trim();
     const sep = info.indexOf(' ');
     if (sep < 1 || sep === info.length - 1) {
-      return { hash: '', timestamp: '', hasChanges: false };
+      return FALLBACK_TEST_METADATA;
     }
-    const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], {
-      encoding: 'utf8',
-    }).trim();
+    const status = execFileSync(
+      gitExecutablePath,
+      ['status', '--porcelain', '--untracked-files=normal'],
+      {
+        encoding: 'utf8',
+      },
+    ).trim();
     return {
       hash: info.slice(0, sep),
       timestamp: info.slice(sep + 1),
       hasChanges: status.length > 0,
     };
   } catch {
-    // Fallback matching Vite's build-time defaults when git is unavailable (e.g. sandboxed worktrees).
-    return {
-      hash: '0000000',
-      timestamp: '2026-01-01T00:00:00+00:00',
-      hasChanges: false,
-    };
+    return FALLBACK_TEST_METADATA;
   }
 }
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Generates a GitHub Actions Step Summary markdown report and enforces global
  * coverage thresholds from Bun's `coverage/lcov.info`.
@@ -29,7 +29,7 @@ export function formatPercentageBadge(pct) {
 }
 
 function toMetric(covered, total) {
-  const pct = total > 0 ? Math.round((covered / total) * 10000) / 100 : 100;
+  const pct = Math.round((covered / total) * 10000) / 100;
   return { covered, total, pct };
 }
 
@@ -62,7 +62,7 @@ export function parseLcovTotals(lcovContent) {
     }
   }
 
-  if (!hasRecord) return null;
+  if (!hasRecord || linesTotal === 0 || functionsTotal === 0) return null;
 
   return {
     lines: toMetric(linesCovered, linesTotal),
@@ -73,16 +73,22 @@ export function parseLcovTotals(lcovContent) {
 /**
  * Checks aggregated coverage metrics against the configured global floors.
  *
+ * Uses raw `covered / total` ratios when available so values like `87.995%`
+ * cannot be rounded up past an `88%` floor.
+ *
  * @param total - Object containing `lines` and `functions` metric objects.
  * @param thresholds - Minimum percentages required for each metric.
  * @returns List of human-readable failure messages (empty when passing).
  */
 export function checkCoverageThresholds(total, thresholds = COVERAGE_THRESHOLDS) {
   const failures = [];
-  if (total.lines.pct < thresholds.lines) {
+  const linesPct = total.lines.total > 0 ? (total.lines.covered / total.lines.total) * 100 : 0;
+  const functionsPct =
+    total.functions.total > 0 ? (total.functions.covered / total.functions.total) * 100 : 0;
+  if (linesPct < thresholds.lines) {
     failures.push(`Lignes : ${total.lines.pct}% < seuil ${thresholds.lines}%`);
   }
-  if (total.functions.pct < thresholds.functions) {
+  if (functionsPct < thresholds.functions) {
     failures.push(`Fonctions : ${total.functions.pct}% < seuil ${thresholds.functions}%`);
   }
   return failures;
