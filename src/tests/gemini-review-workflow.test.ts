@@ -840,6 +840,52 @@ describe('Gemini manual PR review recovery', () => {
     expect(Date.now() - startedAt).toBeLessThan(2000);
   });
 
+  it('suppresses an ambiguous comment close after consecutive block comments', async () => {
+    const result = await runPublication({
+      saved:
+        '### Constat légitime\nNote <!-- brouillon secret\n<!-- inner -->\n<!-- second -->\n-->\n### Constat suivant',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('### Constat légitime');
+    expect(body).toContain('### Constat suivant');
+    expect(body).not.toContain('brouillon secret');
+    expect(body).not.toContain('-->');
+  });
+
+  it('suppresses draft text between an interrupting fence and its comment close', async () => {
+    const result = await runPublication({
+      saved:
+        '### Constat légitime\nNote <!-- brouillon secret\n```ts\nconst a = 1;\n```\nsuite brouillon -->\n### Constat suivant',
+      outcome: 'failure',
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    const body = result.comments[0]?.body ?? '';
+    expect(body).toContain('### Constat légitime');
+    expect(body).toContain('### Constat suivant');
+    expect(body).toContain('const a = 1;');
+    expect(body).not.toContain('brouillon secret');
+    expect(body).not.toContain('suite brouillon');
+    expect(body).not.toContain('-->');
+  });
+
+  it.each([
+    ['fence', 'Texte <!-- brouillon outer\n<!-- inner -->\n```ts\n-->\n```\n\n### Constat suivant'],
+    ['inline code', 'Texte <!-- brouillon outer\n<!-- inner -->\n`-->`\n\n### Constat suivant'],
+  ])('does not use a close inside %s to suppress the following finding', async (_name, saved) => {
+    const result = await runPublication({ saved, outcome: 'failure' });
+
+    expect(result.failures).toEqual([]);
+    expect(result.comments).toHaveLength(1);
+    expect(result.comments[0]?.body).toContain('### Constat suivant');
+    expect(result.comments[0]?.body).not.toContain('brouillon outer');
+  });
+
   it('preserves an unclosed comment opener inside an indented code block', async () => {
     const result = await runPublication({
       saved:
@@ -990,6 +1036,21 @@ describe('Gemini manual PR review recovery', () => {
     expect(result.comments).toEqual([]);
     expect(result.failures).toEqual(['Gemini was interrupted before writing any review findings.']);
   });
+
+  it.each(['## Revue de code Gemini', '## Revue de code Gemini — résultats partiels'])(
+    'rejects the exact Gemini progress header: %s',
+    async (header) => {
+      const result = await runPublication({
+        saved: `${header}\n\n### Analyse en cours`,
+        outcome: 'failure',
+      });
+
+      expect(result.comments).toEqual([]);
+      expect(result.failures).toEqual([
+        'Gemini was interrupted before writing any review findings.',
+      ]);
+    },
+  );
 
   it.each(['### Analyse incorrecte du coup de canon', '### Analyse de sécurité manquante'])(
     'preserves a short finding that starts with Analyse: %s',

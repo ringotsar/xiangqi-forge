@@ -754,14 +754,14 @@ jobs:
                     start += 1;
                     continue;
                   }
-                  blockRanges.push({ start: scanStart, end: closing.end });
+                  blockRanges.push({ start: scanStart, end: closing.end, kind: 'fence' });
                   start = closing.end;
                   scanMode = 'text';
                   continue;
                 }
                 const comment = htmlCommentAt(start, true);
                 if (comment) {
-                  blockRanges.push(comment);
+                  blockRanges.push({ start: comment.start, end: comment.end, kind: 'comment' });
                   start = comment.end;
                   continue;
                 }
@@ -777,7 +777,7 @@ jobs:
                 start = opening.end;
               }
               if (scanMode === 'fence') {
-                blockRanges.push({ start: scanStart, end: value.length });
+                blockRanges.push({ start: scanStart, end: value.length, kind: 'fence' });
               }
 
               // Indented code is literal too, but unlike a fence it cannot
@@ -851,17 +851,19 @@ jobs:
               const inlineBlockRanges = [...blockRanges, ...indentedRanges].sort(
                 (left, right) => left.start - right.start,
               );
-              const indentedRangeAt = (start) => {
+              const rangeAt = (ranges, start) => {
                 let low = 0;
-                let high = indentedRanges.length;
+                let high = ranges.length;
                 while (low < high) {
                   const middle = Math.floor((low + high) / 2);
-                  if (indentedRanges[middle].start <= start) low = middle + 1;
+                  if (ranges[middle].start <= start) low = middle + 1;
                   else high = middle;
                 }
-                const range = indentedRanges[low - 1];
+                const range = ranges[low - 1];
                 return range && range.start <= start && start < range.end ? range : null;
               };
+              const indentedRangeAt = (start) => rangeAt(indentedRanges, start);
+              const blockRangeAt = (start) => rangeAt(inlineBlockRanges, start);
               const blockRangeInside = (start, end) => {
                 let low = 0;
                 let high = inlineBlockRanges.length;
@@ -938,12 +940,106 @@ jobs:
                   : closing;
               };
 
+              let outsideCommentClosePositions = null;
+              const hasCommentCloseOutsideCode = (start) => {
+                if (outsideCommentClosePositions === null) {
+                  const inlineCodeRanges = [];
+                  for (let cursor = 0; cursor < value.length; ) {
+                    if (value[cursor] !== '`') {
+                      cursor += 1;
+                      continue;
+                    }
+                    let end = cursor;
+                    while (value[end] === '`') end += 1;
+                    if (!isEscaped(cursor)) {
+                      const closing = inlineClosing(end, end - cursor);
+                      if (closing) {
+                        inlineCodeRanges.push({ start: cursor, end: closing.end });
+                        cursor = closing.end;
+                        continue;
+                      }
+                    }
+                    cursor = end;
+                  }
+                  const positions = [];
+                  for (let cursor = 0; cursor < value.length; ) {
+                    const close = value.indexOf('-->', cursor);
+                    if (close < 0) break;
+                    if (
+                      !rangeAt(inlineBlockRanges, close) &&
+                      !rangeAt(inlineCodeRanges, close)
+                    ) {
+                      positions.push(close);
+                    }
+                    cursor = close + 3;
+                  }
+                  outsideCommentClosePositions = positions;
+                }
+                let low = 0;
+                let high = outsideCommentClosePositions.length;
+                while (low < high) {
+                  const middle = Math.floor((low + high) / 2);
+                  if (outsideCommentClosePositions[middle] < start) low = middle + 1;
+                  else high = middle;
+                }
+                return low < outsideCommentClosePositions.length;
+              };
+
               let mode = 'text';
               let inlineStart = -1;
               let inlineClose = null;
-              let commentCloseAfterBlock = -1;
+              let discardingComment = false;
               let index = 0;
               while (index < value.length) {
+                if (discardingComment && mode === 'text') {
+                  const block = blockRangeAt(index);
+                  if (block) {
+                    if (block.kind === 'comment') {
+                      index = block.end;
+                    } else {
+                      // Keep literal code visible, but never let it establish
+                      // substantive content or terminate the outer comment.
+                      append(value.slice(index, block.end), '');
+                      index = block.end;
+                    }
+                    continue;
+                  }
+                  if (value.startsWith('-->', index)) {
+                    discardingComment = false;
+                    index += 3;
+                    continue;
+                  }
+                  if (value[index] === '`') {
+                    let end = index;
+                    while (value[end] === '`') end += 1;
+                    if (!isEscaped(index)) {
+                      const closing = inlineClosing(end, end - index);
+                      if (closing) {
+                        index = closing.end;
+                        continue;
+                      }
+                    }
+                    index = end;
+                    continue;
+                  }
+                  if (value.startsWith('<!--', index) && !isEscaped(index)) {
+                    const nestedComment = htmlCommentAt(index);
+                    if (nestedComment) {
+                      index = nestedComment.end;
+                      continue;
+                    }
+                  }
+                  if (
+                    value[index] === ' ' ||
+                    value[index] === '\t' ||
+                    value[index] === '\r' ||
+                    value[index] === '\n'
+                  ) {
+                    append(value[index], '');
+                  }
+                  index += 1;
+                  continue;
+                }
                 if (mode === 'text' && (index === 0 || value[index - 1] === '\n')) {
                   const indented = indentedRangeAt(index);
                   if (indented) {
@@ -951,21 +1047,6 @@ jobs:
                     index = indented.end;
                     continue;
                   }
-                }
-                if (commentCloseAfterBlock >= 0 && index >= commentCloseAfterBlock && mode === 'text') {
-                  if (value.startsWith('-->', index)) {
-                    // The opener before an interrupting block is ambiguous;
-                    // do not leave its apparent closing marker in the post.
-                    index += 3;
-                    commentCloseAfterBlock = -1;
-                    continue;
-                  }
-                  if (value[index] === ' ' || value[index] === '\t' || value[index] === '\r' || value[index] === '\n') {
-                    append(value[index]);
-                    index += 1;
-                    continue;
-                  }
-                  commentCloseAfterBlock = -1;
                 }
                 if (mode === 'inline') {
                   if (inlineClose && index === inlineClose.start) {
@@ -1040,7 +1121,7 @@ jobs:
                       // A block at a line start interrupts an inline-comment
                       // paragraph. Do not publish the ambiguous comment prefix;
                       // jump straight to the block instead of rescanning openers.
-                      commentCloseAfterBlock = nestedBlock.end;
+                      discardingComment = hasCommentCloseOutsideCode(nestedBlock.end);
                       index = nestedBlock.start;
                       continue;
                     }
@@ -1060,7 +1141,7 @@ jobs:
                 .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
                 .replace(/\s+/g, ' ')
                 .trim();
-              return /^(?:revue(?: de code(?: pr)?| de la pr| de la pull request)? en cours|revue partielle|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)? en cours|revue de code(?: pr)?|code review|analyse(?: en cours| des modifications(?: en cours)?| du diff| du code| de la pr| de la pull request)?|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)?|analysis(?: in progress| of (?:the )?(?:diff|code|changes|pr|pull request))?(?: in progress)?|analy[sz](?:ing|e)(?: the)?(?: changes| diff| code| pr| pull request)(?: in progress)?|initiali[sz]ation(?: of (?:the )?(?:review|code review|pr|pull request))?|review(?: in progress)?|reviewing(?: the)?(?: diff| code| changes| pr| pull request)|pending|placeholder|todo|brouillon|draft)$/u.test(
+              return /^(?:revue de code gemini(?: — résultats partiels)?|revue(?: de code(?: pr)?| de la pr| de la pull request)? en cours|revue partielle|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)? en cours|revue de code(?: pr)?|code review|analyse(?: en cours| des modifications(?: en cours)?| du diff| du code| de la pr| de la pull request)?|initialisation(?: de la revue(?: de code)?| de la pr| de la pull request)?|analysis(?: in progress| of (?:the )?(?:diff|code|changes|pr|pull request))?(?: in progress)?|analy[sz](?:ing|e)(?: the)?(?: changes| diff| code| pr| pull request)(?: in progress)?|initiali[sz]ation(?: of (?:the )?(?:review|code review|pr|pull request))?|review(?: in progress)?|reviewing(?: the)?(?: diff| code| changes| pr| pull request)|pending|placeholder|todo|brouillon|draft)$/u.test(
                 normalized,
               );
             };
