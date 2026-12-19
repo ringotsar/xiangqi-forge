@@ -60,7 +60,6 @@ docs/
 ├── roadmap/             # Hors grille — planification interne, elle ne documente rien
 │   ├── current/         # Plans actifs
 │   │   ├── multi-platform-roadmap.md  # feuille de route web responsive + natif
-│   │   ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs (six lots)
 │   │   ├── plan-workers-moteur.md     # cinq lots sur les workers du moteur
 │   │   ├── pref-07-validation.md      # relevé de la campagne PREF-07
 │   │   └── refonte-parametres.md      # plan ordonné de la refonte des réglages
@@ -76,6 +75,7 @@ docs/
 │       ├── plan-bibliotheque-composants.md # plan de la bibliothèque de composants (clos)         # Plans clos ou remplacés, conservés pour l'historique
 │       ├── README.md                  # table de correspondance
 │       ├── mobile-native-architecture-and-testing.md
+│       ├── plan-migration-bun-1-5.md  # migration Bun 1.5.0 et outils natifs, clos le 2026-12-19
 │       ├── plan-tokens-design.md      # cinq lots sur C-09 et #207, clos le 2026-11-30
 │       ├── plan-cliquet-max-lines.md  # chantier max-lines, livré le 2026-11-26
 │       ├── plan-fiches-composants.md  # fiches et états de la charte (DS-01 à DS-10), clos le 2026-11-28
@@ -318,7 +318,6 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`multi-platform-roadmap.md`](./roadmap/current/multi-platform-roadmap.md) | Feuille de route multi-plateforme : web responsive (Desktop, Chrome Android, Safari iOS) et applications natives (Android prioritaire, iOS optionnel) |
-| [`plan-migration-bun-1-5.md`](./roadmap/current/plan-migration-bun-1-5.md) | Plan de migration Bun `1.4.5` → `1.5.0` et évaluation/adoption progressive des outils natifs (`bun fmt`, `bun check`, `bun lint`, `bun test`) en six lots ordonnés |
 | [`plan-workers-moteur.md`](./roadmap/current/plan-workers-moteur.md) | Plan du cycle de vie des moteurs : lots 1 à 4 livrés, lot 5 partiel (répétition triple et défaite du camp donnant échec à chacun de ses coups répétés ; poursuite non détectée) ; profils WXF/CXA proposés (définitions de travail consignées, valeurs non décidées) ; lot 6 complémentaire livré ; distingue l'arbitrage TypeScript de l'historique UCI prévu par `C-06` |
 | [`refonte-parametres.md`](./roadmap/current/refonte-parametres.md) | Plan ordonné de la refonte des paramètres et conditions de reprise du chantier responsive |
 | [`pref-07-validation.md`](./roadmap/current/pref-07-validation.md) | Relevé de validation du lot `PREF-07` de la refonte des paramètres |
@@ -341,6 +340,7 @@ pas « peut-il encore servir ? » mais « qui l'ouvrira, et quand ? ».
 | Document | Contenu |
 |---|---|
 | [`archive/README.md`](./roadmap/archive/README.md) | Table de correspondance des documents remplacés |
+| [`archive/plan-migration-bun-1-5.md`](./roadmap/archive/plan-migration-bun-1-5.md) | Migration Bun `1.4.5` → `1.5.0` et outils natifs (`bun fmt`, `bun check`, `bun lint` + `eslint AGENTS.md` ; `bun test` classé no-go — Vitest conservé), clos le 2026-12-19 |
 | [`archive/plan-tokens-design.md`](./roadmap/archive/plan-tokens-design.md) | Chantier « jetons de design et palette d'interface » (`C-09` + issue `#207`), clos le 2026-11-30 : extraction de `packages/design` et palette sémantique des surbrillances, 23 jetons d'interface clair/sombre (`@theme` + `.dark` dans `src/index.css`), migration de `HomeScreen.tsx`, synchro mécanique charte ↔ code par test ; `#207` en validation/test |
 | [`archive/plan-optimisation-minutes-ci.md`](./roadmap/archive/plan-optimisation-minutes-ci.md) | Chantier d'optimisation des minutes GitHub Actions en sept lots, clos le 2026-11-29 : fiabilisation de `code-scope.ts` sur `pull_request.synchronize`, isolation mutuelle charte graphique / application dans `e2e-ui` (Option B), portée E2E sur `main`, accélération de `e2e-ui`, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests` et caches de `visual-validation.yml` |
 | [`archive/plan-fiches-composants.md`](./roadmap/archive/plan-fiches-composants.md) | Chantier « composants et états manquants de la charte graphique » (`DS-01` à `DS-10`), clos le 2026-11-28 : tableau d'états porté de 8 à 13, fiches composants portées de 18 à 25 (tableau, barre d'outils, bandeau, dépôt, navigation, feuille mobile, évaluation, variantes champ/progression/thème), décisions sur les écarts doc/code consignées |

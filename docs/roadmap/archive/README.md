@@ -6,6 +6,7 @@ chantiers menés à leur terme.
 
 | Document | Date | Remplacé par |
 |---|---|---|
+| [`plan-migration-bun-1-5.md`](./plan-migration-bun-1-5.md) | 2026-12-19 | — (chantier clos : Bun `1.5.0` adopté sur `package.json` et les 5 workflows CI, `bun fmt`, `bun check` et `bun lint` + `eslint AGENTS.md` activés ; Lot 5 `bun test` classé no-go — Vitest conservé) |
 | [`plan-tokens-design.md`](./plan-tokens-design.md) | 2026-11-30 | — (chantier livré : cinq lots, `C-09` + `#207` ; catalogue `@xiangqi-forge/design`, surbrillances sémantiques, 23 jetons d'interface clair/sombre, `HomeScreen.tsx` migré, synchro mécanique charte ↔ code par test) |
 | [`plan-optimisation-minutes-ci.md`](./plan-optimisation-minutes-ci.md) | 2026-11-29 | — (chantier livré : sept lots, portée CI/E2E sur PR et `main`, isolation charte/application dans `e2e-ui`, suppression des rechargements sur 8 langues, parallélisation de `checks` et cache des outils vérifiés par SHA-256, accélération de `unit-tests`, caches de `visual-validation.yml`) |
 | [`plan-bibliotheque-composants.md`](./plan-bibliotheque-composants.md) | 2026-12-02 | — (chantier livré : lots `BC-01` à `BC-11`, `ADR-027`, `--color-focus-ring`, primitives `IconButton`/`Tooltip`/`Switch`/`Field`/`Input`/`Select`/`Textarea`/`Alert`/`Badge`, migration `PgnImportModal` et `GeneralSettingsDialog`, tests anti-régression) |

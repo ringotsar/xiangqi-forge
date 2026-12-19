@@ -200,7 +200,7 @@ xiangqi-forge/
 
 ### Prerequisites
 
-CI uses [Bun](https://bun.sh/) 1.4.5 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
+CI uses [Bun](https://bun.sh/) 1.5.0 for dependencies and [Node.js](https://nodejs.org/) 22 LTS
 (22.13 or later) for development tools. See `package.json` for other supported Node majors.
 Use Bun to preserve the committed `bun.lock`; the scripts also work with npm.
 
@@ -315,7 +315,7 @@ See the [setup and release guide](./docs/reference/cloudflare-deployment.md).
 > normally, with the commit badge in the dev footer simply left empty. This does not
 > affect production builds, which never call git.
 >
-> The package declares `packageManager: bun@1.4.5`.
+> The package declares `packageManager: bun@1.5.0`.
 > Production assets are served with `Cross-Origin-Opener-Policy: same-origin` and
 > `Cross-Origin-Embedder-Policy: require-corp` (required for the threaded WASM engine) —
 > set both by `public/_headers` on Cloudflare and by `vite.config.ts` for `dev`/`preview`.
