@@ -333,8 +333,8 @@ Use [actionlint 1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12
 Formatting and linting use Bun's built-in `bun fmt` and `bun lint` (configured via
 `.prettierrc.json` and `bunfig.toml`; the 223-line limit on `AGENTS.md` is enforced by
 `src/tests/agents-line-limit.test.ts`). VS Code still recommends the Prettier extension and formats
-supported files on save once installed (configuré dans `.vscode/settings.json`).
-Pour éviter tout blocage en CI, pensez à exécuter `bun run format` (ou à activer le formatage automatique à la sauvegarde dans l'éditeur) avant de pousser vos commits.
+supported files on save once installed (configured in `.vscode/settings.json`).
+To avoid CI failures, run `bun run format` (or enable format-on-save in your editor) before pushing your commits.
 Keep the vendored `public/engine/` files and generated outputs out of formatting.
 GitHub Actions runs the read-only checks in the existing `checks` job.
 
@@ -464,7 +464,7 @@ For the **Custom API** mode, the remote server must adhere to the following inte
 
 - **Protocol & CORS**: HTTP/HTTPS with support for preflight `OPTIONS` requests and CORS headers (`Access-Control-Allow-Origin: *`).
 - **Endpoint**: `POST /evaluate`
-- **Request Payload** :
+- **Request Payload**:
   ```json
   {
     "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
