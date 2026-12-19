@@ -87,6 +87,12 @@ export function parseLcovTotals(lcovContent) {
 
     if (line === 'end_of_record') {
       if (current === null) return null;
+      if (
+        (current.linesTotal === null) !== (current.linesCovered === null) ||
+        (current.functionsTotal === null) !== (current.functionsCovered === null)
+      ) {
+        return null;
+      }
       const recLinesTotal = current.linesTotal ?? 0;
       const recLinesCovered = current.linesCovered ?? 0;
       const recFunctionsTotal = current.functionsTotal ?? 0;

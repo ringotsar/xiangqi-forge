@@ -88,10 +88,12 @@ describe('Coverage Summary Generator (scripts/ci/generate-coverage-summary.mjs)'
           'SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLH:15\nend_of_record\nSF:src/b.ts\nFNF:5\nFNH:5\nLF:10\nLH:0\nend_of_record\n',
         ),
       ).toBeNull();
-      // Duplicate counters inside one record and unclosed records must be rejected.
+      // Duplicate counters inside one record, incomplete pairs, and unclosed records must be rejected.
       expect(
         parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLF:20\nLH:10\nend_of_record\n'),
       ).toBeNull();
+      expect(parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nend_of_record\n')).toBeNull();
+      expect(parseLcovTotals('SF:src/a.ts\nFNF:5\nLF:10\nLH:10\nend_of_record\n')).toBeNull();
       expect(parseLcovTotals('SF:src/a.ts\nFNF:5\nFNH:5\nLF:10\nLH:5\n')).toBeNull();
     });
 

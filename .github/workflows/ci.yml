@@ -408,6 +408,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Unit Tests with Coverage (bun test)
+        id: coverage
         run: bun run test:coverage
 
       - name: Dev-service Tests (only when scripts/dev or its test changed)
@@ -425,14 +426,14 @@ jobs:
           elif ! changed_files="$(git diff --name-only "$base_sha" HEAD 2>/dev/null)"; then
             echo "Running dev-service tests (fail-safe): git diff failed against $base_sha."
             bun run test:dev-service
-          elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$|package\.json$|bun\.lock$|bunfig\.toml$|tsconfig\.tests\.json$|\.github/workflows/ci\.yml$)'; then
+          elif printf '%s\n' "$changed_files" | grep -Eq '^(scripts/dev/|src/tests/dev-service\.test\.ts$|package\.json$|bun\.lock$|bunfig\.toml$|tsconfig\.json$|tsconfig\.tests\.json$|\.github/workflows/ci\.yml$)'; then
             bun run test:dev-service
           else
             echo "Skipping dev-service tests: no relevant changes detected."
           fi
 
       - name: Generate Coverage Summary & Enforce Thresholds
-        if: always()
+        if: always() && steps.coverage.outcome == 'success'
         run: bun run coverage:summary
 
   e2e-ui:
