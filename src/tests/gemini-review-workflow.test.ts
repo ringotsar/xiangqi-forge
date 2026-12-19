@@ -394,6 +394,18 @@ describe('Gemini manual PR review recovery', () => {
     expect(diagnostics).toContain('"selectedSource":"none"');
   });
 
+  it('recovers findings after an unclosed HTML marker cited in Markdown code', async () => {
+    const examples = ['```md\n<!--\n```\n\n### Constat légitime', '`<!--`\n\n### Constat légitime'];
+    for (const saved of examples) {
+      const result = await runPublication({ saved, outcome: 'failure' });
+
+      expect(result.failures).toEqual([]);
+      expect(result.comments).toHaveLength(1);
+      expect(result.comments[0]?.body).toContain('### Constat légitime');
+      expect(result.notices.join('\n')).toContain('"fileHasSubstantiveContent":true');
+    }
+  });
+
   it('rejects progress-only Markdown instead of publishing it as partial findings', async () => {
     const result = await runPublication({
       saved:

@@ -410,7 +410,12 @@ jobs:
                 }
                 parts.push(value.slice(cursor, start));
                 const end = value.indexOf('-->', start + 4);
-                if (end < 0) break;
+                if (end < 0) {
+                  // Preserve an unmatched marker cited in Markdown code instead of
+                  // discarding legitimate findings that follow the code delimiter.
+                  if (parts.join('').includes('`')) parts.push(value.slice(start));
+                  break;
+                }
                 cursor = end + 3;
               }
               return parts.join('');
