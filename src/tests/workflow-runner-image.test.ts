@@ -3,6 +3,8 @@
  *
  * The image (`ubuntu-26.04`) is deliberately written in plain text in each workflow rather than
  * read from a repository variable: a variable would move a build input out of the repository,
+ * where no diff, review or clone can see it.
+ *
  * The price of that choice is 21 `runs-on:` entries (20 Ubuntu and 1 pinned macOS runner for
  * `e2e-mobile-safari`), 5 Linux Playwright/apt cache keys and 1 macOS Playwright cache key. The
  * risk is forgetting one when an image changes — a half-updated pipeline restores a browser built
@@ -47,18 +49,24 @@ function readWorkflows(): WorkflowSource[] {
   return [...readYamlFiles(WORKFLOWS_DIR), ...readYamlFiles(ACTIONS_DIR)];
 }
 
+/** Parses the runner image literal from a `runs-on:` line (empty string for list form). */
+function parseRunsOnValue(line: string): string | null {
+  const trimmed = line.trimStart();
+  if (!trimmed.startsWith('runs-on:')) return null;
+  const raw = trimmed.slice('runs-on:'.length);
+  const comment = raw.indexOf('#');
+  const prevChar = comment > 0 ? raw[comment - 1] : undefined;
+  const withoutComment =
+    comment > 0 && prevChar !== undefined && /\s/.test(prevChar) ? raw.slice(0, comment) : raw;
+  return withoutComment.trim().replace(/^['"]|['"]$/g, '');
+}
+
 /** Values declared by `runs-on:` lines; an empty string marks the list form. */
 function declaredImages(content: string): string[] {
   const images: string[] = [];
   for (const line of content.split('\n')) {
-    const trimmed = line.trimStart();
-    if (!trimmed.startsWith('runs-on:')) continue;
-    const raw = trimmed.slice('runs-on:'.length);
-    const comment = raw.indexOf('#');
-    const withoutComment =
-      comment > 0 && /\s/.test(raw[comment - 1]!) ? raw.slice(0, comment) : raw;
-    const value = withoutComment.trim().replace(/^['"]|['"]$/g, '');
-    images.push(value);
+    const value = parseRunsOnValue(line);
+    if (value !== null) images.push(value);
   }
   return images;
 }
@@ -84,17 +92,10 @@ function jobRunnerImage(content: string, jobId: string): string | null {
   const lines = content.split('\n');
   const start = lines.findIndex((line) => line === `  ${jobId}:`);
   if (start === -1) return null;
-  for (let i = start + 1; i < lines.length; i++) {
-    const line = lines[i]!;
+  for (const line of lines.slice(start + 1)) {
     if (/^ {2}[a-zA-Z0-9_-]+:$/.test(line)) break;
-    const trimmed = line.trimStart();
-    if (trimmed.startsWith('runs-on:')) {
-      return trimmed
-        .slice('runs-on:'.length)
-        .split('#')[0]!
-        .trim()
-        .replace(/^['"]|['"]$/g, '');
-    }
+    const value = parseRunsOnValue(line);
+    if (value !== null) return value;
   }
   return null;
 }

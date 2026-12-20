@@ -80,8 +80,8 @@ graph TD
     subgraph "E2E Tests (Tier 2 - Démarre après build)"
         E2E --> UI[Leg ui: chromium-ui + axe<br/>2 workers]
         E2E --> Engine[Leg engine: chromium-engine<br/>14 tests, 1 worker]
-        E2EMobile --> MobileChrome[Leg mobile-chrome: Pixel 7<br/>40 tests, Chromium]
-        E2EMobile --> MobileSafari[Leg mobile-safari: iPhone 14<br/>15 tests @webkit, WebKit]
+        E2EMobile --> MobileChrome[Leg mobile-chrome: Pixel 7<br/>49 tests, Chromium]
+        E2EMobile --> MobileSafari[Leg mobile-safari: iPhone 14<br/>17 tests @webkit, WebKit, macos-26]
         Artefact -.->|téléchargé| UI
         Artefact -.->|téléchargé| Engine
         Artefact -.->|téléchargé| MobileChrome

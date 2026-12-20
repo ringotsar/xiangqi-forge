@@ -46,6 +46,10 @@ Section **Files** > **Source File Exclusions** :
 
 ```text
 .github/**,
+docs/**,
+design-dist/**,
+e2e/**,
+**/i18n/locales/**,
 src/tests/**,
 **/*.test.ts,
 **/*.test.tsx,
@@ -60,6 +64,8 @@ Pourquoi chaque entrée qui n'est pas évidente :
 
 * **`public/engine/**`** : code Emscripten tiers minifié, déjà exclu de `tsc` et des revues (voir `AGENTS.md`, §5).
 * **`.github/**`** : plomberie de workflow et classifieurs de CI, déjà contrôlés par actionlint, ESLint et leurs tests. L'analyse automatique les a fait entrer dans le périmètre, et la règle Sonar sur la variable `PATH` y signale chaque `execFileSync('git', …)` — une alerte structurellement insoluble sans figer `PATH`, ce qui casserait le script sous Windows. Exclus le 20 novembre 2026 pour cette raison.
+* **`docs/**` et `design-dist/**`** : documentation et sortie statique du design system (`docs/reference/design-system.html` et sa copie `design-dist/index.html`, soit plus de 12 000 lignes HTML cumulées), qui faisaient dépasser le plafond de **50 000 lignes** du plan gratuit SonarQube Cloud et généraient des alertes sur des exemples HTML statiques.
+* **`e2e/**` et `**/i18n/locales/**`** : suites Playwright E2E (~6 000 lignes) et dictionnaires de traduction (~7 200 lignes), exclus pour garder une marge confortable sous le plafond de **50 000 lignes** tout en concentrant l'analyse sur le code applicatif (`src/` et `packages/`).
 * **`scripts/**` reste analysé, volontairement.** `generate-coverage-summary.mjs` calcule les taux publiés et est couvert par des tests. Les alertes y sont traitées au cas par cas.
 * Les tests (`src/tests/**`, `*.test.ts`, `*.test.tsx`) sont exclus des **sources** mais restés visibles comme **tests** : Sonar les utilise pour les règles de qualité de test, sans les compter dans le code de production.
 

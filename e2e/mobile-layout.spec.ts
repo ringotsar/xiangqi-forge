@@ -432,16 +432,16 @@ test.describe('Mobile home screen (D11 / W-15)', () => {
     { tag: '@webkit' },
     async ({ page }, testInfo) => {
       const allViewports = [
-        { width: 320, height: 568, label: 'compact portrait 320x568' },
-        { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780' },
-        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844' },
-        { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915' },
-        { width: 844, height: 390, label: 'mobile landscape 844x390' },
-      ];
+        { width: 320, height: 568, label: 'compact portrait 320x568', webkit: true },
+        { width: 360, height: 780, label: 'Galaxy S26 portrait 360x780', webkit: false },
+        { width: 390, height: 844, label: 'iPhone 14 portrait 390x844', webkit: false },
+        { width: 412, height: 915, label: 'Galaxy S26+ portrait 412x915', webkit: false },
+        { width: 844, height: 390, label: 'mobile landscape 844x390', webkit: true },
+      ] as const;
       // WebKit checks the two extreme formats (compact portrait & landscape); Chromium checks all five.
       const viewports =
         testInfo.project.name === 'mobile-safari'
-          ? [allViewports[0], allViewports[4]]
+          ? allViewports.filter((vp) => vp.webkit)
           : allViewports;
       const modes = ['humanVsBot', 'humanVsHumanLocal', 'lab'] as const;
 
